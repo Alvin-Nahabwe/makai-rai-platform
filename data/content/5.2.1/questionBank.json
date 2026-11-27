@@ -1812,13 +1812,13 @@
                 "done": "Yes, we check on a set schedule",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet checked in use",
-                "not_applicable": "No monitoring in use applies"
+                "not_applicable": "It will never be used outside the study"
               },
               "answerPrompts": {
                 "done": "Say what is checked, how often, the thresholds and who acts, by role. This prints in the model card.",
                 "partly": "Say which checks are set so far, with their thresholds and who acts, by role, and what is still missing. This prints in the model card.",
-                "not_yet": "Say what you will check, the thresholds and who will act, by role, and when the checks start. This prints in the model card.",
-                "not_applicable": "Explain why your system will never be used outside the study. If it is not in use yet, choose Not yet instead."
+                "not_yet": "If your system is not in use yet, say when it will be, then what you will check, the thresholds and who will act, by role. This prints in the model card.",
+                "not_applicable": "Explain why your system will stay within the study."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1850,8 +1850,8 @@
               "answerPrompts": {
                 "done": "Name the triggers and the thresholds you set, then the steps and who decides, by role. This prints in the model card.",
                 "partly": "Name the triggers and steps set so far, who decides, by role, and what is still to set. This prints in the model card.",
-                "not_yet": "Name the triggers you expect to use, and when you will write down the steps. This prints in the model card.",
-                "not_applicable": "Explain why your model will never be retrained. If your system is not in use yet, choose Not yet instead."
+                "not_yet": "If your system is not in use yet, say when it will be, then name the triggers you expect to use and when you will write down the steps. This prints in the model card.",
+                "not_applicable": "Explain why your system needs no plan for retraining its model."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1881,7 +1881,7 @@
                 "not_applicable": "No review of outputs applies"
               },
               "answerPrompts": {
-                "done": "Say who reviews outputs, by role, when, and how they override them. Say how overrides are recorded and how often they happen.",
+                "done": "Say who reviews outputs, by role, when, and how they override them. Say how often overrides happen and where they are recorded.",
                 "partly": "Say who reviews outputs so far, by role, how they override them, and what is still missing.",
                 "not_yet": "Say who will review outputs, by role, and when the way to override will be in place.",
                 "not_applicable": "Explain why no one acts on your system's outputs."
@@ -1914,7 +1914,7 @@
                 "not_applicable": "No record of responsibilities applies"
               },
               "answerPrompts": {
-                "done": "List the responsibilities and who holds each, by role and organisation, never by name. Say how the roles were agreed.",
+                "done": "List who holds each responsibility, by role and organisation, never by name. Say how they agreed and where it is written down.",
                 "partly": "List the responsibilities assigned so far, by role and organisation, never by name, and those still open.",
                 "not_yet": "Say who will agree the roles, by role, and when.",
                 "not_applicable": "Explain why your system will never be used in a way that needs named roles."
@@ -1948,7 +1948,7 @@
                 "not_applicable": "No plan for responding to harm applies"
               },
               "answerPrompts": {
-                "done": "Describe how harm is reported and what happens next, naming roles, not people. Say whether you have used the plan or tried it in an exercise.",
+                "done": "Describe how harm is reported and what happens next, naming roles, not people. Say where the plan is kept and whether you have used or rehearsed it.",
                 "partly": "Describe the parts of the plan written so far, naming roles, not people, and what is still missing.",
                 "not_yet": "Say who will write the plan, by role, and when.",
                 "not_applicable": "Explain why your system will never be used where it could affect people."
@@ -1966,7 +1966,7 @@
             },
             {
               "id": "Q-PO-06",
-              "text": "Have you trained the people who use your system, or given them guidance?",
+              "text": "Have you trained or guided the people who use your system?",
               "type": "likert-5",
               "principle": "Awareness & Literacy",
               "gaps": [
@@ -1981,10 +1981,10 @@
                 "not_applicable": "No training of users applies"
               },
               "answerPrompts": {
-                "done": "Say who was trained, by role, how, and in which languages. Say how you checked that the training worked.",
+                "done": "Say who was trained, by role, how, in which languages and where this is recorded. Say how you checked it worked.",
                 "partly": "Say who has been trained so far, by role, how, and who still needs training.",
                 "not_yet": "Say who you will train, by role, and when.",
-                "not_applicable": "Explain why only your own team uses the system's outputs."
+                "not_applicable": "Explain why the people who use your system's outputs need no training or guidance."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1999,7 +1999,7 @@
             },
             {
               "id": "Q-PO-07",
-              "text": "Can users understand your system's outputs, how confident they are and their limits?",
+              "text": "Can your users understand each output, how confident it is and its limits?",
               "type": "likert-5",
               "principle": "Transparency & Explainability",
               "gaps": [
@@ -2015,7 +2015,7 @@
                 "not_applicable": "No output shown to users applies"
               },
               "answerPrompts": {
-                "done": "Describe what users see with each output, and how you checked that they read it correctly. Say whether outputs about a person show the main reasons for them.",
+                "done": "Describe what users see with each output and how you checked they read it correctly. Say whether outputs about a person show the main reasons, and where this is recorded.",
                 "partly": "Describe what users see with each output so far, and what is still missing or unchecked.",
                 "not_yet": "Say what users will see with each output, and when you will check that they read it correctly.",
                 "not_applicable": "Explain why no user sees your system's outputs."
@@ -2047,10 +2047,10 @@
                 "not_applicable": "No introduction in stages applies"
               },
               "answerPrompts": {
-                "done": "Describe the stages, the sites by type and what you compared. Say what result you set for expanding and whether it was reached.",
+                "done": "Describe the stages, sites by type, what you compared, the result needed to expand, whether it was reached and where it is recorded.",
                 "partly": "Describe the stages so far, the sites by type and what you compared, and what is still to come.",
                 "not_yet": "Describe the stages you plan, and the result you will need before expanding.",
-                "not_applicable": "Explain why your system will only ever be used in one place."
+                "not_applicable": "Explain why your system does not need to be introduced in stages."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2081,10 +2081,10 @@
                 "not_applicable": "No check of results by group applies"
               },
               "answerPrompts": {
-                "done": "Say which groups and measures are checked, how often, the thresholds and who acts, by role.",
+                "done": "Say which groups and measures are checked, how often, the thresholds, who acts, by role, and where this is written down.",
                 "partly": "Say which groups and measures are checked so far, with their thresholds, and what is still missing.",
-                "not_yet": "Say which groups and measures you will check, and when the checks start.",
-                "not_applicable": "Explain why no group of people could fare differently under your system. If it is not in use yet, choose Not yet instead."
+                "not_yet": "If your system is not in use yet, say when it will be, then which groups and measures you will check.",
+                "not_applicable": "Explain why your system's inputs and outputs involve no groups of people."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2115,7 +2115,7 @@
                 "not_applicable": "No threshold for stopping applies"
               },
               "answerPrompts": {
-                "done": "Give the thresholds you set and what happens when each is crossed. Say how decisions are made while the system is stopped.",
+                "done": "Give each threshold, what happens when it is crossed and how decisions are made while your system is stopped. Say where this is kept.",
                 "partly": "Give the thresholds set so far and what happens when each is crossed, and what is still to set.",
                 "not_yet": "Say which measures you will set thresholds on, and when.",
                 "not_applicable": "Explain why your system will never run where a drop in performance could affect people."
@@ -2160,10 +2160,10 @@
                 "not_applicable": "No channel for feedback applies"
               },
               "answerPrompts": {
-                "done": "Describe the channels, who receives reports, by role, and how many have come in. Do not upload reports that identify people.",
-                "partly": "Describe the channels in place so far and who receives reports, by role. Do not upload reports that identify people.",
+                "done": "Name the channels, who receives reports, by role, the number received and where actions are recorded. Upload nothing that identifies people.",
+                "partly": "Name the channels open so far, who receives reports, by role, and what is still missing. Upload nothing that identifies people.",
                 "not_yet": "Say which channels you will set up, who will receive reports, by role, and when.",
-                "not_applicable": "Explain why no one outside your team uses or is affected by your system."
+                "not_applicable": "Explain why no one needs a way to report problems with your system."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2193,7 +2193,7 @@
                 "not_applicable": "No review of decisions applies"
               },
               "answerPrompts": {
-                "done": "Describe how people learn they can ask for a review, how they ask and who reviews, by role. Give the number of requests and outcomes, never personal details.",
+                "done": "Describe how people learn they can ask for a review, how they ask and who reviews, by role. Give counts of requests and outcomes, never personal details, and where they are recorded.",
                 "partly": "Describe the parts in place so far, who reviews, by role, and what is still missing. Give numbers, never personal details.",
                 "not_yet": "Say how people will be able to ask for a review, who will review, by role, and when.",
                 "not_applicable": "Explain why your system supports no decision about a person."
@@ -2229,7 +2229,7 @@
                 "done": "Say what the documentation covers and where it is kept. Say whether someone outside the build team has used it.",
                 "partly": "Say what the documentation covers so far, where it is kept and what is still to write.",
                 "not_yet": "Say who will write the documentation, by role, and when.",
-                "not_applicable": "Explain why your system will not be run by anyone outside the build team."
+                "not_applicable": "Explain why no one will need documentation to run your system."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2318,16 +2318,16 @@
               "expectedPractice": "Your team has the governance measures its setting needs, usually data governance, an ethics review process, logging, version control and access control, and writes down how each works. A tick on national data protection laws means your team identified the law and holds what it requires. Outside reviews and a community board fit higher-risk systems.",
               "whyAsked": "Governance measures keep a system's use responsible after the build team moves on, and which ones fit depends on the risk and the setting.",
               "answerLabels": {
-                "done": "Yes, we have the measures that fit",
-                "partly": "Partly, some of it in place",
-                "not_yet": "Not yet in place",
+                "done": "Every measure our setting needs",
+                "partly": "Some of the measures our setting needs",
+                "not_yet": "No measures in place yet",
                 "not_applicable": "No governance measure applies"
               },
               "answerPrompts": {
-                "done": "Tick the measures in place and say how each works, naming bodies and roles, not people. Explain each unticked measure as not fitting or still to do.",
-                "partly": "Tick the measures in place so far and say how each works, naming roles, not people, and which are still to do.",
+                "done": "Tick the measures in place and say how each works, naming bodies and roles, not people, and where it is written down. Say why each unticked one does not fit.",
+                "partly": "Tick the measures in place so far and say how each works, naming bodies and roles, not people. Say whether each unticked one does not fit or is still to do.",
                 "not_yet": "Name the measures your setting needs, and when you will put them in place.",
-                "not_applicable": "Explain why your system will never be used beyond the study."
+                "not_applicable": "Explain why your system needs none of these governance measures."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2348,7 +2348,7 @@
               "gaps": [
                 "PO-01"
               ],
-              "expectedPractice": "Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does about it.",
+              "expectedPractice": "Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does.",
               "whyAsked": "A system tested in one place or language often works worse in another, and users there carry the cost unless someone checks.",
               "answerLabels": {
                 "done": "Yes, we compared the settings",
@@ -2357,7 +2357,7 @@
                 "not_applicable": "No comparison of settings applies"
               },
               "answerPrompts": {
-                "done": "Name the settings you compared and what you found. Say what you changed, or stated as a limit.",
+                "done": "Name the settings compared, your findings, what you changed or stated as a limit, and where it is recorded.",
                 "partly": "Name the settings compared so far, what you found and which are still to compare.",
                 "not_yet": "Name the settings you will compare, and when.",
                 "not_applicable": "Explain why your system is used in only one setting."
@@ -2390,10 +2390,10 @@
                 "not_applicable": "No plan for retirement applies"
               },
               "answerPrompts": {
-                "done": "Say what would trigger retirement and who decides, by role. Give your estimate of the computing and energy your system uses while running.",
-                "partly": "Say which parts of the plan are set so far, and give any estimate of the computing and energy your system uses.",
+                "done": "Say what would trigger retirement, who decides, by role, and where the plan is kept. Estimate the computing and energy your system uses while running.",
+                "partly": "Say which parts of the plan are set so far and which are missing. Give any estimate of the computing and energy your system uses.",
                 "not_yet": "Say who will plan the retirement, by role, and when.",
-                "not_applicable": "Explain why your system will not run beyond the study."
+                "not_applicable": "Explain why your system needs no plan for when and how it is retired."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2424,10 +2424,10 @@
                 "not_applicable": "No handling of unusual inputs applies"
               },
               "answerPrompts": {
-                "done": "Describe how unusual inputs are detected and what your system does then. Say how you tested it.",
+                "done": "Describe how unusual inputs are detected and what your system does then. Say how you tested it and where this is written down.",
                 "partly": "Describe what is in place so far for unusual inputs, and what is still to build or test.",
                 "not_yet": "Say how you plan to detect unusual inputs, and when.",
-                "not_applicable": "Explain why your system only ever meets inputs like those it was built on."
+                "not_applicable": "Explain why your system needs no way to handle unusual inputs."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2461,7 +2461,7 @@
                 "done": "Say who was told, by role or organisation, what and how. This prints in the model card, so state the intended use and the main limits first.",
                 "partly": "Say who has been told so far and who has not, by role or organisation. This prints in the model card, so state the intended use and main limits first.",
                 "not_yet": "Say who you will tell, by role or organisation, and when. This prints in the model card, so state the intended use and main limits first.",
-                "not_applicable": "Explain why no one outside your team will rely on your system."
+                "not_applicable": "Explain why no one needs to be told your system's intended use and limits."
               },
               "practiceSameAs": [
                 "5.1.0",
@@ -2491,10 +2491,10 @@
                 "not_applicable": "No involvement of communities applies"
               },
               "answerPrompts": {
-                "done": "Describe who took part, by group or role, how and when, and what you changed because of their input. Do not upload lists of participants.",
+                "done": "Describe who took part, by group or role, how and when, what their input changed and where it is recorded. Do not upload lists of participants.",
                 "partly": "Describe who has taken part so far, by group or role, and who you still need to involve. Do not upload lists of participants.",
                 "not_yet": "Say which communities you will involve, how and when.",
-                "not_applicable": "Explain why your system affects no community outside your team."
+                "not_applicable": "Explain why your system affects no community."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2525,7 +2525,7 @@
                 "not_applicable": "No check of the workflow applies"
               },
               "answerPrompts": {
-                "done": "Describe the changes to the workflow you found and how you found them, naming staff by role. Say what you changed.",
+                "done": "Describe workflow changes you found, how you found them and what you changed, naming staff by role. Say where this is recorded.",
                 "partly": "Describe the changes found so far, naming staff by role, and what is still to check.",
                 "not_yet": "Say how and when you will try your system in the real workflow.",
                 "not_applicable": "Explain why your system changes no one's work."
@@ -2543,7 +2543,7 @@
             },
             {
               "id": "Q-PO-22",
-              "text": "Have you identified the data protection and ethics rules that apply, and obtained the approvals they require?",
+              "text": "Have you identified the data protection and ethics rules that apply and obtained the approvals and registrations they require?",
               "type": "likert-5",
               "principle": "Transparency & Explainability",
               "gaps": [
@@ -2558,10 +2558,10 @@
                 "not_applicable": "No data or ethics rule applies"
               },
               "answerPrompts": {
-                "done": "List each rule you identified and the approval or registration you hold for it: body, reference and date. The platform records your statement and makes no judgement of it.",
+                "done": "List each rule you identified and the approval or registration you hold for it: body, reference, date and where it is kept. The platform records your statement and makes no judgement of it.",
                 "partly": "List the approvals you hold, with body, reference and date, and those you are still waiting for. The platform records your statement and makes no judgement of it.",
                 "not_yet": "List the rules you have identified so far, and when you will apply for each approval.",
-                "not_applicable": "Explain why no data protection, research ethics or sector rule applies to your system."
+                "not_applicable": "Explain why your system falls under no data protection, research ethics or sector rule."
               },
               "practiceSameAs": [
                 "5.1.0",
@@ -2592,10 +2592,10 @@
                 "not_applicable": "No regular review applies"
               },
               "answerPrompts": {
-                "done": "Say how often reviews are held, who takes part, by role, and the date of the last one. Say what it decided.",
+                "done": "Say how often you review, who takes part, by role, and the last review's date and decision. Say where the minutes are kept.",
                 "partly": "Say which reviews are set so far, who takes part, by role, and what is still to set.",
                 "not_yet": "Say how often you will review your system, and when the first review is.",
-                "not_applicable": "Explain why your system will not stay in use long enough to review."
+                "not_applicable": "Explain why your system needs no review on a set schedule."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2625,10 +2625,10 @@
                 "not_applicable": "No check of access applies"
               },
               "answerPrompts": {
-                "done": "Name the groups whose access you checked and what you found. Say what you changed.",
+                "done": "Name the groups checked, what you found, what you changed and where it is recorded.",
                 "partly": "Name the groups checked so far and what you found, and those still to check.",
                 "not_yet": "Name the groups whose access you will check, and when.",
-                "not_applicable": "Explain why your system serves no one outside your team."
+                "not_applicable": "Explain why your system needs no check of who can reach or use it."
               },
               "practiceSameAs": [
                 "5.0.0",

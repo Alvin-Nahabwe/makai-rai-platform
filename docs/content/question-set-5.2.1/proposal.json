@@ -433,14 +433,14 @@
       "id": "Q-PO-05",
       "originalText": "Have you created an incident response plan for when the AI system produces harmful outputs?",
       "text": "Do you have a written plan for when your system causes or may cause harm?",
-      "reason": "A plan for responding when the system produces harmful outputs.",
+      "reason": "A plan for responding when the system causes or may cause harm.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-PO-06",
       "originalText": "Have you provided training or educational resources for end-users of the AI system?",
-      "text": "Have you trained the people who use your system, or given them guidance?",
+      "text": "Have you trained or guided the people who use your system?",
       "reason": "Training for end-users; a different practice from whether the outputs themselves can be understood (Q-PO-07).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -448,7 +448,7 @@
       "action": "reword",
       "id": "Q-PO-07",
       "originalText": "Can end-users understand the AI system's outputs, confidence levels, and limitations?",
-      "text": "Can users understand your system's outputs, how confident they are and their limits?",
+      "text": "Can your users understand each output, how confident it is and its limits?",
       "reason": "Survivor of Q-PO-EXTRA-03. Kept apart from Q-PO-15 (10.1.9 pair): this asks whether end-users can read each output, its confidence and limits; Q-PO-15 whether the limits and intended use were told to everyone. Gains PO-02.",
       "practiceSameAs": ["5.1.0", "5.2.0"]
     },
@@ -566,8 +566,8 @@
       "action": "reword",
       "id": "Q-PO-22",
       "originalText": "Have you ensured compliance with applicable data protection regulations and ethical guidelines?",
-      "text": "Have you identified the data protection and ethics rules that apply, and obtained the approvals they require?",
-      "reason": "Allow-listed by id (AL-7); stays the team's own statement (worked example 8).",
+      "text": "Have you identified the data protection and ethics rules that apply and obtained the approvals and registrations they require?",
+      "reason": "Reworded to what the team does: identify the rules that apply and obtain the approvals and registrations they require, so the stem no longer uses the claim word the allow-list entry (AL-7) covered; stays the team's own statement (worked example 8).",
       "practiceSameAs": ["5.1.0", "5.2.0"]
     },
     {

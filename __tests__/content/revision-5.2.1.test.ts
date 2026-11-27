@@ -47,20 +47,35 @@ const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([
   ['Q-PP-17', 'Some of the types that fit'],
   ['Q-IP-06', 'Some of the measures that fit'],
   ['Q-IP-13', 'Some of the methods our model needs'],
+  ['Q-PO-11', 'Some of the measures our setting needs'],
 ]);
+
+/**
+ * The owner's Not applicable labels that do not follow the "No … applies" pattern. Ruling P97: Q-PO-01 carries the label the
+ * owner kept at the 5.2.0 sitting ("Keep as drafted (Recommended)"), which keeps 5.1.0's "never ... outside the study".
+ */
+const NOT_APPLICABLE_DEPARTURES: ReadonlyMap<string, string> = new Map([
+  ['Q-PO-01', 'It will never be used outside the study'],
+]);
+
+/**
+ * Proposal reasons rewritten because the reworded stem made 5.1.0's reason false (post-processing round-1 review: Q-PO-05
+ * described the old "harmful outputs" stem; Q-PO-22 justified keeping the old stem by its allow-list entry).
+ */
+const REASONS_REWRITTEN: ReadonlySet<string> = new Set(['Q-PO-05', 'Q-PO-22']);
 
 /**
  * Ruling P98 (27 Nov 2026): the questions whose stem asks "Which ...?" answer which, not "Yes, we ...". Each stage's fix adds
  * its own; their Done label does not start "Yes" and their Not yet label says none is done yet.
  */
-const ANSWERS_WHICH: ReadonlySet<string> = new Set(['Q-PP-16', 'Q-PP-17', 'Q-IP-06', 'Q-IP-13']);
+const ANSWERS_WHICH: ReadonlySet<string> = new Set(['Q-PP-16', 'Q-PP-17', 'Q-IP-06', 'Q-IP-13', 'Q-PO-11']);
 
 /**
  * The stages fixed after the round-1 review (ruling P101: one stage at a time). For these, the owner's answer "Ask, except
  * printed ones (Recommended)" (27 Nov 2026) holds: the Done prompt of a question whose text prints in no document asks where
  * the work is recorded; and ruling P100: no Not applicable prompt names another answer.
  */
-const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing'];
+const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post-processing'];
 
 /**
  * Done prompts that cannot ask where the work is recorded and keep every 5.1.0 element within 200 code points; each is in its
@@ -173,7 +188,9 @@ describe('content 5.2.1, the draft for the owner', () => {
     expect(now.status).toBe('checked');
     const strip = (p: Json) => ({
       ...p, status: undefined,
-      actions: p.actions.map(({ practiceSameAs: _s, text: _t, action, ...a }: Json) => ({ ...a, action: action === 'reword' ? 'keep' : action })),
+      actions: p.actions.map(({ practiceSameAs: _s, text: _t, action, ...a }: Json) => ({
+        ...a, action: action === 'reword' ? 'keep' : action, reason: REASONS_REWRITTEN.has(a.id) ? undefined : a.reason,
+      })),
       newQuestions: p.newQuestions.map(({ text: _t, ...n }: Json) => n),
     });
     expect(strip(now)).toEqual(strip(was));
@@ -204,7 +221,8 @@ describe('content 5.2.1, the draft for the owner', () => {
           expect(q.answerLabels.not_yet, `${q.id} not_yet`).toMatch(/^Not yet/);
         }
         expect(q.answerLabels.partly, `${q.id} partly`).toBe(PARTLY_DEPARTURES.get(q.id) ?? PARTLY);
-        expect(q.answerLabels.not_applicable, `${q.id} not_applicable`).toMatch(/^No .+ applies$/);
+        if (NOT_APPLICABLE_DEPARTURES.has(q.id)) expect(q.answerLabels.not_applicable, `${q.id} not_applicable`).toBe(NOT_APPLICABLE_DEPARTURES.get(q.id));
+        else expect(q.answerLabels.not_applicable, `${q.id} not_applicable`).toMatch(/^No .+ applies$/);
       }
       for (const q of qs.filter((x) => x.id === GATE)) {
         expect(q.reasonPrompt, 'the gate keeps its reasonPrompt').toBeTypeOf('string');
@@ -316,6 +334,29 @@ describe('content 5.2.1, the draft for the owner', () => {
     // practiceSameAs (D9; the owner's 5.2.0 answer was "Keep D9 as is (Recommended)"): the three questions whose good practice
     // changed in 5.1.0 do not list 5.0.0, so an answer saved under 5.0.0 still raises the marker on them.
     for (const id of ['Q-PO-07', 'Q-PO-15', 'Q-PO-22']) expect(now.get(id).practiceSameAs, id).toEqual(['5.1.0', '5.2.0']);
+    // Q-PO-01's Not applicable label: "Keep as drafted (Recommended)" kept this label (ruling P97).
+    expect(now.get('Q-PO-01').answerLabels.not_applicable).toBe('It will never be used outside the study');
+  });
+
+  it.runIf(DRAFTED_STAGES.includes('post-processing'))('post-processing answers the round-1 review (28 Nov 2026)', () => {
+    const q = byId(NEW);
+    // 5.1.0's "If the system is not deployed yet, choose not yet" moves to the Not yet prompt, which names no other answer.
+    for (const id of ['Q-PO-01', 'Q-PO-02', 'Q-PO-17']) {
+      expect(q.get(id).answerPrompts.not_yet, `${id} not_yet`).toMatch(/^If your system is not in use yet, say when it will be\b/);
+      expect(q.get(id).answerPrompts.not_applicable, `${id} not_applicable`).not.toMatch(/not in use yet/);
+    }
+    // Partly asks what is in place and what is missing.
+    for (const id of ['Q-PO-08', 'Q-PO-13']) expect(q.get(id).answerPrompts.partly, `${id} partly`).toMatch(/\bmissing\b/);
+    // Q-PO-22's stem asks for registrations as well as approvals, as its good practice does.
+    expect(q.get('Q-PO-22').text).toContain('approvals and registrations');
+    // Q-PO-07's stem: "it" is the output, not the users.
+    expect(q.get('Q-PO-07').text).not.toMatch(/how confident they are/);
+    // Q-PO-11's Done label is "Every measure our setting needs": a measure still to do belongs to Partly.
+    expect(q.get('Q-PO-11').answerPrompts.done, 'Q-PO-11 done').not.toMatch(/still to do/);
+    // Not applicable prompts ask why without a qualifier or a condition under which the practice still applies (ruling P100).
+    const conditions = [/outside your team/, /outside the build team/, /beyond the study/, /only ever/, /only your own team/,
+      /no group of people could fare/, /long enough/, /\bin one place\b/];
+    for (const x of stageQuestions(read(NEW, 'questionBank.json'), 'post-processing')) for (const r of conditions) expect(x.answerPrompts.not_applicable, `${x.id} not_applicable`).not.toMatch(r);
   });
 
   const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));
