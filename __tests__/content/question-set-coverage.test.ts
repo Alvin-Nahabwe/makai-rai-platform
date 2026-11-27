@@ -647,8 +647,8 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
 
   it('Owner (27 Nov 2026, "Add a legend line"): from 5.2.1 one sentence under the table tells "-" from "none"; before 5.2.1 there is none', () => {
     const legend =
-      'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays but names no ' +
-      'earlier version with the same practice, so an earlier answer to it shows the "good practice changed" marker when its practice text differs.';
+      'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays with no ' +
+      'earlier version confirmed as the same practice.';
     const later = renderQuestionSetTables({ version: '5.2.1', bank: makeBank(), proposal: withSameAs() })['pre-processing'];
     expect(later).toMatch(/\| Q-T-03 \| checklist \| merge \| merged \| Merged into Q-T-01 \| - \|\n\n(.*)\n\n## Document fields re-pointed in this stage/);
     expect(later.match(/\| - \|\n\n(.*)\n\n## Document fields/)?.[1]).toBe(legend);

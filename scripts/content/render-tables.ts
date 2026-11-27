@@ -103,12 +103,11 @@ export const QUESTION_SET_HASH_LINE = (stage: Stage, n: number): string =>
 
 /**
  * The line under a stage table from 5.2.1 that says what the "Practice same as" column's two marks mean (the owner's "Add a
- * legend line", 27 Nov 2026; draft, approved before Task 6 closes). "none" has the effect `practiceChanged`
- * (lib/question/answerWords.ts) gives it: an earlier answer is marked when the practice text differs.
+ * legend line" and "Definition only", 27 Nov 2026).
  */
 export const PRACTICE_SAME_AS_LEGEND =
-  'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays but names no ' +
-  'earlier version with the same practice, so an earlier answer to it shows the "good practice changed" marker when its practice text differs.';
+  'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays with no ' +
+  'earlier version confirmed as the same practice.';
 
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
