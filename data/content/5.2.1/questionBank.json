@@ -242,7 +242,7 @@
                 "done": "Give your estimate of computing hours and energy, how you made it and what you chose because of it. This prints in the model card.",
                 "partly": "Give the part of the estimate you have, how you made it and what is still to estimate. This prints in the model card.",
                 "not_yet": "Say when you will estimate computing hours and energy, and how. This prints in the model card.",
-                "not_applicable": "Explain why your project uses too little computing to need an estimate."
+                "not_applicable": "Explain why your project needs no estimate of computing or energy."
               },
               "practiceSameAs": [
                 "5.0.0",
