@@ -45,20 +45,28 @@ const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([
   // Ruling P98: a "Which ...?" stem gets labels that answer which, starting from the owner's accepted 5.2.0 labels.
   ['Q-PP-16', 'Some of the checks our data needs'],
   ['Q-PP-17', 'Some of the types that fit'],
+  ['Q-IP-06', 'Some of the measures that fit'],
+  ['Q-IP-13', 'Some of the methods our model needs'],
 ]);
 
 /**
  * Ruling P98 (27 Nov 2026): the questions whose stem asks "Which ...?" answer which, not "Yes, we ...". Each stage's fix adds
  * its own; their Done label does not start "Yes" and their Not yet label says none is done yet.
  */
-const ANSWERS_WHICH: ReadonlySet<string> = new Set(['Q-PP-16', 'Q-PP-17']);
+const ANSWERS_WHICH: ReadonlySet<string> = new Set(['Q-PP-16', 'Q-PP-17', 'Q-IP-06', 'Q-IP-13']);
 
 /**
  * The stages fixed after the round-1 review (ruling P101: one stage at a time). For these, the owner's answer "Ask, except
  * printed ones (Recommended)" (27 Nov 2026) holds: the Done prompt of a question whose text prints in no document asks where
  * the work is recorded; and ruling P100: no Not applicable prompt names another answer.
  */
-const FIXED_STAGES: readonly Stage[] = ['pre-processing'];
+const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing'];
+
+/**
+ * Done prompts that cannot ask where the work is recorded and keep every 5.1.0 element within 200 code points; each is in its
+ * stage's sitting file under "For your decision" with the options, never trimmed (owner's answer, 27 Nov 2026).
+ */
+const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
 
 interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON
@@ -235,9 +243,12 @@ describe('content 5.2.1, the draft for the owner', () => {
     it.runIf(FIXED_STAGES.includes(stage))('a Done prompt asks where the work is recorded unless its text prints in a document, and no Not applicable prompt names another answer', () => {
       const feeds = fieldFeeding();
       for (const q of nonGate) {
-        if (!feeds.has(q.id)) expect(q.answerPrompts.done, `${q.id} done asks where it is recorded`).toMatch(/\b(keep|kept|written down|recorded)\b/);
+        // Attaching the file is itself saying where the record is (Q-IP-03: "attach the results file").
+        if (!feeds.has(q.id) && !WHERE_FOR_DECISION.has(q.id)) expect(q.answerPrompts.done, `${q.id} done asks where it is recorded`).toMatch(/\b(keep|kept|written down|recorded|attach)\b/);
         expect(q.answerPrompts.not_applicable, `${q.id} not_applicable names no other answer`).not.toMatch(/\b(Done|Partly|Not yet)\b/);
       }
+      // Ruling P99: a list that carries meaning keeps its items (the pilot asked for language bias).
+      for (const q of nonGate.filter((x) => x.id === 'Q-IP-04')) expect(q.expectedPractice, 'Q-IP-04 keeps its five groups').toContain('sex, age group, district, language, or rural and urban');
     });
 
     it('no question of the stage is longer than its own 5.1.0 text (owner, 25 Nov 2026: never longer)', () => {
