@@ -73,7 +73,7 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
   return (
     <li className="report-item" data-open-item>
       <p className="report-item__title">{item.title}</p>
-      {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{W.question}: {item.questionText}</p> : null}
+      {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{item.questionWhenAnswered ? W.questionWhenAnswered : W.question}: {item.questionText}</p> : null}
       {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
       {item.controls.length > 0 ? (

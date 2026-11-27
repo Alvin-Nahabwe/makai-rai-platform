@@ -317,10 +317,18 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
 
   checkSourceLinks(c, opts.completeness, say);
   if (opts.completeness) {
-    const versionUsesLabels = questions.some((q) => q.answerLabels !== undefined);
+    // Ruling P91: decided by the version, never read from its data, so a later version that lost its labels fails here.
+    const versionUsesLabels = wordsAnswersPerQuestion(c.semver);
+    // Ruling P90: from 5.2.1 the approved proposal gives each question's practiceSameAs (none where its action carries none);
+    // a version before that is checked as before, whatever its proposal carries.
+    let held: ReadonlyMap<string, readonly string[]> | null = null;
+    if (approved !== null && proposalGivesPracticeSameAs(c.semver)) {
+      if (approved.practiceSameAs === null) say(`the approved proposal carries no practiceSameAs; from ${PRACTICE_SAME_AS_FROM} it gives each question's`);
+      held = approved.practiceSameAs ?? new Map();
+    }
     const released = {
       semver: c.semver, listed: questions.some((q) => q.practiceSameAs !== undefined) ? listedVersions(versionDir, say) : [],
-      approved: approved?.practiceSameAs ?? null,
+      approved: held,
     };
     for (const q of questions) {
       checkTexts(q, versionUsesLabels, say);
@@ -644,21 +652,32 @@ function listedVersions(versionDir: string, say: (p: string) => void): readonly 
 }
 
 /** True when semver `a` is earlier than `b` by major, minor, patch; the same triple (a pre-release tag included) is not earlier. */
-function isEarlier(a: string, b: string): boolean {
+export function isEarlier(a: string, b: string): boolean {
   const n = (v: string): number[] => v.split('-')[0].split('.').map(Number);
   const [x, y] = [n(a), n(b)];
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
   return false;
 }
 
+/** The first content version whose non-gate questions word their answers per question (per-question wording; ruling P91). */
+export const LABELS_FROM = '5.2.0';
+/** The first content version whose approved proposal gives each question's `practiceSameAs` (D-426; ruling P90). */
+export const PRACTICE_SAME_AS_FROM = '5.2.1';
+/** Ruling P91: whether version `semver` words its answers per question, by its version alone. */
+export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
+/**
+ * Ruling P90: whether version `semver`'s approved proposal is the source of its `practiceSameAs`. The one rule the content check,
+ * `scripts/content/sign-off.ts` and `scripts/content/render-tables.ts` read; before 5.2.1 each works as it did before D-426.
+ */
+export const proposalGivesPracticeSameAs = (semver: string): boolean => !isEarlier(semver, PRACTICE_SAME_AS_FROM);
 
 /**
- * Per-question wording (content 5.2.0, plan D1). In a version where any question has `answerLabels`, each non-gate question
+ * Per-question wording (content 5.2.0, plan D1). In a version from 5.2.0 (`versionUsesLabels`, by version: ruling P91), each non-gate question
  * has `answerLabels` (four different labels, 1 to 40 characters) and `answerPrompts` (1 to 200 characters, at most two
  * sentences each) and no `reasonPrompt`; the gate keeps its `reasonPrompt` and has neither new field. Each `practiceSameAs`
  * entry names a version `index.json` lists (`released.listed`) that is earlier than the version under check (`released.semver`),
- * so a typo or a copied-forward value is refused (security review L-1, I-3). Where the version's approved proposal carries
- * `practiceSameAs` (`released.approved`, D-426, ruling P18), the bank's value must be the one it gives the question, "none" included.
+ * so a typo or a copied-forward value is refused (security review L-1, I-3). From 5.2.1 (`released.approved`, D-426, ruling P90),
+ * the bank's value must be the one the approved proposal gives the question, "none" included.
  */
 export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void,
   released: { semver: string; listed: readonly string[] | null; approved?: ReadonlyMap<string, readonly string[]> | null }): void {
@@ -683,7 +702,7 @@ export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean
     }
   }
   if (!versionUsesLabels) {
-    if (q.answerPrompts !== undefined) say(`${at}: answerPrompts is present but no question of this version has answerLabels`);
+    if (q.answerPrompts !== undefined) say(`${at}: answerPrompts is present, but a version before ${LABELS_FROM} words its answers with the shared words`);
     return;
   }
   if (q.type === 'gate') {

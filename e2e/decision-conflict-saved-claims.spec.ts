@@ -1371,7 +1371,8 @@ test.describe('a decider who has left, named by the page', () => {
     const savedBy = (name: string) => new RegExp(`^${escapeRe(DECISION_OUTCOME_COPY.conflict.other(name, '\u0000').split('\u0000')[0])}`);
     const reloads = await routeRefresh(page, questionPath(projectId, Q), 'hold');
     await saveMeets(page, 2);
-    const sentence = page.locator('[data-region="conflict"] > p').first();
+    // The sentence sits in the view's polite live region (ruling P89).
+    const sentence = page.locator('[data-region="conflict"] [data-conflict-sentence] > p').first();
     await expect(sentence).toHaveText(savedBy(who.name));
     await deletesOwnAccount(browser, baseURL!, who, enterer);
     await expect.poll(() => reloads.count()).toBeGreaterThan(0);
@@ -1707,7 +1708,7 @@ test.describe('a decider who has left, named by the page', () => {
     const stored = await deletesOwnAccount(browser, baseURL!, who, listed);
     await saveMeets(page, 2);
     const view = page.locator('[data-region="conflict"]');
-    await expect.soft(view.locator('> p').first(), 'the sentence').toHaveText(new RegExp(`^${escapeRe(DECISION_OUTCOME_COPY.conflict.other(stored, '\u0000').split('\u0000')[0])}`));
+    await expect.soft(view.locator('[data-conflict-sentence] > p').first(), 'the sentence').toHaveText(new RegExp(`^${escapeRe(DECISION_OUTCOME_COPY.conflict.other(stored, '\u0000').split('\u0000')[0])}`));
     await expect.soft(view.locator('.conflict-view__columns > div').nth(1).locator('dd').filter({ hasText: new RegExp(`^${escapeRe(stored)}, `) }), '"Your version"').toHaveCount(1);
     await expect.soft(page.getByText(who.name), 'the earlier name, anywhere while the view is open').toHaveCount(0);
     await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();

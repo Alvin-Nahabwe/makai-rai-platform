@@ -66,8 +66,9 @@ function Column({ title, rows }: { title: string; rows: Array<[string, string]> 
 export function ConflictView(p: ConflictViewProps): ReactElement {
   const heading = useRef<HTMLHeadingElement | null>(null);
   // Once, as the view opens. A newer version reaching the open view redraws it in place and leaves focus where the person put it
-  // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); an open Discard confirm stays
-  // open, and then describes, and discards to, that newer version (Task 5 deferred react M-4, settled so).
+  // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); its sentence below is announced
+  // (ruling P89); an open Discard confirm stays open, and then describes, and discards to, that newer version (Task 5 deferred react
+  // M-4, settled so).
   useEffect(() => { heading.current?.focus(); }, []);
   const [confirming, setConfirming] = useState(false);
   const discardButton = useRef<HTMLButtonElement | null>(null);
@@ -94,7 +95,11 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   return (
     <section className="conflict-view" data-region="conflict" aria-labelledby="decision-conflict-heading">
       <h3 id="decision-conflict-heading" tabIndex={-1} ref={heading}>{C.heading}</h3>
-      <p>{conflictText(c, p.viewerId, formatTime)}</p>
+      {/* Ruling P89: a polite live region from the moment the view opens, so when a newer version reaches the open view its sentence
+          is announced, in its own words, with focus left where it is. */}
+      <div aria-live="polite" aria-atomic="true" data-conflict-sentence>
+        <p>{conflictText(c, p.viewerId, formatTime)}</p>
+      </div>
       <div className="conflict-view__columns">
         <Column title={C.saved(c.versionNumber)} rows={theirs} />
         <Column title={C.mine} rows={mine} />

@@ -702,9 +702,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       if (on !== null) {
         // CV-JUMP (owner, 27 Nov 2026: "hold the pre-reply rendering while the page moves on"): the card stays as it was drawn
         // before the reply, so nothing in it disappears or opens while the next page loads; only the save bar's status line says the
-        // answer is saved. Nothing was typed during the save (else the form stays), so the device's draft is the saved answer.
-        // The line saying the text is kept in this browser stays drawn too: the next page lands before it could mislead.
+        // answer is saved. Nothing was typed during the save (else the form stays), so the device's draft is the saved answer: it is
+        // removed, and with it the line saying the text is kept in this browser (owner, 27 Nov 2026, "Clear the false line").
         store.current?.remove(key);
+        setDraftSavedAt(null);
         setRetry(NO_RETRY);
         setStatus(next);
         setMoving(true);

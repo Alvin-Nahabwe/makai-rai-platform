@@ -32,7 +32,7 @@ const ROWS = [row('Q-PP-01', 'done'), row('Q-PP-02', 'done'), row('Q-PP-03', 'no
 const MARKS: Record<string, StatusMarkKind> = { 'Q-PP-01': 'done', 'Q-PP-02': 'done', 'Q-PP-03': 'no_decision' };
 
 const item = (n: number, stage: Stage, controls: OpenItem['controls'] = []): OpenItem => ({
-  findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
 });
 const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, items });
 const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportSummary => ({

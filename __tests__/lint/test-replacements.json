@@ -3744,11 +3744,19 @@
     "task": "skills redo Task 5 fix round 1"
   },
   {
-    "kind": "structure",
-    "changed": "__tests__/unit/team-export-format.test.ts::(module)",
-    "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
-    "property": "Every column of each exported table is in the format or excluded with a reason, and nothing else is. The export now adds one property to each decision version, answerLabel (Task 6 Step B, design §7.2, owner 25 Nov 2026 \"Follow the design\"), so the DecisionVersion row of TABLES lists it under added, as the Evidence and IssuedDocument rows list theirs.",
-    "proof": "The only module change is added: ['answerLabel'] on the DecisionVersion row; the case still compares every definition's properties with the Prisma columns, and docs/formats/team-export-1.json gains answerLabel in decisionVersion's properties and required list. __tests__/unit/export-answer-label.test.ts checks the field's values.",
-    "task": "skills redo Task 6"
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The export validates against its published format and counts every decision version. The published format is now makrai.team-export/2 (owner, 27 Nov 2026, \"New version /2\"): version 1 plus each decision version's derived answerLabel, with docs/formats/team-export-1.json kept as released.",
+    "proof": "The case compiles docs/formats/team-export-2.json in place of team-export-1.json and adds expect(json.format).toBe('makrai.team-export/2'); every other assertion is unchanged. __tests__/unit/team-export-2-format.test.ts proves version 2 is version 1 plus the required answerLabel and nothing else.",
+    "task": "skills redo Task 6 fix round 1"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "replacedBy": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "property": "The README names the export's format id, how to check a seal and why links are not included. The id it names is now makrai.team-export/2 (owner, 27 Nov 2026, \"New version /2\").",
+    "proof": "Only the expected id literal changes, from makrai.team-export/1 to makrai.team-export/2, the value of TEAM_EXPORT_FORMAT in lib/data/export.ts; the other six assertions are unchanged.",
+    "task": "skills redo Task 6 fix round 1"
   }
 ]

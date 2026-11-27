@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
 import { fillValid, openQuestion, questionPath, saveStatus, saveViaApi, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
+import { REASON_OPTIONAL } from '../lib/decision/copy';
 
 /**
  * Task 6 of the skills redo: two of the owner's logic decisions on the question page (27 Nov 2026, "Take the recommendations").
@@ -37,36 +38,57 @@ async function holdRsc(page: Page, match: (path: string) => boolean) {
 }
 
 /**
- * The card as a person sees it, without its save bar (whose status line is meant to change): its text, and how far below the card's
- * top the fields end (the bottom of the consequence line, the last thing above the bar). That distance changes when anything in the
- * card appears, disappears or opens; it is measured inside the card, so a scroll or the sticky bar's pinning does not move it.
+ * The card as a person sees it, its save bar included, with only the save status line (`role="status"`: "Saving…", then "Saved…",
+ * the one line meant to change) left out: its text, and how far below the card's top the fields end (the bottom of the
+ * consequence line, the last thing above the bar). That distance changes when anything in the card appears, disappears or opens;
+ * it is measured inside the card, so a scroll or the sticky bar's pinning does not move it.
  */
 async function cardAsSeen(page: Page): Promise<{ text: string; height: number }> {
   return page.locator('section.decision-card').evaluate((card) => {
     const copy = card.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('.decision-save-bar').forEach((b) => b.remove());
+    copy.querySelectorAll('.save-status [role="status"]').forEach((s) => s.remove());
     const last = card.querySelector('[data-consequence]') ?? card.querySelector('fieldset');
     const height = Math.round((last?.getBoundingClientRect().bottom ?? 0) - card.getBoundingClientRect().top);
     return { text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(), height };
   });
 }
 
-test('CV-JUMP: after a clean Save that moves on, the card stays as it was until the next page lands', async ({ page, baseURL }) => {
+/** Holds the decision POST's reply until `release()`, so the page can be read after the Save click and before the reply. */
+async function holdSave(page: Page) {
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/decisions', async (route) => {
+    if (route.request().method() !== 'POST') { await route.fallback(); return; }
+    await held;
+    await route.fallback();
+  });
+  return { release: () => release() };
+}
+
+test('CV-JUMP: after a clean Save that moves on, the card stays as it was after the Save click until the next page lands, and no "not saved" line comes back', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const projectId = await openQuestion(page, 'admin', Q, baseURL!);
   expect((await saveViaApi(baseURL!, 'admin', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
   await page.reload(); await waitForQuestionPage(page);
   await fillValid(page, { status: 'Partly', reason: 'Changed my answer.' });
-  const before = await cardAsSeen(page);
+  // The draft is kept in this browser, so the unsaved line is on screen before the Save.
+  await expect(page.locator('.save-status__unsaved-live')).toHaveText(DECISION_FORM_COPY.unsaved);
+  const save = await holdSave(page);
   const move = await holdRsc(page, (p) => /\/stages\/[^/]+\/next$/.test(p));
   const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/decisions$/.test(new URL(r.url()).pathname));
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  // The reading after the Save click, before the reply: what the reply must not change.
+  await expect(page.locator('.save-status__unsaved-live')).toHaveText('');
+  const afterClick = await cardAsSeen(page);
+  save.release();
   expect((await reply).status()).toBe(201);
   await expect.poll(() => move.count(), { timeout: 15_000 }).toBeGreaterThan(0);
   // The reply has been handled (the save bar says the answer is saved) and the move is under way; two frames for any redraw it causes.
   await expect(saveStatus(page)).toContainText(/saved/i);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  expect(await cardAsSeen(page)).toEqual(before);
+  // The owner's "Clear the false line" (27 Nov 2026): the draft was removed with the save, so the line saying it is kept is gone.
+  await expect(page.locator('.save-status__unsaved-live')).toHaveText('');
+  expect(await cardAsSeen(page)).toEqual(afterClick);
   move.release();
   await expect(page).toHaveURL(/\?saved=Q-PP-01$/, { timeout: 30_000 });
 });
@@ -87,16 +109,52 @@ test('CV-STALEVIEW: a version saved while the conflict view is open becomes the 
   // The person moves to "Save my version"; meanwhile a third version is saved, and the page's reload brings it.
   const saveMine = view.getByRole('button', { name: C.saveMine, exact: true });
   await saveMine.focus();
+  // Ruling P89: the view's sentence is a polite live region from the start, so its change is announced; no new words, no focus move.
+  const sentence = view.locator('[data-conflict-sentence][aria-live="polite"]');
+  await expect(sentence).toHaveAttribute('aria-atomic', 'true');
+  await expect(sentence).toContainText(/Fixture a owner 0 saved a newer version at /);
   await expect.poll(() => refresh.count(), { timeout: 15_000 }).toBeGreaterThan(0);
-  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 2, reason: 'Owner saved again' })).status).toBe(201);
+  // Version 3 by another person, so the sentence the view and the save bar's M-10 line say changes.
+  expect((await saveViaApi(baseURL!, 'assessor', projectId, Q, { baseVersionNumber: 2, reason: 'Assessor saved again' })).status).toBe(201);
   refresh.release();
   await expect(view.getByRole('heading', { name: C.saved(3) })).toBeVisible({ timeout: 15_000 });
-  await expect(view).toContainText('Owner saved again');
+  await expect(view).toContainText('Assessor saved again');
+  await expect(sentence).toContainText(/Fixture a assessor 0 saved a newer version at /);
   await expect(saveMine).toBeFocused();
+  // Tests I-3: the save bar's M-10 line (hidden while the view is open) names the same newer version as the view.
+  await expect(page.locator('[data-region="answer-form"] .save-status [role="alert"]')).toContainText(/Fixture a assessor 0 saved a newer version at /);
   // "Save my version" saves over the version the view describes: version 4, not a second conflict.
   const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/decisions$/.test(new URL(r.url()).pathname));
   await saveMine.click();
   const res = await reply;
   expect(res.status()).toBe(201);
   expect(((await res.json()) as { versionNumber: number }).versionNumber).toBe(4);
+});
+
+test('CV-STALEVIEW (tests I-3): with Discard\'s confirm open when a newer version arrives, the confirm stays open with focus where it was, and Discard loads the newer version', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const projectId = await openQuestion(page, 'admin', Q, baseURL!);
+  expect((await saveViaApi(baseURL!, 'admin', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
+  await page.reload(); await waitForQuestionPage(page);
+  await fillValid(page, { reason: 'Mine' });
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 1, reason: 'Owner saved first' })).status).toBe(201);
+  const path = new URL(questionPath(projectId, Q), baseURL).pathname;
+  const refresh = await holdRsc(page, (p) => p === path);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(conflictHeading(page)).toBeFocused({ timeout: 15_000 });
+  const view = page.locator('[data-region="conflict"]');
+  await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
+  const confirm = view.locator('.ui-confirm');
+  await expect(confirm).toBeVisible();
+  const focusedLabel = await page.evaluate(() => document.activeElement?.textContent ?? '');
+  await expect.poll(() => refresh.count(), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect((await saveViaApi(baseURL!, 'assessor', projectId, Q, { baseVersionNumber: 2, reason: 'Assessor saved again' })).status).toBe(201);
+  refresh.release();
+  await expect(view.getByRole('heading', { name: C.saved(3) })).toBeVisible({ timeout: 15_000 });
+  await expect(confirm).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.textContent ?? '')).toBe(focusedLabel);
+  await confirm.getByRole('button', { name: C.discardMine, exact: true }).click();
+  // The form is drawn from version 3, the one the view described when Discard was confirmed.
+  await expect(view).toHaveCount(0);
+  await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`, { exact: true })).toHaveValue('Assessor saved again');
 });

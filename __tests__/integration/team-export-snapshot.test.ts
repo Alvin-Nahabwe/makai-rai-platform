@@ -66,8 +66,9 @@ beforeAll(async () => {
 describe('readExportSnapshot', () => {
   it('FR-EXP-01: the snapshot validates against the published schema and counts every decision version', async () => {
     const json = await snapshot();
-    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-1.json', 'utf8')));
+    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-2.json', 'utf8')));
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
+    expect(json.format).toBe('makrai.team-export/2');
     expect(json.projects.flatMap((p) => p.decisionVersions)).toHaveLength(await testDb.decisionVersion.count());
     expect(json.projects).toHaveLength(2);
     expect(json.organisation).toEqual({ id: fx.org.id, name: fx.org.name });

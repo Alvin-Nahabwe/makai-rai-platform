@@ -538,7 +538,16 @@ describe('the sign-off command', () => {
     return { status: r.status, out: `${r.stdout}${r.stderr}`.split('\n').filter((l) => !/^\s+at /.test(l)).join('\n') };
   }
   const bytes = (root: string, v: string) => readFileSync(join(root, 'data', 'content', v, 'signoffs.json'), 'utf8');
-  const SIGN = ['--batch', 'pre-processing', '--at', AT];
+  const SIGN = ['--batch', 'pre-processing', '--at', AT, '--approver', 'Product owner, MAK-AI'];
+
+  it('P92: without --approver the command writes nothing and asks for the approver', () => {
+    const root = signOffRepo();
+    const before = bytes(root, '5.1.0');
+    const r = signOff(root, ['--version', '5.1.0', '--batch', 'pre-processing', '--at', AT]);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/sign-off: --approver is required: name the person whose approval this record holds/);
+    expect(bytes(root, '5.1.0')).toBe(before);
+  });
 
   it('FR-CNT-02: without --version the command writes nothing and asks for it', () => {
     const root = signOffRepo();
@@ -599,7 +608,7 @@ describe('the sign-off command', () => {
   it('Task 6 Step 1 (security, M-5): an --at that names no calendar instant is refused and nothing is written', () => {
     const root = signOffRepo();
     const before = bytes(root, '5.1.0');
-    const r = signOff(root, ['--version', '5.1.0', '--batch', 'pre-processing', '--at', '2026-02-31T10:00:00Z']);
+    const r = signOff(root, ['--version', '5.1.0', '--batch', 'pre-processing', '--at', '2026-02-31T10:00:00Z', '--approver', 'Product owner, MAK-AI']);
     expect(r.status).not.toBe(0);
     expect(r.out).toMatch(/2026-02-31T10:00:00Z.* is not an ISO instant with a zone/);
     expect(bytes(root, '5.1.0')).toBe(before);

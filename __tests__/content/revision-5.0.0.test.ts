@@ -13,7 +13,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload } from '@/lib/content/signoffs';
 import { applyRevision } from '@/scripts/content/apply-revision';
-import { buildQuestionSetRecord, parseProposal } from '@/scripts/content/sign-off';
+import { buildQuestionSetRecord, buildRecord, parseProposal } from '@/scripts/content/sign-off';
+import { questionSetBatchHash } from '@/scripts/content/render-tables';
 import type { QuestionSetProposal } from '@/scripts/content/types';
 import type { SignOffsFile } from '@/types/content';
 import { STAGES, type Stage } from '@/types/record';
@@ -167,41 +168,102 @@ describe('apply-revision and sign-off, on copies', () => {
     expect(() => buildQuestionSetRecord(c, proposal, 'post-processing', { approver: 'x', at: '2026-11-05T09:25:00' })).toThrow(/zone/);
   });
 
-  /** 5.0.0 with its first post-processing question carrying `practiceSameAs`, and the proposal with that question's action given `sameAs`. */
-  const withSameAs = (bankValue: string[], sameAs: unknown) => {
+  /**
+   * 5.0.0's questions as a version from 5.2.1 on (ruling P90: from 5.2.1 the approved proposal carries `practiceSameAs`), its bank
+   * giving `ids` the value `bankValue`, and the proposal giving the actions of `ids` the value `sameAs` (none when undefined). A
+   * `replace` is found by its `newId`. `alsoOn` gives one more action a value, so the proposal carries the field.
+   */
+  const asLater = (ids: readonly string[], bankValue: string[] | undefined, sameAs: unknown, alsoOn?: string) => {
     const c0 = loadContent('5.0.0');
-    const [first] = questionsInStage(c0, 'post-processing');
     const questions = new Map(c0.questions);
-    questions.set(first.id, { ...first, practiceSameAs: bankValue });
-    const p = structuredClone(proposal);
-    if (sameAs !== undefined) {
-      const a = p.actions.find((x) => x.id === first.id || (x.action === 'replace' && x.newId === first.id));
-      if (a === undefined) throw new Error(`no action for ${first.id}`);
-      Object.assign(a, { practiceSameAs: sameAs });
+    for (const id of ids) {
+      const q = c0.questions.get(id)!;
+      questions.set(id, bankValue === undefined ? q : { ...q, practiceSameAs: bankValue });
     }
-    return { c: { ...c0, questions }, p, id: first.id };
+    const p = structuredClone(proposal);
+    const give = (id: string, v: unknown) => {
+      const a = p.actions.find((x) => x.id === id || (x.action === 'replace' && x.newId === id));
+      if (a === undefined) throw new Error(`no action for ${id}`);
+      Object.assign(a, { practiceSameAs: v });
+    };
+    if (sameAs !== undefined) for (const id of ids) give(id, sameAs);
+    if (alsoOn !== undefined) {
+      give(alsoOn, ['5.0.0']);
+      questions.set(alsoOn, { ...c0.questions.get(alsoOn)!, practiceSameAs: ['5.0.0'] });
+    }
+    return { c: { ...c0, semver: '5.2.1', questions }, p };
   };
   const signer = { approver: 'Product owner, MAK-AI', at: '2026-11-05T09:25:00Z' };
+  const PO = 'Q-PO-01';
 
   it('D-426: sign-off --from-proposal signs practiceSameAs from the proposal when the bank holds the same value, with CNT\'s hash', () => {
-    const { c, p } = withSameAs(['5.0.0'], ['5.0.0']);
+    const { c, p } = asLater([PO], ['5.0.0'], ['5.0.0']);
     const payload = signOffPayload(c, 'question-set:post-processing');
     expect(payload.batch === 'question-set:post-processing' && payload.questions[0].practiceSameAs).toEqual(['5.0.0']);
     expect(buildQuestionSetRecord(c, p, 'post-processing', signer).sha256).toBe(signOffHash(payload));
   });
 
   it('D-426: sign-off --from-proposal refuses a bank practiceSameAs that differs from the proposal\'s', () => {
-    const { c, p, id } = withSameAs(['5.0.0'], []);
-    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(new RegExp(`${id}'s practiceSameAs in the bank is not the one the proposal approves`));
+    const { c, p } = asLater([PO], ['5.0.0'], []);
+    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(new RegExp(`${PO}'s practiceSameAs in the bank is not the one the proposal approves`));
   });
 
   it('D-426: sign-off --from-proposal refuses a bank practiceSameAs when the proposal carries none for the question', () => {
-    const { c, p, id } = withSameAs(['5.0.0'], undefined);
-    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(new RegExp(`${id}'s practiceSameAs in the bank is not the one the proposal approves`));
+    const { c, p } = asLater([PO], ['5.0.0'], undefined, 'Q-PO-02');
+    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(new RegExp(`${PO}'s practiceSameAs in the bank is not the one the proposal approves`));
+  });
+
+  it('P90: from 5.2.1, a proposal that carries no practiceSameAs at all is refused by name', () => {
+    const { c, p } = asLater([PO], ['5.0.0'], undefined);
+    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(/the proposal carries no practiceSameAs; from 5\.2\.1 it gives each question's/);
+  });
+
+  it('P90: a replace action\'s practiceSameAs is the new question\'s (its newId), signed and refused as the others', () => {
+    const ok = asLater(['Q-PP-24'], ['5.1.0'], ['5.1.0']);
+    expect(signOffPayload(ok.c, 'question-set:pre-processing').batch).toBe('question-set:pre-processing');
+    expect(buildQuestionSetRecord(ok.c, ok.p, 'pre-processing', signer).sha256).toBe(signOffHash(signOffPayload(ok.c, 'question-set:pre-processing')));
+    const differs = asLater(['Q-PP-24'], ['5.1.0'], ['5.0.0']);
+    expect(() => buildQuestionSetRecord(differs.c, differs.p, 'pre-processing', signer)).toThrow(/Q-PP-24's practiceSameAs in the bank is not the one the proposal approves/);
+  });
+
+  it('P90: a question-set batch is signed only from the approved proposal: the plain path refuses it and names --from-proposal', () => {
+    // The type already refuses it (Exclude<SignOffBatch, QuestionSetBatch>); the cast reaches the runtime refusal main relies on.
+    expect(() => buildRecord(loadContent('5.0.0'), 'question-set:pre-processing' as never, signer)).toThrow(/a question-set batch is signed from the approved proposal; add --from-proposal <file>/);
+  });
+
+  it('P90: 5.0.0, 5.1.0 and 5.2.0 re-sign from their own approved proposals to the hashes their records hold', () => {
+    for (const v of ['5.0.0', '5.1.0', '5.2.0']) {
+      const c = loadContent(v);
+      const own = parseProposal(JSON.parse(readFileSync(`docs/content/question-set-${v}/proposal.json`, 'utf8')));
+      const records = (JSON.parse(readFileSync(`data/content/${v}/signoffs.json`, 'utf8')) as SignOffsFile).records;
+      for (const stage of STAGES) {
+        const latest = records.filter((r) => r.batch === `question-set:${stage}`).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
+        expect(buildQuestionSetRecord(c, own, stage, signer).sha256, `${v} ${stage}`).toBe(latest?.sha256);
+      }
+    }
+  });
+
+  it('P90: the hash the question-set tables print is the hash sign-off signs, practiceSameAs on a keep, a reword and a replace', () => {
+    // 5.1.0's approved proposal rewords questions (5.0.0's has no reword): Q-PP-01 is reworded, Q-PP-02 kept, Q-PP-24 replaces Q-PP-06.
+    const baseBank = JSON.parse(baseBytes.toString('utf8')) as Parameters<typeof questionSetBatchHash>[0];
+    const c0 = loadContent('5.1.0');
+    const p = parseProposal(JSON.parse(readFileSync('docs/content/question-set-5.1.0/proposal.json', 'utf8')));
+    const values: Record<string, string[]> = { 'Q-PP-01': ['5.1.0'], 'Q-PP-02': ['5.0.0', '5.1.0'], 'Q-PP-24': [] };
+    for (const a of p.actions) {
+      const id = a.action === 'replace' ? a.newId : a.id;
+      if (id in values && a.action !== 'merge' && a.action !== 'cut') Object.assign(a, { practiceSameAs: values[id] });
+    }
+    expect(p.actions.find((a) => a.id === 'Q-PP-01')?.action).toBe('reword');
+    const questions = new Map(c0.questions);
+    for (const [id, v] of Object.entries(values)) questions.set(id, { ...c0.questions.get(id)!, practiceSameAs: v });
+    const c = { ...c0, semver: '5.2.1', questions };
+    for (const stage of STAGES) {
+      expect(questionSetBatchHash(baseBank, p, stage, '5.2.1'), stage).toBe(buildQuestionSetRecord(c, p, stage, signer).sha256);
+    }
   });
 
   it('sign-off --from-proposal still refuses a stem mismatch when practiceSameAs matches', () => {
-    const { c, p } = withSameAs(['5.0.0'], ['5.0.0']);
+    const { c, p } = asLater([PO], ['5.0.0'], ['5.0.0']);
     const keep = p.actions.find((a) => a.action === 'keep' && a.id.startsWith('Q-PO-'));
     if (keep === undefined || keep.action !== 'keep') throw new Error('no kept post-processing question');
     keep.originalText = `${keep.originalText} (changed)`;

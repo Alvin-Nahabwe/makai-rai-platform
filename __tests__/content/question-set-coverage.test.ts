@@ -27,7 +27,7 @@ import {
   type CoverageQuestion,
 } from '@/scripts/content/coverage';
 import { runCli } from '@/scripts/content/question-set-coverage';
-import { questionSetBatchHash, questionSetPayload, renderQuestionSetTables } from '@/scripts/content/render-tables';
+import { QUESTION_SET_HASH_LINE, questionSetBatchHash, questionSetPayload, renderQuestionSetTables } from '@/scripts/content/render-tables';
 import type { QuestionSetProposal, RevisionAction } from '@/scripts/content/types';
 import type { AreasFile, OptionMapping, QuestionBankFile } from '@/types/content';
 import type { FieldMap } from '@/types/documents';
@@ -596,13 +596,50 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     expect(questionSetPayload(makeBank(), rewordedProposal(), 'post-processing').questions).toEqual([]);
   });
 
-  it('D-426: a proposal action\'s practiceSameAs is in the payload, as sign-off puts it, so the printed hash is the one signed', () => {
+  /** The reworded proposal with `practiceSameAs` on Q-T-01's reword and on the replace of Q-T-02 (its new question Q-T-06). */
+  const withSameAs = () => {
     const p = rewordedProposal();
-    p.actions = p.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, practiceSameAs: ['5.1.0'] } : a));
-    expect(questionSetPayload(makeBank(), p, 'pre-processing').questions).toEqual([
+    p.actions = p.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, practiceSameAs: ['5.1.0'] }
+      : a.action === 'replace' ? { ...a, practiceSameAs: ['5.0.0', '5.1.0'] } : a));
+    return p;
+  };
+
+  it('D-426 (P90): from 5.2.1 each question carries its action\'s practiceSameAs, a replace\'s on its new question, as sign-off signs it', () => {
+    expect(questionSetPayload(makeBank(), withSameAs(), 'pre-processing', '5.2.1').questions).toEqual([
       { id: 'Q-T-01', text: 'New stem?', practiceSameAs: ['5.1.0'] },
+      { id: 'Q-T-06', text: 'Replacement?', practiceSameAs: ['5.0.0', '5.1.0'] },
+    ]);
+  });
+
+  it('P90: before 5.2.1 the payload is ids and stems as before, whatever the proposal carries', () => {
+    expect(questionSetPayload(makeBank(), withSameAs(), 'pre-processing', '5.2.0').questions).toEqual([
+      { id: 'Q-T-01', text: 'New stem?' },
       { id: 'Q-T-06', text: 'Replacement?' },
     ]);
+  });
+
+  it('P90: from 5.2.1 a proposal that carries no practiceSameAs is refused by name', () => {
+    expect(() => questionSetPayload(makeBank(), rewordedProposal(), 'pre-processing', '5.2.1')).toThrow(/the proposal carries no practiceSameAs; from 5\.2\.1 it gives each question's/);
+  });
+
+  it('P90: a malformed proposal is refused with the field named, before anything is printed or hashed', () => {
+    const p = rewordedProposal();
+    p.actions = p.actions.map((a) => (a.id === 'Q-T-01' ? { ...a, practiceSameAs: '5.1.0' as unknown as string[] } : a));
+    expect(() => questionSetPayload(makeBank(), p, 'pre-processing', '5.2.1')).toThrow(/proposal: actions\[\d+\] \(Q-T-01\): practiceSameAs is not a list of content versions/);
+    expect(() => renderQuestionSetTables({ bank: makeBank(), proposal: p, version: '5.2.1' })).toThrow(/practiceSameAs is not a list of content versions/);
+  });
+
+  it('P90: from 5.2.1 the question-set table prints each question\'s practiceSameAs, and the hash line says it covers them', () => {
+    const pre = renderQuestionSetTables({ bank: makeBank(), proposal: withSameAs(), version: '5.2.1' })['pre-processing'];
+    expect(pre).toMatch(/^# Question set 5\.2\.1, pre-processing: proposed revision$/m);
+    expect(pre).toContain('| Id | Kind | Action | Reason | New stem or survivor | Practice same as |');
+    expect(pre).toMatch(/\| Q-T-01 \| practice \| reword \| clearer \| New stem\? \| 5\.1\.0 \|/);
+    expect(pre).toMatch(/\| Q-T-02 \| practice \| replace \| replaced \| Q-T-06: Replacement\? \| 5\.0\.0, 5\.1\.0 \|/);
+    // A merged or cut question leaves the set, so it has nothing to confirm: "-", as the label column prints a missing label.
+    expect(pre).toMatch(/\| Q-T-03 \| checklist \| merge \| merged \| Merged into Q-T-01 \| - \|/);
+    const lastLine = pre.trimEnd().split('\n').pop() as string;
+    expect(lastLine).toBe(`${QUESTION_SET_HASH_LINE('pre-processing', 2)}\`${questionSetBatchHash(makeBank(), withSameAs(), 'pre-processing', '5.2.1')}\``);
+    expect(lastLine).not.toContain('approved stems)');
   });
 
   it('FR-CNT-02: the batch hash is the SHA-256 of the canonical JSON of the payload, and a changed stem changes it', () => {

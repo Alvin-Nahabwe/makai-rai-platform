@@ -31,6 +31,9 @@ export type SignOffPayload =
         resources: Array<{ title: string; url: string; type: string | null }> }> }>;
     };
 
+/** A question-set batch's payload: the one type the sign-off and the rendered tables (`scripts/content/render-tables.ts`) both build. */
+export type QuestionSetPayload = Extract<SignOffPayload, { batch: QuestionSetBatch }>;
+
 const QUESTION_SET = 'question-set:';
 
 /**

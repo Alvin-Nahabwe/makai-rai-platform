@@ -11,7 +11,7 @@ import { Summary } from '@/components/report/WorkingReportView';
  */
 const TAKEN = '2026-11-19T14:05:09.000Z';
 const item = (n: number, controls: OpenItem['controls'] = []): OpenItem => ({
-  findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
 });
 const group = (areaId: string | null, areaName: string, items: OpenItem[]): AreaGroup => ({ areaId, areaName, items });
 const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportSummary => ({
@@ -40,5 +40,16 @@ describe('the working report page 1: first use of a defined term is defined besi
     expect(tips(h, 'control')).toBe(1);
     expect(h.match(new RegExp(W.controls, 'g'))).toHaveLength(2);
     expect(h).toMatch(new RegExp(`<span data-term="control">${W.controls}</span><span class="ui-term-tip">`));
+  });
+});
+
+describe('the working report page 1: the question line of an item (owner, 27 Nov 2026, "Label the old line")', () => {
+  it('reads "Question when answered:" only when the answer was saved under other wording than today\'s, "Question:" otherwise', () => {
+    const old = render(summary([group('PP-01', 'Bias (PP-01)', [{ ...item(1), questionWhenAnswered: true }])], false));
+    expect(old).toContain(`${W.questionWhenAnswered}: Question 1?`);
+    expect(old).not.toContain(`${W.question}: Question 1?`);
+    const same = render(summary([group('PP-01', 'Bias (PP-01)', [item(1)])], false));
+    expect(same).toContain(`${W.question}: Question 1?`);
+    expect(same).not.toContain(W.questionWhenAnswered);
   });
 });

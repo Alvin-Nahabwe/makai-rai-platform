@@ -37,7 +37,7 @@ const place = (st: Stage, questionId: string | null): string => W.placeOf(stageN
 function factsOf(i: OpenItem): string[] {
   const facts: string[] = [];
   // A shortfall's title already holds the question's words; the question is a line of its own only when the title says something else.
-  if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${W.question}: ${i.questionText}`);
+  if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${i.questionWhenAnswered ? W.questionWhenAnswered : W.question}: ${i.questionText}`);
   if (i.answer !== null) facts.push(`${W.answer}: ${i.answer}`);
   if (i.alsoAreas.length > 0) facts.push(`${W.alsoTouches}: ${i.alsoAreas.join(', ')}`);
   return facts;

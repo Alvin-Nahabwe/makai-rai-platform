@@ -7,7 +7,7 @@ import { exportAnswerLabel } from '@/lib/export/answerLabel';
  * in its question's own words, from the content version it was saved under. `readExportSnapshot` reads that version's question and
  * hands it here (__tests__/integration/team-export-snapshot.test.ts runs the whole route).
  */
-const FORMAT = JSON.parse(readFileSync('docs/formats/team-export-1.json', 'utf8')) as {
+const FORMAT = JSON.parse(readFileSync('docs/formats/team-export-2.json', 'utf8')) as {
   definitions: { decisionVersion: { properties: Record<string, unknown>; required: string[] } };
 };
 const LABELS = { done: 'Yes, we compared', partly: 'Partly compared', not_yet: 'Not compared yet', not_applicable: 'No simpler option applies' };

@@ -325,6 +325,9 @@ describe('per-question wording in the working report and the documents (D4)', ()
     const savedEarlier = items(buildWorkingReportSummary(record(spec), reworded).nextSteps).find((i) => i.findingId === 'f-09')!;
     expect(savedEarlier.questionText).toBe(plain.questions.get('Q-PP-09')!.text);
     expect(savedEarlier.answer).toBe('Partly');
+    // The owner's "Label the old line" (27 Nov 2026): the saved-under wording differs from today's, so the line says so.
+    expect(savedEarlier.questionWhenAnswered).toBe(true);
+    expect(items(buildWorkingReportSummary(record(spec), running).nextSteps).find((i) => i.findingId === 'f-09')!.questionWhenAnswered).toBe(false);
     // Saved under a version that labels it: that version's label, whatever the running version says.
     const savedLabelled = items(buildWorkingReportSummary(record(spec, { contents: new Map([['cv1', labelled('Q-PP-09', '0.0.1-fixture')]]) }), plain).nextSteps)
       .find((i) => i.findingId === 'f-09')!;
@@ -335,6 +338,15 @@ describe('per-question wording in the working report and the documents (D4)', ()
     const d = decision('Q-PP-09', 'not_applicable');
     d.row.questionId = 'Q-PP-99';
     expect(() => notApplicableLine(d, plain)).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
+  });
+
+  it('review M-2: an open item whose question its own content lacks stops the report by name, as the "In place" list does', () => {
+    const d = decision('Q-PP-09', 'partly');
+    const own = { ...plain, questions: new Map([...plain.questions].filter(([id]) => id !== 'Q-PP-09')) };
+    const r = record({ 'pre-processing': {
+      decisions: [d], findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
+    } }, { contents: new Map([['cv1', own]]) });
+    expect(() => buildWorkingReportSummary(r, plain)).toThrow(/workingReport: question Q-PP-09 of dv-Q-PP-09-1 is not in its own content/);
   });
 
   it('a decision whose own content is not in the record stops the working report with a named error, as the documents do', () => {

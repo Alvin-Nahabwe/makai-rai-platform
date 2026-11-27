@@ -450,8 +450,7 @@
         "enteredByRole",
         "receivedAt",
         "requestId",
-        "requestDigest",
-        "answerLabel"
+        "requestDigest"
       ],
       "properties": {
         "id": {
@@ -468,12 +467,6 @@
         },
         "questionId": {
           "type": "string"
-        },
-        "answerLabel": {
-          "type": [
-            "string",
-            "null"
-          ]
         },
         "contentVersionId": {
           "type": "string"

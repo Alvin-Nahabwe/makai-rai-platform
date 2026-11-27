@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
 import type { LoadedQuestion } from '@/types/content';
-import { checkWordingFields, validateContentVersion } from '@/lib/content/validate';
+import { approvedPracticeSameAs, checkWordingFields, validateContentVersion } from '@/lib/content/validate';
 
 /**
  * Per-question wording (content 5.2.0): `answerLabels` and `answerPrompts` on every non-gate question, `reasonPrompt` on
@@ -31,11 +31,21 @@ const LABELS = { done: 'Yes', partly: 'In part', not_yet: 'Not yet', not_applica
 const PROMPTS = { done: 'Say what you did and where it is kept.', partly: 'Say what is done and what is left.',
   not_yet: 'Say what stops you and who will start it.', not_applicable: 'Say why this does not apply to your project.' };
 
-/** A complete, signed copy of the fixture whose non-gate questions carry labels and prompts and no reasonPrompt; `edit` changes it before signing. */
-function wordedCopy(edit: (qs: Json[]) => void = () => undefined): string {
-  const dir = join(mkdtempSync(join(tmpdir(), 'cnt-wording-')), '0.0.2-fixture');
+/**
+ * A complete, signed copy of the fixture whose non-gate questions carry labels and prompts and no reasonPrompt; `edit` changes it before
+ * signing. It is named `semver` (default 5.2.1, a version that words its answers per question, ruling P91), its files' `meta.version` too.
+ */
+function wordedCopy(edit: (qs: Json[]) => void = () => undefined, semver = '5.2.1'): string {
+  const dir = join(mkdtempSync(join(tmpdir(), 'cnt-wording-')), semver);
   roots.push(join(dir, '..'));
   cpSync(join(FIXTURES, '0.0.2-fixture'), dir, { recursive: true });
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
+    const v = json(join(dir, f));
+    if (v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.meta === 'object' && v.meta !== null && 'version' in v.meta) {
+      v.meta.version = semver;
+      write(join(dir, f), v);
+    }
+  }
   const bank = json(join(dir, 'questionBank.json'));
   const qs = questionsOf(bank);
   const base = new Map(questionsOf(json('data/questionBank.json')).map((q) => [q.id, q.text as string]));
@@ -135,16 +145,16 @@ describe('practiceSameAs', () => {
 
   /** The index.json that sits beside a release's version directories; a temporary copy has none until a case writes one. */
   const withIndex = (dir: string): string => {
-    write(join(dir, '..', 'index.json'), { running: '5.2.0', versions: ['5.0.0', '5.1.0', '5.2.0'] });
+    write(join(dir, '..', 'index.json'), { running: '5.2.0', versions: ['5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0'] });
     return dir;
   };
 
   it('practiceSameAs: through validateContentVersion, an unknown and a later version are refused', () => {
     const unknown = withIndex(wordedCopy((qs) => { firstNonGate(qs).practiceSameAs = ['9.9.9']; }));
     expect(problemsOf(unknown).join('\n')).toMatch(/practiceSameAs "9\.9\.9" is not a version listed in index\.json/);
-    // 5.0.0 is listed in data/content/index.json but is later than the fixture under check.
-    const later = withIndex(wordedCopy((qs) => { firstNonGate(qs).practiceSameAs = ['5.0.0']; }));
-    expect(problemsOf(later).join('\n')).toMatch(/practiceSameAs "5\.0\.0" is not earlier than 0\.0\.2-fixture/);
+    // 5.3.0 is listed beside the version but is later than the copy under check (5.2.1).
+    const later = withIndex(wordedCopy((qs) => { firstNonGate(qs).practiceSameAs = ['5.3.0']; }));
+    expect(problemsOf(later).join('\n')).toMatch(/practiceSameAs "5\.3\.0" is not earlier than 5\.2\.1/);
   });
 
   it('practiceSameAs: an index.json that is not beside the version is one problem, not a pass', () => {
@@ -225,24 +235,72 @@ describe('practiceSameAs against the approved proposal (D-426)', () => {
     return file;
   };
   const withIndex = (dir: string): string => {
-    write(join(dir, '..', 'index.json'), { running: '0.0.2-fixture', versions: ['0.0.1-fixture', '0.0.2-fixture'] });
+    write(join(dir, '..', 'index.json'), { running: '5.2.0', versions: ['5.1.0', '5.2.0', '5.2.1'] });
     return dir;
   };
   const checkWith = (dir: string, file: string) => validateContentVersion(dir, { baselineDir: 'data', proposalFile: file, completeness: true });
 
-  it('D-426: through validateContentVersion, the bank must hold the practiceSameAs the approved proposal gives each question', () => {
+  it('D-426 (P90): from 5.2.1, through validateContentVersion, the bank must hold the practiceSameAs the approved proposal gives each question', () => {
     let id = '';
-    const dir = withIndex(wordedCopy((qs) => { const q = firstNonGate(qs); id = q.id; q.practiceSameAs = ['0.0.1-fixture']; }));
-    expect(checkWith(dir, proposalFile({ [id]: ['0.0.1-fixture'] }))).toEqual([]);
-    expect(checkWith(dir, proposalFile({ [id]: [] })).join('\n')).toMatch(new RegExp(`question ${id}: practiceSameAs \\["0\\.0\\.1-fixture"\\] is not the one the approved proposal gives it \\(\\[\\]\\)`));
+    const dir = withIndex(wordedCopy((qs) => { const q = firstNonGate(qs); id = q.id; q.practiceSameAs = ['5.1.0']; }));
+    expect(checkWith(dir, proposalFile({ [id]: ['5.1.0'] }))).toEqual([]);
+    expect(checkWith(dir, proposalFile({ [id]: [] })).join('\n')).toMatch(new RegExp(`question ${id}: practiceSameAs \\["5\\.1\\.0"\\] is not the one the approved proposal gives it \\(\\[\\]\\)`));
     // The proposal carries the field for another question only: this question's bank value is still held to it (none).
     const other = 'Q-PO-01';
     expect(checkWith(dir, proposalFile({ [other]: [] })).join('\n')).toMatch(new RegExp(`question ${id}: practiceSameAs .* \\(none\\)`));
   });
 
+  it('P90: from 5.2.1 an approved proposal that carries no practiceSameAs at all is one problem', () => {
+    const dir = withIndex(wordedCopy((qs) => { firstNonGate(qs).practiceSameAs = ['5.1.0']; }));
+    const problems = checkWith(dir, proposalFile({}));
+    expect(problems.filter((p) => /carries no practiceSameAs/.test(p))).toEqual([
+      expect.stringMatching(/the approved proposal carries no practiceSameAs; from 5\.2\.1 it gives each question's/),
+    ]);
+  });
+
+  it('P90: a version before 5.2.1 is checked as before: the proposal\'s practiceSameAs is not compared with the bank', () => {
+    let id = '';
+    const dir = withIndex(wordedCopy((qs) => { const q = firstNonGate(qs); id = q.id; q.practiceSameAs = ['5.1.0']; }, '5.2.0'));
+    write(join(dir, '..', 'index.json'), { running: '5.2.0', versions: ['5.1.0', '5.2.0'] });
+    expect(checkWith(dir, proposalFile({ [id]: [] })).filter((p) => /practiceSameAs/.test(p))).toEqual([]);
+  });
+
   it('D-426: a proposal action whose practiceSameAs is not a list of versions is named', () => {
     let id = '';
     const dir = withIndex(wordedCopy((qs) => { id = firstNonGate(qs).id; }));
-    expect(checkWith(dir, proposalFile({ [id]: '0.0.1-fixture' })).join('\n')).toMatch(/actions\[\d+\] \(Q-[A-Z0-9-]+\): practiceSameAs is not a list of content versions/);
+    expect(checkWith(dir, proposalFile({ [id]: '5.1.0' })).join('\n')).toMatch(/actions\[\d+\] \(Q-[A-Z0-9-]+\): practiceSameAs is not a list of content versions/);
+  });
+
+  it('P90: a replace action\'s practiceSameAs is held against its new question (newId)', () => {
+    const base = questionsOf(json('data/questionBank.json'));
+    const actions = (sameAs: unknown) => base.map((q) => (q.id === 'Q-PP-06'
+      ? { action: 'replace', id: q.id, originalText: q.text, newId: 'Q-PP-24', reason: 'r', practiceSameAs: sameAs }
+      : { action: 'keep', id: q.id, originalText: q.text, reason: 'r' }));
+    const asProposal = (sameAs: unknown) => ({ status: 'approved', actions: actions(sameAs), newQuestions: [{ id: 'Q-PP-24', text: 'x' }] });
+    const approved = approvedPracticeSameAs(asProposal(['5.1.0']).actions as never);
+    expect(approved?.get('Q-PP-24')).toEqual(['5.1.0']);
+    expect(approved?.has('Q-PP-06')).toBe(false);
+  });
+});
+
+/** Ruling P91: whether a version words its answers per question is decided by its version (from 5.2.0), not read from its data. */
+describe('labels by version (P91)', () => {
+  it('P91: a version from 5.2.0 whose questions carry no labels fails the content check', () => {
+    const plain = wordedCopy((qs) => {
+      for (const q of qs) {
+        if (q.id === GATE) continue;
+        delete q.answerLabels;
+        delete q.answerPrompts;
+        q.reasonPrompt = 'Say what was done and why.';
+      }
+    });
+    const problems = problemsOf(plain).join('\n');
+    expect(problems).toMatch(/question Q-[A-Z0-9-]+: answerLabels is missing/);
+    expect(problems).toMatch(/question Q-[A-Z0-9-]+: reasonPrompt is not allowed; its answerPrompts say what to write/);
+  });
+
+  it('P91: a version before 5.2.0 that carries answer prompts is a problem, named by version', () => {
+    const early = wordedCopy(() => undefined, '5.1.9');
+    expect(problemsOf(early).join('\n')).toMatch(/answerPrompts is present, but a version before 5\.2\.0 words its answers with the shared words/);
   });
 });

@@ -107,7 +107,7 @@ describe('writeTeamExport', () => {
   });
 
   it('FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included', () => {
-    expect(README_TEXT).toContain('makrai.team-export/1');
+    expect(README_TEXT).toContain('makrai.team-export/2');
     expect(README_TEXT).toMatch(/SHA-256 of the manifest/);
     expect(README_TEXT).toMatch(/link/i);
     expect(README_TEXT).toContain('export.json');

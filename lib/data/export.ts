@@ -29,13 +29,14 @@ import { userRefs } from './views';
  * Team export, personal export and account deletion (FR-EXP-01 to 04; 00-contract.md, Services,
  * `lib/data/export.ts`).
  *
- * The team export's JSON (format `makrai.team-export/1`, SRS 6.3; schema
- * `docs/formats/team-export-1.json`) is read by `readExportSnapshot` inside the caller's one
+ * The team export's JSON (format `makrai.team-export/2`, SRS 6.3; schema `docs/formats/team-export-2.json`: version 1,
+ * `docs/formats/team-export-1.json`, kept as released, plus each decision version's derived `answerLabel`; owner, 27 Nov
+ * 2026, "New version /2") is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
  */
 
-export const TEAM_EXPORT_FORMAT = 'makrai.team-export/1';
+export const TEAM_EXPORT_FORMAT = 'makrai.team-export/2';
 
 export type ExportJson = string | number | boolean | null | ExportJson[] | { [key: string]: ExportJson };
 /** One table row as stored, by column name, with the format's rules for times, dates and bytes. */
