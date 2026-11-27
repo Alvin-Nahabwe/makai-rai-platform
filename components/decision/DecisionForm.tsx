@@ -20,7 +20,7 @@ import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { answerLabel } from '@/lib/question/answerWords';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
 import { panelWithNewest } from '@/lib/decision/form/newestVersion';
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
@@ -901,6 +901,14 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // owner's "Hide first, reload when safe"): the phone's saved block and the foot here, the corner and the More menu by the stylesheet
   // (DecisionForm.css, `data-card-behind`). Derived each render, so it holds whether the reload has started, landed, failed or never runs.
   const cardBehind = behind || (base ?? 0) > (currentNumber ?? 0);
+  // Task 2 M-2 (restored in fix round 2, review N-1): when the card goes behind, its More menu is hidden (DecisionForm.css). A save not
+  // started from the save bar (Enter in a field, a click that does not focus the button, the online auto-retry) leaves no after-reply
+  // focus rule to catch focus inside the menu, so the save bar takes it here and it never falls to the page.
+  useLayoutEffect(() => {
+    if (!cardBehind) return;
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && a.closest('.decision-card__more') !== null) saveBar.current?.focus();
+  }, [cardBehind]);
   // The form holds the person's own version while the card shows a newer answer: the neutral line replaces the saved mark.
   const notMine = heldOwnVersion && conflict === null && !cardBehind && data.current !== null ? neutralSavedLine(data.current, data.viewer.userId) : null;
   // "(from the current decision)" beside the evidence the block opened with: only while every such item still shown is evidence of the
@@ -941,9 +949,12 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             // answer on that version, never the discarded one.
             // Ruling P80: the view goes with the confirm's focused button: the save bar takes focus, as after "Save my version".
             afterRetry.current = true;
-            store.current?.remove(key); announceDraftRemoved(); openFromCurrent(); setConflictOpen(false); setStatus(null); setDraftSavedAt(null);
-            // Ruling P75: Discard stops every upload still running, on every path: the evidence block always remounts (a new key),
-            // and its unmount aborts what it was sending (EvidenceBlock). openFromCurrent alone keeps the key when it is unchanged.
+            store.current?.remove(key); announceDraftRemoved(); openFromCurrent(); setConflictOpen(false); setDraftSavedAt(null);
+            // Ruling P80 (owner, 27 Nov 2026, "Announce your approved line"): the status line says what happened, in the confirm's words.
+            setStatus({ id: 'DISCARDED', text: discardedLine(storageUnavailable), live: 'polite', next: 'none' });
+            // Ruling P75 (kept, P83): a new key on every Discard remounts the evidence block, whose unmount aborts what it was sending
+            // (EvidenceBlock). Today the version-id part of the key already changes in every conflict flow, so this guards a path that
+            // key already covers; it stays for a Discard whose current version id would not change.
             discards.current += 1;
             setEvidenceKey(`${data.current?.id ?? 'none'}:discarded:${discards.current}`);
             setTypedSinceCurrent(false); router.refresh();

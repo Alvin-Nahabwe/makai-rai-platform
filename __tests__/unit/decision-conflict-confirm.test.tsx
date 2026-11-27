@@ -4,7 +4,7 @@ import type { DecisionVersionView } from '@/types/api';
 import type { DecisionDraft } from '@/lib/question/draft';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import { conflictText } from '@/lib/question/saveOutcome';
-import { DECISION_FORM_COPY, discardConsequence } from '@/lib/decision/form/copy';
+import { DECISION_FORM_COPY, discardConsequence, discardedLine } from '@/lib/decision/form/copy';
 
 /**
  * The conflict view (owner, 27 Nov 2026, boxes 2, 4 and 5 of Task 5): Discard confirms in place (Cancel first, then the destructive
@@ -79,4 +79,10 @@ describe('Discard asks first, in place', () => {
     [{ storageUnavailable: false, uploading: 1 }, 'Your version is deleted from this browser. The file still uploading stops. This cannot be undone. The saved version stays as it is.'],
     [{ storageUnavailable: false, uploading: 3 }, 'Your version is deleted from this browser. The files still uploading stop. This cannot be undone. The saved version stays as it is.'],
   ])('the consequence for %o', (state, sentence) => expect(discardConsequence(state)).toBe(sentence));
+
+  it('P80 (owner, 27 Nov 2026, "Announce your approved line"): the announced line is the confirm\'s own first sentence, character for character', () => {
+    expect(discardedLine(false)).toBe('Your version is deleted from this browser.');
+    expect(discardedLine(true)).toBe('Your version is deleted from this page.');
+    for (const s of [false, true]) expect(discardConsequence({ storageUnavailable: s, uploading: 0 }).startsWith(discardedLine(s))).toBe(true);
+  });
 });

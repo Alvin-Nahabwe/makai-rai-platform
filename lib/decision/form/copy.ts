@@ -158,9 +158,13 @@ export const DECISION_FORM_COPY = Object.freeze({
  * the browser cannot keep drafts; the uploads that stop, when any run (Discard stops every one, ruling P75); then that it cannot be
  * undone and that the saved version stays.
  */
+/** The confirm's first sentence, also announced once the discard is done (owner, 27 Nov 2026, "Announce your approved line"; P80). */
+export const discardedLine = (storageUnavailable: boolean): string =>
+  (storageUnavailable ? 'Your version is deleted from this page.' : 'Your version is deleted from this browser.');
+
 export function discardConsequence(s: { storageUnavailable: boolean; uploading: number }): string {
   return [
-    s.storageUnavailable ? 'Your version is deleted from this page.' : 'Your version is deleted from this browser.',
+    discardedLine(s.storageUnavailable),
     ...(s.uploading === 0 ? [] : [s.uploading === 1 ? 'The file still uploading stops.' : 'The files still uploading stop.']),
     'This cannot be undone. The saved version stays as it is.',
   ].join(' ');

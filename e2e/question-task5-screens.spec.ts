@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
-import { discardMyVersion, draftKeys, fillValid, fixtureOrgId, openQuestion, saveViaApi, seatOf, waitForQuestionPage } from './helpers/session';
+import { discardMyVersion, draftKeys, saveStatus, fillValid, fixtureOrgId, openQuestion, saveViaApi, seatOf, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { UI_COPY } from '../lib/ui/copy';
@@ -52,6 +52,8 @@ test('Discard asks first, in place: Cancel is focused and discards nothing; the 
   // Ruling P80: focus goes to the save bar, never the page body.
   await expect.soft.poll(() => page.evaluate(() => document.activeElement?.classList.contains('decision-save-bar') ?? false), { message: 'P80: focus on the save bar' }).toBe(true);
   expect(await draftKeys(page)).toHaveLength(0);
+  // P80 (owner, 27 Nov 2026, "Announce your approved line"): the status area says what happened, in the confirm's words.
+  await expect.soft(saveStatus(page), 'P80: the discard announced').toHaveText('Your version is deleted from this browser.');
   // OOS-3: the stage list no longer says the draft is kept.
   await expect.soft(page.getByText(/kept in this browser until/).filter({ visible: true }), 'OOS-3: no "kept in this browser" after Discard').toHaveCount(0);
 });
@@ -89,6 +91,8 @@ test('Discard in a browser that cannot keep drafts says the version is deleted f
   const view = page.locator('[data-region="conflict"]');
   await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
   await expect(view.getByRole('group', { name: C.discardObject })).toContainText('Your version is deleted from this page. This cannot be undone. The saved version stays as it is.');
+  await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
+  await expect(saveStatus(page)).toHaveText('Your version is deleted from this page.');
 });
 
 test('the neutral line goes once the person\'s version is saved, and after Discard', async ({ page, baseURL }) => {
@@ -112,6 +116,31 @@ test('the neutral line goes once the person\'s version is saved, and after Disca
   await discardMyVersion(page);
   await expect(conflictHeading(page)).toHaveCount(0);
   await page.waitForTimeout(1500);
+  await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
+});
+
+test('the neutral line goes when "Save my version" succeeds, on the page where it was drawn (fix round 2, item 7)', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  await page.getByRole('button', { name: C.editMine }).click();
+  const line = page.locator('.decision-card__not-mine');
+  await expect(line).toBeVisible({ timeout: 15_000 });
+  const at = page.url();
+  // A third version by the owner, so the next Save meets a conflict and "Save my version" is offered.
+  const projectId = new URL(at).pathname.split('/')[4];
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 2, reason: 'Owner again' })).status).toBe(201);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(conflictHeading(page)).toBeVisible({ timeout: 15_000 });
+  // "Save my version" is held while text is typed, so the save stays on this page when it succeeds.
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/decisions', async (route) => { if (route.request().method() === 'POST') await held; await route.fallback(); });
+  await page.getByRole('button', { name: C.saveMine }).click();
+  await reasonBox(page).fill('Mine, typed during the save');
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/decisions$/.test(new URL(r.url()).pathname));
+  release();
+  expect((await reply).status()).toBe(201);
+  await page.waitForTimeout(1500);
+  expect(page.url()).toBe(at);
   await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
 });
 
@@ -178,7 +207,9 @@ test('Task 2 M-2: focus inside the open More menu when a save\'s reply hides it 
     if (r.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(r.url()).pathname === path) return;
     await route.fallback();
   });
-  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  // The save is started without focusing Save (as Enter in a field does, review N-1): the after-reply focus rule then has nothing to
+  // catch, so only the form's own More-menu rule keeps focus off the page body.
+  await page.locator('form[data-region-form="answer-form"]').evaluate((f) => (f as HTMLFormElement).requestSubmit());
   // Text typed while the save is out keeps the page here after the reply (a save that stays), rather than moving on.
   await reasonBox(page).fill('Version 2, typed during the save');
   await page.locator('details.more-menu > summary').click();

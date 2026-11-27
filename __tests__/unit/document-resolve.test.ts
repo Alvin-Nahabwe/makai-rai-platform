@@ -7,6 +7,7 @@ import type { FieldMap, FieldMapEntry } from '@/types/documents';
 import type { LoadedContent } from '@/types/content';
 import { loadContent } from '@/lib/content/loader';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { notApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import {
   NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NO_EVIDENCE, PROJECT_MARK, SOURCE_RESOLVERS, TYPED_MARK, resolveFields,
   type DocumentSnapshot, type SealedDecision, type SealedStage,
@@ -587,5 +588,4 @@ describe('Step A: the form\'s print line agrees with the documents (fix round 1,
   });
 });
 
-import { notApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import { GATE_DERIVED_NA, decidedByLine, decisionSource, evidenceFileLine, fileErasedLine, findingOnQuestion, fromQuestion, noDecisionLine, outsideRoleLine, personalDataAnswerLine, docTextErasedLine } from '@/lib/documents/copy';
