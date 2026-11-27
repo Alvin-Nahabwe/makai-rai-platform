@@ -1,0 +1,239 @@
+/**
+ * Content 5.2.1 is drafted from 5.1.0's text, not from 5.2.0's (Task 7; ruling P6). It is 5.1.0 plus the rows in
+ * `docs/content/question-set-5.2.1/changes.json`, with `meta.version` 5.2.1, in the row format of 5.2.0's:
+ * `{ row, id, file, field, from, to, decision, final }`. A field may be a path inside the holder (`answerLabels.done`); `from`
+ * is the 5.1.0 value, or null where 5.1.0 has none; `to`/`final` null removes the field (the reason prompt of a question that
+ * gets answer prompts). 5.2.0 stays the running version until the owner signs 5.2.1.
+ *
+ * From 5.2.1 the approved proposal gives each question's `practiceSameAs` (D-426, ruling P90). The committed proposal says
+ * 'checked' until the sitting, so the content check reads it through an approved copy (`withApprovedCopy`).
+ *
+ * The three stages are drafted one at a time. A stage dispatch adds its stage to DRAFTED_STAGES; the checks that need wording
+ * run for the listed stages, and the whole-version checks run once all three are listed.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { validateContentVersion } from '@/lib/content/validate';
+import { practiceChanged } from '@/lib/question/answerWords';
+import { STAGES, type Stage } from '@/types/record';
+import { compareWithBase, loadContentFrom } from '../../scripts/content/question-words.mjs';
+
+import { withApprovedCopy } from './helpers/draft-proposal';
+
+const OLDER = 'data/content/5.0.0';
+const OLD = 'data/content/5.1.0';
+const PREVIOUS = 'data/content/5.2.0';
+const NEW = 'data/content/5.2.1';
+const CHANGES_FILE = 'docs/content/question-set-5.2.1/changes.json';
+const PROPOSAL_FILE = 'docs/content/question-set-5.2.1/proposal.json';
+const OLD_PROPOSAL_FILE = 'docs/content/question-set-5.1.0/proposal.json';
+const FILES = ['assessmentAreas.json', 'projectConfig.json', 'questionBank.json', 'reasonCodes.json', 'documentHelp.json'] as const;
+type FileName = (typeof FILES)[number];
+const KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
+const GATE = 'Q-PP-GATE-SENSITIVE';
+
+/** The stages whose 5.2.1 wording is drafted. Each stage dispatch adds its own. */
+const DRAFTED_STAGES: readonly Stage[] = ['pre-processing'];
+
+/**
+ * The owner's Partly label for every stage ("Partly, some of it in place", sitting of 25 Nov 2026), except where a question's
+ * practice needs its own object to read alone; each departure is listed in that stage's sitting file under "For your decision".
+ */
+const PARTLY = 'Partly, some of it in place';
+const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([]);
+
+interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
+type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON
+
+const read = (dir: string, f: string): Json => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
+const readBundle = (dir: string): Record<FileName, Json> => Object.fromEntries(FILES.map((f) => [f, read(dir, f)])) as Record<FileName, Json>;
+const changes = JSON.parse(readFileSync(CHANGES_FILE, 'utf8')) as Change[];
+const questionsOf = (bank: Json): Json[] => Object.values(bank.stages as Record<string, Json>).flatMap((s) => s.modules.flatMap((m: Json) => m.questions));
+const stageQuestions = (bank: Json, stage: Stage): Json[] => (bank.stages[stage].modules as Json[]).flatMap((m) => m.questions);
+const byId = (dir: string): Map<string, Json> => new Map(questionsOf(read(dir, 'questionBank.json')).map((q) => [q.id, q]));
+
+function holder(bundle: Record<FileName, Json>, c: Change): Json {
+  if (c.file === 'questionBank.json') return questionsOf(bundle[c.file]).find((q) => q.id === c.id);
+  if (c.file === 'reasonCodes.json') return bundle[c.file].codes.find((r: Json) => r.code === c.id);
+  if (c.file === 'documentHelp.json') return bundle[c.file];
+  if (c.file === 'assessmentAreas.json') return c.id === 'meta' ? bundle[c.file].meta : bundle[c.file].areas.find((a: Json) => a.id === c.id);
+  return bundle[c.file];
+}
+/** `a.b[0].c` as the steps ["a", "b", 0, "c"]. */
+const steps = (field: string): Array<string | number> => [...field.matchAll(/([^.[\]]+)|\[(\d+)\]/g)].map((m) => (m[2] !== undefined ? Number(m[2]) : m[1]));
+function get(o: Json, field: string): unknown { return steps(field).reduce((x, k) => x?.[k], o); }
+function put(o: Json, field: string, v: unknown): void {
+  const s = steps(field);
+  const last = s.pop() as string | number;
+  const parent = s.reduce((x, k, i) => (x[k] ??= typeof (s[i + 1] ?? last) === 'number' ? [] : {}), o);
+  if (v === null) delete parent[last];
+  else parent[last] = v;
+}
+const valueOf = (c: Change): unknown => (c.decision === 'decline' ? c.from : c.final);
+const current = (c: Change, h: Json): unknown => (c.file === 'documentHelp.json' ? h?.[c.id] : get(h, c.field));
+
+/** 5.1.0 with the rows applied and meta.version 5.2.1. */
+function expected(): Record<FileName, Json> {
+  const b = readBundle(OLD);
+  for (const c of changes) {
+    const h = holder(b, c);
+    expect(h, `${c.row} ${c.id}: nothing at that place`).toBeDefined();
+    if (c.file === 'documentHelp.json') h[c.id] = valueOf(c);
+    else put(h, c.field, valueOf(c));
+  }
+  b['questionBank.json'].meta.version = '5.2.1';
+  b['assessmentAreas.json'].meta.version = '5.2.1';
+  return b;
+}
+
+/** The document types a question's reason text prints in, from the field maps (a `record` source with the part `reason`, or a `record_option` source, which prints the reason too). */
+function fieldFeeding(): Map<string, Set<string>> {
+  const feeds = new Map<string, Set<string>>();
+  for (const doc of ['data_card', 'model_card', 'mitigation_plan']) {
+    const map = JSON.parse(readFileSync(`data/fieldmaps/${doc}.json`, 'utf8')) as { fields: Array<{ sources: Json[] }> };
+    for (const f of map.fields) for (const s of f.sources) {
+      if ((s.kind === 'record' && s.parts.includes('reason')) || s.kind === 'record_option') feeds.set(s.questionId, (feeds.get(s.questionId) ?? new Set()).add(doc));
+    }
+  }
+  return feeds;
+}
+const DOC_NAME: Record<string, string> = { data_card: 'data card', model_card: 'model card', mitigation_plan: 'mitigation plan' };
+
+/**
+ * The content check's problems for 5.2.1, its committed proposal read as approved, with completeness on (the wording, length
+ * and practiceSameAs rules run only then). Signing is the owner's step after the sitting, so the "no record" lines of the
+ * unsigned batches are left out; every other line counts.
+ */
+const problems = (): string[] =>
+  withApprovedCopy(PROPOSAL_FILE, (file) => validateContentVersion(NEW, { baselineDir: 'data', proposalFile: file, completeness: true }))
+    .filter((p) => !/^5\.2\.1: sign-off [a-z:-]+: no record$/.test(p));
+
+describe('content 5.2.1, the draft for the owner', () => {
+  it('5.2.1 equals 5.1.0 plus changes.json: every difference is a row, and every row is a difference', () => {
+    const want = expected();
+    for (const f of FILES) expect(read(NEW, f), f).toEqual(want[f]);
+    const old = readBundle(OLD);
+    const keys = changes.map((c) => `${c.file}|${c.id}|${c.field}`);
+    expect(keys.filter((k, i) => keys.indexOf(k) !== i), 'rows name one place each').toEqual([]);
+    for (const c of changes) {
+      expect(['pending', 'accept', 'edit', 'decline'], c.row).toContain(c.decision);
+      if (c.decision === 'pending') expect(c.final, `${c.row} ${c.id}: a pending row carries its proposal as final`).toEqual(c.to);
+      expect(current(c, holder(old, c)) ?? null, `${c.row} ${c.id} ${c.field}: from is the 5.1.0 value`).toEqual(c.from);
+      if (c.decision !== 'decline') expect(valueOf(c), `${c.row} ${c.id} ${c.field}: a row that changes nothing`).not.toEqual(c.from);
+    }
+  });
+
+  it('5.2.1 changes no gaps, optionGapMap, options, area or control, and holds no sign-off yet', () => {
+    const was = questionsOf(read(OLD, 'questionBank.json'));
+    const now = questionsOf(read(NEW, 'questionBank.json'));
+    expect(now.map((q) => q.id)).toEqual(was.map((q) => q.id));
+    now.forEach((q, i) => {
+      for (const k of ['gaps', 'optionGapMap', 'options', 'type', 'principle', 'conditionOn']) expect(q[k], `${q.id} ${k}`).toEqual(was[i][k]);
+    });
+    const areas = (dir: string) => { const a = read(dir, 'assessmentAreas.json'); return { ...a, meta: { ...a.meta, version: undefined } }; };
+    expect(areas(NEW)).toEqual(areas(OLD));
+    expect(read(NEW, 'signoffs.json')).toEqual({ records: [] });
+  });
+
+  it('index.json lists 5.2.1 and still runs 5.2.0', () => {
+    const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
+    expect(index.running).toBe('5.2.0');
+    expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
+  });
+
+  it("the proposal is 5.1.0's approved set, status checked, changed only in the stems it rewords and the practiceSameAs it gives", () => {
+    const was = JSON.parse(readFileSync(OLD_PROPOSAL_FILE, 'utf8')) as Json;
+    const now = JSON.parse(readFileSync(PROPOSAL_FILE, 'utf8')) as Json;
+    expect(now.status).toBe('checked');
+    const strip = (p: Json) => ({
+      ...p, status: undefined,
+      actions: p.actions.map(({ practiceSameAs: _s, text: _t, action, ...a }: Json) => ({ ...a, action: action === 'reword' ? 'keep' : action })),
+      newQuestions: p.newQuestions.map(({ text: _t, ...n }: Json) => n),
+    });
+    expect(strip(now)).toEqual(strip(was));
+  });
+
+  describe.each([...DRAFTED_STAGES])('the %s stage', (stage) => {
+    const bank = read(NEW, 'questionBank.json');
+    const qs = stageQuestions(bank, stage);
+    const ids = new Set(qs.map((q) => q.id));
+    const nonGate = qs.filter((q) => q.id !== GATE);
+
+    it('the content check names no question of the stage, and finds the proposal giving practiceSameAs', () => {
+      const named = problems().filter((p) => [...ids].some((id) => new RegExp(`\\b${id}\\b`).test(p)) || /carries no practiceSameAs/.test(p));
+      expect(named).toEqual([]);
+    });
+
+    it('every non-gate question has the four answer labels in the voice the owner ruled, and the gate keeps its reason prompt', () => {
+      for (const q of nonGate) {
+        expect(Object.keys(q.answerLabels ?? {}).sort(), `${q.id} answerLabels`).toEqual([...KEYS].sort());
+        expect(Object.keys(q.answerPrompts ?? {}).sort(), `${q.id} answerPrompts`).toEqual([...KEYS].sort());
+        expect(q.reasonPrompt, `${q.id} has no reasonPrompt`).toBeUndefined();
+        expect(q.answerLabels.done, `${q.id} done`).toMatch(/^Yes, we /);
+        expect(q.answerLabels.partly, `${q.id} partly`).toBe(PARTLY_DEPARTURES.get(q.id) ?? PARTLY);
+        expect(q.answerLabels.not_yet, `${q.id} not_yet`).toMatch(/^Not yet/);
+        expect(q.answerLabels.not_applicable, `${q.id} not_applicable`).toMatch(/^No .+ applies$/);
+      }
+      for (const q of qs.filter((x) => x.id === GATE)) {
+        expect(q.reasonPrompt, 'the gate keeps its reasonPrompt').toBeTypeOf('string');
+        expect(q.answerLabels, 'the gate has no answerLabels').toBeUndefined();
+        expect(q.answerPrompts, 'the gate has no answerPrompts').toBeUndefined();
+      }
+    });
+
+    it('every question, the gate included, lists 5.1.0 and 5.2.0 in practiceSameAs, and 5.0.0 only where 5.1.0 kept its practice, as the proposal gives it', () => {
+      const older = byId(OLDER);
+      const prev = byId(OLD);
+      const proposal = JSON.parse(readFileSync(PROPOSAL_FILE, 'utf8')) as Json;
+      const given = new Map<string, unknown>(proposal.actions.filter((a: Json) => a.practiceSameAs !== undefined).map((a: Json) => [a.action === 'replace' ? a.newId : a.id, a.practiceSameAs]));
+      for (const q of qs) {
+        const same = prev.get(q.id)?.expectedPractice === older.get(q.id)?.expectedPractice;
+        expect(q.practiceSameAs, q.id).toEqual(same ? ['5.0.0', '5.1.0', '5.2.0'] : ['5.1.0', '5.2.0']);
+        expect(given.get(q.id), `${q.id}: the proposal gives the bank's value`).toEqual(q.practiceSameAs);
+      }
+    });
+
+    it('an answer saved under 5.2.0 or 5.1.0 raises no "good practice changed" marker on a question of the stage', () => {
+      const then = new Map([['5.2.0', byId(PREVIOUS)], ['5.1.0', byId(OLD)]]);
+      for (const q of qs) for (const [semver, bankThen] of then) expect(practiceChanged(bankThen.get(q.id), semver, q), `${q.id} ${semver}`).toBe(false);
+    });
+
+    it('prompts of a question whose text prints in a document say where, except the Not applicable prompt, which carries no print note', () => {
+      const feeds = fieldFeeding();
+      for (const q of nonGate) {
+        expect(q.answerPrompts.not_applicable, `${q.id} not_applicable`).not.toMatch(/print/i);
+        for (const doc of feeds.get(q.id) ?? []) for (const k of KEYS.filter((x) => x !== 'not_applicable')) {
+          expect((q.answerPrompts[k] as string).toLowerCase(), `${q.id} ${k} prompt names the ${DOC_NAME[doc]}`).toContain(DOC_NAME[doc]);
+        }
+      }
+    });
+
+    it('no question of the stage is longer than its own 5.1.0 text (owner, 25 Nov 2026: never longer)', () => {
+      const was = loadContentFrom(OLD) as { questions: Map<string, Json> };
+      const now = loadContentFrom(NEW) as { questions: Map<string, Json> };
+      const rows = compareWithBase(now, was).filter((r: { id: string }) => ids.has(r.id));
+      expect(rows).toHaveLength(qs.length);
+      expect(rows.filter((r: { longer: boolean }) => r.longer).map((r: { id: string }) => r.id)).toEqual([]);
+    });
+
+    it('no stage text uses a dash, "e.g.", "(s)" or "&" (voice profile, banned moves)', () => {
+      const texts = qs.flatMap((q) => [q.text, q.expectedPractice, q.whyAsked, q.reasonPrompt, ...(q.evidenceExamples ?? []),
+        ...Object.values(q.answerLabels ?? {}), ...Object.values(q.answerPrompts ?? {})].filter((t): t is string => typeof t === 'string').map((t) => [q.id, t]));
+      expect(texts.filter(([, t]) => /[–—]|\be\.g\.|\(s\)|&/.test(t))).toEqual([]);
+    });
+  });
+
+  it.runIf(DRAFTED_STAGES.includes('pre-processing'))("pre-processing carries the owner's earlier labels (5.2.0 sitting, 25 Nov 2026)", () => {
+    const q = byId(NEW);
+    expect(q.get('Q-PP-08').answerLabels.not_applicable).toBe('No data source applies');
+    expect(q.get('Q-PP-19').answerLabels.not_applicable).toBe('No check of past decisions applies');
+    expect(q.get('Q-PP-13').answerLabels.not_applicable).toBe('No consent step applies');
+    expect(q.get('Q-PP-05').answerLabels.done).toBe('Yes, we assessed it');
+  });
+
+  const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));
+  it.runIf(all)('with all three stages drafted, the content check finds nothing', () => {
+    expect(problems()).toEqual([]);
+  });
+});

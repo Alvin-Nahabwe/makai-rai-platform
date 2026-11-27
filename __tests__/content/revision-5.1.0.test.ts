@@ -206,6 +206,7 @@ describe('content 5.1.0, the draft for the owner', () => {
   it('index.json still lists 5.0.0 and 5.1.0, and 5.2.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
     expect(index.running).toBe('5.2.0');
-    expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0']);
+    // A later draft is listed after them (5.2.1, Task 7); revision-5.2.1.test.ts pins the whole list.
+    expect(index.versions.slice(0, 3)).toEqual(['5.0.0', '5.1.0', '5.2.0']);
   });
 });

@@ -1,0 +1,441 @@
+# Sitting: content 5.2.1, pre-processing (draft of 27 Nov 2026)
+
+## Owner's decisions (sitting of …)
+
+None yet: this sitting has not been held. The owner's answers go here, verbatim, with what each changed.
+
+## What this sitting decides
+
+The wording of the 22 pre-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened). For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (the gate keeps its one reason prompt), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
+
+The rows are in `docs/content/question-set-5.2.1/changes.json` (148 rows, all `pending`); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing still carry 5.1.0's text and no labels; their own sittings follow.
+
+## Earlier decisions (5.2.0 sitting, 25 Nov 2026) and what this draft does
+
+These are the owner's decisions on 5.2.0, shown again for the owner to confirm or change. They are inputs to this draft, not settled for 5.2.1.
+
+| Earlier decision (verbatim) | What this draft does |
+|---|---|
+| Not applicable labels "Keep, fix Q-PP-08 (Recommended)": Q-PP-08 "No data source applies" | Carried: Q-PP-08's Not applicable label is "No data source applies". |
+| Q-PP-19 "No check of past decisions applies" | Carried. The stem now asks about "past decisions recorded in your data", so label and stem use the same words. |
+| Q-PP-13 "No consent step applies (Recommended)" | Carried. Its prompt is new: "Explain why your data needs neither consent nor a waiver." (see decision 4). |
+| Q-PP-05 "Yes, we assessed it (Recommended)" | Carried. The stem is now "Have you assessed how your system could affect human rights?", which the label answers. |
+| The "No … applies" pattern for Not applicable labels | Carried on all 21 non-gate questions, with "of" phrases over noun stacks ("No check of data quality applies"). |
+| No hedged Done label | Carried: every Done label is "Yes, we" plus the practice. |
+| "Partly, some of it in place" (post-processing, owner) | Extended to all 21 pre-processing questions; no departures (see decision 2). |
+| Stems "Accept all (Recommended)" (5.2.0's stems) | 5.2.0's stems were not opened (ruling P6). This draft words its own from 5.1.0: 16 stems change, 6 stay (see decision 3). |
+| Filler "Accept the cuts (Recommended)" | Nothing was cut to meet a number. The never-longer rule holds for every question (table below). |
+| "Keep the print notes (Recommended)" (in-processing) | Not this stage. Pre-processing keeps print notes on its Done, Partly and Not yet prompts by the controller's rulings R25 and P13 (see decision 1). |
+
+## For your decision
+
+1. **Print notes (controller's rulings R25 and P13, not an owner answer).** On the 17 questions whose text prints in a document (Q-PP-02, 03, 07, 08, 09, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23), the Done, Partly and Not yet prompts end with where the text prints ("This prints in the data card."). No Not applicable prompt has one; the line under the box says it once. The notes name the document, not the field: 5.1.0 named the field ("under \"Intended uses\""), which does not fit in 200 characters beside the ask. Confirm, or drop the notes, or ask for field names where they fit.
+2. **Partly label.** "Partly, some of it in place" on all 21 questions, as you ruled for post-processing. No question needed its own object. Confirm for pre-processing.
+3. **Stems.** 16 stems change: Q-PP-02, 03, 04, 05, 07, 08, 09, 11, 12, 13, 14, 18, 19, 20, 21, 23. The reasons: "your system" for "the AI system" (one voice, copy review pattern 3); plain words for jargon and noun stacks ("documented ... rationale for data selection" becomes "written down ... why you chose it"; pilot: "the wording is confusing"); a parenthesis that was not a code removed (Q-PP-11, Q-PP-14). Q-PP-01, Q-PP-24, the gate and Q-PP-22 keep their 5.1.0 stems. Q-PP-16 and Q-PP-17 keep theirs because your OD-09 ruling (5 Nov 2026) keeps the checklists' stems, though they read less plainly than the rest. Each changed stem is a reword in the proposal and changes the question-set batch hash.
+4. **Q-PP-13 Not applicable prompt.** "Explain why your data needs neither consent nor a waiver." Ruling R33 had made it repeat the label ("Say why no consent step applies ..."); the voice profile bans a prompt that echoes its label. Confirm, or keep R33's wording.
+5. **Q-PP-13 Done prompt.** It has to carry consent, languages, AI use and sharing, the waiving committee and its reference, and the print note in 200 characters, so "Attach the blank form, never signed forms" became "attach no signed form", and the examples of how consent is given ("written, oral with a witness ...") were left out. The blank form stays in the evidence examples and in the Partly prompt. Confirm, or choose what to drop instead.
+6. **Q-PP-14, one term.** The stem keeps "anonymisation or pseudonymisation"; the labels, examples and why asked no longer say "de-identified" (copy review row 6: two words for one thing; the vocabulary's term is anonymisation). Not applicable label: "No anonymisation step applies".
+7. **Q-PP-19 stem.** "historical patterns ... past discrimination or systemic inequities" becomes "past decisions recorded in your data ... unfair treatment of some groups", the words 5.1.0's good practice already uses. It is narrower in wording; the practice is the same. Confirm.
+8. **Q-PP-18 stem.** The term "selection bias" is replaced by what it means ("could leave some people out"). Q-PP-17's checklist still names the bias types.
+9. **Q-PP-05 why asked.** Your own 5.1.0 edit is kept word for word except "the system" becomes "your system". It still says "this question asks about those rights", which talks about the question itself. Keep, or reword.
+10. **Q-PP-23 stem.** "Have domain experts reviewed the quality and relevance of your data?" is the one stem that does not start "Have you", because the experts, not the team, do the review. The Done label is "Yes, we had experts review it".
+11. **Not applicable labels that may read thinly in the mitigation plan**, which prints them without the stem: Q-PP-11 "No check for stand-in inputs applies" and Q-PP-21 "No governance of the data applies". Confirm, or name better words.
+12. **Q-PP-01 good practice.** "one non-computational option" becomes "one manual process", the stem's own words. Confirm that this keeps the practice.
+
+## Medians (measured, not tested)
+
+`node scripts/content/question-words.mjs data/content/5.2.1` (words of stem, good practice, why asked and the longest prompt):
+
+| | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Pre-processing median | 133 | 124 |
+| Whole version median (other stages still 5.1.0) | 121 | 118 |
+
+## Never longer, per question
+
+No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words: stem + good practice + why asked + longest prompt (the gate: its reason prompt).
+
+| Question | 5.1.0 | 5.2.1 | Result |
+|---|---|---|---|
+| Q-PP-01 | 140 | 126 | not longer |
+| Q-PP-02 | 136 | 119 | not longer |
+| Q-PP-03 | 134 | 121 | not longer |
+| Q-PP-04 | 126 | 120 | not longer |
+| Q-PP-05 | 129 | 127 | not longer |
+| Q-PP-24 | 130 | 129 | not longer |
+| Q-PP-07 | 132 | 119 | not longer |
+| Q-PP-08 | 142 | 133 | not longer |
+| Q-PP-09 | 147 | 124 | not longer |
+| Q-PP-11 | 143 | 131 | not longer |
+| Q-PP-12 | 128 | 116 | not longer |
+| Q-PP-GATE-SENSITIVE | 138 | 137 | not longer |
+| Q-PP-13 | 166 | 148 | not longer |
+| Q-PP-14 | 158 | 142 | not longer |
+| Q-PP-16 | 129 | 113 | not longer |
+| Q-PP-17 | 131 | 124 | not longer |
+| Q-PP-18 | 121 | 115 | not longer |
+| Q-PP-19 | 121 | 114 | not longer |
+| Q-PP-20 | 110 | 104 | not longer |
+| Q-PP-21 | 134 | 130 | not longer |
+| Q-PP-22 | 144 | 130 | not longer |
+| Q-PP-23 | 124 | 113 | not longer |
+
+## Practice same as
+
+Every pre-processing question lists 5.0.0, 5.1.0 and 5.2.0: 5.1.0 kept 5.0.0's good practice for all 22, 5.2.0 kept 5.1.0's practice, and this draft changes the words, not the practice. An answer saved under any of the three shows no "good practice changed" mark. The proposal gives each value (D-426), and the bank's values equal it.
+
+## Questions
+
+Each table shows the 5.1.0 text beside the draft. "(unchanged)" means the 5.1.0 text stays. Labels are bold.
+
+### Q-PP-01
+
+Never longer: 126 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you checked whether AI is the best approach, compared with simpler options such as a statistical model, a set of rules or a manual process? | (unchanged) |
+| Good practice | Before building, the team compared the AI approach with at least one simpler method and one non-computational option for the same problem. The comparison covers expected performance, cost, the skills and infrastructure each needs to keep running, and the risks to the people affected. The team wrote down its choice and why. | Before building, your team compares the AI approach with at least one simpler method and one manual process for the same problem. The comparison covers expected performance, cost, the skills and infrastructure each needs to keep running, and the risks to the people affected. Your team writes down its choice and why. |
+| Why asked | An AI model that a rule or a manual process could match still costs money, power and upkeep, and its errors fall on the people it serves. | An AI model that a rule or a manual process could match still costs money, energy and upkeep, and its errors fall on the people it serves. |
+| Evidence examples | a C-01 alternatives analysis, filled in; the protocol section with the comparison; minutes of the meeting where the choice was made | an alternatives analysis (C-01), filled in; the protocol section with the comparison; minutes of the meeting where you made the choice |
+| Reason prompt | Name the alternatives you compared and what decided it. This text is not printed in any document; it is your record of the choice. Not applicable is unusual here; if you choose it, say why. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we compared the options**: Name the options you compared and what decided the choice. This is your team's record and prints in no document. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the options compared so far and those still to compare. This is your team's record and prints in no document. |
+| Not yet: label, prompt | (shared word) | **Not yet compared**: Say when you will compare the options and who will do it, by role. |
+| Not applicable: label, prompt | (shared word) | **No comparison of options applies**: Explain why your project has no simpler option to weigh against AI. Few projects choose this answer. |
+
+### Q-PP-02
+
+Never longer: 119 words, 5.1.0 136 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you clearly defined the problem your AI system aims to solve, including specific objectives and success criteria? | Have you defined the problem your system will solve, with its objectives and success measures? |
+| Good practice | The team wrote a problem statement that names who has the problem, what decision or task the system will support, and what success looks like. Success is stated in terms the team can check later: the measure, the target the team set for itself, and what would count as not good enough. | Your team has a written problem statement that names who has the problem, what decision or task your system will support, and what success looks like. It states success in terms you can check later: the measure, the target you set, and what would count as not good enough. |
+| Why asked | Without a written problem statement nobody can tell later whether the system helped, and the work drifts towards whatever the data happens to allow. | Without a written problem statement, nobody can tell later whether your system helped, and the work drifts towards whatever the data happens to allow. |
+| Evidence examples | the problem statement in the protocol or concept note; a one-page project brief with objectives and success measures; minutes of the meeting where the objectives were agreed | the problem statement in the protocol or concept note; a one-page project brief with objectives and success measures; minutes of the meeting where you agreed the objectives |
+| Reason prompt | State the problem, who it affects and the success measures you set, facts first. This text is printed in the data card under "Intended uses" and in the model card under "Primary use case". Then say where the full statement is kept. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we defined the problem**: State the problem, who it affects and the success measures you set, facts first, then where the full statement is kept. This prints in the data card and the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: State the problem as far as you have defined it, facts first, and what is still missing. This prints in the data card and the model card. |
+| Not yet: label, prompt | (shared word) | **Not yet defined**: Say what you know of the problem so far and when you will write the statement. This prints in the data card and the model card. |
+| Not applicable: label, prompt | (shared word) | **No problem statement applies**: Explain why your project needs no defined problem or success measures. |
+
+### Q-PP-03
+
+Never longer: 121 words, 5.1.0 134 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you identified all stakeholders who are directly or indirectly affected by the AI system? | Have you listed the groups your system affects, directly or indirectly? |
+| Good practice | The team listed the groups the system affects. These include the people who use its outputs, the people the outputs are about, the people whose data trains it, and others who carry its costs or benefits. For each group the list says how the system affects it. | Your team has a list of the groups your system affects: the people who use its outputs, the people the outputs are about, the people whose data trains it, and others who carry its costs or benefits. For each group, the list says how your system affects it. |
+| Why asked | Groups left off the stakeholder list are the ones whose harms nobody plans for, and the later questions on groups, consent and consultation all build on it. | (unchanged) |
+| Evidence examples | a stakeholder list or map in the protocol; a C-07 stakeholder impact map, filled in; notes from a meeting where the list was reviewed | a stakeholder list or map in the protocol; a stakeholder impact map (C-07), filled in; notes from a meeting where you reviewed the list |
+| Reason prompt | Name the groups you identified, by role or category and never as individuals, and how each is affected. This text is printed in the model card under "Primary intended users", so start with who will use the outputs. Say where the full list is kept. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we listed the groups affected**: Name each group by role or category, never as individuals, starting with the people who use the outputs, and how each is affected. Say where the list is kept; this prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the groups listed so far by role or category, never as individuals, starting with the people who use the outputs. Say which are still missing; this prints in the model card. |
+| Not yet: label, prompt | (shared word) | **Not yet listed**: Name the people who will use the outputs, by role, and say when you will list the other groups. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No stakeholder list applies**: Explain why your system affects no group of people that needs listing. |
+
+### Q-PP-04
+
+Never longer: 120 words, 5.1.0 126 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you assessed how the AI system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income? | Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income? |
+| Good practice | The team named the groups who could be harmed or left out where the system will be used, including groups marginalised locally. For each, it wrote down how the system could affect it and what the team will check or change because of it. | Your team has named the groups who could be harmed or left out where your system will be used, including groups marginalised locally. For each, it has written down how your system could affect it and what you will check or change because of it. |
+| Why asked | Harms from AI systems fall most often on groups already disadvantaged and least present in the data, and which groups those are depends on the setting. | (unchanged) |
+| Evidence examples | the group effects section of the protocol or C-02 assessment; notes from a consultation with group representatives; a written analysis of effects by group | the section on effects by group in the protocol or impact assessment (C-02); notes from a consultation with group representatives; a written analysis of effects by group |
+| Reason prompt | Name the groups you considered and the main effect you found for each. Describe groups, never individuals, and do not upload records about them. Say what you decided to do about the largest risk. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we assessed the effects**: Name the groups you considered, the main effect on each and what you decided about the largest risk. Describe groups, never individuals, and upload no records about them. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the groups assessed so far, the main effect on each, and the groups still to assess. Describe groups, never individuals, and upload no records about them. |
+| Not yet: label, prompt | (shared word) | **Not yet assessed**: Say which groups you expect to assess and when. Describe groups, never individuals. |
+| Not applicable: label, prompt | (shared word) | **No assessment of group effects applies**: Explain why your system's effects could not differ between groups of people. |
+
+### Q-PP-05
+
+Never longer: 127 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you conducted a human rights impact assessment for the AI system? | Have you assessed how your system could affect human rights? |
+| Good practice | In proportion to the risk, the team assessed how the system could affect people's rights, such as privacy, fair treatment, access to services and the chance to challenge a decision. For a low-stakes tool this can be a short written note; for a system that decides about people it is a fuller assessment. | In proportion to the risk, your team has assessed how your system could affect people's rights, such as privacy, fair treatment, access to services and the chance to challenge a decision. For a low-stakes tool this can be a short written note; for a system that decides about people, it is a fuller assessment. |
+| Why asked | Some harms fall on everyone the system touches, such as a lost chance to appeal or a withheld service; this question asks about those rights, and a separate question asks about particular groups. | Some harms fall on everyone your system touches, such as a lost chance to appeal or a withheld service; this question asks about those rights, and a separate question asks about particular groups. |
+| Evidence examples | the rights assessment, or its section of the C-02 assessment; an ethics committee's comments on rights; the decision note on changes made | the rights assessment, or its section of the impact assessment (C-02); an ethics committee's comments on rights; the decision note on changes made |
+| Reason prompt | Say which rights you looked at, what you found and what you changed. If you judged a short note enough, say why the risk is low. Name any reviewer by role. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we assessed it**: Say which rights you looked at, what you found and what you changed, naming any reviewer by role. If a short note was enough, say why the risk is low. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which rights you have looked at so far, what you found and which are still to assess. |
+| Not yet: label, prompt | (shared word) | **Not yet assessed**: Say when you will assess the rights at stake and who will do it, by role. |
+| Not applicable: label, prompt | (shared word) | **No assessment of rights applies**: Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal. |
+
+### Q-PP-24
+
+Never longer: 129 words, 5.1.0 130 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you checked which perspectives the problem needs (disciplines, lived experience, gender, language and culture of the people affected) and brought in the ones your team lacks? | (unchanged) |
+| Good practice | The team listed the perspectives the problem needs and compared them with the people it has. It filled the gaps it found, for example with a domain adviser, a community representative or a reviewer from another discipline. The list says who fills each gap, by role, and how they take part. | Your team lists the perspectives the problem needs and compares them with the people it has. It fills the gaps it finds, for example with a domain adviser, a community representative or a reviewer from another discipline. The list says who fills each gap, by role, and how they take part. |
+| Why asked | A team whose members share one background misses the same things, so it needs to know which perspectives are missing and bring them in, for example through multi-stakeholder consultation. | (unchanged) |
+| Evidence examples | the perspectives list; terms of reference for an advisory group; notes from a review by an outside adviser | (unchanged) |
+| Reason prompt | Name the perspectives you found missing and who now provides them, by role. Do not record anyone's gender, nationality or other personal details. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we filled the missing perspectives**: Name the perspectives you found missing and who now provides them, by role. Record no one's gender, nationality or other personal details. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
+| Not applicable: label, prompt | (shared word) | **No check of perspectives applies**: Explain why the problem needs no perspective beyond those your team already has. |
+
+### Q-PP-07
+
+Never longer: 119 words, 5.1.0 132 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you estimated the energy use and carbon cost of the proposed AI system? | Have you estimated the energy use and carbon cost of your system? |
+| Good practice | Before building, the team estimated the computing the work needs for training and for running the system, and the energy that uses, and weighed that cost against the expected benefit. An estimate can come from hardware hours times the device's power draw, or from a tool such as CodeCarbon. The team wrote down the estimate and its choice. | Before building, your team estimates the computing needed to train and run your system, and the energy it uses, then weighs that cost against the expected benefit. An estimate can come from hardware hours times the device's power draw, or from a tool such as CodeCarbon. Your team writes down the estimate and its choice. |
+| Why asked | Large models use energy and money that small projects and unreliable grids can ill afford, and an early estimate leaves time to choose a lighter method. | Large models use energy and money that small projects cannot spare and unreliable grids cannot supply, and an early estimate leaves time to choose a lighter method. |
+| Evidence examples | the estimate in the protocol or C-02 assessment; a CodeCarbon summary file; a note comparing the energy use of two candidate methods | the estimate in the protocol or impact assessment (C-02); a CodeCarbon summary file; a note comparing the energy use of two candidate methods |
+| Reason prompt | Give your estimate of computing hours and energy, and how you made it. This text is printed in the model card under "Environmental note: compute and energy". Say what you chose because of it. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we estimated the energy use**: Give your estimate of computing hours and energy, how you made it and what you chose because of it. This prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the part of the estimate you have, how you made it and what is still to estimate. This prints in the model card. |
+| Not yet: label, prompt | (shared word) | **Not yet estimated**: Say when you will estimate computing hours and energy, and how. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No energy estimate applies**: Explain why your project uses too little computing to need an estimate. |
+
+### Q-PP-08
+
+Never longer: 133 words, 5.1.0 142 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you documented the data sources, collection methods, and rationale for data selection? | Have you written down where your data comes from, how it was collected and why you chose it? |
+| Good practice | The team wrote down, for each data source, where the data came from, who collected it, how and when, and why it was chosen for this problem. The record is kept with the data, for example as a datasheet, so that someone outside the team could judge whether the data fits the use. | For each data source, your team has written down where the data came from, who collected it, how and when, and why it was chosen for this problem. The record is kept with the data, for example as a datasheet, so that someone outside your team could judge whether the data fits the use. |
+| Why asked | Without a record of how the data was gathered, nobody can judge whether it fits a use, repeat the work or see the limits of the data. | (unchanged) |
+| Evidence examples | a datasheet for the dataset (C-19); an issued data card from this platform; the data collection section of the protocol; a link to the data-access agreement | (unchanged) |
+| Reason prompt | Say why the data was gathered, then how: sources, methods, period and setting, facts first. This text is printed in the data card under "Purpose" and "How was the data collected". Attach or link the datasheet, which the model card reads for "Dataset name". Never upload the data itself. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we recorded the data sources**: Say why the data was gathered, then its sources, methods, period and setting, facts first; this prints in the data card. Attach or link the datasheet, which the model card reads, never the data. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say why and how the data was gathered for the sources recorded so far, and which are still missing; this prints in the data card. Never upload the data itself. |
+| Not yet: label, prompt | (shared word) | **Not yet recorded**: Say which data sources you will use and when you will record them; this prints in the data card. Never upload the data itself. |
+| Not applicable: label, prompt | (shared word) | **No data source applies**: Explain why your project uses no data that needs a record of where it came from. |
+
+### Q-PP-09
+
+Never longer: 124 words, 5.1.0 147 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you assessed whether your training data is representative of the target population? | Have you checked whether your data represents the people your system will serve? |
+| Good practice | The team compared the make-up of its data with the population it will serve, group by group, for example by sex, age group, district, language, or rural and urban. It used a source such as census or clinic figures, and wrote down which groups are under-represented and what it did about them. | Your team compares the make-up of its data with the people your system will serve, group by group, for example by sex, age group, district, language, or rural and urban. It uses a source such as census or clinic figures, and writes down which groups are under-represented and what it does about them. |
+| Why asked | A model learns the population in its data, not the one it will serve, so thin groups get worse results that nobody notices unless someone compares. | Your model learns the population in its data, not the one it will serve, so thin groups get worse results that nobody notices unless someone compares. |
+| Evidence examples | the summary file from the C-05 notebook; a table comparing the data and the population by group; the representativeness section of the protocol | the summary file from the data distribution notebook (C-05); a table comparing the data and the population by group; the representativeness section of the protocol |
+| Reason prompt | First give the make-up of the data by group and place, then the groups it under-represents and what you did. The model card prints this under "Geographic scope and demographic composition" and "Known limitations and under-represented populations". The data card prints it in its field on composition and bias checks. Give counts, never records about people. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked who the data represents**: Give the make-up of the data by group and place, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the make-up of the data for the groups checked so far, in counts, never records, and the groups still to check. This prints in the model card and the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say which groups and places you will compare and which population figures you will use. This prints in the model card and the data card. |
+| Not applicable: label, prompt | (shared word) | **No check of representation applies**: Explain why your data need not match any population, for example because it describes machines, not people. |
+
+### Q-PP-11
+
+Never longer: 131 words, 5.1.0 143 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you checked whether any input could stand in for a sensitive attribute (for example, village standing in for ethnicity), and decided what to do about it? | Have you checked whether any input could stand in for a sensitive attribute, as village can for ethnicity, and decided what to do about it? |
+| Good practice | The team checked which input variables could stand in for a sensitive attribute in its setting, such as village for ethnicity or phone type for income. Where it had the data, it tested how strongly they are linked. It wrote down what it decided for each: keep, remove or monitor. | Your team checks which inputs could stand in for a sensitive attribute in its setting, such as village for ethnicity or phone type for income. Where it has the data, it tests how strongly they are linked. It writes down what it decides for each: keep, remove or monitor. |
+| Why asked | Removing a sensitive attribute does not stop a model using it when another variable, such as place, language or name, carries the same information. | Removing a sensitive attribute does not stop your model using it when another variable, such as place, language or name, carries the same information. |
+| Evidence examples | the output of a check on links between variables; a decision note listing possible stand-in variables and choices; the feature list with notes | (unchanged) |
+| Reason prompt | Say first whether the model uses or predicts any sensitive attribute, then name the variables you checked, how you tested them and what you decided. This text is printed in the model card's field on sensitive attributes. Do not record anyone's attributes. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked for stand-in inputs**: Say whether your model uses or predicts a sensitive attribute, then the inputs you checked, how you tested them and what you decided. This prints in the model card; record no one's attributes. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say whether your model uses or predicts a sensitive attribute, the inputs checked so far and those still to check. This prints in the model card; record no one's attributes. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say whether your model uses or predicts a sensitive attribute, and when you will check its inputs. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No check for stand-in inputs applies**: Explain why no input in your setting could carry a sensitive attribute. |
+
+### Q-PP-12
+
+Never longer: 116 words, 5.1.0 128 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you checked that the data labels are correct and consistent? | Have you checked that the labels in your data are correct and consistent? |
+| Good practice | The team wrote labelling guidelines, had a share of items labelled twice, measured how often the labellers agreed, and resolved or recorded the disagreements. Where labels come from routine records, it checked a sample against the source. The team set and wrote down the share and the agreement it accepts. | Your team writes labelling guidelines, has a share of items labelled twice, measures how often the labellers agree, and resolves or records the disagreements. Where labels come from routine records, it checks a sample against the source. Your team sets and writes down the share and the agreement it accepts. |
+| Why asked | A model is no better than its labels, and when one site or language is labelled differently, the errors fall on the people from it. | Your model is no better than its labels, and when one site or language is labelled differently, the errors fall on the people from it. |
+| Evidence examples | the labelling guidelines; the agreement summary from the C-04 notebook; a note on how disagreements were resolved | the labelling guidelines; the agreement summary from the data bias notebook (C-04); a note on how disagreements were resolved |
+| Reason prompt | Say how labels were assigned and by whom, by role, facts first. This text is printed in the data card's field on how labels were assigned. Attach the agreement results, which the data card prints in its field on label quality checks. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked the labels**: Say how labels were assigned and by whom, by role, facts first; this prints in the data card. Attach the agreement results, which the data card also prints. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say how labels were assigned, by role, and which checks are still to do; this prints in the data card. Attach any agreement results you have. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say how labels were assigned, by role, and when you will check them. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No label check applies**: Explain why your data carries no labels, for example because your model learns without them. |
+
+### Q-PP-GATE-SENSITIVE
+
+Never longer: 137 words, 5.1.0 138 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Does your data contain information that could identify a person, or other sensitive personal information? | (unchanged) |
+| Good practice | The team checked every field and file it will hold, including free text, images and audio, for anything that could identify a person directly or in combination with other data, and recorded the answer. | Your team checks every field and file it will hold, including free text, images and audio, for anything that could identify a person directly or in combination with other data, and records the answer. |
+| Why asked | Personal data brings duties of consent and protection, and data can identify a person through a combination, such as a village, an age and a rare condition. | (unchanged) |
+| Evidence examples | a data inventory saying for each field whether it can identify a person; the data protection section of the protocol | (unchanged) |
+| Reason prompt (the gate keeps it) | Say which data you checked, field by field or file by file, and what you found. Describe the kinds of data; never copy personal data here. Your answer is printed in the data card's fields on consent and on personal data, and in the model card's field on sensitive attributes. If you answer not sure, say what you still need to check. | Say which data you checked, field by field or file by file, and what you found. Describe the kinds of data, and never copy personal data here. Your answer prints in the data card's fields on consent and personal data, and in the model card's field on sensitive attributes. If you answer Not sure, say what you still need to check. |
+
+### Q-PP-13
+
+Never longer: 148 words, 5.1.0 166 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you obtained proper informed consent for data collection and use? | Have you obtained informed consent to collect and use your data? |
+| Good practice | People whose data the team uses were told, in a language and form they understand, what it is for and that it may be used to build an AI system. They were also told who will use it, how long it is kept and how to withdraw, and they agreed to the uses now planned. Where others collected the data, or an ethics committee waived consent, the team holds the record of that. | The people whose data your team uses were told, in a language and form they understand, what it is for and that it may be used to build an AI system. They were also told who will use it, how long it is kept and how to withdraw, and they agreed to the uses now planned. Where others collected the data, or an ethics committee waived consent, your team holds the record of that. |
+| Why asked | Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data. | (unchanged) |
+| Evidence examples | blank consent form and information sheet; the ethics approval letter, or the waiver, or its reference; the consent clause of a data-access agreement | (unchanged) |
+| Reason prompt | Say how consent was obtained (written, oral with a witness, community and individual), in which languages, and whether it covers AI use and sharing. If a committee waived consent, name the committee and the reference. This text is printed in the data card under "Informed consent". Attach the blank form, never signed forms. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we obtained consent**: Say how consent was obtained, in which languages and whether it covers AI use and sharing, or which committee waived it and its reference. This prints in the data card; attach no signed form. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which uses and groups your consent covers so far and which it does not; this prints in the data card. Attach the blank form, never signed ones. |
+| Not yet: label, prompt | (shared word) | **Not yet obtained**: Say how and when you will seek consent or a waiver. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No consent step applies**: Explain why your data needs neither consent nor a waiver. |
+
+### Q-PP-14
+
+Never longer: 142 words, 5.1.0 158 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you removed or replaced the details in your data that could identify a person (anonymisation or pseudonymisation)? | Have you removed or replaced the details in your data that could identify a person, by anonymisation or pseudonymisation? |
+| Good practice | Before analysis, the team removed or replaced direct identifiers and coarsened details that could identify a person in combination, such as exact dates, small villages or rare conditions. It checked the result for people who could still be singled out. Any key that links codes to people is kept apart from the data, open only to set roles. | Before analysis, your team removes or replaces direct identifiers and coarsens details that could identify a person in combination, such as exact dates, small villages or rare conditions. It checks the result for people who could still be singled out. Any key that links codes to people is kept apart from the data, open only to set roles. |
+| Why asked | Removing names is not enough when a few details together point to one person, and if de-identified data leaks or is shared, the people in it should not be recognisable. | Removing names is not enough when a few details together point to one person, and if the data leaks or is shared, the people in it should not be recognisable. |
+| Evidence examples | the de-identification steps in the data management plan; the summary file from the C-10 notebook; a report of a check for people who could be singled out | the anonymisation steps in the data management plan; the summary file from the anonymisation notebook (C-10); a report of a check for people who could be singled out |
+| Reason prompt | Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first. This text is printed in the data card under "Personal or sensitive data, and de-identification" and in its field on preprocessing. Say where any linking key is kept, by role, never the key itself. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we removed the identifying details**: Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which identifiers you have removed or replaced so far and which remain; this prints in the data card. Never give a linking key itself. |
+| Not yet: label, prompt | (shared word) | **Not yet removed or replaced**: Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No anonymisation step applies**: Explain why nothing in your data needs removing or replacing, for example because it reached your team already anonymised. |
+
+### Q-PP-16
+
+Never longer: 113 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Which of the following data quality assessments have you performed? | (unchanged; OD-09) |
+| Good practice | Before training a model, the team ran the quality checks its data needs and wrote down what each found. For most tabular data that means all eight checks listed. For images, text or audio, the reason says which checks do not fit and what was done instead. | Before training a model, your team runs the quality checks its data needs and writes down what each found. For most tabular data that means all eight checks listed. For images, text or audio, the reason says which checks do not fit and what was done instead. |
+| Why asked | Quality problems found after training are far harder to trace; most common are records missing for some places or periods. | Quality problems found after training are far harder to trace, and the most common are records missing for some places or periods. |
+| Evidence examples | the summary file from the C-03 notebook; a data-quality report | the summary file from the data quality notebook (C-03); a data-quality report |
+| Reason prompt | Tick the checks you ran. For each check you did not run, say whether it is not relevant to your data or still to do. Your ticks and reason are printed in the data card under "Missing data: extent and patterns", "What preprocessing or cleaning was applied" and "Retention policy and versioning". | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we ran the checks our data needs**: Tick the checks you ran, and say why any check you left out does not fit your data. Your ticks and this text print in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Tick the checks you ran, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet run any checks**: Say which checks your data needs and when you will run them. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No check of data quality applies**: Explain why your project uses no data that these checks could apply to. |
+
+### Q-PP-17
+
+Never longer: 124 words, 5.1.0 131 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Which of the following bias types have you assessed for in your data? | (unchanged; OD-09) |
+| Good practice | The team assessed its data for each bias type that fits how the data was made, and wrote down what it found. Most projects need checks for historical, population, sampling, measurement and exclusion bias, for labelling bias where people assigned labels, and for survey and survivorship bias where those apply. Unticked types are explained as not relevant. | Your team checks its data for each type of bias that fits how the data was made, and writes down what it found. Most projects need checks for historical, population, sampling, measurement and exclusion bias, for labelling bias where people assigned labels, and for survey and survivorship bias where those apply. The reason says why each unticked type does not fit. |
+| Why asked | Each bias type enters data in its own way, so each needs its own check. | Each type of bias enters data in its own way, so each needs its own check. |
+| Evidence examples | the bias assessment notes; the summary file from the C-04 notebook; a data-quality report with a section on bias | the bias assessment notes; the summary file from the data bias notebook (C-04); a data-quality report with a section on bias |
+| Reason prompt | Tick the types you assessed. For each type you did not, say whether it does not fit your data or is still to do. Your ticks are printed in the data card's field on bias checks, and labelling bias in its field on label quality checks. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked the types that fit**: Tick the types you checked, and say why any type you left out does not fit your data. Your ticks and this text print in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Tick the types you checked, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet checked for bias**: Say which types of bias fit your data and when you will check them. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No bias check applies**: Explain why your project uses no data that could carry these biases. |
+
+### Q-PP-18
+
+Never longer: 115 words, 5.1.0 121 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you assessed whether your data collection methods could introduce selection bias? | Have you checked whether the way your data was collected could leave some people out? |
+| Good practice | The team described how people or records came into the data. It noted who could be missing, such as people without phones, those who do not attend clinics, or areas without coverage. It wrote down how it measured or corrected for that. | Your team describes how people or records came into the data and who could be missing, such as people without phones, those who do not attend clinics, or areas without coverage. It writes down how it measured or corrected for that. |
+| Why asked | Data gathered only from people who are easy to reach leaves out the rest, so the model works least well for those already hardest to serve. | Data gathered only from people who are easy to reach leaves out the rest, so your model works least well for those already hardest to serve. |
+| Evidence examples | the sampling section of the protocol; a comparison of who is in the data with who was eligible; a note on corrections made | (unchanged) |
+| Reason prompt | Say whether the data is a sample or a full collection, how it was gathered and who could be missed, facts first. This text is printed in the data card's field on sampling. Then say what you did about the gap. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked who is left out**: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to check. This prints in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No check of who is left out applies**: Explain why no one eligible could be missing from your data, for example because it holds every record. |
+
+### Q-PP-19
+
+Never longer: 114 words, 5.1.0 121 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you evaluated whether historical patterns in the data reflect past discrimination or systemic inequities? | Have you checked whether past decisions recorded in your data reflect unfair treatment of some groups? |
+| Good practice | The team looked at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It wrote down what it found and whether it changed the labels, the features or the use of the model because of it. | Your team looks at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It writes down what it found and whether it changed the labels, the features or the use of your model because of it. |
+| Why asked | A model trained on past decisions learns to repeat them, including unfair ones, and records of who received a service often show access, not need. | (unchanged) |
+| Evidence examples | a written analysis of past patterns by group; notes from a review with domain experts; the decision note on changes made | (unchanged) |
+| Reason prompt | Say which past patterns you examined and what you found, facts first. This text is printed in the data card's field on dataset composition and bias checks. Then say what you changed. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked past decisions**: Say which past decisions you examined, what you found and what you changed, facts first. This prints in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which past decisions you have examined so far, what you found and what is still to examine. This prints in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say which past decisions in your data you will examine, and when. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No check of past decisions applies**: Explain why your data records no past decisions about people. |
+
+### Q-PP-20
+
+Never longer: 104 words, 5.1.0 110 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you checked whether your training data is recent enough for the time the system will be used? | Have you checked whether your data is recent enough for the time your system will be used? |
+| Good practice | The team recorded the period the data covers and checked whether conditions have changed since, for example new policies, seasons, outbreaks, prices or devices. It wrote down whether the data still fits the period the system will be used in. | Your team records the period the data covers and checks whether conditions have changed since, for example new policies, seasons, outbreaks, prices or devices. It writes down whether the data still fits the period your system will be used in. |
+| Why asked | Data describes the time it was collected, so a model built on old data may serve a situation that no longer exists. | (unchanged) |
+| Evidence examples | the data description with dates; a note on changes since collection; a comparison of older and recent data | (unchanged) |
+| Reason prompt | Give the period the data covers, then the changes since that matter. This text is printed in the data card under "Time period". Say what you did about any change. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked it is recent enough**: Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the period the data covers and the changes checked so far, and say what is left to check. This prints in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Give the period the data covers, and say when you will check what has changed since. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No check of the data's age applies**: Explain why the age of your data cannot affect your system, for example because what it measures does not change over time. |
+
+### Q-PP-21
+
+Never longer: 130 words, 5.1.0 134 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you established data governance policies covering access, sharing, and retention? | Have you set rules for who can use your data, how it is shared and how long it is kept? |
+| Good practice | The team wrote down who may use the data and how, the conditions for sharing it with partners, and where it is stored. It also set how long the data is kept, how it is deleted and who decides, by role. In proportion to the risk, this can be a section of the data management plan. | Your team writes down who may use the data and how, the conditions for sharing it with partners, and where it is stored. It also sets how long the data is kept, how it is deleted and who decides, by role. In proportion to the risk, this can be a section of the data management plan. |
+| Why asked | Data that nobody governs drifts into copies on laptops and shared drives, outside the protections the people in it were promised and the project's agreements. | (unchanged) |
+| Evidence examples | the data management plan; a data-sharing or data-access agreement; the storage and access settings, described or linked | (unchanged) |
+| Reason prompt | Say who can use the data, where it is stored and the sharing conditions, facts first. This text is printed in the data card under "Access controls and geographic restrictions" and "Retention policy and versioning". Name people by role, never by name. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we set the rules**: Say who can use the data, where it is stored and the sharing conditions, facts first, naming people by role, never by name. This prints in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which rules are set so far, naming people by role, never by name, and which are still missing. This prints in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet set**: Say who holds the data now, by role, never by name, and when you will set the rules. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No governance of the data applies**: Explain why your project holds no data that needs rules on use, sharing or keeping. |
+
+### Q-PP-22
+
+Never longer: 130 words, 5.1.0 144 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you checked whether your data has enough examples of rare cases and conditions? | (unchanged) |
+| Good practice | The team listed the rare cases and conditions the system will meet in use and checked how many of each are in the data. It wrote down which are too few to learn from and how it handled them, for example by collecting more, grouping them or stating them as a limit. | Your team lists the rare cases and conditions your system will meet in use and checks how many of each are in the data. It writes down which are too few to learn from and how it handled them, for example by collecting more, grouping them or stating them as a limit. |
+| Why asked | Rare cases, such as a severe illness or an unusual pest, often have the most at stake, and a model that has seen too few of them handles them badly. | (unchanged) |
+| Evidence examples | a count of rare cases in the data; the summary file from a data profiling notebook; a note on the cases stated as limits | (unchanged) |
+| Reason prompt | Name the rare cases you checked and how many of each the data holds. This text is printed in the data card's field on dataset composition and in the model card under "Known limitations and under-represented populations". Say what you did about those too few to learn from. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we counted the rare cases**: Name the rare cases you checked, how many of each the data holds and what you did about those too few to learn from. This prints in the data card and the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the rare cases checked so far and how many of each the data holds, and those still to check. This prints in the data card and the model card. |
+| Not yet: label, prompt | (shared word) | **Not yet counted**: Name the rare cases you expect your system to meet, and when you will count them. This prints in the data card and the model card. |
+| Not applicable: label, prompt | (shared word) | **No check of rare cases applies**: Explain why your system will meet no rare case that matters. |
+
+### Q-PP-23
+
+Never longer: 113 words, 5.1.0 124 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+
+| Field | 5.1.0 | 5.2.1 draft |
+|---|---|---|
+| Stem | Have you engaged domain experts in reviewing data quality and relevance? | Have domain experts reviewed the quality and relevance of your data? |
+| Good practice | People who know the field the data comes from, such as clinicians, agronomists or teachers, reviewed a sample of the data and its labels. They looked for errors and for meaning lost in recording, and the team wrote down what they found and what it changed. | People who know the field the data comes from, such as clinicians, agronomists or teachers, have reviewed a sample of the data and its labels. They looked for errors and for meaning lost in recording, and your team wrote down what they found and what it changed. |
+| Why asked | Domain experts notice errors that checks by code miss, such as a diagnosis code used differently at one clinic, and their review is often the cheapest way to find them. | (unchanged) |
+| Evidence examples | notes from the expert review; a list of corrections made after the review; terms of reference for the reviewers | (unchanged) |
+| Reason prompt | Say who reviewed the data, by role, what they looked at and what they found. This text is printed in the data card's field on how labels were assigned and by whom. Then say what you changed. | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we had experts review it**: Say who reviewed the data, by role, what they looked at, what they found and what you changed. This prints in the data card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say who has reviewed which part of the data so far, by role, and what is still to review. This prints in the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet reviewed**: Say which experts, by role, you will ask to review the data, and when. This prints in the data card. |
+| Not applicable: label, prompt | (shared word) | **No expert review applies**: Explain why no one outside your team knows the field better, for example because your team are the domain experts. |
+
+## The question-set table
+
+Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 24 questions in v0.5.0, 22 proposed (keep 2, reword 19, merge 2, cut 0, replace 1); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:pre-processing` for this draft: `c72d8b7bb49bf4148f89eb5684ef9b380c7c06e469dc911a30a7aa808403920f` (it changes when a stem or a "Practice same as" value changes).

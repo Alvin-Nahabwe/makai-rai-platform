@@ -39,7 +39,8 @@ describe('content bundle structure', () => {
     }
   });
   it('index.json lists 5.0.0, 5.1.0 and 5.2.0, and 5.2.0 is running', () => {
-    expect(idx.versions).toEqual(['5.0.0', '5.1.0', '5.2.0']);
+    // A later draft is listed after them (5.2.1, Task 7); __tests__/content/revision-5.2.1.test.ts pins the whole list.
+    expect(idx.versions.slice(0, 3)).toEqual(['5.0.0', '5.1.0', '5.2.0']);
     expect(v).toBe('5.2.0');
   });
   it('the running version has a committed proposal that says approved (a draft can be listed, never run)', () => {
