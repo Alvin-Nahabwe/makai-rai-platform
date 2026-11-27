@@ -80,6 +80,11 @@ describe('Discard asks first, in place', () => {
     [{ storageUnavailable: false, uploading: 3 }, 'Your version is deleted from this browser. The files still uploading stop. This cannot be undone. The saved version stays as it is.'],
   ])('the consequence for %o', (state, sentence) => expect(discardConsequence(state)).toBe(sentence));
 
+  it('the discard line has no icon: the clock is for saving or slow (spec 9.7), and a finished discard is neither (re-review m-1)', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('components/decision/DecisionForm.css', 'utf8')).toMatch(/\.save-status \[role="status"\]\[data-message-id="DISCARDED"\]::before\s*\{[^}]*content:\s*none/);
+  });
+
   it('P80 (owner, 27 Nov 2026, "Announce your approved line"): the announced line is the confirm\'s own first sentence, character for character', () => {
     expect(discardedLine(false)).toBe('Your version is deleted from this browser.');
     expect(discardedLine(true)).toBe('Your version is deleted from this page.');

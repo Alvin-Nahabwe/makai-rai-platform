@@ -392,6 +392,11 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* A finished discard (P80) is neither saving nor saved: no icon (the clock is for saving or slow, spec 9.7). */
+.save-status [role="status"][data-message-id="DISCARDED"]::before {
+  content: none;
+}
+
 .save-status [role="status"]:is([data-message-id="M-03"], [data-message-id="M-04"])::before {
   background-color: var(--color-saved);
   /* The saved shape (SavedShape in SavedMark.tsx), not a check: a page with a folded corner and two lines. */

@@ -646,6 +646,9 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (next.reason !== '' || latest.current.value.reason !== '') setReasonOpen(true);
     latest.current = { ...latest.current, value: next };
     setValue(next);
+    // N-3: the discard line is about the version just deleted; the next edit starts a new one, so the line goes and the unsaved
+    // line can show again.
+    setStatus((s) => (s?.id === 'DISCARDED' ? null : s));
     setRestoredPressed(false);
     setTypedSinceCurrent(true);
     keep({ baseVersionNumber: latest.current.base, value: next, savedAt: new Date().toISOString(), savePressedAt: null, retry: latest.current.retry });
@@ -951,7 +954,11 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             afterRetry.current = true;
             store.current?.remove(key); announceDraftRemoved(); openFromCurrent(); setConflictOpen(false); setDraftSavedAt(null);
             // Ruling P80 (owner, 27 Nov 2026, "Announce your approved line"): the status line says what happened, in the confirm's words.
-            setStatus({ id: 'DISCARDED', text: discardedLine(storageUnavailable), live: 'polite', next: 'none' });
+            // N-4: the line is set in the frame after the form (and its status region) is shown again, never in the same commit that
+            // shows the region, so a screen reader hears the change of an already present, empty region.
+            setStatus(null);
+            const line = discardedLine(storageUnavailable);
+            requestAnimationFrame(() => setStatus({ id: 'DISCARDED', text: line, live: 'polite', next: 'none' }));
             // Ruling P75 (kept, P83): a new key on every Discard remounts the evidence block, whose unmount aborts what it was sending
             // (EvidenceBlock). Today the version-id part of the key already changes in every conflict flow, so this guards a path that
             // key already covers; it stays for a Discard whose current version id would not change.

@@ -119,6 +119,36 @@ test('the neutral line goes once the person\'s version is saved, and after Disca
   await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
 });
 
+test('P80 / N-4: the status region is shown, empty, before the discard line is set in it, so it is spoken; N-3: the next edit clears it and the unsaved line shows', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  const view = page.locator('[data-region="conflict"]');
+  await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
+  // Record, per mutation callback (one per commit), when the status region becomes shown and when its words arrive.
+  await page.evaluate(() => {
+    const w = window as unknown as { __log: Array<{ batch: number; what: string }>; __batch: number };
+    w.__log = []; w.__batch = 0;
+    const region = () => document.querySelector('[data-region="answer-form"] .save-status [role="status"]');
+    const shown = () => { const r = region(); return r !== null && r.closest('[hidden]') === null; };
+    let wasShown = shown();
+    new MutationObserver(() => {
+      w.__batch += 1;
+      if (!wasShown && shown()) { wasShown = true; w.__log.push({ batch: w.__batch, what: 'shown' }); }
+      if ((region()?.textContent ?? '') !== '' && !w.__log.some((e) => e.what === 'text')) w.__log.push({ batch: w.__batch, what: 'text' });
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+  });
+  await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
+  await expect(saveStatus(page)).toHaveText('Your version is deleted from this browser.');
+  const log = await page.evaluate(() => (window as unknown as { __log: Array<{ batch: number; what: string }> }).__log);
+  const shownAt = log.find((e) => e.what === 'shown')?.batch ?? 0;
+  const textAt = log.find((e) => e.what === 'text')?.batch ?? 0;
+  expect(shownAt, `region shown before its words (log ${JSON.stringify(log)})`).toBeGreaterThan(0);
+  expect(textAt, `words set in a later commit than the region was shown (log ${JSON.stringify(log)})`).toBeGreaterThan(shownAt);
+  // N-3: the person carries on: the discard line goes on the next edit, and the unsaved line comes back.
+  await reasonBox(page).fill('A new version after the discard');
+  await expect(saveStatus(page)).toHaveText('');
+  await expect(page.locator('.save-status__unsaved-live')).toHaveText(DECISION_FORM_COPY.unsaved);
+});
+
 test('the neutral line goes when "Save my version" succeeds, on the page where it was drawn (fix round 2, item 7)', async ({ page, baseURL }) => {
   await conflict(page, baseURL!);
   await page.getByRole('button', { name: C.editMine }).click();
@@ -139,7 +169,8 @@ test('the neutral line goes when "Save my version" succeeds, on the page where i
   const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/decisions$/.test(new URL(r.url()).pathname));
   release();
   expect((await reply).status()).toBe(201);
-  await page.waitForTimeout(1500);
+  // Wait on the outcome itself (the saved status line), not a fixed time; the page stays where it was.
+  await expect(saveStatus(page)).toHaveText(/as version \d+/);
   expect(page.url()).toBe(at);
   await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
 });
