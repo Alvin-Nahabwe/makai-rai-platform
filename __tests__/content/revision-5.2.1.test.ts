@@ -34,7 +34,7 @@ const KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
 const GATE = 'Q-PP-GATE-SENSITIVE';
 
 /** The stages whose 5.2.1 wording is drafted. Each stage dispatch adds its own. */
-const DRAFTED_STAGES: readonly Stage[] = ['pre-processing'];
+const DRAFTED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing'];
 
 /**
  * The owner's Partly label for every stage ("Partly, some of it in place", sitting of 25 Nov 2026), except where a question's
@@ -230,6 +230,16 @@ describe('content 5.2.1, the draft for the owner', () => {
     expect(q.get('Q-PP-19').answerLabels.not_applicable).toBe('No check of past decisions applies');
     expect(q.get('Q-PP-13').answerLabels.not_applicable).toBe('No consent step applies');
     expect(q.get('Q-PP-05').answerLabels.done).toBe('Yes, we assessed it');
+  });
+
+  it.runIf(DRAFTED_STAGES.includes('in-processing'))("in-processing carries the owner's earlier decisions (5.2.0 sitting, 25 Nov 2026)", () => {
+    const q = byId(NEW);
+    expect(q.get('Q-IP-08').answerLabels.not_applicable).toBe('No test on other inputs applies');
+    expect(q.get('Q-IP-22').answerLabels.done).toBe('Yes, we checked');
+    // "Add it to Done too (Recommended)": the consent caution is on Q-IP-04's Done prompt as well as its Partly and Not yet prompts.
+    for (const k of ['done', 'partly', 'not_yet'] as const) {
+      expect(q.get('Q-IP-04').answerPrompts[k], `Q-IP-04 ${k}`).toMatch(/without consent \(Q-PP-13\)/);
+    }
   });
 
   const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));

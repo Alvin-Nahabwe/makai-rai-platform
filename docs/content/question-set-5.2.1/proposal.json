@@ -199,26 +199,32 @@
       "id": "Q-IP-01",
       "originalText": "Have you justified the choice of model architecture relative to the problem complexity and data availability?",
       "text": "Have you written down why you chose this type of model for your problem and your data?",
-      "reason": "Why this architecture fits the problem and the data; feeds MC-04. Absorbing Q-IP-09 and Q-IP-23 was considered and rejected: its stem does not ask whether a simpler model is enough."
+      "reason": "Why this architecture fits the problem and the data; feeds MC-04. Absorbing Q-IP-09 and Q-IP-23 was considered and rejected: its stem does not ask whether a simpler model is enough.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-02",
       "originalText": "Have you ensured that training, validation, and test datasets are representative of the same underlying population?",
-      "reason": "Whether training, validation and test data come from the same population is a distinct check; feeds MC-17."
+      "text": "Have you checked that your training, validation and test sets come from the same population?",
+      "reason": "Whether training, validation and test data come from the same population is a distinct check; feeds MC-17.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-03",
       "originalText": "Have you evaluated model performance using a confusion matrix and derived metrics (precision, recall, F1, specificity)?",
       "text": "Have you measured the different kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1?",
-      "reason": "Overall measures from the confusion matrix; feeds MC-18."
+      "reason": "Overall measures from the confusion matrix; feeds MC-18.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-04",
       "originalText": "Have you calculated performance metrics separately for each relevant subgroup (e.g., by age, gender, ethnicity)?",
-      "reason": "Survivor of Q-IP-EXTRA-01: performance per subgroup is the same analysis (worked example 5). Gains IP-04; feeds MC-19."
+      "text": "Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?",
+      "reason": "Survivor of Q-IP-EXTRA-01: performance per subgroup is the same analysis (worked example 5). Gains IP-04; feeds MC-19.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "merge",
@@ -231,112 +237,135 @@
       "action": "keep",
       "id": "Q-IP-06",
       "originalText": "Which fairness metrics have you computed?",
-      "reason": "Checklist kept and now shown to everyone (OD-08, OD-09). Survivor of Q-IP-05, so its reason carries why these measures and the team's own thresholds. Gains IP-01 in gaps, the literal union; a checklist with gaps is new in 5.0.0 (every v0.5.0 checklist maps only through its options, CG-02), and the pairs are unchanged because every option already maps IP-01. Feeds MC-20."
+      "reason": "Checklist kept and now shown to everyone (OD-08, OD-09). Survivor of Q-IP-05, so its reason carries why these measures and the team's own thresholds. Gains IP-01 in gaps, the literal union; a checklist with gaps is new in 5.0.0 (every v0.5.0 checklist maps only through its options, CG-02), and the pairs are unchanged because every option already maps IP-01. Feeds MC-20.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-07",
       "originalText": "Have you applied explainability methods (e.g., SHAP, LIME, feature importance) to understand model decisions?",
-      "reason": "Explainability methods used by the team; a different practice from end-users understanding outputs (Q-PO-07)."
+      "text": "Have you used a method such as feature importance, SHAP or LIME to explain how your model decides?",
+      "reason": "Explainability methods used by the team; a different practice from end-users understanding outputs (Q-PO-07).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-08",
       "originalText": "Have you tested the model's robustness to distribution shifts, noise, and edge cases?",
-      "text": "Have you tested the model on data that differs from its training data, such as noisy, incomplete or unusual inputs?",
-      "reason": "Survivor of Q-IP-EXTRA-02: sensitivity to faults in the input data is robustness to noise. Gains IP-03 and IP-06; feeds MC-26; its expected practice names robustness methods (CG-03)."
+      "text": "Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs?",
+      "reason": "Survivor of Q-IP-EXTRA-02: sensitivity to faults in the input data is robustness to noise. Gains IP-03 and IP-06; feeds MC-26; its expected practice names robustness methods (CG-03).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-16",
       "originalText": "Have you compared your model's performance against a simple baseline (e.g., majority class, logistic regression)?",
-      "reason": "A simple baseline is the concrete comparison that makes a reported measure meaningful; a different practice from choosing the model (Q-IP-09)."
+      "text": "Have you compared your model with a simple baseline, such as a logistic regression?",
+      "reason": "A simple baseline is the concrete comparison that makes a reported measure meaningful; a different practice from choosing the model (Q-IP-09).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-17",
       "originalText": "Have you assessed whether the model relies on spurious correlations rather than meaningful features?",
-      "text": "Have you checked whether the model relies on shortcuts in the data that will not hold in real use?",
-      "reason": "Reliance on spurious correlations is a distinct check."
+      "text": "Have you checked whether your model relies on shortcuts in the data that will not hold in use?",
+      "reason": "Reliance on spurious correlations is a distinct check.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-18",
       "originalText": "Have you evaluated model uncertainty and calibration quality?",
-      "text": "Have you checked whether the model's confidence matches how often it is right?",
-      "reason": "Uncertainty and calibration as a practice; Q-IP-13 lists calibration only as one method. Its help text needs rewriting (FR-PUB-01)."
+      "text": "Have you checked whether your model's confidence matches how often it is right?",
+      "reason": "Uncertainty and calibration as a practice; Q-IP-13 lists calibration only as one method. Its help text needs rewriting (FR-PUB-01).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-09",
       "originalText": "Have you applied the parsimony principle, seeking the simplest model that achieves acceptable performance?",
       "text": "Have you chosen the simplest model that performs well enough?",
-      "reason": "Survivor of Q-IP-23: seeking the simplest model that performs well enough is the performance and interpretability trade-off (10.1.9)."
+      "reason": "Survivor of Q-IP-23: seeking the simplest model that performs well enough is the performance and interpretability trade-off (10.1.9).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-10",
       "originalText": "Have you documented all hyperparameters, random seeds, and training configurations for reproducibility?",
-      "text": "Have you recorded everything needed to train the same model again: settings (hyperparameters), random seeds, code and software versions?",
-      "reason": "Recording hyperparameters, seeds and settings. Merging with Q-IP-21 was considered and rejected: writing settings down and keeping versions are checked differently."
+      "text": "Have you recorded everything needed to train the same model again, including its settings, random seeds, code and software versions?",
+      "reason": "Recording hyperparameters, seeds and settings. Merging with Q-IP-21 was considered and rejected: writing settings down and keeping versions are checked differently.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-11",
       "originalText": "Have you validated data integrity through your processing pipeline (ETL checks, validation rules)?",
-      "text": "Have you checked that records are not lost or changed as your data is moved and processed?",
-      "reason": "Integrity checks through the data pipeline; one of three questions on IP-07, a thin area."
+      "text": "Have you checked that no records are lost or changed as you move and process your data?",
+      "reason": "Integrity checks through the data pipeline; one of three questions on IP-07, a thin area.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-12",
       "originalText": "Have you created or updated a model card for this model?",
-      "reason": "The only question on the model card itself; feeds MC-29."
+      "text": "Have you written or updated a model card for your model?",
+      "reason": "The only question on the model card itself; feeds MC-29.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "keep",
       "id": "Q-IP-13",
       "originalText": "Which additional evaluation methods have you applied?",
-      "reason": "Checklist kept (OD-09); feeds MC-18."
+      "reason": "Checklist kept (OD-09); feeds MC-18.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-14",
       "originalText": "Have you considered whether aggregating data across populations masks important subgroup differences?",
-      "reason": "Aggregation bias, whether one model hides differences between populations, is a different question from measuring results per group (Q-IP-04)."
+      "text": "Have you checked whether pooling data from several populations hides their differences?",
+      "reason": "Aggregation bias, whether one model hides differences between populations, is a different question from measuring results per group (Q-IP-04).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-15",
       "originalText": "Have you identified and mitigated any bias introduced during hyperparameter tuning?",
-      "text": "When you tuned the model's settings (for example the decision threshold), did you check that results did not get worse for some groups?",
-      "reason": "Bias introduced by tuning; feeds MC-24."
+      "text": "Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?",
+      "reason": "Bias introduced by tuning; feeds MC-24.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-19",
       "originalText": "Have you assessed whether the model's errors have differential impact across demographic groups?",
-      "reason": "How the model's errors fall on different groups, the consequence rather than the measure (Q-IP-04); feeds MC-22."
+      "text": "Have you assessed whether your model's errors harm some groups more than others?",
+      "reason": "How the model's errors fall on different groups, the consequence rather than the measure (Q-IP-04); feeds MC-22.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-20",
       "originalText": "Have you documented the model's known limitations, failure modes, and conditions under which it should not be used?",
-      "reason": "Written limits and failure modes; feeds MC-11 and MC-26."
+      "text": "Have you written down your model's known limits, the errors it makes and when it should not be used?",
+      "reason": "Written limits and failure modes; feeds MC-11 and MC-26.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-21",
       "originalText": "Have you used version control for your model code, data processing pipelines, and trained model artifacts?",
       "text": "Have you used version control for your code, data processing and trained models?",
-      "reason": "Version control for code, pipelines and models; see Q-IP-10."
+      "reason": "Version control for code, pipelines and models; see Q-IP-10.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-IP-22",
       "originalText": "Have you assessed the model for potential adversarial vulnerabilities or manipulation?",
-      "text": "Have you checked whether someone could trick or manipulate the model?",
-      "reason": "Adversarial weaknesses; one of three questions on IP-07; its expected practice names robustness methods (CG-03)."
+      "text": "Have you checked whether someone could trick or manipulate your model?",
+      "reason": "Adversarial weaknesses; one of three questions on IP-07; its expected practice names robustness methods (CG-03).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "merge",
@@ -349,8 +378,9 @@
       "action": "reword",
       "id": "Q-IP-24",
       "originalText": "Have you tested the model's performance on data from different time periods to assess temporal stability?",
-      "text": "Have you tested the model on data from a later time than its training data?",
-      "reason": "Whether the model holds up on data from other periods; a different check from whether the training data is current (Q-PP-20)."
+      "text": "Have you tested your model on data from a later time than its training data?",
+      "reason": "Whether the model holds up on data from other periods; a different check from whether the training data is current (Q-PP-20).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "merge",
