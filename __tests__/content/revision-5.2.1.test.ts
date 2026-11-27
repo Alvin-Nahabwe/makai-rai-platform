@@ -81,7 +81,7 @@ const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post
  * Done prompts that cannot ask where the work is recorded and keep every 5.1.0 element within 200 code points; each is in its
  * stage's sitting file under "For your decision" with the options, never trimmed (owner's answer, 27 Nov 2026).
  */
-const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
+const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04', 'Q-PO-06']);
 
 interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON

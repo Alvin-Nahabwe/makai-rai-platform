@@ -1966,7 +1966,7 @@
             },
             {
               "id": "Q-PO-06",
-              "text": "Have you trained or guided the people who use your system?",
+              "text": "Have you trained the people who use your system, or given them guidance?",
               "type": "likert-5",
               "principle": "Awareness & Literacy",
               "gaps": [
@@ -1981,7 +1981,7 @@
                 "not_applicable": "No training of users applies"
               },
               "answerPrompts": {
-                "done": "Say who was trained, by role, how, in which languages and where this is recorded. Say how you checked it worked.",
+                "done": "Say who was trained, by role, how, and in which languages. Say how you checked that the training worked.",
                 "partly": "Say who has been trained so far, by role, how, and who still needs training.",
                 "not_yet": "Say who you will train, by role, and when.",
                 "not_applicable": "Explain why the people who use your system's outputs need no training or guidance."

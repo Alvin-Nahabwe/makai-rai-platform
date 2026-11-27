@@ -440,7 +440,7 @@
       "action": "reword",
       "id": "Q-PO-06",
       "originalText": "Have you provided training or educational resources for end-users of the AI system?",
-      "text": "Have you trained or guided the people who use your system?",
+      "text": "Have you trained the people who use your system, or given them guidance?",
       "reason": "Training for end-users; a different practice from whether the outputs themselves can be understood (Q-PO-07).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
