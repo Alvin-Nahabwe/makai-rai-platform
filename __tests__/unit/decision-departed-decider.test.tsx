@@ -140,11 +140,22 @@ describe('the decider the answer holds, named from the page', () => {
     expect(departedDeciders(AFTER, null, holds(GONE.userId))).toEqual([ON_PAGE]);
   });
 
-  it('the page\'s names add nobody the answer does not hold', () => {
-    expect(departedDeciders(AFTER, null, null)).toEqual([]);
-    expect(departedDeciders(AFTER, null, { kind: 'outside_role', role: 'supervisor' })).toEqual([]);
-    expect(departedDeciders(AFTER, null, holds(JOSEPH.userId))).toEqual([]);
-    expect(departedDeciders(AFTER, null, holds(ME.userId))).toEqual([]);
+  it('DEP-LIST (owner, 27 Nov 2026): everyone who decided an earlier version and has left is offered, from the names the server sends, whatever the answer holds', () => {
+    // After a reload whose draft names someone else, after a save that named someone else, and with nothing chosen: one rule.
+    expect(departedDeciders(AFTER, null, null)).toEqual([ON_PAGE]);
+    expect(departedDeciders(AFTER, null, { kind: 'outside_role', role: 'supervisor' })).toEqual([ON_PAGE]);
+    expect(departedDeciders(AFTER, null, holds(JOSEPH.userId))).toEqual([ON_PAGE]);
+    expect(departedDeciders(AFTER, null, holds(ME.userId))).toEqual([ON_PAGE]);
+    // Each once, the current version's decider first; a former decider who is the viewer or a listed member again is not offered as one.
+    expect(departedDeciders({ ...AFTER, current: { ...V2, decidedBy: { kind: 'member', user: ALSO_GONE } } }, null, null)).toEqual([ALSO_GONE, ON_PAGE]);
+    expect(departedDeciders({ ...AFTER, formerDeciders: [ON_PAGE, ON_PAGE] }, null, null)).toEqual([ON_PAGE]);
+    expect(departedDeciders({ ...AFTER, formerDeciders: [{ userId: JOSEPH.userId, name: JOSEPH.name }, { userId: ME.userId, name: ME.name }] }, null, null)).toEqual([]);
+  });
+
+  it('DEP-LIST: the Decided by field offers a departed earlier decider after a reload whose answer names someone else', () => {
+    const other = { ...MINE, decidedBy: { kind: 'outside_role' as const, role: 'supervisor' as const } };
+    const options = deciderOptions(markup(AFTER, other, true, null));
+    expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toEqual([[`member:${GONE.userId}`, GONE.name, false]]);
   });
 
   it('the page\'s name wins over the name the opened version gave, which may be from before the account was deleted', () => {
@@ -265,8 +276,8 @@ describe('the decider the answer holds, named from the page', () => {
   it('a departed decider the form has held stays listed after the answer moves to someone else, named as before', () => {
     expect(departedDeciders(AFTER, null, { kind: 'outside_role', role: 'supervisor' }, [], [GONE.userId])).toEqual([ON_PAGE]);
     expect(departedDeciders({ ...PAGE, current: V2 }, null, holds(JOSEPH.userId), [], ['u-chosen-then-left'])).toEqual([{ userId: 'u-chosen-then-left', name: null }]);
-    // Held ids of people who are listed members, or the viewer, add nothing.
-    expect(departedDeciders(AFTER, null, null, [], [JOSEPH.userId, ME.userId])).toEqual([]);
+    // Held ids of people who are listed members, or the viewer, add nothing (a page with no earlier deciders, so DEP-LIST adds none).
+    expect(departedDeciders({ ...PAGE, current: V2 }, null, null, [], [JOSEPH.userId, ME.userId])).toEqual([]);
   });
 
   it('the field keeps offering a held departed decider after another is picked, so they can be picked again', () => {

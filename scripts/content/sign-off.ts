@@ -17,12 +17,11 @@
  * from the bank stops the command, and so does a hash that differs from CNT's. A record already present for the same
  * batch, approver, time and hash is not written twice.
  *
- * What a question-set record covers. The proposal cross-check covers ids and stems only. A question's `practiceSameAs`
- * is not in the proposal: it is signed from the bank, as the stage-batch texts (labels and prompts) are, against the
- * owner's reading of the rendered tables (`render-tables.ts` prints it as "Practice same as"). Whatever the bank holds
- * at signing time is what the record's hash covers; this script does not check it against an approved source. The
- * content check (`checkWordingFields`) refuses only an entry that is not a version `index.json` lists or not earlier
- * than the version signed.
+ * What a question-set record covers (D-426, owner 25 Nov 2026: "Close it in the redo"). The proposal cross-check covers ids,
+ * stems and each question's `practiceSameAs`: the payload takes `practiceSameAs` from the proposal's action for the question
+ * (none when the action carries none) and the command stops when the bank holds a different value, so the hash covers the
+ * value the owner approved, not whatever the bank holds at signing time. The proposal file is shape-checked first
+ * (`parseProposal`). The content check (`checkWordingFields`) holds the bank to the same proposal value.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,6 +29,7 @@ import { join } from 'node:path';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { readContentIndex } from '@/lib/content/root';
 import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
+import { approvedPracticeSameAs, calendarTime, samePracticeSameAs } from '@/lib/content/validate';
 import type { LoadedContent, SignOffRecord, SignOffsFile } from '@/types/content';
 import { STAGES, type Stage } from '@/types/record';
 
@@ -40,9 +40,14 @@ const ZONED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}
 
 export interface Signer { approver: string; at: string }
 
+/**
+ * The time must name a real calendar instant: `Date.parse` alone rolls 2026-02-31 over to 3 March, so a record could carry a
+ * time the content check then refuses. A time with seconds is held to the content check's own rule (`calendarTime`).
+ */
 function checkSigner(s: Signer): void {
   if (s.approver.trim() === '') throw new Error('sign-off: the approver is empty');
-  if (!ZONED.test(s.at) || Number.isNaN(Date.parse(s.at))) throw new Error(`sign-off: at ${JSON.stringify(s.at)} is not an ISO instant with a zone`);
+  const withSeconds = s.at.replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?=Z|[+-])/, '$1:00');
+  if (!ZONED.test(s.at) || Number.isNaN(calendarTime(withSeconds))) throw new Error(`sign-off: at ${JSON.stringify(s.at)} is not an ISO instant with a zone`);
 }
 
 /** A record for one of the seven batches, or for `risk-mapping`, from the loaded content. */
@@ -51,6 +56,40 @@ export function buildRecord(c: LoadedContent, batch: SignOffBatch, s: Signer): S
   if (!SIGN_OFF_BATCHES.includes(batch) && !CONDITIONAL_SIGN_OFF_BATCHES.includes(batch)) throw new Error(`sign-off: unknown batch ${JSON.stringify(batch)}`);
   const payload = signOffPayload(c, batch);
   return { batch, approver: s.approver, at: s.at, sha256: signOffHash(payload), items: signOffItems(payload) };
+}
+
+const ACTIONS = ['keep', 'reword', 'merge', 'cut', 'replace'] as const;
+const STATUSES = ['draft', 'checked', 'revised', 'approved'] as const;
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
+
+/**
+ * The proposal file's JSON, checked for every field this script reads before it is trusted (D-426: the proposal is now the
+ * only source of the signed `practiceSameAs`). A failure names the field, not a TypeError deep in the build.
+ */
+export function parseProposal(raw: unknown): QuestionSetProposal {
+  const fail = (what: string): never => { throw new Error(`sign-off: proposal: ${what}`); };
+  if (!isObject(raw)) return fail('not an object');
+  if (!(STATUSES as readonly unknown[]).includes(raw.status)) fail(`status is not one of ${STATUSES.join(', ')}`);
+  if (!Array.isArray(raw.actions)) fail('actions is not a list');
+  if (!Array.isArray(raw.newQuestions)) fail('newQuestions is not a list');
+  (raw.actions as unknown[]).forEach((a, i) => {
+    if (!isObject(a) || !(ACTIONS as readonly unknown[]).includes(a.action) || !isText(a.id)) fail(`actions[${i}] is not a keep, reword, merge, cut or replace action with an id`);
+    const act = a as Record<string, unknown>;
+    const at = `actions[${i}] (${String(act.id)})`;
+    if (typeof act.originalText !== 'string') fail(`${at}: originalText is not text`);
+    const extra = act.action === 'reword' ? 'text' : act.action === 'merge' ? 'into' : act.action === 'replace' ? 'newId' : null;
+    if (extra !== null && !isText(act[extra])) fail(`${at}: a ${String(act.action)} action needs ${extra}`);
+    if ('practiceSameAs' in act) {
+      if (act.action === 'merge' || act.action === 'cut') fail(`${at}: a ${act.action} action carries no practiceSameAs`);
+      if (!Array.isArray(act.practiceSameAs) || !act.practiceSameAs.every(isText)) fail(`${at}: practiceSameAs is not a list of content versions`);
+    }
+  });
+  (raw.newQuestions as unknown[]).forEach((n, i) => {
+    if (!isObject(n) || !isText(n.id)) fail(`newQuestions[${i}] is not a question with an id`);
+    if (!isText((n as Record<string, unknown>).text)) fail(`newQuestions[${i}] (${String((n as Record<string, unknown>).id)}): text is not text`);
+  });
+  return raw as unknown as QuestionSetProposal;
 }
 
 /** The stems the proposal approves, by id: kept stems, reworded stems and new questions' stems. */
@@ -71,21 +110,25 @@ function approvedStems(p: QuestionSetProposal): Map<string, string> {
 
 /**
  * The `question-set:<stage>` record from the approved proposal: the stage's ids in the bank's content order, each with
- * the stem the proposal approves; refused unless that payload equals CNT's payload over the bank, byte for byte.
- * The cross-check covers ids and stems only: `practiceSameAs` is copied from the bank, so the "byte for byte" test cannot
- * disagree about it. It is signed from the bank, as the stage-batch texts are (see the note at the top of this file).
+ * the stem and the `practiceSameAs` the proposal approves (D-426: an action without the field approves none); refused when
+ * the bank's stem or `practiceSameAs` differs, and unless that payload equals CNT's payload over the bank, byte for byte.
  */
 export function buildQuestionSetRecord(c: LoadedContent, proposal: QuestionSetProposal, stage: Stage, s: Signer): SignOffRecord {
   if (proposal.status !== 'approved') throw new Error(`sign-off: the proposal's status is ${proposal.status}, not approved`);
   if (!STAGES.includes(stage)) throw new Error(`sign-off: unknown stage ${JSON.stringify(stage)}`);
   const stems = approvedStems(proposal);
+  const sameAs = approvedPracticeSameAs(proposal.actions) ?? new Map<string, readonly string[]>();
   const inBank = questionsInStage(c, stage);
   const questions = inBank.map((q) => {
     const stem = stems.get(q.id);
     if (stem === undefined) throw new Error(`sign-off: ${q.id} is in the bank, but the proposal approves no stem for it`);
     if (stem !== q.text) throw new Error(`sign-off: ${q.id}'s stem in the bank is not the stem the proposal approves`);
-    // As CNT's payload: practiceSameAs is copied only when the bank question has it, so 5.0.0 and 5.1.0 hash as before.
-    return { id: q.id, text: stem, ...(q.practiceSameAs !== undefined && { practiceSameAs: [...q.practiceSameAs] }) };
+    const approved = sameAs.get(q.id);
+    if (!samePracticeSameAs(q.practiceSameAs, approved)) {
+      throw new Error(`sign-off: ${q.id}'s practiceSameAs in the bank is not the one the proposal approves (bank ${JSON.stringify(q.practiceSameAs ?? null)}, proposal ${JSON.stringify(approved ?? null)})`);
+    }
+    // As CNT's payload: the key is present only when the question has a value, so 5.0.0 and 5.1.0 hash as before.
+    return { id: q.id, text: stem, ...(approved !== undefined && { practiceSameAs: [...approved] }) };
   });
   const prefix = { 'pre-processing': 'Q-PP-', 'in-processing': 'Q-IP-', 'post-processing': 'Q-PO-' }[stage];
   const banked = new Set(inBank.map((q) => q.id));
@@ -132,14 +175,25 @@ function main(argv: string[]): void {
   let record: SignOffRecord;
   if (proposalFile !== undefined) {
     if (!batch.startsWith('question-set:')) throw new Error('sign-off: --from-proposal signs a question-set:<stage> batch only');
-    const proposal = JSON.parse(readFileSync(proposalFile, 'utf8')) as QuestionSetProposal;
+    const proposal = parseProposal(JSON.parse(readFileSync(proposalFile, 'utf8')));
     record = buildQuestionSetRecord(c, proposal, batch.slice('question-set:'.length) as Stage, { approver, at });
   } else {
     record = buildRecord(c, batch as SignOffBatch, { approver, at });
   }
-  const file = JSON.parse(readFileSync(signoffsFile, 'utf8')) as SignOffsFile;
-  writeFileSync(signoffsFile, `${JSON.stringify(appendRecord(file, record), null, 2)}\n`);
-  console.log(`${record.batch} ${record.sha256} (${record.items.length} items)`);
+  const raw: unknown = JSON.parse(readFileSync(signoffsFile, 'utf8'));
+  if (typeof raw !== 'object' || raw === null || !Array.isArray((raw as { records?: unknown }).records)) {
+    throw new Error(`sign-off: ${signoffsFile}: records is not a list; no record written`);
+  }
+  const file = raw as SignOffsFile;
+  const next = appendRecord(file, record);
+  const line = `${record.batch} ${record.sha256} (${record.items.length} items)`;
+  // The operator must be able to tell a write from a skipped duplicate (silent-failure review M-7).
+  if (next === file) {
+    console.log(`${line} already in ${signoffsFile}; nothing written`);
+    return;
+  }
+  writeFileSync(signoffsFile, `${JSON.stringify(next, null, 2)}\n`);
+  console.log(`${line} written to ${signoffsFile}`);
 }
 
 if (isMainModule(import.meta.url)) main(process.argv.slice(2));

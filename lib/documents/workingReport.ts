@@ -9,7 +9,7 @@ import {
 } from '@/lib/content/suggestions';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, wordsThenCode } from '@/lib/documents/copy';
 import {
-  STATUS_WORD, findingTitle, notApplicableLine, textOf, type DocumentSnapshot, type SealedFinding,
+  STATUS_WORD, findingTitle, notApplicableLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
 } from '@/lib/documents/resolve';
 
 /**
@@ -77,8 +77,19 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     documentType: 'mitigation_plan', reviewStage: st, chosen: r.stages[st], stages: r.stages, contents: r.contents, project: r.project,
     organisationName: r.organisationName, today: r.today, erasures: r.erasures,
   });
-  const questionTextOf = (f: SealedFinding['finding']): string | null =>
-    f.questionId === null ? null : content.questions.get(f.questionId)?.text ?? r.recordedQuestionWords.get(f.id) ?? null;
+  /**
+   * The question as the answer was saved under it (design §7.2, owner 25 Nov 2026 "Follow the design"): the decision's own
+   * content holds its stem and its label, as the mitigation-plan page of the same report prints them. Every decision's own
+   * content is in the record (`lib/data/documents.ts` loads one per content version a row names); a missing one is a fault,
+   * named here as `resolve.ts`'s `extract` names it, never covered by the running words.
+   */
+  const ownQuestion = (d: SealedDecision): LoadedQuestion | undefined => {
+    const own = r.contents.get(d.row.contentVersionId);
+    if (own === undefined) throw new Error(`workingReport: content ${d.row.contentVersionId} of ${d.row.id} is not in the record`);
+    return own.questions.get(d.row.questionId);
+  };
+  const questionTextOf = (f: SealedFinding['finding'], saved: LoadedQuestion | undefined): string | null =>
+    f.questionId === null ? null : saved?.text ?? content.questions.get(f.questionId)?.text ?? r.recordedQuestionWords.get(f.id) ?? null;
 
   type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
   const open: Placed[] = [];
@@ -95,7 +106,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const q = known ? whereOfQuestion(content, f.questionId as string, ticked) : { heading: null, others: [] };
       const areaId = f.riskArea ?? q.heading;
       const alsoAreaIds = f.riskArea !== null ? [] : q.others;
-      const words = questionTextOf(f);
+      const saved = decision === undefined ? undefined : ownQuestion(decision);
+      const words = questionTextOf(f, saved);
       const title = findingTitle(f, stage, snapOf(st));
       const questionOrder = known ? (content.questions.get(f.questionId as string) as LoadedQuestion).order : Number.MAX_SAFE_INTEGER;
       const order: [number, number, string, string] = [si, questionOrder, f.raisedAt, f.id];
@@ -115,9 +127,11 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
         }
       }
       const answerStatus = decision?.row.status ?? null;
+      // The label of the version the answer was saved under; the shared word when that version gives the question none.
+      const answer = answerStatus === null || answerStatus === 'withdrawn' ? null
+        : saved !== undefined ? answerLabel(saved, answerStatus) : STATUS_WORD[answerStatus] ?? null;
       const item: OpenItem = {
-        findingId: f.id, stage: st, questionId: f.questionId, questionText: words,
-        answer: answerStatus === null || answerStatus === 'withdrawn' ? null : known ? answerLabel(content.questions.get(f.questionId as string) as LoadedQuestion, answerStatus) : STATUS_WORD[answerStatus] ?? null, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
+        findingId: f.id, stage: st, questionId: f.questionId, questionText: words, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
       };
       open.push({ item, areaId, order });
     }
@@ -153,9 +167,11 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     const stage = r.stages[st];
     const decisions = [...stage.decisions.values()].sort((a, b) => (content.questions.get(a.row.questionId)?.order ?? 1e9) - (content.questions.get(b.row.questionId)?.order ?? 1e9));
     for (const d of decisions) {
-      const own = r.contents.get(d.row.contentVersionId) ?? content;
-      const q = own.questions.get(d.row.questionId) ?? content.questions.get(d.row.questionId);
-      if (q === undefined || q.type === 'gate') continue;
+      // The answer's own content, as the open items read it; a missing one is named (ownQuestion), not covered by the running words.
+      const q = ownQuestion(d);
+      if (q === undefined) throw new Error(`workingReport: question ${d.row.questionId} of ${d.row.id} is not in its own content`);
+      const own = r.contents.get(d.row.contentVersionId) as LoadedContent;
+      if (q.type === 'gate') continue;
       if (d.row.status === 'done') inPlace.push({ stage: st, questionId: d.row.questionId, questionText: q.text });
       else if (d.row.status === 'not_applicable') doesNotApply.push({ stage: st, questionId: d.row.questionId, questionText: q.text, why: notApplicableLine(d, own) });
     }

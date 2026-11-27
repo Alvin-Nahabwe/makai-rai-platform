@@ -181,4 +181,8 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
   it('I-2 (v0.10.0 security review, D-425 row): an empty reason is explained as "none given" as well as erased, since a reason is optional', () => {
     expect(README_TEXT).toContain("A decision's reason is also empty when none was given, because a reason is optional. Only an erased reason has that separate entry.");
   });
+  it('Task 6 Step B (design §7.2): the README says what answerLabel holds and when it is empty, under export.json', () => {
+    const exportLine = lines.find((l) => l.startsWith('- export.json:'))!;
+    expect(exportLine).toContain("Each decision version's answerLabel is the answer in its question's own words, from the content version it was saved under. It is empty for a withdrawal and for an answer to the personal data question.");
+  });
 });

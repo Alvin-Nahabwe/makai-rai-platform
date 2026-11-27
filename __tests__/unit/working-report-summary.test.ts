@@ -8,7 +8,7 @@ import { loadContent } from '@/lib/content/loader';
 import { controlsForArea, questionAreaIds } from '@/lib/content/suggestions';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, findingOnQuestion, docTextErasedLine, findingOnRemovedQuestion, wordsThenCode } from '@/lib/documents/copy';
-import { resolveFields, type DocumentSnapshot, type SealedDecision, type SealedFinding, type SnapshotStage } from '@/lib/documents/resolve';
+import { notApplicableLine, resolveFields, type DocumentSnapshot, type SealedDecision, type SealedFinding, type SnapshotStage } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary, type AreaGroup, type OpenItem } from '@/lib/documents/workingReport';
 import { contentWith } from '../helpers/contentWith';
 
@@ -313,17 +313,37 @@ function labelled(qid: string, semver = '0.0.9-labelled'): typeof plain {
 }
 
 describe('per-question wording in the working report and the documents (D4)', () => {
-  it('the working report\'s open item prints the running question\'s label beside the running question text', () => {
-    const r = record({ 'pre-processing': {
+  it('the working report\'s open item prints the question text and the label of the version the answer was saved under (owner, 25 Nov 2026: "Follow the design")', () => {
+    const spec = { 'pre-processing': {
       decisions: [decision('Q-PP-09', 'partly')],
       findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
+    } };
+    // Saved under a version with no labels (cv1, the plain fixture) while the running version labels and rewords the question:
+    // the item keeps the answer's own words, as the mitigation-plan page of the same report does (design §7.2).
+    const running = labelled('Q-PP-09', '0.0.9-labelled');
+    const reworded = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-09' ? { ...q, text: 'A stem only the running version has?' } : q])) };
+    const savedEarlier = items(buildWorkingReportSummary(record(spec), reworded).nextSteps).find((i) => i.findingId === 'f-09')!;
+    expect(savedEarlier.questionText).toBe(plain.questions.get('Q-PP-09')!.text);
+    expect(savedEarlier.answer).toBe('Partly');
+    // Saved under a version that labels it: that version's label, whatever the running version says.
+    const savedLabelled = items(buildWorkingReportSummary(record(spec, { contents: new Map([['cv1', labelled('Q-PP-09', '0.0.1-fixture')]]) }), plain).nextSteps)
+      .find((i) => i.findingId === 'f-09')!;
+    expect(savedLabelled.answer).toBe('Partly compared');
+  });
+
+  it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {
+    const d = decision('Q-PP-09', 'not_applicable');
+    d.row.questionId = 'Q-PP-99';
+    expect(() => notApplicableLine(d, plain)).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
+  });
+
+  it('a decision whose own content is not in the record stops the working report with a named error, as the documents do', () => {
+    const d = decision('Q-PP-09', 'partly');
+    d.row.contentVersionId = 'cv-missing';
+    const r = record({ 'pre-processing': {
+      decisions: [d], findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
     } });
-    const running = labelled('Q-PP-09');
-    const item = items(buildWorkingReportSummary(r, running).nextSteps).find((i) => i.findingId === 'f-09')!;
-    expect(item.questionText).toBe(running.questions.get('Q-PP-09')!.text);
-    expect(item.answer).toBe('Partly compared');
-    // A question the running content gives no labels keeps the shared word.
-    expect(items(buildWorkingReportSummary(r, plain).nextSteps).find((i) => i.findingId === 'f-09')!.answer).toBe('Partly');
+    expect(() => buildWorkingReportSummary(r, plain)).toThrow(/workingReport: content cv-missing of dv-Q-PP-09-1 is not in the record/);
   });
 
   it('a data card field with a status part prints the label of the decision\'s own version', () => {

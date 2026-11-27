@@ -1,14 +1,15 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadContentFrom, medianQuestionWords, questionWords } from '../../scripts/content/question-words.mjs';
+import { compareWithBase, loadContentFrom, main, medianQuestionWords, questionWords } from '../../scripts/content/question-words.mjs';
 import type { ContentIndexFile } from '@/types/content';
 import { readFileSync } from 'node:fs';
 
 /**
- * Per-question wording, Global Constraints (Length): the median over the questions of words(text) + words(expectedPractice) +
- * words(whyAsked) + words(the longest answerPrompt, or reasonPrompt for the gate) is, for a version whose questions carry
- * answerPrompts (owner ruling R19, 24 November 2026): at most 96 over the version, and for each stage at most 0.8 times that stage's
- * 5.1.0 median. Words are split on single spaces, as in audit B section 8, whose figure for 5.1.0 is 121.
+ * Per-question wording, the owner's length rule of 25 November 2026 ("Never longer, read aloud"): no question of a version
+ * whose questions carry answerPrompts is longer than its own 5.1.0 text. A question's length is words(text) +
+ * words(expectedPractice) + words(whyAsked) + words(the longest answerPrompt, or reasonPrompt for the gate), split on single
+ * spaces as in audit B section 8, whose median for 5.1.0 is 121. The medians are measured and shown at the sittings; they are
+ * not tested. The read-aloud check is the copy skills' and is not a test either.
  */
 
 const CONTENT = join(process.cwd(), 'data', 'content');
@@ -35,22 +36,43 @@ describe('questionWords and medianQuestionWords', () => {
     expect(medianQuestionWords(load('5.1.0'))).toBe(121);
   });
 
-  it("a version whose questions carry answerPrompts measures at most 96, and each stage at most 0.8 times that stage's 5.1.0 median", () => {
-    const median = (v: number[]): number => {
-      const s = [...v].sort((a, b) => a - b);
-      const m = s.length >> 1;
-      return s.length === 0 ? 0 : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-    };
-    const stageMedian = (c: ReturnType<typeof load>, stage: string): number =>
-      median([...c.questions.values()].filter((q) => q.stage === stage).map((q) => questionWords(q) as number));
+  it('an empty or missing text counts no words', () => {
+    expect(questionWords({ text: '', expectedPractice: 'a', whyAsked: 'b', reasonPrompt: 'c' } as never)).toBe(3);
+    expect(questionWords({ text: 'a', expectedPractice: 'b', whyAsked: 'c' } as never)).toBe(3);
+  });
+
+  it('compareWithBase lists each question with its words now and in the base version, and marks the longer ones', () => {
+    const q = (n: number) => ({ text: Array(n).fill('w').join(' '), expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r' });
+    const now = { questions: new Map([['Q-A', q(3)], ['Q-B', q(5)], ['Q-C', q(2)]]) } as never;
+    const base = { questions: new Map([['Q-A', q(3)], ['Q-B', q(4)]]) } as never;
+    expect(compareWithBase(now, base)).toEqual([
+      { id: 'Q-A', words: 6, baseWords: 6, longer: false },
+      { id: 'Q-B', words: 8, baseWords: 7, longer: true },
+      // A question the base does not hold has nothing to be longer than.
+      { id: 'Q-C', words: 5, baseWords: null, longer: false },
+    ]);
+  });
+
+  it('the command prints each question against 5.1.0 and fails when one is longer', () => {
+    const logs: string[] = [];
+    const log = console.log;
+    console.log = (s: string) => { logs.push(s); };
+    try {
+      expect(main([join(CONTENT, '5.2.0')])).toBe(0);
+    } finally {
+      console.log = log;
+    }
+    expect(logs).toContain('median=96');
+    expect(logs.filter((l) => /^Q-[A-Z]+-[0-9A-Z-]+ words=\d+ 5\.1\.0=\d+$/.test(l))).toHaveLength(67);
+    expect(logs).toContain('longer than 5.1.0: none');
+  });
+
+  it("never longer: no question of a version whose questions carry answerPrompts is longer than its own 5.1.0 text (owner, 25 Nov 2026)", () => {
     const was = load('5.1.0');
     for (const v of index.versions) {
       const c = load(v);
       if (![...c.questions.values()].some((q) => q.answerPrompts !== undefined)) continue;
-      expect(medianQuestionWords(c), v).toBeLessThanOrEqual(96);
-      for (const stage of new Set([...c.questions.values()].map((q) => q.stage as string))) {
-        expect(stageMedian(c, stage), `${v} ${stage}`).toBeLessThanOrEqual(0.8 * stageMedian(was, stage));
-      }
+      expect(compareWithBase(c, was).filter((r) => r.longer).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
     }
   });
 });

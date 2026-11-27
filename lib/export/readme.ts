@@ -7,14 +7,15 @@
  * (migration 20261030000300_v060_03_tenant); `evidence/` and `documents/` hold only files whose bytes are
  * still stored; erased values are null and each erasure has a row under `tombstones`; a decision's reason is also null when
  * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0), and has no such row (I-2, D-425 row). C 401's last
- * sentence ("MAK-AI can send the format description on request") is left out: no code can show it true.
+ * sentence ("MAK-AI can send the format description on request") is left out: no code can show it true. The answerLabel
+ * sentences (Task 6 Step B, design §7.2) match `lib/export/answerLabel.ts`: null for a withdrawal and for the gate, whose status is null.
  */
 export const README_TEXT = `MAK-AI RAI Platform: downloaded records
 
 This ZIP file holds your organisation's records, or one project's, as they stood when they were downloaded.
 
 Files
-- export.json: every record in this ZIP file, in the format makrai.team-export/1. It lists the organisation and its members, with their names and roles. For each project it lists the project's details and every decision version, evidence item, finding, mitigation version, accepted risk, stage review, seal and issued document. It also records when a finding was reopened or withdrawn, and when a document was withdrawn and why. Evidence that was uploaded but never attached to a saved version is listed under unattachedEvidence. All times are UTC.
+- export.json: every record in this ZIP file, in the format makrai.team-export/1. It lists the organisation and its members, with their names and roles. For each project it lists the project's details and every decision version, evidence item, finding, mitigation version, accepted risk, stage review, seal and issued document. It also records when a finding was reopened or withdrawn, and when a document was withdrawn and why. Evidence that was uploaded but never attached to a saved version is listed under unattachedEvidence. Each decision version's answerLabel is the answer in its question's own words, from the content version it was saved under. It is empty for a withdrawal and for an answer to the personal data question. All times are UTC.
 - evidence/: every evidence file still held, named with its evidence id, a hyphen and its file name. Some characters are removed from the names, and long names are shortened. The original name is in export.json under fileName.
 - documents/: the PDF of every issued document still held, named with its document id and .pdf.
 - README.txt: this file.

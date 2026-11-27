@@ -102,13 +102,13 @@ export function panelWithLatestNames(panel: QuestionPanelData, names: readonly N
  * - `chosen`, the decider the form's answer holds. A draft holds an account id only, so after a page load that restores one,
  *   no version the form knows may name them;
  * - `held`, the account ids of departed deciders the form has shown as the chosen one since it was last drawn from saved data
- *   (DecisionForm `heldDeciders`): one pick of someone else does not take them off the list (ruling P58).
+ *   (DecisionForm `heldDeciders`): one pick of someone else does not take them off the list (ruling P58);
+ * - everyone the page names as having decided an earlier version of this question and since left (`data.formerDeciders`), in
+ *   every state of the page (DEP-LIST, owner 27 Nov 2026), which replaces ruling P38's narrower list after "Discard my version".
  * Each is named by the latest name the server sent for that account in this tab: `names` (DecisionForm, `heardNames`), then the
- * page (`data.formerDeciders`: the members who decided an earlier version of this question and have since left), then the name
- * the version carried. So once a deleted account has been shown as "Deleted user", no earlier name comes back (FR-EXP-03).
- * Nothing names a member who left without deciding a version: they are listed with no name ("a former member").
- * A name for an account id says nothing about which version is current: the form drawn again from the current version ("Discard
- * my version") opens from it, and then neither the older version's decider nor the answer's earlier one is listed (ruling P38).
+ * page (`data.formerDeciders`), then the name the version carried. So once a deleted account has been shown as "Deleted user", no
+ * earlier name comes back (FR-EXP-03). Nothing names a member who left without deciding a version: they are listed with no name
+ * ("a former member"). Two deleted accounts both read "Deleted user" (FR-EXP-03 keeps no other name for them).
  */
 export function departedDeciders(
   data: Pick<QuestionPanelData, 'current' | 'members' | 'viewer' | 'formerDeciders'>, opened: NamedAccount | null,
@@ -125,5 +125,8 @@ export function departedDeciders(
   add(opened);
   if (chosen?.kind === 'member') add({ userId: chosen.userId, name: null });
   for (const userId of held) add({ userId, name: null });
+  // DEP-LIST (owner, 27 Nov 2026: "always offer everyone who decided an earlier version, from names the server sends"): whatever
+  // the page's history (a reload whose draft names someone else, a save that named someone else, "Discard my version").
+  for (const f of data.formerDeciders ?? []) add(f);
   return out;
 }

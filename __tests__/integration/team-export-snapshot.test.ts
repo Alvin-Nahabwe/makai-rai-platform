@@ -94,6 +94,14 @@ describe('readExportSnapshot', () => {
     expect(p.metadata).toMatchObject({ institution: 'Fixture institution', teamSize: 4 });
   });
 
+  it('FR-EXP-01 (design §7.2): each decision version carries answerLabel, its answer in the words of the content version it was saved under', async () => {
+    const json = await snapshot();
+    const rows = json.projects.flatMap((p) => p.decisionVersions);
+    expect(rows.length).toBeGreaterThan(0);
+    // The fixture content 0.0.1 gives its questions no labels, so each answer reads in the shared word.
+    expect(rows.map((r) => [r.status, r.answerLabel]).sort()).toEqual([['done', 'Done'], ['partly', 'Partly']]);
+  });
+
   it('FR-DOC-06 FR-EXP-01: the export marks a withdrawn document with its date and reason', async () => {
     const doc = await addIssuedDocument(fx, reviewId, { documentType: 'data_card', sealIds: [sealId] });
     await insertDocumentEvent(doc.id, 'Sent to the wrong committee.');

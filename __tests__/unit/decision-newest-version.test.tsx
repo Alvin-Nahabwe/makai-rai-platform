@@ -96,6 +96,17 @@ describe('the panel the form reads: the page\'s, or the newest version a reply n
     expect(panelWithNewest(PAGE, { ...V2, content: { ...V2.content, semver: '9.9.9' } }).question).toBe(EARLIER);
   });
 
+  it('DEP-LIST: the page\'s current version becomes an earlier one, so its decider who has left joins the former deciders, once', () => {
+    const gone = { userId: 'u-gone', name: 'Grace A.', formerMember: true };
+    const page = { ...PAGE, current: { ...V1, decidedBy: { kind: 'member' as const, user: gone } } };
+    expect(panelWithNewest(page, V2).formerDeciders).toEqual([{ userId: 'u-gone', name: 'Grace A.' }]);
+    expect(panelWithNewest({ ...page, formerDeciders: [{ userId: 'u-gone', name: 'Deleted user' }] }, V2).formerDeciders)
+      .toEqual([{ userId: 'u-gone', name: 'Deleted user' }]);
+    // A decider who is still a member is not a former one, and the page itself is unchanged when nothing newer was named.
+    expect(panelWithNewest(PAGE, V2).formerDeciders).toBeUndefined();
+    expect(panelWithNewest(page, null)).toBe(page);
+  });
+
   it('"my last decision" is the named version\'s date only when the viewer entered it and it is a decision', () => {
     expect(panelWithNewest(PAGE, V2).lastOwnSaveDate).toBe('2026-10-12');
     expect(panelWithNewest(PAGE, { ...V2, enteredBy: V1.enteredBy }).lastOwnSaveDate).toBe('2026-11-03');

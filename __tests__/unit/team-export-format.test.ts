@@ -46,7 +46,7 @@ const TABLES: Array<{
     },
   },
   { model: 'ProjectMetadata', definition: 'projectMetadata' },
-  { model: 'DecisionVersion', definition: 'decisionVersion' },
+  { model: 'DecisionVersion', definition: 'decisionVersion', added: ['answerLabel'] },
   { model: 'DecisionEvidence', definition: 'decisionEvidence' },
   { model: 'Evidence', definition: 'evidence', renamed: { filename: 'fileName' }, added: ['file'] },
   { model: 'Finding', definition: 'finding' },

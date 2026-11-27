@@ -3742,5 +3742,13 @@
     "property": "The file's module code serves its cases: two imports are added (loadFieldMap, notApplicablePrints) for the new case that checks the panel's Step A field; no existing case or setup changes.",
     "proof": "The only module change is the two added import lines; every earlier case is byte for byte as before.",
     "task": "skills redo Task 5 fix round 1"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/team-export-format.test.ts::(module)",
+    "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "property": "Every column of each exported table is in the format or excluded with a reason, and nothing else is. The export now adds one property to each decision version, answerLabel (Task 6 Step B, design §7.2, owner 25 Nov 2026 \"Follow the design\"), so the DecisionVersion row of TABLES lists it under added, as the Evidence and IssuedDocument rows list theirs.",
+    "proof": "The only module change is added: ['answerLabel'] on the DecisionVersion row; the case still compares every definition's properties with the Prisma columns, and docs/formats/team-export-1.json gains answerLabel in decisionVersion's properties and required list. __tests__/unit/export-answer-label.test.ts checks the field's values.",
+    "task": "skills redo Task 6"
   }
 ]

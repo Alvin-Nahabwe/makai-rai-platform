@@ -65,7 +65,10 @@ function Column({ title, rows }: { title: string; rows: Array<[string, string]> 
  */
 export function ConflictView(p: ConflictViewProps): ReactElement {
   const heading = useRef<HTMLHeadingElement | null>(null);
-  useEffect(() => { heading.current?.focus(); }, [p.current.id]);
+  // Once, as the view opens. A newer version reaching the open view redraws it in place and leaves focus where the person put it
+  // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); an open Discard confirm stays
+  // open, and then describes, and discards to, that newer version (Task 5 deferred react M-4, settled so).
+  useEffect(() => { heading.current?.focus(); }, []);
   const [confirming, setConfirming] = useState(false);
   const discardButton = useRef<HTMLButtonElement | null>(null);
   const confirmBox = useRef<HTMLDivElement | null>(null);

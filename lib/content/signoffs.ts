@@ -90,6 +90,10 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       questions: questionsInStage(c, batch).map((q) => {
         // The loader does not check this field's shape; a spread of a string or a missing field would sign the wrong thing or throw unnamed.
         if (!Array.isArray(q.evidenceExamples)) throw new Error(`signOffPayload: question ${q.id} evidenceExamples is not a list`);
+        // M-8: the same for the per-question wording maps; a spread of a string would sign {0: "Y", ...} as approved.
+        for (const f of ['answerLabels', 'answerPrompts'] as const) {
+          if (q[f] !== undefined && !isAnswerMap(q[f])) throw new Error(`signOffPayload: question ${q.id} ${f} is not a map of the four answers to text`);
+        }
         return {
           id: q.id, text: q.text, expectedPractice: q.expectedPractice, whyAsked: q.whyAsked,
           // D2: an optional key is copied only when the question has it (canonicalJson refuses undefined), so 5.0.0 and 5.1.0 hash as committed.
@@ -103,9 +107,21 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
   }
   const stage = batch.startsWith(QUESTION_SET) ? batch.slice(QUESTION_SET.length) : '';
   if (!isStage(stage)) throw new Error(`signOffPayload: unknown batch ${JSON.stringify(String(batch))}`);
-  return { batch: `${QUESTION_SET}${stage}`, questions: questionsInStage(c, stage).map((q) => ({
-    id: q.id, text: q.text, ...(q.practiceSameAs !== undefined && { practiceSameAs: [...q.practiceSameAs] }),
-  })) };
+  return { batch: `${QUESTION_SET}${stage}`, questions: questionsInStage(c, stage).map((q) => {
+    // M-8: a string would spread into its characters and be signed as a list of one-letter versions.
+    if (q.practiceSameAs !== undefined && !(Array.isArray(q.practiceSameAs) && q.practiceSameAs.every((v) => typeof v === 'string'))) {
+      throw new Error(`signOffPayload: question ${q.id} practiceSameAs is not a list of content versions`);
+    }
+    return { id: q.id, text: q.text, ...(q.practiceSameAs !== undefined && { practiceSameAs: [...q.practiceSameAs] }) };
+  }) };
+}
+
+/**
+ * True for a plain object whose values are all text: what can be copied into the payload as it stands. Which keys it has (the
+ * four stored answers, no others) is the content check's rule (`checkWordingFields`), which names the missing or extra key.
+ */
+function isAnswerMap(v: unknown): boolean {
+  return typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every((t) => typeof t === 'string');
 }
 
 /** Lowercase hex SHA-256 of the UTF-8 bytes of `canonicalJson(p)`. */

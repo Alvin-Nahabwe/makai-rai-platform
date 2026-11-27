@@ -81,6 +81,8 @@ test.describe('D16: unsaved text of another account on a shared browser', () => 
     const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
     await page.goto(path);
     await page.waitForFunction(() => document.querySelector('[data-region="answer-form"] form')?.getAttribute('data-ready') === 'true');
+    // The reason box appears once an answer is chosen (answer-cost design §7 item 1, amended by the owner on 27 Nov 2026).
+    await page.getByRole('radio', { name: 'Done', exact: true }).check();
     await reason.fill('A typed this and left the room');
     await expect.poll(() => draftKeys(page, a.userId)).toHaveLength(1);
     const aKeys = await draftKeys(page, a.userId);

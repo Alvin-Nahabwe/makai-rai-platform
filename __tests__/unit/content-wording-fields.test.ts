@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -149,5 +150,99 @@ describe('practiceSameAs', () => {
   it('practiceSameAs: an index.json that is not beside the version is one problem, not a pass', () => {
     const dir = wordedCopy((qs) => { firstNonGate(qs).practiceSameAs = ['5.0.0']; });
     expect(problemsOf(dir).join('\n')).toMatch(/index\.json cannot be read, so practiceSameAs cannot be checked/);
+  });
+
+  it('M-7: an unreadable or malformed index.json is one problem, not one more for every practiceSameAs entry', () => {
+    const twoQuestions = (qs: Json[]) => { for (const q of qs.filter((x) => x.id !== GATE).slice(0, 2)) q.practiceSameAs = ['0.0.1-fixture']; };
+    const missing = problemsOf(wordedCopy(twoQuestions));
+    expect(missing.filter((p) => /practiceSameAs/.test(p))).toHaveLength(1);
+    const malformed = wordedCopy(twoQuestions);
+    write(join(malformed, '..', 'index.json'), { running: 'x', versions: 'all' });
+    const problems = problemsOf(malformed);
+    expect(problems.filter((p) => /practiceSameAs/.test(p))).toHaveLength(1);
+    expect(problems.join('\n')).toMatch(/versions is not a list of strings, so practiceSameAs cannot be checked/);
+  });
+
+  it('M-7: a version named twice in one practiceSameAs is a problem', () => {
+    expect(problemsFor(['5.0.0', '5.1.0', '5.0.0']).join('\n')).toMatch(/question Q-X-01: practiceSameAs names "5\.0\.0" twice/);
+  });
+});
+
+describe('label edges (M-7)', () => {
+  it('M-7: a label made only of spaces, or with a space at either end, is a problem; so a label cannot pass as different by a trailing space', () => {
+    const blank = wordedCopy((qs) => { firstNonGate(qs).answerLabels.done = '   '; });
+    expect(problemsOf(blank).join('\n')).toMatch(/answerLabels\.done starts or ends with a space/);
+    const trailing = wordedCopy((qs) => { const q = firstNonGate(qs); q.answerLabels.partly = `${q.answerLabels.done} `; });
+    expect(problemsOf(trailing).join('\n')).toMatch(/answerLabels\.partly starts or ends with a space/);
+  });
+
+  it('M-7: a prompt made only of spaces is a problem', () => {
+    const blank = wordedCopy((qs) => { firstNonGate(qs).answerPrompts.not_yet = ' '; });
+    expect(problemsOf(blank).join('\n')).toMatch(/answerPrompts\.not_yet starts or ends with a space/);
+  });
+});
+
+/**
+ * D-426 (owner, 25 Nov 2026: "Close it in the redo"; ruling P18): where the version's approved proposal carries
+ * `practiceSameAs`, the bank's value for each question must be the proposal's; a proposal that carries none is checked as before.
+ */
+describe('practiceSameAs against the approved proposal (D-426)', () => {
+  const listed = ['5.0.0', '5.1.0', '5.2.0'];
+  const problemsFor = (practiceSameAs: unknown, approved: ReadonlyMap<string, readonly string[]> | null): string[] => {
+    const out: string[] = [];
+    checkWordingFields({ id: 'Q-X-01', type: 'single', practiceSameAs } as unknown as LoadedQuestion, false, (p) => out.push(p),
+      { semver: '5.2.1', listed, approved });
+    return out;
+  };
+
+  it('D-426: a bank value equal to the approved proposal\'s passes', () => {
+    expect(problemsFor(['5.1.0', '5.2.0'], new Map([['Q-X-01', ['5.1.0', '5.2.0']]]))).toEqual([]);
+    expect(problemsFor([], new Map([['Q-X-01', []]]))).toEqual([]);
+  });
+
+  it('D-426: a bank value that differs from the approved proposal\'s is a problem', () => {
+    expect(problemsFor(['5.0.0', '5.1.0'], new Map([['Q-X-01', ['5.1.0']]])).join('\n'))
+      .toMatch(/question Q-X-01: practiceSameAs \["5\.0\.0","5\.1\.0"\] is not the one the approved proposal gives it \(\["5\.1\.0"\]\)/);
+    // A bank value where the proposal gives the question none, and none where the proposal gives one, differ too.
+    expect(problemsFor(['5.1.0'], new Map()).join('\n')).toMatch(/practiceSameAs \["5\.1\.0"\] is not the one the approved proposal gives it \(none\)/);
+    expect(problemsFor(undefined, new Map([['Q-X-01', ['5.1.0']]])).join('\n')).toMatch(/practiceSameAs none is not the one the approved proposal gives it/);
+  });
+
+  it('D-426: a proposal that carries no practiceSameAs (5.0.0, 5.1.0, 5.2.0) leaves the bank value checked as before', () => {
+    expect(problemsFor(['5.0.0', '5.1.0'], null)).toEqual([]);
+  });
+
+  /** An approved proposal over the 4.0.0 bank that keeps every question; `sameAs` puts practiceSameAs on named actions. */
+  const proposalFile = (sameAs: Record<string, unknown>): string => {
+    const baseBytes = readFileSync('data/questionBank.json');
+    const actions = questionsOf(JSON.parse(baseBytes.toString('utf8'))).map((q) => ({
+      action: 'keep', id: q.id, originalText: q.text, reason: 'r', ...(q.id in sameAs && { practiceSameAs: sameAs[q.id] }),
+    }));
+    const file = join(mkdtempSync(join(tmpdir(), 'cnt-proposal-')), 'proposal.json');
+    roots.push(join(file, '..'));
+    write(file, { base: { commit: 'd13be0c', file: 'data/questionBank.json', sha256: createHash('sha256').update(baseBytes).digest('hex') },
+      status: 'approved', actions, newQuestions: [], survivors: [], decisions: { 'OD-08': 'a', 'OD-09': 'a', 'OD-C3': 'a' }, repoints: [], disputed: [] });
+    return file;
+  };
+  const withIndex = (dir: string): string => {
+    write(join(dir, '..', 'index.json'), { running: '0.0.2-fixture', versions: ['0.0.1-fixture', '0.0.2-fixture'] });
+    return dir;
+  };
+  const checkWith = (dir: string, file: string) => validateContentVersion(dir, { baselineDir: 'data', proposalFile: file, completeness: true });
+
+  it('D-426: through validateContentVersion, the bank must hold the practiceSameAs the approved proposal gives each question', () => {
+    let id = '';
+    const dir = withIndex(wordedCopy((qs) => { const q = firstNonGate(qs); id = q.id; q.practiceSameAs = ['0.0.1-fixture']; }));
+    expect(checkWith(dir, proposalFile({ [id]: ['0.0.1-fixture'] }))).toEqual([]);
+    expect(checkWith(dir, proposalFile({ [id]: [] })).join('\n')).toMatch(new RegExp(`question ${id}: practiceSameAs \\["0\\.0\\.1-fixture"\\] is not the one the approved proposal gives it \\(\\[\\]\\)`));
+    // The proposal carries the field for another question only: this question's bank value is still held to it (none).
+    const other = 'Q-PO-01';
+    expect(checkWith(dir, proposalFile({ [other]: [] })).join('\n')).toMatch(new RegExp(`question ${id}: practiceSameAs .* \\(none\\)`));
+  });
+
+  it('D-426: a proposal action whose practiceSameAs is not a list of versions is named', () => {
+    let id = '';
+    const dir = withIndex(wordedCopy((qs) => { id = firstNonGate(qs).id; }));
+    expect(checkWith(dir, proposalFile({ [id]: '0.0.1-fixture' })).join('\n')).toMatch(/actions\[\d+\] \(Q-[A-Z0-9-]+\): practiceSameAs is not a list of content versions/);
   });
 });

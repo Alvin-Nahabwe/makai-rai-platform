@@ -23,7 +23,7 @@ import path from 'node:path';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { loadContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type SignOffPayload } from '@/lib/content/signoffs';
-import type { AnswerKey, LoadedContent } from '@/types/content';
+import { ANSWER_KEYS, type LoadedContent } from '@/types/content';
 import type { Stage } from '@/types/record';
 
 import {
@@ -73,7 +73,6 @@ export function questionSetBatchHash(bank: CoverageBank, proposal: QuestionSetPr
   return createHash('sha256').update(canonicalJson(questionSetPayload(bank, proposal, stage)), 'utf8').digest('hex');
 }
 
-const ANSWER_KEYS: readonly AnswerKey[] = ['done', 'partly', 'not_yet', 'not_applicable'];
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
 

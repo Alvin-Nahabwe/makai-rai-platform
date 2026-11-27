@@ -23,8 +23,14 @@ import type { DecisionVersionView } from '@/types/api';
 export function panelWithNewest(page: QuestionPanelData, newest: DecisionVersionView | null): QuestionPanelData {
   if (newest === null || newest.versionNumber <= (page.current?.versionNumber ?? 0)) return page;
   const decision = newest.status !== 'withdrawn';
+  // DEP-LIST (owner, 27 Nov 2026): the page's current version is now an earlier one, so a decider of it who has left is one of the
+  // earlier deciders the form always offers, as the page will list them once it reloads (lib/question/panel.ts `formerDeciders`).
+  const was = page.current?.decidedBy;
+  const formerDeciders = was?.kind === 'member' && was.user.formerMember && !(page.formerDeciders ?? []).some((u) => u.userId === was.user.userId)
+    ? [...(page.formerDeciders ?? []), { userId: was.user.userId, name: was.user.name }] : page.formerDeciders;
   return {
     ...page,
+    ...(formerDeciders !== undefined && { formerDeciders }),
     current: newest,
     question: !decision || newest.content.semver === page.contentSemver ? page.runningQuestion : page.question,
     lastOwnSaveDate: decision && newest.enteredBy.userId === page.viewer.userId && newest.declaredDate !== null ? newest.declaredDate : page.lastOwnSaveDate,

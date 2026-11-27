@@ -349,10 +349,11 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const [status, setStatus] = useState<SaveStatusValue | null>(null);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [saving, setSaving] = useState(false);
-  // The conflict view is open, on the version the reply named: its three actions act on that version, never on a later one that a
-  // reload brought while the person read it (a save over that one must meet its own conflict).
+  // The conflict view is open on the newest version the form knows: the one the reply named, or a later one a reload brought while
+  // the view was open (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"), so the view
+  // describes the version its three actions act on and Discard loads ("Save my version" saves over it).
   const [conflictOpen, setConflictOpen] = useState(false);
-  const conflict = conflictOpen ? newest : null;
+  const conflict = conflictOpen ? panel.current : null;
   const [uploads, setUploads] = useState<{ uploading: string[]; failed: string[]; linkAdding: boolean }>({ uploading: [], failed: [], linkAdding: false });
   const [waiting, setWaiting] = useState(false);
   // Walk finding B3. Whether a link's request is out, as the evidence block last reported it (it reports the start inside
@@ -694,6 +695,22 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     const next = statusForOutcome(outcome, { viewerId: data.viewer.userId, timeText: formatTime });
     if ((next.id === 'M-03' || next.id === 'M-04') && outcome.kind === 'saved') {
       const saved = outcome.body.versionNumber;
+      // Answer cost: a clean "Saved" moves on to the next question with no answer (or the stage's end screen), chosen by the server after
+      // this save. A message the person must read keeps them here, so the form is refreshed with the new answer instead.
+      const typedDuringSave = JSON.stringify(latest.current.value) !== JSON.stringify(d);
+      const on = hrefAfterSave(stageHref, data.question.id, { statusId: next.id, leftOut: omitted, typedDuringSave, workInFlight: linkAdding.current || uploadingNow.current > 0 });
+      if (on !== null) {
+        // CV-JUMP (owner, 27 Nov 2026: "hold the pre-reply rendering while the page moves on"): the card stays as it was drawn
+        // before the reply, so nothing in it disappears or opens while the next page loads; only the save bar's status line says the
+        // answer is saved. Nothing was typed during the save (else the form stays), so the device's draft is the saved answer.
+        // The line saying the text is kept in this browser stays drawn too: the next page lands before it could mislead.
+        store.current?.remove(key);
+        setRetry(NO_RETRY);
+        setStatus(next);
+        setMoving(true);
+        router.push(on);
+        return;
+      }
       // The version this save made is the base of anything typed from now on, and the current version the form states until the
       // page's data is that version's.
       setBase(saved);
@@ -706,7 +723,6 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       // Saved: a departed decider picked before is no longer held (one the saved or typed answer still names is held again).
       setHeldDeciders([]);
       setStatus(next);
-      const typedDuringSave = JSON.stringify(latest.current.value) !== JSON.stringify(d);
       if (typedDuringSave) {
         // Typed while the save was out (7.4.1: typing still works): that answer is kept on the device on the new base, and
         // the form keeps it when the new version arrives (CR-1).
@@ -717,11 +733,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         setExtraEvidenceIds([]);
         setTypedSinceCurrent(false);
       }
-      // Answer cost: a clean "Saved" moves on to the next question with no answer (or the stage's end screen), chosen by the server after
-      // this save. A message the person must read keeps them here, so the form is refreshed with the new answer instead.
-      const on = hrefAfterSave(stageHref, data.question.id, { statusId: next.id, leftOut: omitted, typedDuringSave, workInFlight: linkAdding.current || uploadingNow.current > 0 });
-      if (on === null) router.refresh();
-      else { setMoving(true); router.push(on); }
+      // A save that stays: the form is refreshed with the new answer, and the card's change is real news (the saved confirmation).
+      router.refresh();
       return;
     }
     // The contract's Error codes table (CC-1): S-05, S-29 or the page's own not-found. The draft is already on the
@@ -884,10 +897,12 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // open) and a save's "Saved … Decided by: …", which stays on a save that does not move on. While that line shows, `newest` is the
   // version that save made: a 201 makes a version above every one a reply named before, and nothing names another until the next send.
   const newestShown = newest === null ? null : withLatestNames(newest, heard.names);
-  const conflictShown = conflict === null ? null : newestShown;
+  // The version the open conflict view describes, under the latest names (CV-STALEVIEW: the newest the form knows, `data.current`).
+  const conflictShown = conflict === null ? null : data.current;
   const shownStatus = status === null || newestShown === null ? status
-    : status.id === 'M-10' && conflict !== null ? { ...status, text: conflictText(newestShown, data.viewer.userId, formatTime) }
-    : status.id === 'M-03' ? { ...status, text: savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId) }
+    : status.id === 'M-10' && conflictShown !== null ? { ...status, text: conflictText(conflictShown, data.viewer.userId, formatTime) }
+    // While the page moves on, `newest` is held at what it was before the reply (CV-JUMP), so the reply's own line stands.
+    : status.id === 'M-03' && !moving ? { ...status, text: savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId) }
     : status;
 
   const signInHref = signInAgainHref(value.href, '');

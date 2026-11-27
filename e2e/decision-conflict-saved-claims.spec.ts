@@ -1066,17 +1066,20 @@ test.describe('a decider who has left the organisation decided the person\'s own
     await expect(stored.locator('dd').filter({ hasText: new RegExp(`^${escapeRe(LABEL)}, `) })).toHaveCount(1);
   });
 
-  test('a decider who has left: after "Discard my version" the form is the newer version\'s and offers no option for them, before and after the reload', async ({ page, baseURL }) => {
+  test('a decider who has left: after "Discard my version" the form is the newer version\'s and still offers them, not chosen, before and after the reload (DEP-LIST)', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const n = await conflictWithNewer(page, baseURL!, 'saved', false, gone);
     await discardMyVersion(page);
     await expect.poll(() => n.refresh.count()).toBeGreaterThan(0);
     await drawnFromNewer(page, 'saved', n);
-    await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(0);
+    // The owner's DEP-LIST (27 Nov 2026): everyone who decided an earlier version stays offered, whatever the page's history.
+    await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(1);
+    await expect(decidedBy(page).locator('option:checked', { hasText: NAME })).toHaveCount(0);
     n.refresh.release();
     await cardDescribesNewer(page, 'saved', n);
     await drawnFromNewer(page, 'saved', n);
-    await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(0);
+    await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(1);
+    await expect(decidedBy(page).locator('option:checked', { hasText: NAME })).toHaveCount(0);
   });
 });
 

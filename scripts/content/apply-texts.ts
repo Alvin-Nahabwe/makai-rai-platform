@@ -13,14 +13,21 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { ANSWER_KEYS, type AnswerKey } from '@/types/content';
 import { STAGES, type Stage } from '@/types/record';
 
 import { isMainModule } from './cli';
 
+/**
+ * A question's texts. From content 5.2.0 a non-gate question words its answers itself (`answerLabels`, `answerPrompts`) and has
+ * no `reasonPrompt`; the gate, and content before 5.2.0, keep `reasonPrompt` (M-9). An entry carries one form or the other.
+ */
 export interface TextEntry {
   expectedPractice: string;
   whyAsked: string;
-  reasonPrompt: string;
+  reasonPrompt?: string;
+  answerLabels?: Record<AnswerKey, string>;
+  answerPrompts?: Record<AnswerKey, string>;
   evidenceExamples: string[];
   helpText?: string;
   example?: string;
@@ -32,9 +39,10 @@ interface BankLike {
   stages: Record<Stage, { modules: Array<{ id: string; questions: Json[] }> }>;
 }
 
-const REQUIRED = ['expectedPractice', 'whyAsked', 'reasonPrompt'] as const;
+const REQUIRED = ['expectedPractice', 'whyAsked'] as const;
+const WORDED = ['answerLabels', 'answerPrompts'] as const;
 const OPTIONAL = ['helpText', 'example'] as const;
-const ALLOWED = new Set<string>([...REQUIRED, 'evidenceExamples', ...OPTIONAL]);
+const ALLOWED = new Set<string>([...REQUIRED, 'reasonPrompt', ...WORDED, 'evidenceExamples', ...OPTIONAL]);
 
 function checkEntry(id: string, e: unknown): TextEntry {
   if (e === null || typeof e !== 'object' || Array.isArray(e)) throw new Error(`apply-texts: the entry of ${id} is not an object`);
@@ -43,6 +51,16 @@ function checkEntry(id: string, e: unknown): TextEntry {
   if (extra.length > 0) throw new Error(`apply-texts: the entry of ${id} has unknown fields ${extra.join(', ')}`);
   for (const k of REQUIRED) if (typeof o[k] !== 'string') throw new Error(`apply-texts: ${id}.${k} is not text`);
   for (const k of OPTIONAL) if (k in o && typeof o[k] !== 'string') throw new Error(`apply-texts: ${id}.${k} is not text`);
+  if ('reasonPrompt' in o && typeof o.reasonPrompt !== 'string') throw new Error(`apply-texts: ${id}.reasonPrompt is not text`);
+  for (const k of WORDED) {
+    const m = o[k];
+    if (k in o && (typeof m !== 'object' || m === null || !ANSWER_KEYS.every((a) => typeof (m as Json)[a] === 'string'))) {
+      throw new Error(`apply-texts: ${id}.${k} is not a map of the four answers to text`);
+    }
+  }
+  const worded = WORDED.every((k) => k in o);
+  if ('reasonPrompt' in o && WORDED.some((k) => k in o)) throw new Error(`apply-texts: ${id} has a reasonPrompt and answerPrompts or answerLabels; it takes one or the other`);
+  if (!('reasonPrompt' in o) && !worded) throw new Error(`apply-texts: ${id} needs a reasonPrompt, or answerLabels and answerPrompts`);
   if (!Array.isArray(o.evidenceExamples) || o.evidenceExamples.some((x) => typeof x !== 'string')) {
     throw new Error(`apply-texts: ${id}.evidenceExamples is not a list of texts`);
   }
@@ -63,6 +81,14 @@ export function applyTexts<B extends BankLike>(bank: B, texts: Record<Stage, Sta
         const e = checkEntry(id, entries[id]);
         seen.add(id);
         for (const k of REQUIRED) q[k] = e[k];
+        if (e.reasonPrompt !== undefined) {
+          q.reasonPrompt = e.reasonPrompt;
+        } else {
+          // The question words its answers itself: the labels and prompts replace the single reason prompt.
+          q.answerLabels = { ...e.answerLabels };
+          q.answerPrompts = { ...e.answerPrompts };
+          delete q.reasonPrompt;
+        }
         q.evidenceExamples = [...e.evidenceExamples];
         for (const k of OPTIONAL) if (e[k] !== undefined) q[k] = e[k];
       }

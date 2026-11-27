@@ -12,6 +12,10 @@ import { logSecurityEvent } from '../security-logger';
 import { README_TEXT } from '../export/readme';
 import { DELETE_PHRASE, PLATFORM_ADMIN_ACCOUNT, WRONG_PASSWORD, WRONG_PHRASE, lastActiveOwnerMessage } from '../export/messages';
 import { openZipFile, safeEvidenceEntryName, ZipLimitError } from '../export/zip';
+import { exportAnswerLabel } from '../export/answerLabel';
+import { loadContent } from '../content/loader';
+import type { LoadedContent } from '../../types/content';
+import { contentRefById } from './framework';
 import { unattachedEvidenceIn } from './evidence';
 import { personalPlatformRows } from './definer';
 import { identityDb, scrubUserOnDeactivation } from './identity';
@@ -140,6 +144,9 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
 
   const decisionVersions = await tx.decisionVersion.findMany({ where: inScope, orderBy: { id: 'asc' } });
   await hooks.afterDecisions?.(tx);
+  // Each content version the decisions were saved under, read once, for their answer labels (design §7.2).
+  const savedUnder = new Map<string, LoadedContent>();
+  for (const id of new Set(decisionVersions.map((v) => v.contentVersionId))) savedUnder.set(id, loadContent((await contentRefById(tx, id)).semver));
 
   // The transaction's organisation, named explicitly as well as by row-level security (C4 EXP-1 CR-2).
   const [{ orgId }] = await tx.$queryRaw<{ orgId: string }[]>`SELECT current_setting('app.current_org_id', true) AS "orgId"`;
@@ -220,7 +227,11 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       id: p.id, name: p.name, description: p.description,
       createdAt: p.createdAt.toISOString(), archivedAt: p.archivedAt?.toISOString() ?? null,
       metadata: meta === undefined ? null : row('project_metadata', meta),
-      decisionVersions: of(groups.decisionVersions, p.id).map((r) => row('decision_versions', r) as ExportRow & { id: string }),
+      decisionVersions: of(groups.decisionVersions, p.id).map((r) => ({
+        ...(row('decision_versions', r) as ExportRow & { id: string }),
+        // Design §7.2: the label of the content version the answer was saved under, beside the stored status.
+        answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+      })),
       decisionEvidence: of(groups.decisionEvidence, p.id).map((r) => row('decision_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       evidence: of(groups.evidence, p.id).map(evidenceRow),
       findings: of(groups.findings, p.id).map((r) => row('findings', r) as ExportRow & { id: string; decisionVersionId: string | null }),

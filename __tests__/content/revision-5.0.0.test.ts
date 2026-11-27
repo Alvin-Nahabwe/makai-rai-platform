@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload } from '@/lib/content/signoffs';
 import { applyRevision } from '@/scripts/content/apply-revision';
-import { buildQuestionSetRecord } from '@/scripts/content/sign-off';
+import { buildQuestionSetRecord, parseProposal } from '@/scripts/content/sign-off';
 import type { QuestionSetProposal } from '@/scripts/content/types';
 import type { SignOffsFile } from '@/types/content';
 import { STAGES, type Stage } from '@/types/record';
@@ -134,6 +134,14 @@ describe('apply-revision and sign-off, on copies', () => {
     expect(applyRevision(bank, proposal)).toEqual(bank);
   });
 
+  it('M-9: a question apply-revision adds carries no empty reasonPrompt, which a labelled version refuses', () => {
+    const applied = applyRevision(base, proposal);
+    const [n] = proposal.newQuestions;
+    const q = placed(applied).find((x) => x.q.id === n.id)!.q as BankQuestion & Record<string, unknown>;
+    expect(q.text).toBe(n.text);
+    expect('reasonPrompt' in q).toBe(false);
+  });
+
   it('apply-revision stops when a new question names another stage or module than the question it replaces', () => {
     const fresh = JSON.parse(baseBytes.toString('utf8')) as Bank;
     const moved = structuredClone(proposal);
@@ -159,21 +167,61 @@ describe('apply-revision and sign-off, on copies', () => {
     expect(() => buildQuestionSetRecord(c, proposal, 'post-processing', { approver: 'x', at: '2026-11-05T09:25:00' })).toThrow(/zone/);
   });
 
-  it('sign-off --from-proposal signs a bank whose questions carry practiceSameAs, with CNT\'s hash, and still refuses a stem mismatch', () => {
+  /** 5.0.0 with its first post-processing question carrying `practiceSameAs`, and the proposal with that question's action given `sameAs`. */
+  const withSameAs = (bankValue: string[], sameAs: unknown) => {
     const c0 = loadContent('5.0.0');
     const [first] = questionsInStage(c0, 'post-processing');
     const questions = new Map(c0.questions);
-    questions.set(first.id, { ...first, practiceSameAs: ['5.0.0'] });
-    const c = { ...c0, questions };
-    const signer = { approver: 'Product owner, MAK-AI', at: '2026-11-05T09:25:00Z' };
+    questions.set(first.id, { ...first, practiceSameAs: bankValue });
+    const p = structuredClone(proposal);
+    if (sameAs !== undefined) {
+      const a = p.actions.find((x) => x.id === first.id || (x.action === 'replace' && x.newId === first.id));
+      if (a === undefined) throw new Error(`no action for ${first.id}`);
+      Object.assign(a, { practiceSameAs: sameAs });
+    }
+    return { c: { ...c0, questions }, p, id: first.id };
+  };
+  const signer = { approver: 'Product owner, MAK-AI', at: '2026-11-05T09:25:00Z' };
+
+  it('D-426: sign-off --from-proposal signs practiceSameAs from the proposal when the bank holds the same value, with CNT\'s hash', () => {
+    const { c, p } = withSameAs(['5.0.0'], ['5.0.0']);
     const payload = signOffPayload(c, 'question-set:post-processing');
     expect(payload.batch === 'question-set:post-processing' && payload.questions[0].practiceSameAs).toEqual(['5.0.0']);
-    const r = buildQuestionSetRecord(c, proposal, 'post-processing', signer);
-    expect(r.sha256).toBe(signOffHash(payload));
-    const changed = structuredClone(proposal);
-    const keep = changed.actions.find((a) => a.action === 'keep' && a.id.startsWith('Q-PO-'));
+    expect(buildQuestionSetRecord(c, p, 'post-processing', signer).sha256).toBe(signOffHash(payload));
+  });
+
+  it('D-426: sign-off --from-proposal refuses a bank practiceSameAs that differs from the proposal\'s', () => {
+    const { c, p, id } = withSameAs(['5.0.0'], []);
+    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(new RegExp(`${id}'s practiceSameAs in the bank is not the one the proposal approves`));
+  });
+
+  it('D-426: sign-off --from-proposal refuses a bank practiceSameAs when the proposal carries none for the question', () => {
+    const { c, p, id } = withSameAs(['5.0.0'], undefined);
+    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(new RegExp(`${id}'s practiceSameAs in the bank is not the one the proposal approves`));
+  });
+
+  it('sign-off --from-proposal still refuses a stem mismatch when practiceSameAs matches', () => {
+    const { c, p } = withSameAs(['5.0.0'], ['5.0.0']);
+    const keep = p.actions.find((a) => a.action === 'keep' && a.id.startsWith('Q-PO-'));
     if (keep === undefined || keep.action !== 'keep') throw new Error('no kept post-processing question');
     keep.originalText = `${keep.originalText} (changed)`;
-    expect(() => buildQuestionSetRecord(c, changed, 'post-processing', signer)).toThrow(/stem/);
+    expect(() => buildQuestionSetRecord(c, p, 'post-processing', signer)).toThrow(/stem/);
+  });
+
+  it('D-426: the proposal file is shape-checked before it is used, and the failing field is named', () => {
+    const ok = JSON.parse(readFileSync(PROPOSAL_FILE, 'utf8'));
+    expect(parseProposal(ok).status).toBe('approved');
+    expect(() => parseProposal([])).toThrow(/proposal: not an object/);
+    expect(() => parseProposal({ ...ok, actions: undefined })).toThrow(/proposal: actions is not a list/);
+    expect(() => parseProposal({ ...ok, newQuestions: 'x' })).toThrow(/proposal: newQuestions is not a list/);
+    const reword = { ...ok, actions: [{ action: 'reword', id: 'Q-PP-01', originalText: 'a', reason: 'r' }] };
+    expect(() => parseProposal(reword)).toThrow(/proposal: actions\[0\] \(Q-PP-01\): a reword action needs text/);
+    const keep = { ...ok, actions: [{ action: 'keep', id: 'Q-PP-01', reason: 'r' }] };
+    expect(() => parseProposal(keep)).toThrow(/proposal: actions\[0\] \(Q-PP-01\): originalText is not text/);
+    const sameAs = { ...ok, actions: [{ action: 'keep', id: 'Q-PP-01', originalText: 'a', reason: 'r', practiceSameAs: '5.1.0' }] };
+    expect(() => parseProposal(sameAs)).toThrow(/proposal: actions\[0\] \(Q-PP-01\): practiceSameAs is not a list of content versions/);
+    const onCut = { ...ok, actions: [{ action: 'cut', id: 'Q-PP-01', originalText: 'a', reason: 'r', practiceSameAs: [] }] };
+    expect(() => parseProposal(onCut)).toThrow(/proposal: actions\[0\] \(Q-PP-01\): a cut action carries no practiceSameAs/);
+    expect(() => parseProposal({ ...ok, newQuestions: [{ id: 'Q-PP-99' }] })).toThrow(/proposal: newQuestions\[0\] \(Q-PP-99\): text is not text/);
   });
 });
