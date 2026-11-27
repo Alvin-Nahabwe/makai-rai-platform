@@ -21,7 +21,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 | Q-IP-08's Not applicable label "No test on other inputs applies (Recommended)" | Carried: Q-IP-08's Not applicable label is "No test on other inputs applies". |
 | Q-IP-22's Done label "Yes, we checked (Recommended)" | Carried: Q-IP-22's Done label is "Yes, we checked". It is the one Done label that does not name its practice; the stem does. |
 | Q-IP-04 "Add it to Done too (Recommended)": the consent caution on the Done prompt | Carried, in this draft's own words: Q-IP-04's Done, Partly and Not yet prompts each end "Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13)." The rest of the Done prompt is new ("why you chose them", not "why those"; see decision 7). |
-| "Keep the print notes (Recommended)" | Carried. On the 8 questions whose text prints in the model card (Q-IP-01, 02, 06, 08, 13, 15, 19, 20), the Done, Partly and Not yet prompts say so; no Not applicable prompt does (the line under the box says it once). Q-IP-13's text prints with its AUC-ROC tick under "Overall metrics", so its prompts now say "This and your AUC-ROC tick print in the model card", as your 5.2.0 prompts did (decision 17). Q-IP-03, 04 and 12 keep their notes on what the model card lists or what you type into it. |
+| "Keep the print notes (Recommended)" | Carried. On the 8 questions whose text prints in the model card (Q-IP-01, 02, 06, 08, 13, 15, 19, 20), the Done, Partly and Not yet prompts say so; no Not applicable prompt does (the line under the box says it once). Q-IP-13's text prints with its AUC-ROC tick under "Overall metrics", so its Done and Partly prompts now say "This text and your AUC-ROC tick print in the model card", close to your 5.2.0 words (decision 17). Q-IP-03, 04 and 12 keep their notes on what the model card lists or what you type into it. |
 | The "No … applies" pattern for Not applicable labels | Carried on all 22, each naming the practice, with "of" phrases over noun stacks ("No check of the data splits applies"). |
 | No hedged Done label | Carried: every Done label is "Yes, we" plus the practice, except Q-IP-22's owner label. |
 | "Partly, some of it in place" (post-processing, owner) | Extended to 20 in-processing questions; Q-IP-06 and Q-IP-13 depart, because their "Which ...?" stems need labels that answer which (ruling P98; see decisions 2 and 13). |
@@ -54,9 +54,9 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 15. **Other wording the review changed (controller's rulings and the reviews, not an owner answer).** Q-IP-14 good practice ends "whether one model serves all or separate handling is needed" again: the draft's "or each needs separate handling" left no room for the middle case, one model with separate handling for the group that needs it. Q-IP-09 Partly now asks what is missing: "Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide." Confirm.
 16. Rows where you want your 5.2.0 text instead of 5.2.1: name them, or answer all at once.
 17. **Wording the round-2 review changed (28 Nov 2026; the reviews and the controller's rulings, not an owner answer).**
-    - Q-IP-13's prompts. The model card prints what the team types for Q-IP-13 under "Overall metrics", with the AUC-ROC tick and no status line. The earlier prompts said only that the tick prints. Done and Partly now end "This and your AUC-ROC tick print in the model card." (your 5.2.0 words), and Not yet reads "Write that no method is used yet, then name the methods you plan to use and when. This prints in the model card.", so a plan does not read as methods used. The Done prompt no longer asks which methods are "still to do", which its label "Every method our model needs" rules out; it asks why each unticked one does not fit, and Partly asks whether each unticked one does not fit or is still to do (5.1.0's words). Your 5.2.0 prompts made the same two changes in other words; both are in the Q-IP-13 table. Choose 5.2.1 or 5.2.0.
+    - Q-IP-13's prompts. The model card prints what the team types for Q-IP-13 under "Overall metrics", with the AUC-ROC tick and no status line. The earlier prompts said only that the tick prints. Done and Partly now end "This text and your AUC-ROC tick print in the model card." (your 5.2.0 words with "text" added, so "This" is clear), and Not yet reads "Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card.", so a plan does not read as methods used ("additional" keeps it true beside Q-IP-03's results, which print in the same field). The Done prompt no longer asks which methods are "still to do", which its label "Every method our model needs" rules out; it asks why each unticked one does not fit, and Partly asks whether each unticked one does not fit or is still to do (5.1.0's words). Your 5.2.0 prompts made the same two changes in other words, and your 5.2.0 Done prompt also asks where the report is, which this draft does not ask on a question whose text prints (your answer of 27 Nov 2026). Both are in the Q-IP-13 table. Choose 5.2.1 or 5.2.0.
     - Q-IP-08's good practice lists the varied inputs as examples again ("in the ways expected in use, for example added noise, ..."). The colon list read as the full set of tests, which a tabular or text model could never meet ("lower image or sound quality"). 5.1.0 said "Examples are". Confirm.
-    - Seven Not applicable prompts ask for the project's facts instead of the result the practice exists to find, which a team that skipped the work could type: Q-IP-04 "Say whose data your model uses and who its outputs affect.", Q-IP-08 "Describe the inputs your model will meet in use and where they come from.", Q-IP-13 "Say what your model does and how its results are judged.", Q-IP-16 "Say what kind of model you built and what it is used for.", Q-IP-17 "Say how your model is built and what data it learns from.", Q-IP-20 "Say who will deploy or rely on your model, if anyone.", Q-IP-24 "Say how long your model will be used, and on which data.". Two of the old prompts said the opposite of their own why asked (Q-IP-08, Q-IP-24). Your 5.2.0 prompts took another route ("Say why no ... applies to this project"), which repeats the label; they are in each table. Confirm, or choose 5.2.0 on any of the seven.
+    - Seven Not applicable prompts now ask why, by naming the condition of the project that makes the practice not apply, instead of asking the team to state the result the practice exists to find, which a team that skipped the work could type: Q-IP-04 "Explain why your model's data and outputs involve no groups of people.", Q-IP-08 "Explain why your model's inputs in use will come from the same source and process as its training data.", Q-IP-13 "Explain why your team does not train or evaluate a model of its own.", Q-IP-16 "Explain why your team trains no model to compare with a baseline.", Q-IP-17 "Explain why your model does not learn from data, for example because it is a fixed set of rules.", Q-IP-20 "Explain why no one outside your team will deploy or rely on your model.", Q-IP-24 "Explain why your model will not be used on data from after its training period.". Two of the old prompts said the opposite of their own why asked (Q-IP-08, Q-IP-24). Your 5.2.0 prompts took another route ("Say why no ... applies to this project"), which repeats the label; they are in each table. Confirm, or choose 5.2.0 on any of the seven.
 
 ## Reviewer suggestions (Minor, not applied)
 
@@ -80,7 +80,7 @@ From the round-1 reviews (A and B, 27 Nov 2026). Under the review's fix rule onl
 - Q-IP-13 Not applicable label (B M-8): "No further evaluation applies" prints alone in the mitigation plan, where "further" has no anchor.
 - Q-IP-10 labels (B M-9): "retrain" also reads as updating the model on new data; the practice is re-running training to get the same model.
 - Q-IP-03 Partly and Q-IP-02 Partly and Not yet prompts (B M-13): Q-IP-03 Partly omits "type the numbers into the card"; Q-IP-02's drop "how the test data differs from where your model will be used", though their text prints in the model card.
-- `task-7b-report.md` Round 2 measure column (B M-14): Q-IP-17 "117 / 119" and Q-IP-18 "93 / 94" disagree with the script (117 and 93); this file is right.
+- `task-7b-report.md` Round 2 measure column (B M-14): Q-IP-17 "117 / 119" and Q-IP-18 "93 / 94" disagree with the script at the round-1 fix (117 and 93); Q-IP-17 is now 118 after the round-2 Not applicable prompt.
 - Read-aloud stumbles (A): Q-IP-04 "Collect no new sensitive attribute" is stiff but the owner's 5.2.0 words.
 
 From the round-2 reviews (A and B, 28 Nov 2026), one line each, merged where both raised it. Round-1 lines that round 2 fixed are removed (Q-IP-08's colon list, Q-IP-13's "still to do", Q-IP-13's print notes, the Q-IP-16 and Q-IP-20 Not applicable prompts; decision 17).
@@ -124,13 +124,13 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-IP-07 | 117 | 116 | not longer |
 | Q-IP-08 | 152 | 145 | not longer |
 | Q-IP-16 | 100 | 100 | not longer |
-| Q-IP-17 | 119 | 117 | not longer |
+| Q-IP-17 | 119 | 118 | not longer |
 | Q-IP-18 | 94 | 93 | not longer |
 | Q-IP-09 | 107 | 107 | not longer |
 | Q-IP-10 | 108 | 107 | not longer |
 | Q-IP-11 | 104 | 104 | not longer |
 | Q-IP-12 | 118 | 111 | not longer |
-| Q-IP-13 | 125 | 124 | not longer |
+| Q-IP-13 | 125 | 125 | not longer |
 | Q-IP-14 | 93 | 93 | not longer |
 | Q-IP-15 | 122 | 116 | not longer |
 | Q-IP-19 | 118 | 110 | not longer |
@@ -209,7 +209,7 @@ Never longer: 140 words, 5.1.0 153 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, for each group**: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). | **Yes, we measured results by group**: Name the groups, why you chose them and the size of the smallest; type the numbers into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Partly: label, prompt | (shared word) | **Partly, some groups so far**: Name the groups measured so far and those still to do; the platform does not compute the results. Collect no new sensitive attribute, such as ethnicity, just for this without consent (see Q-PP-13). | **Partly, some of it in place**: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say which groups you plan and when. Collect no new sensitive attribute, such as ethnicity, just for this without consent (see Q-PP-13). | **Not yet measured by group**: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Not applicable: label, prompt | (shared word) | **No measurement by group applies**: Say why no measurement by group applies to this project; this prints in the model card and mitigation plan. | **No measure by group applies**: Say whose data your model uses and who its outputs affect. |
+| Not applicable: label, prompt | (shared word) | **No measurement by group applies**: Say why no measurement by group applies to this project; this prints in the model card and mitigation plan. | **No measure by group applies**: Explain why your model's data and outputs involve no groups of people. |
 
 ### Q-IP-06
 
@@ -257,7 +257,7 @@ Never longer: 145 words, 5.1.0 152 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we tested it**: Say which input changes you tested, how far performance moved, what you changed or stated as a limit, and where it is recorded; this prints in the model card. | **Yes, we tested other inputs**: Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card. |
 | Partly: label, prompt | (shared word) | **Partly, some inputs so far**: Say which input changes you tested, how performance moved and what is still to test; this prints in the model card. | **Partly, some of it in place**: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say which input changes you expect in use and when you will test them; this prints in the model card. | **Not yet tested**: Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No test on other inputs applies**: Say why no test on other inputs applies to this project; this prints in the model card and mitigation plan. | **No test on other inputs applies**: Describe the inputs your model will meet in use and where they come from. |
+| Not applicable: label, prompt | (shared word) | **No test on other inputs applies**: Say why no test on other inputs applies to this project; this prints in the model card and mitigation plan. | **No test on other inputs applies**: Explain why your model's inputs in use will come from the same source and process as its training data. |
 
 ### Q-IP-16
 
@@ -273,11 +273,11 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we compared it**: Name the baseline, both results, what you decided from them and where it is recorded. | **Yes, we compared it with a baseline**: Name the baseline, both results, what you decided and where the comparison is kept. |
 | Partly: label, prompt | (shared word) | **Partly, some comparison so far**: Name the baselines compared so far and those still to compare. | **Partly, some of it in place**: Name the baselines compared so far, with both results, and those still to run. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will compare, or what is blocking it. | **Not yet compared**: Name the baseline you will use, and when you will run the comparison. |
-| Not applicable: label, prompt | (shared word) | **No simple baseline applies**: Say why no simple baseline applies to this project; this prints in the mitigation plan. | **No comparison with a baseline applies**: Say what kind of model you built and what it is used for. |
+| Not applicable: label, prompt | (shared word) | **No simple baseline applies**: Say why no simple baseline applies to this project; this prints in the mitigation plan. | **No comparison with a baseline applies**: Explain why your team trains no model to compare with a baseline. |
 
 ### Q-IP-17
 
-Never longer: 117 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 118 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -289,7 +289,7 @@ Never longer: 117 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we checked**: Name the suspect features you checked, how, what you found and changed, and where it is recorded. | **Yes, we checked for shortcuts**: Name the suspect features, how you checked them, what you found and changed, and where this is kept. |
 | Partly: label, prompt | (shared word) | **Partly, some features so far**: Name the features checked so far and those still to check. | **Partly, some of it in place**: Name the features checked so far, how you checked them, what you found and those still to check. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will check, or what is blocking it. | **Not yet checked**: Name the features you suspect, and when you will check them. |
-| Not applicable: label, prompt | (shared word) | **No shortcut check applies**: Say why no shortcut check applies to this project; this prints in the mitigation plan. | **No check for shortcuts applies**: Say how your model is built and what data it learns from. |
+| Not applicable: label, prompt | (shared word) | **No shortcut check applies**: Say why no shortcut check applies to this project; this prints in the mitigation plan. | **No check for shortcuts applies**: Explain why your model does not learn from data, for example because it is a fixed set of rules. |
 
 ### Q-IP-18
 
@@ -373,7 +373,7 @@ Never longer: 111 words, 5.1.0 118 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-IP-13
 
-Never longer: 124 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 125 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -382,10 +382,10 @@ Never longer: 124 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak. | — | (unchanged) |
 | Evidence examples | the evaluation report; the summary file from the evaluation notebook | — | (unchanged) |
 | Reason prompt | Tick the methods you used and give the main result of each. For each unticked method, say whether it does not fit or is still to do. A tick on AUC-ROC is printed in the model card under "Overall metrics". | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Every method our model needs**: Give each ticked method's main result, where the report is and why any unticked one does not fit. This and your AUC-ROC tick print in the model card. | **Every method our model needs**: Tick the methods you used, give the main result of each and say why each unticked one does not fit. This and your AUC-ROC tick print in the model card. |
-| Partly: label, prompt | (shared word) | **Some of the methods our model needs**: Give the main result of each ticked method; for each unticked one, say whether it does not fit or is still to do. This and your AUC-ROC tick print in the model card. | **Some of the methods our model needs**: Tick the methods used so far with the main result of each, and say whether each unticked one does not fit or is still to do. This and your AUC-ROC tick print in the model card. |
-| Not yet: label, prompt | (shared word) | **None yet**: Write that no other method is used yet, which you plan and when, or what is blocking them; this prints in the model card. | **No methods applied yet**: Write that no method is used yet, then name the methods you plan to use and when. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No other evaluation method applies**: Say why no other evaluation method applies to this project; this prints in the model card and mitigation plan. | **No further evaluation applies**: Say what your model does and how its results are judged. |
+| Done: label, prompt | (shared word) | **Every method our model needs**: Give each ticked method's main result, where the report is and why any unticked one does not fit. This and your AUC-ROC tick print in the model card. | **Every method our model needs**: Tick the methods you used, give the main result of each and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card. |
+| Partly: label, prompt | (shared word) | **Some of the methods our model needs**: Give the main result of each ticked method; for each unticked one, say whether it does not fit or is still to do. This and your AUC-ROC tick print in the model card. | **Some of the methods our model needs**: Tick the methods used so far with the main result of each, and say whether each unticked one does not fit or is still to do. This text and your AUC-ROC tick print in the model card. |
+| Not yet: label, prompt | (shared word) | **None yet**: Write that no other method is used yet, which you plan and when, or what is blocking them; this prints in the model card. | **No methods applied yet**: Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No other evaluation method applies**: Say why no other evaluation method applies to this project; this prints in the model card and mitigation plan. | **No further evaluation applies**: Explain why your team does not train or evaluate a model of its own. |
 
 ### Q-IP-14
 
@@ -449,7 +449,7 @@ Never longer: 140 words, 5.1.0 146 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, they are recorded**: State the limits, including where the model must not be used, in two or three sentences, then where the full text is kept; they print in the model card. | **Yes, we wrote down its limits**: Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses. |
 | Partly: label, prompt | (shared word) | **Partly, some limits so far**: State the limits and conditions of use known so far in two or three sentences, and what is still to test; they print in the model card. | **Partly, some of it in place**: Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Write that the limits are not yet recorded, any you already know and when you will record them; this prints in the model card. | **Not yet written down**: Write any limit you already know, and when you will write the rest. This prints in the model card, under known limitations and out-of-scope uses. |
-| Not applicable: label, prompt | (shared word) | **No recording of limits applies**: Say why no recording of limits applies to this project; this prints in the model card and mitigation plan. | **No record of limits applies**: Say who will deploy or rely on your model, if anyone. |
+| Not applicable: label, prompt | (shared word) | **No recording of limits applies**: Say why no recording of limits applies to this project; this prints in the model card and mitigation plan. | **No record of limits applies**: Explain why no one outside your team will deploy or rely on your model. |
 
 ### Q-IP-21
 
@@ -497,7 +497,7 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we tested it**: Give the training and test periods, how results changed, your conclusion on retraining and where it is recorded. | **Yes, we tested on later data**: Give the training and test periods, how results changed, what you concluded about retraining and where this is kept. |
 | Partly: label, prompt | (shared word) | **Partly, some periods so far**: Give the periods tested so far and what is still to test. | **Partly, some of it in place**: Give the periods tested so far, how the results changed and what is still to test. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will test on later data, or what is blocking it. | **Not yet tested**: Say which later period you will test on, and when. |
-| Not applicable: label, prompt | (shared word) | **No test on later data applies**: Say why no test on later data applies to this project; this prints in the mitigation plan. | **No test on later data applies**: Say how long your model will be used, and on which data. |
+| Not applicable: label, prompt | (shared word) | **No test on later data applies**: Say why no test on later data applies to this project; this prints in the mitigation plan. | **No test on later data applies**: Explain why your model will not be used on data from after its training period. |
 
 ## The question-set table
 

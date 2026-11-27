@@ -291,13 +291,18 @@ describe('content 5.2.1, the draft for the owner', () => {
     // Q-IP-13: a record_option source prints the typed text with the option's tick (lib/documents/resolve.ts), so its prompts
     // say the text prints, and the Not yet text says no method is used yet, since no status line prints beside it.
     const ip13 = q.get('Q-IP-13').answerPrompts;
-    for (const k of ['done', 'partly'] as const) expect(ip13[k], `Q-IP-13 ${k}`).toMatch(/This and your AUC-ROC tick print in the model card\.$/);
-    expect(ip13.not_yet, 'Q-IP-13 not_yet').toMatch(/^Write that no method is used yet\b.*This prints in the model card\.$/);
+    for (const k of ['done', 'partly'] as const) expect(ip13[k], `Q-IP-13 ${k}`).toMatch(/This text and your AUC-ROC tick print in the model card\.$/);
+    expect(ip13.not_yet, 'Q-IP-13 not_yet').toMatch(/^Write that no additional method is used yet\b.*This prints in the model card\.$/);
     // Its Done label is "Every method our model needs": work still to do belongs to Partly.
     expect(ip13.done, 'Q-IP-13 done').not.toMatch(/still to do/);
-    // Not applicable prompts ask for the project's facts, not for the result the practice exists to find (round-2 review B I-3).
+    // Not applicable prompts ask why, through the project's condition, not for the result the practice exists to find
+    // (round-2 review B I-3); the old result-claim prompts must not return.
+    const resultClaims = [/only meet inputs like its training data/, /time does not change/, /holds no feature/, /no simpler method could/,
+      /no group of people could fare/, /has no limits to write down/, /one test split is enough/];
     for (const id of ['Q-IP-04', 'Q-IP-08', 'Q-IP-13', 'Q-IP-16', 'Q-IP-17', 'Q-IP-20', 'Q-IP-24']) {
-      expect(q.get(id).answerPrompts.not_applicable, `${id} not_applicable`).toMatch(/^(Say|Describe) /);
+      const na = q.get(id).answerPrompts.not_applicable as string;
+      expect(na, `${id} not_applicable`).toMatch(/^Explain why /);
+      for (const r of resultClaims) expect(na, `${id} not_applicable`).not.toMatch(r);
     }
   });
 

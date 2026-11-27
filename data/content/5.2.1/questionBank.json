@@ -1024,7 +1024,7 @@
                 "done": "Name the groups, why you chose them and the size of the smallest; type the numbers into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "partly": "Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_yet": "Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
-                "not_applicable": "Say whose data your model uses and who its outputs affect."
+                "not_applicable": "Explain why your model's data and outputs involve no groups of people."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1199,7 +1199,7 @@
                 "done": "Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card.",
                 "partly": "Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.",
                 "not_yet": "Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card.",
-                "not_applicable": "Describe the inputs your model will meet in use and where they come from."
+                "not_applicable": "Explain why your model's inputs in use will come from the same source and process as its training data."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1232,7 +1232,7 @@
                 "done": "Name the baseline, both results, what you decided and where the comparison is kept.",
                 "partly": "Name the baselines compared so far, with both results, and those still to run.",
                 "not_yet": "Name the baseline you will use, and when you will run the comparison.",
-                "not_applicable": "Say what kind of model you built and what it is used for."
+                "not_applicable": "Explain why your team trains no model to compare with a baseline."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1265,7 +1265,7 @@
                 "done": "Name the suspect features, how you checked them, what you found and changed, and where this is kept.",
                 "partly": "Name the features checked so far, how you checked them, what you found and those still to check.",
                 "not_yet": "Name the features you suspect, and when you will check them.",
-                "not_applicable": "Say how your model is built and what data it learns from."
+                "not_applicable": "Explain why your model does not learn from data, for example because it is a fixed set of rules."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1534,10 +1534,10 @@
                 "not_applicable": "No further evaluation applies"
               },
               "answerPrompts": {
-                "done": "Tick the methods you used, give the main result of each and say why each unticked one does not fit. This and your AUC-ROC tick print in the model card.",
-                "partly": "Tick the methods used so far with the main result of each, and say whether each unticked one does not fit or is still to do. This and your AUC-ROC tick print in the model card.",
-                "not_yet": "Write that no method is used yet, then name the methods you plan to use and when. This prints in the model card.",
-                "not_applicable": "Say what your model does and how its results are judged."
+                "done": "Tick the methods you used, give the main result of each and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card.",
+                "partly": "Tick the methods used so far with the main result of each, and say whether each unticked one does not fit or is still to do. This text and your AUC-ROC tick print in the model card.",
+                "not_yet": "Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card.",
+                "not_applicable": "Explain why your team does not train or evaluate a model of its own."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1670,7 +1670,7 @@
                 "done": "Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses.",
                 "partly": "Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses.",
                 "not_yet": "Write any limit you already know, and when you will write the rest. This prints in the model card, under known limitations and out-of-scope uses.",
-                "not_applicable": "Say who will deploy or rely on your model, if anyone."
+                "not_applicable": "Explain why no one outside your team will deploy or rely on your model."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1770,7 +1770,7 @@
                 "done": "Give the training and test periods, how results changed, what you concluded about retraining and where this is kept.",
                 "partly": "Give the periods tested so far, how the results changed and what is still to test.",
                 "not_yet": "Say which later period you will test on, and when.",
-                "not_applicable": "Say how long your model will be used, and on which data."
+                "not_applicable": "Explain why your model will not be used on data from after its training period."
               },
               "practiceSameAs": [
                 "5.0.0",
