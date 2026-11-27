@@ -23,7 +23,7 @@ import {
 export type ReportControl = { id: string; name: string; notebookHref: string | null };
 export type OpenItem = {
   findingId: string; stage: Stage; questionId: string | null; questionText: string | null; answer: string | null; title: string;
-  /** `questionText` is the wording the answer was saved under and today's differs, so the line reads "Question when answered:". */
+  /** `questionText` is the wording the answer was saved under and today's differs, so the line reads "Question as worded when answered:". */
   questionWhenAnswered: boolean;
   /** The item's other risk areas, as "words (code)". The item is listed once, under its heading area. */
   alsoAreas: string[];

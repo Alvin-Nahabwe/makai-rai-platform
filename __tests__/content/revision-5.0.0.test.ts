@@ -6,8 +6,11 @@
  * it). The v0.5.0 input is `data/questionBank.json`, which the test first proves is the file the proposal revises
  * (`base.sha256`, the d13be0c bank).
  */
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { loadContent, questionsInStage } from '@/lib/content/loader';
@@ -243,22 +246,55 @@ describe('apply-revision and sign-off, on copies', () => {
     }
   });
 
-  it('P90: the hash the question-set tables print is the hash sign-off signs, practiceSameAs on a keep, a reword and a replace', () => {
-    // 5.1.0's approved proposal rewords questions (5.0.0's has no reword): Q-PP-01 is reworded, Q-PP-02 kept, Q-PP-24 replaces Q-PP-06.
-    const baseBank = JSON.parse(baseBytes.toString('utf8')) as Parameters<typeof questionSetBatchHash>[0];
+  /**
+   * 5.1.0's approved proposal and content as a 5.2.1 would carry them (5.0.0's proposal has no reword): Q-PP-01 is reworded,
+   * Q-PP-02 kept and Q-PP-24 replaces Q-PP-06, each with a `practiceSameAs`; Q-IP-02 and Q-PO-02 carry one too, so every
+   * stage's payload holds the field.
+   */
+  function as521() {
     const c0 = loadContent('5.1.0');
     const p = parseProposal(JSON.parse(readFileSync('docs/content/question-set-5.1.0/proposal.json', 'utf8')));
-    const values: Record<string, string[]> = { 'Q-PP-01': ['5.1.0'], 'Q-PP-02': ['5.0.0', '5.1.0'], 'Q-PP-24': [] };
+    const values: Record<string, string[]> = { 'Q-PP-01': ['5.1.0'], 'Q-PP-02': ['5.0.0', '5.1.0'], 'Q-PP-24': [], 'Q-IP-02': ['5.1.0'], 'Q-PO-02': ['5.0.0'] };
     for (const a of p.actions) {
       const id = a.action === 'replace' ? a.newId : a.id;
       if (id in values && a.action !== 'merge' && a.action !== 'cut') Object.assign(a, { practiceSameAs: values[id] });
     }
-    expect(p.actions.find((a) => a.id === 'Q-PP-01')?.action).toBe('reword');
     const questions = new Map(c0.questions);
     for (const [id, v] of Object.entries(values)) questions.set(id, { ...c0.questions.get(id)!, practiceSameAs: v });
-    const c = { ...c0, semver: '5.2.1', questions };
+    return { p, c: { ...c0, semver: '5.2.1', questions } };
+  }
+
+  it('P90: the hash the question-set tables print is the hash sign-off signs, practiceSameAs on a keep, a reword and a replace', () => {
+    const baseBank = JSON.parse(baseBytes.toString('utf8')) as Parameters<typeof questionSetBatchHash>[0];
+    const { p, c } = as521();
+    expect(p.actions.find((a) => a.id === 'Q-PP-01')?.action).toBe('reword');
     for (const stage of STAGES) {
       expect(questionSetBatchHash(baseBank, p, stage, '5.2.1'), stage).toBe(buildQuestionSetRecord(c, p, stage, signer).sha256);
+    }
+  });
+
+  it('N-1: the hash render-tables prints for a 5.2.1 proposal equals the signed hash only when --version names 5.2.1', () => {
+    const { p, c } = as521();
+    const dir = mkdtempSync(join(tmpdir(), 'render-tables-521-'));
+    try {
+      writeFileSync(join(dir, 'proposal.json'), JSON.stringify(p));
+      const printed = (version: string): Record<Stage, string> => {
+        const out = join(dir, version);
+        const r = spawnSync(join('node_modules', '.bin', 'tsx'), [join('scripts', 'content', 'render-tables.ts'), 'question-set', join(dir, 'proposal.json'), out,
+          '--bank', BASE_FILE, '--version', version], { encoding: 'utf8' });
+        expect(r.status, r.stderr).toBe(0);
+        const hashOf = (stage: Stage) => /`([0-9a-f]{64})`$/.exec(readFileSync(join(out, `${stage}.md`), 'utf8').trimEnd())?.[1] as string;
+        return Object.fromEntries(STAGES.map((s) => [s, hashOf(s)])) as Record<Stage, string>;
+      };
+      const right = printed('5.2.1');
+      const wrong = printed('5.2.0');
+      for (const stage of STAGES) {
+        const signed = buildQuestionSetRecord(c, p, stage, signer).sha256;
+        expect(right[stage], stage).toBe(signed);
+        expect(wrong[stage], stage).not.toBe(signed);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

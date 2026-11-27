@@ -189,16 +189,16 @@ describe('page 1, "Where this project stands"', () => {
     expect(p.plainText).toContain(`${WORKING_REPORT_PAGE.answer}: Partly`);
   });
 
-  it('Task 6 fix round 1 (owner, 27 Nov 2026, "Label the old line"): a question answered under other wording is printed as "Question when answered:"', () => {
+  it('Task 6 fix round 1 (owner, 27 Nov 2026, "Label the old line"): a question answered under other wording is printed as "Question as worded when answered:" (owner\'s words, 27 Nov 2026)', () => {
     // The answer was saved under a version whose stem for Q-PP-09 differs from today's (cv1 holds the older wording).
     const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-09' ? { ...q, text: 'An older wording of the question?' } : q])) };
     const r = recordOf(running, {
       'pre-processing': { decisions: [decisionOf(running, 'Q-PP-09', 'partly')], findings: [findingOf({ id: 'f-t', stage: 'pre-processing', questionId: 'Q-PP-09', title: 'The consent forms are out of date' })] },
     }, { contents: new Map([['cv1', older]]) });
     const [p] = composeWorkingReport(r, running, 'summary').pages;
-    expect(p.plainText).toContain(`${WORKING_REPORT_PAGE.questionWhenAnswered}: An older wording of the question?`);
+    expect(p.plainText).toContain('Question as worded when answered: An older wording of the question?');
     expect(p.plainText).not.toContain(`${WORKING_REPORT_PAGE.question}: An older wording`);
-    expect(WORKING_REPORT_PAGE.questionWhenAnswered).toBe('Question when answered');
+    expect(WORKING_REPORT_PAGE.questionWhenAnswered).toBe('Question as worded when answered');
   });
 
   it('with controls shown, page 1 prints each control under its item and links the notebook of those that have one; with the switch off it prints neither', async () => {

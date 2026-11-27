@@ -131,6 +131,46 @@ test('CV-STALEVIEW: a version saved while the conflict view is open becomes the 
   expect(((await res.json()) as { versionNumber: number }).versionNumber).toBe(4);
 });
 
+test('CV-STALEVIEW (ruling P89, re-review 1): the same person saving again within the minute still announces the newer version, once, with focus left where it is', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const projectId = await openQuestion(page, 'admin', Q, baseURL!);
+  expect((await saveViaApi(baseURL!, 'admin', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
+  await page.reload(); await waitForQuestionPage(page);
+  await fillValid(page, { reason: 'Mine' });
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 1, reason: 'Owner saved first' })).status).toBe(201);
+  const path = new URL(questionPath(projectId, Q), baseURL).pathname;
+  const refresh = await holdRsc(page, (p) => p === path);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(conflictHeading(page)).toBeFocused({ timeout: 15_000 });
+  const view = page.locator('[data-region="conflict"]');
+  const saveMine = view.getByRole('button', { name: C.saveMine, exact: true });
+  await saveMine.focus();
+  const said = view.locator('[data-conflict-sentence][aria-live="polite"] > p');
+  await expect(said).toContainText(/Fixture a owner 0 saved a newer version at /);
+  // The sentence as it was announced for version 2. The region announces what is added to it, so a version change must put a new
+  // sentence in; the same words written into the same node (the same saver, the same minute) would announce nothing.
+  const mark = () => said.evaluate((el) => { (window as unknown as { said?: Element }).said = el; });
+  const sameNode = () => page.evaluate(() => document.querySelector('[data-conflict-sentence] > p') === (window as unknown as { said?: Element }).said);
+  await mark();
+  await expect.poll(() => refresh.count(), { timeout: 15_000 }).toBeGreaterThan(0);
+  // Version 3 by the same person as version 2: the sentence names the same saver, and within the minute the same time.
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 2, reason: 'Owner saved again' })).status).toBe(201);
+  refresh.release();
+  await expect(view.getByRole('heading', { name: C.saved(3) })).toBeVisible({ timeout: 15_000 });
+  await expect(said).toContainText(/Fixture a owner 0 saved a newer version at /);
+  expect(await sameNode()).toBe(false);
+  // The view did not reopen: its heading did not take focus back.
+  await expect(saveMine).toBeFocused();
+  // Once per version: a redraw of the open view with no new version (Discard's confirm opening and closing) keeps the sentence.
+  await mark();
+  await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
+  await expect(view.locator('.ui-confirm')).toBeVisible();
+  // Cancel, the confirm's first button.
+  await view.locator('.ui-confirm__actions button').first().click();
+  await expect(view.locator('.ui-confirm')).toHaveCount(0);
+  expect(await sameNode()).toBe(true);
+});
+
 test('CV-STALEVIEW (tests I-3): with Discard\'s confirm open when a newer version arrives, the confirm stays open with focus where it was, and Discard loads the newer version', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const projectId = await openQuestion(page, 'admin', Q, baseURL!);

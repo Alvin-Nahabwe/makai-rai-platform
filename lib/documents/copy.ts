@@ -140,7 +140,7 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   nothingNotApplicable: 'No question is recorded as not applying.',
   question: 'Question',
   /** The question line of an item whose answer was saved under other wording than today's (owner, 27 Nov 2026, "Label the old line"). */
-  questionWhenAnswered: 'Question when answered',
+  questionWhenAnswered: 'Question as worded when answered',
   answer: 'Answer',
   alsoTouches: 'Also touches',
   controls: 'Suggested controls',

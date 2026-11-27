@@ -44,9 +44,9 @@ describe('the working report page 1: first use of a defined term is defined besi
 });
 
 describe('the working report page 1: the question line of an item (owner, 27 Nov 2026, "Label the old line")', () => {
-  it('reads "Question when answered:" only when the answer was saved under other wording than today\'s, "Question:" otherwise', () => {
+  it('reads "Question as worded when answered:" only when the answer was saved under other wording than today\'s, "Question:" otherwise', () => {
     const old = render(summary([group('PP-01', 'Bias (PP-01)', [{ ...item(1), questionWhenAnswered: true }])], false));
-    expect(old).toContain(`${W.questionWhenAnswered}: Question 1?`);
+    expect(old).toContain('Question as worded when answered: Question 1?');
     expect(old).not.toContain(`${W.question}: Question 1?`);
     const same = render(summary([group('PP-01', 'Bias (PP-01)', [item(1)])], false));
     expect(same).toContain(`${W.question}: Question 1?`);

@@ -96,9 +96,11 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
     <section className="conflict-view" data-region="conflict" aria-labelledby="decision-conflict-heading">
       <h3 id="decision-conflict-heading" tabIndex={-1} ref={heading}>{C.heading}</h3>
       {/* Ruling P89: a polite live region from the moment the view opens, so when a newer version reaches the open view its sentence
-          is announced, in its own words, with focus left where it is. */}
+          is announced, in its own words, with focus left where it is. The sentence is keyed by the version it names, so each new
+          version puts a new sentence in and is announced once, even when the words are the same (the same saver within the minute);
+          a redraw with no new version keeps the node and announces nothing (re-review 1). */}
       <div aria-live="polite" aria-atomic="true" data-conflict-sentence>
-        <p>{conflictText(c, p.viewerId, formatTime)}</p>
+        <p key={c.versionNumber}>{conflictText(c, p.viewerId, formatTime)}</p>
       </div>
       <div className="conflict-view__columns">
         <Column title={C.saved(c.versionNumber)} rows={theirs} />
