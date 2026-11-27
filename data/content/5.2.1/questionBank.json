@@ -38,7 +38,7 @@
                 "not_applicable": "No comparison of options applies"
               },
               "answerPrompts": {
-                "done": "Name the options you compared and what decided the choice. This is your team's record and prints in no document.",
+                "done": "Name the options you compared, what decided the choice and where the full comparison is kept. This text is your team's record and prints in no document.",
                 "partly": "Name the options compared so far and those still to compare. This is your team's record and prints in no document.",
                 "not_yet": "Say when you will compare the options and who will do it, by role.",
                 "not_applicable": "Explain why your project has no simpler option to weigh against AI. Few projects choose this answer."
@@ -138,7 +138,7 @@
                 "not_applicable": "No assessment of group effects applies"
               },
               "answerPrompts": {
-                "done": "Name the groups you considered, the main effect on each and what you decided about the largest risk. Describe groups, never individuals, and upload no records about them.",
+                "done": "Name the groups you considered, the main effect on each, what you decided about the largest risk and where this is written down. Describe groups, never individuals, and upload no records about them.",
                 "partly": "Name the groups assessed so far, the main effect on each, and the groups still to assess. Describe groups, never individuals, and upload no records about them.",
                 "not_yet": "Say which groups you expect to assess and when. Describe groups, never individuals.",
                 "not_applicable": "Explain why your system's effects could not differ between groups of people."
@@ -172,7 +172,7 @@
                 "not_applicable": "No assessment of rights applies"
               },
               "answerPrompts": {
-                "done": "Say which rights you looked at, what you found and what you changed, naming any reviewer by role. If a short note was enough, say why the risk is low.",
+                "done": "Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low.",
                 "partly": "Say which rights you have looked at so far, what you found and which are still to assess.",
                 "not_yet": "Say when you will assess the rights at stake and who will do it, by role.",
                 "not_applicable": "Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal."
@@ -200,16 +200,16 @@
                 "notes from a review by an outside adviser"
               ],
               "answerLabels": {
-                "done": "Yes, we filled the missing perspectives",
+                "done": "Yes, we checked and filled any gaps",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet checked",
                 "not_applicable": "No check of perspectives applies"
               },
               "answerPrompts": {
-                "done": "Name the perspectives you found missing and who now provides them, by role. Record no one's gender, nationality or other personal details.",
+                "done": "Say who fills any gap, by role, and where you keep the list. Record no one's gender, nationality or other personal details.",
                 "partly": "Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details.",
                 "not_yet": "Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone.",
-                "not_applicable": "Explain why the problem needs no perspective beyond those your team already has."
+                "not_applicable": "Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -290,7 +290,7 @@
               "answerPrompts": {
                 "done": "Say why the data was gathered, then its sources, methods, period and setting, facts first; this prints in the data card. Attach or link the datasheet, which the model card reads, never the data.",
                 "partly": "Say why and how the data was gathered for the sources recorded so far, and which are still missing; this prints in the data card. Never upload the data itself.",
-                "not_yet": "Say which data sources you will use and when you will record them; this prints in the data card. Never upload the data itself.",
+                "not_yet": "Say why the data is being gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself.",
                 "not_applicable": "Explain why your project uses no data that needs a record of where it came from."
               },
               "practiceSameAs": [
@@ -325,7 +325,7 @@
               "answerPrompts": {
                 "done": "Give the make-up of the data by group and place, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card.",
                 "partly": "Give the make-up of the data for the groups checked so far, in counts, never records, and the groups still to check. This prints in the model card and the data card.",
-                "not_yet": "Say which groups and places you will compare and which population figures you will use. This prints in the model card and the data card.",
+                "not_yet": "Say which groups you already expect the data to under-represent, and when you will compare it with population figures. This prints in the model card and the data card.",
                 "not_applicable": "Explain why your data need not match any population, for example because it describes machines, not people."
               },
               "practiceSameAs": [
@@ -485,7 +485,7 @@
                 "done": "Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself.",
                 "partly": "Say which identifiers you have removed or replaced so far and which remain; this prints in the data card. Never give a linking key itself.",
                 "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
-                "not_applicable": "Explain why nothing in your data needs removing or replacing, for example because it reached your team already anonymised."
+                "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -574,9 +574,9 @@
                 "a data-quality report"
               ],
               "answerLabels": {
-                "done": "Yes, we ran the checks our data needs",
-                "partly": "Partly, some of it in place",
-                "not_yet": "Not yet run any checks",
+                "done": "Every check our data needs",
+                "partly": "Some of the checks our data needs",
+                "not_yet": "No checks run yet",
                 "not_applicable": "No check of data quality applies"
               },
               "answerPrompts": {
@@ -665,9 +665,9 @@
                 "a data-quality report with a section on bias"
               ],
               "answerLabels": {
-                "done": "Yes, we checked the types that fit",
-                "partly": "Partly, some of it in place",
-                "not_yet": "Not yet checked for bias",
+                "done": "Every type that fits our data",
+                "partly": "Some of the types that fit",
+                "not_yet": "No types checked yet",
                 "not_applicable": "No bias check applies"
               },
               "answerPrompts": {
@@ -708,7 +708,7 @@
                 "done": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card.",
                 "partly": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to check. This prints in the data card.",
                 "not_yet": "Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card.",
-                "not_applicable": "Explain why no one eligible could be missing from your data, for example because it holds every record."
+                "not_applicable": "Explain why no one eligible could be missing from your data."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -761,7 +761,7 @@
               "expectedPractice": "Your team records the period the data covers and checks whether conditions have changed since, for example new policies, seasons, outbreaks, prices or devices. It writes down whether the data still fits the period your system will be used in.",
               "whyAsked": "Data describes the time it was collected, so a model built on old data may serve a situation that no longer exists.",
               "answerLabels": {
-                "done": "Yes, we checked it is recent enough",
+                "done": "Yes, we checked the data's age",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet checked",
                 "not_applicable": "No check of the data's age applies"
@@ -872,7 +872,7 @@
                 "done": "Say who reviewed the data, by role, what they looked at, what they found and what you changed. This prints in the data card.",
                 "partly": "Say who has reviewed which part of the data so far, by role, and what is still to review. This prints in the data card.",
                 "not_yet": "Say which experts, by role, you will ask to review the data, and when. This prints in the data card.",
-                "not_applicable": "Explain why no one outside your team knows the field better, for example because your team are the domain experts."
+                "not_applicable": "Explain why your data needs no review by people who know the field it comes from."
               },
               "practiceSameAs": [
                 "5.0.0",

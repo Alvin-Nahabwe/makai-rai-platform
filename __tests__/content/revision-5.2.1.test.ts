@@ -41,7 +41,24 @@ const DRAFTED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'po
  * practice needs its own object to read alone; each departure is listed in that stage's sitting file under "For your decision".
  */
 const PARTLY = 'Partly, some of it in place';
-const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([]);
+const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([
+  // Ruling P98: a "Which ...?" stem gets labels that answer which, starting from the owner's accepted 5.2.0 labels.
+  ['Q-PP-16', 'Some of the checks our data needs'],
+  ['Q-PP-17', 'Some of the types that fit'],
+]);
+
+/**
+ * Ruling P98 (27 Nov 2026): the questions whose stem asks "Which ...?" answer which, not "Yes, we ...". Each stage's fix adds
+ * its own; their Done label does not start "Yes" and their Not yet label says none is done yet.
+ */
+const ANSWERS_WHICH: ReadonlySet<string> = new Set(['Q-PP-16', 'Q-PP-17']);
+
+/**
+ * The stages fixed after the round-1 review (ruling P101: one stage at a time). For these, the owner's answer "Ask, except
+ * printed ones (Recommended)" (27 Nov 2026) holds: the Done prompt of a question whose text prints in no document asks where
+ * the work is recorded; and ruling P100: no Not applicable prompt names another answer.
+ */
+const FIXED_STAGES: readonly Stage[] = ['pre-processing'];
 
 interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON
@@ -170,9 +187,15 @@ describe('content 5.2.1, the draft for the owner', () => {
         expect(Object.keys(q.answerLabels ?? {}).sort(), `${q.id} answerLabels`).toEqual([...KEYS].sort());
         expect(Object.keys(q.answerPrompts ?? {}).sort(), `${q.id} answerPrompts`).toEqual([...KEYS].sort());
         expect(q.reasonPrompt, `${q.id} has no reasonPrompt`).toBeUndefined();
-        expect(q.answerLabels.done, `${q.id} done`).toMatch(/^Yes, we /);
+        if (ANSWERS_WHICH.has(q.id)) {
+          expect(q.text, `${q.id} asks which`).toMatch(/^Which /);
+          expect(q.answerLabels.done, `${q.id} done answers which`).not.toMatch(/^Yes\b/);
+          expect(q.answerLabels.not_yet, `${q.id} not_yet answers which`).toMatch(/^No .+ yet$/);
+        } else {
+          expect(q.answerLabels.done, `${q.id} done`).toMatch(/^Yes, we /);
+          expect(q.answerLabels.not_yet, `${q.id} not_yet`).toMatch(/^Not yet/);
+        }
         expect(q.answerLabels.partly, `${q.id} partly`).toBe(PARTLY_DEPARTURES.get(q.id) ?? PARTLY);
-        expect(q.answerLabels.not_yet, `${q.id} not_yet`).toMatch(/^Not yet/);
         expect(q.answerLabels.not_applicable, `${q.id} not_applicable`).toMatch(/^No .+ applies$/);
       }
       for (const q of qs.filter((x) => x.id === GATE)) {
@@ -206,6 +229,14 @@ describe('content 5.2.1, the draft for the owner', () => {
         for (const doc of feeds.get(q.id) ?? []) for (const k of KEYS.filter((x) => x !== 'not_applicable')) {
           expect((q.answerPrompts[k] as string).toLowerCase(), `${q.id} ${k} prompt names the ${DOC_NAME[doc]}`).toContain(DOC_NAME[doc]);
         }
+      }
+    });
+
+    it.runIf(FIXED_STAGES.includes(stage))('a Done prompt asks where the work is recorded unless its text prints in a document, and no Not applicable prompt names another answer', () => {
+      const feeds = fieldFeeding();
+      for (const q of nonGate) {
+        if (!feeds.has(q.id)) expect(q.answerPrompts.done, `${q.id} done asks where it is recorded`).toMatch(/\b(keep|kept|written down|recorded)\b/);
+        expect(q.answerPrompts.not_applicable, `${q.id} not_applicable names no other answer`).not.toMatch(/\b(Done|Partly|Not yet)\b/);
       }
     });
 

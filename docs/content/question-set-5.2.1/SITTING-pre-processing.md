@@ -8,7 +8,9 @@ None yet: this sitting has not been held. The owner's answers go here, verbatim,
 
 The wording of the 22 pre-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened). For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (the gate keeps its one reason prompt), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (148 rows, all `pending`); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing still carry 5.1.0's text and no labels; their own sittings follow.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (146 pre-processing rows, all `pending`); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing are drafted too and have their own sitting files.
+
+This draft includes the fixes from the first content review (Task 8, round 1, 27 Nov 2026): your answer on Done prompts ("Ask, except printed ones (Recommended)") and the controller's rulings P98 and P100. Each fix is in the tables below and in decisions 2, 3, 13 and 14.
 
 ## Earlier decisions (5.2.0 sitting, 25 Nov 2026) and what this draft does
 
@@ -21,17 +23,18 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 | Q-PP-13 "No consent step applies (Recommended)" | Carried. Its prompt is new: "Explain why your data needs neither consent nor a waiver." (see decision 4). |
 | Q-PP-05 "Yes, we assessed it (Recommended)" | Carried. The stem is now "Have you assessed how your system could affect human rights?", which the label answers. |
 | The "No … applies" pattern for Not applicable labels | Carried on all 21 non-gate questions, with "of" phrases over noun stacks ("No check of data quality applies"). |
-| No hedged Done label | Carried: every Done label is "Yes, we" plus the practice. |
-| "Partly, some of it in place" (post-processing, owner) | Extended to all 21 pre-processing questions; no departures (see decision 2). |
-| Stems "Accept all (Recommended)" (5.2.0's stems) | 5.2.0's stems were not opened (ruling P6). This draft words its own from 5.1.0: 16 stems change, 6 stay (see decision 3). |
+| No hedged Done label | Carried: every Done label is "Yes, we" plus the practice, except on the two checklists (Q-PP-16, Q-PP-17), whose "Which ...?" stems take labels that answer which (ruling P98; see decision 13). None is hedged. |
+| "Partly, some of it in place" (post-processing, owner) | Extended to 19 pre-processing questions. The two checklists depart (ruling P98; see decisions 2 and 13). |
+| Stems "Accept all (Recommended)" (5.2.0's stems) | 5.2.0's stems were not opened while drafting (ruling P6). This draft words its own from 5.1.0: 16 stems change, 6 stay (see decision 3). That acceptance covered reworded checklist stems for Q-PP-16 and Q-PP-17 (for example "Which listed data quality checks have you run?"), which this draft does not carry (see decision 3). |
+| Checklist labels, "Accept all remaining (Recommended)" (5.2.0, Q-PP-16 and Q-PP-17) | Carried from the round-1 fix (ruling P98): Done and Partly are your 5.2.0 labels word for word; Not yet adds what is not done to your "None yet" (see decision 13). |
 | Filler "Accept the cuts (Recommended)" | Nothing was cut to meet a number. The never-longer rule holds for every question (table below). |
 | "Keep the print notes (Recommended)" (in-processing) | Not this stage. Pre-processing keeps print notes on its Done, Partly and Not yet prompts by the controller's rulings R25 and P13 (see decision 1). |
 
 ## For your decision
 
 1. **Print notes (controller's rulings R25 and P13, not an owner answer).** On the 17 questions whose text prints in a document (Q-PP-02, 03, 07, 08, 09, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23), the Done, Partly and Not yet prompts end with where the text prints ("This prints in the data card."). No Not applicable prompt has one; the line under the box says it once. The notes name the document, not the field: 5.1.0 named the field ("under \"Intended uses\""), which does not fit in 200 characters beside the ask. Confirm, or drop the notes, or ask for field names where they fit.
-2. **Partly label.** "Partly, some of it in place" on all 21 questions, as you ruled for post-processing. No question needed its own object. Confirm for pre-processing.
-3. **Stems.** 16 stems change: Q-PP-02, 03, 04, 05, 07, 08, 09, 11, 12, 13, 14, 18, 19, 20, 21, 23. The reasons: "your system" for "the AI system" (one voice, copy review pattern 3); plain words for jargon and noun stacks ("documented ... rationale for data selection" becomes "written down ... why you chose it"; pilot: "the wording is confusing"); a parenthesis that was not a code removed (Q-PP-11, Q-PP-14). Q-PP-01, Q-PP-24, the gate and Q-PP-22 keep their 5.1.0 stems. Q-PP-16 and Q-PP-17 keep theirs because your OD-09 ruling (5 Nov 2026) keeps the checklists' stems, though they read less plainly than the rest. Each changed stem is a reword in the proposal and changes the question-set batch hash.
+2. **Partly label.** "Partly, some of it in place" on 19 questions, as you ruled for post-processing. The two checklists depart because their stems ask "Which ...?" (ruling P98): Q-PP-16 "Some of the checks our data needs" and Q-PP-17 "Some of the types that fit", your 5.2.0 labels. Confirm for pre-processing.
+3. **Stems.** 16 stems change: Q-PP-02, 03, 04, 05, 07, 08, 09, 11, 12, 13, 14, 18, 19, 20, 21, 23. The reasons: "your system" for "the AI system" (one voice, copy review pattern 3); plain words for jargon and noun stacks ("documented ... rationale for data selection" becomes "written down ... why you chose it"; pilot: "the wording is confusing"); a parenthesis that was not a code removed (Q-PP-11, Q-PP-14). Q-PP-01, Q-PP-24, the gate and Q-PP-22 keep their 5.1.0 stems. Q-PP-16 and Q-PP-17 keep their 5.1.0 stems, read from your OD-09 ruling (5 Nov 2026, the checklists keep their stems and options). Your later decision of 25 Nov 2026 (5.2.0 sitting, stems "Accept all (Recommended)") accepted reworded checklist stems: "Which listed data quality checks have you run?" and "Which listed bias types have you assessed your data for?". Because that decision is later, it may be the one that stands. Choose: keep the 5.1.0 stems, or take your 5.2.0 stems. Either way the labels answer which (decision 13). Each changed stem is a reword in the proposal and changes the question-set batch hash.
 4. **Q-PP-13 Not applicable prompt.** "Explain why your data needs neither consent nor a waiver." Ruling R33 had made it repeat the label ("Say why no consent step applies ..."); the voice profile bans a prompt that echoes its label. Confirm, or keep R33's wording.
 5. **Q-PP-13 Done prompt.** It has to carry consent, languages, AI use and sharing, the waiving committee and its reference, and the print note in 200 characters, so "Attach the blank form, never signed forms" became "attach no signed form", and the examples of how consent is given ("written, oral with a witness ...") were left out. The blank form stays in the evidence examples and in the Partly prompt. Confirm, or choose what to drop instead.
 6. **Q-PP-14, one term.** The stem keeps "anonymisation or pseudonymisation"; the labels, examples and why asked no longer say "de-identified" (copy review row 6: two words for one thing; the vocabulary's term is anonymisation). Not applicable label: "No anonymisation step applies".
@@ -41,6 +44,39 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 10. **Q-PP-23 stem.** "Have domain experts reviewed the quality and relevance of your data?" is the one stem that does not start "Have you", because the experts, not the team, do the review. The Done label is "Yes, we had experts review it".
 11. **Not applicable labels that may read thinly in the mitigation plan**, which prints them without the stem: Q-PP-11 "No check for stand-in inputs applies" and Q-PP-21 "No governance of the data applies". Confirm, or name better words.
 12. **Q-PP-01 good practice.** "one non-computational option" becomes "one manual process", the stem's own words. Confirm that this keeps the practice.
+13. **Checklist labels (ruling P98, from the round-1 review).** Both reviewers found that "Yes, we ran the checks our data needs" and "Yes, we checked the types that fit" do not answer a "Which ...?" stem, the grammar slip the pilot named the other way round. The labels now answer which. Q-PP-16: "Every check our data needs", "Some of the checks our data needs", "No checks run yet", "No check of data quality applies". Q-PP-17: "Every type that fits our data", "Some of the types that fit", "No types checked yet", "No bias check applies". Done and Partly are your 5.2.0 labels word for word. Not yet is your "None yet" with the missing work named, so it reads alone. Not applicable is unchanged. Confirm, or take "None yet" as it was.
+14. **Done prompts ask where the work is recorded (your answer of 27 Nov 2026, "Ask, except printed ones (Recommended)").** The four questions whose text prints in no document now ask it. Q-PP-01: "where the full comparison is kept". Q-PP-04: "where this is written down". Q-PP-05: "where it is kept". Q-PP-24: "where you keep the list". The 17 printing questions keep a Done prompt that asks for the text the card prints. Every changed prompt fits within its question's 5.1.0 length, so none is listed as not fitting. Q-PP-05 is now exactly at its 5.1.0 length (129 words). To fit, its Done prompt says "which rights you assessed" for "which rights you looked at", and "what you found and changed" for "what you found and what you changed". Q-PP-24's Done prompt no longer names the missing perspectives one by one. It asks who fills any gap and where the list is kept, because the list itself names them (good practice: "The list says who fills each gap"). Its Done label is now "Yes, we checked and filled any gaps", which also fits a team whose check found no gap.
+
+## Reviewer suggestions (Minor, not applied)
+
+From the round-1 reviews (A and B, 27 Nov 2026). Under the review's fix rule only Critical and Important findings were fixed; these are listed for you, one line each. A Minor that the other reviewer raised as Important was fixed and is not listed (Q-PP-14, Q-PP-18 and Q-PP-23 Not applicable prompts, the Q-PP-20 and Q-PP-24 Done labels). The stale counts both reviewers named in this file were corrected.
+
+- Q-PP-13 Done prompt (A, B M5): "attach no signed form" drops the positive "Attach the blank form" (kept in Partly); A suggests "attach the blank form, never signed ones" by dropping "and its reference" from Done. See decision 5.
+- Q-PP-13 Done label (B M11): "Yes, we obtained consent" fits poorly a team whose data a committee waived or others collected.
+- Q-PP-14 Done label (A, B M9): "Yes, we removed the identifying details" leaves out "or replaced", which the stem and Not yet say.
+- Q-PP-14 why asked (A): "if de-identified data leaks" became "if the data leaks", so the claim reads as if raw data should not identify anyone.
+- Q-PP-07 Not applicable prompt (A, B M15): "uses too little computing to need an estimate" assumes the reason instead of asking for it.
+- Q-PP-02 stem (A, B M6): drops "clearly" and "specific"; "aims to solve" became "will solve"; B suggests "is meant to solve".
+- Q-PP-03 stem (A, B M6): "all stakeholders" became "the groups".
+- Q-PP-13 stem (A, B M6): "proper informed consent" became "informed consent".
+- Q-PP-09 and Q-PP-20 stems (A): "training data" became "your data".
+- Q-PP-07 why asked (A, B M7): "can ill afford" became "cannot spare ... cannot supply", which is absolute where 5.1.0 was relative.
+- Q-PP-07 good practice (A): "the energy it uses" now reads as the system's energy, not the computing's (training included).
+- Q-PP-08 Done prompt (A, B M1): read aloud, "never the data" attaches to "reads"; suggest "Attach or link the datasheet, which the model card reads; never upload the data."
+- Q-PP-09 Done prompt (B M2): "what you did, in counts, never records" attaches "in counts" to "what you did"; suggest "Give counts, never records".
+- Q-PP-03 Done prompt (A, B M3): "starting with the people who use the outputs, and how each is affected" stumbles; move "and how each is affected" before "starting with".
+- Q-PP-22 Done prompt (B M3): "Name the rare cases ... and what you did about those": one verb for objects it does not fit.
+- Q-PP-12 Partly and Not yet prompts (B M4): "assigned, by role" with "and by whom" gone, so "by role" has nothing to attach to.
+- Q-PP-16 why asked (A): "and the most common are records missing" now reads as the most common problems found after training.
+- Q-PP-02, 04, 05, 08, 16, 17, 19, 22, 23 good practice (A, B M12): tense is mixed (present perfect in some, simple present in others, past in Q-PP-23); the voice profile asks for present tense.
+- Q-PP-24 stem (B M13): keeps a parenthesis that is not a code, the kind decision 3 removed from Q-PP-11 and Q-PP-14.
+- Q-PP-01 good practice (B M8): "one manual process" is narrower than "one non-computational option" (a policy or service change). See decision 12.
+- Q-PP-14 and Q-PP-18 proposal reasons (A, B M17): Q-PP-14 still says "De-identification" and Q-PP-18 "Selection bias". The ten questions now reworded (Q-PP-02, 03, 05, 08, 09, 13, 18, 19, 21, 23) keep 5.1.0's reasons for keeping them. The revision test pins every reason to the 5.1.0 proposal, so a change needs your word.
+- Q-PP-02, Q-PP-03 and Q-PP-21 Not yet prompts (B M18): the second half of each ("when you will write the statement", "when you will list the other groups", "when you will set the rules") prints a schedule into a field that has no status beside it.
+- Q-PP-23 prompts (B M19): all print into the data card's "How were labels assigned? By whom?", which a writer can no longer see now that print notes name the document, not the field (decision 1).
+- Q-PP-01 Done prompt (B M20): borderline under the "where recorded" rule because the box is offered as the record; it now also asks where the full comparison is kept (decision 14).
+- Q-PP-11 stem (B M21): "as village can for ethnicity" is elliptical.
+- Q-PP-05 Done label (B M22): your 5.2.0 "Yes, we assessed it"; printed away from its stem, "it" refers to nothing.
 
 ## Medians (measured, not tested)
 
@@ -48,8 +84,8 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 
 | | 5.1.0 | 5.2.1 draft |
 |---|---|---|
-| Pre-processing median | 133 | 124 |
-| Whole version median (other stages still 5.1.0) | 121 | 118 |
+| Pre-processing median | 133 | 124.5 |
+| Whole version median (all three stages drafted) | 121 | 115 |
 
 ## Never longer, per question
 
@@ -57,11 +93,11 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 
 | Question | 5.1.0 | 5.2.1 | Result |
 |---|---|---|---|
-| Q-PP-01 | 140 | 126 | not longer |
+| Q-PP-01 | 140 | 132 | not longer |
 | Q-PP-02 | 136 | 119 | not longer |
 | Q-PP-03 | 134 | 121 | not longer |
-| Q-PP-04 | 126 | 120 | not longer |
-| Q-PP-05 | 129 | 127 | not longer |
+| Q-PP-04 | 126 | 125 | not longer |
+| Q-PP-05 | 129 | 129 | not longer (equal) |
 | Q-PP-24 | 130 | 129 | not longer |
 | Q-PP-07 | 132 | 119 | not longer |
 | Q-PP-08 | 142 | 133 | not longer |
@@ -90,7 +126,7 @@ Each table shows the 5.1.0 text beside the draft. "(unchanged)" means the 5.1.0 
 
 ### Q-PP-01
 
-Never longer: 126 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 132 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
@@ -99,7 +135,7 @@ Never longer: 126 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | An AI model that a rule or a manual process could match still costs money, power and upkeep, and its errors fall on the people it serves. | An AI model that a rule or a manual process could match still costs money, energy and upkeep, and its errors fall on the people it serves. |
 | Evidence examples | a C-01 alternatives analysis, filled in; the protocol section with the comparison; minutes of the meeting where the choice was made | an alternatives analysis (C-01), filled in; the protocol section with the comparison; minutes of the meeting where you made the choice |
 | Reason prompt | Name the alternatives you compared and what decided it. This text is not printed in any document; it is your record of the choice. Not applicable is unusual here; if you choose it, say why. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we compared the options**: Name the options you compared and what decided the choice. This is your team's record and prints in no document. |
+| Done: label, prompt | (shared word) | **Yes, we compared the options**: Name the options you compared, what decided the choice and where the full comparison is kept. This text is your team's record and prints in no document. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the options compared so far and those still to compare. This is your team's record and prints in no document. |
 | Not yet: label, prompt | (shared word) | **Not yet compared**: Say when you will compare the options and who will do it, by role. |
 | Not applicable: label, prompt | (shared word) | **No comparison of options applies**: Explain why your project has no simpler option to weigh against AI. Few projects choose this answer. |
@@ -138,7 +174,7 @@ Never longer: 121 words, 5.1.0 134 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PP-04
 
-Never longer: 120 words, 5.1.0 126 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 125 words, 5.1.0 126 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
@@ -147,14 +183,14 @@ Never longer: 120 words, 5.1.0 126 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Harms from AI systems fall most often on groups already disadvantaged and least present in the data, and which groups those are depends on the setting. | (unchanged) |
 | Evidence examples | the group effects section of the protocol or C-02 assessment; notes from a consultation with group representatives; a written analysis of effects by group | the section on effects by group in the protocol or impact assessment (C-02); notes from a consultation with group representatives; a written analysis of effects by group |
 | Reason prompt | Name the groups you considered and the main effect you found for each. Describe groups, never individuals, and do not upload records about them. Say what you decided to do about the largest risk. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we assessed the effects**: Name the groups you considered, the main effect on each and what you decided about the largest risk. Describe groups, never individuals, and upload no records about them. |
+| Done: label, prompt | (shared word) | **Yes, we assessed the effects**: Name the groups you considered, the main effect on each, what you decided about the largest risk and where this is written down. Describe groups, never individuals, and upload no records about them. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the groups assessed so far, the main effect on each, and the groups still to assess. Describe groups, never individuals, and upload no records about them. |
 | Not yet: label, prompt | (shared word) | **Not yet assessed**: Say which groups you expect to assess and when. Describe groups, never individuals. |
 | Not applicable: label, prompt | (shared word) | **No assessment of group effects applies**: Explain why your system's effects could not differ between groups of people. |
 
 ### Q-PP-05
 
-Never longer: 127 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 129 words, 5.1.0 129 (not longer; at its 5.1.0 length). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
@@ -163,7 +199,7 @@ Never longer: 127 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Some harms fall on everyone the system touches, such as a lost chance to appeal or a withheld service; this question asks about those rights, and a separate question asks about particular groups. | Some harms fall on everyone your system touches, such as a lost chance to appeal or a withheld service; this question asks about those rights, and a separate question asks about particular groups. |
 | Evidence examples | the rights assessment, or its section of the C-02 assessment; an ethics committee's comments on rights; the decision note on changes made | the rights assessment, or its section of the impact assessment (C-02); an ethics committee's comments on rights; the decision note on changes made |
 | Reason prompt | Say which rights you looked at, what you found and what you changed. If you judged a short note enough, say why the risk is low. Name any reviewer by role. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we assessed it**: Say which rights you looked at, what you found and what you changed, naming any reviewer by role. If a short note was enough, say why the risk is low. |
+| Done: label, prompt | (shared word) | **Yes, we assessed it**: Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which rights you have looked at so far, what you found and which are still to assess. |
 | Not yet: label, prompt | (shared word) | **Not yet assessed**: Say when you will assess the rights at stake and who will do it, by role. |
 | Not applicable: label, prompt | (shared word) | **No assessment of rights applies**: Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal. |
@@ -179,10 +215,10 @@ Never longer: 129 words, 5.1.0 130 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | A team whose members share one background misses the same things, so it needs to know which perspectives are missing and bring them in, for example through multi-stakeholder consultation. | (unchanged) |
 | Evidence examples | the perspectives list; terms of reference for an advisory group; notes from a review by an outside adviser | (unchanged) |
 | Reason prompt | Name the perspectives you found missing and who now provides them, by role. Do not record anyone's gender, nationality or other personal details. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we filled the missing perspectives**: Name the perspectives you found missing and who now provides them, by role. Record no one's gender, nationality or other personal details. |
+| Done: label, prompt | (shared word) | **Yes, we checked and filled any gaps**: Say who fills any gap, by role, and where you keep the list. Record no one's gender, nationality or other personal details. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details. |
 | Not yet: label, prompt | (shared word) | **Not yet checked**: Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
-| Not applicable: label, prompt | (shared word) | **No check of perspectives applies**: Explain why the problem needs no perspective beyond those your team already has. |
+| Not applicable: label, prompt | (shared word) | **No check of perspectives applies**: Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer. |
 
 ### Q-PP-07
 
@@ -213,7 +249,7 @@ Never longer: 133 words, 5.1.0 142 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Reason prompt | Say why the data was gathered, then how: sources, methods, period and setting, facts first. This text is printed in the data card under "Purpose" and "How was the data collected". Attach or link the datasheet, which the model card reads for "Dataset name". Never upload the data itself. | (replaced by the four prompts below) |
 | Done: label, prompt | (shared word) | **Yes, we recorded the data sources**: Say why the data was gathered, then its sources, methods, period and setting, facts first; this prints in the data card. Attach or link the datasheet, which the model card reads, never the data. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say why and how the data was gathered for the sources recorded so far, and which are still missing; this prints in the data card. Never upload the data itself. |
-| Not yet: label, prompt | (shared word) | **Not yet recorded**: Say which data sources you will use and when you will record them; this prints in the data card. Never upload the data itself. |
+| Not yet: label, prompt | (shared word) | **Not yet recorded**: Say why the data is being gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself. |
 | Not applicable: label, prompt | (shared word) | **No data source applies**: Explain why your project uses no data that needs a record of where it came from. |
 
 ### Q-PP-09
@@ -229,7 +265,7 @@ Never longer: 124 words, 5.1.0 147 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Reason prompt | First give the make-up of the data by group and place, then the groups it under-represents and what you did. The model card prints this under "Geographic scope and demographic composition" and "Known limitations and under-represented populations". The data card prints it in its field on composition and bias checks. Give counts, never records about people. | (replaced by the four prompts below) |
 | Done: label, prompt | (shared word) | **Yes, we checked who the data represents**: Give the make-up of the data by group and place, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the make-up of the data for the groups checked so far, in counts, never records, and the groups still to check. This prints in the model card and the data card. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Say which groups and places you will compare and which population figures you will use. This prints in the model card and the data card. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say which groups you already expect the data to under-represent, and when you will compare it with population figures. This prints in the model card and the data card. |
 | Not applicable: label, prompt | (shared word) | **No check of representation applies**: Explain why your data need not match any population, for example because it describes machines, not people. |
 
 ### Q-PP-11
@@ -306,7 +342,7 @@ Never longer: 142 words, 5.1.0 158 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we removed the identifying details**: Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which identifiers you have removed or replaced so far and which remain; this prints in the data card. Never give a linking key itself. |
 | Not yet: label, prompt | (shared word) | **Not yet removed or replaced**: Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
-| Not applicable: label, prompt | (shared word) | **No anonymisation step applies**: Explain why nothing in your data needs removing or replacing, for example because it reached your team already anonymised. |
+| Not applicable: label, prompt | (shared word) | **No anonymisation step applies**: Explain why no detail in your data, alone or combined with others, could identify a person. |
 
 ### Q-PP-16
 
@@ -319,9 +355,9 @@ Never longer: 113 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Quality problems found after training are far harder to trace; most common are records missing for some places or periods. | Quality problems found after training are far harder to trace, and the most common are records missing for some places or periods. |
 | Evidence examples | the summary file from the C-03 notebook; a data-quality report | the summary file from the data quality notebook (C-03); a data-quality report |
 | Reason prompt | Tick the checks you ran. For each check you did not run, say whether it is not relevant to your data or still to do. Your ticks and reason are printed in the data card under "Missing data: extent and patterns", "What preprocessing or cleaning was applied" and "Retention policy and versioning". | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we ran the checks our data needs**: Tick the checks you ran, and say why any check you left out does not fit your data. Your ticks and this text print in the data card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Tick the checks you ran, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card. |
-| Not yet: label, prompt | (shared word) | **Not yet run any checks**: Say which checks your data needs and when you will run them. This prints in the data card. |
+| Done: label, prompt | (shared word) | **Every check our data needs**: Tick the checks you ran, and say why any check you left out does not fit your data. Your ticks and this text print in the data card. |
+| Partly: label, prompt | (shared word) | **Some of the checks our data needs**: Tick the checks you ran, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card. |
+| Not yet: label, prompt | (shared word) | **No checks run yet**: Say which checks your data needs and when you will run them. This prints in the data card. |
 | Not applicable: label, prompt | (shared word) | **No check of data quality applies**: Explain why your project uses no data that these checks could apply to. |
 
 ### Q-PP-17
@@ -335,9 +371,9 @@ Never longer: 124 words, 5.1.0 131 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Each bias type enters data in its own way, so each needs its own check. | Each type of bias enters data in its own way, so each needs its own check. |
 | Evidence examples | the bias assessment notes; the summary file from the C-04 notebook; a data-quality report with a section on bias | the bias assessment notes; the summary file from the data bias notebook (C-04); a data-quality report with a section on bias |
 | Reason prompt | Tick the types you assessed. For each type you did not, say whether it does not fit your data or is still to do. Your ticks are printed in the data card's field on bias checks, and labelling bias in its field on label quality checks. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked the types that fit**: Tick the types you checked, and say why any type you left out does not fit your data. Your ticks and this text print in the data card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Tick the types you checked, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card. |
-| Not yet: label, prompt | (shared word) | **Not yet checked for bias**: Say which types of bias fit your data and when you will check them. This prints in the data card. |
+| Done: label, prompt | (shared word) | **Every type that fits our data**: Tick the types you checked, and say why any type you left out does not fit your data. Your ticks and this text print in the data card. |
+| Partly: label, prompt | (shared word) | **Some of the types that fit**: Tick the types you checked, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card. |
+| Not yet: label, prompt | (shared word) | **No types checked yet**: Say which types of bias fit your data and when you will check them. This prints in the data card. |
 | Not applicable: label, prompt | (shared word) | **No bias check applies**: Explain why your project uses no data that could carry these biases. |
 
 ### Q-PP-18
@@ -354,7 +390,7 @@ Never longer: 115 words, 5.1.0 121 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we checked who is left out**: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to check. This prints in the data card. |
 | Not yet: label, prompt | (shared word) | **Not yet checked**: Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card. |
-| Not applicable: label, prompt | (shared word) | **No check of who is left out applies**: Explain why no one eligible could be missing from your data, for example because it holds every record. |
+| Not applicable: label, prompt | (shared word) | **No check of who is left out applies**: Explain why no one eligible could be missing from your data. |
 
 ### Q-PP-19
 
@@ -383,7 +419,7 @@ Never longer: 104 words, 5.1.0 110 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Data describes the time it was collected, so a model built on old data may serve a situation that no longer exists. | (unchanged) |
 | Evidence examples | the data description with dates; a note on changes since collection; a comparison of older and recent data | (unchanged) |
 | Reason prompt | Give the period the data covers, then the changes since that matter. This text is printed in the data card under "Time period". Say what you did about any change. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked it is recent enough**: Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card. |
+| Done: label, prompt | (shared word) | **Yes, we checked the data's age**: Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the period the data covers and the changes checked so far, and say what is left to check. This prints in the data card. |
 | Not yet: label, prompt | (shared word) | **Not yet checked**: Give the period the data covers, and say when you will check what has changed since. This prints in the data card. |
 | Not applicable: label, prompt | (shared word) | **No check of the data's age applies**: Explain why the age of your data cannot affect your system, for example because what it measures does not change over time. |
@@ -434,7 +470,7 @@ Never longer: 113 words, 5.1.0 124 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we had experts review it**: Say who reviewed the data, by role, what they looked at, what they found and what you changed. This prints in the data card. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say who has reviewed which part of the data so far, by role, and what is still to review. This prints in the data card. |
 | Not yet: label, prompt | (shared word) | **Not yet reviewed**: Say which experts, by role, you will ask to review the data, and when. This prints in the data card. |
-| Not applicable: label, prompt | (shared word) | **No expert review applies**: Explain why no one outside your team knows the field better, for example because your team are the domain experts. |
+| Not applicable: label, prompt | (shared word) | **No expert review applies**: Explain why your data needs no review by people who know the field it comes from. |
 
 ## The question-set table
 
