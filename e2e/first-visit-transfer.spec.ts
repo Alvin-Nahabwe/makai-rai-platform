@@ -11,6 +11,7 @@ import { abortIfPendingBackground } from './helpers/pendingLinks';
 import { signInWith } from './helpers/session';
 import type { PerfManifest } from '../scripts/load/seed-perf-fixture';
 import { closeOpenedContexts } from './helpers/contexts';
+import { isRouterPrefetch, prefetchSplit } from './helpers/prefetchSplit';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -26,8 +27,10 @@ test.afterEach(closeOpenedContexts);
  * `responseReceived` header bytes and `dataReceived` chunks). Responses for pages prefetched in the background are not
  * part of it (NFR-PERF-02's clause, the owner's decision of 27 Nov 2026, "Exclude prefetches, back to 300 KB
  * (Recommended)"): a request the Next.js router sends with its `next-router-prefetch` header, both a link's route-tree
- * request and its page prefetch, is left out of the count and reported beside it (`prefetch_bytes_not_counted`). Every
- * request left out must be a router fetch (an `_rsc` query), so nothing the page itself loads can be dropped that way.
+ * request and its page prefetch, is left out of the count and reported beside it (`prefetch_bytes_not_counted`); a
+ * router request without that header stays counted. The split is e2e/helpers/prefetchSplit.ts, shared with
+ * e2e/invitation-name-transfer.spec.ts. Every request left out must carry the header with the router's value `1` and the
+ * router's `_rsc` query, so the rule cannot drop a script, a stylesheet, a font or the document.
  * A Link prefetch the browser aborted (`net::ERR_ABORTED` with the router's prefetch header or `_rsc` query; CI's Chrome
  * Headless Shell aborts them, a local Chrome does not) is an abandoned prefetch, not a failure; any other failed request
  * is a failure, because its bytes may be missing from the count. Playwright's `sizes()` total over the finished requests
@@ -97,7 +100,7 @@ type Measured = {
   landed: string; status: number; protocol: string; total: number; sizes: number; bodies: number; failed: string[];
   abandonedPrefetches: number; fonts: string[]; redirectHops: number;
   /** Bytes of the router's prefetch requests, left out of `total`; how many there were; any that were not router fetches. */
-  prefetchBytes: number; prefetches: number; prefetchesNotRouter: string[];
+  prefetchBytes: number; prefetches: number; prefetchesUnproven: string[];
 };
 
 /**
@@ -143,18 +146,9 @@ function isAbandonedPrefetch(url: string, headers: Record<string, string>, error
 }
 
 /**
- * Whether a request is one the Next.js router sent to prefetch a page in the background: it carries the router's
- * `next-router-prefetch` request header (a link's route-tree request and its page prefetch both do). CDP gives header
- * names as sent and Playwright lower-cases them, so the name is compared without case.
- */
-function isRouterPrefetch(headers: Record<string, unknown>): boolean {
-  return Object.keys(headers).some((name) => name.toLowerCase() === 'next-router-prefetch');
-}
-
-/**
  * Opens `path` in a fresh context and counts every byte it received for the page itself until the network was idle; the
- * router's prefetch requests are counted apart (`prefetchBytes`). A request that failed, other than a pending-link request
- * this function aborted or a prefetch the browser abandoned, is returned in `failed`.
+ * router's prefetch requests are counted apart (`prefetchBytes`, e2e/helpers/prefetchSplit.ts). A request that failed,
+ * other than a pending-link request this function aborted or a prefetch the browser abandoned, is returned in `failed`.
  */
 async function measure(browser: Browser, baseURL: string, path: string, storageState?: string,
   check?: (page: Page) => Promise<void>): Promise<Measured> {
@@ -172,36 +166,26 @@ async function measure(browser: Browser, baseURL: string, path: string, storageS
     let protocol = 'unknown';
     /** Bytes received so far by each request that has not finished: response headers, then each body chunk. */
     const received = new Map<string, number>();
-    let total = 0;
+    /** The count, with the router's prefetch requests counted apart. */
+    const split = prefetchSplit();
     let redirectHops = 0;
-    /** The router's prefetch requests (isRouterPrefetch), by CDP request id: their bytes go to prefetchBytes, not total. */
-    const prefetchIds = new Set<string>();
-    let prefetchBytes = 0;
-    const prefetchesNotRouter: string[] = [];
-    const add = (requestId: string, bytes: number) => {
-      if (prefetchIds.has(requestId)) prefetchBytes += bytes;
-      else total += bytes;
-    };
     cdp.on('Network.requestWillBeSent', (e) => {
       urls.set(e.requestId, e.request.url);
       // A redirect's own response is reported here, and loadingFinished then covers only the final hop.
       if (e.redirectResponse) {
-        add(e.requestId, e.redirectResponse.encodedDataLength);
-        if (!prefetchIds.has(e.requestId)) redirectHops++;
+        split.add(e.requestId, e.redirectResponse.encodedDataLength);
+        if (!split.isPrefetch(e.requestId)) redirectHops++;
       }
-      if (isRouterPrefetch(e.request.headers) && !prefetchIds.has(e.requestId)) {
-        prefetchIds.add(e.requestId);
-        if (!new URL(e.request.url).searchParams.has('_rsc')) prefetchesNotRouter.push(e.request.url);
-      }
+      split.sent(e.requestId, e.request.url, e.request.headers);
     });
     cdp.on('Network.responseReceived', (e) => {
       received.set(e.requestId, (received.get(e.requestId) ?? 0) + e.response.encodedDataLength);
       if (e.type === 'Document') protocol = e.response.protocol ?? 'unknown';   // the last document: a redirect's target, where there is one
     });
     cdp.on('Network.dataReceived', (e) => { received.set(e.requestId, (received.get(e.requestId) ?? 0) + e.encodedDataLength); });
-    cdp.on('Network.loadingFinished', (e) => { add(e.requestId, e.encodedDataLength); received.delete(e.requestId); });
+    cdp.on('Network.loadingFinished', (e) => { split.add(e.requestId, e.encodedDataLength); received.delete(e.requestId); });
     // A request that ends without finishing still transferred what it received before it ended.
-    cdp.on('Network.loadingFailed', (e) => { add(e.requestId, received.get(e.requestId) ?? 0); received.delete(e.requestId); });
+    cdp.on('Network.loadingFailed', (e) => { split.add(e.requestId, received.get(e.requestId) ?? 0); received.delete(e.requestId); });
     const sizes: Promise<{ body: number; headers: number }>[] = [];
     page.on('requestfinished', (r) => {
       if (isRouterPrefetch(r.headers())) return;   // counted apart, as above
@@ -222,8 +206,9 @@ async function measure(browser: Browser, baseURL: string, path: string, storageS
     const each = await Promise.all(sizes);
     const bodies = each.reduce((a, b) => a + b.body, 0);
     const fonts = [...urls.values()].filter((u) => u.endsWith('.woff2')).map((u) => u.split('/').pop()!);
-    return { landed, status: res.status(), protocol, total, sizes: bodies + each.reduce((a, b) => a + b.headers, 0), bodies, failed,
-      abandonedPrefetches, fonts, redirectHops, prefetchBytes, prefetches: prefetchIds.size, prefetchesNotRouter };
+    return { landed, status: res.status(), protocol, total: split.total(), sizes: bodies + each.reduce((a, b) => a + b.headers, 0),
+      bodies, failed, abandonedPrefetches, fonts, redirectHops, prefetchBytes: split.prefetchBytes(), prefetches: split.prefetches(),
+      prefetchesUnproven: split.unproven() };
   } finally {
     await context.close();
   }
@@ -236,7 +221,7 @@ function expectRendered(m: Measured, path: string, expected: string, shown: stri
   expect(m.failed, `${shown}: requests that failed`).toEqual([]);
   expect(m.total, `${shown}: CDP counted bytes`).toBeGreaterThan(0);
   expect(m.total, `${shown}: CDP counted at least the bodies Playwright saw`).toBeGreaterThanOrEqual(m.bodies);
-  expect(m.prefetchesNotRouter, `${shown}: requests left out as prefetches that are not router fetches`).toEqual([]);
+  expect(m.prefetchesUnproven, `${shown}: requests left out that are not provably the router's prefetches`).toEqual([]);
   // The nginx run measures what production serves, which is HTTP/2 (default.conf, `http2 on`).
   if (test.info().project.name === 'perf-nginx') expect(m.protocol, `${shown}: the protocol through nginx`).toBe('h2');
 }
