@@ -24,7 +24,7 @@
               "gaps": [
                 "PP-01"
               ],
-              "expectedPractice": "Before building, your team compares the AI approach with at least one simpler method and one manual process for the same problem. The comparison covers expected performance, cost, the skills and infrastructure each needs to keep running, and the risks to the people affected. Your team writes down its choice and why.",
+              "expectedPractice": "Before building, your team compares the AI approach with at least one simpler method and one option that needs no computer, for the same problem. The comparison covers expected performance, cost, the skills and infrastructure each needs to keep running, and the risks to the people affected. Your team writes down its choice and why.",
               "whyAsked": "An AI model that a rule or a manual process could match still costs money, energy and upkeep, and its errors fall on the people it serves.",
               "evidenceExamples": [
                 "an alternatives analysis (C-01), filled in",
@@ -770,7 +770,7 @@
                 "done": "Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card.",
                 "partly": "Give the period the data covers and the changes checked so far, and say what is left to check. This prints in the data card.",
                 "not_yet": "Give the period the data covers, and say when you will check what has changed since. This prints in the data card.",
-                "not_applicable": "Explain why the age of your data cannot affect your system, for example because what it measures does not change over time."
+                "not_applicable": "Explain why the age of your data cannot affect your system."
               },
               "practiceSameAs": [
                 "5.0.0",
