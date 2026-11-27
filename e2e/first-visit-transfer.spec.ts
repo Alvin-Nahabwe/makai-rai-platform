@@ -21,14 +21,18 @@ test.afterEach(closeOpenedContexts);
  * (SRS 7.5.8), so 300000 and 220000 bytes.
  *
  * Each page is opened in a fresh context, so the cache is empty, and measured from navigation to `networkidle`. The
- * count is every byte the browser received, Link prefetches included, the rule PERF's e2e/invitation-name-transfer.spec.ts
- * uses: CDP `Network.loadingFinished` `encodedDataLength` for a request that finished (headers included), and, for one
- * that ended without finishing, the bytes it did receive (its `responseReceived` header bytes and `dataReceived` chunks).
+ * count is every byte the browser received for the page itself: CDP `Network.loadingFinished` `encodedDataLength` for a
+ * request that finished (headers included), and, for one that ended without finishing, the bytes it did receive (its
+ * `responseReceived` header bytes and `dataReceived` chunks). Responses for pages prefetched in the background are not
+ * part of it (NFR-PERF-02's clause, the owner's decision of 27 Nov 2026, "Exclude prefetches, back to 300 KB
+ * (Recommended)"): a request the Next.js router sends with its `next-router-prefetch` header, both a link's route-tree
+ * request and its page prefetch, is left out of the count and reported beside it (`prefetch_bytes_not_counted`). Every
+ * request left out must be a router fetch (an `_rsc` query), so nothing the page itself loads can be dropped that way.
  * A Link prefetch the browser aborted (`net::ERR_ABORTED` with the router's prefetch header or `_rsc` query; CI's Chrome
  * Headless Shell aborts them, a local Chrome does not) is an abandoned prefetch, not a failure; any other failed request
- * is a failure, because its bytes may be missing from the count. Playwright's `sizes()` total over finished requests and a
- * bodies-only figure are printed beside it. A background request to a shell link whose page is not built yet
- * (e2e/helpers/pendingLinks.ts) is aborted by the spec, as every networkidle spec does.
+ * is a failure, because its bytes may be missing from the count. Playwright's `sizes()` total over the finished requests
+ * counted and a bodies-only figure are printed beside it. A background request to a shell link whose page is not built
+ * yet (e2e/helpers/pendingLinks.ts) is aborted by the spec, as every networkidle spec does.
  *
  * Budgets as the owner ruled them (owner-questions.md, decision of 6 Nov, verbatim "Production + 1 KB (Recommended)",
  * which supersedes the earlier figures): 220000 for every public page with the fixture's plain names; S-04 with an
@@ -45,12 +49,13 @@ test.afterEach(closeOpenedContexts);
  */
 
 const S11_BUDGET = 300_000;
-// The owner's ruling of 15 Nov 2026, 20:50 EAT (box): S-12, the question page, may transfer 315,000 B on first visit; S-11
-// keeps 300,000. S-12 measured 312,535 B on lane 8's head e422129c, over 300,000 since lane 2's decision card (integration
-// 70460e70: JS +7,886, CSS +4,839, HTML +784); nothing was trimmed. The owner's ruling of 23 Nov 2026 (box, "Raise to 318,000"):
-// the answer-cost release measured 315,537, 316,326 and 314,780 B on GitHub's runner across three tries of one head (CI
-// 45093968130), flaky at 315,000; S-12 may now transfer 318,000 B.
-const S12_BUDGET = 318_000;
+// S-12, the question page, is back on the SRS's 300,000 B. The owner's decision of 27 Nov 2026 (question box, "Exclude
+// prefetches, back to 300 KB (Recommended)"): "The test counts only what the page itself needs (294,87x B, the same every
+// run), against the SRS's own 300,000 B, so your 318,000 exception is no longer needed. ... Prefetches still happen; they
+// are just not counted." It retires the exceptions of 15 Nov (315,000 B) and 23 Nov (318,000 B). Counting the page's link
+// prefetches made S-12 read one of three levels about 750 B apart (316,7xx, 317,4xx, 318,26x at fc8dec65), because
+// Next.js sends or skips a link's route-tree prefetch by which of several near-simultaneous responses it handles first.
+const S12_BUDGET = 300_000;
 const PUBLIC_BUDGET = 220_000;
 /** S-04's own first-visit limit, plain names: owner's ruling of 15 Nov 2026 15:35 (box: "Raise the limit ~4 KB"): 224,000 B. */
 const S04_BUDGET = 224_000;
@@ -91,6 +96,8 @@ const limits = () => (test.info().project.name === 'perf-nginx' ? LIMITS.nginx :
 type Measured = {
   landed: string; status: number; protocol: string; total: number; sizes: number; bodies: number; failed: string[];
   abandonedPrefetches: number; fonts: string[]; redirectHops: number;
+  /** Bytes of the router's prefetch requests, left out of `total`; how many there were; any that were not router fetches. */
+  prefetchBytes: number; prefetches: number; prefetchesNotRouter: string[];
 };
 
 /**
@@ -136,8 +143,18 @@ function isAbandonedPrefetch(url: string, headers: Record<string, string>, error
 }
 
 /**
- * Opens `path` in a fresh context and counts every byte it received until the network was idle. A request that failed,
- * other than a pending-link request this function aborted or a prefetch the browser abandoned, is returned in `failed`.
+ * Whether a request is one the Next.js router sent to prefetch a page in the background: it carries the router's
+ * `next-router-prefetch` request header (a link's route-tree request and its page prefetch both do). CDP gives header
+ * names as sent and Playwright lower-cases them, so the name is compared without case.
+ */
+function isRouterPrefetch(headers: Record<string, unknown>): boolean {
+  return Object.keys(headers).some((name) => name.toLowerCase() === 'next-router-prefetch');
+}
+
+/**
+ * Opens `path` in a fresh context and counts every byte it received for the page itself until the network was idle; the
+ * router's prefetch requests are counted apart (`prefetchBytes`). A request that failed, other than a pending-link request
+ * this function aborted or a prefetch the browser abandoned, is returned in `failed`.
  */
 async function measure(browser: Browser, baseURL: string, path: string, storageState?: string,
   check?: (page: Page) => Promise<void>): Promise<Measured> {
@@ -157,21 +174,39 @@ async function measure(browser: Browser, baseURL: string, path: string, storageS
     const received = new Map<string, number>();
     let total = 0;
     let redirectHops = 0;
+    /** The router's prefetch requests (isRouterPrefetch), by CDP request id: their bytes go to prefetchBytes, not total. */
+    const prefetchIds = new Set<string>();
+    let prefetchBytes = 0;
+    const prefetchesNotRouter: string[] = [];
+    const add = (requestId: string, bytes: number) => {
+      if (prefetchIds.has(requestId)) prefetchBytes += bytes;
+      else total += bytes;
+    };
     cdp.on('Network.requestWillBeSent', (e) => {
       urls.set(e.requestId, e.request.url);
       // A redirect's own response is reported here, and loadingFinished then covers only the final hop.
-      if (e.redirectResponse) { total += e.redirectResponse.encodedDataLength; redirectHops++; }
+      if (e.redirectResponse) {
+        add(e.requestId, e.redirectResponse.encodedDataLength);
+        if (!prefetchIds.has(e.requestId)) redirectHops++;
+      }
+      if (isRouterPrefetch(e.request.headers) && !prefetchIds.has(e.requestId)) {
+        prefetchIds.add(e.requestId);
+        if (!new URL(e.request.url).searchParams.has('_rsc')) prefetchesNotRouter.push(e.request.url);
+      }
     });
     cdp.on('Network.responseReceived', (e) => {
       received.set(e.requestId, (received.get(e.requestId) ?? 0) + e.response.encodedDataLength);
       if (e.type === 'Document') protocol = e.response.protocol ?? 'unknown';   // the last document: a redirect's target, where there is one
     });
     cdp.on('Network.dataReceived', (e) => { received.set(e.requestId, (received.get(e.requestId) ?? 0) + e.encodedDataLength); });
-    cdp.on('Network.loadingFinished', (e) => { total += e.encodedDataLength; received.delete(e.requestId); });
+    cdp.on('Network.loadingFinished', (e) => { add(e.requestId, e.encodedDataLength); received.delete(e.requestId); });
     // A request that ends without finishing still transferred what it received before it ended.
-    cdp.on('Network.loadingFailed', (e) => { total += received.get(e.requestId) ?? 0; received.delete(e.requestId); });
+    cdp.on('Network.loadingFailed', (e) => { add(e.requestId, received.get(e.requestId) ?? 0); received.delete(e.requestId); });
     const sizes: Promise<{ body: number; headers: number }>[] = [];
-    page.on('requestfinished', (r) => { sizes.push(r.sizes().then((s) => ({ body: s.responseBodySize, headers: s.responseHeadersSize }))); });
+    page.on('requestfinished', (r) => {
+      if (isRouterPrefetch(r.headers())) return;   // counted apart, as above
+      sizes.push(r.sizes().then((s) => ({ body: s.responseBodySize, headers: s.responseHeadersSize })));
+    });
     const failed: string[] = [];
     let abandonedPrefetches = 0;
     page.on('requestfailed', (r) => {
@@ -188,7 +223,7 @@ async function measure(browser: Browser, baseURL: string, path: string, storageS
     const bodies = each.reduce((a, b) => a + b.body, 0);
     const fonts = [...urls.values()].filter((u) => u.endsWith('.woff2')).map((u) => u.split('/').pop()!);
     return { landed, status: res.status(), protocol, total, sizes: bodies + each.reduce((a, b) => a + b.headers, 0), bodies, failed,
-      abandonedPrefetches, fonts, redirectHops };
+      abandonedPrefetches, fonts, redirectHops, prefetchBytes, prefetches: prefetchIds.size, prefetchesNotRouter };
   } finally {
     await context.close();
   }
@@ -201,6 +236,7 @@ function expectRendered(m: Measured, path: string, expected: string, shown: stri
   expect(m.failed, `${shown}: requests that failed`).toEqual([]);
   expect(m.total, `${shown}: CDP counted bytes`).toBeGreaterThan(0);
   expect(m.total, `${shown}: CDP counted at least the bodies Playwright saw`).toBeGreaterThanOrEqual(m.bodies);
+  expect(m.prefetchesNotRouter, `${shown}: requests left out as prefetches that are not router fetches`).toEqual([]);
   // The nginx run measures what production serves, which is HTTP/2 (default.conf, `http2 on`).
   if (test.info().project.name === 'perf-nginx') expect(m.protocol, `${shown}: the protocol through nginx`).toBe('h2');
 }
@@ -208,7 +244,8 @@ function expectRendered(m: Measured, path: string, expected: string, shown: stri
 /** `shown` is the route template where the address holds a token, so the log carries no live invitation token. */
 function report(shown: string, m: Measured, budget: number): void {
   console.log(`route=${shown} bytes=${m.total} budget=${budget} status=${m.status} protocol=${m.protocol} playwright_sizes=${m.sizes} bodies_only=${m.bodies}`
-    + ` abandoned_prefetches=${m.abandonedPrefetches} redirect_hops=${m.redirectHops} fonts=${m.fonts.join(',')}`);
+    + ` abandoned_prefetches=${m.abandonedPrefetches} redirect_hops=${m.redirectHops} fonts=${m.fonts.join(',')}`
+    + ` prefetches=${m.prefetches} prefetch_bytes_not_counted=${m.prefetchBytes}`);
 }
 
 /** Signs `account` in on the form in a context of its own and saves its storage state at `path`. */
@@ -267,7 +304,7 @@ test.describe('the signed-in budget', () => {
     s12 = `${s11}/questions/Q-PO-01`;
   });
 
-  test('NFR-PERF-02: S-11 of a 28-question stage transfers at most 300 KB and S-12 at most 318 KB on first visit', async ({ browser }) => {
+  test('NFR-PERF-02: S-11 and S-12 of a 28-question stage transfer at most 300 KB on first visit', async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL!;
     for (const [path, budget] of [[s11, S11_BUDGET], [s12, S12_BUDGET]] as const) {
       const m = await measure(browser, baseURL, path, storageState);
