@@ -43,27 +43,29 @@ import type { FieldRepoint, QuestionSetProposal, RevisionAction } from './types'
 
 export interface QuestionSetPayload {
   batch: `question-set:${Stage}`;
-  questions: Array<{ id: string; text: string }>;
+  questions: Array<{ id: string; text: string; practiceSameAs?: string[] }>;
 }
 
 /**
  * The approved stems of a stage in content order: v0.5.0 order with merged and cut questions gone and a
- * replacement standing in its predecessor's place. Throws on a question with no action, two actions, an action
- * of unknown kind or a replace with no new question; it does not run the coverage check itself.
+ * replacement standing in its predecessor's place, each with the `practiceSameAs` its action carries (D-426: the key only
+ * where the action has it, as `scripts/content/sign-off.ts` signs it). Throws on a question with no action, two actions,
+ * an action of unknown kind or a replace with no new question; it does not run the coverage check itself.
  */
 export function questionSetPayload(bank: CoverageBank, proposal: QuestionSetProposal, stage: Stage): QuestionSetPayload {
   const actionById = indexActions(proposal);
   const newById = new Map(proposal.newQuestions.map((n) => [n.id, n]));
   const questions: QuestionSetPayload['questions'] = [];
+  const sameAs = (a: { practiceSameAs?: string[] }) => (a.practiceSameAs === undefined ? {} : { practiceSameAs: [...a.practiceSameAs] });
   for (const q of baseQuestions(bank).filter((b) => b.stage === stage)) {
     const a = actionById.get(q.id);
     if (a === undefined) throw new Error(`no action for ${q.id}`);
-    if (a.action === 'keep') questions.push({ id: q.id, text: q.text });
-    else if (a.action === 'reword') questions.push({ id: q.id, text: a.text });
+    if (a.action === 'keep') questions.push({ id: q.id, text: q.text, ...sameAs(a) });
+    else if (a.action === 'reword') questions.push({ id: q.id, text: a.text, ...sameAs(a) });
     else if (a.action === 'replace') {
       const n = newById.get(a.newId);
       if (n === undefined) throw new Error(`no new question ${a.newId} for the replace of ${q.id}`);
-      questions.push({ id: n.id, text: n.text });
+      questions.push({ id: n.id, text: n.text, ...sameAs(a) });
     }
   }
   return { batch: `question-set:${stage}`, questions };

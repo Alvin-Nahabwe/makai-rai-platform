@@ -596,6 +596,15 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     expect(questionSetPayload(makeBank(), rewordedProposal(), 'post-processing').questions).toEqual([]);
   });
 
+  it('D-426: a proposal action\'s practiceSameAs is in the payload, as sign-off puts it, so the printed hash is the one signed', () => {
+    const p = rewordedProposal();
+    p.actions = p.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, practiceSameAs: ['5.1.0'] } : a));
+    expect(questionSetPayload(makeBank(), p, 'pre-processing').questions).toEqual([
+      { id: 'Q-T-01', text: 'New stem?', practiceSameAs: ['5.1.0'] },
+      { id: 'Q-T-06', text: 'Replacement?' },
+    ]);
+  });
+
   it('FR-CNT-02: the batch hash is the SHA-256 of the canonical JSON of the payload, and a changed stem changes it', () => {
     const expected = createHash('sha256')
       .update(
