@@ -79,9 +79,10 @@ const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post
 
 /**
  * Done prompts that cannot ask where the work is recorded and keep every 5.1.0 element within 200 code points; each is in its
- * stage's sitting file under "For your decision" with the options, never trimmed (owner's answer, 27 Nov 2026).
+ * stage's sitting file under "For your decision" with the options, never trimmed (owner's answer, 27 Nov 2026). Q-PO-06 left
+ * the set in the post-processing round-2 fix: "Link the record." asks for it within its 5.1.0 length (review A, I-2).
  */
-const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04', 'Q-PO-06']);
+const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
 
 interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON
@@ -261,8 +262,8 @@ describe('content 5.2.1, the draft for the owner', () => {
     it.runIf(FIXED_STAGES.includes(stage))('a Done prompt asks where the work is recorded unless its text prints in a document, and no Not applicable prompt names another answer', () => {
       const feeds = fieldFeeding();
       for (const q of nonGate) {
-        // Attaching the file is itself saying where the record is (Q-IP-03: "attach the results file").
-        if (!feeds.has(q.id) && !WHERE_FOR_DECISION.has(q.id)) expect(q.answerPrompts.done, `${q.id} done asks where it is recorded`).toMatch(/\b(keep|kept|written down|recorded|attach)\b/);
+        // Attaching or linking the file is itself saying where the record is (Q-IP-03: "attach the results file"; Q-PO-06: "Link the record.").
+        if (!feeds.has(q.id) && !WHERE_FOR_DECISION.has(q.id)) expect(q.answerPrompts.done, `${q.id} done asks where it is recorded`).toMatch(/\b(keep|kept|written down|recorded|attach|[Ll]ink)\b/);
         expect(q.answerPrompts.not_applicable, `${q.id} not_applicable names no other answer`).not.toMatch(/\b(Done|Partly|Not yet)\b/);
       }
       // Ruling P99: a list that carries meaning keeps its items (the pilot asked for language bias).
@@ -359,6 +360,17 @@ describe('content 5.2.1, the draft for the owner', () => {
     // 5.1.0's "when" stays on the Not yet prompts that also carry the not-in-use note.
     for (const id of ['Q-PO-01', 'Q-PO-17']) expect(q.get(id).answerPrompts.not_yet, `${id} not_yet`).toMatch(/\band when\b/);
     for (const x of stageQuestions(read(NEW, 'questionBank.json'), 'post-processing')) for (const r of conditions) expect(x.answerPrompts.not_applicable, `${x.id} not_applicable`).not.toMatch(r);
+  });
+
+  it.runIf(DRAFTED_STAGES.includes('post-processing'))('post-processing answers the round-2 review (28 Nov 2026)', () => {
+    const q = byId(NEW);
+    // A prompt shows only once its answer is chosen, so the "not in use yet" condition must reach a team on the card itself:
+    // the owner's 5.2.0 word "ever" in the Not applicable labels (review A, I-1); Q-PO-01 carries "never" (ruling P97).
+    for (const id of ['Q-PO-02', 'Q-PO-17']) expect(q.get(id).answerLabels.not_applicable, `${id} not_applicable`).toMatch(/\bever applies$/);
+    // Q-PO-03: a fully automated system "acts" with no person, so the prompt no longer offers that reason (review B, I-1).
+    expect(q.get('Q-PO-03').answerPrompts.not_applicable).not.toMatch(/no one acts/);
+    // Q-PO-06's Done prompt asks for the record and keeps who, role, how, languages and the check (review A, I-2).
+    for (const part of ['who was trained', 'by role', 'how,', 'in which languages', 'how you checked', 'Link the record']) expect(q.get('Q-PO-06').answerPrompts.done).toContain(part);
   });
 
   const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));

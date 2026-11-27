@@ -1845,7 +1845,7 @@
                 "done": "Yes, we set triggers and steps",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet set",
-                "not_applicable": "No retraining of the model applies"
+                "not_applicable": "No retraining of the model ever applies"
               },
               "answerPrompts": {
                 "done": "Name the triggers and the thresholds you set, then the steps and who decides, by role. This prints in the model card.",
@@ -1884,7 +1884,7 @@
                 "done": "Say who reviews outputs, by role, when, and how they override them. Say how often overrides happen and where they are recorded.",
                 "partly": "Say who reviews outputs so far, by role, how they override them, and what is still missing.",
                 "not_yet": "Say who will review outputs, by role, and when the way to override will be in place.",
-                "not_applicable": "Explain why no one acts on your system's outputs."
+                "not_applicable": "Explain why your system's outputs need no review by a person."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1981,7 +1981,7 @@
                 "not_applicable": "No training of users applies"
               },
               "answerPrompts": {
-                "done": "Say who was trained, by role, how, and in which languages. Say how you checked that the training worked.",
+                "done": "Say who was trained, by role, how, in which languages and how you checked it worked. Link the record.",
                 "partly": "Say who has been trained so far, by role, how, and who still needs training.",
                 "not_yet": "Say who you will train, by role, and when.",
                 "not_applicable": "Explain why the people who use your system's outputs need no training or guidance."
@@ -2078,7 +2078,7 @@
                 "done": "Yes, we check results by group",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet checked by group",
-                "not_applicable": "No check of results by group applies"
+                "not_applicable": "No monitoring by group ever applies"
               },
               "answerPrompts": {
                 "done": "Say which groups and measures are checked, how often, the thresholds, who acts, by role, and where this is written down.",
