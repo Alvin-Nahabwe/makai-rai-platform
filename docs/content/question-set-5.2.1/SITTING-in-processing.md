@@ -1,5 +1,7 @@
 # Sitting: content 5.2.1, in-processing (draft of 27 Nov 2026)
 
+Each question's table shows 5.1.0, your approved 5.2.0 and the new 5.2.1 side by side, for stems, labels and prompts; 5.2.1 stays the default and you can take the 5.2.0 text on any row.
+
 ## Owner's decisions (sitting of …)
 
 None yet: this sitting has not been held. The owner's answers go here, verbatim, with what each changed.
@@ -49,6 +51,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
     - **Q-IP-04 does not fit, so it is unchanged and yours to decide.** With the where clause and every 5.1.0 element, its Done prompt is 222 code points; the limit is 200. Options: (a) keep it as it is (194 code points): the numbers you type into the model card are the record; (b) "Name the groups, why you chose them, the size of the smallest and where the results are kept, and type them into the model card. Collect no new sensitive attribute, such as ethnicity, without consent." (200 code points), which drops "yourself" (the platform does not compute the numbers) and the pointer to Q-PP-13; (c) allow this one prompt past 200 code points, with every element kept: "Name the groups, why you chose them, the size of the smallest and where the results are kept; type the numbers into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13)." The test names Q-IP-04 as waiting for this decision.
     Confirm the ten, and choose for Q-IP-04.
 15. **Other wording the review changed (controller's rulings and the reviews, not an owner answer).** Q-IP-14 good practice ends "whether one model serves all or separate handling is needed" again: the draft's "or each needs separate handling" left no room for the middle case, one model with separate handling for the group that needs it. Q-IP-09 Partly now asks what is missing: "Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide." Confirm.
+16. Rows where you want your 5.2.0 text instead of 5.2.1: name them, or answer all at once.
 
 ## Reviewer suggestions (Minor, not applied)
 
@@ -130,353 +133,353 @@ Each table shows the 5.1.0 text beside the draft. "(unchanged)" means the 5.1.0 
 
 Never longer: 109 words, 5.1.0 114 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you written down why you chose this type of model for your problem and your data? | (unchanged) |
-| Good practice | The team wrote down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also noted what it gave up by choosing it. | Your team writes down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also notes what it gave up by choosing it. |
-| Why asked | A model chosen by habit may be harder to explain and keep running than the problem needs, and a written choice shows later users what it was built to do. | (unchanged) |
-| Evidence examples | the model choice note; the methods section of the protocol; a comparison table of candidate models | (unchanged) |
-| Reason prompt | Name the model type and the alternatives you considered, then why you chose it. This text is printed in the model card under "Architecture". Keep it short and factual. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we wrote down the choice**: Name the model type, the alternatives you considered and why you chose it, in a few factual lines. This prints in the model card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the model type and the alternatives considered so far, and what is still to write down. This prints in the model card. |
-| Not yet: label, prompt | (shared word) | **Not yet written down**: Name the model type you expect to use and when you will write down the choice. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No choice of model type applies**: Explain why your project has no type of model to choose. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you written down why you chose this type of model for your problem and your data? | Have you recorded why this type of model suits your problem and data? | (unchanged) |
+| Good practice | The team wrote down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also noted what it gave up by choosing it. | — | Your team writes down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also notes what it gave up by choosing it. |
+| Why asked | A model chosen by habit may be harder to explain and keep running than the problem needs, and a written choice shows later users what it was built to do. | — | (unchanged) |
+| Evidence examples | the model choice note; the methods section of the protocol; a comparison table of candidate models | — | (unchanged) |
+| Reason prompt | Name the model type and the alternatives you considered, then why you chose it. This text is printed in the model card under "Architecture". Keep it short and factual. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we recorded why**: Name the model type, the alternatives, why you chose it and where this is recorded; this prints in the model card. | **Yes, we wrote down the choice**: Name the model type, the alternatives you considered and why you chose it, in a few factual lines. This prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it is recorded**: Name the model type and the alternatives weighed so far, then what is still open; this prints in the model card. | **Partly, some of it in place**: Name the model type and the alternatives considered so far, and what is still to write down. This prints in the model card. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Name the model type you expect and when you will record the choice; this prints in the model card. | **Not yet written down**: Name the model type you expect to use and when you will write down the choice. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No choice of model type applies**: Say why no choice of model type applies to this project; this prints in the model card and mitigation plan. | **No choice of model type applies**: Explain why your project has no type of model to choose. |
 
 ### Q-IP-02
 
 Never longer: 125 words, 5.1.0 139 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you ensured that training, validation, and test datasets are representative of the same underlying population? | Have you checked that your training, validation and test sets come from the same population? |
-| Good practice | The team split its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checked that the sets come from the same population, and wrote down how the test set differs from the setting of use. | Your team splits its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checks that the sets come from the same population, and writes down how the test set differs from the setting of use. |
-| Why asked | When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until the system is used. | When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until your model is in use. |
-| Evidence examples | the data split code or its description; a table comparing the sets by group and source; the evaluation section of the protocol | (unchanged) |
-| Reason prompt | Say how you split the data and how you checked the splits, facts first. This text is printed in the model card under "Evaluation data and how it differs from training data". Say how the test data differs from where the model will be used. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked the splits**: Say how you split the data and checked the splits, facts first, then how the test data differs from where your model will be used. This prints in the model card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say how you split the data, what you have checked so far and what is still to check. This prints in the model card. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Say how you plan to split the data and when you will check the splits. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No check of the data splits applies**: Explain why your model needs no separate training, validation and test sets. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you ensured that training, validation, and test datasets are representative of the same underlying population? | same as 5.2.1 | Have you checked that your training, validation and test sets come from the same population? |
+| Good practice | The team split its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checked that the sets come from the same population, and wrote down how the test set differs from the setting of use. | — | Your team splits its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checks that the sets come from the same population, and writes down how the test set differs from the setting of use. |
+| Why asked | When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until the system is used. | — | When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until your model is in use. |
+| Evidence examples | the data split code or its description; a table comparing the sets by group and source; the evaluation section of the protocol | — | (unchanged) |
+| Reason prompt | Say how you split the data and how you checked the splits, facts first. This text is printed in the model card under "Evaluation data and how it differs from training data". Say how the test data differs from where the model will be used. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked**: Say how you split and checked the sets, how the test data differs from the setting of use and where this is recorded; this prints in the model card. | **Yes, we checked the splits**: Say how you split the data and checked the splits, facts first, then how the test data differs from where your model will be used. This prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some checks done**: Say how you split the data, which checks are done and which are not, and how the test data differs from the setting of use; this prints in the model card. | **Partly, some of it in place**: Say how you split the data, what you have checked so far and what is still to check. This prints in the model card. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say how and when you plan to split and check the data; this prints in the model card. | **Not yet checked**: Say how you plan to split the data and when you will check the splits. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No data split applies**: Say why no data split applies to this project; this prints in the model card and mitigation plan. | **No check of the data splits applies**: Explain why your model needs no separate training, validation and test sets. |
 
 ### Q-IP-03
 
 Never longer: 131 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you measured the different kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1? | (unchanged) |
-| Good practice | On held-out test data, the team reported the confusion matrix and the measures that matter for its use, such as precision, recall, specificity and F1. It wrote down which kind of error costs the people affected more, and so which measure it watches most. | On held-out test data, your team reports the confusion matrix and the measures that matter for its use, such as precision, recall, specificity and F1. It writes down which kind of error costs the people affected more, and so which measure it watches most. |
-| Why asked | Accuracy alone can hide a model that misses most of the cases that matter, and which error is worse, a missed case or a false alarm, depends on the use. | (unchanged) |
-| Evidence examples | the evaluation report with the confusion matrix; the summary file from the evaluation notebook; a link to the metrics in the repository | (unchanged) |
-| Reason prompt | Name the measures you report and why those, then the error that costs most. Attach the results file: the model card lists it under "Overall metrics", and you type the numbers there when you generate the card. Report the numbers, not judgements of them. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we measured the errors**: Name the measures you report, why you chose them and the error that costs most. Give numbers, not judgements; attach the results file, which the model card lists, and type the numbers into the card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists. |
-| Not yet: label, prompt | (shared word) | **Not yet measured**: Name the measures you will report, the error you expect to cost most, and when you will measure them. |
-| Not applicable: label, prompt | (shared word) | **No measure of errors applies**: Explain why your model makes no predictions whose errors can be measured. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you measured the different kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1? | Have you measured the kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1? | (unchanged) |
+| Good practice | On held-out test data, the team reported the confusion matrix and the measures that matter for its use, such as precision, recall, specificity and F1. It wrote down which kind of error costs the people affected more, and so which measure it watches most. | — | On held-out test data, your team reports the confusion matrix and the measures that matter for its use, such as precision, recall, specificity and F1. It writes down which kind of error costs the people affected more, and so which measure it watches most. |
+| Why asked | Accuracy alone can hide a model that misses most of the cases that matter, and which error is worse, a missed case or a false alarm, depends on the use. | — | (unchanged) |
+| Evidence examples | the evaluation report with the confusion matrix; the summary file from the evaluation notebook; a link to the metrics in the repository | — | (unchanged) |
+| Reason prompt | Name the measures you report and why those, then the error that costs most. Attach the results file: the model card lists it under "Overall metrics", and you type the numbers there when you generate the card. Report the numbers, not judgements of them. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we measured them**: Name the measures, why those, and the costliest error; give numbers, not judgements. Attach the results file: the model card lists it, and you type the numbers in when you generate it. | **Yes, we measured the errors**: Name the measures you report, why you chose them and the error that costs most. Give numbers, not judgements; attach the results file, which the model card lists, and type the numbers into the card. |
+| Partly: label, prompt | (shared word) | **Partly, some measures so far**: Name the measures reported so far and those still to do; give numbers, not judgements. | **Partly, some of it in place**: Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will measure the errors on held-out data, or what is blocking it. | **Not yet measured**: Name the measures you will report, the error you expect to cost most, and when you will measure them. |
+| Not applicable: label, prompt | (shared word) | **No error measurement applies**: Say why no error measurement applies to this project; this prints in the model card and mitigation plan. | **No measure of errors applies**: Explain why your model makes no predictions whose errors can be measured. |
 
 ### Q-IP-04
 
 Never longer: 140 words, 5.1.0 153 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you calculated performance metrics separately for each relevant subgroup (e.g., by age, gender, ethnicity)? | Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity? |
-| Good practice | The team reported the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. Groups too small for a reliable estimate are named as such, not left out. | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. It names any group too small for a reliable estimate, and does not leave it out. |
-| Why asked | A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors. | (unchanged) |
-| Evidence examples | the summary file from the C-14 notebook; a per-group metrics table with group sizes | the summary file from the disaggregated performance notebook (C-14); a per-group metrics table with group sizes |
-| Reason prompt | Name the groups you used, why those groups, and the size of the smallest. When you generate the model card, type the numbers into "Disaggregated performance"; the platform does not compute them. Do not collect a new sensitive attribute, such as ethnicity, just for this check without consent (see Q-PP-13). | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we measured results by group**: Name the groups, why you chose them and the size of the smallest; type the numbers into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Not yet: label, prompt | (shared word) | **Not yet measured by group**: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Not applicable: label, prompt | (shared word) | **No measure by group applies**: Explain why no group of people could fare differently under your model. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you calculated performance metrics separately for each relevant subgroup (e.g., by age, gender, ethnicity)? | Have you measured performance separately for each relevant group, for example by age, gender or ethnicity? | Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity? |
+| Good practice | The team reported the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. Groups too small for a reliable estimate are named as such, not left out. | — | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. It names any group too small for a reliable estimate, and does not leave it out. |
+| Why asked | A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors. | — | (unchanged) |
+| Evidence examples | the summary file from the C-14 notebook; a per-group metrics table with group sizes | — | the summary file from the disaggregated performance notebook (C-14); a per-group metrics table with group sizes |
+| Reason prompt | Name the groups you used, why those groups, and the size of the smallest. When you generate the model card, type the numbers into "Disaggregated performance"; the platform does not compute them. Do not collect a new sensitive attribute, such as ethnicity, just for this check without consent (see Q-PP-13). | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, for each group**: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). | **Yes, we measured results by group**: Name the groups, why you chose them and the size of the smallest; type the numbers into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Partly: label, prompt | (shared word) | **Partly, some groups so far**: Name the groups measured so far and those still to do; the platform does not compute the results. Collect no new sensitive attribute, such as ethnicity, just for this without consent (see Q-PP-13). | **Partly, some of it in place**: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say which groups you plan and when. Collect no new sensitive attribute, such as ethnicity, just for this without consent (see Q-PP-13). | **Not yet measured by group**: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Not applicable: label, prompt | (shared word) | **No measurement by group applies**: Say why no measurement by group applies to this project; this prints in the model card and mitigation plan. | **No measure by group applies**: Explain why no group of people could fare differently under your model. |
 
 ### Q-IP-06
 
 Never longer: 133 words, 5.1.0 142 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Which fairness metrics have you computed? | (unchanged) |
-| Good practice | The team chose the fairness measures that fit how the system's errors affect people, computed them for the groups it compares, and wrote down why those measures. Most systems that predict something about people need an error-rate measure and a calibration or precision measure. Unticked measures are explained as not fitting; a fitting measure not listed is named in the reason. | Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out. |
-| Why asked | Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and the team says why. | Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and your team says why. |
-| Evidence examples | the summary file from the C-13 notebook; a fairness report with the measures by group; the decision note on which measures fit | the summary file from the subgroup fairness notebook (C-13); a fairness report with the measures by group; the decision note on which measures fit |
-| Reason prompt | Tick the measures you computed and say why they fit your use. Give the threshold you set for each and the groups compared. This text and your ticks are printed in the model card under "Fairness metrics with the team's own threshold". Explain each unticked measure. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Every measure that fits our use**: Tick the measures you computed, say why they fit, and give the threshold you set for each and the groups compared. Explain each unticked measure; your ticks and this text print in the model card. |
-| Partly: label, prompt | (shared word) | **Some of the measures that fit**: Tick the measures computed so far, with the threshold for each and the groups compared, and name those still to compute. Your ticks and this text print in the model card. |
-| Not yet: label, prompt | (shared word) | **No measures computed yet**: Name the measures you expect to fit your use, and when you will compute them. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No fairness measure applies**: Explain why fairness between groups of people does not arise for your model. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Which fairness metrics have you computed? | Which fairness measures have you computed? | (unchanged) |
+| Good practice | The team chose the fairness measures that fit how the system's errors affect people, computed them for the groups it compares, and wrote down why those measures. Most systems that predict something about people need an error-rate measure and a calibration or precision measure. Unticked measures are explained as not fitting; a fitting measure not listed is named in the reason. | — | Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out. |
+| Why asked | Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and the team says why. | — | Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and your team says why. |
+| Evidence examples | the summary file from the C-13 notebook; a fairness report with the measures by group; the decision note on which measures fit | — | the summary file from the subgroup fairness notebook (C-13); a fairness report with the measures by group; the decision note on which measures fit |
+| Reason prompt | Tick the measures you computed and say why they fit your use. Give the threshold you set for each and the groups compared. This text and your ticks are printed in the model card under "Fairness metrics with the team's own threshold". Explain each unticked measure. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Every measure that fits our use**: Say why the ticked measures fit, the threshold for each, the groups compared, why each unticked one does not fit and where the report is; this prints in the model card. | **Every measure that fits our use**: Tick the measures you computed, say why they fit, and give the threshold you set for each and the groups compared. Explain each unticked measure; your ticks and this text print in the model card. |
+| Partly: label, prompt | (shared word) | **Some of the measures that fit**: Say which fitting measures you computed, with thresholds and groups, which are still to compute and why any other does not fit; this prints in the model card. | **Some of the measures that fit**: Tick the measures computed so far, with the threshold for each and the groups compared, and name those still to compute. Your ticks and this text print in the model card. |
+| Not yet: label, prompt | (shared word) | **None yet**: Write that no fairness measure is computed yet, which you plan and when; this prints in the model card. | **No measures computed yet**: Name the measures you expect to fit your use, and when you will compute them. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No fairness measure applies**: Say why no fairness measure applies to this project; this prints in the model card and mitigation plan. | **No fairness measure applies**: Explain why fairness between groups of people does not arise for your model. |
 
 ### Q-IP-07
 
 Never longer: 116 words, 5.1.0 117 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you applied explainability methods (e.g., SHAP, LIME, feature importance) to understand model decisions? | Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions? |
-| Good practice | The team used at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checked with people who know the field whether the main drivers of predictions make sense, and wrote down what it found, including any driver that should not matter. | Your team uses at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checks with people who know the field whether the main drivers of predictions make sense, and writes down what it found, including any driver that should not matter. |
-| Why asked | Explanations show whether a model relies on what it should, and a driver that makes no sense to a domain expert is often the first sign of a data problem. | (unchanged) |
-| Evidence examples | the summary file from the C-18 notebook; an explanation report with its plots; notes from the expert review of the drivers | the summary file from the explainability analysis notebook (C-18); an explanation report with its plots; notes from the expert review of the drivers |
-| Reason prompt | Name the method you used and the main drivers it showed. Say whether a domain expert, by role, looked at them and what they concluded. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we used an explanation method**: Name the method and main drivers, whether a domain expert, by role, reviewed them, what they concluded and where this is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the method used so far and the drivers it showed, and what is still to do, such as the expert review. |
-| Not yet: label, prompt | (shared word) | **Not yet applied**: Name the method you plan to use and when, and who will review the drivers, by role. |
-| Not applicable: label, prompt | (shared word) | **No explanation method applies**: Explain why your model needs no explanation of how it decides. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you applied explainability methods (e.g., SHAP, LIME, feature importance) to understand model decisions? | Have you used explanation methods, such as SHAP, LIME or feature importance, to understand your model? | Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions? |
+| Good practice | The team used at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checked with people who know the field whether the main drivers of predictions make sense, and wrote down what it found, including any driver that should not matter. | — | Your team uses at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checks with people who know the field whether the main drivers of predictions make sense, and writes down what it found, including any driver that should not matter. |
+| Why asked | Explanations show whether a model relies on what it should, and a driver that makes no sense to a domain expert is often the first sign of a data problem. | — | (unchanged) |
+| Evidence examples | the summary file from the C-18 notebook; an explanation report with its plots; notes from the expert review of the drivers | — | the summary file from the explainability analysis notebook (C-18); an explanation report with its plots; notes from the expert review of the drivers |
+| Reason prompt | Name the method you used and the main drivers it showed. Say whether a domain expert, by role, looked at them and what they concluded. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we used them**: Name the method, the main drivers, the domain expert who reviewed them, by role, their conclusion and where it is recorded. | **Yes, we used an explanation method**: Name the method and main drivers, whether a domain expert, by role, reviewed them, what they concluded and where this is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some of it so far**: Name the method used and the drivers found so far, and what is still to do, such as the expert review. | **Partly, some of it in place**: Name the method used so far and the drivers it showed, and what is still to do, such as the expert review. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will apply an explanation method, or what is blocking it. | **Not yet applied**: Name the method you plan to use and when, and who will review the drivers, by role. |
+| Not applicable: label, prompt | (shared word) | **No explanation method applies**: Say why no explanation method applies to this project; this prints in the mitigation plan. | **No explanation method applies**: Explain why your model needs no explanation of how it decides. |
 
 ### Q-IP-08
 
 Never longer: 143 words, 5.1.0 152 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you tested the model on data that differs from its training data, such as noisy, incomplete or unusual inputs? | Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs? |
-| Good practice | The team tested the model on inputs that differ from its training data in the ways expected in use. Examples are added noise, missing or wrong values, rare cases, lower image or sound quality, and other dialects, devices or sites. It used methods such as perturbation tests, held-out sites or the Adversarial Robustness Toolbox, and wrote down how much performance changed and what it did. | Your team tests the model on inputs that differ from its training data in the ways expected in use: added noise, missing or wrong values, rare cases, lower image or sound quality, and other dialects, devices or sites. It uses methods such as perturbation tests, held-out sites or the Adversarial Robustness Toolbox, and writes down how much performance changed and what it did. |
-| Why asked | Field data is noisier than the data a model is built on, so a model never tested on worse inputs can lose much of its accuracy in use without warning. | (unchanged) |
-| Evidence examples | the summary file from the perturbation part of the C-18 notebook; a robustness test report; results on a held-out site or device | the summary file from the perturbation part of the explainability analysis notebook (C-18); a robustness test report; results on a held-out site or device |
-| Reason prompt | Say what changes to the inputs you tested and how much performance moved, facts first. This text is printed in the model card's field on known limitations. Then say what you changed, or stated as a limit. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we tested other inputs**: Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card. |
-| Not yet: label, prompt | (shared word) | **Not yet tested**: Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No test on other inputs applies**: Explain why your model will only meet inputs like its training data. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you tested the model on data that differs from its training data, such as noisy, incomplete or unusual inputs? | Have you tested the model on data unlike its training data, such as noisy, incomplete or unusual inputs? | Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs? |
+| Good practice | The team tested the model on inputs that differ from its training data in the ways expected in use. Examples are added noise, missing or wrong values, rare cases, lower image or sound quality, and other dialects, devices or sites. It used methods such as perturbation tests, held-out sites or the Adversarial Robustness Toolbox, and wrote down how much performance changed and what it did. | — | Your team tests the model on inputs that differ from its training data in the ways expected in use: added noise, missing or wrong values, rare cases, lower image or sound quality, and other dialects, devices or sites. It uses methods such as perturbation tests, held-out sites or the Adversarial Robustness Toolbox, and writes down how much performance changed and what it did. |
+| Why asked | Field data is noisier than the data a model is built on, so a model never tested on worse inputs can lose much of its accuracy in use without warning. | — | (unchanged) |
+| Evidence examples | the summary file from the perturbation part of the C-18 notebook; a robustness test report; results on a held-out site or device | — | the summary file from the perturbation part of the explainability analysis notebook (C-18); a robustness test report; results on a held-out site or device |
+| Reason prompt | Say what changes to the inputs you tested and how much performance moved, facts first. This text is printed in the model card's field on known limitations. Then say what you changed, or stated as a limit. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we tested it**: Say which input changes you tested, how far performance moved, what you changed or stated as a limit, and where it is recorded; this prints in the model card. | **Yes, we tested other inputs**: Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some inputs so far**: Say which input changes you tested, how performance moved and what is still to test; this prints in the model card. | **Partly, some of it in place**: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say which input changes you expect in use and when you will test them; this prints in the model card. | **Not yet tested**: Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No test on other inputs applies**: Say why no test on other inputs applies to this project; this prints in the model card and mitigation plan. | **No test on other inputs applies**: Explain why your model will only meet inputs like its training data. |
 
 ### Q-IP-16
 
 Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you compared your model's performance against a simple baseline (e.g., majority class, logistic regression)? | Have you compared your model with a simple baseline, such as always predicting the most common class? |
-| Good practice | The team compared its model with at least one simple baseline, such as always predicting the most common class, the current rule or a logistic regression. It used the same test data, and wrote down whether the gain justifies the extra complexity. | Your team compares its model, on the same test data, with one or more simple baselines, such as always predicting the most common class, the current rule or a logistic regression, and writes down whether the gain justifies the extra complexity. |
-| Why asked | A complex model that barely beats a simple rule costs more to run and explain for little benefit, and the baseline shows whether the reported numbers mean anything. | A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything. |
-| Evidence examples | the evaluation report with the baseline results; the summary file from the evaluation notebook | (unchanged) |
-| Reason prompt | Name the baseline and give both results. Say what you decided because of the comparison. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we compared it with a baseline**: Name the baseline, both results, what you decided and where the comparison is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the baselines compared so far, with both results, and those still to run. |
-| Not yet: label, prompt | (shared word) | **Not yet compared**: Name the baseline you will use, and when you will run the comparison. |
-| Not applicable: label, prompt | (shared word) | **No comparison with a baseline applies**: Explain why no simpler method could do the task your model does. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you compared your model's performance against a simple baseline (e.g., majority class, logistic regression)? | Have you compared your model with a simple baseline such as majority class or logistic regression? | Have you compared your model with a simple baseline, such as always predicting the most common class? |
+| Good practice | The team compared its model with at least one simple baseline, such as always predicting the most common class, the current rule or a logistic regression. It used the same test data, and wrote down whether the gain justifies the extra complexity. | — | Your team compares its model, on the same test data, with one or more simple baselines, such as always predicting the most common class, the current rule or a logistic regression, and writes down whether the gain justifies the extra complexity. |
+| Why asked | A complex model that barely beats a simple rule costs more to run and explain for little benefit, and the baseline shows whether the reported numbers mean anything. | — | A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything. |
+| Evidence examples | the evaluation report with the baseline results; the summary file from the evaluation notebook | — | (unchanged) |
+| Reason prompt | Name the baseline and give both results. Say what you decided because of the comparison. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we compared it**: Name the baseline, both results, what you decided from them and where it is recorded. | **Yes, we compared it with a baseline**: Name the baseline, both results, what you decided and where the comparison is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some comparison so far**: Name the baselines compared so far and those still to compare. | **Partly, some of it in place**: Name the baselines compared so far, with both results, and those still to run. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will compare, or what is blocking it. | **Not yet compared**: Name the baseline you will use, and when you will run the comparison. |
+| Not applicable: label, prompt | (shared word) | **No simple baseline applies**: Say why no simple baseline applies to this project; this prints in the mitigation plan. | **No comparison with a baseline applies**: Explain why no simpler method could do the task your model does. |
 
 ### Q-IP-17
 
 Never longer: 117 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you checked whether the model relies on shortcuts in the data that will not hold in real use? | Have you checked whether your model relies on shortcuts in the data that will not hold in use? |
-| Good practice | The team looked for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checked whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and wrote down what it found. | Your team looks for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checks whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and writes down what it found. |
-| Why asked | A model can do well in testing because of a shortcut in the data that will not hold in use, and the shortcut stays invisible until someone looks for it. | A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it. |
-| Evidence examples | an explanation report showing the main drivers; results on data from another site; a note on the features removed and why | (unchanged) |
-| Reason prompt | Name the suspect features you checked, how, and what you found. Say what you changed. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked for shortcuts**: Name the suspect features, how you checked them, what you found and changed, and where this is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the features checked so far, how you checked them, what you found and those still to check. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Name the features you suspect, and when you will check them. |
-| Not applicable: label, prompt | (shared word) | **No check for shortcuts applies**: Explain why your data holds no feature that could stand in for the outcome. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you checked whether the model relies on shortcuts in the data that will not hold in real use? | Have you checked whether the model relies on shortcuts in the data that will not hold in use? | Have you checked whether your model relies on shortcuts in the data that will not hold in use? |
+| Good practice | The team looked for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checked whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and wrote down what it found. | — | Your team looks for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checks whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and writes down what it found. |
+| Why asked | A model can do well in testing because of a shortcut in the data that will not hold in use, and the shortcut stays invisible until someone looks for it. | — | A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it. |
+| Evidence examples | an explanation report showing the main drivers; results on data from another site; a note on the features removed and why | — | (unchanged) |
+| Reason prompt | Name the suspect features you checked, how, and what you found. Say what you changed. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked**: Name the suspect features you checked, how, what you found and changed, and where it is recorded. | **Yes, we checked for shortcuts**: Name the suspect features, how you checked them, what you found and changed, and where this is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some features so far**: Name the features checked so far and those still to check. | **Partly, some of it in place**: Name the features checked so far, how you checked them, what you found and those still to check. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will check, or what is blocking it. | **Not yet checked**: Name the features you suspect, and when you will check them. |
+| Not applicable: label, prompt | (shared word) | **No shortcut check applies**: Say why no shortcut check applies to this project; this prints in the mitigation plan. | **No check for shortcuts applies**: Explain why your data holds no feature that could stand in for the outcome. |
 
 ### Q-IP-18
 
 Never longer: 93 words, 5.1.0 94 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you checked whether the model's confidence matches how often it is right? | Have you checked whether your model's confidence matches how often it is right? |
-| Good practice | The team checked whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrected it if needed. It wrote down how users should treat outputs with low confidence. | Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat low-confidence outputs. |
-| Why asked | Users act on a model's stated confidence, so a model that is confident and wrong is more dangerous than one that says it is unsure. | (unchanged) |
-| Evidence examples | a calibration plot or table; the summary file from the evaluation notebook; the rule for handling outputs with low confidence | (unchanged) |
-| Reason prompt | Say how you checked calibration and what you found. Say how outputs with low confidence are handled. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked its confidence**: Say how you checked calibration, what you found, how you handle low-confidence outputs and where this is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which calibration checks you have run so far, what you found and what is still to check. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Say how and when you will check calibration, and how you handle low-confidence outputs until then. |
-| Not applicable: label, prompt | (shared word) | **No check of confidence applies**: Explain why your model gives no confidence or probability that users act on. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you checked whether the model's confidence matches how often it is right? | Have you checked whether the model's confidence matches how often it is right? | Have you checked whether your model's confidence matches how often it is right? |
+| Good practice | The team checked whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrected it if needed. It wrote down how users should treat outputs with low confidence. | — | Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat low-confidence outputs. |
+| Why asked | Users act on a model's stated confidence, so a model that is confident and wrong is more dangerous than one that says it is unsure. | — | (unchanged) |
+| Evidence examples | a calibration plot or table; the summary file from the evaluation notebook; the rule for handling outputs with low confidence | — | (unchanged) |
+| Reason prompt | Say how you checked calibration and what you found. Say how outputs with low confidence are handled. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked**: Say how you checked calibration, what you found, how low-confidence outputs are handled and where this is recorded. | **Yes, we checked its confidence**: Say how you checked calibration, what you found, how you handle low-confidence outputs and where this is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some of it so far**: Say what you have checked so far and what is still to do, such as handling low-confidence outputs. | **Partly, some of it in place**: Say which calibration checks you have run so far, what you found and what is still to check. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will check calibration, or what is blocking it. | **Not yet checked**: Say how and when you will check calibration, and how you handle low-confidence outputs until then. |
+| Not applicable: label, prompt | (shared word) | **No confidence check applies**: Say why no confidence check applies to this project; this prints in the mitigation plan. | **No check of confidence applies**: Explain why your model gives no confidence or probability that users act on. |
 
 ### Q-IP-09
 
 Never longer: 107 words, 5.1.0 107 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you chosen the simplest model that performs well enough? | (unchanged) |
-| Good practice | The team set what acceptable performance means for this use, then chose the simplest model that reaches it. It weighed how far the people affected, and those who act on the outputs, need to follow each decision, and wrote down the choice and what was traded. | Your team sets what acceptable performance means for this use, then chooses the simplest model that reaches it. It weighs how far the people affected, and those who act on the outputs, need to follow each decision, and writes down the choice and what it traded. |
-| Why asked | Simpler models are easier to explain, check and keep running, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it. | (unchanged) |
-| Evidence examples | the model choice note, stating the acceptable performance; a comparison table of simpler and more complex models | (unchanged) |
-| Reason prompt | Say what performance you set as acceptable and which simpler models you tried. Say why you chose the one you did. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we chose the simplest model**: Give the performance you set as acceptable, the simpler models you tried, why you chose yours and where this is recorded. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide. |
-| Not yet: label, prompt | (shared word) | **Not yet chosen**: Say what performance would be acceptable for this use, and when you will compare simpler models. |
-| Not applicable: label, prompt | (shared word) | **No search for a simpler model applies**: Explain why your project has no choice between simpler and more complex models. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you chosen the simplest model that performs well enough? | same as 5.2.1 | (unchanged) |
+| Good practice | The team set what acceptable performance means for this use, then chose the simplest model that reaches it. It weighed how far the people affected, and those who act on the outputs, need to follow each decision, and wrote down the choice and what was traded. | — | Your team sets what acceptable performance means for this use, then chooses the simplest model that reaches it. It weighs how far the people affected, and those who act on the outputs, need to follow each decision, and writes down the choice and what it traded. |
+| Why asked | Simpler models are easier to explain, check and keep running, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it. | — | (unchanged) |
+| Evidence examples | the model choice note, stating the acceptable performance; a comparison table of simpler and more complex models | — | (unchanged) |
+| Reason prompt | Say what performance you set as acceptable and which simpler models you tried. Say why you chose the one you did. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we chose the simplest**: Give your acceptable performance, the simpler models tried, why you chose this one and where it is recorded. | **Yes, we chose the simplest model**: Give the performance you set as acceptable, the simpler models you tried, why you chose yours and where this is recorded. |
+| Partly: label, prompt | (shared word) | **Partly, some of it is decided**: Say what is decided, such as acceptable performance, and what is still open. | **Partly, some of it in place**: Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will set acceptable performance and compare models. | **Not yet chosen**: Say what performance would be acceptable for this use, and when you will compare simpler models. |
+| Not applicable: label, prompt | (shared word) | **No choice of simplest model applies**: Say why no choice of simplest model applies to this project; this prints in the mitigation plan. | **No search for a simpler model applies**: Explain why your project has no choice between simpler and more complex models. |
 
 ### Q-IP-10
 
 Never longer: 107 words, 5.1.0 108 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you recorded everything needed to train the same model again: settings (hyperparameters), random seeds, code and software versions? | Have you recorded everything needed to train the same model again, including its settings, random seeds, code and software versions? |
-| Good practice | The team recorded what is needed to re-run training and get the same model, and keeps it with the model. That means the code and data versions, the preprocessing steps, the settings including hyperparameters and random seeds, and the software versions. | Your team records what is needed to re-run training and get the same model, and keeps it with the model: the code and data versions, the preprocessing steps, the settings including hyperparameters and random seeds, and the software versions. |
-| Why asked | Small changes in settings or software can change how a model behaves, so without these records nobody, including the team a year later, can repeat or check a result. | Small changes in settings or software can change how a model behaves, so without these records nobody, including your team a year later, can repeat or check a result. |
-| Evidence examples | a link to the configuration files in the repository; an experiment-tracking record, for example from MLflow; the environment file listing package versions | (unchanged) |
-| Reason prompt | Say where the training records are kept and what they include. Say whether someone has re-run training from them. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we recorded how to retrain it**: Say where the training records are kept and what they include. Say whether someone has re-run training from them. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say what the training records include so far, where they are kept and what is still missing. |
-| Not yet: label, prompt | (shared word) | **Not yet recorded**: Say what you will record, where you will keep it, and when. |
-| Not applicable: label, prompt | (shared word) | **No record for retraining applies**: Explain why no one will need to train your model again. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you recorded everything needed to train the same model again: settings (hyperparameters), random seeds, code and software versions? | Have you recorded what you need to retrain the same model: settings, random seeds, code and software versions? | Have you recorded everything needed to train the same model again, including its settings, random seeds, code and software versions? |
+| Good practice | The team recorded what is needed to re-run training and get the same model, and keeps it with the model. That means the code and data versions, the preprocessing steps, the settings including hyperparameters and random seeds, and the software versions. | — | Your team records what is needed to re-run training and get the same model, and keeps it with the model: the code and data versions, the preprocessing steps, the settings including hyperparameters and random seeds, and the software versions. |
+| Why asked | Small changes in settings or software can change how a model behaves, so without these records nobody, including the team a year later, can repeat or check a result. | — | Small changes in settings or software can change how a model behaves, so without these records nobody, including your team a year later, can repeat or check a result. |
+| Evidence examples | a link to the configuration files in the repository; an experiment-tracking record, for example from MLflow; the environment file listing package versions | — | (unchanged) |
+| Reason prompt | Say where the training records are kept and what they include. Say whether someone has re-run training from them. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, all of it is recorded**: Say where the training records are kept, what they include and whether someone has re-run training from them. | **Yes, we recorded how to retrain it**: Say where the training records are kept and what they include. Say whether someone has re-run training from them. |
+| Partly: label, prompt | (shared word) | **Partly, some of it is recorded**: Say which records are kept so far and which are missing. | **Partly, some of it in place**: Say what the training records include so far, where they are kept and what is still missing. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will record them, or what is blocking it. | **Not yet recorded**: Say what you will record, where you will keep it, and when. |
+| Not applicable: label, prompt | (shared word) | **No recording for retraining applies**: Say why no recording for retraining applies to this project; this prints in the mitigation plan. | **No record for retraining applies**: Explain why no one will need to train your model again. |
 
 ### Q-IP-11
 
 Never longer: 104 words, 5.1.0 104 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you checked that records are not lost or changed as your data is moved and processed? | Have you checked that no records are lost or changed as you move and process your data? |
-| Good practice | The team added checks at each step of its data pipeline that catch lost, duplicated or changed records. Examples are row counts, value ranges, units, date formats and the character encoding of local languages. It wrote down what the checks found. | Your team has checks at each step of its data pipeline that catch lost, duplicated or changed records, for example row counts, value ranges, units, date formats and the character encoding of local languages. It writes down what the checks found. |
-| Why asked | Errors made while data is moved and transformed are silent and can bias a model, and checks at each step catch them where they are cheap to fix. | Errors made while data is moved and transformed are silent and can bias your model, and checks at each step catch them where they are cheap to fix. |
-| Evidence examples | the validation rules or test code; a pipeline log showing the checks; a note on the errors found and fixed | (unchanged) |
-| Reason prompt | Name the checks you run and at which steps. Say what they found and how you fixed it. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked each step**: Name each check and its step, what it found, how you fixed that and where this is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the checks running so far and at which steps, and the steps still without one. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Name the steps where you will add checks, and when. |
-| Not applicable: label, prompt | (shared word) | **No check of the data pipeline applies**: Explain why your data is never moved or changed before training. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you checked that records are not lost or changed as your data is moved and processed? | Have you checked that your data pipeline does not lose or change records? | Have you checked that no records are lost or changed as you move and process your data? |
+| Good practice | The team added checks at each step of its data pipeline that catch lost, duplicated or changed records. Examples are row counts, value ranges, units, date formats and the character encoding of local languages. It wrote down what the checks found. | — | Your team has checks at each step of its data pipeline that catch lost, duplicated or changed records, for example row counts, value ranges, units, date formats and the character encoding of local languages. It writes down what the checks found. |
+| Why asked | Errors made while data is moved and transformed are silent and can bias a model, and checks at each step catch them where they are cheap to fix. | — | Errors made while data is moved and transformed are silent and can bias your model, and checks at each step catch them where they are cheap to fix. |
+| Evidence examples | the validation rules or test code; a pipeline log showing the checks; a note on the errors found and fixed | — | (unchanged) |
+| Reason prompt | Name the checks you run and at which steps. Say what they found and how you fixed it. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we check each step**: Name the checks, the steps they run at, what they found and fixed, and where this is recorded. | **Yes, we checked each step**: Name each check and its step, what it found, how you fixed that and where this is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some steps so far**: Name the steps checked so far and those still to check. | **Partly, some of it in place**: Name the checks running so far and at which steps, and the steps still without one. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will add checks, or what is blocking it. | **Not yet checked**: Name the steps where you will add checks, and when. |
+| Not applicable: label, prompt | (shared word) | **No pipeline check applies**: Say why no pipeline check applies to this project; this prints in the mitigation plan. | **No check of the data pipeline applies**: Explain why your data is never moved or changed before training. |
 
 ### Q-IP-12
 
 Never longer: 111 words, 5.1.0 118 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you created or updated a model card for this model? | Have you written or updated a model card for your model? |
-| Good practice | The team wrote a model card for the current version of the model and updates it when the model changes. It covers the intended use, the data, performance overall and by group, the limits and the conditions for use. A model card issued by this platform counts. | Your team has a model card for the current version of the model and updates it when the model changes. It covers the intended use, the data, performance overall and by group, the limits and the conditions for use. A model card issued by this platform counts. |
-| Why asked | A model card tells those who deploy or rely on a model what it can and cannot do, and without one its limits are lost when the team moves on. | (unchanged) |
-| Evidence examples | the model card (C-17); an issued model card from this platform; a link to the model card in the repository | (unchanged) |
-| Reason prompt | Say which version of the model the card describes and where it is kept. Attach or link it: the model card prints it under "Model card held by the team". | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we keep a model card**: Say which version of your model the card describes and where it is kept. Attach or link it; the model card lists it. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which parts of the card are written, which are missing and where the draft is kept. |
-| Not yet: label, prompt | (shared word) | **Not yet written**: Say when you will write the card and who will keep it up to date, by role. |
-| Not applicable: label, prompt | (shared word) | **No model card applies**: Explain why your model needs no model card. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you created or updated a model card for this model? | Have you created or updated a model card for this model? | Have you written or updated a model card for your model? |
+| Good practice | The team wrote a model card for the current version of the model and updates it when the model changes. It covers the intended use, the data, performance overall and by group, the limits and the conditions for use. A model card issued by this platform counts. | — | Your team has a model card for the current version of the model and updates it when the model changes. It covers the intended use, the data, performance overall and by group, the limits and the conditions for use. A model card issued by this platform counts. |
+| Why asked | A model card tells those who deploy or rely on a model what it can and cannot do, and without one its limits are lost when the team moves on. | — | (unchanged) |
+| Evidence examples | the model card (C-17); an issued model card from this platform; a link to the model card in the repository | — | (unchanged) |
+| Reason prompt | Say which version of the model the card describes and where it is kept. Attach or link it: the model card prints it under "Model card held by the team". | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, it is up to date**: Say which model version the card describes and where it is kept. Attach or link it; the model card lists it. | **Yes, we keep a model card**: Say which version of your model the card describes and where it is kept. Attach or link it; the model card lists it. |
+| Partly: label, prompt | (shared word) | **Partly, some of it is written**: Say which model version the card describes, which parts are written and which are not. | **Partly, some of it in place**: Say which parts of the card are written, which are missing and where the draft is kept. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will write the card; one issued by this platform counts. | **Not yet written**: Say when you will write the card and who will keep it up to date, by role. |
+| Not applicable: label, prompt | (shared word) | **No model card applies**: Say why no model card applies to this project; this prints in the model card and mitigation plan. | **No model card applies**: Explain why your model needs no model card. |
 
 ### Q-IP-13
 
 Never longer: 123 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Which additional evaluation methods have you applied? | (unchanged) |
-| Good practice | The team used the evaluation methods its model and data need to give stable and honest estimates, and wrote down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis; calibration and AUC-ROC where the model gives probabilities. Unticked methods are explained as not relevant. | Your team uses the evaluation methods its model and data need to give stable and realistic estimates, and writes down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis, and calibration and AUC-ROC where the model gives probabilities. Your team explains each unticked method as not relevant. |
-| Why asked | One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak. | (unchanged) |
-| Evidence examples | the evaluation report; the summary file from the evaluation notebook | (unchanged) |
-| Reason prompt | Tick the methods you used and give the main result of each. For each unticked method, say whether it does not fit or is still to do. A tick on AUC-ROC is printed in the model card under "Overall metrics". | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Every method our model needs**: Tick the methods you used and give the main result of each, and say whether each unticked one does not fit or is still to do. A tick on AUC-ROC prints in the model card. |
-| Partly: label, prompt | (shared word) | **Some of the methods our model needs**: Tick the methods used so far with the main result of each, and name those still to do. A tick on AUC-ROC prints in the model card. |
-| Not yet: label, prompt | (shared word) | **No methods applied yet**: Name the methods you plan to use, and when. A tick on AUC-ROC prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No further evaluation applies**: Explain why one test split is enough to judge your model. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Which additional evaluation methods have you applied? | Which other evaluation methods have you used? | (unchanged) |
+| Good practice | The team used the evaluation methods its model and data need to give stable and honest estimates, and wrote down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis; calibration and AUC-ROC where the model gives probabilities. Unticked methods are explained as not relevant. | — | Your team uses the evaluation methods its model and data need to give stable and realistic estimates, and writes down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis, and calibration and AUC-ROC where the model gives probabilities. Your team explains each unticked method as not relevant. |
+| Why asked | One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak. | — | (unchanged) |
+| Evidence examples | the evaluation report; the summary file from the evaluation notebook | — | (unchanged) |
+| Reason prompt | Tick the methods you used and give the main result of each. For each unticked method, say whether it does not fit or is still to do. A tick on AUC-ROC is printed in the model card under "Overall metrics". | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Every method our model needs**: Give each ticked method's main result, where the report is and why any unticked one does not fit. This and your AUC-ROC tick print in the model card. | **Every method our model needs**: Tick the methods you used and give the main result of each, and say whether each unticked one does not fit or is still to do. A tick on AUC-ROC prints in the model card. |
+| Partly: label, prompt | (shared word) | **Some of the methods our model needs**: Give the main result of each ticked method; for each unticked one, say whether it does not fit or is still to do. This and your AUC-ROC tick print in the model card. | **Some of the methods our model needs**: Tick the methods used so far with the main result of each, and name those still to do. A tick on AUC-ROC prints in the model card. |
+| Not yet: label, prompt | (shared word) | **None yet**: Write that no other method is used yet, which you plan and when, or what is blocking them; this prints in the model card. | **No methods applied yet**: Name the methods you plan to use, and when. A tick on AUC-ROC prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No other evaluation method applies**: Say why no other evaluation method applies to this project; this prints in the model card and mitigation plan. | **No further evaluation applies**: Explain why one test split is enough to judge your model. |
 
 ### Q-IP-14
 
 Never longer: 93 words, 5.1.0 93 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you considered whether aggregating data across populations masks important subgroup differences? | Have you checked whether pooling data from several populations hides important differences? |
-| Good practice | The team compared results for the main subpopulations it pooled, such as regions, languages or types of facility, and checked whether pooled results hide opposite trends within them. It wrote down whether one model serves all or separate handling is needed. | Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or separate handling is needed. |
-| Why asked | Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone. | (unchanged) |
-| Evidence examples | a table of results by subpopulation; a note on the decision to pool or to separate | (unchanged) |
-| Reason prompt | Name the subpopulations you compared and what you found. Say what you decided. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we compared the subpopulations**: Name the subpopulations compared, what you found and decided, and where this is recorded. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the subpopulations compared so far, what you found and those still to compare. |
-| Not yet: label, prompt | (shared word) | **Not yet compared**: Name the subpopulations you pooled, and when you will compare them. |
-| Not applicable: label, prompt | (shared word) | **No check of pooled data applies**: Explain why your data comes from one population, with nothing pooled. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you considered whether aggregating data across populations masks important subgroup differences? | Have you checked whether pooling data across populations hides important differences between them? | Have you checked whether pooling data from several populations hides important differences? |
+| Good practice | The team compared results for the main subpopulations it pooled, such as regions, languages or types of facility, and checked whether pooled results hide opposite trends within them. It wrote down whether one model serves all or separate handling is needed. | — | Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or separate handling is needed. |
+| Why asked | Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone. | — | (unchanged) |
+| Evidence examples | a table of results by subpopulation; a note on the decision to pool or to separate | — | (unchanged) |
+| Reason prompt | Name the subpopulations you compared and what you found. Say what you decided. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked**: Name the subpopulations compared, what you found, what you decided and where it is recorded. | **Yes, we compared the subpopulations**: Name the subpopulations compared, what you found and decided, and where this is recorded. |
+| Partly: label, prompt | (shared word) | **Partly, some subpopulations so far**: Name the subpopulations compared so far and those still to compare. | **Partly, some of it in place**: Name the subpopulations compared so far, what you found and those still to compare. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will compare them, or what is blocking it. | **Not yet compared**: Name the subpopulations you pooled, and when you will compare them. |
+| Not applicable: label, prompt | (shared word) | **No pooling check applies**: Say why no pooling check applies to this project; this prints in the mitigation plan. | **No check of pooled data applies**: Explain why your data comes from one population, with nothing pooled. |
 
 ### Q-IP-15
 
 Never longer: 116 words, 5.1.0 122 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | When you tuned the model's settings (for example the decision threshold), did you check that results did not get worse for some groups? | Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups? |
-| Good practice | The team checked whether its tuning choices, such as the decision threshold, class weights and the measure it optimised, made results worse for some groups. It compared results by group before and after tuning, and wrote down the changes it made. | Your team checks whether its tuning choices, such as the decision threshold, class weights and the measure it optimises, make results worse for some groups. It compares results by group before and after tuning, and writes down the changes it made. |
-| Why asked | Tuning for the best overall result often favours the largest group, and a threshold chosen on the whole population can leave a smaller group with far more missed cases. | (unchanged) |
-| Evidence examples | results by group before and after tuning; the summary file from the C-15 notebook; the tuning configuration with notes | results by group before and after tuning; the summary file from the bias mitigation notebook (C-15); the tuning configuration with notes |
-| Reason prompt | Say which tuning choices you checked and what changed by group, facts first. This text is printed in the model card under "Bias mitigations applied". Say what you changed. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked tuning by group**: Say which tuning choices you checked and what changed by group, facts first, then what you changed. This prints in the model card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which tuning choices you have checked so far, what changed by group and which are still to check. This prints in the model card. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Name the tuning choices you will check by group, and when. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No check of tuning by group applies**: Explain why your model has no settings that you tune. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | When you tuned the model's settings (for example the decision threshold), did you check that results did not get worse for some groups? | When you tuned the model's settings, such as the decision threshold, did you check that results did not get worse for some groups? | Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups? |
+| Good practice | The team checked whether its tuning choices, such as the decision threshold, class weights and the measure it optimised, made results worse for some groups. It compared results by group before and after tuning, and wrote down the changes it made. | — | Your team checks whether its tuning choices, such as the decision threshold, class weights and the measure it optimises, make results worse for some groups. It compares results by group before and after tuning, and writes down the changes it made. |
+| Why asked | Tuning for the best overall result often favours the largest group, and a threshold chosen on the whole population can leave a smaller group with far more missed cases. | — | (unchanged) |
+| Evidence examples | results by group before and after tuning; the summary file from the C-15 notebook; the tuning configuration with notes | — | results by group before and after tuning; the summary file from the bias mitigation notebook (C-15); the tuning configuration with notes |
+| Reason prompt | Say which tuning choices you checked and what changed by group, facts first. This text is printed in the model card under "Bias mitigations applied". Say what you changed. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked**: Say which tuning choices you checked, what changed by group, what you changed in response and where it is recorded; this prints in the model card. | **Yes, we checked tuning by group**: Say which tuning choices you checked and what changed by group, facts first, then what you changed. This prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some choices so far**: Say which tuning choices you checked so far, what changed by group and what is still to check; this prints in the model card. | **Partly, some of it in place**: Say which tuning choices you have checked so far, what changed by group and which are still to check. This prints in the model card. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say which tuning choices you will check by group, and when; this prints in the model card. | **Not yet checked**: Name the tuning choices you will check by group, and when. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No tuning check applies**: Say why no tuning check applies to this project; this prints in the model card and mitigation plan. | **No check of tuning by group applies**: Explain why your model has no settings that you tune. |
 
 ### Q-IP-19
 
 Never longer: 110 words, 5.1.0 118 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you assessed whether the model's errors have differential impact across demographic groups? | Have you assessed whether your model's errors harm some groups more than others? |
-| Good practice | The team described what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compared error rates across groups, and wrote down which groups bear more of the harm and what it will do about it. | Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it. |
-| Why asked | The same error rate can mean very different harm for different groups, and knowing who bears the errors shows where safeguards are needed. | (unchanged) |
-| Evidence examples | a table of error rates by group; a written note on the consequences of each kind of error; the summary file from the C-14 notebook | a table of error rates by group; a written note on the consequences of each kind of error; the summary file from the disaggregated performance notebook (C-14) |
-| Reason prompt | Describe the consequences of each kind of error, then the groups that bear more of them. This text is printed in the model card under "Potential consequences of model errors". Give rates, never records about people. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we assessed who bears the errors**: Describe the consequences of each kind of error, then the groups that bear more of them. Give rates, never records about people; this prints in the model card. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Describe the consequences and groups assessed so far, and what is still to assess. Give rates, never records about people; this prints in the model card. |
-| Not yet: label, prompt | (shared word) | **Not yet assessed**: Describe the kinds of error your model can make, and when you will compare them across groups. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No assessment of harm by group applies**: Explain why your model's errors cannot fall on people. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you assessed whether the model's errors have differential impact across demographic groups? | Have you assessed whether the model's errors harm some groups more than others? | Have you assessed whether your model's errors harm some groups more than others? |
+| Good practice | The team described what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compared error rates across groups, and wrote down which groups bear more of the harm and what it will do about it. | — | Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it. |
+| Why asked | The same error rate can mean very different harm for different groups, and knowing who bears the errors shows where safeguards are needed. | — | (unchanged) |
+| Evidence examples | a table of error rates by group; a written note on the consequences of each kind of error; the summary file from the C-14 notebook | — | a table of error rates by group; a written note on the consequences of each kind of error; the summary file from the disaggregated performance notebook (C-14) |
+| Reason prompt | Describe the consequences of each kind of error, then the groups that bear more of them. This text is printed in the model card under "Potential consequences of model errors". Give rates, never records about people. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we assessed it**: Describe each error's consequences, the groups bearing more and where this is recorded; this prints in the model card. Give rates, never records about people. | **Yes, we assessed who bears the errors**: Describe the consequences of each kind of error, then the groups that bear more of them. Give rates, never records about people; this prints in the model card. |
+| Partly: label, prompt | (shared word) | **Partly, some of it so far**: Describe the consequences assessed so far and what is still open; this prints in the model card. Give rates, never records about people. | **Partly, some of it in place**: Describe the consequences and groups assessed so far, and what is still to assess. Give rates, never records about people; this prints in the model card. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Describe the errors you expect, their consequences and when you will compare groups, with no records about people; this prints in the model card. | **Not yet assessed**: Describe the kinds of error your model can make, and when you will compare them across groups. This prints in the model card. |
+| Not applicable: label, prompt | (shared word) | **No assessment of harm by group applies**: Say why no assessment of harm by group applies to this project; this prints in the model card and mitigation plan. | **No assessment of harm by group applies**: Explain why your model's errors cannot fall on people. |
 
 ### Q-IP-20
 
 Never longer: 140 words, 5.1.0 146 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you documented the model's known limitations, failure modes, and conditions under which it should not be used? | Have you written down your model's known limits, the errors it makes and when it should not be used? |
-| Good practice | The team wrote down where the model is known to perform poorly or was not tested: populations, places, devices, languages and time periods. It also wrote down the kinds of errors it makes and the situations where it must not be used. The text is written for the people who will deploy or rely on the model and is kept with the model. | Your team writes down where the model is known to perform poorly or was not tested: populations, places, devices, languages and time periods. It also records the kinds of errors it makes and the situations where it must not be used. It writes for the people who will deploy or rely on the model, and keeps the text with the model. |
-| Why asked | People who deploy a model later often use it outside its setting, and written limits stop a model built in one district or language being used untested in another. | (unchanged) |
-| Evidence examples | the model card or its limitations section; a test report showing the cases where the model goes wrong | (unchanged) |
-| Reason prompt | Write the limits here in two or three sentences, facts first. They are printed in the model card under "Out-of-scope uses" and in its field on known limitations. Then say where the full text is kept. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we wrote down its limits**: Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses. |
-| Not yet: label, prompt | (shared word) | **Not yet written down**: Write any limit you already know, and when you will write the rest. This prints in the model card, under known limitations and out-of-scope uses. |
-| Not applicable: label, prompt | (shared word) | **No record of limits applies**: Explain why your model has no limits to write down. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you documented the model's known limitations, failure modes, and conditions under which it should not be used? | Have you recorded the model's known limits, the ways it goes wrong and the conditions where it must not be used? | Have you written down your model's known limits, the errors it makes and when it should not be used? |
+| Good practice | The team wrote down where the model is known to perform poorly or was not tested: populations, places, devices, languages and time periods. It also wrote down the kinds of errors it makes and the situations where it must not be used. The text is written for the people who will deploy or rely on the model and is kept with the model. | — | Your team writes down where the model is known to perform poorly or was not tested: populations, places, devices, languages and time periods. It also records the kinds of errors it makes and the situations where it must not be used. It writes for the people who will deploy or rely on the model, and keeps the text with the model. |
+| Why asked | People who deploy a model later often use it outside its setting, and written limits stop a model built in one district or language being used untested in another. | — | (unchanged) |
+| Evidence examples | the model card or its limitations section; a test report showing the cases where the model goes wrong | — | (unchanged) |
+| Reason prompt | Write the limits here in two or three sentences, facts first. They are printed in the model card under "Out-of-scope uses" and in its field on known limitations. Then say where the full text is kept. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, they are recorded**: State the limits, including where the model must not be used, in two or three sentences, then where the full text is kept; they print in the model card. | **Yes, we wrote down its limits**: Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses. |
+| Partly: label, prompt | (shared word) | **Partly, some limits so far**: State the limits and conditions of use known so far in two or three sentences, and what is still to test; they print in the model card. | **Partly, some of it in place**: Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Write that the limits are not yet recorded, any you already know and when you will record them; this prints in the model card. | **Not yet written down**: Write any limit you already know, and when you will write the rest. This prints in the model card, under known limitations and out-of-scope uses. |
+| Not applicable: label, prompt | (shared word) | **No recording of limits applies**: Say why no recording of limits applies to this project; this prints in the model card and mitigation plan. | **No record of limits applies**: Explain why your model has no limits to write down. |
 
 ### Q-IP-21
 
 Never longer: 101 words, 5.1.0 101 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you used version control for your code, data processing and trained models? | (unchanged) |
-| Good practice | The team keeps its code, data processing and trained models under version control, for example Git for code and DVC or MLflow for data and models. Each model in use can then be traced to the code and data that made it. | Your team keeps its code, data processing and trained models under version control, for example Git for code and DVC or MLflow for data and models. Each model in use can then be traced to the code and data that made it. |
-| Why asked | Without versions nobody can tell which code and data produced the model in use, and when something goes wrong that link is what lets the team find the cause. | Without versions nobody can tell which code and data produced the model in use, and when something goes wrong that link is what lets your team find the cause. |
-| Evidence examples | a link to the repository; the model registry entry; the data version record | (unchanged) |
-| Reason prompt | Say what is under version control and with which tools. Give the version of the current model. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we use version control**: Say what you keep under version control, where and with which tools. Give the current model's version. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say what is under version control so far, with which tools, and what is not yet. |
-| Not yet: label, prompt | (shared word) | **Not yet under version control**: Say when your code, data processing and models will be under version control, and with which tools. |
-| Not applicable: label, prompt | (shared word) | **No version control applies**: Explain why your project has no code, data or model that changes over time. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you used version control for your code, data processing and trained models? | same as 5.2.1 | (unchanged) |
+| Good practice | The team keeps its code, data processing and trained models under version control, for example Git for code and DVC or MLflow for data and models. Each model in use can then be traced to the code and data that made it. | — | Your team keeps its code, data processing and trained models under version control, for example Git for code and DVC or MLflow for data and models. Each model in use can then be traced to the code and data that made it. |
+| Why asked | Without versions nobody can tell which code and data produced the model in use, and when something goes wrong that link is what lets the team find the cause. | — | Without versions nobody can tell which code and data produced the model in use, and when something goes wrong that link is what lets your team find the cause. |
+| Evidence examples | a link to the repository; the model registry entry; the data version record | — | (unchanged) |
+| Reason prompt | Say what is under version control and with which tools. Give the version of the current model. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, all of it**: Say what is under version control, with which tools, where it is kept and the current model's version. | **Yes, we use version control**: Say what you keep under version control, where and with which tools. Give the current model's version. |
+| Partly: label, prompt | (shared word) | **Partly, some of it**: Say what is under version control so far and what is not. | **Partly, some of it in place**: Say what is under version control so far, with which tools, and what is not yet. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will set up version control, or what is blocking it. | **Not yet under version control**: Say when your code, data processing and models will be under version control, and with which tools. |
+| Not applicable: label, prompt | (shared word) | **No version control applies**: Say why no version control applies to this project; this prints in the mitigation plan. | **No version control applies**: Explain why your project has no code, data or model that changes over time. |
 
 ### Q-IP-22
 
 Never longer: 111 words, 5.1.0 111 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you checked whether someone could trick or manipulate the model? | Have you checked whether someone could trick or manipulate your model? |
-| Good practice | In proportion to the risk of misuse, the team considered how someone could trick or manipulate the model, such as with altered images, reworded text or fake inputs. It tested the most likely ways, for example with the Adversarial Robustness Toolbox or by hand, and wrote down the results and the safeguards it chose. | In proportion to the risk of misuse, your team considers how someone could trick or manipulate the model, such as with altered images, reworded text or fake inputs. It tests the most likely ways, for example with the Adversarial Robustness Toolbox or by hand, and writes down the results and the safeguards it chose. |
-| Why asked | A model whose outputs bring a benefit or a penalty invites people to game it, and small changes to an input can flip a prediction. | (unchanged) |
-| Evidence examples | an adversarial test report; the summary file from the C-18 notebook; a note on the safeguards chosen | an adversarial test report; the summary file from the explainability analysis notebook (C-18); a note on the safeguards chosen |
-| Reason prompt | Name the kinds of manipulation you considered and how you tested them. Say what you found and which safeguards you chose. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked**: Name the kinds of manipulation you considered, how you tested them, what you found, your safeguards and where this is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the kinds of manipulation tested so far and what you found, and those still to test. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Name the kinds of manipulation you think most likely, and when you will test them. |
-| Not applicable: label, prompt | (shared word) | **No check for manipulation applies**: Explain why no one gains from tricking your model. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you checked whether someone could trick or manipulate the model? | Have you checked whether someone could trick or manipulate the model? | Have you checked whether someone could trick or manipulate your model? |
+| Good practice | In proportion to the risk of misuse, the team considered how someone could trick or manipulate the model, such as with altered images, reworded text or fake inputs. It tested the most likely ways, for example with the Adversarial Robustness Toolbox or by hand, and wrote down the results and the safeguards it chose. | — | In proportion to the risk of misuse, your team considers how someone could trick or manipulate the model, such as with altered images, reworded text or fake inputs. It tests the most likely ways, for example with the Adversarial Robustness Toolbox or by hand, and writes down the results and the safeguards it chose. |
+| Why asked | A model whose outputs bring a benefit or a penalty invites people to game it, and small changes to an input can flip a prediction. | — | (unchanged) |
+| Evidence examples | an adversarial test report; the summary file from the C-18 notebook; a note on the safeguards chosen | — | an adversarial test report; the summary file from the explainability analysis notebook (C-18); a note on the safeguards chosen |
+| Reason prompt | Name the kinds of manipulation you considered and how you tested them. Say what you found and which safeguards you chose. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we checked**: Name the manipulations considered, how you tested them, what you found, the safeguards chosen and where it is recorded. | **Yes, we checked**: Name the kinds of manipulation you considered, how you tested them, what you found, your safeguards and where this is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some ways so far**: Name the kinds of manipulation tested so far and those still to test. | **Partly, some of it in place**: Name the kinds of manipulation tested so far and what you found, and those still to test. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will check, or what is blocking it. | **Not yet checked**: Name the kinds of manipulation you think most likely, and when you will test them. |
+| Not applicable: label, prompt | (shared word) | **No manipulation check applies**: Say why no manipulation check applies to this project; this prints in the mitigation plan. | **No check for manipulation applies**: Explain why no one gains from tricking your model. |
 
 ### Q-IP-24
 
 Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
-| Field | 5.1.0 | 5.2.1 draft |
-|---|---|---|
-| Stem | Have you tested the model on data from a later time than its training data? | Have you tested your model on data from a later time than its training data? |
-| Good practice | The team tested the model on data from a later period than its training data, or kept the most recent data aside for testing. It wrote down how performance changed over time and what that means for how long the model can be used. | Your team tests the model on data from a later period than its training data, or keeps the most recent data aside for testing. It writes down how performance changed over time and what that means for how long the model can be used. |
-| Why asked | Seasons, policies and behaviour change, and a model's results can slip as they do; a test on later data shows how fast. | Seasons, policies and behaviour change, and your model's results can slip as they do. A test on later data shows how fast. |
-| Evidence examples | results by time period; the evaluation report with a split by time | (unchanged) |
-| Reason prompt | Give the periods you trained and tested on and how the results changed. Say what you concluded about retraining. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we tested on later data**: Give the training and test periods, how results changed, what you concluded about retraining and where this is kept. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Give the periods tested so far, how the results changed and what is still to test. |
-| Not yet: label, prompt | (shared word) | **Not yet tested**: Say which later period you will test on, and when. |
-| Not applicable: label, prompt | (shared word) | **No test on later data applies**: Explain why time does not change the data your model meets. |
+| Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
+|---|---|---|---|
+| Stem | Have you tested the model on data from a later time than its training data? | Have you tested the model on data from after its training period? | Have you tested your model on data from a later time than its training data? |
+| Good practice | The team tested the model on data from a later period than its training data, or kept the most recent data aside for testing. It wrote down how performance changed over time and what that means for how long the model can be used. | — | Your team tests the model on data from a later period than its training data, or keeps the most recent data aside for testing. It writes down how performance changed over time and what that means for how long the model can be used. |
+| Why asked | Seasons, policies and behaviour change, and a model's results can slip as they do; a test on later data shows how fast. | — | Seasons, policies and behaviour change, and your model's results can slip as they do. A test on later data shows how fast. |
+| Evidence examples | results by time period; the evaluation report with a split by time | — | (unchanged) |
+| Reason prompt | Give the periods you trained and tested on and how the results changed. Say what you concluded about retraining. | — | (replaced by the four prompts below) |
+| Done: label, prompt | (shared word) | **Yes, we tested it**: Give the training and test periods, how results changed, your conclusion on retraining and where it is recorded. | **Yes, we tested on later data**: Give the training and test periods, how results changed, what you concluded about retraining and where this is kept. |
+| Partly: label, prompt | (shared word) | **Partly, some periods so far**: Give the periods tested so far and what is still to test. | **Partly, some of it in place**: Give the periods tested so far, how the results changed and what is still to test. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will test on later data, or what is blocking it. | **Not yet tested**: Say which later period you will test on, and when. |
+| Not applicable: label, prompt | (shared word) | **No test on later data applies**: Say why no test on later data applies to this project; this prints in the mitigation plan. | **No test on later data applies**: Explain why time does not change the data your model meets. |
 
 ## The question-set table
 
