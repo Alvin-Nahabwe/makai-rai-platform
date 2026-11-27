@@ -1130,7 +1130,7 @@
               "answerPrompts": {
                 "done": "Tick the measures you computed, say why they fit, and give the threshold you set for each and the groups compared. Explain each unticked measure; your ticks and this text print in the model card.",
                 "partly": "Tick the measures computed so far, with the threshold for each and the groups compared, and name those still to compute. Your ticks and this text print in the model card.",
-                "not_yet": "Name the measures you expect to fit your use, and when you will compute them. This prints in the model card.",
+                "not_yet": "Write that no fairness measure is computed yet, then name the measures you expect to fit your use and when you will compute them. This prints in the model card.",
                 "not_applicable": "Explain why fairness between groups of people does not arise for your model."
               },
               "practiceSameAs": [
@@ -1199,7 +1199,7 @@
                 "done": "Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card.",
                 "partly": "Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.",
                 "not_yet": "Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card.",
-                "not_applicable": "Explain why your model's inputs in use will come from the same source and process as its training data."
+                "not_applicable": "Explain why your model needs no testing on data that differs from its training data."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1670,7 +1670,7 @@
                 "done": "Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses.",
                 "partly": "Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses.",
                 "not_yet": "Write any limit you already know, and when you will write the rest. This prints in the model card, under known limitations and out-of-scope uses.",
-                "not_applicable": "Explain why no one outside your team will deploy or rely on your model."
+                "not_applicable": "Explain why your model's limits need not be written down."
               },
               "practiceSameAs": [
                 "5.0.0",
