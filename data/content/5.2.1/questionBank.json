@@ -1146,7 +1146,7 @@
             },
             {
               "id": "Q-IP-07",
-              "text": "Have you used a method such as feature importance, SHAP or LIME to explain how your model decides?",
+              "text": "Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions?",
               "type": "likert-5",
               "principle": "Transparency & Explainability",
               "gaps": [
@@ -1161,8 +1161,8 @@
                 "not_applicable": "No explanation method applies"
               },
               "answerPrompts": {
-                "done": "Name the method, the main drivers it showed, and whether a domain expert, by role, reviewed them and what they concluded.",
-                "partly": "Name the method used so far, the drivers it showed and what is still to do, such as the expert review.",
+                "done": "Name the method you used, the main drivers it showed, and whether a domain expert, by role, reviewed them and what they concluded.",
+                "partly": "Name the method used so far and the drivers it showed, and what is still to do, such as the expert review.",
                 "not_yet": "Name the method you plan to use and when, and who will review the drivers, by role.",
                 "not_applicable": "Explain why your model needs no explanation of how it decides."
               },
@@ -1214,14 +1214,14 @@
             },
             {
               "id": "Q-IP-16",
-              "text": "Have you compared your model with a simple baseline, such as a logistic regression?",
+              "text": "Have you compared your model with a simple baseline, such as always predicting the most common class?",
               "type": "likert-5",
               "principle": "Proportionality & Do Not Harm",
               "gaps": [
                 "IP-04"
               ],
-              "expectedPractice": "Your team compares its model with at least one simple baseline, such as always predicting the most common class, the current rule or a logistic regression. It uses the same test data, and writes down whether the gain justifies the extra complexity.",
-              "whyAsked": "A complex model that barely beats a simple rule costs more to run and explain for little benefit, and the baseline shows whether the reported numbers mean anything.",
+              "expectedPractice": "Your team compares its model, on the same test data, with one or more simple baselines, such as always predicting the most common class, the current rule or a logistic regression, and writes down whether the gain justifies the extra complexity.",
+              "whyAsked": "A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything.",
               "answerLabels": {
                 "done": "Yes, we compared it with a baseline",
                 "partly": "Partly, some of it in place",
@@ -1229,7 +1229,7 @@
                 "not_applicable": "No comparison with a baseline applies"
               },
               "answerPrompts": {
-                "done": "Name the baseline and give both results. Say what you decided because of the comparison.",
+                "done": "Name the baseline, give both results and say what you decided from them.",
                 "partly": "Name the baselines compared so far, with both results, and those still to run.",
                 "not_yet": "Name the baseline you will use, and when you will run the comparison.",
                 "not_applicable": "Explain why no simpler method could do the task your model does."
@@ -1254,7 +1254,7 @@
                 "IP-05"
               ],
               "expectedPractice": "Your team looks for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checks whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and writes down what it found.",
-              "whyAsked": "A model can do well in testing because of a shortcut in the data that will not hold in use, and the shortcut stays invisible until someone looks for it.",
+              "whyAsked": "A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it.",
               "answerLabels": {
                 "done": "Yes, we checked for shortcuts",
                 "partly": "Partly, some of it in place",
@@ -1262,8 +1262,8 @@
                 "not_applicable": "No check for shortcuts applies"
               },
               "answerPrompts": {
-                "done": "Name the suspect features, how you checked them, what you found and what you changed.",
-                "partly": "Name the features checked so far, what you found and those still to check.",
+                "done": "Name the suspect features you checked, how you checked them and what you found. Say what you changed.",
+                "partly": "Name the features checked so far, how you checked them, what you found and those still to check.",
                 "not_yet": "Name the features you suspect, and when you will check them.",
                 "not_applicable": "Explain why your data holds no feature that could stand in for the outcome."
               },
@@ -1286,7 +1286,7 @@
               "gaps": [
                 "IP-05"
               ],
-              "expectedPractice": "Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat outputs with low confidence.",
+              "expectedPractice": "Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat low-confidence outputs.",
               "whyAsked": "Users act on a model's stated confidence, so a model that is confident and wrong is more dangerous than one that says it is unsure.",
               "answerLabels": {
                 "done": "Yes, we checked its confidence",
@@ -1295,9 +1295,9 @@
                 "not_applicable": "No check of confidence applies"
               },
               "answerPrompts": {
-                "done": "Say how you checked calibration and what you found. Say how you handle outputs with low confidence.",
-                "partly": "Say how far you have checked calibration, what you found and what is left.",
-                "not_yet": "Say how and when you will check calibration, and how you handle outputs with low confidence.",
+                "done": "Say how you checked calibration and what you found. Say how you handle low-confidence outputs.",
+                "partly": "Say which calibration checks you have run so far, what you found and what is still to check.",
+                "not_yet": "Say how and when you will check calibration, and how you handle low-confidence outputs until then.",
                 "not_applicable": "Explain why your model gives no confidence or probability that users act on."
               },
               "practiceSameAs": [
@@ -1551,13 +1551,13 @@
             },
             {
               "id": "Q-IP-14",
-              "text": "Have you checked whether pooling data from several populations hides their differences?",
+              "text": "Have you checked whether pooling data from several populations hides important differences?",
               "type": "likert-5",
               "principle": "Fairness & Non-discrimination",
               "gaps": [
                 "IP-02"
               ],
-              "expectedPractice": "Your team compares results for the main subpopulations it pooled, such as regions, languages or types of facility, and checks whether pooled results hide opposite trends within them. It writes down whether one model serves all or separate handling is needed.",
+              "expectedPractice": "Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or each needs separate handling.",
               "whyAsked": "Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone.",
               "answerLabels": {
                 "done": "Yes, we compared the subpopulations",
@@ -1566,8 +1566,8 @@
                 "not_applicable": "No check of pooled data applies"
               },
               "answerPrompts": {
-                "done": "Name the subpopulations you compared, what you found and what you decided.",
-                "partly": "Name the subpopulations compared so far, the findings and those still to compare.",
+                "done": "Name the subpopulations you compared and what you found. Say what you decided.",
+                "partly": "Name the subpopulations compared so far, what you found and those still to compare.",
                 "not_yet": "Name the subpopulations you pooled, and when you will compare them.",
                 "not_applicable": "Explain why your data comes from one population, with nothing pooled."
               },
@@ -1701,7 +1701,7 @@
               "answerPrompts": {
                 "done": "Say what is under version control and with which tools. Give the version of the current model.",
                 "partly": "Say what is under version control so far, with which tools, and what is not yet.",
-                "not_yet": "Name the tools you will use and when you will start version control.",
+                "not_yet": "Say when your code, data processing and models will be under version control, and with which tools.",
                 "not_applicable": "Explain why your project has no code, data or model that changes over time."
               },
               "practiceSameAs": [

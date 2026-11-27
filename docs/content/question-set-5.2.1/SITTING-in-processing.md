@@ -8,7 +8,7 @@ None yet: this sitting has not been held. The owner's answers go here, verbatim,
 
 The wording of the 22 in-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened). For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (this stage has no gate), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (139 in-processing rows, all `pending`, after the 148 pre-processing rows); the bank is `data/content/5.2.1/questionBank.json`. Post-processing still carries 5.1.0's text and no labels; its own sitting follows.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (141 in-processing rows, all `pending`, after the 146 pre-processing rows); the bank is `data/content/5.2.1/questionBank.json`. Post-processing still carries 5.1.0's text and no labels; its own sitting follows.
 
 ## Earlier decisions (5.2.0 sitting, 25 Nov 2026) and what this draft does
 
@@ -24,7 +24,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 | No hedged Done label | Carried: every Done label is "Yes, we" plus the practice, except Q-IP-22's owner label. |
 | "Partly, some of it in place" (post-processing, owner) | Extended to all 22 in-processing questions; no departures (see decision 2). |
 | Stems "Accept all (Recommended)" (5.2.0's stems) | 5.2.0's stems were not opened (ruling P6). This draft words its own from 5.1.0: 16 stems change, 6 stay (see decision 3). |
-| Filler "Accept the cuts (Recommended)" | Nothing was cut to meet a number on purpose; where the never-longer rule bound, the losses are listed (decision 9). |
+| Filler "Accept the cuts (Recommended)" | In the first draft six questions were trimmed to fit after measuring; they were re-drafted in skill order (controller ruling P95). What still does not fit is listed (decision 9). |
 | "Accept all remaining (Recommended)" | Not carried: every row of this draft is new and pending. |
 
 ## For your decision
@@ -37,12 +37,9 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 6. **Q-IP-09 Done label "Yes, we chose the simplest model".** It drops "that performs well enough", which does not fit beside "Yes, we" in 40 characters. Read alone, it can sound as if the simplest model was chosen whatever its performance. Confirm, or choose words.
 7. **Q-IP-04 Done prompt.** Its consent sentence is the one in your 5.2.0 Done prompt, word for word ("Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13)."; 5.1.0 also had "just for this check"). The first sentence is new: "Name the groups, why you chose them and the size of the smallest; type the numbers into the model card yourself." Confirm.
 8. **Examples cut by the voice profile's rule of at most three in a "such as" list.** Q-IP-04's good practice lists "sex, age group or district" (5.1.0 also had "language, or rural and urban"). The stem keeps 5.1.0's own examples "age, gender or ethnicity". Restore the five, or keep three.
-9. **Words lost where the never-longer rule bound** (the copy skills ran first, then the measure; these were trimmed afterwards to fit, so they are listed):
-   - Q-IP-16 stem keeps one example, "a logistic regression"; "majority class" stays in the good practice as "always predicting the most common class".
-   - Q-IP-17 Partly prompt asks for "the features checked so far, what you found and those still to check", without how they were checked (the Done prompt asks how).
-   - Q-IP-14 Partly prompt says "the findings" where the others say "what you found" (no meaning lost).
-   - Q-IP-18 Partly prompt asks "how far you have checked calibration, what you found and what is left".
-   - Q-IP-21 Not yet prompt: "Name the tools you will use and when you will start version control."
+9. **What the never-longer rule still leaves out.** In the first draft the measure ran before the copy skills had finished, and Q-IP-07, 14, 16, 17, 18 and 21 were then trimmed to fit, against your rule that nothing is cut to meet a number. Under controller ruling P95 those six were re-drafted from their 5.1.0 text through the copy skills in order (clarify, humanizer with read-aloud, content-humanizer findings, rigor-loop on meaning), and only then measured. The re-draft restored every clause the trim had dropped: "feature importance" (Q-IP-07), how the features were checked (Q-IP-17 Partly), "what you found" (Q-IP-14 Partly), "until then" (Q-IP-18 Not yet), "your code, data processing and models" (Q-IP-21 Not yet), and "important" differences (Q-IP-14 stem). What still does not fit:
+   - Q-IP-16 stem: 5.1.0 gave two examples ("majority class, logistic regression"). The stem keeps one, "always predicting the most common class", because it says what a baseline is; "a logistic regression" is in the good practice. Both examples in the stem would make the question 5 words longer than 5.1.0.
+   - Q-IP-17 why asked: "a shortcut in the data" became "a shortcut", because the stem already says "shortcuts in the data". Not a loss of meaning; listed because it was worded with the limit in view.
    Confirm, or let a question run longer than its 5.1.0 text (which the never-longer rule forbids today).
 10. **Notebook names.** Evidence examples put words before codes, using each notebook's own name: "the subgroup fairness notebook (C-13)", "the disaggregated performance notebook (C-14)", "the bias mitigation notebook (C-15)", "the explainability analysis notebook (C-18)". "Disaggregated" and "explainability" are the notebooks' words, not the plain words used elsewhere ("by group", "explanation method").
 11. **Q-IP-12 good practice keeps "A model card issued by this platform counts."** It is 5.1.0's sentence and tells the team what counts as evidence; it names the product. Keep, or drop.
@@ -70,9 +67,9 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-IP-06 | 142 | 133 | not longer |
 | Q-IP-07 | 117 | 117 | not longer |
 | Q-IP-08 | 152 | 143 | not longer |
-| Q-IP-16 | 100 | 99 | not longer |
-| Q-IP-17 | 119 | 118 | not longer |
-| Q-IP-18 | 94 | 94 | not longer |
+| Q-IP-16 | 100 | 100 | not longer |
+| Q-IP-17 | 119 | 117 | not longer |
+| Q-IP-18 | 94 | 93 | not longer |
 | Q-IP-09 | 107 | 107 | not longer |
 | Q-IP-10 | 108 | 107 | not longer |
 | Q-IP-11 | 104 | 104 | not longer |
@@ -180,13 +177,13 @@ Never longer: 117 words, 5.1.0 117 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
-| Stem | Have you applied explainability methods (e.g., SHAP, LIME, feature importance) to understand model decisions? | Have you used a method such as feature importance, SHAP or LIME to explain how your model decides? |
+| Stem | Have you applied explainability methods (e.g., SHAP, LIME, feature importance) to understand model decisions? | Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions? |
 | Good practice | The team used at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checked with people who know the field whether the main drivers of predictions make sense, and wrote down what it found, including any driver that should not matter. | Your team uses at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checks with people who know the field whether the main drivers of predictions make sense, and writes down what it found, including any driver that should not matter. |
 | Why asked | Explanations show whether a model relies on what it should, and a driver that makes no sense to a domain expert is often the first sign of a data problem. | (unchanged) |
 | Evidence examples | the summary file from the C-18 notebook; an explanation report with its plots; notes from the expert review of the drivers | the summary file from the explainability analysis notebook (C-18); an explanation report with its plots; notes from the expert review of the drivers |
 | Reason prompt | Name the method you used and the main drivers it showed. Say whether a domain expert, by role, looked at them and what they concluded. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we used an explanation method**: Name the method, the main drivers it showed, and whether a domain expert, by role, reviewed them and what they concluded. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the method used so far, the drivers it showed and what is still to do, such as the expert review. |
+| Done: label, prompt | (shared word) | **Yes, we used an explanation method**: Name the method you used, the main drivers it showed, and whether a domain expert, by role, reviewed them and what they concluded. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the method used so far and the drivers it showed, and what is still to do, such as the expert review. |
 | Not yet: label, prompt | (shared word) | **Not yet applied**: Name the method you plan to use and when, and who will review the drivers, by role. |
 | Not applicable: label, prompt | (shared word) | **No explanation method applies**: Explain why your model needs no explanation of how it decides. |
 
@@ -208,50 +205,50 @@ Never longer: 143 words, 5.1.0 152 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-IP-16
 
-Never longer: 99 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
-| Stem | Have you compared your model's performance against a simple baseline (e.g., majority class, logistic regression)? | Have you compared your model with a simple baseline, such as a logistic regression? |
-| Good practice | The team compared its model with at least one simple baseline, such as always predicting the most common class, the current rule or a logistic regression. It used the same test data, and wrote down whether the gain justifies the extra complexity. | Your team compares its model with at least one simple baseline, such as always predicting the most common class, the current rule or a logistic regression. It uses the same test data, and writes down whether the gain justifies the extra complexity. |
-| Why asked | A complex model that barely beats a simple rule costs more to run and explain for little benefit, and the baseline shows whether the reported numbers mean anything. | (unchanged) |
+| Stem | Have you compared your model's performance against a simple baseline (e.g., majority class, logistic regression)? | Have you compared your model with a simple baseline, such as always predicting the most common class? |
+| Good practice | The team compared its model with at least one simple baseline, such as always predicting the most common class, the current rule or a logistic regression. It used the same test data, and wrote down whether the gain justifies the extra complexity. | Your team compares its model, on the same test data, with one or more simple baselines, such as always predicting the most common class, the current rule or a logistic regression, and writes down whether the gain justifies the extra complexity. |
+| Why asked | A complex model that barely beats a simple rule costs more to run and explain for little benefit, and the baseline shows whether the reported numbers mean anything. | A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything. |
 | Evidence examples | the evaluation report with the baseline results; the summary file from the evaluation notebook | (unchanged) |
 | Reason prompt | Name the baseline and give both results. Say what you decided because of the comparison. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we compared it with a baseline**: Name the baseline and give both results. Say what you decided because of the comparison. |
+| Done: label, prompt | (shared word) | **Yes, we compared it with a baseline**: Name the baseline, give both results and say what you decided from them. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the baselines compared so far, with both results, and those still to run. |
 | Not yet: label, prompt | (shared word) | **Not yet compared**: Name the baseline you will use, and when you will run the comparison. |
 | Not applicable: label, prompt | (shared word) | **No comparison with a baseline applies**: Explain why no simpler method could do the task your model does. |
 
 ### Q-IP-17
 
-Never longer: 118 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 117 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
 | Stem | Have you checked whether the model relies on shortcuts in the data that will not hold in real use? | Have you checked whether your model relies on shortcuts in the data that will not hold in use? |
 | Good practice | The team looked for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checked whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and wrote down what it found. | Your team looks for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checks whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and writes down what it found. |
-| Why asked | A model can do well in testing because of a shortcut in the data that will not hold in use, and the shortcut stays invisible until someone looks for it. | (unchanged) |
+| Why asked | A model can do well in testing because of a shortcut in the data that will not hold in use, and the shortcut stays invisible until someone looks for it. | A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it. |
 | Evidence examples | an explanation report showing the main drivers; results on data from another site; a note on the features removed and why | (unchanged) |
 | Reason prompt | Name the suspect features you checked, how, and what you found. Say what you changed. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked for shortcuts**: Name the suspect features, how you checked them, what you found and what you changed. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the features checked so far, what you found and those still to check. |
+| Done: label, prompt | (shared word) | **Yes, we checked for shortcuts**: Name the suspect features you checked, how you checked them and what you found. Say what you changed. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the features checked so far, how you checked them, what you found and those still to check. |
 | Not yet: label, prompt | (shared word) | **Not yet checked**: Name the features you suspect, and when you will check them. |
 | Not applicable: label, prompt | (shared word) | **No check for shortcuts applies**: Explain why your data holds no feature that could stand in for the outcome. |
 
 ### Q-IP-18
 
-Never longer: 94 words, 5.1.0 94 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 93 words, 5.1.0 94 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
 | Stem | Have you checked whether the model's confidence matches how often it is right? | Have you checked whether your model's confidence matches how often it is right? |
-| Good practice | The team checked whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrected it if needed. It wrote down how users should treat outputs with low confidence. | Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat outputs with low confidence. |
+| Good practice | The team checked whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrected it if needed. It wrote down how users should treat outputs with low confidence. | Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat low-confidence outputs. |
 | Why asked | Users act on a model's stated confidence, so a model that is confident and wrong is more dangerous than one that says it is unsure. | (unchanged) |
 | Evidence examples | a calibration plot or table; the summary file from the evaluation notebook; the rule for handling outputs with low confidence | (unchanged) |
 | Reason prompt | Say how you checked calibration and what you found. Say how outputs with low confidence are handled. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked its confidence**: Say how you checked calibration and what you found. Say how you handle outputs with low confidence. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say how far you have checked calibration, what you found and what is left. |
-| Not yet: label, prompt | (shared word) | **Not yet checked**: Say how and when you will check calibration, and how you handle outputs with low confidence. |
+| Done: label, prompt | (shared word) | **Yes, we checked its confidence**: Say how you checked calibration and what you found. Say how you handle low-confidence outputs. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which calibration checks you have run so far, what you found and what is still to check. |
+| Not yet: label, prompt | (shared word) | **Not yet checked**: Say how and when you will check calibration, and how you handle low-confidence outputs until then. |
 | Not applicable: label, prompt | (shared word) | **No check of confidence applies**: Explain why your model gives no confidence or probability that users act on. |
 
 ### Q-IP-09
@@ -340,13 +337,13 @@ Never longer: 93 words, 5.1.0 93 (not longer). Practice same as: 5.0.0, 5.1.0, 5
 
 | Field | 5.1.0 | 5.2.1 draft |
 |---|---|---|
-| Stem | Have you considered whether aggregating data across populations masks important subgroup differences? | Have you checked whether pooling data from several populations hides their differences? |
-| Good practice | The team compared results for the main subpopulations it pooled, such as regions, languages or types of facility, and checked whether pooled results hide opposite trends within them. It wrote down whether one model serves all or separate handling is needed. | Your team compares results for the main subpopulations it pooled, such as regions, languages or types of facility, and checks whether pooled results hide opposite trends within them. It writes down whether one model serves all or separate handling is needed. |
+| Stem | Have you considered whether aggregating data across populations masks important subgroup differences? | Have you checked whether pooling data from several populations hides important differences? |
+| Good practice | The team compared results for the main subpopulations it pooled, such as regions, languages or types of facility, and checked whether pooled results hide opposite trends within them. It wrote down whether one model serves all or separate handling is needed. | Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or each needs separate handling. |
 | Why asked | Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone. | (unchanged) |
 | Evidence examples | a table of results by subpopulation; a note on the decision to pool or to separate | (unchanged) |
 | Reason prompt | Name the subpopulations you compared and what you found. Say what you decided. | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we compared the subpopulations**: Name the subpopulations you compared, what you found and what you decided. |
-| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the subpopulations compared so far, the findings and those still to compare. |
+| Done: label, prompt | (shared word) | **Yes, we compared the subpopulations**: Name the subpopulations you compared and what you found. Say what you decided. |
+| Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the subpopulations compared so far, what you found and those still to compare. |
 | Not yet: label, prompt | (shared word) | **Not yet compared**: Name the subpopulations you pooled, and when you will compare them. |
 | Not applicable: label, prompt | (shared word) | **No check of pooled data applies**: Explain why your data comes from one population, with nothing pooled. |
 
@@ -411,7 +408,7 @@ Never longer: 101 words, 5.1.0 101 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Reason prompt | Say what is under version control and with which tools. Give the version of the current model. | (replaced by the four prompts below) |
 | Done: label, prompt | (shared word) | **Yes, we use version control**: Say what is under version control and with which tools. Give the version of the current model. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say what is under version control so far, with which tools, and what is not yet. |
-| Not yet: label, prompt | (shared word) | **Not yet under version control**: Name the tools you will use and when you will start version control. |
+| Not yet: label, prompt | (shared word) | **Not yet under version control**: Say when your code, data processing and models will be under version control, and with which tools. |
 | Not applicable: label, prompt | (shared word) | **No version control applies**: Explain why your project has no code, data or model that changes over time. |
 
 ### Q-IP-22
@@ -448,4 +445,4 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ## The question-set table
 
-Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 26 questions in v0.5.0, 22 proposed (keep 2, reword 20, merge 4, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:in-processing` for this draft: `16d5bf5043e9862d421b07e6b28a1e1b3a1381eb88526494144f530c37914f9d` (it changes when a stem or a "Practice same as" value changes). With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.
+Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 26 questions in v0.5.0, 22 proposed (keep 2, reword 20, merge 4, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:in-processing` for this draft: `29ee4b813aade3a8e4c452c5695e72b04ee30ba3736ee8fa47fe27538d8df305` (it changes when a stem or a "Practice same as" value changes). With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.

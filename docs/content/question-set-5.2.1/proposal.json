@@ -244,7 +244,7 @@
       "action": "reword",
       "id": "Q-IP-07",
       "originalText": "Have you applied explainability methods (e.g., SHAP, LIME, feature importance) to understand model decisions?",
-      "text": "Have you used a method such as feature importance, SHAP or LIME to explain how your model decides?",
+      "text": "Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions?",
       "reason": "Explainability methods used by the team; a different practice from end-users understanding outputs (Q-PO-07).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -260,7 +260,7 @@
       "action": "reword",
       "id": "Q-IP-16",
       "originalText": "Have you compared your model's performance against a simple baseline (e.g., majority class, logistic regression)?",
-      "text": "Have you compared your model with a simple baseline, such as a logistic regression?",
+      "text": "Have you compared your model with a simple baseline, such as always predicting the most common class?",
       "reason": "A simple baseline is the concrete comparison that makes a reported measure meaningful; a different practice from choosing the model (Q-IP-09).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -323,7 +323,7 @@
       "action": "reword",
       "id": "Q-IP-14",
       "originalText": "Have you considered whether aggregating data across populations masks important subgroup differences?",
-      "text": "Have you checked whether pooling data from several populations hides their differences?",
+      "text": "Have you checked whether pooling data from several populations hides important differences?",
       "reason": "Aggregation bias, whether one model hides differences between populations, is a different question from measuring results per group (Q-IP-04).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
