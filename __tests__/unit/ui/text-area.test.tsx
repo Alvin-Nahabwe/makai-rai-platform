@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TextArea, type TextAreaProps } from '@/components/ui/TextArea';
 import { decode } from '@/__tests__/helpers/markup';
@@ -26,6 +27,10 @@ describe('TextArea', () => {
   it('counts code points, so an emoji counts once (the unit of the 4,000 limit)', () => {
     expect(renderToStaticMarkup(<TextArea id="r" name="r" label="Reason" maxLength={10} count={count} value={'ok \u{1F600}'} onChange={() => {}} />))
       .toContain('>4 of 10 characters<');
+  });
+
+  it('the count\'s digits keep their width as they change (make-interfaces-feel-better, tabular-nums on counters)', () => {
+    expect(readFileSync('components/ui/TextArea.css', 'utf8')).toMatch(/\.ui-count\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
   });
 
   it('is not --over at the limit', () => {

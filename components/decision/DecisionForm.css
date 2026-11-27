@@ -426,6 +426,19 @@ form[data-card-behind] ~ .decision-card__more {
   display: none;
 }
 
+/* After "Edit my version", once the reload lands (data-not-mine on the form): the neutral ink line names the current version in
+   place of the saved mark at every width (ruling P77), so the corner's green "Saved as version N" is not drawn beside it. */
+.decision-card:has(form[data-not-mine]) .decision-card__corner:has(.decision-card__saved) {
+  display: none;
+}
+
+.decision-card__not-mine {
+  margin: 0 0 var(--space-4);
+  max-inline-size: var(--measure-reading);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
 /* Without :has() the corner cannot follow the form's state, so it is not drawn at all, in every state and at every width: it
    never states an older version, and it does not say "Saved as version N", "No decision yet." or that the decision was
    withdrawn. Where there is a current decision the foot's saved lines still say it is saved, with its date, and the history link

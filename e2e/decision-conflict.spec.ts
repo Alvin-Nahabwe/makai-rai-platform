@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
-import { draftKeys, expectMovedOn, fillValid, openQuestion, questionPath, saveViaApi, waitForQuestionPage } from './helpers/session';
+import { discardMyVersion, draftKeys, expectMovedOn, fillValid, openQuestion, questionPath, saveViaApi, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 
@@ -20,7 +20,7 @@ test('FR-DEC-05 UX-28 M-10 NFR-A11Y-03: a colleague saved version 2 first: both 
   expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 1, reason: 'Owner saved first' })).status).toBe(201);
   await page.getByRole('button', { name: 'Save decision' }).click();
   await expect(page.getByRole('heading', { name: DECISION_FORM_COPY.conflict.heading })).toBeFocused({ timeout: 15_000 });
-  await expect(page.locator('[data-region="conflict"]').getByText(/^.+ saved a newer version at \d{2}:\d{2} \S+\. Compare it with your version, then choose what to keep\.$/)).toBeVisible();
+  await expect(page.locator('[data-region="conflict"]').getByText(/^.+ saved a newer version at \d{2}:\d{2} \S+\. It stays in the history whichever button you select\. Compare the two, then choose what happens to your version\.$/)).toBeVisible();
   await expect(page.locator('[data-region="conflict"]').getByRole('heading', { name: DECISION_FORM_COPY.conflict.saved(2), exact: true })).toBeVisible();
   await expect(page.locator('[data-region="conflict"]').getByText('Owner saved first', { exact: true })).toBeVisible();
   await expect(page.locator('[data-region="conflict"]').getByText('Mine', { exact: true })).toBeVisible();
@@ -36,7 +36,7 @@ test('UX-28: Discard mine deletes the draft and shows the newer version', async 
   await fillValid(page, { reason: 'Mine to discard' });
   expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { reason: 'Owner first' })).status).toBe(201);
   await page.getByRole('button', { name: 'Save decision' }).click();
-  await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+  await discardMyVersion(page);
   await expect(page.getByRole('heading', { name: DECISION_FORM_COPY.conflict.heading })).toHaveCount(0);
   expect(await draftKeys(page)).toHaveLength(0);
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Owner first');
@@ -74,5 +74,5 @@ test('M-10: the same account on another device: the text says so', async ({ page
   await fillValid(page, { reason: 'From this device' });
   expect((await saveViaApi(baseURL!, 'assessor', projectId, Q, { reason: 'From another device' })).status).toBe(201);
   await page.getByRole('button', { name: 'Save decision' }).click();
-  await expect(page.locator('[data-region="conflict"]').getByText(/^You saved a newer version at \d{2}:\d{2} \S+\. Compare it with your version, then choose what to keep\.$/)).toBeVisible();
+  await expect(page.locator('[data-region="conflict"]').getByText(/^You saved a newer version at \d{2}:\d{2} \S+\. It stays in the history whichever button you select\. Compare the two, then choose what happens to your version\.$/)).toBeVisible();
 });

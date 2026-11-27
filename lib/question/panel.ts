@@ -11,6 +11,8 @@ import { decisionHistory } from '@/lib/data/decisions';
 import { openShortfallForQuestion } from '@/lib/data/findings';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { userRefs } from '@/lib/data/views';
+import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { notApplicablePrints, type NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 
 /** What S-12 (the question panel) shows, loaded once for the page (FR-DEC-01, FR-CNT-02, UX-08). */
 export interface QuestionPanelData {
@@ -31,6 +33,11 @@ export interface QuestionPanelData {
    * anything about which version is current (ruling P38).
    */
   formerDeciders?: Array<{ userId: string; name: string }>;
+  /**
+   * Where this question's Not applicable reason prints besides the working report and the mitigation plan, by the document code's
+   * rule over the field maps (lib/documents/notApplicablePrints.ts; Step A). Absent: the form shows no print line.
+   */
+  notApplicablePrints?: NotApplicablePrints;
 }
 
 /**
@@ -111,6 +118,7 @@ export async function loadQuestionPanel(
     openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId },
     gateAnswer, contentSemver: running.semver, orgId: ctx.orgId,
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),
+    ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),
   };
 }
 

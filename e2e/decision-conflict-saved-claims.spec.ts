@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { expect, request as pwRequest, test, type Browser, type Page } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
 import { closeOpenedContexts } from './helpers/contexts';
-import { expectMovedOn, fillValid, fixtureOrgSlug, historyPath, openQuestion, questionPath, saveStatus, saveViaApi, seatOf, seatRequest, signInWith, stageOf, waitForQuestionPage } from './helpers/session';
+import { discardMyVersion, expectMovedOn, fillValid, fixtureOrgSlug, historyPath, openQuestion, questionPath, saveStatus, saveViaApi, seatOf, seatRequest, signInWith, stageOf, waitForQuestionPage } from './helpers/session';
 import { testDb } from '../__tests__/helpers/db';
 import { escapeRe } from '../__tests__/helpers/escapeRe';
 import { currentAcceptances } from '../__tests__/helpers/legalStub';
@@ -29,6 +29,11 @@ import type { DeclaredDate } from '../types/record';
  */
 const Q = 'Q-PP-01';
 const MINE = 'Mine';
+/**
+ * A former member's name as the Decided by list shows it: under the group "Former members" the name stands bare (owner, 27 Nov 2026,
+ * "Drop it inside the group"), while every other place keeps "<name> (former member)" (DECISION_FORM_COPY.formerMember).
+ */
+const inList = (label: string): string => (label === WHO_WHEN_COPY.formerMember ? DECISION_FORM_COPY.formerUnnamed : label.replace(/ \(former member\)$/, ''));
 /** "Saved as version N", the words of the corner (DECISION_FORM_COPY.card.savedAs) and of the phone's saved block (UI_COPY.saved.title). */
 const savedAs = (n: number): RegExp => new RegExp(`${escapeRe(UI_COPY.saved.title(n))}\\b`);
 /** The starting note with any version number: what the absence checks look for, so no version's note can be on screen. */
@@ -142,7 +147,7 @@ async function saveInDiscardWindow(page: Page): Promise<void> {
     if (isSavePost(route.request().method(), route.request().url())) sent.push(route.request().postDataJSON() as { reason?: unknown });
     await route.fallback();
   });
-  await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+  await discardMyVersion(page);
   await expect(reasonBox(page)).toHaveValue('Owner saved first');
   await cardDataStillVersion1(page);
   await nothingAboutVersion1(page);
@@ -282,7 +287,7 @@ test.describe('a browser that cannot keep drafts', () => {
     expect(refresh.count()).toBe(0);
     // "Discard my version" reloads the page's data (the person gives up their answer, so nothing is lost by it). Until that reload
     // lands, the card still says nothing about version 1.
-    await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+    await discardMyVersion(page);
     await expect.poll(() => refresh.count()).toBeGreaterThan(0);
     await cardDataStillVersion1(page);
     await nothingAboutVersion1(page);
@@ -393,7 +398,7 @@ test('the note shows in the ordinary change of a saved answer, also while the pe
 test('after a conflict, "Discard my version" draws the form from the saved version and shows the note again', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await conflictOverSaved(page, baseURL!);
-  await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+  await discardMyVersion(page);
   await expect(reasonBox(page)).toHaveValue('Owner saved first');
   await expect(visible(page, DECISION_FORM_COPY.startingNote(2))).toHaveCount(1);
 });
@@ -712,7 +717,7 @@ for (const width of [1280, 375]) for (const storage of [true, false]) for (const
     await page.setViewportSize({ width, height: 900 });
     if (!storage) await blockStorage(page);
     const n = await conflictWithNewer(page, baseURL!, variant);
-    await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+    await discardMyVersion(page);
     await expect.poll(() => n.refresh.count()).toBeGreaterThan(0);
     await drawnFromNewer(page, variant, n);
     await cardSilent(page, variant);
@@ -738,7 +743,7 @@ for (const storage of [true, false]) for (const variant of ['saved', 'first'] as
     if (!storage) await blockStorage(page);
     // One of the four gives each version its own link: the Save then carries the newer version's evidence, not the discarded one's.
     const n = await conflictWithNewer(page, baseURL!, variant, storage && variant === 'saved');
-    await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+    await discardMyVersion(page);
     await drawnFromNewer(page, variant, n);
     await cardSilent(page, variant);
     // The date is the one thing the form asks for (D-425): today, then Save, with every reload still held.
@@ -918,7 +923,7 @@ test.describe('a decider who has left the organisation decided the person\'s own
   /** The Decided by field shows the departed member as its chosen option, labelled, and lists them once. */
   async function fieldNamesThem(page: Page): Promise<void> {
     await expect(decidedBy(page)).toHaveValue(`member:${gone}`);
-    await expect(decidedBy(page).locator('option:checked')).toHaveText(LABEL);
+    await expect(decidedBy(page).locator('option:checked')).toHaveText(inList(LABEL));
     await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(1);
   }
 
@@ -1063,7 +1068,7 @@ test.describe('a decider who has left the organisation decided the person\'s own
   test('a decider who has left: after "Discard my version" the form is the newer version\'s and offers no option for them, before and after the reload', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const n = await conflictWithNewer(page, baseURL!, 'saved', false, gone);
-    await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
+    await discardMyVersion(page);
     await expect.poll(() => n.refresh.count()).toBeGreaterThan(0);
     await drawnFromNewer(page, 'saved', n);
     await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(0);
@@ -1165,8 +1170,8 @@ test.describe('a decider who has left, named by the page', () => {
   /** The Decided by field holds the account and shows it as its chosen option, `label`, listed once. */
   async function fieldNames(page: Page, userId: string, label: string): Promise<void> {
     await expect(decidedBy(page)).toHaveValue(`member:${userId}`);
-    await expect(decidedBy(page).locator('option:checked')).toHaveText(label);
-    await expect(decidedBy(page).locator('option', { hasText: label })).toHaveCount(1);
+    await expect(decidedBy(page).locator('option:checked')).toHaveText(inList(label));
+    await expect(decidedBy(page).locator('option', { hasText: inList(label) })).toHaveCount(1);
   }
 
   /** Over a withdrawal the fields are closed: the who and when line names the decider, and Change opens the field on them. */
@@ -1222,7 +1227,7 @@ test.describe('a decider who has left, named by the page', () => {
       await fieldNames(page, FIRST.id, label);
       // One step off them (an arrow key on a closed select does the same): they stay on the list.
       await decidedBy(page).selectOption('role:supervisor');
-      await expect(decidedBy(page).locator('option', { hasText: label })).toHaveCount(1);
+      await expect(decidedBy(page).locator('option', { hasText: inList(label) })).toHaveCount(1);
       await decidedBy(page).selectOption(`member:${FIRST.id}`);
       await fieldNames(page, FIRST.id, label);
       await storedDraftHoldsNoName(page, FIRST.id, FIRST.name);
@@ -1244,7 +1249,7 @@ test.describe('a decider who has left, named by the page', () => {
     await page.reload(); await waitForQuestionPage(page);
     await fillValid(page, { reason: MINE });
     // The tab holds the earlier name (the page's version 1). Then the person deletes their account through route 39.
-    await expect(decidedBy(page).locator('option', { hasText: DECISION_FORM_COPY.formerMember(who.name) })).toHaveCount(1);
+    await expect(decidedBy(page).locator('option', { hasText: inList(DECISION_FORM_COPY.formerMember(who.name)) })).toHaveCount(1);
     const theirs = await browser.newContext({ baseURL });
     try {
       const own = await theirs.newPage();
@@ -1600,9 +1605,9 @@ test.describe('a decider who has left, named by the page', () => {
    */
   async function fieldNamesOnly(page: Page, userId: string, label: string, earlier: string): Promise<void> {
     await expect(decidedBy(page)).toHaveValue(`member:${userId}`);
-    await expect.soft(decidedBy(page).locator('option:checked'), 'the field\'s closed text').toHaveText(label);
+    await expect.soft(decidedBy(page).locator('option:checked'), 'the field\'s closed text').toHaveText(inList(label));
     const all = await fieldOptions(page);
-    expect.soft(all.filter(([value]) => value === `member:${userId}`), 'the account\'s option in the picker').toEqual([[`member:${userId}`, label]]);
+    expect.soft(all.filter(([value]) => value === `member:${userId}`), 'the account\'s option in the picker').toEqual([[`member:${userId}`, inList(label)]]);
     expect.soft(all.filter(([, text]) => text.includes(earlier)), 'options under the earlier name').toEqual([]);
     expect.soft(await decidedBy(page).ariaSnapshot(), 'the field in the accessibility tree').not.toContain(earlier);
   }

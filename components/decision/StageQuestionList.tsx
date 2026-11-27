@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { RouteLineList, type RouteLineItem } from '@/components/question/RouteLine';
 import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { DRAFT_REMOVED_EVENT } from '@/lib/client/draftEvents';
 import { requestIdFor, sendWrite } from '@/lib/client/retrySafeWrite';
 import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { isDraftValue, questionHref, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
@@ -62,24 +63,29 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
   const [store, setStore] = useState<DraftStore | null>(null);
 
   useEffect(() => {
-    const s = openDraftStore();
-    const now = new Date();
-    const found = new Map<string, DeviceDraft>();
-    if (s !== null) {
-      s.purgeExpired(now);
-      for (const d of s.list(p.viewerId, now, { orgId: p.orgId, projectId: p.projectId })) {
-        // A value without the draft's shape is not offered for Retry all: it could not be sent as it stands (F7).
-        if (d.key.target.kind !== 'question' || !isDraftValue(d.draft.value)) continue;
-        found.set(d.key.target.questionId, {
-          keptUntil: d.keptUntil, pressed: d.draft.savePressedAt !== null, value: d.draft.value as DecisionDraft,
-          base: d.draft.baseVersionNumber, retry: d.draft.retry,
-        });
+    const read = (): void => {
+      const s = openDraftStore();
+      const now = new Date();
+      const found = new Map<string, DeviceDraft>();
+      if (s !== null) {
+        s.purgeExpired(now);
+        for (const d of s.list(p.viewerId, now, { orgId: p.orgId, projectId: p.projectId })) {
+          // A value without the draft's shape is not offered for Retry all: it could not be sent as it stands (F7).
+          if (d.key.target.kind !== 'question' || !isDraftValue(d.draft.value)) continue;
+          found.set(d.key.target.questionId, {
+            keptUntil: d.keptUntil, pressed: d.draft.savePressedAt !== null, value: d.draft.value as DecisionDraft,
+            base: d.draft.baseVersionNumber, retry: d.draft.retry,
+          });
+        }
       }
-    }
-    // localStorage exists only in the browser, after hydration: a one-shot read on mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStore(s);
-    setDrafts(found);
+      setStore(s);
+      setDrafts(found);
+    };
+    // localStorage exists only in the browser, after hydration: read on mount, and again when this page removes a draft (OOS-3:
+    // "Discard my version" deletes it, so the row no longer says it is kept in this browser). A typed draft is not re-read (CV-RAIL).
+    read();
+    window.addEventListener(DRAFT_REMOVED_EVENT, read);
+    return () => window.removeEventListener(DRAFT_REMOVED_EVENT, read);
   }, [p.viewerId, p.orgId, p.projectId]);
 
   // The device lists this account's drafts for the whole project; S-11 counts this stage's only (F1).

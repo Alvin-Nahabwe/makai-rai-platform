@@ -1,0 +1,164 @@
+import { expect, test, type Page } from '@playwright/test';
+import { failOnDialog } from './helpers/dialogs';
+import { discardMyVersion, draftKeys, fillValid, fixtureOrgId, openQuestion, saveViaApi, seatOf, waitForQuestionPage } from './helpers/session';
+import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
+import { REASON_OPTIONAL } from '../lib/decision/copy';
+import { UI_COPY } from '../lib/ui/copy';
+import { draftKey, openDraftStore as openOldStore } from '../__tests__/fixtures/old-drafts/drafts-store-v0.11.0';
+
+/**
+ * Task 5 of the skills redo, in the browser: the conflict view's in-place Discard confirm and what Discard stops (owner, 27 Nov 2026;
+ * ruling P75), the neutral line after "Edit my version" (ruling P77), focus after "Save my version", the stage list after Discard
+ * (OOS-3), and a draft a v0.11.0 build kept restoring under this build (Review Focus 3), the reason box shown with its typed text.
+ */
+const Q = 'Q-PP-01';
+const C = DECISION_FORM_COPY.conflict;
+const conflictHeading = (page: Page) => page.getByRole('heading', { name: C.heading });
+const reasonBox = (page: Page) => page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`, { exact: true });
+
+test.beforeEach(async ({ page }) => { failOnDialog(page); });
+
+/** A conflict over version 1: the owner saves version 2 while the page is open, and the person's Save is refused. */
+async function conflict(page: Page, baseURL: string, reason = 'Mine'): Promise<string> {
+  const projectId = await openQuestion(page, 'admin', Q, baseURL);
+  expect((await saveViaApi(baseURL, 'admin', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
+  await page.reload(); await waitForQuestionPage(page);
+  await fillValid(page, { reason });
+  expect((await saveViaApi(baseURL, 'owner', projectId, Q, { baseVersionNumber: 1, reason: 'Owner saved first' })).status).toBe(201);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(conflictHeading(page)).toBeFocused({ timeout: 15_000 });
+  return projectId;
+}
+
+test('Discard asks first, in place: Cancel is focused and discards nothing; the confirm\'s own button discards, and the stage list stops saying the draft is kept', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  const view = page.locator('[data-region="conflict"]');
+  await expect(view).toContainText('It stays in the history whichever button you select.');
+  const trigger = view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true });
+  await trigger.click();
+  const confirm = view.getByRole('group', { name: C.discardObject });
+  await expect(confirm).toContainText('Your version is deleted from this browser. This cannot be undone. The saved version stays as it is.');
+  await expect(confirm.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  expect(await draftKeys(page)).toHaveLength(1);
+  // The stage list beside the card says the draft is kept, until Discard deletes it.
+  await expect(page.getByText(/kept in this browser until/).filter({ visible: true })).not.toHaveCount(0);
+  await discardMyVersion(page);
+  await expect(conflictHeading(page)).toHaveCount(0);
+  expect(await draftKeys(page)).toHaveLength(0);
+  await expect(page.getByText(/kept in this browser until/).filter({ visible: true })).toHaveCount(0);
+});
+
+test('P75: a file still uploading is named in the confirm and stopped by Discard', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  // Back to the form to attach a file whose upload never finishes, then into the conflict again by a second refused save is not
+  // needed: the view counts uploads the form holds. Edit my version, start the upload, then the next Save meets version 2 again.
+  await page.getByRole('button', { name: C.editMine }).click();
+  await page.route('**/evidence**', async (route) => { if (route.request().method() === 'POST') return; await route.fallback(); });
+  await page.locator('input[type="file"]').setInputFiles({ name: 'held.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
+  await expect(page.getByText(/^Uploading held\.pdf/)).toBeVisible();
+  const projectId = new URL(page.url()).pathname.split('/')[4];
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 2, reason: 'Owner again' })).status).toBe(201);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.saveWithout(1) }).click();
+  await expect(conflictHeading(page)).toBeVisible({ timeout: 15_000 });
+  const view = page.locator('[data-region="conflict"]');
+  await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
+  await expect(view.getByRole('group', { name: C.discardObject })).toContainText('The file still uploading stops.');
+  await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
+  await expect(page.getByText(/^Uploading held\.pdf/)).toHaveCount(0);
+});
+
+test('after "Edit my version", once the reload lands: a neutral ink line names the current version and who saved it, and no green saved mark shows, at 1280 and 375', async ({ page, baseURL }) => {
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await conflict(page, baseURL!);
+    await page.getByRole('button', { name: C.editMine }).click();
+    const line = page.locator('.decision-card__not-mine');
+    await expect(line).toBeVisible({ timeout: 15_000 });
+    await expect(line).toHaveText(/^Version 2 is the current decision, saved by .+\. Your version is not saved yet\.$/);
+    await expect(page.getByText(UI_COPY.saved.title(2)).filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator('.decision-card__saved').filter({ visible: true })).toHaveCount(0);
+    // Ink, not the saved green.
+    const colours = await line.evaluate((el) => ({ line: getComputedStyle(el).color, ink: getComputedStyle(document.body).color }));
+    expect(colours.line).toBe(colours.ink);
+    await expect(reasonBox(page)).toHaveValue('Mine');
+  }
+});
+
+test('after "Save my version" focus stays in the form (the save bar), never the page body', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  // The save is held, so the view has gone and its answer has not come: the moment focus fell to the page body before (P:132).
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/decisions', async (route) => { if (route.request().method() === 'POST') await held; await route.fallback(); });
+  await page.getByRole('button', { name: C.saveMine }).click();
+  await expect(conflictHeading(page)).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.tagName ?? 'none')).not.toBe('BODY');
+  release();
+});
+
+test('Task 2 M-2: focus inside the open More menu when a save\'s reply hides it moves to the save bar, never the page body', async ({ page, baseURL }) => {
+  const projectId = await openQuestion(page, 'admin', Q, baseURL!);
+  expect((await saveViaApi(baseURL!, 'admin', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
+  await page.reload(); await waitForQuestionPage(page);
+  await fillValid(page, { reason: 'Version 2' });
+  // The save is held, then its reply lands while the page's reload is held: the card is behind version 2 and hides More.
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/decisions', async (route) => { if (route.request().method() === 'POST') await held; await route.fallback(); });
+  const path = new URL(page.url()).pathname;
+  await page.route('**/*', async (route) => {
+    const r = route.request(); const h = r.headers();
+    if (r.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(r.url()).pathname === path) return;
+    await route.fallback();
+  });
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  // Text typed while the save is out keeps the page here after the reply (a save that stays), rather than moving on.
+  await reasonBox(page).fill('Version 2, typed during the save');
+  await page.locator('details.more-menu > summary').click();
+  await page.locator('details.more-menu > summary').focus();
+  release();
+  await expect(page.locator('details.more-menu > summary').filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
+  expect(await page.evaluate(() => document.activeElement?.tagName ?? 'none')).not.toBe('BODY');
+});
+
+test('SC 2.4.11 at 375 px: no control of the answer form that takes keyboard focus is wholly covered by the fixed save bar', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openQuestion(page, 'admin', Q, baseURL!);
+  await page.locator('#decision-status-not_yet').check();
+  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await page.locator('#decision-status-done').focus();
+  const covered: string[] = [];
+  for (let i = 0; i < 40; i += 1) {
+    await page.keyboard.press('Tab');
+    const m = await page.evaluate(() => {
+      const a = document.activeElement as HTMLElement | null;
+      const bar = document.querySelector('.decision-save-bar') as HTMLElement | null;
+      if (a === null || bar === null || a.closest('.decision-save-bar') !== null || a.closest('[data-region="answer-form"]') === null) return null;
+      const r = a.getBoundingClientRect(); const b = bar.getBoundingClientRect();
+      const wholly = r.top >= b.top && r.bottom <= b.bottom && r.left >= b.left && r.right <= b.right && getComputedStyle(bar).position === 'fixed';
+      return { name: `${a.tagName}#${a.id}:${(a.textContent ?? '').trim().slice(0, 30)}`, wholly };
+    });
+    if (m?.wholly) covered.push(m.name);
+  }
+  expect(covered).toEqual([]);
+});
+
+test('Review Focus 3: a draft a v0.11.0 build kept restores under this build, the reason box shown with its text although no answer is chosen', async ({ page, baseURL }) => {
+  const projectId = await openQuestion(page, 'admin', Q, baseURL!);
+  const key = { userId: seatOf('admin').userId, orgId: fixtureOrgId(), projectId, target: { kind: 'question' as const, questionId: Q } };
+  // The v0.11.0 store writes into a memory storage; its raw entry is put into this browser as that build would have left it.
+  const mem = new Map<string, string>();
+  const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, key: (i: number) => [...mem.keys()][i] ?? null, get length() { return mem.size; }, clear: () => mem.clear() } as Storage;
+  const old = openOldStore(storage)!;
+  const value = { status: null, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: 'Typed under v0.11.0', decidedBy: null, date: { day: '', month: '', year: '' }, evidenceIds: [], notUploaded: [], href: '', whoWhenChanged: false };
+  expect(old.write(key, { baseVersionNumber: null, value, savedAt: new Date().toISOString(), savePressedAt: null, retry: { requestId: null, sentBody: null } })).toBe(true);
+  const raw = mem.get(draftKey(key))!;
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [draftKey(key), raw]);
+  await page.reload(); await waitForQuestionPage(page);
+  await expect(reasonBox(page)).toHaveValue('Typed under v0.11.0');
+  await expect(page.locator('input[name="status"]:checked')).toHaveCount(0);
+});

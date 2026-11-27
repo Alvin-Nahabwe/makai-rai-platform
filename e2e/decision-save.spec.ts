@@ -55,6 +55,7 @@ test('FR-DEC-06 UX-25 M-05 NFR-REL-05: offline Save keeps the answer; reload onl
 
 test('NFR-REL-05: the answer survives a closed tab; a new page of the same account restores it', async ({ page, context, baseURL }) => {
   const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();   // the reason box appears once an answer is chosen
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Kept through a closed tab');
   await page.close();
   const again = await context.newPage();
@@ -295,6 +296,7 @@ test('UX-24: typing for 60 seconds without Save sends no write', async ({ page, 
   page.on('request', (r) => { if (r.method() !== 'GET' && r.method() !== 'HEAD') writes.push(r.url()); });
   await page.clock.install();
   await openQuestion(page, 'assessor', Q, baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();   // the reason box appears once an answer is chosen
   for (let i = 0; i < 6; i++) { await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).pressSequentially('abc'); await page.clock.fastForward(10_000); }
   expect(writes.filter((u) => new URL(u).pathname.startsWith('/api/'))).toEqual([]);
   expect(await draftKeys(page)).toHaveLength(1);
@@ -374,6 +376,7 @@ test('NFR-PRIV-06 B3: the stored draft holds the form fields only, no file bytes
 
 test('UX-26 B2: the draft key holds the session\'s account, organisation, project and question', async ({ page, baseURL }) => {
   const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();   // the reason box appears once an answer is chosen
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('x');
   const [key] = await draftKeys(page);
   expect(key).toBe(`makrai.draft.v1:${seatOf('assessor').userId}:${fixtureOrgId()}:${projectId}:q:${Q}`);

@@ -21,7 +21,7 @@ import { decode, textOf } from '@/__tests__/helpers/markup';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/x' }));
 
 const { panelWithNewest } = await import('@/lib/decision/form/newestVersion');
-const { consequenceOf } = await import('@/components/decision/DecisionForm');
+const { consequenceOf, ConsequenceWords } = await import('@/components/decision/DecisionForm');
 const { DecisionFields } = await import('@/components/decision/DecisionFields');
 const { draftFromCurrent } = await import('@/lib/question/draft');
 
@@ -150,5 +150,18 @@ describe('what the form states from that panel', () => {
     expect(empty.finding).toBe(true);
     const gate = { ...PAGE, question: { ...RUNNING, type: 'gate' } as LoadedQuestion, current: null };
     expect(consequenceOf({ ...draftFromCurrent(gate, null), scopeAnswer: 'no' }, gate, null, true).text).toBe(`${C.scope.no} ${C.version(1)}`);
+  });
+
+  it('M-2 (owner, 27 Nov 2026): with no answer chosen, the note names the running question\'s own Partly and Not yet labels; the tips stay on the shared words', () => {
+    const labels = { done: 'Yes, we compared them', partly: 'Some of the measures our setting needs', not_yet: 'None yet', not_applicable: 'Not for this project' };
+    const page = { ...PAGE, current: null, runningQuestion: { ...RUNNING, answerLabels: labels } as LoadedQuestion };
+    const note = consequenceOf(draftFromCurrent(page, null), page, null);
+    expect(note.text.startsWith(`${FINDING_NOTE} This question names them ‘Some of the measures our setting needs’ and ‘None yet’.`)).toBe(true);
+    // The (i) of Partly and Not yet anchor on their first use: the shared words of the first sentence.
+    const html = renderToStaticMarkup(<ConsequenceWords {...note} />);
+    expect(html.indexOf('Partly')).toBeLessThan(html.indexOf('‘'));
+    // Unlabelled: today's sentence alone.
+    const plain = { ...PAGE, current: null };
+    expect(consequenceOf(draftFromCurrent(plain, null), plain, null).text).toBe(`${FINDING_NOTE} ${C.version(1)}`);
   });
 });

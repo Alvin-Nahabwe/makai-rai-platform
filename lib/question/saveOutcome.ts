@@ -1,4 +1,4 @@
-import { problemSummary, savedMessage } from '@/lib/decision/copy';
+import { formerMemberName, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { DecisionVersionView } from '@/types/api';
@@ -120,7 +120,8 @@ export function conflictText(current: DecisionVersionView, viewerId: string, tim
   const at = timeText(current.receivedAt);
   return current.enteredBy.userId === viewerId
     ? DECISION_OUTCOME_COPY.conflict.own(at)
-    : DECISION_OUTCOME_COPY.conflict.other(current.enteredBy.name, at);
+    // Ruling P76: a named former member reads "<name> (former member)" here as elsewhere; "Deleted user" stays bare.
+    : DECISION_OUTCOME_COPY.conflict.other(current.enteredBy.formerMember ? formerMemberName(current.enteredBy.name) : current.enteredBy.name, at);
 }
 
 /**

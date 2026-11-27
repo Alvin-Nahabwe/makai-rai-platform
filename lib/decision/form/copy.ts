@@ -1,4 +1,5 @@
 import { TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION } from '@/lib/vocabulary/terms';
+import { formerMemberName } from '@/lib/decision/copy';
 
 /** The unsaved line's two parts (design N1): the first sentence alone is what the pinned Save row shows on a wide screen. */
 const UNSAVED_SHORT = 'Not saved yet.';
@@ -30,8 +31,21 @@ export const DECISION_FORM_COPY = Object.freeze({
   /** Above the fields when they open from the current version `n` (answer-cost design section 7; the owner chose "Starting from version N" on 27 Nov 2026). */
   startingNote: (n: number): string => `Starting from version ${n}. Change what is different, then save.`,
   you: (name: string): string => `You (${name})`,
-  formerMember: (name: string): string => `${name} (former member)`,
+  formerMember: formerMemberName,
   noAccountGroup: 'Someone without a platform account',
+  /** The Decided by list's group of everyone who has left (owner, 27 Nov 2026): names bare inside it, "A former member" when unnamed. */
+  formerGroup: 'Former members',
+  formerUnnamed: 'A former member',
+  /**
+   * Step A (owner, 27 Nov 2026, "Four versions by question"): under the reason box when Not applicable is chosen, where the
+   * reason prints, by the group lib/documents/notApplicablePrints.ts gives the question (task-5-drafts.md, Step A).
+   */
+  notApplicablePrints: {
+    plan: 'Your reason prints in the working report and the mitigation plan.',
+    data_card: 'Your reason prints in the working report, the mitigation plan and the data card.',
+    model_card: 'Your reason prints in the working report, the mitigation plan and the model card.',
+    both: 'Your reason prints in the working report, the mitigation plan, the data card and the model card.',
+  },
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
   sameAsMyLast: (date: string): string => `Same date as my last decision (${date})`,
   sameAsCurrent: (date: string): string => `Same date as the current decision (${date})`,
@@ -83,6 +97,14 @@ export const DECISION_FORM_COPY = Object.freeze({
     saveMine: 'Save my version',
     editMine: 'Edit my version',
     discardMine: 'Discard my version',
+    /** The in-place confirm of Discard (owner, 27 Nov 2026, box 4 of Task 5); its consequence is `discardConsequence`. */
+    discardObject: 'Discard your version?',
+    /**
+     * After "Edit my version", once the page's reload lands and the newer version is an answer (owner, 27 Nov 2026, box 4 of Task
+     * 5): in ink, no green, in place of the saved mark. `who`: a name, "<name> (former member)", "Deleted user" or "you".
+     */
+    currentNotMine: (n: number, who: string): string => `Version ${n} is the current decision, saved by ${who}. Your version is not saved yet.`,
+    you: 'you',
   }),
   /** The decision card (owner's ruling R2, 15 Nov 2026; the locked sketch's form): its heading and the way on beside Save. */
   card: Object.freeze({
@@ -129,3 +151,16 @@ export const DECISION_FORM_COPY = Object.freeze({
     }),
   }),
 });
+
+/**
+ * The Discard confirm's consequence (owner, 27 Nov 2026, box 4 of Task 5; task-5-drafts-2.md \u00a71): what goes, "from this page" where
+ * the browser cannot keep drafts; the uploads that stop, when any run (Discard stops every one, ruling P75); then that it cannot be
+ * undone and that the saved version stays.
+ */
+export function discardConsequence(s: { storageUnavailable: boolean; uploading: number }): string {
+  return [
+    s.storageUnavailable ? 'Your version is deleted from this page.' : 'Your version is deleted from this browser.',
+    ...(s.uploading === 0 ? [] : [s.uploading === 1 ? 'The file still uploading stops.' : 'The files still uploading stop.']),
+    'This cannot be undone. The saved version stays as it is.',
+  ].join(' ');
+}

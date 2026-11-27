@@ -30,7 +30,9 @@ const E = STAGE_END_COPY;
 function marked(words: string, name: string, term: VocabularyEntry): ReactElement | null {
   const at = words.indexOf(name);
   if (at < 0) return null;
-  return <>{words.slice(0, at)}<Term of={term}>{name}</Term>{words.slice(at + name.length)}</>;
+  // One element: inside a button (a flex box with a gap) loose text beside the term would be three flex items, the gap doubling the
+  // spaces round the term ("Open the  working report"; Task 5 plain fix).
+  return <span className="stage-end__label">{words.slice(0, at)}<Term of={term}>{name}</Term>{words.slice(at + name.length)}</span>;
 }
 
 /** The (i) beside a term the screen defines at its first use. */

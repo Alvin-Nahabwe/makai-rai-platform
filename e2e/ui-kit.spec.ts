@@ -574,6 +574,22 @@ test.describe('RadioCards', () => {
     expect(wide.sameRow, `two columns at desktop width (card ${wide.width}px)`).toBe(true);
     await inside('desktop');
   });
+
+  test('a question\'s own label that starts with the shared word reads as one run: 0 px between the term and the words after it (per-question wording final review, label-gap M1)', async ({ page }) => {
+    await openKit(page);
+    for (const value of ['partly', 'not_yet']) {
+      const gap = await page.evaluate((v) => {
+        const text = document.querySelector(`#kit-term-label-wrap input[value="${v}"]`)!.closest('label')!.querySelector('.ui-radio-card__text')!;
+        const term = text.querySelector('[data-term]')!;
+        const after = term.nextSibling!;
+        const r = document.createRange(); r.setStart(after, 0); r.setEnd(after, 1);
+        return { gap: r.getBoundingClientRect().left - term.getBoundingClientRect().right, term: term.textContent, next: (after.textContent ?? '').slice(0, 1) };
+      }, value);
+      // The next character is the comma straight after the shared word: nothing (no flex gap) between them.
+      expect(gap.next, `${value}: the term is followed by its comma`).toBe(',');
+      expect(Math.abs(gap.gap), `${value}: gap between "${gap.term}" and its comma`).toBeLessThan(0.5);
+    }
+  });
 });
 
 test.describe('Checkbox', () => {

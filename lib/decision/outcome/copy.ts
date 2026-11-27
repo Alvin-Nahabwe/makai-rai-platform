@@ -31,8 +31,9 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
   }),
   /** M-10: someone, or this same account, saved a newer version after the person started. */
   conflict: Object.freeze({
-    other: (name: string, time: string): string => `${name} saved a newer version at ${time}. Compare it with your version, then choose what to keep.`,
-    own: (time: string): string => `You saved a newer version at ${time}. Compare it with your version, then choose what to keep.`,
+    // Owner, 27 Nov 2026 (box 4 of Task 5): the newer version stays in the history whatever is chosen.
+    other: (name: string, time: string): string => `${name} saved a newer version at ${time}. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.`,
+    own: (time: string): string => `You saved a newer version at ${time}. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.`,
   }),
   withdraw: Object.freeze({
     withdrawing: 'Withdrawing...',

@@ -52,7 +52,8 @@ test('a first pass through pre-processing with picks and Save only', async ({ pa
   await expect(summary).toHaveText(`Decided by you, ${formatDeclaredDate(today())}`);
   await page.waitForTimeout(600); // a negative check: give a wrongly counted mount fill the time to show
   await expect(unsavedLive(page)).toHaveText('');
-  await expect(page.getByLabel(`${F.fields.reason} (optional)`, { exact: true })).toHaveValue('');
+  // The reason box appears once an answer is chosen (owner, 27 Nov 2026, "Show the box after a choice").
+  await expect(page.getByLabel(`${F.fields.reason} (optional)`, { exact: true })).toHaveCount(0);
 
   // Done and Save: the next unanswered question, with the saved line, focused.
   await page.getByRole('radio', { name: 'Done', exact: true }).check();
@@ -232,7 +233,8 @@ test('browser check 3: a form that has only loaded its defaults shows no unsaved
   await page.waitForTimeout(800);
   await expect(unsavedLive(page)).toHaveText('');
   await expect(page.locator('.save-status__unsaved-short')).toHaveCount(0);
-  // The line is there to be found: typing makes it show.
+  // The line is there to be found: typing makes it show (the box appears once an answer is chosen).
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
   await page.getByLabel(`${F.fields.reason} (optional)`, { exact: true }).fill('Typed and not saved');
   await expect(unsavedLive(page)).toHaveText(F.unsaved);
 });

@@ -16,8 +16,9 @@ import { TermTip } from '@/components/ui/TermTip';
 import { decisionFormNote } from '@/lib/authz/permissionNotes';
 import { signInAgainHref } from '@/lib/auth/idle';
 import { openDraftStore, type DraftStore, type StoredDraft } from '@/lib/client/drafts';
+import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { FINDING_NOTE, OUTSIDE_ROLE_LABELS, deciderLabel, problemSummary, savedMessage } from '@/lib/decision/copy';
+import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { answerLabel } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
@@ -107,6 +108,19 @@ export function DecisionForm({ data, nextQuestion = null, stageHref, foot, lead,
 }
 
 /**
+ * The neutral line the card shows in place of its saved mark while the form holds the person's own version after a conflict and
+ * the page shows the newer one (owner, 27 Nov 2026: "Version {n} is the current decision, saved by {who}. Your version is not saved
+ * yet."), naming whoever saved it as the card's foot does (the viewer "you"; "Deleted user" bare; a named former member with the
+ * suffix). Null for a withdrawal, which has no saved mark to replace.
+ */
+export function neutralSavedLine(current: DecisionVersionView, viewerId: string): string | null {
+  if (current.status === 'withdrawn') return null;
+  const e = current.enteredBy;
+  const who = e.userId === viewerId ? F.conflict.you : e.formerMember ? formerMemberName(e.name) : e.name;
+  return F.conflict.currentNotMine(current.versionNumber, who);
+}
+
+/**
  * What this save will do (R2; spec 9.3 item 6), as one sentence, then the version it becomes. The words are
  * DECISION_FORM_COPY.consequence's, each true of lib/data/findings.ts (that file's comment says how); "open" is the
  * question's open shortfall finding, the one a save acts on (`data.openFinding`, openShortfallForQuestion), never a team
@@ -127,7 +141,10 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
   // Lane 6's first-use rule (T3c item 10b): with no status chosen no card's definition shows, so the line gives Partly, Not
   // yet and "version" each its (i); "finding" has its definition after the line. "accepted risk" in the owner's sentence too.
   if (d.status === null) {
-    return { text: join(FINDING_NOTE), finding: true, tips: version === '' ? [TERM_PARTLY, TERM_NOT_YET] : [TERM_PARTLY, TERM_NOT_YET, TERM_VERSION_OF_A_DECISION] };
+    // M-2 (owner, 27 Nov 2026): a question with its own labels names the two that count as Partly and Not yet.
+    const rq = data.runningQuestion;
+    const note = findingNote(rq.answerLabels === undefined ? null : { partly: answerLabel(rq, 'partly'), notYet: answerLabel(rq, 'not_yet') });
+    return { text: join(note), finding: true, tips: version === '' ? [TERM_PARTLY, TERM_NOT_YET] : [TERM_PARTLY, TERM_NOT_YET, TERM_VERSION_OF_A_DECISION] };
   }
   if (behind) return { text: version, finding: false, tips: [] };
   const label = answerLabel(data.runningQuestion, d.status);
@@ -386,6 +403,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // change of a decision someone else made they are open from the start, the date empty (D-425: DecisionFields, `fillToday`).
   const [today, setToday] = useState<DateParts | null>(null);
   const [whoWhenOpen, setWhoWhenOpen] = useState(false);
+  // How many times Discard has been pressed: each one gives the evidence block a key it has never had (ruling P75).
+  const discards = useRef(0);
+  // The reason box once it has held text (DecisionFields `reasonOpen`): clearing it with no answer chosen leaves it on the page.
+  const [reasonOpen, setReasonOpen] = useState(false);
   const focusWhoWhen = useRef(false);
   // Whether the field holds an answer of the person's that the current version does not: set by every edit and by a
   // restored draft, cleared by a save of exactly what the field holds and by Discard. The form keeps it itself, so it
@@ -619,6 +640,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const edit = useCallback((next: DecisionDraft): void => {
     // The ref is made current here, not only by the layout effect after the next render: the evidence block reports a
     // finished upload with two edits in one effect flush, and the second must build on the first, not on the old value.
+    // A box that held text (typed now, or restored from a draft) stays when it is cleared.
+    if (next.reason !== '' || latest.current.value.reason !== '') setReasonOpen(true);
     latest.current = { ...latest.current, value: next };
     setValue(next);
     setRestoredPressed(false);
@@ -876,6 +899,15 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // owner's "Hide first, reload when safe"): the phone's saved block and the foot here, the corner and the More menu by the stylesheet
   // (DecisionForm.css, `data-card-behind`). Derived each render, so it holds whether the reload has started, landed, failed or never runs.
   const cardBehind = behind || (base ?? 0) > (currentNumber ?? 0);
+  // Task 2 M-2: when the card goes behind, its More menu is hidden (DecisionForm.css); focus inside it (the withdrawal, usable while a
+  // save is out) would fall to the page, so the save bar, which holds the status line, takes it.
+  useLayoutEffect(() => {
+    if (!cardBehind) return;
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && a.closest('.decision-card__more') !== null) saveBar.current?.focus();
+  }, [cardBehind]);
+  // The form holds the person's own version while the card shows a newer answer: the neutral line replaces the saved mark.
+  const notMine = heldOwnVersion && conflict === null && !cardBehind && data.current !== null ? neutralSavedLine(data.current, data.viewer.userId) : null;
   // "(from the current decision)" beside the evidence the block opened with: only while every such item still shown is evidence of the
   // current version the form knows. After a conflict the block can hold the older version's items, which the newer one may not have.
   const ofCurrent = new Set(data.current?.evidence.map((e) => e.id));
@@ -884,7 +916,9 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     <SaveHeldContext.Provider value={held}>
     {/* The phone's saved block is not drawn while the conflict view is shown: a "saved" claim beside its "Not saved" reads as a
         contradiction, and the view itself names the saved version. */}
-    {conflict === null && !cardBehind ? lead : null}
+    {/* After "Edit my version", once the reload lands: a neutral ink line names the current version and whose it is, in place of
+        the green saved mark, at every width (owner, 27 Nov 2026; ruling P77); the card's corner hides its saved line meanwhile. */}
+    {conflict === null && !cardBehind ? (notMine === null ? lead : <p className="decision-card__not-mine" data-not-mine="true">{notMine}</p>) : null}
     {/* SC 2.4.11: a control that takes focus anywhere in the answer form, the evidence block included, is brought wholly
         into view, instantly rather than with the page's smooth scroll (app/globals.css:225): the browser reveals a focused
         text control's caret, not its box, in a scroll it issues after this handler, and when both animate the browser's
@@ -892,13 +926,14 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         scroll lands first, and the browser's if-needed reveal then finds the caret already in view. When the error
         summary's first line takes focus, the whole summary is brought into view, so its list is not left under the bar.
         A control already wholly in view is left where it is (reveal). */}
-    <form method="post" noValidate onSubmit={onSubmit} onFocus={(e) => { const t: Element = e.target; reveal(t === summary.current ? t.parentElement ?? t : t); }} data-region-form="answer-form" data-ready={ready ? 'true' : undefined} data-conflict={conflict !== null ? 'true' : undefined} data-card-behind={cardBehind ? 'true' : undefined} aria-labelledby="s12-answer-form">
+    <form method="post" noValidate onSubmit={onSubmit} onFocus={(e) => { const t: Element = e.target; reveal(t === summary.current ? t.parentElement ?? t : t); }} data-region-form="answer-form" data-ready={ready ? 'true' : undefined} data-conflict={conflict !== null ? 'true' : undefined} data-card-behind={cardBehind ? 'true' : undefined} data-not-mine={notMine !== null ? 'true' : undefined} aria-labelledby="s12-answer-form">
       {conflict !== null ? (
         <ConflictView
           current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} viewerId={data.viewer.userId}
           mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
-          mineKeptEvidence={extraEvidenceIds.length}
-          onSaveMine={() => { const b = conflict.versionNumber; setConflictOpen(false); setBase(b); save(false, uploads, b); }}
+          mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}
+          // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page (Task 5).
+          onSaveMine={() => { const b = conflict.versionNumber; afterRetry.current = true; setConflictOpen(false); setBase(b); save(false, uploads, b); }}
           onEditMine={() => {
             const b = conflict.versionNumber;
             setConflictOpen(false); setBase(b); setStatus(null);
@@ -909,7 +944,11 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             // The person gives up their version: the form opens at once from the current version it knows (the one the view named, or a
             // later one the page already holds), and the page's data is reloaded. A Save before that reload lands sends that version's
             // answer on that version, never the discarded one.
-            store.current?.remove(key); openFromCurrent(); setConflictOpen(false); setStatus(null); setDraftSavedAt(null);
+            store.current?.remove(key); announceDraftRemoved(); openFromCurrent(); setConflictOpen(false); setStatus(null); setDraftSavedAt(null);
+            // Ruling P75: Discard stops every upload still running, on every path: the evidence block always remounts (a new key),
+            // and its unmount aborts what it was sending (EvidenceBlock). openFromCurrent alone keeps the key when it is unchanged.
+            discards.current += 1;
+            setEvidenceKey(`${data.current?.id ?? 'none'}:discarded:${discards.current}`);
             setTypedSinceCurrent(false); router.refresh();
           }}
         />
@@ -937,7 +976,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <DecisionFields
           data={data} value={value} errors={errors} disabled={false} onChange={edit} whoWhenOpen={whoWhenOpen}
           onOpenWhoWhen={() => { focusWhoWhen.current = true; setWhoWhenOpen(true); }} ownVersion={heldOwnVersion || behind}
-          openedDecider={openedDecider} heardNames={heard.names} heldDeciders={heldDeciders}
+          openedDecider={openedDecider} heardNames={heard.names} heldDeciders={heldDeciders} reasonOpen={reasonOpen}
         />
 
         {/* Named once, by the block's own fieldset legend "Evidence". */}

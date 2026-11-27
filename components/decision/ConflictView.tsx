@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
+import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { DECISION_FORM_COPY, discardConsequence } from '@/lib/decision/form/copy';
 import { statusText } from '@/lib/question/stageList';
 import { answerLabel } from '@/lib/question/answerWords';
 import { keptEvidenceLine } from '@/lib/question/draft';
@@ -27,6 +28,10 @@ export type ConflictViewProps = {
   mineDecidedBy?: string; mineEvidence?: string[];
   /** Evidence ids the restored draft holds that the evidence block cannot name; Save mine attaches them too (F3). */
   mineKeptEvidence?: number;
+  /** The browser cannot keep drafts (the form's own state): the confirm says the version goes from this page, not this browser. */
+  storageUnavailable?: boolean;
+  /** Files still uploading, which Discard stops (ruling P75): the confirm says so. */
+  uploading?: number;
 };
 
 /**
@@ -61,18 +66,23 @@ function Column({ title, rows }: { title: string; rows: Array<[string, string]> 
 export function ConflictView(p: ConflictViewProps): ReactElement {
   const heading = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => { heading.current?.focus(); }, [p.current.id]);
+  const [confirming, setConfirming] = useState(false);
+  const discardButton = useRef<HTMLButtonElement | null>(null);
+  const confirmBox = useRef<HTMLDivElement | null>(null);
+  // The confirm opens with focus on its Cancel, the safe choice, so a second press of Enter discards nothing.
+  useEffect(() => { if (confirming) confirmBox.current?.querySelector<HTMLButtonElement>('.ui-confirm__actions button')?.focus(); }, [confirming]);
   const c = p.current;
   const mineDate = declaredDateFromParts(p.mine.date);
   const theirs: Array<[string, string]> = [
     [C.status, statusWords(c, p.question)],
-    // A reason never typed (null, not erased) has no row; an erased one shows the erased line.
-    ...(c.reasonErased !== null || c.reason !== null ? [[C.reason, c.reasonErased !== null ? C.erased : (c.reason as string)] as [string, string]] : []),
+    // An empty reason prints "None" on both sides, so the rows line up (Task 5 plain fix); an erased one shows the erased line.
+    [C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string)],
     [C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`],
     [C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', ')],
   ];
   const mine: Array<[string, string]> = [
     [C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question)],
-    [C.reason, p.mine.reason],
+    [C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason],
     // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026" (review round 1, B-M3).
     [C.decidedBy, `${p.mineDecidedBy || C.notChosen}${'field' in mineDate ? '' : `, ${formatDeclaredDate(mineDate.date)}`}`],
     [C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', ')],
@@ -89,8 +99,18 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
       <div className="conflict-view__actions">
         <Button variant="primary" onClick={p.onSaveMine}>{C.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditMine}>{C.editMine}</Button>
-        <Button variant="secondary" onClick={p.onDiscard}>{C.discardMine}</Button>
+        <Button variant="secondary" ref={discardButton} aria-expanded={confirming} onClick={() => setConfirming(true)}>{C.discardMine}</Button>
       </div>
+      {/* Discard deletes the person's version: it is confirmed in place, Cancel first (DESIGN.md, <InlineConfirm>; owner, 27 Nov 2026). */}
+      {confirming ? (
+        <div ref={confirmBox}>
+          <InlineConfirm
+            objectName={C.discardObject} consequence={discardConsequence({ storageUnavailable: p.storageUnavailable === true, uploading: p.uploading ?? 0 })}
+            actionLabel={C.discardMine} destructive onConfirm={p.onDiscard}
+            onCancel={() => { setConfirming(false); requestAnimationFrame(() => discardButton.current?.focus()); }}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

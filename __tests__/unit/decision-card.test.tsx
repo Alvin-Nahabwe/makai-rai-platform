@@ -197,17 +197,18 @@ describe('the status choice (R3) and the done mark (R8)', () => {
 
 describe('the reason, the main reason and Decided by', () => {
   it('ruling (a): the label is "Reason" and its hint is the question\'s own prompt, with the count', () => {
-    const h = card();
+    // Opened from a saved answer: the box is drawn once an answer is chosen (owner, 27 Nov 2026).
+    const h = card({ current: V2 });
     expect(h).toMatch(/<label[^>]*for="decision-reason"[^>]*>Reason/);
-    expect(h).toContain(`<p id="decision-reason-help" class="decision-fields__help">${QUESTION.reasonPrompt}</p>`);
-    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-count decision-reason-help"/);
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${QUESTION.reasonPrompt}</div>`);
+    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-hint decision-reason-count"/);
     expect(h).not.toContain('Say what is in place, where it is recorded, and what is missing.');
   });
 
   it('a chosen main reason shows when to use it under the select and adds what the reason must say to the hint', () => {
     const h = card({ current: { ...V2, status: 'not_yet', reasonCode: 'ny_planned_later' } });
     expect(h).toMatch(/<select[^>]*id="decision-reason-code"[\s\S]*?<\/select>[\s\S]*?<p id="decision-reason-code-use" class="decision-fields__help">The work is planned with a date\.<\/p>/);
-    expect(h).toContain(`<p id="decision-reason-help" class="decision-fields__help">${QUESTION.reasonPrompt} Say when it is planned.</p>`);
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${QUESTION.reasonPrompt} Say when it is planned.</div>`);
   });
 
   it('answer cost 3: Decided by opens as the viewer on a first decision, with "Choose one" still first and the viewer chosen', () => {
@@ -344,7 +345,7 @@ describe('review round 1', () => {
   it('A-I1: a current reason erased on the organisation\'s instruction is said beside the empty Reason box, and the box names it', () => {
     const h = card({ current: { ...V2, reason: null, reasonErased: { erasedOn: '2026-11-01' } as never } });
     expect(decode(h)).toContain(`<p id="decision-reason-erased" class="decision-fields__help">${textErasedLine('2026-11-01')}</p>`);
-    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-count decision-reason-help decision-reason-erased"/);
+    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-hint decision-reason-count decision-reason-erased"/);
     expect(card({ current: V2 })).not.toContain('decision-reason-erased');
   });
 
@@ -388,7 +389,8 @@ describe('review round 1', () => {
   });
 
   it('D2 D3: the reason box is four rows; the date\'s hint sits under the row, one line, and every box names it', () => {
-    const h = opened();
+    // Opened from a saved answer, so the reason box is drawn (owner, 27 Nov 2026: the box appears once an answer is chosen).
+    const h = opened({ current: { ...V2, declaredDate: null, declaredPrecision: null } });
     expect(h).toMatch(/<textarea[^>]*id="decision-reason"[^>]*rows="4"/);
     expect(h).toMatch(/<\/fieldset><\/div><p id="decision-date-hint" class="decision-fields__date-hint">/);
     for (const part of ['day', 'month', 'year']) expect(h).toMatch(new RegExp(`<input[^>]*id="decision-${part}"[^>]*aria-describedby="decision-date-hint"`));

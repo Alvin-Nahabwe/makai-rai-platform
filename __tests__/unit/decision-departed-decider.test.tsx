@@ -113,7 +113,8 @@ describe('the deciders the form can name who are on no member list', () => {
 describe('what the Decided by field and the who and when line are given', () => {
   it('the person\'s own decider stays the chosen option, labelled a former member, over a newer version decided by someone else', () => {
     const options = deciderOptions(markup(panelWithNewest(PAGE, V2), MINE, true, GONE));
-    expect(options.filter(([, , selected]) => selected)).toEqual([[`member:${GONE.userId}`, F.formerMember(GONE.name), true]]);
+    // Inside the "Former members" group the name stands bare (owner, 27 Nov 2026); elsewhere it keeps "(former member)".
+    expect(options.filter(([, , selected]) => selected)).toEqual([[`member:${GONE.userId}`, GONE.name, true]]);
     expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toHaveLength(1);
   });
 
@@ -274,7 +275,7 @@ describe('the decider the answer holds, named from the page', () => {
       <DecisionFields data={AFTER} value={other} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen onOpenWhoWhen={() => {}} ownVersion heldDeciders={[GONE.userId]} />,
     );
     const options = deciderOptions(html);
-    expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toEqual([[`member:${GONE.userId}`, F.formerMember(GONE.name), false]]);
+    expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toEqual([[`member:${GONE.userId}`, GONE.name, false]]);
     expect(options.filter(([, , selected]) => selected)).toEqual([['role:supervisor', expect.any(String), true]]);
   });
 
@@ -287,14 +288,16 @@ describe('the decider the answer holds, named from the page', () => {
 
   it('the field\'s chosen option names them, labelled a former member, with nothing else from the page', () => {
     const options = deciderOptions(markup(AFTER, MINE, true, null));
-    expect(options.filter(([, , selected]) => selected)).toEqual([[`member:${GONE.userId}`, F.formerMember(GONE.name), true]]);
+    // Inside the "Former members" group the name stands bare (owner, 27 Nov 2026); elsewhere it keeps "(former member)".
+    expect(options.filter(([, , selected]) => selected)).toEqual([[`member:${GONE.userId}`, GONE.name, true]]);
     expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toHaveLength(1);
   });
 
   it('with no name anywhere, the field\'s chosen option and the who and when line say "a former member"', () => {
     const left = { ...MINE, decidedBy: holds('u-chosen-then-left') };
     const options = deciderOptions(markup({ ...PAGE, current: V2 }, left, true, null));
-    expect(options.filter(([, , selected]) => selected)).toEqual([['member:u-chosen-then-left', WHO_WHEN_COPY.formerMember, true]]);
+    // In the list everyone who has left sits under "Former members"; one nothing names is "A former member" (owner, 27 Nov 2026).
+    expect(options.filter(([, , selected]) => selected)).toEqual([['member:u-chosen-then-left', F.formerUnnamed, true]]);
     const text = decode(textOf(markup({ ...PAGE, current: WITHDRAWN }, left, false, null)));
     expect(text).toContain(`Decided by ${WHO_WHEN_COPY.formerMember}, 26 Nov 2026`);
   });

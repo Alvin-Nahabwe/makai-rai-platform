@@ -61,6 +61,8 @@ export interface DecisionFieldsProps {
   heardNames?: readonly NamedAccount[];
   /** The departed deciders the form has shown as the chosen one, by account id: they stay offered (DecisionForm `heldDeciders`). */
   heldDeciders?: readonly string[];
+  /** The reason box has held text since the form was drawn (DecisionForm keeps it): the box stays shown with no answer chosen. */
+  reasonOpen?: boolean;
 }
 
 /** The field errors that point into Decided by or Decided on: they need those fields on the page (M-11's links). */
@@ -111,7 +113,7 @@ function deciderName(d: Decider | null, data: QuestionPanelData, departed: Depar
  * On a change of a decision someone else made (`keptDeciderIsOther`) there is no line: the two fields open, the date empty
  * (D-425; owner, 23 Nov 2026, "Open, date empty").
  */
-export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [] }: DecisionFieldsProps): ReactElement {
+export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [], reasonOpen = false }: DecisionFieldsProps): ReactElement {
   const q = data.question;
   const err = (field: string) => errors.find((e) => e.field === field)?.message;
   // A patch to who or when is recorded in the draft (lib/question/draft.ts `patchDraft`), so a restore keeps the person's own.
@@ -190,6 +192,13 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // Ruling (a), 15 Nov 2026: the reason's hint is the question's own signed-off prompt (content 5.1.0), not one line for all.
   const erased = current?.reasonErased?.erasedOn ?? null;
   const reasonHelp = [answerPrompt(data.runningQuestion, value.status), chosenCode?.reasonMustSay ?? ''].filter((t) => t !== '').join(' ');
+  // The box appears once an answer is chosen, with its prompt (owner, 27 Nov 2026, "Show the box after a choice"); the gate keeps its
+  // box; a draft holding typed text keeps it shown, and so does a box the person has typed in (`reasonOpen`, kept by the form), so
+  // clearing it never removes it from under the caret.
+  // A field error on the reason needs the box on the page too, so the M-11 summary's link has a control to reach.
+  const reasonShown = q.type === 'gate' || value.status !== null || value.reason !== '' || reasonOpen || err('reason') !== undefined;
+  // Step A: where a Not applicable reason prints, by the group the server gives this question.
+  const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
   // A former member who decided the current version, or the version this answer was opened from, stays selectable, named as the
   // record names them; so does a former member the answer holds or has held since the form was drawn, by the latest name the server
@@ -215,18 +224,21 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       <div className="decision-fields__choice">{q.type === 'gate' ? scopeGroup : statusGroup}</div>
       {reasonCode}
 
+      {reasonShown ? (
       <div className="decision-fields__reason">
+        {/* The tailored prompt is the field's hint, above the box (DESIGN.md "Label, hint above"); the print line goes under it. */}
         <TextArea
           id="decision-reason" name="reason" label={`${F.fields.reason} ${REASON_OPTIONAL}`} value={value.reason} disabled={disabled} rows={4}
-          maxLength={REASON_MAX} count={(n) => reasonCount(n)} error={err('reason')}
-          describedBy={erased === null ? ['decision-reason-help'] : ['decision-reason-help', 'decision-reason-erased']}
+          maxLength={REASON_MAX} count={(n) => reasonCount(n)} error={err('reason')} hint={reasonHelp}
+          describedBy={[...(prints === null ? [] : ['decision-reason-prints']), ...(erased === null ? [] : ['decision-reason-erased'])]}
           onChange={(e) => set({ reason: e.target.value })}
         />
-        <p id="decision-reason-help" className="decision-fields__help">{reasonHelp}</p>
+        {prints === null ? null : <p id="decision-reason-prints" className="decision-fields__help">{prints}</p>}
         {/* The current version's reason was erased on the organisation's instruction: the box opens empty, and says why
             (review round 1, A-I1; the reading view says the same, CurrentDecision). */}
         {erased === null ? null : <p id="decision-reason-erased" className="decision-fields__help">{textErasedLine(erased)}</p>}
       </div>
+      ) : null}
 
       {open ? (
         <>
@@ -241,9 +253,12 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         options={[
           { value: `member:${data.viewer.userId}`, label: F.you(data.viewer.name) },
           ...data.members.map((m) => ({ value: `member:${m.userId}`, label: m.name })),
-          ...departed.map((u) => ({ value: `member:${u.userId}`, label: departedLabel(u) })),
         ]}
-        groups={[{ label: F.noAccountGroup, options: OUTSIDE_ROLES.map((r) => ({ value: `role:${r}`, label: OUTSIDE_ROLE_LABELS[r] })) }]}
+        // Everyone who has left under their own heading, by name alone (owner, 27 Nov 2026, "Former members"; "Drop it inside the group").
+        groups={[
+          ...(departed.length === 0 ? [] : [{ label: F.formerGroup, options: departed.map((u) => ({ value: `member:${u.userId}`, label: u.name ?? F.formerUnnamed })) }]),
+          { label: F.noAccountGroup, options: OUTSIDE_ROLES.map((r) => ({ value: `role:${r}`, label: OUTSIDE_ROLE_LABELS[r] })) },
+        ]}
         onChange={(e) => set({ decidedBy: deciderFrom(e.target.value) })}
       />
 
@@ -262,10 +277,10 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       ) : (
         <p className="decision-fields__who-when">
           <span id="decision-who-when-summary">{summary}</span>
-          <span aria-hidden="true"> · </span>
-          <Button variant="quiet" size="compact" disabled={disabled} aria-expanded={false} aria-describedby="decision-who-when-summary" onClick={onOpenWhoWhen}>
+          {/* The separator goes with Change, one unit, so a wrap at 375 px never leaves "·" at a line's end (Task 5 plain fix). */}
+          <span className="decision-fields__change"><span aria-hidden="true"> · </span><Button variant="quiet" size="compact" disabled={disabled} aria-expanded={false} aria-describedby="decision-who-when-summary" onClick={onOpenWhoWhen}>
             {WHO_WHEN_COPY.change}
-          </Button>
+          </Button></span>
         </p>
       )}
     </div>

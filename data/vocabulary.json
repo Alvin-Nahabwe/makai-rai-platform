@@ -709,7 +709,7 @@
       "group": "Recording a decision",
       "concept": "Status",
       "term": "status",
-      "definition": "Your team's answer to a question, in that question's words. It counts as Done, Partly, Not yet or Not applicable.",
+      "definition": "Your team's answer to a question: Done, Partly, Not yet or Not applicable. Questions name them in their own words.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -756,7 +756,7 @@
       "group": "Recording a decision",
       "concept": "Not applicable",
       "term": "Not applicable",
-      "definition": "It does not apply to this project. Say why in the reason.",
+      "definition": "It does not apply to this project.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": []

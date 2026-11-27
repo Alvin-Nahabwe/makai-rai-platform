@@ -149,6 +149,22 @@
   cursor: inherit;
 }
 
+/* Keyboard focus is drawn on the whole card, in the page's focus ring (the global :focus-visible tokens), not round the 20 px
+   control beside the chosen card's 2 px border (v0.11.0 UI review M6). An outline, so forced colours keep it. */
+.ui-radio-card:has(.ui-radio-card__input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.ui-radio-card__input:focus-visible {
+  outline: none;
+}
+
+/* A long label (a question's own, up to 40 code points) wraps evenly inside its card. */
+.ui-radio-card__text {
+  text-wrap: pretty;
+}
+
 .ui-radio-card__help {
   margin: var(--space-1) 0 0;
   padding-inline-start: calc(20px + var(--space-2));

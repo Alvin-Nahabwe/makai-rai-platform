@@ -225,7 +225,7 @@ Status is a shape and its words, in ink, never a colour code (spec 7.2). The kin
 |---|---|---|
 | `done` | A filled green disc with a check in the surface colour (white in light, dark in dark) | Done (adds ", no evidence attached" when that is so) |
 | `partly` | A ring with its right half filled | Partly |
-| `not_yet` | A thick ring | Not yet |
+| `not_yet` | A ring with a short stroke from its centre to the top (owner, 27 November 2026: never a plain ring, which reads as an unchosen radio) | Not yet |
 | `not_applicable` | A ring with a slash | Not applicable |
 | `does_not_apply` | A dashed ring with a slash | Does not apply (from your answer to the personal data question) |
 | `scope_answered` | A filled square | Answer: Yes, No or Not sure ("Answered" where no answer is at hand, `lib/ui/copy.ts`) |
@@ -247,9 +247,9 @@ The route is the stage drawn as one line, a mark per question.
 
 ## The saved mark
 
-`<SavedMark>` (`components/ui/SavedMark.tsx`, `SavedMark.css`) confirms a save: by default the outline `circle-check` icon in `--color-saved` (a `shape` prop replaces it), the title "Saved as version n", the decided and saved dates labelled apart, and the line saying the decision is on the platform with the earlier version kept in the history. The panel is `--color-saved-tint` with a 1 px `--color-saved` border; the words stay in ink and `--color-heading`. It is always mounted. Empty, it draws nothing but keeps its place as a polite, atomic status region, so the words are announced when they arrive. A caller that server-renders it filled passes `live` as false.
+`<SavedMark>` (`components/ui/SavedMark.tsx`, `SavedMark.css`) confirms a save: by default the saved shape `<SavedShape>` (below) in `--color-saved` (a `shape` prop replaces it), the title "Saved as version n", the decided and saved dates labelled apart, and the line saying the decision is on the platform with the earlier version kept in the history. The panel is `--color-saved-tint` with a 1 px `--color-saved` border; the words stay in ink and `--color-heading`. It is always mounted. Empty, it draws nothing but keeps its place as a polite, atomic status region, so the words are announced when they arrive. A caller that server-renders it filled passes `live` as false.
 
-On the question page the decision card passes its own shape (`<SavedShape>`, exported from `SavedMark.tsx`, painted in `SavedMark.css`; critique P1 4): a page with a folded corner and two lines, in strokes of `--color-saved` on `--color-saved-tint`, 16 px in the card's corner and 24 px in the phone's saved block. It has no disc and no check, so "Saved" is never mistaken for the Done mark; in forced colours it is the system text colour. The save-status line beside Save ("Saved…", M-03 and M-04) draws the same shape as a mask in `--color-saved`, so no "Saved" indicator is a check. The outline `circle-check` icon is the kit default; outside the decision card, its only callers are the `/dev/ui-kit` demos.
+On the question page the decision card passes its own shape (`<SavedShape>`, exported from `SavedMark.tsx`, painted in `SavedMark.css`; critique P1 4): a page with a folded corner and two lines, in strokes of `--color-saved` on `--color-saved-tint`, 16 px in the card's corner and 24 px in the phone's saved block. It has no disc and no check, so "Saved" is never mistaken for the Done mark; in forced colours it is the system text colour. The save-status line beside Save ("Saved…", M-03 and M-04) draws the same shape as a mask in `--color-saved`, so no "Saved" indicator is a check. `<SavedShape>` is also every `<SavedMark>`'s default, so the `/dev/ui-kit` demos draw the folded page too; no saved indicator draws the `circle-check` icon.
 
 ## Components
 
