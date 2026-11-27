@@ -400,65 +400,81 @@
       "action": "reword",
       "id": "Q-PO-01",
       "originalText": "Have you established continuous monitoring for model performance degradation and data drift?",
-      "text": "Do you regularly check, once the system is in use, whether its performance or its input data have changed?",
-      "reason": "Monitoring for drift and degradation; feeds MC-28 (worked example 7)."
+      "text": "Once your system is in use, do you regularly check whether its performance or its input data have changed?",
+      "reason": "Monitoring for drift and degradation; feeds MC-28 (worked example 7).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-02",
       "originalText": "Have you defined triggers and procedures for model retraining?",
-      "reason": "Triggers and steps for retraining; feeds MC-28."
+      "text": "Have you set triggers for retraining your model, and written down the steps?",
+      "reason": "Triggers and steps for retraining; feeds MC-28.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-PO-03",
       "originalText": "Is there a human-in-the-loop mechanism for reviewing and overriding AI decisions?",
-      "text": "Can a person review and overrule the system's outputs before they are acted on?",
-      "reason": "Human review and override of the system's outputs, the core oversight practice."
+      "text": "Can a person review and overrule your system's outputs before they are acted on?",
+      "reason": "Human review and override of the system's outputs, the core oversight practice.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-04",
       "originalText": "Have you defined clear roles and responsibilities for AI system outcomes (accountability matrix)?",
-      "reason": "Named roles and responsibilities for outcomes."
+      "text": "Have you written down who is responsible for each part of your system's outcomes?",
+      "reason": "Named roles and responsibilities for outcomes.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-05",
       "originalText": "Have you created an incident response plan for when the AI system produces harmful outputs?",
-      "reason": "A plan for responding when the system produces harmful outputs."
+      "text": "Do you have a written plan for when your system causes or may cause harm?",
+      "reason": "A plan for responding when the system produces harmful outputs.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-06",
       "originalText": "Have you provided training or educational resources for end-users of the AI system?",
-      "reason": "Training for end-users; a different practice from whether the outputs themselves can be understood (Q-PO-07)."
+      "text": "Have you trained the people who use your system, or given them guidance?",
+      "reason": "Training for end-users; a different practice from whether the outputs themselves can be understood (Q-PO-07).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-07",
       "originalText": "Can end-users understand the AI system's outputs, confidence levels, and limitations?",
-      "reason": "Survivor of Q-PO-EXTRA-03. Kept apart from Q-PO-15 (10.1.9 pair): this asks whether end-users can read each output, its confidence and limits; Q-PO-15 whether the limits and intended use were told to everyone. Gains PO-02."
+      "text": "Can users understand your system's outputs, how confident they are and their limits?",
+      "reason": "Survivor of Q-PO-EXTRA-03. Kept apart from Q-PO-15 (10.1.9 pair): this asks whether end-users can read each output, its confidence and limits; Q-PO-15 whether the limits and intended use were told to everyone. Gains PO-02.",
+      "practiceSameAs": ["5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-PO-16",
       "originalText": "Have you implemented A/B testing or staged rollout procedures for model deployment?",
-      "text": "Have you introduced the system in stages, for example at one site first, before using it everywhere?",
-      "reason": "Staged rollout before full deployment is a distinct practice."
+      "text": "Have you introduced your system in stages, for example at one site first, before using it everywhere?",
+      "reason": "Staged rollout before full deployment is a distinct practice.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-PO-17",
       "originalText": "Have you established monitoring for fairness metrics in production, not just accuracy?",
-      "text": "Once the system is in use, do you check results for each group as well as overall accuracy?",
-      "reason": "Survivor of Q-PO-EXTRA-01: monitoring fairness in production is per-group monitoring. Gains PO-06."
+      "text": "Once your system is in use, do you check results for each group as well as overall accuracy?",
+      "reason": "Survivor of Q-PO-EXTRA-01: monitoring fairness in production is per-group monitoring. Gains PO-06.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-18",
       "originalText": "Have you defined performance thresholds below which the system should be automatically disabled or flagged?",
-      "reason": "Thresholds for stopping or flagging the system. Merging into Q-PO-01 was considered and rejected: stopping the system is a different decision from watching it."
+      "text": "Have you set thresholds at which your system is flagged for review or stopped?",
+      "reason": "Thresholds for stopping or flagging the system. Merging into Q-PO-01 was considered and rejected: stopping the system is a different decision from watching it.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "merge",
@@ -468,84 +484,107 @@
       "reason": "Near-duplicate of Q-PO-10 (10.1.9): infrastructure requirements and dependencies are part of the deployment specifications Q-PO-10 asks for. Both map PO-07 only."
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-08",
       "originalText": "Have you established feedback channels for affected communities and end-users?",
-      "reason": "Feedback channels for affected communities and end-users."
+      "text": "Can users and the people affected report problems to you?",
+      "reason": "Feedback channels for affected communities and end-users.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-09",
       "originalText": "Is there a mechanism for individuals affected by AI decisions to contest or appeal those decisions?",
-      "reason": "Contesting or appealing a decision is a right distinct from giving feedback (Q-PO-08)."
+      "text": "Can people challenge a decision made with your system's help?",
+      "reason": "Contesting or appealing a decision is a right distinct from giving feedback (Q-PO-08).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-10",
       "originalText": "Have you created complete documentation for the deployed system (codebook, deployment specs)?",
-      "reason": "Survivor of Q-PO-19: its expected practice will name infrastructure and dependencies such as power, connectivity and devices (W7)."
+      "text": "Have you written documentation that someone else could run your system from?",
+      "reason": "Survivor of Q-PO-19: its expected practice will name infrastructure and dependencies such as power, connectivity and devices (W7).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "keep",
       "id": "Q-PO-11",
       "originalText": "Which of the following governance measures are in place?",
-      "reason": "Checklist kept (OD-09); the option 'Compliance with national data protection laws' keeps its text (10.1.6)."
+      "reason": "Checklist kept (OD-09); the option 'Compliance with national data protection laws' keeps its text (10.1.6).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-12",
       "originalText": "Have you assessed the AI system's performance across the deployment context's diversity (geographic, linguistic, cultural)?",
-      "reason": "Performance across the places, languages and cultures where the system is used; a different check from fairness monitoring over time (Q-PO-17)."
+      "text": "Have you compared your system's results across places, languages and kinds of user?",
+      "reason": "Performance across the places, languages and cultures where the system is used; a different check from fairness monitoring over time (Q-PO-17).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-PO-13",
       "originalText": "Have you planned for the eventual decommissioning or replacement of the AI system?",
-      "text": "Have you planned when and how the AI system will be retired or replaced?",
-      "reason": "One of two questions on PO-05 Environmental Impact; its expected practice says how to estimate compute and energy (CG-04)."
+      "text": "Have you planned when and how your system will be retired or replaced?",
+      "reason": "One of two questions on PO-05 Environmental Impact; its expected practice says how to estimate compute and energy (CG-04).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "reword",
       "id": "Q-PO-14",
       "originalText": "Is the system designed to gracefully degrade or fail safely when it encounters out-of-distribution inputs?",
-      "text": "Does the system handle unusual inputs safely, for example by flagging them for a person instead of giving a confident answer?",
-      "reason": "Survivor of Q-PO-EXTRA-04: failing safely on out-of-distribution inputs needs those inputs to be detected. Gains PO-01 and PO-03."
+      "text": "Does your system handle unusual inputs safely, for example by flagging them for a person instead of giving a confident answer?",
+      "reason": "Survivor of Q-PO-EXTRA-04: failing safely on out-of-distribution inputs needs those inputs to be detected. Gains PO-01 and PO-03.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-15",
       "originalText": "Have you communicated the AI system's limitations and intended use to all stakeholders?",
-      "reason": "Telling stakeholders the limits and intended use; feeds MC-27. See Q-PO-07."
+      "text": "Have you told all stakeholders your system's intended use and its limits?",
+      "reason": "Telling stakeholders the limits and intended use; feeds MC-27. See Q-PO-07.",
+      "practiceSameAs": ["5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-20",
       "originalText": "Have you involved representatives of affected communities in the design and evaluation of the AI system?",
-      "reason": "Survivor of Q-PO-EXTRA-02: involving representatives of the people affected in design and evaluation is the outside review that follow-up asked for. Gains PO-02."
+      "text": "Have you involved representatives of the communities affected in designing and evaluating your system?",
+      "reason": "Survivor of Q-PO-EXTRA-02: involving representatives of the people affected in design and evaluation is the outside review that follow-up asked for. Gains PO-02.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-21",
       "originalText": "Have you assessed the AI system's impact on existing workflows and professional practices?",
-      "reason": "Effect on existing workflows and professional practice."
+      "text": "Have you checked how your system changes the work of its users?",
+      "reason": "Effect on existing workflows and professional practice.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-22",
       "originalText": "Have you ensured compliance with applicable data protection regulations and ethical guidelines?",
-      "reason": "Allow-listed by id (AL-7); stays the team's own statement (worked example 8)."
+      "text": "Have you identified the data protection and ethics rules that apply, and obtained the approvals they require?",
+      "reason": "Allow-listed by id (AL-7); stays the team's own statement (worked example 8).",
+      "practiceSameAs": ["5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-23",
       "originalText": "Have you established regular review cycles to reassess the AI system's appropriateness and performance?",
-      "reason": "Periodic review of whether the system is still appropriate; a different practice from continuous monitoring (Q-PO-01)."
+      "text": "Do you regularly review whether your system works well and is still needed?",
+      "reason": "Periodic review of whether the system is still appropriate; a different practice from continuous monitoring (Q-PO-01).",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-24",
       "originalText": "Have you considered the AI system's impact on equity of access to services?",
-      "reason": "Equity of access to the services the system supports."
+      "text": "Have you checked who might be unable to reach or use your system?",
+      "reason": "Equity of access to the services the system supports.",
+      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
       "action": "merge",

@@ -34,7 +34,7 @@ const KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
 const GATE = 'Q-PP-GATE-SENSITIVE';
 
 /** The stages whose 5.2.1 wording is drafted. Each stage dispatch adds its own. */
-const DRAFTED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing'];
+const DRAFTED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post-processing'];
 
 /**
  * The owner's Partly label for every stage ("Partly, some of it in place", sitting of 25 Nov 2026), except where a question's
@@ -240,6 +240,18 @@ describe('content 5.2.1, the draft for the owner', () => {
     for (const k of ['done', 'partly', 'not_yet'] as const) {
       expect(q.get('Q-IP-04').answerPrompts[k], `Q-IP-04 ${k}`).toMatch(/without consent \(Q-PP-13\)/);
     }
+  });
+
+  it.runIf(DRAFTED_STAGES.includes('post-processing'))("post-processing carries the owner's earlier decisions (5.2.0 sitting, 25 Nov 2026)", () => {
+    const now = byId(NEW);
+    const was = byId(OLD);
+    // "New stem (Recommended)" for Q-PO-22: its 5.1.0 stem ("Have you ensured compliance ...") is not kept.
+    expect(now.get('Q-PO-22').text).not.toBe(was.get('Q-PO-22').text);
+    // Its Not applicable label stands alone in the mitigation plan, which prints it without the stem (copy review row 1: "No such rule applies").
+    expect(now.get('Q-PO-22').answerLabels.not_applicable).not.toMatch(/\bsuch\b/);
+    // practiceSameAs (D9; the owner's 5.2.0 answer was "Keep D9 as is (Recommended)"): the three questions whose good practice
+    // changed in 5.1.0 do not list 5.0.0, so an answer saved under 5.0.0 still raises the marker on them.
+    for (const id of ['Q-PO-07', 'Q-PO-15', 'Q-PO-22']) expect(now.get(id).practiceSameAs, id).toEqual(['5.1.0', '5.2.0']);
   });
 
   const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));
