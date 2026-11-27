@@ -36,7 +36,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 1. **Print notes (rulings R25 and P13).** Three post-processing questions print their text in the model card: Q-PO-01 and Q-PO-02 ("Monitoring requirements and retraining triggers") and Q-PO-15 ("Deployment recommendations"). Their Done, Partly and Not yet prompts end "This prints in the model card."; Q-PO-15's keep 5.1.0's instruction "so state the intended use and the main limits first". No Not applicable prompt carries a note. The notes name the document, not the field, as in pre- and in-processing. Confirm, or ask for field names.
 2. **Partly label.** "Partly, some of it in place" on 22 questions. Q-PO-11 departs because its stem asks "Which ...?" (ruling P98): "Some of the measures our setting needs", your 5.2.0 label (decision 16). Confirm for post-processing.
 3. **Stems.** 22 stems change; Q-PO-11 keeps its 5.1.0 stem by your OD-09 ruling (5 Nov 2026) on checklists. Your later decision of 25 Nov 2026 (5.2.0 sitting, stems "Accept all (Recommended)") accepted a reworded checklist stem, "Which of these governance measures do you have in place?"; because that decision is later, it may be the one that stands. Choose: keep the 5.1.0 stem, or take your 5.2.0 stem; either way the labels answer which (decision 16). The reasons for the changes:
-   - "your system" for "the system" and "the AI system" in every stem (one voice; copy review pattern 3), "users" or "the people who use your system" for "end-users";
+   - "your system" for "the system" and "the AI system" in every changed stem but Q-PO-07, which takes your 5.2.0 wording ("your users", "each output"; decision 18) (one voice; copy review pattern 3), "users" or "the people who use your system" for "end-users";
    - asides and jargon in parentheses removed: Q-PO-04 "(accountability matrix)", Q-PO-10 "(codebook, deployment specs)" (copy review row 13), Q-PO-12 "(geographic, linguistic, cultural)"; their content is in the good practice;
    - "assessed" and "considered" become "checked" or "compared" where the good practice already asks for a check (Q-PO-12, 21, 24; pilot: "Some questions ask if you have considered ... 'Yes' would be a more appropriate option"); this asks a little more of a Done answer;
    - stems whose strength or scope changed, each because its good practice says so: Q-PO-02 and Q-PO-04 ask whether the team has written the triggers and steps, or the roles, down (5.1.0: "defined"), because the good practice says the team writes them down; Q-PO-05 asks about harm the system "causes or may cause", not only "harmful outputs", as its good practice does; Q-PO-18 drops "performance" and "automatically" ("thresholds at which your system is flagged for review or stopped"), because the good practice sets the team's own thresholds and lets a person in a set role flag or stop the system as well as an automatic rule. Confirm each;
@@ -51,7 +51,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 9. **Q-PO-05 why asked keeps "a written plan shows the people affected that you take problems seriously".** It argues from how the team looks, not from harm (copy review row 24, left to you). This draft keeps 5.1.0's meaning and makes it active. Keep, or drop the clause.
 10. **Two words changed in why asked:** Q-PO-08 "keeps the system honest" becomes "keeps the system accountable" (copy review row 21: an idiom that personifies the system); Q-PO-13 "money and power" becomes "money and energy", the word its good practice uses (copy review row 5 on "power"). Confirm.
 11. **Not applicable labels that may read thinly in the mitigation plan**, which prints them without the stem: Q-PO-12 "No comparison of settings applies", Q-PO-15 "No briefing on use and limits applies". Confirm, or name better words. (The first draft's Q-PO-01 label, "No monitoring in use applies", was on this list; it is now the label you kept, ruling P97.)
-12. **Not applicable prompts that share a shape.** After the round-1 fix each asks why the practice does not apply without supplying a reason a team could give while the practice still applies (ruling P100, and the patterns the reviews of the other stages caught: no qualifier such as "outside your team", no condition such as "beyond the study" or "only one place"). Seven keep a plain fact that makes the practice impossible (for example Q-PO-03 "Explain why no one acts on your system's outputs."; also Q-PO-04, 05, 07, 09, 18, 21), and Q-PO-12 keeps "used in only one setting", where a comparison cannot be made. Most of the rest ask why the practice is not needed, seven of them as "Explain why your system needs no ..." (Q-PO-02, 06, 11, 13, 14, 23, 24); content-humanizer notes the repeated structure. The changed prompts are listed in decision 17. Confirm.
+12. **Not applicable prompts that share a shape.** After the round-1 fix each asks why the practice does not apply without supplying a reason a team could give while the practice still applies (ruling P100, and the patterns the reviews of the other stages caught: no qualifier such as "outside your team", no condition such as "beyond the study" or "only one place"). Five keep a plain fact that makes the practice impossible: Q-PO-03 "Explain why no one acts on your system's outputs.", Q-PO-07 (no user sees the outputs), Q-PO-09 (no decision about a person), and Q-PO-05 and Q-PO-18, which ask why the system will never be used, or run, where it could affect people; a plan for harm or a stop threshold has nothing to act on then. Q-PO-21 now asks why no one uses the system as part of their work (a fact a reviewer can check), not that it "changes no one's work", the result the practice exists to find. Most of the rest ask why the practice is not needed, seven of them as "Explain why your system needs no ..." (Q-PO-02, 06, 11, 13, 14, 23, 24); content-humanizer notes the repeated structure. The changed prompts are listed in decision 17. Confirm.
 13. **Q-PO-07 and Q-PO-15 now name each other by code** in their good practice ("a separate question (Q-PO-15)", "(Q-PO-07)"), words first. 5.1.0 said "a separate question" without saying which. Confirm.
 14. **What was worded after the measure.** Each of these was re-drafted from 5.1.0 through the copy skills, not trimmed, and none drops a caution; they are listed because the never-longer rule was in view:
    - Q-PO-05 Done prompt: "harm", the good practice's own word, for "a harmful output";
@@ -67,7 +67,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
    - Q-PO-06: the stem becomes "Have you trained or guided the people who use your system?" (two words shorter, and it names guidance the way the good practice does), and the Done prompt says "how, in which languages" for "how, and in which languages";
    - Q-PO-08: "Do not upload reports that identify people" becomes "Upload nothing that identifies people" on Done and Partly, which forbids a little more and is the wording of your 5.2.0 prompts;
    - Q-PO-09: "the number of requests and outcomes" becomes "counts of requests and outcomes";
-   - Q-PO-12: the good practice's "what it does about it" becomes "what it does" (5.1.0: "what it did"), and the Done prompt says "your findings" for "what you found";
+   - Q-PO-12: the Done prompt says "your findings" for "what you found" and "any change or stated limit" for "what you changed, or stated as a limit";
    - Q-PO-13: "Give your estimate of the computing and energy" becomes "Estimate the computing and energy";
    - Q-PO-16: "what result you set for expanding" becomes "the result needed to expand", the good practice's "result needed to go further";
    - Q-PO-23: "the date of the last one ... what it decided" becomes "the last review's date and decision", and it asks where the minutes are kept;
@@ -77,16 +77,19 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 17. **Not applicable prompts the review changed (ruling P100 and the controller's note on the other stages' reviews, not an owner answer).** Each new prompt is below, with what the old one said:
    - Q-PO-01: "Explain why your system will stay within the study." It says in other words what the label you kept says; the voice rules ban echoing a label in its own prompt, so it is listed for you. (Was "... will never be used outside the study. If it is not in use yet, choose Not yet instead.")
    - Q-PO-02: "Explain why your system needs no plan for retraining its model." (Was "... will never be retrained", which a team can say while its system still needs retraining triggers, plus the "choose Not yet" note.)
+   - Q-PO-04: "Explain why no one needs to be responsible for your system's outcomes." (Was "will never be used in a way that needs named roles", which restated the practice as its own condition.)
    - Q-PO-06: "Explain why the people who use your system's outputs need no training or guidance." (Was "only your own team uses the system's outputs".)
    - Q-PO-08: "Explain why no one needs a way to report problems with your system." (Was "no one outside your team uses or is affected by your system".)
    - Q-PO-10: "Explain why no one will need documentation to run your system." (Was "will not be run by anyone outside the build team", but the documentation is there for when the builder leaves.)
    - Q-PO-11: "Explain why your system needs none of these governance measures." (Was "will never be used beyond the study"; the usual measures apply inside a study.)
+   - Q-PO-12: "Explain why your system's results need no comparison across places, languages or kinds of user." (Was "is used in only one setting", which a team can say of one place with several languages.)
    - Q-PO-13: "Explain why your system needs no plan for when and how it is retired." (Was "will not run beyond the study"; a system used only in the study still uses computing and energy.)
    - Q-PO-14: "Explain why your system needs no way to handle unusual inputs." (Was "only ever meets inputs like those it was built on", which its why asked rules out.)
    - Q-PO-15: "Explain why no one needs to be told your system's intended use and limits." (Was "no one outside your team will rely on your system".)
    - Q-PO-16: "Explain why your system does not need to be introduced in stages." (Was "will only ever be used in one place", but the good practice also stages by group.)
    - Q-PO-17: "Explain why your system's inputs and outputs involve no groups of people." (Was "no group of people could fare differently under your system", the result the practice exists to check, plus the "choose Not yet" note; in-processing's Q-IP-04 made the same change.)
    - Q-PO-20: "Explain why your system affects no community." (Was "... outside your team".)
+   - Q-PO-21: "Explain why no one uses your system as part of their work." (Was "changes no one's work", the result the practice exists to find.)
    - Q-PO-22: "Explain why your system falls under no data protection, research ethics or sector rule." (Was "Explain why no data protection, research ethics or sector rule applies to your system.", which echoed its label "No data or ethics rule applies"; both reviewers found it missing from this list.)
    - Q-PO-23: "Explain why your system needs no review on a set schedule." (Was "will not stay in use long enough to review", a condition under which a review can still be due.)
    - Q-PO-24: "Explain why your system needs no check of who can reach or use it." (Was "serves no one outside your team".)
@@ -96,7 +99,7 @@ These are the owner's decisions on 5.2.0, shown again for the owner to confirm o
 
 ## Reviewer suggestions (Minor, not applied)
 
-From the round-1 reviews (A and B, 27 Nov 2026). Under the review's fix rule only Critical and Important findings were fixed; these are listed for you, one line each. Minors that the round-1 fix made moot are not listed (Q-PO-11's Done and Partly prompts, "beyond the study" against "outside the study", "the system" in Q-PO-06's Not applicable prompt and Q-PO-18's Done prompt, and the context missing from the Q-PO-01 and Q-PO-22 earlier-decision rows).
+From the round-1 reviews (A and B, 27 Nov 2026). Under the review's fix rule only Critical and Important findings were fixed; these are listed for you, one line each. Minors that the round-1 fix made moot are not listed (Q-PO-11's Done and Partly prompts, Q-PO-04's Not applicable prompt, "beyond the study" against "outside the study", "the system" in Q-PO-06's Not applicable prompt and Q-PO-18's Done prompt, and the context missing from the Q-PO-01 and Q-PO-22 earlier-decision rows).
 
 - Q-PO-14 why asked (A, B): drops "instead of giving a confident wrong answer", so the harm ("wrong") appears nowhere on the screen; restoring it needs a word saved elsewhere (decision 8).
 - Q-PO-13 why asked (A, B): "keep using money and energy and drift without oversight" reads as three things used; 5.1.0's comma ("money and power, and drift") carried the break.
@@ -107,7 +110,6 @@ From the round-1 reviews (A and B, 27 Nov 2026). Under the review's fix rule onl
 - Q-PO-22 (A, B): the Done label "Yes, we hold the approvals needed" leaves out registrations; the good practice's "each country involved" is looser than 5.1.0's "each country where the system is built and used"; the Not applicable label names two of the three rule kinds, without "sector".
 - Q-PO-16 good practice (A): "Your team introduces the system" where every other first mention is "your system".
 - Q-PO-15 (A, B): print notes say "the main limits" on Done and "main limits" on Partly and Not yet; the Done label "Yes, we shared its use and limits" leans on the stem for "its".
-- Q-PO-04 Not applicable prompt (A): "needs named roles" sits oddly beside "never by name" in the other prompts.
 - Q-PO-07 Not applicable label (A): "No output shown to users applies" parses first as "no output is shown", the same shape as the first Q-PO-01 label.
 - Q-PO-12 (A, B): the proposal reason still says "cultures", which neither stem nor good practice names; "settings" in its labels and prompts is a new word for places, languages and kinds of user, while Q-PO-11 uses "setting" for the team's context.
 - Q-PO-03 (B): "overrule" in the stem and labels, "override" in the good practice, why asked and prompts (your 5.2.0 text used "override").
@@ -129,7 +131,7 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 
 | Question | 5.1.0 | 5.2.1 | Result |
 |---|---|---|---|
-| Q-PO-01 | 140 | 122 | not longer |
+| Q-PO-01 | 140 | 126 | not longer |
 | Q-PO-02 | 119 | 119 | not longer |
 | Q-PO-03 | 112 | 112 | not longer |
 | Q-PO-04 | 100 | 100 | not longer |
@@ -137,13 +139,13 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-PO-06 | 99 | 99 | not longer |
 | Q-PO-07 | 128 | 128 | not longer |
 | Q-PO-16 | 98 | 98 | not longer |
-| Q-PO-17 | 112 | 108 | not longer |
+| Q-PO-17 | 112 | 110 | not longer |
 | Q-PO-18 | 104 | 104 | not longer |
 | Q-PO-08 | 102 | 102 | not longer |
 | Q-PO-09 | 112 | 112 | not longer |
 | Q-PO-10 | 113 | 109 | not longer |
 | Q-PO-11 | 119 | 119 | not longer |
-| Q-PO-12 | 93 | 92 | not longer |
+| Q-PO-12 | 93 | 91 | not longer |
 | Q-PO-13 | 129 | 129 | not longer |
 | Q-PO-14 | 115 | 114 | not longer |
 | Q-PO-15 | 126 | 124 | not longer |
@@ -163,7 +165,7 @@ Each table shows the 5.1.0 text beside the draft. "(unchanged)" means the 5.1.0 
 
 ### Q-PO-01
 
-Never longer: 122 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 126 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -174,7 +176,7 @@ Never longer: 122 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Reason prompt | Say what is checked, how often, the thresholds, and who acts, by role. This text is printed in the model card under "Monitoring requirements and retraining triggers". If the system is not deployed yet, choose "not yet"; choose "not applicable" only if it will never be used outside the study. | — | (replaced by the four prompts below) |
 | Done: label, prompt | (shared word) | **Yes, on a set schedule**: Say what is checked, how often, the thresholds, who acts, by role, and where the plan is kept; this prints in the model card. | **Yes, we check on a set schedule**: Say what is checked, how often, the thresholds and who acts, by role. This prints in the model card. |
 | Partly: label, prompt | (shared word) | **Partly, some checks in place**: Say which checks, thresholds and roles are set so far and which are still open; this prints in the model card. | **Partly, some of it in place**: Say which checks are set so far, with their thresholds and who acts, by role, and what is still missing. This prints in the model card. |
-| Not yet: label, prompt | (shared word) | **No, not yet**: If the system is not in use yet, say so, then what you plan to check and when; this prints in the model card. | **Not yet checked in use**: If your system is not in use yet, say when it will be, then what you will check, the thresholds and who will act, by role. This prints in the model card. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: If the system is not in use yet, say so, then what you plan to check and when; this prints in the model card. | **Not yet checked in use**: If your system is not in use yet, say when it will be, then what you will check, the thresholds, who will act, by role, and when the checks start. This prints in the model card. |
 | Not applicable: label, prompt | (shared word) | **It will never be used outside the study**: Say why the system will never be used outside the study; this prints in the model card and mitigation plan. | **It will never be used outside the study**: Explain why your system will stay within the study. |
 
 ### Q-PO-02
@@ -223,7 +225,7 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, roles are agreed**: List each responsibility's holder, by role and organisation, never by name, and how they agreed; link the matrix. | **Yes, we wrote down who is responsible**: List who holds each responsibility, by role and organisation, never by name. Say how they agreed and where it is written down. |
 | Partly: label, prompt | (shared word) | **Partly, some roles agreed**: List the responsibilities agreed so far, by role and organisation, never by name, and those still open. | **Partly, some of it in place**: List the responsibilities assigned so far, by role and organisation, never by name, and those still open. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will agree the roles, and with which organisations. | **Not yet written down**: Say who will agree the roles, by role, and when. |
-| Not applicable: label, prompt | (shared word) | **No accountability matrix applies**: Say why no accountability matrix applies to this project; this prints in the mitigation plan. | **No record of responsibilities applies**: Explain why your system will never be used in a way that needs named roles. |
+| Not applicable: label, prompt | (shared word) | **No accountability matrix applies**: Say why no accountability matrix applies to this project; this prints in the mitigation plan. | **No record of responsibilities applies**: Explain why no one needs to be responsible for your system's outcomes. |
 
 ### Q-PO-05
 
@@ -291,7 +293,7 @@ Never longer: 98 words, 5.1.0 98 (not longer). Practice same as: 5.0.0, 5.1.0, 5
 
 ### Q-PO-17
 
-Never longer: 108 words, 5.1.0 112 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 110 words, 5.1.0 112 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -302,7 +304,7 @@ Never longer: 108 words, 5.1.0 112 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Reason prompt | Say which groups and measures are checked, how often, the thresholds and who acts, by role. If the system is not deployed yet, choose "not yet". | — | (replaced by the four prompts below) |
 | Done: label, prompt | (shared word) | **Yes, for each group**: Give the groups, measures, thresholds and schedule, who acts, by role, and where it is recorded. | **Yes, we check results by group**: Say which groups and measures are checked, how often, the thresholds, who acts, by role, and where this is written down. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which groups and measures are checked so far and which are still open. | **Partly, some of it in place**: Say which groups and measures are checked so far, with their thresholds, and what is still missing. |
-| Not yet: label, prompt | (shared word) | **No, not yet**: Say which groups you plan to check and when. | **Not yet checked by group**: If your system is not in use yet, say when it will be, then which groups and measures you will check. |
+| Not yet: label, prompt | (shared word) | **No, not yet**: Say which groups you plan to check and when. | **Not yet checked by group**: If your system is not in use yet, say when it will be. Say which groups and measures you will check, and when. |
 | Not applicable: label, prompt | (shared word) | **No monitoring by group ever applies**: Say why no monitoring by group will ever apply here; this prints in the mitigation plan. | **No check of results by group applies**: Explain why your system's inputs and outputs involve no groups of people. |
 
 ### Q-PO-18
@@ -387,19 +389,19 @@ Never longer: 119 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PO-12
 
-Never longer: 92 words, 5.1.0 93 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 91 words, 5.1.0 93 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
 | Stem | Have you assessed the AI system's performance across the deployment context's diversity (geographic, linguistic, cultural)? | Have you checked your system's results for each place, language, culture and kind of user? | Have you compared your system's results across places, languages and kinds of user? |
-| Good practice | The team checked results separately for the places, languages and kinds of user where the system is used, for example districts, dialects, devices or literacy. It wrote down where the system works less well and what it did. | — | Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does. |
+| Good practice | The team checked results separately for the places, languages and kinds of user where the system is used, for example districts, dialects, devices or literacy. It wrote down where the system works less well and what it did. | — | Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does about it. |
 | Why asked | A system tested in one place or language often works worse in another, and users there carry the cost unless someone checks. | — | (unchanged) |
 | Evidence examples | results by setting; notes from field testing at different sites; results of testing with users in each language | — | (unchanged) |
 | Reason prompt | Name the settings you compared and what you found. Say what you changed, or stated as a limit. | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, for each setting**: Name the settings compared, what you found, what you changed or stated as a limit, and where it is recorded. | **Yes, we compared the settings**: Name the settings compared, your findings, what you changed or stated as a limit, and where it is recorded. |
+| Done: label, prompt | (shared word) | **Yes, for each setting**: Name the settings compared, what you found, what you changed or stated as a limit, and where it is recorded. | **Yes, we compared the settings**: Name the settings compared, your findings, any change or stated limit, and where it is recorded. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name the settings compared so far and what you found, then those still to compare. | **Partly, some of it in place**: Name the settings compared so far, what you found and which are still to compare. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say which settings you plan to compare and when, or what is blocking it. | **Not yet compared**: Name the settings you will compare, and when. |
-| Not applicable: label, prompt | (shared word) | **No check by setting applies**: Say why no check by setting applies to this project; this prints in the mitigation plan. | **No comparison of settings applies**: Explain why your system is used in only one setting. |
+| Not applicable: label, prompt | (shared word) | **No check by setting applies**: Say why no check by setting applies to this project; this prints in the mitigation plan. | **No comparison of settings applies**: Explain why your system's results need no comparison across places, languages or kinds of user. |
 
 ### Q-PO-13
 
@@ -479,7 +481,7 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we checked**: Say what workflow changes you found and how, naming staff by role, what you changed and where it is recorded. | **Yes, we checked the effect on work**: Describe workflow changes you found, how you found them and what you changed, naming staff by role. Say where this is recorded. |
 | Partly: label, prompt | (shared word) | **Partly, for some of the work**: Say which parts of the workflow you have looked at so far and what is still open. | **Partly, some of it in place**: Describe the changes found so far, naming staff by role, and what is still to check. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will try the system in the real workflow, or what is blocking it. | **Not yet checked**: Say how and when you will try your system in the real workflow. |
-| Not applicable: label, prompt | (shared word) | **No workflow check applies**: Say why no workflow check applies to this project; this prints in the mitigation plan. | **No check of the workflow applies**: Explain why your system changes no one's work. |
+| Not applicable: label, prompt | (shared word) | **No workflow check applies**: Say why no workflow check applies to this project; this prints in the mitigation plan. | **No check of the workflow applies**: Explain why no one uses your system as part of their work. |
 
 ### Q-PO-22
 

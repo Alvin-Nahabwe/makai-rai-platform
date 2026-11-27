@@ -355,7 +355,9 @@ describe('content 5.2.1, the draft for the owner', () => {
     expect(q.get('Q-PO-11').answerPrompts.done, 'Q-PO-11 done').not.toMatch(/still to do/);
     // Not applicable prompts ask why without a qualifier or a condition under which the practice still applies (ruling P100).
     const conditions = [/outside your team/, /outside the build team/, /beyond the study/, /only ever/, /only your own team/,
-      /no group of people could fare/, /long enough/, /\bin one place\b/];
+      /no group of people could fare/, /long enough/, /\bin one place\b/, /only one setting/, /changes no one's work/];
+    // 5.1.0's "when" stays on the Not yet prompts that also carry the not-in-use note.
+    for (const id of ['Q-PO-01', 'Q-PO-17']) expect(q.get(id).answerPrompts.not_yet, `${id} not_yet`).toMatch(/\band when\b/);
     for (const x of stageQuestions(read(NEW, 'questionBank.json'), 'post-processing')) for (const r of conditions) expect(x.answerPrompts.not_applicable, `${x.id} not_applicable`).not.toMatch(r);
   });
 

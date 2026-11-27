@@ -1817,7 +1817,7 @@
               "answerPrompts": {
                 "done": "Say what is checked, how often, the thresholds and who acts, by role. This prints in the model card.",
                 "partly": "Say which checks are set so far, with their thresholds and who acts, by role, and what is still missing. This prints in the model card.",
-                "not_yet": "If your system is not in use yet, say when it will be, then what you will check, the thresholds and who will act, by role. This prints in the model card.",
+                "not_yet": "If your system is not in use yet, say when it will be, then what you will check, the thresholds, who will act, by role, and when the checks start. This prints in the model card.",
                 "not_applicable": "Explain why your system will stay within the study."
               },
               "practiceSameAs": [
@@ -1917,7 +1917,7 @@
                 "done": "List who holds each responsibility, by role and organisation, never by name. Say how they agreed and where it is written down.",
                 "partly": "List the responsibilities assigned so far, by role and organisation, never by name, and those still open.",
                 "not_yet": "Say who will agree the roles, by role, and when.",
-                "not_applicable": "Explain why your system will never be used in a way that needs named roles."
+                "not_applicable": "Explain why no one needs to be responsible for your system's outcomes."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2083,7 +2083,7 @@
               "answerPrompts": {
                 "done": "Say which groups and measures are checked, how often, the thresholds, who acts, by role, and where this is written down.",
                 "partly": "Say which groups and measures are checked so far, with their thresholds, and what is still missing.",
-                "not_yet": "If your system is not in use yet, say when it will be, then which groups and measures you will check.",
+                "not_yet": "If your system is not in use yet, say when it will be. Say which groups and measures you will check, and when.",
                 "not_applicable": "Explain why your system's inputs and outputs involve no groups of people."
               },
               "practiceSameAs": [
@@ -2348,7 +2348,7 @@
               "gaps": [
                 "PO-01"
               ],
-              "expectedPractice": "Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does.",
+              "expectedPractice": "Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does about it.",
               "whyAsked": "A system tested in one place or language often works worse in another, and users there carry the cost unless someone checks.",
               "answerLabels": {
                 "done": "Yes, we compared the settings",
@@ -2357,10 +2357,10 @@
                 "not_applicable": "No comparison of settings applies"
               },
               "answerPrompts": {
-                "done": "Name the settings compared, your findings, what you changed or stated as a limit, and where it is recorded.",
+                "done": "Name the settings compared, your findings, any change or stated limit, and where it is recorded.",
                 "partly": "Name the settings compared so far, what you found and which are still to compare.",
                 "not_yet": "Name the settings you will compare, and when.",
-                "not_applicable": "Explain why your system is used in only one setting."
+                "not_applicable": "Explain why your system's results need no comparison across places, languages or kinds of user."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -2528,7 +2528,7 @@
                 "done": "Describe workflow changes you found, how you found them and what you changed, naming staff by role. Say where this is recorded.",
                 "partly": "Describe the changes found so far, naming staff by role, and what is still to check.",
                 "not_yet": "Say how and when you will try your system in the real workflow.",
-                "not_applicable": "Explain why your system changes no one's work."
+                "not_applicable": "Explain why no one uses your system as part of their work."
               },
               "practiceSameAs": [
                 "5.0.0",
