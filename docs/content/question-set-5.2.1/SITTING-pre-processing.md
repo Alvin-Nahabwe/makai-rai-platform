@@ -108,6 +108,23 @@ From the round-2 reviews (A and B, 28 Nov 2026). Round 1's line on the Q-PP-01 g
 - Q-PP-24 Done label and prompt (B): a team that found no gap has nothing to name under "Say who fills any gap"; the prompt could add "or that none was found" (decision 14).
 - Note, not a finding (A N1): Q-PP-17's bias types still have no language bias, which the pilot asked for ("Add language bias") and the audit lists as a content fix. The checklist options are outside these wording checks and OD-09 keeps them.
 
+### Round 3
+
+From the round-3 reviews (A and B, 28 Nov 2026). Their Important findings were fixed in the final fix (decisions 15 and 16, the earlier-decisions table and the gate's 5.2.0 column); these Minors were not.
+
+- Q-PP-21 Done and Partly prompts (A M1, B M5): they print into the data card's "Retention policy and versioning", and the stem asks how long the data is kept, but no prompt asks about keeping or deleting it; 5.1.0's prompt had the same gap, and your 5.2.0 Done prompt asked "how long it is kept" (visible in the column).
+- Q-PP-14, 18, 22, 11 and 03 Not applicable prompts (A M2): each asks the team to assert the finding the practice exists to produce (for example Q-PP-18 "no one eligible could be missing"); the test used for Q-PP-24 and Q-PP-20 would reach these too. P100 does not forbid it.
+- Q-PP-22, 03, 08 and 21 Not applicable prompts (B M1): a threshold the practice itself judges ("no rare case that matters", "no group of people that needs listing", "no data that needs a record of where it came from", "no data that needs rules on use, sharing or keeping") lets a team skip that judgment.
+- Q-PP-11 Not applicable and Not yet prompts (A M3, B M4): the Not applicable text prints under the model card's "Does the model use or predict sensitive attributes?" but no longer asks whether it does, which 5.1.0 and your 5.2.0 asked; the Not yet prompt drops "record no one's attributes" (Q-PP-11 has 12 words of room).
+- Q-PP-03 Not yet prompt (B M4): drops "never as individuals" from 5.1.0 and your 5.2.0 ("by role" remains; Done and Partly keep both cautions).
+- Sitting file, 5.2.0 column (A M4, B M8): "—" for good practice, why asked and evidence reads as "5.2.0 had none", though you accepted 5.2.0 text for those too; it is also the one dash in the file. One clause in the opening line would say they are not shown.
+- Q-PP-09 stem and good practice (A M5): "the population it will serve" became "the people your system will serve"; your 5.2.0 stem kept "the population the system will serve". Meaning holds, since every 5.1.0 example is human.
+- Q-PP-16 and Q-PP-17 Done prompts (A M6, B M7): they ask for ticks and why a check was left out, not what the checks found (practice: "writes down what each found"); same as 5.1.0, while your 5.2.0 Done asked "what the checks found" (visible in the column).
+- Q-PP-05 Not applicable prompt (B M2): "has no bearing on anyone's rights, such as privacy or the chance to appeal" no longer says that a short note meets the practice for a low-stakes tool; your 5.2.0 said "not even a short note".
+- Q-PP-12 Not yet prompt (B M3): "when you will check them" prints with no status beside it into the data card's "How were labels assigned? By whom?", the pattern already listed for Q-PP-02, 03 and 21.
+- Q-PP-02, 08, 12, 14, 18, 19 and 21 Done prompts and Q-PP-02 Partly (B M6): "facts first" sits as a clipped aside inside a list; 5.1.0 used it to close its own clause.
+- Sitting file housekeeping (B M8): decision 14 does not say Q-PP-24's Done label "Yes, we checked and filled any gaps" equals your 5.2.0 label; the heading keeps the placeholder "(sitting of …)"; line 15 still describes ruling P102's narrow quoting (line 11 was corrected in the final fix).
+
 ## Medians (measured, not tested)
 
 `node scripts/content/question-words.mjs data/content/5.2.1` (words of stem, good practice, why asked and the longest prompt):
