@@ -25,12 +25,14 @@ import type { DeclaredDate } from '../types/record';
  * newer version, with its saved lines still hidden while the conflict view is open. Page data older than a version a save's reply
  * named does not put the older one back (the case "data older than the version a save's reply named" hands the page such data; a
  * version the form knows only from the page is not covered). The person's chosen answer and typed reason stay in the form
- * throughout, and the "The form shows the current decision" note is not shown while the form holds their own version.
+ * throughout, and the "Starting from version N" note is not shown while the form holds their own version.
  */
 const Q = 'Q-PP-01';
 const MINE = 'Mine';
 /** "Saved as version N", the words of the corner (DECISION_FORM_COPY.card.savedAs) and of the phone's saved block (UI_COPY.saved.title). */
 const savedAs = (n: number): RegExp => new RegExp(`${escapeRe(UI_COPY.saved.title(n))}\\b`);
+/** The starting note with any version number: what the absence checks look for, so no version's note can be on screen. */
+const ANY_NOTE = new RegExp(`^${escapeRe(DECISION_FORM_COPY.startingNote(9999)).replace('9999', '\\d+')}$`);
 const visible = (page: Page, text: string | RegExp) => page.getByText(text, typeof text === 'string' ? { exact: true } : undefined).filter({ visible: true });
 const reasonBox = (page: Page) => page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`, { exact: true });
 const conflictHeading = (page: Page) => page.getByRole('heading', { name: DECISION_FORM_COPY.conflict.heading });
@@ -352,9 +354,9 @@ test('"Save my version" succeeds while the conflict\'s reload is still held, wit
   await page.unroute('**/decisions');
 });
 
-test('the note "The form shows the current decision" is hidden after "Edit my version", and stays hidden after a refused save', async ({ page, baseURL }) => {
+test('the note "Starting from version N" is hidden after "Edit my version", and stays hidden after a refused save', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const note = (p: Page) => visible(p, DECISION_FORM_COPY.startingNote);
+  const note = (p: Page) => visible(p, ANY_NOTE);
   await conflictOverSaved(page, baseURL!);
   await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();
   await answerKept(page);
@@ -369,7 +371,7 @@ test('the note "The form shows the current decision" is hidden after "Edit my ve
 
 test('the note is hidden after a refused "Save my version"', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const note = (p: Page) => visible(p, DECISION_FORM_COPY.startingNote);
+  const note = (p: Page) => visible(p, ANY_NOTE);
   await conflictOverSaved(page, baseURL!);
   await page.route('**/decisions', (r) => (isSavePost(r.request().method(), r.request().url()) ? r.fulfill(API_500) : r.fallback()));
   await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.saveMine }).click();
@@ -383,9 +385,9 @@ test('the note shows in the ordinary change of a saved answer, also while the pe
   const projectId = await openQuestion(page, 'admin', Q, baseURL!);
   expect((await saveViaApi(baseURL!, 'admin', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
   await page.reload(); await waitForQuestionPage(page);
-  await expect(visible(page, DECISION_FORM_COPY.startingNote)).toHaveCount(1);
+  await expect(visible(page, DECISION_FORM_COPY.startingNote(1))).toHaveCount(1);
   await reasonBox(page).fill('Changed');
-  await expect(visible(page, DECISION_FORM_COPY.startingNote)).toHaveCount(1);
+  await expect(visible(page, DECISION_FORM_COPY.startingNote(1))).toHaveCount(1);
 });
 
 test('after a conflict, "Discard my version" draws the form from the saved version and shows the note again', async ({ page, baseURL }) => {
@@ -393,7 +395,7 @@ test('after a conflict, "Discard my version" draws the form from the saved versi
   await conflictOverSaved(page, baseURL!);
   await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.discardMine }).click();
   await expect(reasonBox(page)).toHaveValue('Owner saved first');
-  await expect(visible(page, DECISION_FORM_COPY.startingNote)).toHaveCount(1);
+  await expect(visible(page, DECISION_FORM_COPY.startingNote(2))).toHaveCount(1);
 });
 
 test('a conflict on a first answer: the corner\'s "No decision yet." is not drawn beside "Saved version (1)"', async ({ page, baseURL }) => {
@@ -567,14 +569,16 @@ async function cardDescribesNewer(page: Page, variant: Variant, n: Newer): Promi
 }
 
 /**
- * What the form states about the current decision. `note`: "The form shows the current decision." is shown. `open`: Decided by and
+ * What the form states about the current decision. `note`: the number of the version "Starting from version N." names, or false
+ * when no such note is shown. `open`: Decided by and
  * Decided on are open (a change of a decision someone else made). `newerDate`: the date hint and the "Same date as the current decision"
  * shortcut name the newer version's date; false when the newer version has none (a withdrawal). Version 1's date is never named as the
  * current decision's. `consequence`: the line on what this save will do, exactly; a list for parts that must all be in it; null when
  * the line is not drawn.
  */
-async function formStates(page: Page, s: { note: boolean; open: boolean; newerDate: boolean; consequence: string | string[] | null }): Promise<void> {
-  await expect(visible(page, DECISION_FORM_COPY.startingNote)).toHaveCount(s.note ? 1 : 0);
+async function formStates(page: Page, s: { note: number | false; open: boolean; newerDate: boolean; consequence: string | string[] | null }): Promise<void> {
+  await expect(visible(page, ANY_NOTE)).toHaveCount(s.note === false ? 0 : 1);
+  if (s.note !== false) await expect(visible(page, DECISION_FORM_COPY.startingNote(s.note))).toHaveCount(1);
   await expect(page.locator('#decision-decided-by')).toHaveCount(s.open ? 1 : 0);
   await expect(page.getByText(DECISION_FORM_COPY.lastDecidedOn(OLD_DATE))).toHaveCount(0);
   await expect(page.getByRole('button', { name: DECISION_FORM_COPY.sameAsCurrent(OLD_DATE) })).toHaveCount(0);
@@ -628,16 +632,16 @@ async function recordSaves(page: Page, refuse: boolean): Promise<Array<Record<st
 
 /** The statements of the form while it holds the person's own version over the newer one, with the page behind (`held`) or caught up. */
 const ownVersion = (variant: Variant, n: Newer, held: boolean) => ({
-  note: false, open: variant !== 'withdrawn', newerDate: variant !== 'withdrawn',
+  note: false as const, open: variant !== 'withdrawn', newerDate: variant !== 'withdrawn',
   consequence: held ? C.version(n.number + 1) : `${variant === 'withdrawn' ? C.raisesNone('Done') : C.closesNot('Done')} ${C.version(n.number + 1)}`,
 });
 /**
  * The statements of the form drawn from the newer version: nothing differs from it, so no version line; a withdrawal leaves an empty
- * form. The note "The form shows the current decision." comes with the page's data, not before it.
+ * form. The note "Starting from version N." (N the newer version) comes with the page's data, not before it.
  */
 const newerVersion = (variant: Variant, n: Newer, held: boolean) => (variant === 'withdrawn'
-  ? { note: false, open: false, newerDate: false, consequence: [FINDING_NOTE.slice(FINDING_NOTE.indexOf(', a finding')), C.version(n.number + 1).replace(/\.$/, '')] }
-  : { note: !held, open: true, newerDate: true, consequence: held ? null : C.keepsOpen('Partly') });
+  ? { note: false as const, open: false, newerDate: false, consequence: [FINDING_NOTE.slice(FINDING_NOTE.indexOf(', a finding')), C.version(n.number + 1).replace(/\.$/, '')] }
+  : { note: held ? (false as const) : n.number, open: true, newerDate: true, consequence: held ? null : C.keepsOpen('Partly') });
 
 test('evidence the person\'s own version carries is not called evidence "from the current decision" once a newer version is known, before and after the reload', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -845,7 +849,7 @@ test('data older than the version a save\'s reply named reaches the page: the fo
   await expect(page.locator('details.more-menu > summary').filter({ visible: true })).toHaveCount(0);
   await answerKept(page);
   await expect(page.locator('#decision-decided-by')).toHaveCount(0);
-  await expect(visible(page, DECISION_FORM_COPY.startingNote)).toHaveCount(0);
+  await expect(visible(page, ANY_NOTE)).toHaveCount(0);
   const sent = await recordSaves(page, true);
   await reasonBox(page).fill(`${MINE}, again`);
   await expect(page.locator('[data-consequence]')).toHaveText(C.version(4));

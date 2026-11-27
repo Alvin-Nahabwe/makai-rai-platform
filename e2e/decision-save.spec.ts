@@ -170,7 +170,7 @@ test('CR-1 7.4.1: typing while a save is out is kept: the field keeps it and the
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Typed while it was saving');
   release();
   await expect(saveStatus(page)).toHaveText(new RegExp(`^${savedLine('.+', 1, '.+')}$`));
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible();
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible();
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Typed while it was saving');
   // UX-25 (ruling on CR-1): "Saved" is followed by the line that says the field holds a newer answer, on the device only.
   await expect(page.locator('[data-region="answer-form"] .save-status')).toContainText(DECISION_FORM_COPY.unsaved);
@@ -200,7 +200,7 @@ test('CR-1 UX-26: with no storage, typing while a save is out is kept when the n
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Typed while it was saving');
   release();
   await expect(saveStatus(page)).toHaveText(SAVED_V1);
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible();
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible();
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Typed while it was saving');
 });
 
@@ -221,10 +221,10 @@ test('CR-1 UX-26: with no storage, typing after Saved and before the new version
   await page.route((u) => u.pathname === path, async (r) => { if (r.request().headers()['rsc'] === '1') await held; await r.continue(); });
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(saveStatus(page)).toHaveText(/^This was already saved at \d{2}:\d{2} \S+ \(version 1\)\.$/);
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toHaveCount(0);
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toHaveCount(0);
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Typed after it was saved');
   release();
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible();
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible();
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Typed after it was saved');
 });
 
@@ -323,7 +323,7 @@ test('UX-10 FR-DEC-10: month and year only save with month precision; Same as ve
   await backToQuestion(page, projectId, Q);
   // D-425: version 2 names the Supervisor, not the assessor, so who and when open at once (no line, no Change) and the
   // date boxes are empty; Today fills them with today's date.
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible();
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(2))).toBeVisible();
   await expect(page.getByRole('button', { name: 'Change', exact: true })).toHaveCount(0);
   for (const box of ['Day', 'Month', 'Year']) await expect(page.getByLabel(box, { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Today', exact: true }).click();

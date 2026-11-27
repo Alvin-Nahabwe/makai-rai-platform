@@ -393,7 +393,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const [typedSinceCurrent, setTypedSinceCurrent] = useState(false);
   // The form holds the person's own version after a conflict: from the conflict (a save's reply, or a draft restored over a newer
   // version) until the form is next drawn from saved data (a successful save, "Discard my version", or a new version replacing the
-  // field). The starting note ("The form shows the current decision.") is not shown meanwhile (the owner's "Hide it in that state").
+  // field). The starting note ("Starting from version N.") is not shown meanwhile (the owner's "Hide it in that state").
   const [heldOwnVersion, setHeldOwnVersion] = useState(false);
   // D-398 item 4: a pressed Retry stays mounted, busy, while its own request is out, so focus stays on it.
   const [retrying, setRetrying] = useState(false);

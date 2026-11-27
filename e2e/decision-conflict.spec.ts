@@ -40,7 +40,7 @@ test('UX-28: Discard mine deletes the draft and shows the newer version', async 
   await expect(page.getByRole('heading', { name: DECISION_FORM_COPY.conflict.heading })).toHaveCount(0);
   expect(await draftKeys(page)).toHaveLength(0);
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Owner first');
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible();
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible();
 });
 
 test('UX-28: Edit mine first returns to the form with the draft and the new base', async ({ page, baseURL }) => {

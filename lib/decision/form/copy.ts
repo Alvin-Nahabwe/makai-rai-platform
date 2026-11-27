@@ -27,7 +27,8 @@ export const DECISION_FORM_COPY = Object.freeze({
   chooseOne: 'Choose one',
   /** The name of a term's (i) button in the form (lane 6's TermTip), as the project page's (lib/project/copy.ts whatMeans). */
   whatMeans: (term: string): string => `What does "${term}" mean?`,
-  startingNote: 'The form shows the current decision. Change what is different, then save.',
+  /** Above the fields when they open from the current version `n` (answer-cost design section 7; the owner chose "Starting from version N" on 27 Nov 2026). */
+  startingNote: (n: number): string => `Starting from version ${n}. Change what is different, then save.`,
   you: (name: string): string => `You (${name})`,
   formerMember: (name: string): string => `${name} (former member)`,
   noAccountGroup: 'Someone without a platform account',

@@ -146,7 +146,7 @@
   color: var(--color-ink);
 }
 
-/* The starting note ("The form shows the current decision...") sits clear of the first group under it. */
+/* The starting note ("Starting from version N...") sits clear of the first group under it. */
 .decision-fields__note {
   margin: 0 0 var(--space-4);
   max-inline-size: var(--measure-reading);

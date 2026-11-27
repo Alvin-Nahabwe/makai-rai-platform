@@ -82,7 +82,7 @@ describe('S-12 decision fields', () => {
     const dateInputs = [...h.matchAll(/<input[^>]*inputmode="numeric"[^>]*>/gi)];
     expect(dateInputs).toHaveLength(3);
     expect(dateInputs.every((m) => !/value="[^"]+"/.test(m[0]))).toBe(true);
-    expect(h).toContain(DECISION_FORM_COPY.startingNote);
+    expect(h).toContain(DECISION_FORM_COPY.startingNote(2));
     expect(h).toMatch(/<button[^>]*>Today<\/button>/);
     expect(h).toContain(`>${DECISION_FORM_COPY.sameAsCurrent('12 Oct 2026')}</button>`);
     expect(h).toContain(`>${DECISION_FORM_COPY.sameAsMyLast('Oct 2026')}</button>`);

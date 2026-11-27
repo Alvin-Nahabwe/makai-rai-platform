@@ -210,7 +210,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
 
   return (
     <div className="decision-fields">
-      {current !== null && !ownVersion ? <p className="decision-fields__note">{F.startingNote}</p> : null}
+      {current !== null && !ownVersion ? <p className="decision-fields__note">{F.startingNote(current.versionNumber)}</p> : null}
       {checklist}
       <div className="decision-fields__choice">{q.type === 'gate' ? scopeGroup : statusGroup}</div>
       {reasonCode}

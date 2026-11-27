@@ -224,7 +224,7 @@ describe('lib/decision/form/copy.ts', () => {
   // Copy review 17b, finding 14: the ruled texts no other test pins as written, pinned once each.
   it('the form\'s other words, as ruled', () => {
     const F = DECISION_FORM_COPY;
-    expect(F.startingNote).toBe('The form shows the current decision. Change what is different, then save.');
+    expect(F.startingNote(3)).toBe('Starting from version 3. Change what is different, then save.');
     expect(F.optionsCount(2, 5)).toBe('2 of 5 in place');
     expect(F.chooseOne).toBe('Choose one');
     expect(`${F.waiting.before}a.pdf${F.waiting.after}`).toBe('Waiting for a.pdf to finish uploading.');

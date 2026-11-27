@@ -347,7 +347,7 @@ test('B3 neighbour: while a save is out, Add link does not start and the link bo
   await expect(addLink(page)).not.toHaveAttribute('aria-disabled');
   await expect(address).toBeEditable();
   await expect(page.getByText(EVIDENCE_COPY.link.waitForSave)).toHaveCount(0);
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel(EVIDENCE_COPY.webAddress)).toHaveCount(0);   // the new version's form: the link form is closed
   expect(evidencePosts).toBe(0);
   // The link form is the person's again.
@@ -635,7 +635,7 @@ test('R3 J1: a link added after "Saved" and still on its way when the page shows
   await addLink(page).click();
   await expect(page.getByText(EVIDENCE_COPY.link.adding)).toBeVisible();
   await refreshed;
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible({ timeout: 15_000 });
   // The new version is on the page and the form was not replaced under the link: its request is still out, in its box.
   await expect(page.getByText(EVIDENCE_COPY.link.adding)).toBeVisible();
   await expect(page.getByLabel(EVIDENCE_COPY.webAddress)).toHaveValue(LINK);
@@ -658,7 +658,7 @@ test('R3 J1: an address typed after "Saved" and not added yet stays in its box w
   await address.fill(LINK);
   await page.getByLabel(EVIDENCE_COPY.linkName).fill('Labelling guide');
   await refreshed;
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('[data-region="evidence-block"]')).not.toContainText(EVIDENCE_COPY.fromCurrent);   // the version saved had none
   await expect(page.getByLabel(EVIDENCE_COPY.webAddress)).toHaveValue(LINK);
   await expect(page.getByLabel(EVIDENCE_COPY.linkName)).toHaveValue('Labelling guide');
@@ -682,7 +682,7 @@ test('answer cost: a link still being added when Save\'s reply arrives keeps the
   // The retry's reply arrives with the link's request still out: clean, but moving on would unmount the block that is sending it.
   await expect(saveStatus(page)).toHaveText(SAVED_V1, { timeout: 15_000 });
   await refreshed;
-  await expect(page.getByText(DECISION_FORM_COPY.startingNote)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(DECISION_FORM_COPY.startingNote(1))).toBeVisible({ timeout: 15_000 });
   expect(new URL(page.url()).search).toBe('');
   await expect(page.locator('[data-saved-arrival]')).toHaveCount(0);
   await expect(page.getByText(EVIDENCE_COPY.link.adding)).toBeVisible();

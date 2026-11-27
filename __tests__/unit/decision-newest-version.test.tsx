@@ -114,13 +114,19 @@ describe('what the form states from that panel', () => {
     expect(text).toContain(F.sameAsMyLast('12 Oct 2026'));
   });
 
+  it('the starting note names the newer version\'s number, not the page\'s', () => {
+    const text = fields(panelWithNewest(PAGE, V2));
+    expect(text).toContain(F.startingNote(2));
+    expect(text).not.toContain(F.startingNote(1));
+  });
+
   it('a newer version that is a withdrawal: no note that the form shows the current decision, and no "last decided" date', () => {
     const text = fields(panelWithNewest(PAGE, WITHDRAWN));
-    expect(text).not.toContain(F.startingNote);
+    expect(text).not.toContain('Starting from version');
     expect(text).not.toContain('Last decided on');
     expect(text).not.toContain(F.sameAsCurrent('12 Oct 2026'));
     // the control: the page's own version 1 does show them
-    expect(fields(PAGE)).toContain(F.startingNote);
+    expect(fields(PAGE)).toContain(F.startingNote(1));
   });
 
   it('the consequence line counts from the newer version and says nothing about a finding the page cannot know', () => {
