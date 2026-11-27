@@ -38,7 +38,8 @@ export const HOME_COPY = Object.freeze({
   sinceNone: 'Nobody else has saved anything since then.',
   sinceMore: 'Showing the 10 most recent changes.',
   /** A person who left: the vocabulary's "former member", as the question page writes it. */
-  formerMember: (name: string) => `${name} (former member)`,
+  // Ruling P79: "Deleted user" takes no suffix on Home either (the rule of lib/decision/copy.ts formerMemberName).
+  formerMember: (name: string) => (name === 'Deleted user' ? name : `${name} (former member)`),
   /** Audit B row on S-10. Each stage name is followed by its Definition (TERM_STAGE_1..3), review M9. */
   stagesLead: 'You can work on the stages in any order.',
   /** New: the stage plate's last line, "Next: …" (the sketch's "Next stop", in the spec's words). */

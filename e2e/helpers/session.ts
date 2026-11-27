@@ -194,7 +194,8 @@ export async function fillValid(page: Page, over: { status?: string | null; reas
  */
 export async function expectMovedOn(page: Page, questionId: string, decider = 'you'): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`\\?saved=${questionId}$`), { timeout: 30_000 });
-  await expect(page.locator('[data-saved-arrival]')).toContainText(`is saved: decided by ${decider}, `);
+  // Step B: "…is saved as ‘<label>’: decided by …" (owner, 27 Nov 2026).
+  await expect(page.locator('[data-saved-arrival]')).toContainText(new RegExp(` is saved as ‘[^’]+’: decided by ${decider.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `));
 }
 
 /** Opens `questionId` again in the project (after a Save moved the page on) and waits for its form. */

@@ -196,8 +196,9 @@ export function savedMessage(v: DecisionVersionView, timeText: string, viewerId:
  * UX-11's save confirmation, naming who decided and when, as `savedMessage` does. `decider` is `deciderLabel(…, 'confirmation')`
  * ("you" for the person's own answer); `declaredDateText` is the declared date as the interface writes it (`formatDeclaredDate`).
  */
-export function savedArrivalLine(questionNumber: number, decider: string, declaredDateText: string): string {
-  return `Your answer to question ${questionNumber} is saved: decided by ${decider}, ${declaredDateText}.`;
+export function savedArrivalLine(questionNumber: number, label: string, decider: string, declaredDateText: string): string {
+  // Step B (owner, 27 Nov 2026, "…is saved as ‘No, not yet’: …"): the saved answer in its question's own words, in ‘ ’.
+  return `Your answer to question ${questionNumber} is saved as ‘${label}’: decided by ${decider}, ${declaredDateText}.`;
 }
 
 /** The link in that line, back to the question just saved. */

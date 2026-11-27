@@ -4,6 +4,8 @@ import type { ContentRef } from '@/types/api';
 import type { Identity } from '@/lib/auth/identity';
 import { NotFoundError } from '@/lib/data/tenant';
 import { loadQuestionPanel } from '@/lib/question/panel';
+import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { notApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import { isReworded } from '@/lib/question/reworded';
 import { resetDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
@@ -40,6 +42,16 @@ describe('loadQuestionPanel', () => {
     expect(d.contentSemver).toBe('0.0.2-fixture');
     expect(d.current?.versionNumber).toBe(1);
     expect(d.historyCount).toBe(1);
+  });
+
+  it('Step A wiring: the panel carries where a Not applicable reason prints, from the field maps for this question', async () => {
+    const d = await panel('assessor', 'Q-PP-01');
+    expect(d.notApplicablePrints).toBe(notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), 'Q-PP-01'));
+    // Another question of another group gives its own group (the panel does not fix one answer).
+    const groups = new Set(['Q-PP-01', 'Q-PP-02', 'Q-PP-08', 'Q-PP-18'].map((q) => notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), q)));
+    expect(groups.size).toBeGreaterThan(1);
+    const other = await panel('assessor', 'Q-PP-18');
+    expect(other.notApplicablePrints).toBe(notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), 'Q-PP-18'));
   });
 
   it('FR-CNT-07: with no decision, or a withdrawal as the current version, the question is the running wording', async () => {

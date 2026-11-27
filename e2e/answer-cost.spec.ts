@@ -41,7 +41,7 @@ async function current(page: Page, projectId: string, questionId: string): Promi
   return version!;
 }
 
-const SAVED_LINE = (n: number): RegExp => new RegExp(`^Your answer to question ${n} is saved: decided by you, ${formatDeclaredDate(today()).replace(/ /g, '\\s')}\\. Back to question ${n}$`);
+const SAVED_LINE = (n: number): RegExp => new RegExp(`^Your answer to question ${n} is saved as ‘[^’]+’: decided by you, ${formatDeclaredDate(today()).replace(/ /g, '\\s')}\\. Back to question ${n}$`);
 
 test('a first pass through pre-processing with picks and Save only', async ({ page, baseURL }) => {
   const me = seatOf('assessor');
@@ -86,7 +86,7 @@ test('a first pass through pre-processing with picks and Save only', async ({ pa
   await save(page).click();
   await expect(page).toHaveURL(withSaved(projectId, 'Q-PP-15', GATE));
   expect(page.url()).not.toMatch(/Q-PP-1[34]/);
-  await expect(arrival(page)).toHaveText(/^Your answer to question 13 is saved: decided by you, /);
+  await expect(arrival(page)).toHaveText(/^Your answer to question 13 is saved as ‘[^’]+’: decided by you, /);
 
   // The stored versions: decided by the Assessor, declared today, no typed reason stored.
   const first = await current(page, projectId, 'Q-PP-01');

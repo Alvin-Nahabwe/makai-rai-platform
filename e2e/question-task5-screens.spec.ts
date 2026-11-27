@@ -36,6 +36,8 @@ test('Discard asks first, in place: Cancel is focused and discards nothing; the 
   await expect(view).toContainText('It stays in the history whichever button you select.');
   const trigger = view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true });
   await trigger.click();
+  // The confirm takes the trigger's place (owner, 27 Nov 2026, "Hide it while confirming").
+  await expect(trigger).toHaveCount(0);
   const confirm = view.getByRole('group', { name: C.discardObject });
   await expect(confirm).toContainText('Your version is deleted from this browser. This cannot be undone. The saved version stays as it is.');
   await expect(confirm.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
@@ -47,8 +49,11 @@ test('Discard asks first, in place: Cancel is focused and discards nothing; the 
   await expect(page.getByText(/kept in this browser until/).filter({ visible: true })).not.toHaveCount(0);
   await discardMyVersion(page);
   await expect(conflictHeading(page)).toHaveCount(0);
+  // Ruling P80: focus goes to the save bar, never the page body.
+  await expect.soft.poll(() => page.evaluate(() => document.activeElement?.classList.contains('decision-save-bar') ?? false), { message: 'P80: focus on the save bar' }).toBe(true);
   expect(await draftKeys(page)).toHaveLength(0);
-  await expect(page.getByText(/kept in this browser until/).filter({ visible: true })).toHaveCount(0);
+  // OOS-3: the stage list no longer says the draft is kept.
+  await expect.soft(page.getByText(/kept in this browser until/).filter({ visible: true }), 'OOS-3: no "kept in this browser" after Discard').toHaveCount(0);
 });
 
 test('P75: a file still uploading is named in the confirm and stopped by Discard', async ({ page, baseURL }) => {
@@ -66,8 +71,66 @@ test('P75: a file still uploading is named in the confirm and stopped by Discard
   const view = page.locator('[data-region="conflict"]');
   await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
   await expect(view.getByRole('group', { name: C.discardObject })).toContainText('The file still uploading stops.');
+  // The held upload's request is aborted by Discard (fix round 1, tests C1): the browser reports it failed, as aborted.
+  const failed = page.waitForEvent('requestfailed', { predicate: (r) => r.method() === 'POST' && /\/evidence/.test(r.url()), timeout: 10_000 });
   await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
+  expect((await failed).failure()?.errorText ?? '').toMatch(/abort/i);
   await expect(page.getByText(/^Uploading held\.pdf/)).toHaveCount(0);
+  // No draft comes back after the discard (an upload finishing late would write one).
+  await page.waitForTimeout(1500);
+  expect(await draftKeys(page)).toHaveLength(0);
+});
+
+test('Discard in a browser that cannot keep drafts says the version is deleted from this page', async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage is blocked.', 'SecurityError'); } });
+  });
+  await conflict(page, baseURL!);
+  const view = page.locator('[data-region="conflict"]');
+  await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
+  await expect(view.getByRole('group', { name: C.discardObject })).toContainText('Your version is deleted from this page. This cannot be undone. The saved version stays as it is.');
+});
+
+test('the neutral line goes once the person\'s version is saved, and after Discard', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  await page.getByRole('button', { name: C.editMine }).click();
+  const line = page.locator('.decision-card__not-mine');
+  await expect(line).toBeVisible({ timeout: 15_000 });
+  // Saved: the line goes (the page moves on after a clean save; back on the question, it is not drawn).
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await page.waitForURL(/saved=/, { timeout: 15_000 });
+  await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
+
+  await conflict(page, baseURL!);
+  await page.getByRole('button', { name: C.editMine }).click();
+  await expect(line).toBeVisible({ timeout: 15_000 });
+  // A second conflict then Discard: the form is the current version's, and no neutral line remains.
+  const projectId = new URL(page.url()).pathname.split('/')[4];
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 2, reason: 'Owner again' })).status).toBe(201);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(conflictHeading(page)).toBeVisible({ timeout: 15_000 });
+  await discardMyVersion(page);
+  await expect(conflictHeading(page)).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
+});
+
+test('reasonOpen: a restored draft\'s text cleared with no answer chosen leaves the box on the page (react M-8)', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', Q, baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await reasonBox(page).fill('Typed');
+  // The answer is unpicked by the draft itself: put back a draft holding the text and no status, as an earlier build could keep.
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith('makrai.draft.v1:')) continue;
+      const d = JSON.parse(localStorage.getItem(k)!); d.value.status = null; localStorage.setItem(k, JSON.stringify(d));
+    }
+  });
+  await page.reload(); await waitForQuestionPage(page);
+  await expect(page.locator('input[name="status"]:checked')).toHaveCount(0);
+  await reasonBox(page).fill('');
+  await expect(reasonBox(page)).toBeVisible();
+  await expect(reasonBox(page)).toBeFocused();
 });
 
 test('after "Edit my version", once the reload lands: a neutral ink line names the current version and who saved it, and no green saved mark shows, at 1280 and 375', async ({ page, baseURL }) => {
@@ -122,7 +185,9 @@ test('Task 2 M-2: focus inside the open More menu when a save\'s reply hides it 
   await page.locator('details.more-menu > summary').focus();
   release();
   await expect(page.locator('details.more-menu > summary').filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
-  expect(await page.evaluate(() => document.activeElement?.tagName ?? 'none')).not.toBe('BODY');
+  // After the browser's focus fix-up has had its frame: focus is on the save bar, not on the hidden menu nor the page body.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => document.activeElement?.classList.contains('decision-save-bar') ?? false)).toBe(true);
 });
 
 test('SC 2.4.11 at 375 px: no control of the answer form that takes keyboard focus is wholly covered by the fixed save bar', async ({ page, baseURL }) => {
@@ -132,6 +197,9 @@ test('SC 2.4.11 at 375 px: no control of the answer form that takes keyboard foc
   await page.getByRole('button', { name: 'Change', exact: true }).click();
   await page.locator('#decision-status-done').focus();
   const covered: string[] = [];
+  let visited = 0;
+  // Not a vacuous pass: the bar is fixed at this width, and Tab reaches several of the form's own controls.
+  expect(await page.locator('.decision-save-bar').evaluate((b) => getComputedStyle(b).position)).toBe('fixed');
   for (let i = 0; i < 40; i += 1) {
     await page.keyboard.press('Tab');
     const m = await page.evaluate(() => {
@@ -142,8 +210,10 @@ test('SC 2.4.11 at 375 px: no control of the answer form that takes keyboard foc
       const wholly = r.top >= b.top && r.bottom <= b.bottom && r.left >= b.left && r.right <= b.right && getComputedStyle(bar).position === 'fixed';
       return { name: `${a.tagName}#${a.id}:${(a.textContent ?? '').trim().slice(0, 30)}`, wholly };
     });
+    if (m !== null) visited += 1;
     if (m?.wholly) covered.push(m.name);
   }
+  expect(visited, 'form controls reached by Tab').toBeGreaterThanOrEqual(5);
   expect(covered).toEqual([]);
 });
 

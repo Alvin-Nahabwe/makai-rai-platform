@@ -36,7 +36,7 @@ async function timeSaves(page: Page, projectId: string, n: number): Promise<{ sa
     expect((await reply).status()).toBe(201);
     saved.push(Date.now() - t);
     // What the person sees as "Saved" after a clean save: the saved line on the next page, with focus on it.
-    await expect(page.locator('[data-saved-arrival]')).toContainText(`is saved: decided by you, `, { timeout: 20_000 });
+    await expect(page.locator('[data-saved-arrival]')).toContainText(/ is saved as ‘[^’]+’: decided by you, /, { timeout: 20_000 });
     await expect(page.locator('[data-saved-arrival]')).toBeFocused({ timeout: 20_000 });
     arrived.push(Date.now() - t);
   }

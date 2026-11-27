@@ -103,7 +103,8 @@ export const DECISION_FORM_COPY = Object.freeze({
      * After "Edit my version", once the page's reload lands and the newer version is an answer (owner, 27 Nov 2026, box 4 of Task
      * 5): in ink, no green, in place of the saved mark. `who`: a name, "<name> (former member)", "Deleted user" or "you".
      */
-    currentNotMine: (n: number, who: string): string => `Version ${n} is the current decision, saved by ${who}. Your version is not saved yet.`,
+    // Ruling P78: a name that ends in a period ends the sentence with it ("…saved by Joseph K. Your version…").
+    currentNotMine: (n: number, who: string): string => `Version ${n} is the current decision, saved by ${who}${who.endsWith('.') ? '' : '.'} Your version is not saved yet.`,
     you: 'you',
   }),
   /** The decision card (owner's ruling R2, 15 Nov 2026; the locked sketch's form): its heading and the way on beside Save. */

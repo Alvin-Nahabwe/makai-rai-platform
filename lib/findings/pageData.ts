@@ -10,7 +10,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { closureOf, isClosingRecord, recordClosedFinding, reopenedAt, type Closure, type ClosureDecision, type ClosureMitigation } from '@/lib/findings/closure';
 import type { LoadedQuestion } from '@/types/content';
 import { groupFindings } from '@/lib/findings/groups';
-import { decisionStatusWord, findingSourceLabel, findingStateLabel, STAGE_NAMES, stageCountHeading } from '@/lib/findings/labels';
+import { countsAsWord, decisionStatusWord, findingSourceLabel, findingStateLabel, STAGE_NAMES, stageCountHeading } from '@/lib/findings/labels';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type FindingState, type MitigationKind, type MitigationStatus, type OutsideRole, type Stage, type StoredDecisionStatus } from '@/types/record';
 import type { AcceptedRiskView, FindingDetailView, FindingView, MitigationVersionView, UserRef } from '@/types/api';
@@ -300,6 +300,8 @@ export interface FindingPageData {
   closeByDecision: {
     reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string;
     questionId: string; versionNumber: number; statusWord: string;
+    /** M-3: the shared word `statusWord` counts as, where the question's own label lacks it (lib/findings/labels.ts countsAsWord). */
+    countsAs?: string | null;
     /** The status `statusWord` names, so the page can define it (spec 6). */
     status: StoredDecisionStatus | null;
   } | null;
@@ -402,6 +404,7 @@ export async function loadFindingPage(
     closeByDecision: closing === undefined || closingVersion === null || !mayClose ? null : {
       reason: closing.reason, decisionVersionId: closing.decisionVersionId, questionId: closingVersion.questionId,
       versionNumber: closingVersion.versionNumber, statusWord: decisionStatusWord(closingVersion.status as StoredDecisionStatus | null, closingVersion.ownQuestion),
+      countsAs: countsAsWord(closingVersion.status as StoredDecisionStatus | null, closingVersion.ownQuestion ?? {}),
       status: closingVersion.status as StoredDecisionStatus | null,
     },
     canMitigate: can(ctx.role, 'mitigation:write') && writable,

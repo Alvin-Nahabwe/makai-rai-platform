@@ -99,7 +99,8 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
       <div className="conflict-view__actions">
         <Button variant="primary" onClick={p.onSaveMine}>{C.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditMine}>{C.editMine}</Button>
-        <Button variant="secondary" ref={discardButton} aria-expanded={confirming} onClick={() => setConfirming(true)}>{C.discardMine}</Button>
+        {/* While the confirm is open it takes this button's place (owner, 27 Nov 2026, "Hide it while confirming"). */}
+        {confirming ? null : <Button variant="secondary" ref={discardButton} onClick={() => setConfirming(true)}>{C.discardMine}</Button>}
       </div>
       {/* Discard deletes the person's version: it is confirmed in place, Cancel first (DESIGN.md, <InlineConfirm>; owner, 27 Nov 2026). */}
       {confirming ? (

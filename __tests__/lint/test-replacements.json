@@ -3718,5 +3718,29 @@
     "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before it types in the reason box.",
     "proof": "One added line before the reason edit (the Done radio checked); every other step and assertion is unchanged.",
     "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/question-frame-route.spec.ts::spec 9.3 item 7 (joint gate): at 1280 by 800, with the longest real question in the heading, the decision slot starts at or above 230px",
+    "replacedBy": "e2e/question-frame-route.spec.ts::spec 9.3 item 7 (joint gate): at 1280 by 800, with a 27-word heading, the decision slot starts at or above 230px",
+    "property": "At 1280 by 800 with a long heading, the decision slot starts at or above 230 px. Owner, 27 Nov 2026 (Step D, 'Fixed heading, 27 words'): the heading is a fixed text written in the test, 27 words and 179 characters, the length of Q-PP-24 in content 5.0.0 and 5.1.0; the limit is unchanged.",
+    "proof": "The replacing case sets HEADING_27 as the h1 text, checks its 27 words and 179 characters, and keeps every measurement and threshold of the old case.",
+    "task": "skills redo Task 5 fix round 1"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/question-frame-route.spec.ts::reflow: nothing scrolls sideways at 320 by 640 with the longest real question in the heading, both strips and the route column; on Q-PP-22 (question 23) the strip's three items do not overlap",
+    "replacedBy": "e2e/question-frame-route.spec.ts::reflow: nothing scrolls sideways at 320 by 640 with a 27-word heading, both strips and the route column; on Q-PP-22 (question 23) the strip's three items do not overlap",
+    "property": "Nothing scrolls sideways at 320 by 640 with a long heading: the fixed 27-word, 179-character HEADING_27 (owner, 27 Nov 2026, Step D).",
+    "proof": "The replacing case puts HEADING_27 in the h1 and keeps every other step and assertion of the old case.",
+    "task": "skills redo Task 5 fix round 1"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/question-panel.test.ts::(module)",
+    "replacedBy": "__tests__/integration/question-panel.test.ts::Step A wiring: the panel carries where a Not applicable reason prints, from the field maps for this question",
+    "property": "The file's module code serves its cases: two imports are added (loadFieldMap, notApplicablePrints) for the new case that checks the panel's Step A field; no existing case or setup changes.",
+    "proof": "The only module change is the two added import lines; every earlier case is byte for byte as before.",
+    "task": "skills redo Task 5 fix round 1"
   }
 ]

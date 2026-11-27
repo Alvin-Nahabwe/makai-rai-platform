@@ -457,6 +457,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     setEvidenceItems(evidence);
     setEvidenceKey(`${data.current?.id ?? 'none'}:open`);
     setExtraEvidenceIds([]);
+    // A form drawn afresh from the current version has not held typed text yet (react M-8).
+    setReasonOpen(false);
   };
 
   // The page's current version changed (a save's router.refresh, the conflict's, or "Discard my version"'s): open from the current
@@ -899,13 +901,6 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // owner's "Hide first, reload when safe"): the phone's saved block and the foot here, the corner and the More menu by the stylesheet
   // (DecisionForm.css, `data-card-behind`). Derived each render, so it holds whether the reload has started, landed, failed or never runs.
   const cardBehind = behind || (base ?? 0) > (currentNumber ?? 0);
-  // Task 2 M-2: when the card goes behind, its More menu is hidden (DecisionForm.css); focus inside it (the withdrawal, usable while a
-  // save is out) would fall to the page, so the save bar, which holds the status line, takes it.
-  useLayoutEffect(() => {
-    if (!cardBehind) return;
-    const a = document.activeElement;
-    if (a instanceof HTMLElement && a.closest('.decision-card__more') !== null) saveBar.current?.focus();
-  }, [cardBehind]);
   // The form holds the person's own version while the card shows a newer answer: the neutral line replaces the saved mark.
   const notMine = heldOwnVersion && conflict === null && !cardBehind && data.current !== null ? neutralSavedLine(data.current, data.viewer.userId) : null;
   // "(from the current decision)" beside the evidence the block opened with: only while every such item still shown is evidence of the
@@ -944,6 +939,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             // The person gives up their version: the form opens at once from the current version it knows (the one the view named, or a
             // later one the page already holds), and the page's data is reloaded. A Save before that reload lands sends that version's
             // answer on that version, never the discarded one.
+            // Ruling P80: the view goes with the confirm's focused button: the save bar takes focus, as after "Save my version".
+            afterRetry.current = true;
             store.current?.remove(key); announceDraftRemoved(); openFromCurrent(); setConflictOpen(false); setStatus(null); setDraftSavedAt(null);
             // Ruling P75: Discard stops every upload still running, on every path: the evidence block always remounts (a new key),
             // and its unmount aborts what it was sending (EvidenceBlock). openFromCurrent alone keeps the key when it is unchanged.

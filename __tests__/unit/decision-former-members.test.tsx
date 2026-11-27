@@ -31,6 +31,12 @@ describe('a former member\'s name', () => {
     expect(deciderLabel({ kind: 'member', user: { userId: 'u-j', name: 'Joseph K.', formerMember: true } }, 'u-me', 'record')).toBe('Joseph K. (former member)');
     expect(departedLabel({ userId: 'u-x', name: 'Deleted user' })).toBe('Deleted user');
   });
+
+  it('ruling P79: Home prints "Deleted user" with no suffix too, and keeps it after a named former member', async () => {
+    const { HOME_COPY } = await import('@/lib/home/copy');
+    expect(HOME_COPY.formerMember('Deleted user')).toBe('Deleted user');
+    expect(HOME_COPY.formerMember('Joseph K.')).toBe('Joseph K. (former member)');
+  });
 });
 
 const Q = {

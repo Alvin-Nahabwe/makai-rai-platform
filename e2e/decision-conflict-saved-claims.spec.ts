@@ -599,7 +599,8 @@ async function formStates(page: Page, s: { note: number | false; open: boolean; 
 async function drawnFromNewer(page: Page, variant: Variant, n: Newer): Promise<void> {
   if (variant === 'withdrawn') {
     await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
-    await expect(reasonBox(page)).toHaveValue('');
+    // No answer and no text in the form drawn afresh: no reason box (owner, 27 Nov 2026; react M-8: the form's "has held text" resets).
+    await expect(reasonBox(page)).toHaveCount(0);
     await expect(page.locator('[data-region="evidence-block"]').getByText(MY_LINK)).toHaveCount(0);
     return;
   }

@@ -569,4 +569,23 @@ describe('boundaries', () => {
   });
 });
 
+describe('Step A: the form\'s print line agrees with the documents (fix round 1, tests I2 / silent I1)', () => {
+  // For every pre-processing question of the fixture content: resolve both cards on a Not applicable decision with a reason of its
+  // own, and compare where the reason actually prints with what lib/documents/notApplicablePrints.ts tells the form.
+  it('each card prints a Not applicable reason exactly when notApplicablePrints says so, for every group', () => {
+    const ids = [...content.questions.values()].filter((q) => q.type !== 'gate').map((q) => q.id);
+    const seen = new Set<string>();
+    for (const id of ids) {
+      const reason = `Reason for ${id} only.`;
+      const snap = snapWith({ [id]: decision({ v: 1, status: 'not_applicable', reasonCode: 'na_no_personal_data', reason }) });
+      const printsIn = (map: FieldMap) => resolveFields(map, snap, {}).fields.some((f) => (f as { text: string | null }).text?.includes(reason) ?? false);
+      const group = notApplicablePrints(dataCardMap, modelCardMap, id);
+      seen.add(group);
+      expect([printsIn(dataCardMap), printsIn(modelCardMap)], id).toEqual([group === 'data_card' || group === 'both', group === 'model_card' || group === 'both']);
+    }
+    expect(seen.size, `groups met: ${[...seen].join(', ')}`).toBeGreaterThanOrEqual(3);
+  });
+});
+
+import { notApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import { GATE_DERIVED_NA, decidedByLine, decisionSource, evidenceFileLine, fileErasedLine, findingOnQuestion, fromQuestion, noDecisionLine, outsideRoleLine, personalDataAnswerLine, docTextErasedLine } from '@/lib/documents/copy';

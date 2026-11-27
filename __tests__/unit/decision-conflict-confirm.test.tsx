@@ -58,6 +58,8 @@ describe('the neutral line after "Edit my version" (owner, 27 Nov 2026, "Version
     expect(at({ userId: 'u-j', name: 'Joseph K.', formerMember: true })).toBe('Version 2 is the current decision, saved by Joseph K. (former member). Your version is not saved yet.');
     expect(at({ userId: 'u-x', name: 'Deleted user', formerMember: true })).toBe('Version 2 is the current decision, saved by Deleted user. Your version is not saved yet.');
     expect(at({ userId: 'u-me', name: 'Amina N.', formerMember: false })).toBe('Version 2 is the current decision, saved by you. Your version is not saved yet.');
+    // Ruling P78: a name ending in a period gives one period, not two.
+    expect(at({ userId: 'u-j', name: 'Joseph K.', formerMember: false })).toBe('Version 2 is the current decision, saved by Joseph K. Your version is not saved yet.');
     // Only for an answer: a withdrawal has no saved line to replace.
     expect(neutralSavedLine({ ...V2, status: 'withdrawn' }, 'u-me')).toBeNull();
   });

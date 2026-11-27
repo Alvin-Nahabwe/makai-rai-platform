@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { SavedArrivalLine } from '@/components/question/SavedArrivalLine';
-import { deciderLabel, savedArrivalBack, savedArrivalLine } from '@/lib/decision/copy';
+import { deciderLabel, savedArrivalBack, savedArrivalLine, SCOPE_OPTIONS } from '@/lib/decision/copy';
+import { answerLabel } from '@/lib/question/answerWords';
+import type { ContentQuestion } from '@/types/content';
 import { formatDeclaredDate } from '@/lib/format/dates';
 import { questionHref } from '@/lib/question/draft';
 import type { StageRow } from '@/lib/question/stageList';
@@ -12,10 +14,15 @@ export type SavedArrivalInput = {
   orgSlug: string; projectId: string; stage: Stage; viewerId: string;
   rows: readonly Pick<StageRow, 'questionId'>[];
   current: ReadonlyMap<string, DecisionVersionView>;
+  /**
+   * The saved question at the saved answer's own content version (Step B; the page looks it up on the server with the content
+   * loader). Absent, or a question with no labels: the shared word.
+   */
+  questionOf?: (semver: string, questionId: string) => Pick<ContentQuestion, 'answerLabels'> | undefined;
 };
 
 /** What the line shows: the saved version, the question's place in its stage, and the address of that question. */
-export type SavedArrivalData = { version: DecisionVersionView; questionNumber: number; href: string };
+export type SavedArrivalData = { version: DecisionVersionView; questionNumber: number; href: string; label: string };
 
 /**
  * The line's data for the page's `saved` parameter (answer cost, design 8, "The 'saved' line"): the current version of that question
@@ -32,7 +39,12 @@ export function savedArrivalFor(d: SavedArrivalInput, saved: string | undefined)
   const version = d.current.get(saved);
   if (version === undefined || version.status === 'withdrawn' || version.decidedBy === null || version.declaredDate === null) return null;
   if (version.enteredBy.userId !== d.viewerId) return null;
-  return { version, questionNumber: at + 1, href: questionHref(d, saved) };
+  // The gate's answer is Yes, No or Not sure; an answer is its question's own label at its own version, else the shared word.
+  const label = version.status === null
+    ? SCOPE_OPTIONS.find((o) => o.value === version.scopeAnswer)?.label ?? ''
+    : answerLabel(d.questionOf?.(version.content.semver, saved) ?? {}, version.status);
+  if (label === '') return null;
+  return { version, questionNumber: at + 1, href: questionHref(d, saved), label };
 }
 
 /**
@@ -41,8 +53,8 @@ export function savedArrivalFor(d: SavedArrivalInput, saved: string | undefined)
  * Rendered on the server; the client part, which takes focus, holds only strings (SavedArrivalLine.tsx). The page gives it a `key`
  * of the saved version's id, so a second arrival on the same route is a new element.
  */
-export function SavedArrival({ version, questionNumber, href, viewerId }: SavedArrivalData & { viewerId: string }): ReactElement | null {
+export function SavedArrival({ version, questionNumber, href, label, viewerId }: SavedArrivalData & { viewerId: string }): ReactElement | null {
   if (version.decidedBy === null || version.declaredDate === null) return null;
-  const line = savedArrivalLine(questionNumber, deciderLabel(version.decidedBy, viewerId, 'confirmation'), formatDeclaredDate(version.declaredDate));
+  const line = savedArrivalLine(questionNumber, label, deciderLabel(version.decidedBy, viewerId, 'confirmation'), formatDeclaredDate(version.declaredDate));
   return <SavedArrivalLine line={line} backText={savedArrivalBack(questionNumber)} href={href} />;
 }
