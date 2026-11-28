@@ -133,16 +133,18 @@
       "reason": "A datasheet is the written record of what Q-PP-08 asks (sources, collection methods, reasons for choosing the data), and the platform now builds a data card from the record, so a team would answer the same thing twice. DC-31 becomes typed only; MC-12 reads Q-PP-08's evidence. Q-PP-08's evidence examples include the datasheet or an issued data card, which is where 10.1.4 rule 4 now attaches it, so MC-12 still finds the dataset's name."
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PP-16",
       "originalText": "Which of the following data quality assessments have you performed?",
+      "text": "Which listed data quality checks have you run?",
       "reason": "Checklist kept as one decision with options in place (OD-09, FR-CNT-03); its options reach IP-07 and PO-07 and feed DC-09, DC-17 and DC-29.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PP-17",
       "originalText": "Which of the following bias types have you assessed for in your data?",
+      "text": "Which listed bias types have you assessed your data for?",
       "reason": "Checklist kept (OD-09). Its options overlap Q-PP-09, Q-PP-18 and Q-PP-19, but survey, survivorship, measurement and exclusion bias are asked nowhere else; feeds DC-20 and DC-23.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -158,7 +160,7 @@
       "action": "reword",
       "id": "Q-PP-19",
       "originalText": "Have you evaluated whether historical patterns in the data reflect past discrimination or systemic inequities?",
-      "text": "Have you checked whether past decisions recorded in your data reflect unfair treatment of some groups?",
+      "text": "Have you checked whether past patterns in your data reflect discrimination or systemic inequity?",
       "reason": "Past discrimination carried in historical data is a distinct check; feeds DC-23.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -234,9 +236,10 @@
       "reason": "Q-IP-06 asks which fairness measures were computed, and a checklist is done only when every option relevant to the project is ticked and every unticked one is explained (10.1.3): that is the choice of measures Q-IP-05 asks for. MC-20 is re-pointed to Q-IP-06's reason."
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-06",
       "originalText": "Which fairness metrics have you computed?",
+      "text": "Which fairness measures have you computed?",
       "reason": "Checklist kept and now shown to everyone (OD-08, OD-09). Survivor of Q-IP-05, so its reason carries why these measures and the team's own thresholds. Gains IP-01 in gaps, the literal union; a checklist with gaps is new in 5.0.0 (every v0.5.0 checklist maps only through its options, CG-02), and the pairs are unchanged because every option already maps IP-01. Feeds MC-20.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -313,9 +316,10 @@
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-IP-13",
       "originalText": "Which additional evaluation methods have you applied?",
+      "text": "Which other evaluation methods have you used?",
       "reason": "Checklist kept (OD-09); feeds MC-18.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },

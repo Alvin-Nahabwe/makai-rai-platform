@@ -1,16 +1,41 @@
-# Sitting: content 5.2.1, post-processing (draft of 27 Nov 2026)
+# Sitting: content 5.2.1, post-processing (draft of 27 Nov 2026, decided 28 Nov 2026)
 
 Each question's table shows 5.1.0, your approved 5.2.0 and the new 5.2.1 side by side, for stems, labels and prompts; 5.2.1 stays the default and you can take the 5.2.0 text on any row.
 
-## Owner's decisions (sitting of …)
+## Owner's decisions (sitting of 28 Nov 2026)
 
-None yet: this sitting has not been held. The owner's answers go here, verbatim, with what each changed.
+Answers given 28 Nov 2026, verbatim as the labels were chosen, item by item, with what each changed. "Confirm" and "Keep" answers leave the 5.2.1 text as it is.
+
+1 and 2. Print notes, Partly label: "Confirm both, as before (Recommended)". No change.
+3 part 1. Q-PO-11 stem: "Your 5.2.0 stem, as before (Recommended)" ("Which of these governance measures do you have in place?"). Not applied: with that stem Q-PO-11 is 120 words against 119 in 5.1.0 (1 over), and the owner's rule is never longer. The stem stays "Which of the following governance measures are in place?" (the 5.1.0 stem). Back to the owner.
+3 part 2. Stem scope changes: "Confirm all (Recommended)". No change.
+4. Q-PO-09 stem: "Confirm the draft (Recommended)". No change.
+5. Not yet caution placement: "Confirm as drafted (Recommended)". No change.
+6 and 7. Q-PO-22 platform sentence, Q-PO-24 four examples: "Confirm both (Recommended)". No change.
+8. Q-PO-14 why asked: "Confirm the draft (Recommended)". No change.
+9 and 10. Q-PO-05 clause kept; Q-PO-08 "accountable", Q-PO-13 "energy": "Confirm all three (Recommended)". No change.
+11. Not applicable labels (17 pairs): "Draft's, yours on Q-PO-03, 18 (Recommended)". Q-PO-03 Not applicable label is now "No review by a person applies" (was "No review of outputs applies") and Q-PO-18 "No flag or stop threshold applies" (was "No threshold for stopping applies"); the other 15 stay as drafted.
+12 and 17. Not applicable prompts: "Confirm all (Recommended)". No change.
+13 and 18. Q-PO-07/15 cross-codes; Q-PO-07 and Q-PO-22 stems, proposal reasons: "Confirm both (Recommended)". No change.
+14 and 15 part 1. Worded-after-measure list, 19 Done prompts, Q-PO-08/13 Partly: "Confirm all (Recommended)". No change.
+15 part 2. Q-PO-06 Done prompt: "The where-ask, allow 1 word (Recommended)" ("Say who was trained, by role, how, in which languages, where it is recorded and how you checked it worked."; the owner allows Q-PO-06 1 word past its 5.1.0 length, 100 of 99). Q-PO-06 Done prompt is now that text. Q-PO-06 is 100 words against 99 in 5.1.0, the one question longer than its 5.1.0 text. The owner's allowance is recorded in `__tests__/content/revision-5.2.1.test.ts` as a named exception for Q-PO-06 (1 word), citing this answer.
+16. Q-PO-11 labels: "Confirm, as before (Recommended)". No change.
+19. Other rows with the owner's 5.2.0 text: "No others (Recommended)". No change.
+
+Effect on the files: 3 `edit` rows in changes.json for this stage (Q-PO-06 Done prompt; Q-PO-03 and Q-PO-18 labels), the other 145 `accept`; none pending. The post-processing batch hash is unchanged, `047747cadb1febb1f05b0d9b02655e5a6b53a5e56f0bf3a789e2105ae9cf036f`, because no post-processing stem changed.
+
+### Cross-stage items (sitting of 28 Nov 2026)
+
+1. Stakeholders (Q-PO-15 stem): "Match the practice (Recommended)" (stem "Have you told the people who decide on, run or rely on your system its intended use and limits?", checked against never-longer; back to the owner if longer than 5.1.0). Not applied: with that stem Q-PO-15 is 131 words against 126 in 5.1.0 (5 over). Q-PO-15 keeps its draft stem, "Have you told all stakeholders your system's intended use and its limits?". Back to the owner.
+2. Measure (Q-PO-11): "Leave it (Recommended)". No change.
+3. Settings (Q-IP-10/15 vs Q-PO-12): "Leave both (Recommended)". Q-PO-12 keeps its 5.2.1 text; no change.
+4. Checklist stems: "settled by the sittings (owner's 5.2.0 stems on Q-PP-16, Q-PP-17, Q-IP-06, Q-IP-13, Q-PO-11)". Q-PP-16, Q-PP-17, Q-IP-06 and Q-IP-13 are applied (pre- and in-processing files). Q-PO-11 is not: see decision 3 part 1 above.
 
 ## What this sitting decides
 
 The wording of the 23 post-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened while drafting). The round-1 fix took three things from your 5.2.0 decisions on purpose: Q-PO-01's Not applicable label is the one you kept (ruling P97), Q-PO-11's labels answer its "Which ...?" stem in the shape of your 5.2.0 labels (ruling P98), and the stems of Q-PO-07 and Q-PO-22 now read as your approved 5.2.0 stems, Q-PO-07's to fix a pronoun and Q-PO-22's to restore "registrations" (decision 18). The round-2 fix took more: your word "ever" in the Not applicable labels of Q-PO-02 and Q-PO-17, and Q-PO-17's whole label, "No monitoring by group ever applies" (decision 5); your phrase "review by a person" in Q-PO-03's Not applicable prompt (decision 17); and, in Q-PO-06's Done prompt, your "how you checked it worked" and the "link" form of your "link the materials" (decision 15). Each question's table also shows your approved 5.2.0 stem, labels and prompts beside the draft (ruling P103); they are shown for you to choose between. For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (this stage has no gate), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (148 post-processing rows, all `pending`, after the 146 pre-processing and 141 in-processing rows; 435 in all); the bank is `data/content/5.2.1/questionBank.json`. With this stage drafted, all three stages of 5.2.1 carry labels, prompts and `practiceSameAs`, and the content check with completeness on finds nothing.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (148 post-processing rows: 3 `edit`, 145 `accept`, none pending, after the 148 pre-processing and 143 in-processing rows; 439 in all); the bank is `data/content/5.2.1/questionBank.json`. With this stage drafted, all three stages of 5.2.1 carry labels, prompts and `practiceSameAs`, and the content check with completeness on finds nothing.
 
 This draft includes the fixes from the first content review (Task 8, round 1, 28 Nov 2026): your answer on Done prompts ("Ask, except printed ones (Recommended)") and the controller's rulings P97, P98 and P100. Each fix is in the tables below and in decisions 2, 3, 5, 11, 12 and 15 to 18. It also includes the fixes from the second content review (round 2, 28 Nov 2026): the Not applicable labels of Q-PO-02 and Q-PO-17 (decision 5), the Not applicable prompt of Q-PO-03 (decisions 12 and 17), and Q-PO-06's Done prompt with a complete list of the Done prompts reworded beyond the where-ask (decision 15).
 
@@ -166,7 +191,7 @@ From the round-3 reviews (A and B, 28 Nov 2026). Review A's one Important findin
 
 ## Never longer, per question
 
-No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words: stem + good practice + why asked + longest prompt.
+One question is longer than its own 5.1.0 text, by the owner's allowance (decision 15 part 2, 28 Nov 2026): `longer than 5.1.0: Q-PO-06` (100 of 99). Every other question is not longer. Words: stem + good practice + why asked + longest prompt.
 
 | Question | 5.1.0 | 5.2.1 | Result |
 |---|---|---|---|
@@ -175,7 +200,7 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-PO-03 | 112 | 112 | not longer |
 | Q-PO-04 | 100 | 100 | not longer |
 | Q-PO-05 | 126 | 126 | not longer |
-| Q-PO-06 | 99 | 99 | not longer |
+| Q-PO-06 | 99 | 100 | longer by 1, allowed by the owner (28 Nov 2026) |
 | Q-PO-07 | 128 | 128 | not longer |
 | Q-PO-16 | 98 | 98 | not longer |
 | Q-PO-17 | 112 | 110 | not longer |
@@ -248,7 +273,7 @@ Never longer: 112 words, 5.1.0 112 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, a person can override**: Say who reviews outputs, by role, when, how they override, how often overrides happen and where they are recorded. | **Yes, we can review and overrule outputs**: Say who reviews outputs, by role, when, and how they override them. Say how often overrides happen and where they are recorded. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Say which outputs a person can review and override so far, and which not. | **Partly, some of it in place**: Say who reviews outputs so far, by role, how they override them, and what is still missing. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say how and when you plan to add review by a person, or what is blocking it. | **Not yet able to overrule**: Say who will review outputs, by role, and when the way to override will be in place. |
-| Not applicable: label, prompt | (shared word) | **No review by a person applies**: Say why no review by a person applies to this project; this prints in the mitigation plan. | **No review of outputs applies**: Explain why your system's outputs need no review by a person. |
+| Not applicable: label, prompt | (shared word) | **No review by a person applies**: Say why no review by a person applies to this project; this prints in the mitigation plan. | **No review by a person applies**: Explain why your system's outputs need no review by a person. |
 
 ### Q-PO-04
 
@@ -284,7 +309,7 @@ Never longer: 126 words, 5.1.0 126 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PO-06
 
-Never longer: 99 words, 5.1.0 99 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 100 words, 5.1.0 99 (longer by 1, allowed by the owner, 28 Nov 2026). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -293,7 +318,7 @@ Never longer: 99 words, 5.1.0 99 (not longer). Practice same as: 5.0.0, 5.1.0, 5
 | Why asked | Users who do not understand a system either trust it too much or ignore it, and short, practical training is often the cheapest safeguard. | — | (unchanged) |
 | Evidence examples | the training materials or user guide; a record of the training sessions, by role and number; feedback from trained users | — | (unchanged) |
 | Reason prompt | Say who was trained, by role, how, and in which languages. Say how you checked that the training worked. | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, training or guidance given**: Name who was trained, by role, how, in which languages and how you checked it worked; link the materials. | **Yes, we trained the users**: Say who was trained, by role, how, in which languages and how you checked it worked. Link the record. |
+| Done: label, prompt | (shared word) | **Yes, training or guidance given**: Name who was trained, by role, how, in which languages and how you checked it worked; link the materials. | **Yes, we trained the users**: Say who was trained, by role, how, in which languages, where it is recorded and how you checked it worked. |
 | Partly: label, prompt | (shared word) | **Partly, some of it in place**: Name who has been trained so far, by role, and who or what is still to cover. | **Partly, some of it in place**: Say who has been trained so far, by role, how, and who still needs training. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say who you plan to train, by role, how and when. | **Not yet trained**: Say who you will train, by role, and when. |
 | Not applicable: label, prompt | (shared word) | **No user training or guidance applies**: Say why no user training or guidance applies to this project; this prints in the mitigation plan. | **No training of users applies**: Explain why the people who use your system's outputs need no training or guidance. |
@@ -360,7 +385,7 @@ Never longer: 104 words, 5.1.0 104 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, thresholds are set**: Give each threshold, what happens when crossed, how decisions are made while stopped, and where it is recorded. | **Yes, we set the thresholds**: Give each threshold, what happens when it is crossed and how decisions are made while your system is stopped. Say where this is kept. |
 | Partly: label, prompt | (shared word) | **Partly, some thresholds set**: Give the thresholds set so far and what is still open, such as decisions while stopped. | **Partly, some of it in place**: Give the thresholds set so far and what happens when each is crossed, and what is still to set. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will set the thresholds, or what is blocking it. | **Not yet set**: Say which measures you will set thresholds on, and when. |
-| Not applicable: label, prompt | (shared word) | **No flag or stop threshold applies**: Say why no flag or stop threshold applies to this project; this prints in the mitigation plan. | **No threshold for stopping applies**: Explain why your system will never run where a drop in performance could affect people. |
+| Not applicable: label, prompt | (shared word) | **No flag or stop threshold applies**: Say why no flag or stop threshold applies to this project; this prints in the mitigation plan. | **No flag or stop threshold applies**: Explain why your system will never run where a drop in performance could affect people. |
 
 ### Q-PO-08
 

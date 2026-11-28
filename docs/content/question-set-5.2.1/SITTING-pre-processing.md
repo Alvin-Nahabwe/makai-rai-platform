@@ -1,16 +1,42 @@
-# Sitting: content 5.2.1, pre-processing (draft of 27 Nov 2026)
+# Sitting: content 5.2.1, pre-processing (draft of 27 Nov 2026, decided 28 Nov 2026)
 
 Each question's table shows 5.1.0, your approved 5.2.0 and the new 5.2.1 side by side, for stems, labels and prompts; 5.2.1 stays the default and you can take the 5.2.0 text on any row.
 
-## Owner's decisions (sitting of …)
+## Owner's decisions (sitting of 28 Nov 2026)
 
-None yet: this sitting has not been held. The owner's answers go here, verbatim, with what each changed.
+Answers given 28 Nov 2026, verbatim as the labels were chosen, item by item, with what each changed. "Confirm" and "Keep" answers leave the 5.2.1 text as it is.
+
+1. Print notes: "Keep: name the document (Recommended)". No change.
+2. Partly label: "Confirm as drafted (Recommended)". No change.
+3. Checklist stems (Q-PP-16, Q-PP-17): "Take your 5.2.0 stems (Recommended)". Q-PP-16 stem is now "Which listed data quality checks have you run?" and Q-PP-17 stem "Which listed bias types have you assessed your data for?". Both are rewords in the proposal now (they were keeps).
+4. Q-PP-13 Not applicable prompt: "Confirm the draft (Recommended)". No change.
+5. Q-PP-13 Done prompt: "Your 5.2.0 prompt (Recommended)". Q-PP-13 Done prompt is now "Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones." Q-PP-13 is 148 words against 166 in 5.1.0.
+6. Q-PP-14 one term: "One term (Recommended)". No change.
+7. Q-PP-19 stem: "Your 5.2.0 stem (Recommended)". Q-PP-19 stem is now "Have you checked whether past patterns in your data reflect discrimination or systemic inequity?". Its Not applicable label already read "No check of past decisions applies" and stays.
+8. Q-PP-18 stem: "Confirm the draft (Recommended)". No change.
+9. Q-PP-05 why asked: "Keep it (Recommended)". No change.
+10. Q-PP-23 stem: "Confirm the draft (Recommended)". No change.
+11 and 16. Not applicable labels (15 pairs): "Draft's, yours on Q-PP-03 (Recommended)". Q-PP-03 Not applicable label is now "No list of those affected applies" (was "No stakeholder list applies"); the other 14 stay as drafted.
+12. Q-PP-01 good practice: "Confirm the draft (Recommended)". No change.
+13. Checklist Not yet labels: "Confirm the draft (Recommended)". No change.
+14. Done prompts with the where-ask: confirmed for Q-PP-01, 04, 05; Q-PP-24: "Your 5.2.0 prompt (Recommended)" ("Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details."; back to the owner if it makes Q-PP-24 longer than its 5.1.0 text). Not applied: Q-PP-24 would be 132 words against 130 in 5.1.0 (2 over). The Done prompt stays "Say who fills any gap, by role, and where you keep the list. Record no one's gender, nationality or other personal details." (129 against 130). Back to the owner. Q-PP-01, 04 and 05: no change.
+15. Prompts the reviews changed (P100 and Not yet print fields): "Confirm all (Recommended)". No change.
+17. Other rows with the owner's 5.2.0 text: "No others (Recommended)". No change.
+
+Effect on the files: 5 `edit` rows in changes.json for this stage (Q-PP-16, 17, 19 stems; Q-PP-13 Done prompt; Q-PP-03 label), the other 143 `accept`; none pending. The batch hash of `question-set:pre-processing` is now `6cd5d165108404db969d1abc5f6159e54c99a9e0c7d8e1b71061a2892228bd7c` (it was `c72d8b7bb49bf4148f89eb5684ef9b380c7c06e469dc911a30a7aa808403920f`; three stems changed).
+
+### Cross-stage items (sitting of 28 Nov 2026)
+
+1. Stakeholders (Q-PO-15 stem): "Match the practice (Recommended)". Post-processing only; Q-PP-03 is unchanged. See the post-processing file.
+2. Measure (Q-PO-11): "Leave it (Recommended)". Post-processing only.
+3. Settings (Q-IP-10/15 vs Q-PO-12): "Leave both (Recommended)". No pre-processing change.
+4. Checklist stems: "settled by the sittings (owner's 5.2.0 stems on Q-PP-16, Q-PP-17, Q-IP-06, Q-IP-13, Q-PO-11)". Applied here to Q-PP-16 and Q-PP-17 (decision 3); the other four are in the in- and post-processing files.
 
 ## What this sitting decides
 
 The wording of the 22 pre-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened while drafting). The one drafting exception came in the round-1 fix: the labels of Q-PP-16 and Q-PP-17 start from your accepted 5.2.0 labels (ruling P98). Each question's table also shows your approved 5.2.0 stem, labels and prompts beside the draft (ruling P103, which replaced ruling P102's narrower quoting of only your "Keep ..." label answers and edited rows); they are shown for you to choose between and did not change the draft. For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (the gate keeps its one reason prompt), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (146 pre-processing rows, all `pending`); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing are drafted too and have their own sitting files.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (148 pre-processing rows: 5 `edit`, 143 `accept`, none pending); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing are drafted too and have their own sitting files.
 
 This draft includes the fixes from the first content review (Task 8, round 1, 27 Nov 2026): your answer on Done prompts ("Ask, except printed ones (Recommended)") and the controller's rulings P98 and P100. Each fix is in the tables below and in decisions 2, 3, 13, 14 and 15. It also includes the fixes from the second review (round 2, 28 Nov 2026): Q-PP-01's good practice again names any option that needs no computer (decision 12), Q-PP-20's Not applicable prompt loses its example (decision 15), and your 5.2.0 Not applicable labels are shown beside the draft's (ruling P102, decision 16). The final pre-processing fix (round 3, 28 Nov 2026) re-drafts Q-PP-07's Not applicable prompt so it asks why without giving the reason (decision 15), adds your 5.2.0 reason prompt to the gate's table, and corrects the account of your 5.2.0 decisions above.
 
@@ -132,7 +158,7 @@ From the round-3 reviews (A and B, 28 Nov 2026). Their Important findings were f
 | | 5.1.0 | 5.2.1 draft |
 |---|---|---|
 | Pre-processing median | 133 | 124.5 |
-| Whole version median (all three stages drafted) | 121 | 115 |
+| Whole version median (all three stages drafted) | 121 | 116 |
 
 ## Never longer, per question
 
@@ -154,10 +180,10 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-PP-GATE-SENSITIVE | 138 | 137 | not longer |
 | Q-PP-13 | 166 | 148 | not longer |
 | Q-PP-14 | 158 | 142 | not longer |
-| Q-PP-16 | 129 | 113 | not longer |
-| Q-PP-17 | 131 | 124 | not longer |
+| Q-PP-16 | 129 | 111 | not longer |
+| Q-PP-17 | 131 | 121 | not longer |
 | Q-PP-18 | 121 | 115 | not longer |
-| Q-PP-19 | 121 | 114 | not longer |
+| Q-PP-19 | 121 | 112 | not longer |
 | Q-PP-20 | 110 | 104 | not longer |
 | Q-PP-21 | 134 | 130 | not longer |
 | Q-PP-22 | 144 | 130 | not longer |
@@ -217,7 +243,7 @@ Never longer: 121 words, 5.1.0 134 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Yes, we listed them**: Users first, name each group by role or category, never as individuals, how it is affected and where the list is kept; this prints in the model card. | **Yes, we listed the groups affected**: Name each group by role or category, never as individuals, starting with the people who use the outputs, and how each is affected. Say where the list is kept; this prints in the model card. |
 | Partly: label, prompt | (shared word) | **Partly, some groups so far**: Users first, name the groups listed so far by role, never as individuals, and those still missing; this prints in the model card. | **Partly, some of it in place**: Name the groups listed so far by role or category, never as individuals, starting with the people who use the outputs. Say which are still missing; this prints in the model card. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Name the users you expect, by role, never as individuals, and when you will list the rest; this prints in the model card. | **Not yet listed**: Name the people who will use the outputs, by role, and say when you will list the other groups. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No list of those affected applies**: Say why no list of those affected applies to this project; this prints in the model card and mitigation plan. | **No stakeholder list applies**: Explain why your system affects no group of people that needs listing. |
+| Not applicable: label, prompt | (shared word) | **No list of those affected applies**: Say why no list of those affected applies to this project; this prints in the model card and mitigation plan. | **No list of those affected applies**: Explain why your system affects no group of people that needs listing. |
 
 ### Q-PP-04
 
@@ -370,7 +396,7 @@ Never longer: 148 words, 5.1.0 166 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data. | — | (unchanged) |
 | Evidence examples | blank consent form and information sheet; the ethics approval letter, or the waiver, or its reference; the consent clause of a data-access agreement | — | (unchanged) |
 | Reason prompt | Say how consent was obtained (written, oral with a witness, community and individual), in which languages, and whether it covers AI use and sharing. If a committee waived consent, name the committee and the reference. This text is printed in the data card under "Informed consent". Attach the blank form, never signed forms. | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, consent or a waiver covers it**: Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones. | **Yes, we obtained consent**: Say how consent was obtained, in which languages and whether it covers AI use and sharing, or which committee waived it and its reference. This prints in the data card; attach no signed form. |
+| Done: label, prompt | (shared word) | **Yes, consent or a waiver covers it**: Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones. | **Yes, we obtained consent**: Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones. |
 | Partly: label, prompt | (shared word) | **Partly, not for every use or person**: Say how consent was obtained and which uses or people it does not yet cover; this prints in the data card. Attach the blank form, never signed ones. | **Partly, some of it in place**: Say which uses and groups your consent covers so far and which it does not; this prints in the data card. Attach the blank form, never signed ones. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say how you plan to obtain consent (written, oral with a witness, community and individual) and in which languages; this prints in the data card. | **Not yet obtained**: Say how and when you will seek consent or a waiver. This prints in the data card. |
 | Not applicable: label, prompt | (shared word) | **No consent step applies**: Say why no consent step applies to this project; this prints in the data card and mitigation plan. | **No consent step applies**: Explain why your data needs neither consent nor a waiver. |
@@ -393,11 +419,11 @@ Never longer: 142 words, 5.1.0 158 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PP-16
 
-Never longer: 113 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 111 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Which of the following data quality assessments have you performed? | Which listed data quality checks have you run? | (unchanged; OD-09) |
+| Stem | Which of the following data quality assessments have you performed? | same as 5.2.1 | Which listed data quality checks have you run? |
 | Good practice | Before training a model, the team ran the quality checks its data needs and wrote down what each found. For most tabular data that means all eight checks listed. For images, text or audio, the reason says which checks do not fit and what was done instead. | — | Before training a model, your team runs the quality checks its data needs and writes down what each found. For most tabular data that means all eight checks listed. For images, text or audio, the reason says which checks do not fit and what was done instead. |
 | Why asked | Quality problems found after training are far harder to trace; most common are records missing for some places or periods. | — | Quality problems found after training are far harder to trace, and the most common are records missing for some places or periods. |
 | Evidence examples | the summary file from the C-03 notebook; a data-quality report | — | the summary file from the data quality notebook (C-03); a data-quality report |
@@ -409,11 +435,11 @@ Never longer: 113 words, 5.1.0 129 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PP-17
 
-Never longer: 124 words, 5.1.0 131 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 121 words, 5.1.0 131 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Which of the following bias types have you assessed for in your data? | Which listed bias types have you assessed your data for? | (unchanged; OD-09) |
+| Stem | Which of the following bias types have you assessed for in your data? | same as 5.2.1 | Which listed bias types have you assessed your data for? |
 | Good practice | The team assessed its data for each bias type that fits how the data was made, and wrote down what it found. Most projects need checks for historical, population, sampling, measurement and exclusion bias, for labelling bias where people assigned labels, and for survey and survivorship bias where those apply. Unticked types are explained as not relevant. | — | Your team checks its data for each type of bias that fits how the data was made, and writes down what it found. Most projects need checks for historical, population, sampling, measurement and exclusion bias, for labelling bias where people assigned labels, and for survey and survivorship bias where those apply. The reason says why each unticked type does not fit. |
 | Why asked | Each bias type enters data in its own way, so each needs its own check. | — | Each type of bias enters data in its own way, so each needs its own check. |
 | Evidence examples | the bias assessment notes; the summary file from the C-04 notebook; a data-quality report with a section on bias | — | the bias assessment notes; the summary file from the data bias notebook (C-04); a data-quality report with a section on bias |
@@ -441,11 +467,11 @@ Never longer: 115 words, 5.1.0 121 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PP-19
 
-Never longer: 114 words, 5.1.0 121 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 112 words, 5.1.0 121 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Have you evaluated whether historical patterns in the data reflect past discrimination or systemic inequities? | Have you checked whether past patterns in your data reflect discrimination or systemic inequity? | Have you checked whether past decisions recorded in your data reflect unfair treatment of some groups? |
+| Stem | Have you evaluated whether historical patterns in the data reflect past discrimination or systemic inequities? | same as 5.2.1 | Have you checked whether past patterns in your data reflect discrimination or systemic inequity? |
 | Good practice | The team looked at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It wrote down what it found and whether it changed the labels, the features or the use of the model because of it. | — | Your team looks at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It writes down what it found and whether it changed the labels, the features or the use of your model because of it. |
 | Why asked | A model trained on past decisions learns to repeat them, including unfair ones, and records of who received a service often show access, not need. | — | (unchanged) |
 | Evidence examples | a written analysis of past patterns by group; notes from a review with domain experts; the decision note on changes made | — | (unchanged) |
@@ -521,4 +547,4 @@ Never longer: 113 words, 5.1.0 124 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ## The question-set table
 
-Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 24 questions in v0.5.0, 22 proposed (keep 2, reword 19, merge 2, cut 0, replace 1); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:pre-processing` for this draft: `c72d8b7bb49bf4148f89eb5684ef9b380c7c06e469dc911a30a7aa808403920f` (it changes when a stem or a "Practice same as" value changes).
+Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 24 questions in v0.5.0, 22 proposed (keep 0, reword 21, merge 2, cut 0, replace 1); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:pre-processing` for this draft: `6cd5d165108404db969d1abc5f6159e54c99a9e0c7d8e1b71061a2892228bd7c` (it changes when a stem or a "Practice same as" value changes).

@@ -67,12 +67,14 @@ describe('questionWords and medianQuestionWords', () => {
     expect(logs).toContain('longer than 5.1.0: none');
   });
 
+  // The one exception: Q-PO-06 in 5.2.1 may be 1 word over its 5.1.0 text (100 of 99). The owner's answer, post-processing sitting of
+  // 28 Nov 2026, item 15 part 2: "The where-ask, allow 1 word (Recommended)".
   it("never longer: no question of a version whose questions carry answerPrompts is longer than its own 5.1.0 text (owner, 25 Nov 2026)", () => {
     const was = load('5.1.0');
     for (const v of index.versions) {
       const c = load(v);
       if (![...c.questions.values()].some((q) => q.answerPrompts !== undefined)) continue;
-      expect(compareWithBase(c, was).filter((r) => r.longer).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
+      expect(compareWithBase(c, was).filter((r) => r.longer && !(v === '5.2.1' && r.id === 'Q-PO-06' && r.words - r.baseWords <= 1)).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
     }
   });
 });

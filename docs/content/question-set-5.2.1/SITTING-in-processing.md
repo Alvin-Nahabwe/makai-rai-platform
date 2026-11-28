@@ -1,16 +1,43 @@
-# Sitting: content 5.2.1, in-processing (draft of 27 Nov 2026)
+# Sitting: content 5.2.1, in-processing (draft of 27 Nov 2026, decided 28 Nov 2026)
 
 Each question's table shows 5.1.0, your approved 5.2.0 and the new 5.2.1 side by side, for stems, labels and prompts; 5.2.1 stays the default and you can take the 5.2.0 text on any row.
 
-## Owner's decisions (sitting of …)
+## Owner's decisions (sitting of 28 Nov 2026)
 
-None yet: this sitting has not been held. The owner's answers go here, verbatim, with what each changed.
+Answers given 28 Nov 2026, verbatim as the labels were chosen, item by item, with what each changed. "Confirm" and "Keep" answers leave the 5.2.1 text as it is.
+
+1. Print notes: "Keep, as in pre (Recommended)". No change.
+2. Partly label: "Confirm, as in pre (Recommended)". No change.
+3. Checklist stems (Q-IP-06, Q-IP-13): "Your 5.2.0 stems, as in pre (Recommended)". Q-IP-06 stem is now "Which fairness measures have you computed?" and Q-IP-13 stem "Which other evaluation methods have you used?". Both are rewords in the proposal now (they were keeps).
+4. Q-IP-14 stem: "Your 5.2.0 stem (Recommended)" ("Have you checked whether pooling data across populations hides important differences between them?"). Not applied: with that stem Q-IP-14 is 94 words against 93 in 5.1.0 (1 over), and the owner's rule is never longer. The stem stays "Have you checked whether pooling data from several populations hides important differences?". Back to the owner.
+5. Not applicable labels (14 pairs): "Draft's, yours on Q-IP-13 (Recommended)". Q-IP-13 Not applicable label is now "No other evaluation method applies" (was "No further evaluation applies"); the other 13 stay as drafted.
+6. Q-IP-09 Done label: "\"…the simplest that works\" (Recommended)". Q-IP-09 Done label is now "Yes, we chose the simplest that works" (was "Yes, we chose the simplest model").
+7 and 14 (Q-IP-04). Q-IP-04 Done prompt: "Your 5.2.0 prompt (Recommended)" ("Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13)."). Q-IP-04 Done prompt is now that text. Q-IP-04 is 139 words against 153 in 5.1.0.
+8. Q-IP-04 five groups: "Confirm the five (Recommended)". No change.
+9. Never-longer leftovers (Q-IP-16 stem, Q-IP-17 why asked): "Confirm both (Recommended)". No change.
+10. Notebook names: "Keep their own names (Recommended)". No change.
+11. Q-IP-12 platform sentence: "Keep (Recommended)". No change.
+12. Q-IP-18 confidence/calibration: "Keep both (Recommended)". No change.
+13. Checklist labels: "Confirm, as in pre (Recommended)". No change.
+14 (ten where-asks) and 15: "Confirm all (Recommended)". No change.
+17 part 1. Q-IP-13 prompts: "The 5.2.1 set (Recommended)". No change.
+17 part 2. Seven N/A prompts, Q-IP-06 Not yet, Q-IP-08 practice: "Confirm all (Recommended)". No change.
+16. Other rows with the owner's 5.2.0 text: "No others (Recommended)". No change.
+
+Effect on the files: 5 `edit` rows in changes.json for this stage (Q-IP-06 and Q-IP-13 stems; Q-IP-04 Done prompt; Q-IP-13 and Q-IP-09 labels), the other 138 `accept`; none pending. The batch hash of `question-set:in-processing` is now `83c11e704232ed34818d52035c8031fdc703aa05085141b4fc10931da945d4b6` (it was `29ee4b813aade3a8e4c452c5695e72b04ee30ba3736ee8fa47fe27538d8df305`; two stems changed).
+
+### Cross-stage items (sitting of 28 Nov 2026)
+
+1. Stakeholders (Q-PO-15 stem): "Match the practice (Recommended)". Post-processing only. No in-processing change.
+2. Measure (Q-PO-11): "Leave it (Recommended)". Post-processing only.
+3. Settings (Q-IP-10/15 vs Q-PO-12): "Leave both (Recommended)". Q-IP-10 and Q-IP-15 keep their 5.2.1 text; no change.
+4. Checklist stems: "settled by the sittings (owner's 5.2.0 stems on Q-PP-16, Q-PP-17, Q-IP-06, Q-IP-13, Q-PO-11)". Applied here to Q-IP-06 and Q-IP-13 (decision 3); Q-PP-16 and Q-PP-17 are in the pre-processing file, Q-PO-11 in the post-processing file.
 
 ## What this sitting decides
 
 The wording of the 22 in-processing questions of content 5.2.1, first drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened while drafting). The review fixes since then took some of your 5.2.0 words: the Done and Partly labels of Q-IP-06 and Q-IP-13 are your 5.2.0 labels (round 1, ruling P98), Q-IP-13's Done and Partly prompts end with your 5.2.0 print note plus "text" (round 2), and Q-IP-06's Not yet prompt opens as yours did (final fix). Each question's table also shows your approved 5.2.0 stem, labels and prompts beside the draft (ruling P103); they are shown for you to choose between. For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (this stage has no gate), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (141 in-processing rows, all `pending`, after the 146 pre-processing rows); the bank is `data/content/5.2.1/questionBank.json`. Pre- and post-processing are drafted too, each with its own sitting file. This draft includes the fixes from the round-1 review (27 Nov 2026; decisions 13 to 15) and the round-2 review (28 Nov 2026; decision 17), and both reviews' minor suggestions. The final in-processing fix (round 3, 28 Nov 2026) re-drafts the Not applicable prompts of Q-IP-08 and Q-IP-20 and the Not yet prompt of Q-IP-06 (decision 17), and corrects the account of your 5.2.0 decisions below and in decisions 3 and 4.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (143 in-processing rows: 5 `edit`, 138 `accept`, none pending, after the 148 pre-processing rows); the bank is `data/content/5.2.1/questionBank.json`. Pre- and post-processing are drafted too, each with its own sitting file. This draft includes the fixes from the round-1 review (27 Nov 2026; decisions 13 to 15) and the round-2 review (28 Nov 2026; decision 17), and both reviews' minor suggestions. The final in-processing fix (round 3, 28 Nov 2026) re-drafts the Not applicable prompts of Q-IP-08 and Q-IP-20 and the Not yet prompt of Q-IP-06 (decision 17), and corrects the account of your 5.2.0 decisions below and in decisions 3 and 4.
 
 ## Earlier decisions (5.2.0 sitting, 25 Nov 2026) and what this draft does
 
@@ -121,7 +148,7 @@ From the round-3 reviews (A and B, 28 Nov 2026), one line each, merged where bot
 | | 5.1.0 | 5.2.1 draft |
 |---|---|---|
 | In-processing median | 117.5 | 111 |
-| Whole version median (all three stages drafted) | 121 | 115 |
+| Whole version median (all three stages drafted) | 121 | 116 |
 
 ## Never longer, per question
 
@@ -132,7 +159,7 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-IP-01 | 114 | 109 | not longer |
 | Q-IP-02 | 139 | 125 | not longer |
 | Q-IP-03 | 140 | 131 | not longer |
-| Q-IP-04 | 153 | 140 | not longer |
+| Q-IP-04 | 153 | 139 | not longer |
 | Q-IP-06 | 142 | 133 | not longer |
 | Q-IP-07 | 117 | 116 | not longer |
 | Q-IP-08 | 152 | 145 | not longer |
@@ -210,7 +237,7 @@ Never longer: 131 words, 5.1.0 140 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-IP-04
 
-Never longer: 140 words, 5.1.0 153 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 139 words, 5.1.0 153 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -219,7 +246,7 @@ Never longer: 140 words, 5.1.0 153 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors. | — | (unchanged) |
 | Evidence examples | the summary file from the C-14 notebook; a per-group metrics table with group sizes | — | the summary file from the disaggregated performance notebook (C-14); a per-group metrics table with group sizes |
 | Reason prompt | Name the groups you used, why those groups, and the size of the smallest. When you generate the model card, type the numbers into "Disaggregated performance"; the platform does not compute them. Do not collect a new sensitive attribute, such as ethnicity, just for this check without consent (see Q-PP-13). | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, for each group**: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). | **Yes, we measured results by group**: Name the groups, why you chose them and the size of the smallest; type the numbers into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Done: label, prompt | (shared word) | **Yes, for each group**: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). | **Yes, we measured results by group**: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Partly: label, prompt | (shared word) | **Partly, some groups so far**: Name the groups measured so far and those still to do; the platform does not compute the results. Collect no new sensitive attribute, such as ethnicity, just for this without consent (see Q-PP-13). | **Partly, some of it in place**: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say which groups you plan and when. Collect no new sensitive attribute, such as ethnicity, just for this without consent (see Q-PP-13). | **Not yet measured by group**: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Not applicable: label, prompt | (shared word) | **No measurement by group applies**: Say why no measurement by group applies to this project; this prints in the model card and mitigation plan. | **No measure by group applies**: Explain why your model's data and outputs involve no groups of people. |
@@ -230,7 +257,7 @@ Never longer: 133 words, 5.1.0 142 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Which fairness metrics have you computed? | Which fairness measures have you computed? | (unchanged) |
+| Stem | Which fairness metrics have you computed? | same as 5.2.1 | Which fairness measures have you computed? |
 | Good practice | The team chose the fairness measures that fit how the system's errors affect people, computed them for the groups it compares, and wrote down why those measures. Most systems that predict something about people need an error-rate measure and a calibration or precision measure. Unticked measures are explained as not fitting; a fitting measure not listed is named in the reason. | — | Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out. |
 | Why asked | Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and the team says why. | — | Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and your team says why. |
 | Evidence examples | the summary file from the C-13 notebook; a fairness report with the measures by group; the decision note on which measures fit | — | the summary file from the subgroup fairness notebook (C-13); a fairness report with the measures by group; the decision note on which measures fit |
@@ -331,7 +358,7 @@ Never longer: 107 words, 5.1.0 107 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | Simpler models are easier to explain, check and keep running, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it. | — | (unchanged) |
 | Evidence examples | the model choice note, stating the acceptable performance; a comparison table of simpler and more complex models | — | (unchanged) |
 | Reason prompt | Say what performance you set as acceptable and which simpler models you tried. Say why you chose the one you did. | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we chose the simplest**: Give your acceptable performance, the simpler models tried, why you chose this one and where it is recorded. | **Yes, we chose the simplest model**: Give the performance you set as acceptable, the simpler models you tried, why you chose yours and where this is recorded. |
+| Done: label, prompt | (shared word) | **Yes, we chose the simplest**: Give your acceptable performance, the simpler models tried, why you chose this one and where it is recorded. | **Yes, we chose the simplest that works**: Give the performance you set as acceptable, the simpler models you tried, why you chose yours and where this is recorded. |
 | Partly: label, prompt | (shared word) | **Partly, some of it is decided**: Say what is decided, such as acceptable performance, and what is still open. | **Partly, some of it in place**: Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Say when you will set acceptable performance and compare models. | **Not yet chosen**: Say what performance would be acceptable for this use, and when you will compare simpler models. |
 | Not applicable: label, prompt | (shared word) | **No choice of simplest model applies**: Say why no choice of simplest model applies to this project; this prints in the mitigation plan. | **No search for a simpler model applies**: Explain why your project has no choice between simpler and more complex models. |
@@ -390,7 +417,7 @@ Never longer: 125 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Which additional evaluation methods have you applied? | Which other evaluation methods have you used? | (unchanged) |
+| Stem | Which additional evaluation methods have you applied? | same as 5.2.1 | Which other evaluation methods have you used? |
 | Good practice | The team used the evaluation methods its model and data need to give stable and honest estimates, and wrote down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis; calibration and AUC-ROC where the model gives probabilities. Unticked methods are explained as not relevant. | — | Your team uses the evaluation methods its model and data need to give stable and realistic estimates, and writes down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis, and calibration and AUC-ROC where the model gives probabilities. Your team explains each unticked method as not relevant. |
 | Why asked | One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak. | — | (unchanged) |
 | Evidence examples | the evaluation report; the summary file from the evaluation notebook | — | (unchanged) |
@@ -398,7 +425,7 @@ Never longer: 125 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Done: label, prompt | (shared word) | **Every method our model needs**: Give each ticked method's main result, where the report is and why any unticked one does not fit. This and your AUC-ROC tick print in the model card. | **Every method our model needs**: Tick the methods you used, give the main result of each and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card. |
 | Partly: label, prompt | (shared word) | **Some of the methods our model needs**: Give the main result of each ticked method; for each unticked one, say whether it does not fit or is still to do. This and your AUC-ROC tick print in the model card. | **Some of the methods our model needs**: Tick the methods used so far with the main result of each, and say whether each unticked one does not fit or is still to do. This text and your AUC-ROC tick print in the model card. |
 | Not yet: label, prompt | (shared word) | **None yet**: Write that no other method is used yet, which you plan and when, or what is blocking them; this prints in the model card. | **No methods applied yet**: Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card. |
-| Not applicable: label, prompt | (shared word) | **No other evaluation method applies**: Say why no other evaluation method applies to this project; this prints in the model card and mitigation plan. | **No further evaluation applies**: Explain why your team does not train or evaluate a model of its own. |
+| Not applicable: label, prompt | (shared word) | **No other evaluation method applies**: Say why no other evaluation method applies to this project; this prints in the model card and mitigation plan. | **No other evaluation method applies**: Explain why your team does not train or evaluate a model of its own. |
 
 ### Q-IP-14
 
@@ -514,4 +541,4 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ## The question-set table
 
-Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 26 questions in v0.5.0, 22 proposed (keep 2, reword 20, merge 4, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:in-processing` for this draft: `29ee4b813aade3a8e4c452c5695e72b04ee30ba3736ee8fa47fe27538d8df305` (it changes when a stem or a "Practice same as" value changes). With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.
+Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 26 questions in v0.5.0, 22 proposed (keep 0, reword 22, merge 4, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:in-processing` for this draft: `83c11e704232ed34818d52035c8031fdc703aa05085141b4fc10931da945d4b6` (it changes when a stem or a "Practice same as" value changes). With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.

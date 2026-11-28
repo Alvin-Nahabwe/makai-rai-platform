@@ -84,6 +84,13 @@ const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post
  */
 const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
 
+/**
+ * The owner's allowances past "never longer", each a question and the words it may exceed its own 5.1.0 text by. Q-PO-06:
+ * post-processing sitting, 28 Nov 2026, item 15 part 2, "The where-ask, allow 1 word (Recommended)": "the owner allows Q-PO-06
+ * 1 word past its 5.1.0 length, 100 of 99".
+ */
+const LONGER_ALLOWED: ReadonlyMap<string, number> = new Map([['Q-PO-06', 1]]);
+
 interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON
 
@@ -275,7 +282,9 @@ describe('content 5.2.1, the draft for the owner', () => {
       const now = loadContentFrom(NEW) as { questions: Map<string, Json> };
       const rows = compareWithBase(now, was).filter((r: { id: string }) => ids.has(r.id));
       expect(rows).toHaveLength(qs.length);
-      expect(rows.filter((r: { longer: boolean }) => r.longer).map((r: { id: string }) => r.id)).toEqual([]);
+      const over = rows.filter((r: { longer: boolean }) => r.longer) as Array<{ id: string; words: number; baseWords: number }>;
+      expect(over.filter((r) => r.words - r.baseWords > (LONGER_ALLOWED.get(r.id) ?? 0)).map((r) => r.id)).toEqual([]);
+      for (const [id, by] of LONGER_ALLOWED) if (ids.has(id)) expect(over.find((r) => r.id === id)?.words, `${id} is the allowed ${by} word(s) over, no more`).toBe((over.find((r) => r.id === id)?.baseWords ?? 0) + by);
     });
 
     it('no stage text uses a dash, "e.g.", "(s)" or "&" (voice profile, banned moves)', () => {
@@ -370,7 +379,37 @@ describe('content 5.2.1, the draft for the owner', () => {
     // Q-PO-03: a fully automated system "acts" with no person, so the prompt no longer offers that reason (review B, I-1).
     expect(q.get('Q-PO-03').answerPrompts.not_applicable).not.toMatch(/no one acts/);
     // Q-PO-06's Done prompt asks for the record and keeps who, role, how, languages and the check (review A, I-2).
-    for (const part of ['who was trained', 'by role', 'how,', 'in which languages', 'how you checked', 'Link the record']) expect(q.get('Q-PO-06').answerPrompts.done).toContain(part);
+    for (const part of ['who was trained', 'by role', 'how,', 'in which languages', 'how you checked', 'where it is recorded']) expect(q.get('Q-PO-06').answerPrompts.done).toContain(part);
+  });
+
+  /**
+   * The owner's decisions of 28 Nov 2026 (the three sittings and their cross-stage items): the exact texts, each from the
+   * owner's 5.2.0 text except Q-PO-06's and Q-PO-15's, which the sitting gave in quotation marks.
+   */
+  it("carries the owner's sitting decisions of 28 Nov 2026, text for text", () => {
+    const q = byId(NEW);
+    const stems: Array<[string, string]> = [
+      ['Q-PP-16', 'Which listed data quality checks have you run?'],
+      ['Q-PP-17', 'Which listed bias types have you assessed your data for?'],
+      ['Q-PP-19', 'Have you checked whether past patterns in your data reflect discrimination or systemic inequity?'],
+      ['Q-IP-06', 'Which fairness measures have you computed?'],
+      ['Q-IP-13', 'Which other evaluation methods have you used?'],
+    ];
+    for (const [id, text] of stems) expect(q.get(id).text, `${id} stem`).toBe(text);
+    const done: Array<[string, string]> = [
+      ['Q-PP-13', 'Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones.'],
+      ['Q-IP-04', "Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13)."],
+      ['Q-PO-06', 'Say who was trained, by role, how, in which languages, where it is recorded and how you checked it worked.'],
+    ];
+    for (const [id, text] of done) expect(q.get(id).answerPrompts.done, `${id} done prompt`).toBe(text);
+    const na: Array<[string, string]> = [
+      ['Q-PP-03', 'No list of those affected applies'],
+      ['Q-IP-13', 'No other evaluation method applies'],
+      ['Q-PO-03', 'No review by a person applies'],
+      ['Q-PO-18', 'No flag or stop threshold applies'],
+    ];
+    for (const [id, text] of na) expect(q.get(id).answerLabels.not_applicable, `${id} not_applicable`).toBe(text);
+    expect(q.get('Q-IP-09').answerLabels.done).toBe('Yes, we chose the simplest that works');
   });
 
   const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));
