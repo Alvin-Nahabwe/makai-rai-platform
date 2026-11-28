@@ -102,11 +102,11 @@
       "controlId": "C-03",
       "file": "/notebooks/C-03_data-quality-audit.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "f46b0b2677930f0fc7bef861a7529e409ecaa56917c0d4f64fe06c6771a03f1f",
+      "sha256": "e4588157291b5c09be1af75a83789ab42770865d24c976577fd2f7b551977b9c",
       "bytes": 40133,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -115,11 +115,11 @@
       "controlId": "C-04",
       "file": "/notebooks/C-04_bias-detection.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "adf4dbebdaacd5a131d11fd46fd1fc621a81a9081145642bed6fdc9d061c1e5c",
+      "sha256": "297b85d9dac16775e5632022c6510618ba179d337352c4b6637fb445be2fcf06",
       "bytes": 33478,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -128,11 +128,11 @@
       "controlId": "C-05",
       "file": "/notebooks/C-05_data-distribution.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "9ff06f918dc9870bdbfce8da23b0933d40e39df660d713c1893426b5de77fc0b",
+      "sha256": "b430da2d936554ea7d02234e9e5934d925ec2c4b419ee7de265e5d54f10736e7",
       "bytes": 29799,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -141,11 +141,11 @@
       "controlId": "C-10",
       "file": "/notebooks/C-10_privacy-anonymization.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "c1ba78661b01f61ce2f63a4b9e013aacac6108a714faf059e70977bde3e22909",
+      "sha256": "11834d277b24371a3dcee32fb3219ff42dd2798a4f9096119603480b1f41d917",
       "bytes": 37670,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -154,11 +154,11 @@
       "controlId": "C-13",
       "file": "/notebooks/C-13_subgroup-fairness.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "ae66c88cbc5b1630163574b9086950a5f56705fe8f78ef0c7f935295a66c42f5",
+      "sha256": "925242d5017b5256940a3c1797b6d6310a1137f85c2d80ddd7557e94898b0d05",
       "bytes": 37084,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -167,11 +167,11 @@
       "controlId": "C-14",
       "file": "/notebooks/C-14_disaggregated-performance.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "0c3ad7133abb5466120389d7dbb5f5119d980c7ae32e8b6639386128830966e4",
+      "sha256": "0b5c7db4ca1aafcb9369b63de9ecd82f44cc854375b7902783c4288902b2de96",
       "bytes": 38661,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -180,11 +180,11 @@
       "controlId": "C-15",
       "file": "/notebooks/C-15_bias-mitigation.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "bcedb19d31b772eb2943e3abc552857453991989fd7688d80ca49f99d8abdc8b",
+      "sha256": "4ab201d792d62104d27ed4cd251b1f429de5b6eef5734a139d99532c2d7878ea",
       "bytes": 30932,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -193,11 +193,11 @@
       "controlId": "C-16",
       "file": "/notebooks/C-16_stratified-evaluation.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "c50364361de409d2b10906a062036f2b63e9e67b4483fe2a17db00536612cbdd",
+      "sha256": "19d89cc9785898c7dcaf2e23ce3b8df36281045b607ca08bb9fc696019ac5fad",
       "bytes": 36461,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -206,11 +206,11 @@
       "controlId": "C-18",
       "file": "/notebooks/C-18_explainability-analysis.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "937769aa230ecee7665425a5126a04c6ea0bc7bed9e3f0ea232f21324a2e0f08",
+      "sha256": "e55b004a34fed1b14f8303d6f9980f9443de28fa4ea9a7a606df889de94587df",
       "bytes": 43228,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true
@@ -219,11 +219,11 @@
       "controlId": "C-21",
       "file": "/notebooks/C-21_monitoring-drift.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "735d3c8264c2186621075575fd11537b4bcd1a207ee3a7e6a2f70aa3279879d8",
+      "sha256": "803d8141e099552c65398bf14fc9301de1fd66a0f43bce7a10efab5adc7c049e",
       "bytes": 35169,
       "review": {
         "reviewer": "Product owner, MAK-AI",
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "outcome": "passed"
       },
       "released": true

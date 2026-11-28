@@ -3758,5 +3758,13 @@
     "property": "The README names the export's format id, how to check a seal and why links are not included. The id it names is now makrai.team-export/2 (owner, 27 Nov 2026, \"New version /2\").",
     "proof": "Only the expected id literal changes, from makrai.team-export/1 to makrai.team-export/2, the value of TEAM_EXPORT_FORMAT in lib/data/export.ts; the other six assertions are unchanged.",
     "task": "skills redo Task 6 fix round 1"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/content/revision-5.1.0.test.ts::index.json runs 5.1.0 and still lists 5.0.0",
+    "replacedBy": "__tests__/content/revision-5.1.0.test.ts::index.json still lists 5.0.0 and 5.1.0, and 5.2.1 runs",
+    "property": "data/content/index.json lists 5.0.0 and 5.1.0 first. The case pinned 5.2.0 as the running version (entry above, per-question wording task 10); content 5.2.1 now runs (its registration, skills redo Task 10, owner 28 Nov 2026: \"Sign all seven (Recommended)\"), so the same case pins 5.2.1 running and still lists the two older versions.",
+    "proof": "In revision-5.1.0.test.ts: index.json still lists 5.0.0 and 5.1.0, and 5.2.1 runs (running is 5.2.1, versions begin 5.0.0, 5.1.0, 5.2.0); the same pin is held in revision-5.2.0.test.ts, revision-5.2.1.test.ts and content-bundle.test.ts.",
+    "task": "skills redo Task 10"
   }
 ]

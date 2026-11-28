@@ -3,10 +3,11 @@
  * `docs/content/question-set-5.2.1/changes.json`, with `meta.version` 5.2.1, in the row format of 5.2.0's:
  * `{ row, id, file, field, from, to, decision, final }`. A field may be a path inside the holder (`answerLabels.done`); `from`
  * is the 5.1.0 value, or null where 5.1.0 has none; `to`/`final` null removes the field (the reason prompt of a question that
- * gets answer prompts). 5.2.0 stays the running version until the owner signs 5.2.1.
+ * gets answer prompts). The owner signed all seven batches (`data/content/5.2.1/signoffs.json`, 28 Nov 2026: "Sign all seven
+ * (Recommended)") and 5.2.1 is the running version.
  *
  * From 5.2.1 the approved proposal gives each question's `practiceSameAs` (D-426, ruling P90). The committed proposal says
- * 'checked' until the sitting, so the content check reads it through an approved copy (`withApprovedCopy`).
+ * 'approved' since the owner signed, so the content check reads it as committed.
  *
  * The three stages are drafted one at a time. A stage dispatch adds its stage to DRAFTED_STAGES; the checks that need wording
  * run for the listed stages, and the whole-version checks run once all three are listed.
@@ -19,7 +20,6 @@ import { practiceChanged } from '@/lib/question/answerWords';
 import { STAGES, type Stage } from '@/types/record';
 import { compareWithBase, loadContentFrom } from '../../scripts/content/question-words.mjs';
 
-import { withApprovedCopy } from './helpers/draft-proposal';
 
 const OLDER = 'data/content/5.0.0';
 const OLD = 'data/content/5.1.0';
@@ -153,13 +153,11 @@ function fieldFeeding(): Map<string, Set<string>> {
 const DOC_NAME: Record<string, string> = { data_card: 'data card', model_card: 'model card', mitigation_plan: 'mitigation plan' };
 
 /**
- * The content check's problems for 5.2.1, its committed proposal read as approved, with completeness on (the wording, length
- * and practiceSameAs rules run only then). Signing is the owner's step after the sitting, so the "no record" lines of the
- * unsigned batches are left out; every other line counts.
+ * The content check's problems for 5.2.1, its committed (approved) proposal read, with completeness on (the wording, length,
+ * practiceSameAs and sign-off rules run only then). Every line counts.
  */
 const problems = (): string[] =>
-  withApprovedCopy(PROPOSAL_FILE, (file) => validateContentVersion(NEW, { baselineDir: 'data', proposalFile: file, completeness: true }))
-    .filter((p) => !/^5\.2\.1: sign-off [a-z:-]+: no record$/.test(p));
+  validateContentVersion(NEW, { baselineDir: 'data', proposalFile: PROPOSAL_FILE, completeness: true });
 
 describe('content 5.2.1, the draft for the owner', () => {
   it('5.2.1 equals 5.1.0 plus changes.json: every difference is a row, and every row is a difference', () => {
@@ -176,7 +174,7 @@ describe('content 5.2.1, the draft for the owner', () => {
     }
   });
 
-  it('5.2.1 changes no gaps, optionGapMap, options, area or control, and holds no sign-off yet', () => {
+  it("5.2.1 changes no gaps, optionGapMap, options, area or control, and holds the owner's seven sign-offs", () => {
     const was = questionsOf(read(OLD, 'questionBank.json'));
     const now = questionsOf(read(NEW, 'questionBank.json'));
     expect(now.map((q) => q.id)).toEqual(was.map((q) => q.id));
@@ -185,19 +183,22 @@ describe('content 5.2.1, the draft for the owner', () => {
     });
     const areas = (dir: string) => { const a = read(dir, 'assessmentAreas.json'); return { ...a, meta: { ...a.meta, version: undefined } }; };
     expect(areas(NEW)).toEqual(areas(OLD));
-    expect(read(NEW, 'signoffs.json')).toEqual({ records: [] });
+    // The owner's answer, 28 Nov 2026: "Sign all seven (Recommended)" (09:53 EAT). Each hash is rechecked by the content check.
+    const records = (read(NEW, 'signoffs.json') as { records: Json[] }).records;
+    expect(records.map((r) => r.batch)).toEqual([...STAGES, 'help-and-reason-codes', ...STAGES.map((s) => `question-set:${s}`)]);
+    for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-11-28T09:53:00+03:00']);
   });
 
-  it('index.json lists 5.2.1 and still runs 5.2.0', () => {
+  it('index.json lists 5.0.0 to 5.2.1, and 5.2.1 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.2.0');
+    expect(index.running).toBe('5.2.1');
     expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
   });
 
-  it("the proposal is 5.1.0's approved set, status checked, changed only in the stems it rewords and the practiceSameAs it gives", () => {
+  it("the proposal is 5.1.0's approved set, status approved, changed only in the stems it rewords and the practiceSameAs it gives", () => {
     const was = JSON.parse(readFileSync(OLD_PROPOSAL_FILE, 'utf8')) as Json;
     const now = JSON.parse(readFileSync(PROPOSAL_FILE, 'utf8')) as Json;
-    expect(now.status).toBe('checked');
+    expect(now.status).toBe('approved');
     const strip = (p: Json) => ({
       ...p, status: undefined,
       actions: p.actions.map(({ practiceSameAs: _s, text: _t, action, ...a }: Json) => ({
