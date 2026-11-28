@@ -11,7 +11,7 @@
  * DELETE and no ON CONFLICT (makrai_app keeps SELECT only on framework_versions, and a row that
  * already exists must fail the migration loudly).
  *
- * From 5.2.1's stamp on, both are one statement (a data-modifying WITH), so the migration applies
+ * From the first stamp after 5.2.0's on, both are one statement (a data-modifying WITH), so the migration applies
  * completely or changes nothing. Prisma 7.10.1's `migrate deploy` sends a migration file one
  * statement at a time, in autocommit, with no transaction around them (Postgres's statement log,
  * v0.12.0 rehearsal, Task 12 Step 3, database review M-1): with two statements, a failed INSERT
@@ -30,8 +30,12 @@ const INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const STAMP_RE = /^\d{14}$/;
 /** The command line named in the header comment: one line of plain tokens, so the "--" comment cannot end early. */
 const COMMAND_RE = /^[A-Za-z0-9 ._/-]+$/;
-/** The first stamp whose migration is one statement (5.2.1's); every earlier content migration is applied in production. */
-const ONE_STATEMENT_FROM_STAMP = '20261128100000';
+/**
+ * The first stamp whose migration is one statement: the first after 20261125090000_content_5_2_0, the last content
+ * migration applied in production. Not 5.2.1's own stamp: after a sign-off edit the unmerged folder is removed, and a
+ * new stamp between the two would pass the order rule and bring back the two-statement form.
+ */
+const ONE_STATEMENT_FROM_STAMP = '20261125090001';
 
 function checked(field: string, value: unknown, pattern: RegExp): string {
   if (typeof value !== 'string' || !pattern.test(value)) {
