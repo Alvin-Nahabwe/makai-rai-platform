@@ -26,7 +26,7 @@ Hetzner CX32 VPS to a fully running production environment.
 | Server           | Hetzner CX32 (4 vCPU, 8 GB RAM, 80 GB disk)    |
 | OS               | Ubuntu 22.04 LTS                                |
 | Domain           | `makrai.org`                                    |
-| SSL              | Let's Encrypt (Certbot)                         |
+| SSL              | Cloudflare Origin CA (section 5)                |
 | Stack            | Next.js + PostgreSQL 16 + Nginx (Docker)        |
 | Compose file     | `docker/docker-compose.prod.yml`                |
 | Images           | Built by GitHub Actions on a tag, run by digest (section 8) |
@@ -985,11 +985,12 @@ sealing a review. A person who presses Save sees "Not saved. Something went wron
 Your text is still here. Select Retry." (the words of v0.11.0 and v0.12.0,
 `lib/decision/outcome/copy.ts:17`; v0.6.x showed "Not saved: the server had a problem. Your answer
 is kept on this device. Retry."). Some pages also fail in that interval: with a 500
-`content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8; the working
-report's download answered 503), and with a 503 under v0.6.0 (9.6). The project page, the review
+`content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8, where the
+working report page also answered 500 and only its download answered 503), and with a 503 under
+v0.6.0 (9.6). The project page, the review
 page, the review's documents page and the seal page fail for a project that has a sealed review,
 and a stage page fails when that stage has one; under v0.10.1 and v0.11.0 so do the question
-pages of that stage (9.7). The
+pages of that stage and the project's working report page (9.7). The
 seal page also fails, for a person who can seal, in any project that is not archived. A
 question's history still opens. Run step 5 straight after step 4, so that the interval is short.
 
@@ -2091,8 +2092,9 @@ There are two windows, and the first opens with the migration, not with any answ
   and before saving a decision, withdrawing one or sealing a review it checks that 5.2.0 is still
   the published version (`resolveRunningContentVersion` in `lib/data/framework.ts`). It no longer
   is, so each is answered with 503 `content_not_published` and writes no row. The rehearsal saw it
-  with no 5.2.1 answer anywhere: save, withdraw and seal refused, and the sealed stage's pages
-  answered 500, as 9.7 lists for v0.10.1. A person who presses Save sees "Not saved. Something went
+  with no 5.2.1 answer anywhere: save, withdraw and seal refused, and the pages that read a sealed
+  review answered 500 `content_not_published` (the sealed stage's pages and the working report page
+  among them; the working report's download answers 503), as 9.7 lists for v0.10.1. A person who presses Save sees "Not saved. Something went
   wrong on our side. Your text is still here. Select Retry.", and the answer stays as a browser
   draft; on the candidate that draft was restored. A restore to BACKUP (9.3) in this window loses
   no answer saved under 5.2.1, because there is none, but it still discards every other write made
@@ -2115,6 +2117,14 @@ The same refusals apply in the deploy itself: between 8.3 step 4 and step 5 the 
 is v0.11.0, and it refuses the three actions and fails the pages that read a sealed review for that
 short interval (8.3). In the rehearsal the migrator took 1.44 to 5.29 s and the swap 5.89 to 5.92 s.
 Run step 5 straight after step 4.
+
+For this release, 8.4's reading of the error lines stamped before the new container's start time
+has one more expected kind. A page that failed in that interval writes a first line beginning `⨯ `,
+then an error name and `: content_not_published`, with no `"code":` on it, followed by stack lines
+beginning `    at ` and field lines; 9.4's pattern matches those lines. Read them as 8.4 says: if they
+are stamped before the start time and name `content_not_published`, they are the old app failing in
+the interval and are expected for this release. Any other line before the start time is read before
+you decide, as 8.4 says for every release.
 
 **The rule: fix forward with a later v0.12.x.** An application rollback to v0.11.0 (9.2) is an
 emergency stop only. After it, people can sign in and read the pages that still answer 200, but
@@ -2155,13 +2165,17 @@ rehearsal on 005d6ed5 a migration over a database that already held an `fv_5_2_1
 P3018 (23505), and `fv_5_2_0` stayed the only published row.
 
 While the cause is found, put the checkout and `.env` back to v0.11.0 with the first three
-commands of 9.2 (the `checkout --detach` to v0.11.0 and the two `set_env` lines with v0.11.0's
-references, which 8.2's pre-check kept). The running app is still v0.11.0, so nothing restarts; but
-with `.env` left on v0.12.0, any later `up` of `nextjs` would start v0.12.0 against a database
-where 5.2.0 is still the published version. Then find and clear the cause in the session. Once it
-is cleared, set the checkout and `.env` forward again with 8.3 steps 1 and 2 (their `grep` prints
-`2`), mark the migration rolled back with the v0.12.0 migrator image that `.env` now names, and run
-8.3 steps 4 and 5 again:
+commands of 9.2 (the `checkout --detach` to v0.11.0 and the two `set_env` lines with the v0.11.0
+references you wrote down as PREV in 8.2). The running app is still v0.11.0, so nothing restarts;
+but with `.env` left on v0.12.0, any later `up` of `nextjs` would start v0.12.0 against a database
+where 5.2.0 is still the published version. Then find and clear the cause in the session. People
+keep saving under v0.11.0 meanwhile, so BACKUP no longer holds their work.
+
+Once the cause is cleared, set the checkout and `.env` forward again with 8.3 step 1 (it prints
+the new tag) and step 2 (its `grep` prints `2`). Take a fresh backup with 8.2's block for a release
+that adds a migration, outside 00:00 to 01:10 UTC, and write it down as the new BACKUP. Then mark
+the migration rolled back with the v0.12.0 migrator image that `.env` now names, and run 8.3 steps
+4 and 5 again:
 
 ```bash
 $C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back 20261128100000_content_5_2_1
@@ -2170,7 +2184,9 @@ $C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --roll
 Not run on the host. The rehearsal ran this line on 005d6ed5 against its own stack, after
 deleting the stray row: it printed "Migration 20261128100000_content_5_2_1 marked as rolled back."
 and exited 0, and the migrator then applied the migration with only `fv_5_2_1` published. Run it
-only once the cause is cleared, or the next migrator run fails the same way.
+only once the cause is cleared, or the next migrator run fails the same way. The steps around it
+(the return of the checkout and `.env` to v0.11.0, the fresh backup, and setting them forward
+again) were not run anywhere, in the rehearsal or on the host.
 
 ---
 
