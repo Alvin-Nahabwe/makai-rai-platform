@@ -17,6 +17,7 @@
 | Typecheck | `npm run typecheck` | |
 | Unit + integration | `npm test` | |
 | End-to-end | `E2E_PORT=<port> npm run test:e2e` | |
+| End-to-end, report focus tests in Firefox | `E2E_PORT=<port> npm run test:e2e:firefox` | |
 | Live browser | `npm run dev`, then driven in a browser | |
 | **Not verified** | — | |
 

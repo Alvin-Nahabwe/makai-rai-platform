@@ -192,4 +192,19 @@ describe('playwright.config.ts as it loads', () => {
     // The browser project runs neither setup file as a test of its own.
     for (const file of ['auth.setup.ts', 'content.setup.ts']) expect(file).toMatch(byName.chromium.testIgnore as RegExp);
   });
+
+  it('NFR-MNT-03 (harness): npm run test:e2e runs the Chromium suite and the outage test, not the Firefox focus tests, which have a command of their own', async () => {
+    const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
+    const projectsOf = (script: string): string[] => [...script.matchAll(/--project=(\S+)/g)].map((m) => m[1]).sort();
+    // The owner, 28 Nov 2026: "Keep the command Chromium-only". Their `content` and `setup` dependencies run with them.
+    expect(projectsOf(scripts['test:e2e'])).toEqual(['chromium', 'outage']);
+    expect(projectsOf(scripts['test:e2e:firefox'] ?? '')).toEqual(['firefox-focus']);
+    // E2E_BROWSER_CHANNEL names a Chromium build; the Firefox command empties it, and an empty one names none.
+    expect(scripts['test:e2e:firefox']).toMatch(/^E2E_BROWSER_CHANNEL= playwright test /);
+    const config = await loadConfig({ E2E_PORT: '3104', E2E_BROWSER_CHANNEL: '' });
+    expect(config.use ?? {}).not.toHaveProperty('channel');
+    // Every project the config has is run by one of the two commands, or is a dependency of one.
+    const names = (config.projects ?? []).map((p) => p.name).sort();
+    expect(names).toEqual(['chromium', 'content', 'firefox-focus', 'outage', 'setup']);
+  });
 });
