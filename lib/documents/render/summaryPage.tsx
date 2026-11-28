@@ -73,7 +73,7 @@ function blocksOf(s: WorkingReportSummary): Block[] {
   let last: Stage | null = null;
   for (const q of s.inPlace) {
     if (q.stage !== last) { blocks.push({ kind: 'group', text: stageName(q.stage) }); last = q.stage; }
-    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionText}`, facts: [`${W.answer}: ${q.answer}`], place: '' });
+    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [`${W.answer}: ${q.answer}`], place: '' });
   }
 
   blocks.push({ kind: 'section', text: W.doesNotApply });

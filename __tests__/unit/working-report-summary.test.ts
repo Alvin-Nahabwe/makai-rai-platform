@@ -239,7 +239,7 @@ describe('buildWorkingReportSummary (Task 7)', () => {
     // A gate decision carrying a done status must still not be listed.
     (r.stages['pre-processing'].decisions as Map<string, SealedDecision>).set('Q-PP-GATE-SENSITIVE', decision('Q-PP-GATE-SENSITIVE', 'done', { scopeAnswer: 'no' }));
     const s = buildWorkingReportSummary(r, plain);
-    expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text, answer: 'Done' }]);
+    expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text, questionWhenAnswered: false, answer: 'Done' }]);
     expect(s.doesNotApply.map((d) => d.questionId)).toEqual(['Q-PP-08', 'Q-PP-13']);
     expect(s.doesNotApply[0].why).toBe(`Not applicable (${NA_CODE.label}). Reason: 'Whole register used.'`);
     expect(s.doesNotApply[1].why).toBe(GATE_DERIVED_NA);
@@ -347,7 +347,13 @@ describe('per-question wording in the working report and the documents (D4)', ()
   const inPlaceLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.done}`;
 
   it('walk I-1, ruling P112: an "Already in place" item carries the label of the version it was saved under', () => {
-    expect(inPlaceSummary().inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')!.text, answer: LABELS.done }]);
+    expect(inPlaceSummary().inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')!.text, questionWhenAnswered: false, answer: LABELS.done }]);
+  });
+
+  it('ruling P113: an "Already in place" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
+    const older = { ...plain, questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', older]]) });
+    expect(buildWorkingReportSummary(r, plain).inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording of Q-PP-12?', questionWhenAnswered: true, answer: 'Done' }]);
   });
 
   it('walk I-1, ruling P112: the screen prints an "Already in place" item\'s saved-under label', () => {

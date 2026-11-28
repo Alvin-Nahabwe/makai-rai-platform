@@ -52,4 +52,14 @@ describe('the working report page 1: the question line of an item (owner, 27 Nov
     expect(same).toContain(`${W.question}: Question 1?`);
     expect(same).not.toContain(W.questionWhenAnswered);
   });
+
+  it('ruling P113: an "Already in place" item saved under other wording reads "<code> Question as worded when answered: <stem>" on its title line', () => {
+    const done = (questionWhenAnswered: boolean): string => render({
+      ...summary([], false), inPlace: [{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording?', questionWhenAnswered, answer: 'Done' }],
+    });
+    expect(done(true)).toContain('<span class="report-code">Q-PP-12</span> Question as worded when answered: An older wording?');
+    const same = done(false);
+    expect(same).toContain('<span class="report-code">Q-PP-12</span> An older wording?');
+    expect(same).not.toContain(W.questionWhenAnswered);
+  });
 });

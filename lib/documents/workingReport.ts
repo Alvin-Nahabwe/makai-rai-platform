@@ -40,7 +40,8 @@ export type WorkingReportSummary = {
   nextSteps: AreaGroup[];
   riskAccepted: Array<{ findingId: string; title: string; reason: string; areaName: string | null }>;
   /** `answer` is the label of the version the answer was saved under, as an open item's (design §7.2; ruling P112). */
-  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; answer: string }>;
+  /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's (ruling P113). */
+  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string }>;
   doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; why: string }>;
 };
 
@@ -181,7 +182,10 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const q = ownQuestion(d);
       const own = r.contents.get(d.row.contentVersionId) as LoadedContent;
       if (q.type === 'gate') continue;
-      if (d.row.status === 'done') inPlace.push({ stage: st, questionId: d.row.questionId, questionText: q.text, answer: answerLabel(q, 'done') });
+      if (d.row.status === 'done') {
+        const today = content.questions.get(d.row.questionId)?.text;
+        inPlace.push({ stage: st, questionId: d.row.questionId, questionText: q.text, questionWhenAnswered: today !== undefined && q.text !== today, answer: answerLabel(q, 'done') });
+      }
       else if (d.row.status === 'not_applicable') doesNotApply.push({ stage: st, questionId: d.row.questionId, questionText: q.text, why: notApplicableLine(d, own) });
     }
     for (const questionId of stage.derived.keys()) {

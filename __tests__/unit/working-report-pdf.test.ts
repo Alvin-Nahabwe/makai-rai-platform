@@ -201,6 +201,20 @@ describe('page 1, "Where this project stands"', () => {
     expect(WORKING_REPORT_PAGE.questionWhenAnswered).toBe('Question as worded when answered');
   });
 
+  it('ruling P113: an "Already in place" item saved under other wording is marked on its title line, with the saved-under stem; one saved under today\'s wording is not', () => {
+    const today = running.questions.get('Q-PP-12')!.text;
+    const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
+    const done = (contents?: Map<string, typeof running>) => composeWorkingReport(
+      recordOf(running, { 'pre-processing': { decisions: [decisionOf(running, 'Q-PP-12', 'done')] } }, contents === undefined ? {} : { contents }), running, 'summary',
+    ).pages[0].plainText;
+    const marked = done(new Map([['cv1', older]]));
+    expect(marked).toContain(`Q-PP-12 ${WORKING_REPORT_PAGE.questionWhenAnswered}: An older wording of Q-PP-12?`);
+    expect(marked).not.toContain(today);
+    const same = done();
+    expect(same).toContain(`Q-PP-12 ${today}`);
+    expect(same).not.toContain(WORKING_REPORT_PAGE.questionWhenAnswered);
+  });
+
   it('with controls shown, page 1 prints each control under its item and links the notebook of those that have one; with the switch off it prints neither', async () => {
     // The composer takes only the running content, which has the switch off; the page is built directly from content that has it on.
     const approved = contentWith({ controlSuggestionsApproved: true });
