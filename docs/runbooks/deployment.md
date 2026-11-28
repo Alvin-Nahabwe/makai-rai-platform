@@ -981,8 +981,10 @@ A release that carries a content version (9.6 describes one) has one more effect
 steps 4 and 5. The migrator marks the earlier content version as no longer published, and
 the app still serving was built for that version, so from the moment step 4 ends until the
 swap in step 5 it refuses three actions: saving a decision, withdrawing a decision and
-sealing a review. A person who presses Save sees "Not saved: the server had a problem. Your
-answer is kept on this device. Retry." Some pages also fail with a 503 in that interval. The
+sealing a review. A person who presses Save sees "Not saved. Something went wrong on our side.
+Your text is still here. Select Retry." (the words of v0.11.0 and v0.12.0,
+`lib/decision/outcome/copy.ts:17`; v0.6.x showed "Not saved: the server had a problem. Your answer
+is kept on this device. Retry."). Some pages also fail with a 503 in that interval. The
 project page, the review page, the review's documents page and the seal page fail for a
 project that has a sealed review, and a stage page fails when that stage has one. The seal
 page also fails, for a person who can seal, in any project that is not archived. A single
@@ -2060,6 +2062,100 @@ A database restore (9.3) is the only way v0.10.1 saves again. It discards every 
 the file 8.2 wrote down, and it is the owner's decision, taken in the session. A restore to BACKUP puts 5.1.0 back as the
 published version, which is why v0.10.1 can save again after it. This runbook gives no way to
 re-publish 5.1.0 by hand while the content migration stays applied.
+
+### 9.8 v0.12.0: content 5.2.1 and a rollback to v0.11.0
+
+**What content 5.2.1 changes in the database.** Its migration, `20261128100000_content_5_2_1`,
+marks the earlier content versions (3.0.0, 3.0.1, 4.0.0, 5.0.0, 5.1.0 and 5.2.0) as no longer
+published, where they are published, and adds content 5.2.1 as the published one (`fv_5_2_1`). It
+is one statement (`WITH "deprecated" AS (UPDATE ...) INSERT ...`), so it applies all or nothing;
+earlier content migrations were two statements, and Prisma sends each statement on its own. It adds
+or drops no table or column, and it is the only migration in the release (`git diff --stat v0.11.0
+005d6ed5 -- prisma` lists that one file). Nothing in `decision_versions` changes. So 9.5's reasoning
+about a schema that an older image can read holds, as it did for 9.6 and 9.7. What v0.11.0 cannot
+cope with is the content version, as v0.10.1 could not with 5.2.0 (9.7).
+
+These effects were rehearsed on 28 November 2026 on a workstation, not on the host, with images
+built locally for v0.11.0 and the release candidate (eee4d792), not the published images. Under
+v0.11.0 the project held Q-PP-01 and Q-IP-01 Done, Q-PP-18 Partly and Q-PO-22 Not yet, all under
+5.2.0, with two findings, one sealed stage and one issued data card. The candidate was rebuilt from
+005d6ed5 after the all-or-nothing fix, and the first window below, the swap, the post-check and a
+failed migration were rehearsed again on it; the second window, going forward again and the restore
+were not, because 005d6ed5 changes only the migration's text and its generator.
+
+There are two windows, and the first opens with the migration, not with any answer:
+
+- **W1, from the migration to the first save under 5.2.1.** The v0.11.0 image runs content 5.2.0,
+  and before saving a decision, withdrawing one or sealing a review it checks that 5.2.0 is still
+  the published version (`resolveRunningContentVersion` in `lib/data/framework.ts`). It no longer
+  is, so each is answered with 503 `content_not_published` and writes no row. The rehearsal saw it
+  with no 5.2.1 answer anywhere: save, withdraw and seal refused, and the sealed stage's pages
+  answered 500, as 9.7 lists for v0.10.1. A person who presses Save sees "Not saved. Something went
+  wrong on our side. Your text is still here. Select Retry.", and the answer stays as a browser
+  draft; on the candidate that draft was restored. A restore to BACKUP (9.3) in this window loses
+  nothing that people made, because nothing has been saved under 5.2.1.
+- **W2, from the first save under 5.2.1** (a row in `decision_versions` on `fv_5_2_1`). On top of
+  W1, every page that must load the wording of a 5.2.1 answer answers 500 `unknown_content_version`:
+  v0.11.0 lists content only up to 5.2.0 (`data/content/index.json` at v0.11.0). In the rehearsal
+  the question page of Q-PP-20, saved under 5.2.1, answered 500 `unknown_content_version`, the four
+  actions tried were refused, and the other failing pages matched 9.7's list. The hourly synthetic
+  journey (7.4) saves a decision in the synthetic organisation, so its first run after the switch
+  opens W2 there. A restore to BACKUP in this window discards every answer, finding, seal and
+  document made since.
+
+What still answered 200 under the rollback, and the inferred cause of the wider page failures, are as
+9.7 gives them for v0.10.1; the rehearsal's page list matched it.
+
+The same refusals apply in the deploy itself: between 8.3 step 4 and step 5 the app still serving
+is v0.11.0, and it refuses the three actions and fails the pages that read a sealed review for that
+short interval (8.3). In the rehearsal the migrator took 1.44 to 5.29 s and the swap 5.89 to 5.92 s.
+Run step 5 straight after step 4.
+
+**The rule: fix forward with a later v0.12.x.** An application rollback to v0.11.0 (9.2) is an
+emergency stop only. After it, people can sign in and read the pages that still answer 200, but
+cannot save, withdraw or seal, and the pages of both windows fail. If you must stop the release that
+way, say so to the teams, and expect those pages to fail until the return deploy. Write down the
+time of the first 5.2.1 save if one has happened: it decides what a restore would lose.
+
+The hourly journey's save is refused while v0.11.0 serves, so it reports a failure to the
+`makrai-synthetic` check every hour (inferred from the refused save: the journey was not run in the
+rehearsal). Pause the journey with the lines of 8.5 step 6 and pause the `makrai-synthetic` check,
+as 9.5 to 9.7 do, and write down that both are paused. After the return deploy to v0.12.1 or later,
+put the crontab back and resume the check with the block at the end of 9.5 that begins "Whatever you
+paused and wrote down comes back now".
+
+9.4 verifies the rollback, with its two journalctl lines and its pattern, as 9.7 says; 8.4's third
+line prints more than `0` while v0.11.0 serves and does not fail the verification on that alone. In
+the rehearsal 9.4's count printed `0`.
+
+**Going forward again** is a deploy of v0.12.1 or later as 8.2 to 8.4 describe it. In the rehearsal
+the return to the candidate printed "No pending migrations to apply." from the migrator, the row
+listings before the rollback and after going forward were the same, and the issued PDFs were
+byte-identical.
+
+**The restore and what it removes.** A database restore to BACKUP (9.3), the file 8.2 wrote down
+before the migrator ran, is the only way v0.11.0 saves again. In the rehearsal it took 1.03 s and
+removed the answer saved under 5.2.1 (Q-PP-20), the second seal, the second data card and their
+rows, the `fv_5_2_1` row and its `_prisma_migrations` row, and it published `fv_5_2_0` again. It
+discards every write since BACKUP, and it is the owner's decision, taken in the session. Documents
+and exports already handed out after the switch still carry 5.2.1's words; the platform cannot take
+them back, so list them and tell their teams. This runbook gives no way to re-publish 5.2.0 by hand
+while the content migration stays applied.
+
+**A failed content migration.** If the migrator fails in 8.3 step 4, nothing it would change is
+changed: 5.2.0 stays published and v0.11.0 keeps serving and saving. The swap does not run when the
+two are chained as the release notes give them. The deploy is still blocked: Prisma records the
+migration as started and not finished, and every later migrator run stops with P3009. In the
+rehearsal on 005d6ed5 a migration over a database that already held an `fv_5_2_1` row stopped with
+P3018 (23505), and `fv_5_2_0` stayed the only published row. Find and clear the cause in the session
+first; then, with the v0.12.0 migrator image that `.env` names after 8.3 step 2, mark the migration
+rolled back and run 8.3 steps 4 and 5 again:
+
+```bash
+$C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back 20261128100000_content_5_2_1
+```
+
+Not run on the host. The rehearsal ran this line on 005d6ed5 against its own stack, after deleting the stray row: it printed "Migration 20261128100000_content_5_2_1 marked as rolled back." and exited 0, and the migrator then applied the migration with only `fv_5_2_1` published. Run it only once the cause is cleared, or the next migrator run fails the same way.
 
 ---
 

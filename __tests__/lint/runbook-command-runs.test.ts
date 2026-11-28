@@ -468,8 +468,8 @@ describe('runbook command runs', () => {
         const r = spawnSync(process.execPath, [join(process.cwd(), 'scripts/runbook-commands.mjs'), '--root', root], { encoding: 'utf8' });
         expect(r.status).toBe(1);
         const lines = r.stdout.trimEnd().split('\n');
-        expect(lines).toHaveLength(183);
-        expect(lines[182]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
+        expect(lines).toHaveLength(185);
+        expect(lines[184]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
@@ -478,7 +478,7 @@ describe('runbook command runs', () => {
     it('NFR-MNT-06 D-340: the CLI run as a process on the real tree prints one line per block and exits 0', () => {
       const r = spawnSync(process.execPath, ['scripts/runbook-commands.mjs'], { encoding: 'utf8' });
       expect(r.status).toBe(0);
-      expect(r.stdout.trimEnd().split('\n')).toHaveLength(182);
+      expect(r.stdout.trimEnd().split('\n')).toHaveLength(183);
     });
 
     it('NFR-MNT-06 D-340: parseRecord accepts a well-formed record and refuses a bad date, place or exit', () => {
