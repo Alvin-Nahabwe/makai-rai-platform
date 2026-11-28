@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
 import { InlineConfirm } from '@/components/ui/InlineConfirm';
+import { NEAREST_INSTANT } from '@/components/ui/revealInView';
 import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY, discardConsequence } from '@/lib/decision/form/copy';
 import { statusText } from '@/lib/question/stageList';
@@ -69,7 +70,15 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); its sentence below is announced
   // (ruling P89); an open Discard confirm stays open, and then describes, and discards to, that newer version (Task 5 deferred react
   // M-4, settled so).
-  useEffect(() => { heading.current?.focus(); }, []);
+  // Walk M-1 (SC 2.4.11): the heading is brought into view by the shortest scroll that shows its scroll margin (ConflictView.css),
+  // so its ring and the card's heading above it are not left above the fold, as a Save from low on the form or a browser's own
+  // focus scroll left them. A heading already in view with that margin does not move.
+  useEffect(() => {
+    const h = heading.current;
+    if (h === null) return;
+    h.focus({ preventScroll: true });
+    h.scrollIntoView?.(NEAREST_INSTANT);
+  }, []);
   const [confirming, setConfirming] = useState(false);
   const discardButton = useRef<HTMLButtonElement | null>(null);
   const confirmBox = useRef<HTMLDivElement | null>(null);

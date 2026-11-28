@@ -76,3 +76,37 @@ test('M-10: the same account on another device: the text says so', async ({ page
   await page.getByRole('button', { name: 'Save decision' }).click();
   await expect(page.locator('[data-region="conflict"]').getByText(/^You saved a newer version at \d{2}:\d{2} \S+\. It stays in the history whichever button you select\. Compare the two, then choose what happens to your version\.$/)).toBeVisible();
 });
+
+/**
+ * Walk M-1 (Task 11, SC 2.4.11): as the view opens, its focused heading's ring and the card's "Your decision" heading above it
+ * are wholly inside the part of the page that scrolls. On a wide screen a Save from the top of the form left the page scrolled
+ * to the foot of the shorter view, the card's heading above the fold; on a phone a Save after typing scrolled the heading flush
+ * to the top, its ring cut.
+ */
+for (const [width, height, typed] of [[1280, 900, false], [375, 812, true]] as const) {
+  test(`walk M-1: at ${width} px the opened view's focus ring and the card's heading are in view`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height });
+    const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
+    if (typed) {
+      expect((await saveViaApi(baseURL!, 'assessor', projectId, Q, { reason: 'Version 1' })).status).toBe(201);
+      await page.reload(); await waitForQuestionPage(page);
+      await fillValid(page, { reason: 'Mine' });
+    } else {
+      await page.getByRole('radio', { name: 'Done', exact: true }).check();
+    }
+    expect((await saveViaApi(baseURL!, 'owner', projectId, Q, typed ? { baseVersionNumber: 1, reason: 'Owner saved first' } : { reason: 'Owner saved first' })).status).toBe(201);
+    await page.getByRole('button', { name: 'Save decision' }).click();
+    const heading = page.getByRole('heading', { name: DECISION_FORM_COPY.conflict.heading });
+    await expect(heading).toBeFocused({ timeout: 15_000 });
+    const tops = () => page.evaluate(() => {
+      const h3 = document.getElementById('decision-conflict-heading') as HTMLElement;
+      let s: HTMLElement | null = h3.parentElement;
+      while (s !== null && !(/(auto|scroll)/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight)) s = s.parentElement;
+      const view = s === null || s === document.documentElement || s === document.body ? 0 : Math.max(0, s.getBoundingClientRect().top);
+      const ring = parseFloat(getComputedStyle(h3).outlineWidth) + parseFloat(getComputedStyle(h3).outlineOffset);
+      return { ring: h3.getBoundingClientRect().top - ring - view, card: (document.getElementById('s12-answer-form') as HTMLElement).getBoundingClientRect().top - view };
+    });
+    await expect.poll(async () => (await tops()).ring, { message: 'top of the heading\'s focus ring' }).toBeGreaterThanOrEqual(0);
+    await expect.poll(async () => (await tops()).card, { message: 'the card\'s "Your decision" heading' }).toBeGreaterThanOrEqual(0);
+  });
+}

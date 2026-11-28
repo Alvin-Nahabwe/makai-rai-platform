@@ -7,10 +7,13 @@ import type { DraftRecord } from '@/lib/data/documents';
 import { loadContent } from '@/lib/content/loader';
 import { controlsForArea, questionAreaIds } from '@/lib/content/suggestions';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
-import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, findingOnQuestion, docTextErasedLine, findingOnRemovedQuestion, wordsThenCode } from '@/lib/documents/copy';
+import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, WORKING_REPORT_PAGE, findingOnQuestion, docTextErasedLine, findingOnRemovedQuestion, wordsThenCode } from '@/lib/documents/copy';
 import { notApplicableLine, resolveFields, type DocumentSnapshot, type SealedDecision, type SealedFinding, type SnapshotStage } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary, type AreaGroup, type OpenItem } from '@/lib/documents/workingReport';
-import { contentWith } from '../helpers/contentWith';
+import { contentWith } from '../helpers/contentWith';import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { summaryPage } from '@/lib/documents/render/summaryPage';
+import { Summary } from '@/components/report/WorkingReportView';
 
 /**
  * Task 7 (path to outputs): page 1's summary is a pure function of a draft record and the running content. The records are built by hand
@@ -236,7 +239,7 @@ describe('buildWorkingReportSummary (Task 7)', () => {
     // A gate decision carrying a done status must still not be listed.
     (r.stages['pre-processing'].decisions as Map<string, SealedDecision>).set('Q-PP-GATE-SENSITIVE', decision('Q-PP-GATE-SENSITIVE', 'done', { scopeAnswer: 'no' }));
     const s = buildWorkingReportSummary(r, plain);
-    expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text }]);
+    expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text, answer: 'Done' }]);
     expect(s.doesNotApply.map((d) => d.questionId)).toEqual(['Q-PP-08', 'Q-PP-13']);
     expect(s.doesNotApply[0].why).toBe(`Not applicable (${NA_CODE.label}). Reason: 'Whole register used.'`);
     expect(s.doesNotApply[1].why).toBe(GATE_DERIVED_NA);
@@ -332,6 +335,31 @@ describe('per-question wording in the working report and the documents (D4)', ()
     const savedLabelled = items(buildWorkingReportSummary(record(spec, { contents: new Map([['cv1', labelled('Q-PP-09', '0.0.1-fixture')]]) }), plain).nextSteps)
       .find((i) => i.findingId === 'f-09')!;
     expect(savedLabelled.answer).toBe('Partly compared');
+  });
+
+  // Walk I-1, ruling P112: an "Already in place" item prints the label of the version it was saved under, as the open and the
+  // "Doesn't apply" items do. Saved under a version whose Done label differs from the running version's (5.2.1's on the walk).
+  const inPlaceSummary = () => {
+    const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, answerLabels: { ...LABELS, done: 'Yes, today\'s words' } } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', labelled('Q-PP-12', '0.0.1-fixture')]]) });
+    return buildWorkingReportSummary(r, running);
+  };
+  const inPlaceLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.done}`;
+
+  it('walk I-1, ruling P112: an "Already in place" item carries the label of the version it was saved under', () => {
+    expect(inPlaceSummary().inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')!.text, answer: LABELS.done }]);
+  });
+
+  it('walk I-1, ruling P112: the screen prints an "Already in place" item\'s saved-under label', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), headingId: 'h' }));
+    expect(html).toContain(inPlaceLine);
+    expect(html).not.toContain('Yes, today&#x27;s words');
+  });
+
+  it('walk I-1, ruling P112: the PDF prints an "Already in place" item\'s saved-under label', () => {
+    const text = summaryPage(inPlaceSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
+    expect(text).toContain(inPlaceLine);
+    expect(text).not.toContain('Yes, today\'s words');
   });
 
   it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {

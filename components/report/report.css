@@ -127,15 +127,13 @@
   list-style: none;
 }
 
-.report-item,
-.report-entry {
+.report-item {
   padding-block: var(--space-3);
   border-block-start: 1px solid var(--color-border-container);
   max-inline-size: var(--measure-reading);
 }
 
-.report-item:first-child,
-.report-entry:first-child {
+.report-item:first-child {
   border-block-start: 0;
   padding-block-start: 0;
 }
@@ -301,8 +299,7 @@
   }
 
   .report-field,
-  .report-item,
-  .report-entry {
+  .report-item {
     break-inside: avoid;
   }
 }

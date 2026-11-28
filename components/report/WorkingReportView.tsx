@@ -132,7 +132,12 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
         <div key={stage} className="report-group">
           <h4>{stageName(stage)}</h4>
           <ul className="report-items">
-            {rows.map((q) => <li key={q.questionId} className="report-entry"><span className="report-code">{q.questionId}</span> {q.questionText}</li>)}
+            {rows.map((q) => (
+              <li key={q.questionId} className="report-item">
+                <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionText}</p>
+                <p className="report-item__fact">{W.answer}: {q.answer}</p>
+              </li>
+            ))}
           </ul>
         </div>
       ))}

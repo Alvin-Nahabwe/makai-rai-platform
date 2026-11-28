@@ -39,7 +39,8 @@ export type WorkingReportSummary = {
   omittedByStage: Readonly<Record<Stage, number>>;
   nextSteps: AreaGroup[];
   riskAccepted: Array<{ findingId: string; title: string; reason: string; areaName: string | null }>;
-  inPlace: Array<{ stage: Stage; questionId: string; questionText: string }>;
+  /** `answer` is the label of the version the answer was saved under, as an open item's (design §7.2; ruling P112). */
+  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; answer: string }>;
   doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; why: string }>;
 };
 
@@ -180,7 +181,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const q = ownQuestion(d);
       const own = r.contents.get(d.row.contentVersionId) as LoadedContent;
       if (q.type === 'gate') continue;
-      if (d.row.status === 'done') inPlace.push({ stage: st, questionId: d.row.questionId, questionText: q.text });
+      if (d.row.status === 'done') inPlace.push({ stage: st, questionId: d.row.questionId, questionText: q.text, answer: answerLabel(q, 'done') });
       else if (d.row.status === 'not_applicable') doesNotApply.push({ stage: st, questionId: d.row.questionId, questionText: q.text, why: notApplicableLine(d, own) });
     }
     for (const questionId of stage.derived.keys()) {

@@ -14,6 +14,9 @@
 
 .conflict-view > h3 {
   margin-block: 0 var(--space-2);
+  /* Walk M-1: a scroll that brings the heading into view stops short of it by its ring and the card's "Your decision" heading
+     above it (about 61 px from that heading's top to this one's, at 1280 and 375 px), with room to spare. */
+  scroll-margin-block-start: calc(var(--space-20) + var(--focus-width) + var(--focus-offset));
 }
 
 /* The heading takes focus when the view opens; a programmatic focus shows no :focus-visible ring. */
