@@ -22,7 +22,14 @@ Answers given 28 Nov 2026, verbatim as the labels were chosen, item by item, wit
 16. Q-PO-11 labels: "Confirm, as before (Recommended)". No change.
 19. Other rows with the owner's 5.2.0 text: "No others (Recommended)". No change.
 
-Effect on the files: 3 `edit` rows in changes.json for this stage (Q-PO-06 Done prompt; Q-PO-03 and Q-PO-18 labels), the other 145 `accept`; none pending. The post-processing batch hash is unchanged, `047747cadb1febb1f05b0d9b02655e5a6b53a5e56f0bf3a789e2105ae9cf036f`, because no post-processing stem changed.
+Effect on the files: 3 `edit` rows in changes.json for this stage (Q-PO-06 Done prompt; Q-PO-03 and Q-PO-18 labels), the other 145 `accept`; none pending. The post-processing batch hash was `047747cadb1febb1f05b0d9b02655e5a6b53a5e56f0bf3a789e2105ae9cf036f` because no post-processing stem changed. After the post-sitting returns (Q-PO-11 and Q-PO-15 stems; a new `edit` row for Q-PO-11) it is 5 `edit` and 144 `accept`, and the batch hash is now `22227be974ed4d09bf8434302953991a0fc995bc8d62087050f7f4e4c0ea15a9`.
+
+### Post-sitting returns (the owner on the four never-longer refusals, 28 Nov 2026)
+
+3. Q-PO-11 stem: "Allow your stem (+1 word) (Recommended)" (owner's 5.2.0 stem goes in; Q-PO-11 allowed 120 of 119). Applied: the stem is now "Which of these governance measures do you have in place?" This supersedes "Not applied" in decision 3 part 1 and in cross-stage item 4. Q-PO-11 is 120 words against 119 in 5.1.0, allowed by the owner.
+4. Q-PO-15 stem: "Allow your stem (+5 words) (Recommended)" ("Have you told the people who decide on, run or rely on your system its intended use and limits?"; Q-PO-15 allowed 131 of 126). Applied: that is now the stem. This supersedes "Not applied" in cross-stage item 1. Q-PO-15 is 131 words against 126 in 5.1.0, allowed by the owner.
+Each allowance is a named exception in `__tests__/content/revision-5.2.1.test.ts` and `__tests__/content/question-words.test.ts`, next to Q-PO-06's.
+1 and 2. Q-PP-24 and Q-IP-14: not this stage; see the pre- and in-processing files.
 
 ### Cross-stage items (sitting of 28 Nov 2026)
 
@@ -35,7 +42,7 @@ Effect on the files: 3 `edit` rows in changes.json for this stage (Q-PO-06 Done 
 
 The wording of the 23 post-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened while drafting). The round-1 fix took three things from your 5.2.0 decisions on purpose: Q-PO-01's Not applicable label is the one you kept (ruling P97), Q-PO-11's labels answer its "Which ...?" stem in the shape of your 5.2.0 labels (ruling P98), and the stems of Q-PO-07 and Q-PO-22 now read as your approved 5.2.0 stems, Q-PO-07's to fix a pronoun and Q-PO-22's to restore "registrations" (decision 18). The round-2 fix took more: your word "ever" in the Not applicable labels of Q-PO-02 and Q-PO-17, and Q-PO-17's whole label, "No monitoring by group ever applies" (decision 5); your phrase "review by a person" in Q-PO-03's Not applicable prompt (decision 17); and, in Q-PO-06's Done prompt, your "how you checked it worked" and the "link" form of your "link the materials" (decision 15). Each question's table also shows your approved 5.2.0 stem, labels and prompts beside the draft (ruling P103); they are shown for you to choose between. For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (this stage has no gate), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (148 post-processing rows: 3 `edit`, 145 `accept`, none pending, after the 148 pre-processing and 143 in-processing rows; 439 in all); the bank is `data/content/5.2.1/questionBank.json`. With this stage drafted, all three stages of 5.2.1 carry labels, prompts and `practiceSameAs`, and the content check with completeness on finds nothing.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (149 post-processing rows: 5 `edit`, 144 `accept`, none pending, after the 148 pre-processing and 143 in-processing rows; 440 in all); the bank is `data/content/5.2.1/questionBank.json`. With this stage drafted, all three stages of 5.2.1 carry labels, prompts and `practiceSameAs`, and the content check with completeness on finds nothing.
 
 This draft includes the fixes from the first content review (Task 8, round 1, 28 Nov 2026): your answer on Done prompts ("Ask, except printed ones (Recommended)") and the controller's rulings P97, P98 and P100. Each fix is in the tables below and in decisions 2, 3, 5, 11, 12 and 15 to 18. It also includes the fixes from the second content review (round 2, 28 Nov 2026): the Not applicable labels of Q-PO-02 and Q-PO-17 (decision 5), the Not applicable prompt of Q-PO-03 (decisions 12 and 17), and Q-PO-06's Done prompt with a complete list of the Done prompts reworded beyond the where-ask (decision 15).
 
@@ -191,7 +198,7 @@ From the round-3 reviews (A and B, 28 Nov 2026). Review A's one Important findin
 
 ## Never longer, per question
 
-One question is longer than its own 5.1.0 text, by the owner's allowance (decision 15 part 2, 28 Nov 2026): `longer than 5.1.0: Q-PO-06` (100 of 99). Every other question is not longer. Words: stem + good practice + why asked + longest prompt.
+Three questions are longer than their own 5.1.0 text, each by the owner's allowance (28 Nov 2026): `longer than 5.1.0: Q-PO-06` (100 of 99, decision 15 part 2), Q-PO-11 (120 of 119, post-sitting return 3) and Q-PO-15 (131 of 126, post-sitting return 4). Every other question is not longer. Words: stem + good practice + why asked + longest prompt.
 
 | Question | 5.1.0 | 5.2.1 | Result |
 |---|---|---|---|
@@ -208,11 +215,11 @@ One question is longer than its own 5.1.0 text, by the owner's allowance (decisi
 | Q-PO-08 | 102 | 102 | not longer |
 | Q-PO-09 | 112 | 112 | not longer |
 | Q-PO-10 | 113 | 109 | not longer |
-| Q-PO-11 | 119 | 119 | not longer |
+| Q-PO-11 | 119 | 120 | longer by 1, allowed by the owner, 28 Nov 2026 |
 | Q-PO-12 | 93 | 91 | not longer |
 | Q-PO-13 | 129 | 129 | not longer |
 | Q-PO-14 | 115 | 114 | not longer |
-| Q-PO-15 | 126 | 124 | not longer |
+| Q-PO-15 | 126 | 131 | longer by 5, allowed by the owner, 28 Nov 2026 |
 | Q-PO-20 | 114 | 112 | not longer |
 | Q-PO-21 | 100 | 100 | not longer |
 | Q-PO-22 | 138 | 136 | not longer |
@@ -437,11 +444,11 @@ Never longer: 109 words, 5.1.0 113 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PO-11
 
-Never longer: 119 words, 5.1.0 119 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 120 words, 5.1.0 119 (longer by 1, allowed by the owner, 28 Nov 2026). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Which of the following governance measures are in place? | Which of these governance measures do you have in place? | (unchanged) |
+| Stem | Which of the following governance measures are in place? | same as 5.2.1 | Which of these governance measures do you have in place? |
 | Good practice | The team has the governance measures its setting needs, usually data governance, an ethics review process, logging, version control and access control, and wrote down how each works. A tick on national data protection laws means the team identified the law and holds what it requires. Outside reviews and a community board fit higher-risk systems. | — | Your team has the governance measures its setting needs, usually data governance, an ethics review process, logging, version control and access control, and writes down how each works. A tick on national data protection laws means your team identified the law and holds what it requires. Outside reviews and a community board fit higher-risk systems. |
 | Why asked | Governance measures keep a system's use responsible after the build team moves on, and which ones fit depends on the risk and the setting. | — | (unchanged) |
 | Evidence examples | the terms of reference of the governance or ethics body; the access control policy; approval letters or registrations, with their references | — | (unchanged) |
@@ -501,11 +508,11 @@ Never longer: 114 words, 5.1.0 115 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-PO-15
 
-Never longer: 124 words, 5.1.0 126 (not longer). Practice same as: 5.1.0, 5.2.0.
+Never longer: 131 words, 5.1.0 126 (longer by 5, allowed by the owner, 28 Nov 2026). Practice same as: 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Have you communicated the AI system's limitations and intended use to all stakeholders? | Have you told all stakeholders what your system is for and its limits? | Have you told all stakeholders your system's intended use and its limits? |
+| Stem | Have you communicated the AI system's limitations and intended use to all stakeholders? | Have you told all stakeholders what your system is for and its limits? | Have you told the people who decide on, run or rely on your system its intended use and limits? |
 | Good practice | The team told the people who decide on, run or rely on the system what it is for, where it may not be used and its main limits. It did so in writing and in their language, and keeps a record of who was told, by role. How each output is shown to users is a separate question. | — | Your team tells the people who decide on, run or rely on your system what it is for, where it may not be used and its main limits. It does so in writing and in their language, and keeps a record of who was told, by role. How each output is shown to users is a separate question (Q-PO-07). |
 | Why asked | Limits that only the build team knows protect nobody, so decision-makers and partners need them in writing before they rely on the system. | — | (unchanged) |
 | Evidence examples | the briefing note to partners; the model card or its limitations section; minutes of the handover meeting | — | (unchanged) |
@@ -597,4 +604,4 @@ Never longer: 92 words, 5.1.0 92 (not longer). Practice same as: 5.0.0, 5.1.0, 5
 
 ## The question-set table
 
-Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 28 questions in v0.5.0, 23 proposed (keep 1, reword 22, merge 5, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0, except Q-PO-07, Q-PO-15 and Q-PO-22 (5.1.0, 5.2.0). Batch hash of `question-set:post-processing` for this draft: `047747cadb1febb1f05b0d9b02655e5a6b53a5e56f0bf3a789e2105ae9cf036f` (after the round-1 fix changed the stems of Q-PO-07 and 22) (it changes when a stem or a "Practice same as" value changes). The pre-processing (`c72d8b7b…`) and in-processing (`29ee4b81…`) batch hashes are unchanged by this stage. With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.
+Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 28 questions in v0.5.0, 23 proposed (keep 0, reword 23, merge 5, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0, except Q-PO-07, Q-PO-15 and Q-PO-22 (5.1.0, 5.2.0). Batch hash of `question-set:post-processing` for this draft: `22227be974ed4d09bf8434302953991a0fc995bc8d62087050f7f4e4c0ea15a9` (after the round-1 fix changed the stems of Q-PO-07 and 22) (it changes when a stem or a "Practice same as" value changes). The pre-processing (`c72d8b7b…`) and in-processing (`29ee4b81…`) batch hashes are unchanged by this stage. With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.

@@ -23,7 +23,12 @@ Answers given 28 Nov 2026, verbatim as the labels were chosen, item by item, wit
 15. Prompts the reviews changed (P100 and Not yet print fields): "Confirm all (Recommended)". No change.
 17. Other rows with the owner's 5.2.0 text: "No others (Recommended)". No change.
 
-Effect on the files: 5 `edit` rows in changes.json for this stage (Q-PP-16, 17, 19 stems; Q-PP-13 Done prompt; Q-PP-03 label), the other 143 `accept`; none pending. The batch hash of `question-set:pre-processing` is now `6cd5d165108404db969d1abc5f6159e54c99a9e0c7d8e1b71061a2892228bd7c` (it was `c72d8b7bb49bf4148f89eb5684ef9b380c7c06e469dc911a30a7aa808403920f`; three stems changed).
+Effect on the files: 5 `edit` rows in changes.json for this stage (Q-PP-16, 17, 19 stems; Q-PP-13 Done prompt; Q-PP-03 label), the other 143 `accept`; none pending. After the post-sitting return (Q-PP-24 Done prompt) it is 6 `edit` and 142 `accept`; the batch hash is unchanged, because no stem changed. The batch hash of `question-set:pre-processing` is now `6cd5d165108404db969d1abc5f6159e54c99a9e0c7d8e1b71061a2892228bd7c` (it was `c72d8b7bb49bf4148f89eb5684ef9b380c7c06e469dc911a30a7aa808403920f`; three stems changed).
+
+### Post-sitting returns (the owner on the four never-longer refusals, 28 Nov 2026)
+
+1. Q-PP-24 Done prompt: "Allow your prompt (+2 words) (Recommended)" (owner's 5.2.0 prompt goes in; Q-PP-24 allowed 132 of 130). Applied: the Done prompt is now "Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details." This supersedes "Not applied" in decision 14. Q-PP-24 is 132 words against 130 in 5.1.0, allowed by the owner; the allowance is a named exception in `__tests__/content/revision-5.2.1.test.ts` and `__tests__/content/question-words.test.ts`.
+2 to 4. Q-IP-14, Q-PO-11 and Q-PO-15: not this stage; see the in- and post-processing files.
 
 ### Cross-stage items (sitting of 28 Nov 2026)
 
@@ -36,7 +41,7 @@ Effect on the files: 5 `edit` rows in changes.json for this stage (Q-PP-16, 17, 
 
 The wording of the 22 pre-processing questions of content 5.2.1, drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened while drafting). The one drafting exception came in the round-1 fix: the labels of Q-PP-16 and Q-PP-17 start from your accepted 5.2.0 labels (ruling P98). Each question's table also shows your approved 5.2.0 stem, labels and prompts beside the draft (ruling P103, which replaced ruling P102's narrower quoting of only your "Keep ..." label answers and edited rows); they are shown for you to choose between and did not change the draft. For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (the gate keeps its one reason prompt), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (148 pre-processing rows: 5 `edit`, 143 `accept`, none pending); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing are drafted too and have their own sitting files.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (148 pre-processing rows: 6 `edit`, 142 `accept`, none pending); the bank is `data/content/5.2.1/questionBank.json`. In-processing and post-processing are drafted too and have their own sitting files.
 
 This draft includes the fixes from the first content review (Task 8, round 1, 27 Nov 2026): your answer on Done prompts ("Ask, except printed ones (Recommended)") and the controller's rulings P98 and P100. Each fix is in the tables below and in decisions 2, 3, 13, 14 and 15. It also includes the fixes from the second review (round 2, 28 Nov 2026): Q-PP-01's good practice again names any option that needs no computer (decision 12), Q-PP-20's Not applicable prompt loses its example (decision 15), and your 5.2.0 Not applicable labels are shown beside the draft's (ruling P102, decision 16). The final pre-processing fix (round 3, 28 Nov 2026) re-drafts Q-PP-07's Not applicable prompt so it asks why without giving the reason (decision 15), adds your 5.2.0 reason prompt to the gate's table, and corrects the account of your 5.2.0 decisions above.
 
@@ -162,7 +167,7 @@ From the round-3 reviews (A and B, 28 Nov 2026). Their Important findings were f
 
 ## Never longer, per question
 
-No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words: stem + good practice + why asked + longest prompt (the gate: its reason prompt).
+One question is longer than its own 5.1.0 text, by the owner's allowance (post-sitting return 1, 28 Nov 2026): `longer than 5.1.0: Q-PP-24` (132 of 130). Every other question is not longer. Words: stem + good practice + why asked + longest prompt (the gate: its reason prompt).
 
 | Question | 5.1.0 | 5.2.1 | Result |
 |---|---|---|---|
@@ -171,7 +176,7 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-PP-03 | 134 | 121 | not longer |
 | Q-PP-04 | 126 | 125 | not longer |
 | Q-PP-05 | 129 | 129 | not longer (equal) |
-| Q-PP-24 | 130 | 129 | not longer |
+| Q-PP-24 | 130 | 132 | longer by 2, allowed by the owner, 28 Nov 2026 |
 | Q-PP-07 | 132 | 119 | not longer |
 | Q-PP-08 | 142 | 133 | not longer |
 | Q-PP-09 | 147 | 124 | not longer |
@@ -279,7 +284,7 @@ Never longer: 129 words, 5.1.0 129 (not longer; at its 5.1.0 length). Practice s
 
 ### Q-PP-24
 
-Never longer: 129 words, 5.1.0 130 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 132 words, 5.1.0 130 (longer by 2, allowed by the owner, 28 Nov 2026). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
@@ -288,7 +293,7 @@ Never longer: 129 words, 5.1.0 130 (not longer). Practice same as: 5.0.0, 5.1.0,
 | Why asked | A team whose members share one background misses the same things, so it needs to know which perspectives are missing and bring them in, for example through multi-stakeholder consultation. | — | (unchanged) |
 | Evidence examples | the perspectives list; terms of reference for an advisory group; notes from a review by an outside adviser | — | (unchanged) |
 | Reason prompt | Name the perspectives you found missing and who now provides them, by role. Do not record anyone's gender, nationality or other personal details. | — | (replaced by the four prompts below) |
-| Done: label, prompt | (shared word) | **Yes, we checked and filled any gaps**: Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details. | **Yes, we checked and filled any gaps**: Say who fills any gap, by role, and where you keep the list. Record no one's gender, nationality or other personal details. |
+| Done: label, prompt | (shared word) | **Yes, we checked and filled any gaps**: Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details. | **Yes, we checked and filled any gaps**: Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details. |
 | Partly: label, prompt | (shared word) | **Partly, some gaps filled**: Name the gaps filled, by role, and those still open. Record no one's personal details. | **Partly, some of it in place**: Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details. |
 | Not yet: label, prompt | (shared word) | **No, not yet**: Name the perspectives you lack and how you plan to bring them in. Record no one's personal details. | **Not yet checked**: Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Not applicable: label, prompt | (shared word) | **No perspectives check applies**: Say why checking for missing perspectives does not apply to this problem; this prints in the mitigation plan. | **No check of perspectives applies**: Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer. |

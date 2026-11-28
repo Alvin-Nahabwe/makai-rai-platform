@@ -24,7 +24,12 @@ Answers given 28 Nov 2026, verbatim as the labels were chosen, item by item, wit
 17 part 2. Seven N/A prompts, Q-IP-06 Not yet, Q-IP-08 practice: "Confirm all (Recommended)". No change.
 16. Other rows with the owner's 5.2.0 text: "No others (Recommended)". No change.
 
-Effect on the files: 5 `edit` rows in changes.json for this stage (Q-IP-06 and Q-IP-13 stems; Q-IP-04 Done prompt; Q-IP-13 and Q-IP-09 labels), the other 138 `accept`; none pending. The batch hash of `question-set:in-processing` is now `83c11e704232ed34818d52035c8031fdc703aa05085141b4fc10931da945d4b6` (it was `29ee4b813aade3a8e4c452c5695e72b04ee30ba3736ee8fa47fe27538d8df305`; two stems changed).
+Effect on the files: 5 `edit` rows in changes.json for this stage (Q-IP-06 and Q-IP-13 stems; Q-IP-04 Done prompt; Q-IP-13 and Q-IP-09 labels), the other 138 `accept`; none pending. After the post-sitting return (Q-IP-14 stem) it is 6 `edit` and 137 `accept`; the batch hash is now `68be1a51f71233f54747c120b76c10c9ddc5ca4bf5bb60398f368341aa04c69f`. The batch hash of `question-set:in-processing` is now `83c11e704232ed34818d52035c8031fdc703aa05085141b4fc10931da945d4b6` (it was `29ee4b813aade3a8e4c452c5695e72b04ee30ba3736ee8fa47fe27538d8df305`; two stems changed).
+
+### Post-sitting returns (the owner on the four never-longer refusals, 28 Nov 2026)
+
+2. Q-IP-14 stem: "Allow your stem (+1 word) (Recommended)" (owner's 5.2.0 stem goes in; Q-IP-14 allowed 94 of 93). Applied: the stem is now "Have you checked whether pooling data across populations hides important differences between them?" This supersedes "Not applied" in decision 4. Q-IP-14 is 94 words against 93 in 5.1.0, allowed by the owner; the allowance is a named exception in `__tests__/content/revision-5.2.1.test.ts` and `__tests__/content/question-words.test.ts`.
+1, 3 and 4. Q-PP-24, Q-PO-11 and Q-PO-15: not this stage; see the pre- and post-processing files.
 
 ### Cross-stage items (sitting of 28 Nov 2026)
 
@@ -37,7 +42,7 @@ Effect on the files: 5 `edit` rows in changes.json for this stage (Q-IP-06 and Q
 
 The wording of the 22 in-processing questions of content 5.2.1, first drafted from 5.1.0's text only (ruling P6: the 5.2.0 bank was not opened while drafting). The review fixes since then took some of your 5.2.0 words: the Done and Partly labels of Q-IP-06 and Q-IP-13 are your 5.2.0 labels (round 1, ruling P98), Q-IP-13's Done and Partly prompts end with your 5.2.0 print note plus "text" (round 2), and Q-IP-06's Not yet prompt opens as yours did (final fix). Each question's table also shows your approved 5.2.0 stem, labels and prompts beside the draft (ruling P103); they are shown for you to choose between. For each question: the stem, good practice, why it is asked, the evidence examples, four answer labels and four answer prompts (this stage has no gate), and `practiceSameAs`. Every row below is pending. Signing comes after the sitting and is the owner's step.
 
-The rows are in `docs/content/question-set-5.2.1/changes.json` (143 in-processing rows: 5 `edit`, 138 `accept`, none pending, after the 148 pre-processing rows); the bank is `data/content/5.2.1/questionBank.json`. Pre- and post-processing are drafted too, each with its own sitting file. This draft includes the fixes from the round-1 review (27 Nov 2026; decisions 13 to 15) and the round-2 review (28 Nov 2026; decision 17), and both reviews' minor suggestions. The final in-processing fix (round 3, 28 Nov 2026) re-drafts the Not applicable prompts of Q-IP-08 and Q-IP-20 and the Not yet prompt of Q-IP-06 (decision 17), and corrects the account of your 5.2.0 decisions below and in decisions 3 and 4.
+The rows are in `docs/content/question-set-5.2.1/changes.json` (143 in-processing rows: 6 `edit`, 137 `accept`, none pending, after the 148 pre-processing rows); the bank is `data/content/5.2.1/questionBank.json`. Pre- and post-processing are drafted too, each with its own sitting file. This draft includes the fixes from the round-1 review (27 Nov 2026; decisions 13 to 15) and the round-2 review (28 Nov 2026; decision 17), and both reviews' minor suggestions. The final in-processing fix (round 3, 28 Nov 2026) re-drafts the Not applicable prompts of Q-IP-08 and Q-IP-20 and the Not yet prompt of Q-IP-06 (decision 17), and corrects the account of your 5.2.0 decisions below and in decisions 3 and 4.
 
 ## Earlier decisions (5.2.0 sitting, 25 Nov 2026) and what this draft does
 
@@ -152,7 +157,7 @@ From the round-3 reviews (A and B, 28 Nov 2026), one line each, merged where bot
 
 ## Never longer, per question
 
-No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words: stem + good practice + why asked + longest prompt.
+One question is longer than its own 5.1.0 text, by the owner's allowance (post-sitting return 2, 28 Nov 2026): `longer than 5.1.0: Q-IP-14` (94 of 93). Every other question is not longer. Words: stem + good practice + why asked + longest prompt.
 
 | Question | 5.1.0 | 5.2.1 | Result |
 |---|---|---|---|
@@ -171,7 +176,7 @@ No question is longer than its own 5.1.0 text: `longer than 5.1.0: none`. Words:
 | Q-IP-11 | 104 | 104 | not longer |
 | Q-IP-12 | 118 | 111 | not longer |
 | Q-IP-13 | 125 | 125 | not longer |
-| Q-IP-14 | 93 | 93 | not longer |
+| Q-IP-14 | 93 | 94 | longer by 1, allowed by the owner, 28 Nov 2026 |
 | Q-IP-15 | 122 | 116 | not longer |
 | Q-IP-19 | 118 | 110 | not longer |
 | Q-IP-20 | 146 | 140 | not longer |
@@ -429,11 +434,11 @@ Never longer: 125 words, 5.1.0 125 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ### Q-IP-14
 
-Never longer: 93 words, 5.1.0 93 (not longer). Practice same as: 5.0.0, 5.1.0, 5.2.0.
+Never longer: 94 words, 5.1.0 93 (longer by 1, allowed by the owner, 28 Nov 2026). Practice same as: 5.0.0, 5.1.0, 5.2.0.
 
 | Field | 5.1.0 | 5.2.0 (you approved) | 5.2.1 draft |
 |---|---|---|---|
-| Stem | Have you considered whether aggregating data across populations masks important subgroup differences? | Have you checked whether pooling data across populations hides important differences between them? | Have you checked whether pooling data from several populations hides important differences? |
+| Stem | Have you considered whether aggregating data across populations masks important subgroup differences? | same as 5.2.1 | Have you checked whether pooling data across populations hides important differences between them? |
 | Good practice | The team compared results for the main subpopulations it pooled, such as regions, languages or types of facility, and checked whether pooled results hide opposite trends within them. It wrote down whether one model serves all or separate handling is needed. | — | Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or separate handling is needed. |
 | Why asked | Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone. | — | (unchanged) |
 | Evidence examples | a table of results by subpopulation; a note on the decision to pool or to separate | — | (unchanged) |
@@ -541,4 +546,4 @@ Never longer: 100 words, 5.1.0 100 (not longer). Practice same as: 5.0.0, 5.1.0,
 
 ## The question-set table
 
-Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 26 questions in v0.5.0, 22 proposed (keep 0, reword 22, merge 4, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:in-processing` for this draft: `83c11e704232ed34818d52035c8031fdc703aa05085141b4fc10931da945d4b6` (it changes when a stem or a "Practice same as" value changes). With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.
+Rendered by `npx tsx scripts/content/render-tables.ts question-set docs/content/question-set-5.2.1/proposal.json <out> --version 5.2.1`: 26 questions in v0.5.0, 22 proposed (keep 0, reword 22, merge 4, cut 0, replace 0); each kept or reworded question's "Practice same as" is 5.0.0, 5.1.0, 5.2.0. Batch hash of `question-set:in-processing` for this draft: `68be1a51f71233f54747c120b76c10c9ddc5ca4bf5bb60398f368341aa04c69f` (it changes when a stem or a "Practice same as" value changes). With `--areas` the script refuses the proposal on three re-points (DC-31, MC-12, MC-15) inherited from 5.1.0's proposal, not from this draft, so the table was rendered without it.

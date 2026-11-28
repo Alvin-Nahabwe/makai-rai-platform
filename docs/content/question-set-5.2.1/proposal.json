@@ -327,7 +327,7 @@
       "action": "reword",
       "id": "Q-IP-14",
       "originalText": "Have you considered whether aggregating data across populations masks important subgroup differences?",
-      "text": "Have you checked whether pooling data from several populations hides important differences?",
+      "text": "Have you checked whether pooling data across populations hides important differences between them?",
       "reason": "Aggregation bias, whether one model hides differences between populations, is a different question from measuring results per group (Q-IP-04).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -512,9 +512,10 @@
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
     {
-      "action": "keep",
+      "action": "reword",
       "id": "Q-PO-11",
       "originalText": "Which of the following governance measures are in place?",
+      "text": "Which of these governance measures do you have in place?",
       "reason": "Checklist kept (OD-09); the option 'Compliance with national data protection laws' keeps its text (10.1.6).",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0"]
     },
@@ -546,7 +547,7 @@
       "action": "reword",
       "id": "Q-PO-15",
       "originalText": "Have you communicated the AI system's limitations and intended use to all stakeholders?",
-      "text": "Have you told all stakeholders your system's intended use and its limits?",
+      "text": "Have you told the people who decide on, run or rely on your system its intended use and limits?",
       "reason": "Telling stakeholders the limits and intended use; feeds MC-27. See Q-PO-07.",
       "practiceSameAs": ["5.1.0", "5.2.0"]
     },

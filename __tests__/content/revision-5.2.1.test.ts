@@ -85,11 +85,15 @@ const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post
 const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
 
 /**
- * The owner's allowances past "never longer", each a question and the words it may exceed its own 5.1.0 text by. Q-PO-06:
- * post-processing sitting, 28 Nov 2026, item 15 part 2, "The where-ask, allow 1 word (Recommended)": "the owner allows Q-PO-06
- * 1 word past its 5.1.0 length, 100 of 99".
+ * The owner's allowances past "never longer", each a question and the words it may exceed its own 5.1.0 text by. Each is the
+ * owner's answer, 28 Nov 2026:
+ * - Q-PO-06, post-processing item 15 part 2, "The where-ask, allow 1 word (Recommended)": 100 of 99.
+ * - Q-PP-24, post-sitting return 1, "Allow your prompt (+2 words) (Recommended)": 132 of 130.
+ * - Q-IP-14, post-sitting return 2, "Allow your stem (+1 word) (Recommended)": 94 of 93.
+ * - Q-PO-11, post-sitting return 3, "Allow your stem (+1 word) (Recommended)": 120 of 119.
+ * - Q-PO-15, post-sitting return 4, "Allow your stem (+5 words) (Recommended)": 131 of 126.
  */
-const LONGER_ALLOWED: ReadonlyMap<string, number> = new Map([['Q-PO-06', 1]]);
+const LONGER_ALLOWED: ReadonlyMap<string, number> = new Map([['Q-PO-06', 1], ['Q-PP-24', 2], ['Q-IP-14', 1], ['Q-PO-11', 1], ['Q-PO-15', 5]]);
 
 interface Change { row: string; id: string; file: FileName; field: string; from: unknown; to: unknown; decision: 'pending' | 'accept' | 'edit' | 'decline'; final: unknown }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- walks arbitrary content JSON
@@ -394,10 +398,14 @@ describe('content 5.2.1, the draft for the owner', () => {
       ['Q-PP-19', 'Have you checked whether past patterns in your data reflect discrimination or systemic inequity?'],
       ['Q-IP-06', 'Which fairness measures have you computed?'],
       ['Q-IP-13', 'Which other evaluation methods have you used?'],
+      ['Q-IP-14', 'Have you checked whether pooling data across populations hides important differences between them?'],
+      ['Q-PO-11', 'Which of these governance measures do you have in place?'],
+      ['Q-PO-15', 'Have you told the people who decide on, run or rely on your system its intended use and limits?'],
     ];
     for (const [id, text] of stems) expect(q.get(id).text, `${id} stem`).toBe(text);
     const done: Array<[string, string]> = [
       ['Q-PP-13', 'Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones.'],
+      ['Q-PP-24', "Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details."],
       ['Q-IP-04', "Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13)."],
       ['Q-PO-06', 'Say who was trained, by role, how, in which languages, where it is recorded and how you checked it worked.'],
     ];

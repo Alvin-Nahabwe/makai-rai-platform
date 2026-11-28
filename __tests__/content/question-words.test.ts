@@ -67,14 +67,17 @@ describe('questionWords and medianQuestionWords', () => {
     expect(logs).toContain('longer than 5.1.0: none');
   });
 
-  // The one exception: Q-PO-06 in 5.2.1 may be 1 word over its 5.1.0 text (100 of 99). The owner's answer, post-processing sitting of
-  // 28 Nov 2026, item 15 part 2: "The where-ask, allow 1 word (Recommended)".
+  // The owner's allowances, each a named question of 5.2.1 and the words it may be over its 5.1.0 text (owner's answers, 28 Nov 2026):
+  // Q-PO-06 1 ("The where-ask, allow 1 word (Recommended)", 100 of 99); Q-PP-24 2 ("Allow your prompt (+2 words) (Recommended)", 132 of 130);
+  // Q-IP-14 1 ("Allow your stem (+1 word) (Recommended)", 94 of 93); Q-PO-11 1 ("Allow your stem (+1 word) (Recommended)", 120 of 119);
+  // Q-PO-15 5 ("Allow your stem (+5 words) (Recommended)", 131 of 126).
+  const ALLOWED = new Map([['Q-PO-06', 1], ['Q-PP-24', 2], ['Q-IP-14', 1], ['Q-PO-11', 1], ['Q-PO-15', 5]]);
   it("never longer: no question of a version whose questions carry answerPrompts is longer than its own 5.1.0 text (owner, 25 Nov 2026)", () => {
     const was = load('5.1.0');
     for (const v of index.versions) {
       const c = load(v);
       if (![...c.questions.values()].some((q) => q.answerPrompts !== undefined)) continue;
-      expect(compareWithBase(c, was).filter((r) => r.longer && !(v === '5.2.1' && r.id === 'Q-PO-06' && r.words - r.baseWords <= 1)).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
+      expect(compareWithBase(c, was).filter((r) => r.longer && !(v === '5.2.1' && r.words - r.baseWords <= (ALLOWED.get(r.id) ?? 0))).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
     }
   });
 });
