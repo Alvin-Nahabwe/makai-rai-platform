@@ -2560,7 +2560,7 @@
               "answerPrompts": {
                 "done": "List each rule you identified and the approval or registration you hold for it: body, reference, date and where it is kept. The platform records your statement and makes no judgement of it.",
                 "partly": "List the approvals you hold, with body, reference and date, and those you are still waiting for. The platform records your statement and makes no judgement of it.",
-                "not_yet": "List the rules you have identified so far, and when you will apply for each approval.",
+                "not_yet": "Say when you will identify the rules that apply, or what is blocking it.",
                 "not_applicable": "Explain why your system falls under no data protection, research ethics or sector rule."
               },
               "practiceSameAs": [
