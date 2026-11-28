@@ -985,9 +985,9 @@ sealing a review. A person who presses Save sees "Not saved. Something went wron
 Your text is still here. Select Retry." (the words of v0.11.0 and v0.12.0,
 `lib/decision/outcome/copy.ts:17`; v0.6.x showed "Not saved: the server had a problem. Your answer
 is kept on this device. Retry."). Some pages also fail in that interval: with a 500
-`content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8, where the
-working report page also answered 500 and only its download answered 503), and with a 503 under
-v0.6.0 (9.6). The project page, the review
+`content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8), and with a 503
+under v0.6.0 (9.6). The working report page also answered 500 and only its download 503: seen under
+v0.10.1 (9.7) and in 9.8's second window, and expected, not observed, in the interval itself. The project page, the review
 page, the review's documents page and the seal page fail for a project that has a sealed review,
 and a stage page fails when that stage has one; under v0.10.1 and v0.11.0 so do the question
 pages of that stage and the project's working report page (9.7). The
@@ -2093,8 +2093,10 @@ There are two windows, and the first opens with the migration, not with any answ
   the published version (`resolveRunningContentVersion` in `lib/data/framework.ts`). It no longer
   is, so each is answered with 503 `content_not_published` and writes no row. The rehearsal saw it
   with no 5.2.1 answer anywhere: save, withdraw and seal refused, and the pages that read a sealed
-  review answered 500 `content_not_published` (the sealed stage's pages and the working report page
-  among them; the working report's download answers 503), as 9.7 lists for v0.10.1. A person who presses Save sees "Not saved. Something went
+  review answered 500 `content_not_published` (the sealed stage's pages among them), as 9.7 lists
+  for v0.10.1. The working report page (500) and its download (503) were not opened in this window;
+  they failed so in W2 and under v0.10.1 (9.7), and are expected here, not observed. A person who
+  presses Save sees "Not saved. Something went
   wrong on our side. Your text is still here. Select Retry.", and the answer stays as a browser
   draft; on the candidate that draft was restored. A restore to BACKUP (9.3) in this window loses
   no answer saved under 5.2.1, because there is none, but it still discards every other write made
@@ -2172,10 +2174,12 @@ where 5.2.0 is still the published version. Then find and clear the cause in the
 keep saving under v0.11.0 meanwhile, so BACKUP no longer holds their work.
 
 Once the cause is cleared, set the checkout and `.env` forward again with 8.3 step 1 (it prints
-the new tag) and step 2 (its `grep` prints `2`). Take a fresh backup with 8.2's block for a release
-that adds a migration, outside 00:00 to 01:10 UTC, and write it down as the new BACKUP. Then mark
-the migration rolled back with the v0.12.0 migrator image that `.env` now names, and run 8.3 steps
-4 and 5 again:
+the new tag) and step 2 (its `grep` prints `2`). Mark the migration rolled back with the v0.12.0
+migrator image that `.env` now names (the block below). Then take a fresh backup with 8.2's block
+for a release that adds a migration, outside 00:00 to 01:10 UTC, and write it down as the new
+BACKUP; taken after the resolve, it does not hold the unfinished migration's record, which a
+restore through 9.3 with v0.11.0's migrator might stop on with P3009 (inferred, not run). Then run
+8.3 steps 4 and 5 again.
 
 ```bash
 $C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back 20261128100000_content_5_2_1
