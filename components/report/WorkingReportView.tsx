@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { ReportDraftLine } from '@/components/report/ReportDraftLine';
 import '@/components/ui/buttonStyles';
 import { draftSnapshot, type DraftRecord } from '@/lib/data/documents';
 import { CONTROLS_AFTER_APPROVAL, DOCUMENT_TITLES, NO_RISK_AREA_GROUP, PART_MESSAGE, emptyFieldText, STAGE_TERMS, WORKING_REPORT_BUSY_MESSAGE, WORKING_REPORT_PAGE as W, WORKING_REPORT_RATE_LIMITED_MESSAGE, draftLine } from '@/lib/documents/copy';
@@ -201,7 +202,7 @@ export function WorkingReportView({ orgSlug, projectId, record, summary, refusal
   return (
     <div className="page-content report">
       {/* The draft line, sticky on screen and repeated on every printed page (report.css): a screenshot or a printout never reads as sealed (anti-goal 1). */}
-      <p className="report-draft" data-report-draft>{draftLine(record.takenAt)}</p>
+      <ReportDraftLine>{draftLine(record.takenAt)}</ReportDraftLine>
       {/*
         * A frame around the report's content, for printing only: on screen every part of it is a block and the table's semantics are
         * removed. In print its header group is an empty spacer, which the browser repeats on every page, so the text of each page starts

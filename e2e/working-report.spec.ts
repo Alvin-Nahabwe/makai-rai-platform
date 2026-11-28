@@ -85,6 +85,49 @@ test('anti-goal 1: scrolled to the middle of the draft data card, the draft line
   expect(await page.evaluate(() => Math.max(window.scrollY, ...Array.from(document.querySelectorAll('*')).map((e) => e.scrollTop)))).toBeGreaterThan(300);
 });
 
+/**
+ * SC 2.4.11 Focus Not Obscured: the draft line sticks to the top of the scroll area, so a link that is inside the window but
+ * under the line counts as on screen and a focus move does not scroll to it. With the download links scrolled partly under the
+ * line, Shift+Tab up through them must leave each focused link wholly below the line's foot.
+ */
+for (const [width, height] of [[375, 812], [1280, 900]] as const) {
+  test(`SC 2.4.11: at ${width} px, Shift+Tab up through the download links leaves each one below the draft line`, async ({ page, baseURL }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    const project = await projectWithAnswers(baseURL!);
+    await signIn(page, 'viewer');
+    await page.goto(project.address);
+    const links = page.locator('main a').filter({ hasText: /\(PDF\)$/ });
+    const count = await links.count();
+    expect(count, 'the page has download links').toBeGreaterThan(2);
+    // The last link just below the line, the others above it under the line; focus on the control after the list, placed
+    // without a scroll of its own, as when a person who has read on tabs back.
+    await page.evaluate(() => {
+      const pdf = [...document.querySelectorAll<HTMLElement>('main a')].filter((a) => /\(PDF\)$/.test((a.textContent ?? '').trim()));
+      const last = pdf[pdf.length - 1];
+      const line = document.querySelector('[data-report-draft]') as HTMLElement;
+      const frame = document.querySelector('.page-frame') as HTMLElement | null;
+      const scroller = frame !== null && getComputedStyle(frame).overflowY === 'auto' ? frame : (document.scrollingElement as HTMLElement);
+      const top = scroller === frame ? frame.getBoundingClientRect().top : 0;
+      // Instant: the document scrolls smoothly (app/globals.css), and a scroll still moving would be measured mid-way.
+      scroller.scrollBy({ top: last.getBoundingClientRect().top - top - (line.offsetHeight + 8), behavior: 'instant' });
+      const all = [...document.querySelectorAll<HTMLElement>('main a[href], main button')];
+      all[all.indexOf(last) + 1].focus({ preventScroll: true });
+    });
+    const focused = () => page.evaluate(() => {
+      const a = (document.activeElement as HTMLElement).getBoundingClientRect();
+      return { name: (document.activeElement?.textContent ?? '').trim(), top: a.top, line: (document.querySelector('[data-report-draft]') as HTMLElement).getBoundingClientRect().bottom };
+    });
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press('Shift+Tab');
+      const f = await focused();
+      expect(f.name).toMatch(/\(PDF\)$/);
+      // Polled: below 1024 px the document scrolls smoothly (app/globals.css), so the focus scroll ends a moment after the key.
+      await expect.poll(async () => { const now = await focused(); return now.top - now.line; }, { message: `"${f.name}" is wholly below the draft line` }).toBeGreaterThanOrEqual(0);
+    }
+  });
+}
+
 test('anti-goal 1: a browser printout of the report carries the draft line on every page', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const project = await projectWithAnswers(baseURL!);

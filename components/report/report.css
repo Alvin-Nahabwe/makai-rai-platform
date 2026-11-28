@@ -26,6 +26,29 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/*
+ * SC 2.4.11 Focus Not Obscured (modern-web-guidance state-aware-sticky-headers: scroll padding on the scrollport, at least the
+ * sticky box's height). Without it a control inside the window but under the line counts as on screen, and a focus move leaves
+ * it there. The padding is the line's measured height (ReportDraftLine sets --report-draft-h; 5rem, more than either width's
+ * line, before it has measured) and room for the focus ring. The box that scrolls: the document below 1024 px, the page frame
+ * from 1024 px (shell.css).
+ */
+:root:has(.report-draft) {
+  --report-scroll-pad: calc(var(--report-draft-h, var(--space-20)) + var(--focus-width) + var(--focus-offset));
+}
+
+@media screen and (max-width: 1023.98px) {
+  html:has(.report-draft) {
+    scroll-padding-block-start: var(--report-scroll-pad);
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .page-frame:has(.report-draft) {
+    scroll-padding-block-start: var(--report-scroll-pad);
+  }
+}
+
 /* On screen the frame is nothing: its parts are blocks, and its header group (the spacer) is not drawn (see the printout rules below). */
 .report-frame,
 .report-frame > tbody,
@@ -92,7 +115,8 @@
 /* ── A section of the report: page 1, or one draft document ── */
 .report-section {
   margin-block-end: var(--space-12);
-  scroll-margin-block-start: 6rem;
+  /* A link to a section lands its heading 6rem below the top of the scroll area: the scroll padding above counts towards it. */
+  scroll-margin-block-start: max(0px, 6rem - var(--report-scroll-pad, 0px));
 }
 
 .report-section > h2 {
