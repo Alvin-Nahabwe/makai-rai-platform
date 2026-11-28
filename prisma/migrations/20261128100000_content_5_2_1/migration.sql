@@ -3,6 +3,7 @@
 -- Do not edit by hand (NFR-MNT-07). The command never overwrites this file with a different one:
 -- after a sign-off edit, remove the unmerged migration folder or make a new content version.
 
-UPDATE "framework_versions" SET "status" = 'deprecated' WHERE "status" = 'published' AND "semver" IN ('3.0.0', '3.0.1', '4.0.0', '5.0.0', '5.1.0', '5.2.0');
-
+WITH "deprecated" AS (
+  UPDATE "framework_versions" SET "status" = 'deprecated' WHERE "status" = 'published' AND "semver" IN ('3.0.0', '3.0.1', '4.0.0', '5.0.0', '5.1.0', '5.2.0')
+)
 INSERT INTO "framework_versions" ("id", "semver", "contentHash", "publishedAt", "status") VALUES ('fv_5_2_1', '5.2.1', 'e9a42d746993ca139c96711f547714819417582f147d7d5ab2b34b2dc580955a', '2026-11-28T06:53:00.000Z', 'published');
