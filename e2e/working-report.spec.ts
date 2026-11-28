@@ -90,13 +90,19 @@ test('anti-goal 1: scrolled to the middle of the draft data card, the draft line
  * under the line counts as on screen and a focus move does not scroll to it. With the download links scrolled partly under the
  * line, Shift+Tab up through them must leave each focused link wholly below the line's foot.
  */
-for (const [width, height] of [[375, 812], [1280, 900]] as const) {
-  test(`SC 2.4.11: at ${width} px, Shift+Tab up through the download links leaves each one below the draft line`, async ({ page, baseURL }) => {
+/** Larger text: html's size is fixed in app/globals.css, so a browser's text-size setting does not reach the page; a forced 24 px root stands in. */
+const LARGER_TEXT = 'html { font-size: 24px !important; }';
+
+for (const [width, height, larger] of [[375, 812, false], [1280, 900, false], [375, 812, true]] as const) {
+  test(`SC 2.4.11: at ${width} px${larger ? ' with larger text' : ''}, Shift+Tab up through the download links leaves each one below the draft line`, async ({ page, baseURL }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     const project = await projectWithAnswers(baseURL!);
     await signIn(page, 'viewer');
+    if (larger) await page.addInitScript((css) => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); }); }, LARGER_TEXT);
     await page.goto(project.address);
+    // The line has measured itself (ReportDraftLine) before the walk starts.
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--report-draft-h'))).not.toBe('');
     const links = page.locator('main a').filter({ hasText: /\(PDF\)$/ });
     const count = await links.count();
     expect(count, 'the page has download links').toBeGreaterThan(2);
@@ -127,6 +133,25 @@ for (const [width, height] of [[375, 812], [1280, 900]] as const) {
     }
   });
 }
+
+test('SC 2.4.11: the scroll padding follows the draft line\'s measured height, also when larger text makes it taller', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const project = await projectWithAnswers(baseURL!);
+  await signIn(page, 'viewer');
+  await page.goto(project.address);
+  const read = () => page.evaluate(() => ({
+    line: (document.querySelector('[data-report-draft]') as HTMLElement).offsetHeight,
+    measured: document.documentElement.style.getPropertyValue('--report-draft-h'),
+    padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart),
+  }));
+  await expect.poll(async () => { const r = await read(); return r.measured === `${r.line}px`; }, { message: 'the line has measured itself' }).toBe(true);
+  // Taller than the 5rem the padding falls back to before the line has measured itself, so only the measurement covers it.
+  await page.addStyleTag({ content: LARGER_TEXT });
+  await expect.poll(async () => { const r = await read(); return r.measured === `${r.line}px` && r.line > 90; }, { message: 'the measurement follows the taller line' }).toBe(true);
+  const r = await read();
+  expect(r.padding, 'the scroll padding clears the taller line').toBeGreaterThan(r.line);
+});
 
 test('anti-goal 1: a browser printout of the report carries the draft line on every page', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
