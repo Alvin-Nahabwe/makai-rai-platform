@@ -77,7 +77,7 @@ describe('questionWords and medianQuestionWords', () => {
     for (const v of index.versions) {
       const c = load(v);
       if (![...c.questions.values()].some((q) => q.answerPrompts !== undefined)) continue;
-      expect(compareWithBase(c, was).filter((r) => r.longer && !(v === '5.2.1' && r.words - r.baseWords <= (ALLOWED.get(r.id) ?? 0))).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
+      expect(compareWithBase(c, was).filter((r) => r.longer && !(v === '5.2.1' && r.baseWords !== null && r.words - r.baseWords <=(ALLOWED.get(r.id) ?? 0))).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
     }
   });
 });
