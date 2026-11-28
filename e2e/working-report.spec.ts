@@ -153,6 +153,103 @@ test('SC 2.4.11: the scroll padding follows the draft line\'s measured height, a
   expect(r.padding, 'the scroll padding clears the taller line').toBeGreaterThan(r.line);
 });
 
+/**
+ * A link that straddles the scroll padding's edge, its top under the line and more than half of it below the padding: Firefox
+ * counts it as on screen and does not scroll to it on focus, so the reveal on keyboard focus (ReportDraftLine) must.
+ */
+test('SC 2.4.11: Shift+Tab onto a link that straddles the scroll padding\'s edge brings it wholly below the draft line', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const project = await projectWithAnswers(baseURL!);
+  await signIn(page, 'viewer');
+  await page.goto(project.address);
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--report-draft-h'))).not.toBe('');
+  const pdf = page.locator('main a').filter({ hasText: /\(PDF\)$/ });
+  const name = ((await pdf.first().textContent()) ?? '').trim();
+  await page.evaluate(() => {
+    const links = [...document.querySelectorAll<HTMLElement>('main a')].filter((a) => /\(PDF\)$/.test((a.textContent ?? '').trim()));
+    const [first, next] = links;
+    const scroller = document.scrollingElement as HTMLElement;
+    const edge = parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart);
+    const r = first.getBoundingClientRect();
+    // 40 % of the link above the padding's edge (under the line), 60 % below it.
+    scroller.scrollBy({ top: r.top - (edge - 0.4 * r.height), behavior: 'instant' });
+    next.focus({ preventScroll: true });
+  });
+  await page.keyboard.press('Shift+Tab');
+  const focused = () => page.evaluate(() => ({
+    name: (document.activeElement?.textContent ?? '').trim(),
+    gap: (document.activeElement as HTMLElement).getBoundingClientRect().top - (document.querySelector('[data-report-draft]') as HTMLElement).getBoundingClientRect().bottom,
+  }));
+  expect((await focused()).name).toBe(name);
+  await expect.poll(async () => (await focused()).gap, { message: `"${name}" is wholly below the draft line` }).toBeGreaterThanOrEqual(0);
+});
+
+/** The box that scrolls the report: the page frame from 1024 px, the document below it (shell.css). */
+const scrollTopOf = (page: import('@playwright/test').Page) => page.evaluate(() => {
+  const frame = document.querySelector('.page-frame') as HTMLElement | null;
+  return (frame !== null && getComputedStyle(frame).overflowY === 'auto' ? frame : (document.scrollingElement as HTMLElement)).scrollTop;
+});
+
+/**
+ * The reveal is for keyboard focus only. A mouse press on plain text focuses the page's main region (it takes focus for the skip
+ * link, and holds the draft line), and must not move the page or break the selection the press starts.
+ */
+for (const [width, height] of [[375, 812], [1280, 900]] as const) {
+  test(`SC 2.4.11: at ${width} px, a mouse press and drag on report text near the page's foot keeps the page still and selects the text`, async ({ page, baseURL }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    const project = await projectWithAnswers(baseURL!);
+    await signIn(page, 'viewer');
+    await page.goto(project.address);
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--report-draft-h'))).not.toBe('');
+    // The page scrolled to its foot (the footer in view); the press lands on a line of plain text that is wholly on screen.
+    const at = await page.evaluate(() => {
+      const frame = document.querySelector('.page-frame') as HTMLElement | null;
+      const scroller = frame !== null && getComputedStyle(frame).overflowY === 'auto' ? frame : (document.scrollingElement as HTMLElement);
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
+      const line = (document.querySelector('[data-report-draft]') as HTMLElement).getBoundingClientRect();
+      const texts = [...document.querySelectorAll<HTMLElement>('main p')].filter((p) => {
+        const r = p.getBoundingClientRect();
+        return p.closest('a, button, [data-report-draft]') === null && (p.textContent ?? '').trim().length > 12 && r.top > line.bottom + 8 && r.bottom < window.innerHeight - 8 && r.width > 120;
+      });
+      const p = texts[texts.length - 1];
+      const r = p.getBoundingClientRect();
+      return { x: r.left + 4, y: r.top + Math.min(r.height / 2, 10), text: (p.textContent ?? '').trim() };
+    });
+    const before = await scrollTopOf(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 100, at.y, { steps: 5 });
+    await page.mouse.up();
+    expect(await scrollTopOf(page), 'the press did not move the page').toBe(before);
+    const selected = await page.evaluate(() => window.getSelection()?.toString() ?? '');
+    expect(selected.length, 'the drag selected text').toBeGreaterThan(3);
+    expect(at.text, 'the selection is the pressed text').toContain(selected.trim());
+  });
+}
+
+test('SC 2.4.11: a press near the top of a link partly under the draft line follows that link', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const project = await projectWithAnswers(baseURL!);
+  await signIn(page, 'viewer');
+  await page.goto(project.address);
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--report-draft-h'))).not.toBe('');
+  const link = page.locator('main a').filter({ hasText: /\(PDF\)$/ }).nth(1);
+  const name = ((await link.textContent()) ?? '').trim();
+  // The link's top 12 px under the line, the rest below it; a click is recorded and kept from starting the download.
+  const at = await link.evaluate((a) => {
+    const line = (document.querySelector('[data-report-draft]') as HTMLElement);
+    (document.scrollingElement as HTMLElement).scrollBy({ top: a.getBoundingClientRect().top - (line.getBoundingClientRect().height - 12), behavior: 'instant' });
+    document.addEventListener('click', (e) => { (window as unknown as { clicked: string }).clicked = ((e.target as Element).closest('a')?.textContent ?? '').trim(); e.preventDefault(); }, { capture: true, once: true });
+    const r = a.getBoundingClientRect();
+    return { x: r.left + Math.min(r.width / 2, 40), y: line.getBoundingClientRect().bottom + 2 };
+  });
+  await page.mouse.click(at.x, at.y);
+  expect(await page.evaluate(() => (window as unknown as { clicked?: string }).clicked ?? ''), 'the press clicked the link it landed on').toBe(name);
+});
+
 test('anti-goal 1: a browser printout of the report carries the draft line on every page', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const project = await projectWithAnswers(baseURL!);

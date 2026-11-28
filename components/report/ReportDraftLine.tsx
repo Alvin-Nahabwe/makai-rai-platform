@@ -10,8 +10,9 @@ import { NEAREST_INSTANT } from '@/components/ui/revealInView';
  * bar into --decision-save-bar-h. The height is re-read when it changes (a wrap at a narrow width, a larger text size).
  *
  * The padding alone is not enough in Firefox: it scrolls to a focused control only when little of it shows below the padding,
- * so a control that straddles the padding's edge kept its top under the line. When a control that takes focus overlaps the
- * line, it is brought into view here by the shortest scroll, at once, which keeps the padding clear (revealInView.ts).
+ * so a control that straddles the padding's edge kept its top under the line. When a control in the report takes keyboard focus
+ * (:focus-visible) under the line, it is brought into view here by the shortest scroll, at once, which keeps the padding clear
+ * (revealInView.ts).
  */
 export function ReportDraftLine({ children }: { children: string }): ReactElement {
   const line = useRef<HTMLParagraphElement | null>(null);
@@ -31,10 +32,13 @@ export function ReportDraftLine({ children }: { children: string }): ReactElemen
     if (el === null) return;
     const onFocus = (e: FocusEvent): void => {
       const target = e.target;
-      if (!(target instanceof HTMLElement) || target === el) return;
+      // Keyboard (and keyboard-led script) focus only: a mouse press focuses what it lands on, which is on screen already, and a
+      // scroll would move it from under the pointer, lose the click or break a drag-select. Only controls in the report, and
+      // never a box that holds the line (main takes focus on a press on plain text; aligning it jumps the page).
+      if (!(target instanceof HTMLElement) || target.contains(el) || !(el.parentElement?.contains(target) ?? false) || !target.matches(':focus-visible')) return;
       const a = target.getBoundingClientRect();
       const b = el.getBoundingClientRect();
-      // Overlaps the line's box: under it, not beside it (the rail at 1024 px and wider) and not above it (the line not yet stuck).
+      // Overlaps the line's box: under it, not above it (the line not yet stuck).
       if (a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left) target.scrollIntoView(NEAREST_INSTANT);
     };
     document.addEventListener('focusin', onFocus);
