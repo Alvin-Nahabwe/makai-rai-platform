@@ -726,7 +726,8 @@ jobs:
         run: node scripts/check-standalone.mjs test-results/build.log
 
       - name: Install Playwright browsers
-        # Every CI project is Desktop Chrome (playwright.config.ts), so only Chromium and its OS packages are installed.
+        # Every CI project but firefox-focus is Desktop Chrome (playwright.config.ts), so this step installs only Chromium
+        # and its OS packages; Firefox is installed on shard 3 alone, by its own step below.
         # This step has hung a job for 30 minutes on the runner's network, so each attempt is bounded and three are made.
         # The OS packages go first, with timeout itself run as root: Playwright's own installer starts apt-get as root,
         # which a timeout run as the runner user cannot stop (run 42184836682: the cut-off apt-get kept the dpkg lock and
@@ -807,6 +808,34 @@ jobs:
       # the 12-hour limit, under which the spec skips. It follows the outage test, which must come straight after the suite
       # (__tests__/unit/e2e-port.test.ts) and starts its database again before it ends. About four minutes: the spec waits
       # for the session cookie to expire.
+      # The working report's focus tests (SC 2.4.11) in Firefox (playwright.config.ts, the `firefox-focus` project): Firefox
+      # scrolls to a focused control by its own rule, which Chromium does not share. One shard only, as the idle sign-out
+      # and nginx runs are on shard 2. The install follows the Chromium step above: OS packages as root under a bounded
+      # timeout, three attempts with the dpkg lock waited for and repaired between them, then the browser itself, and a
+      # final check that Playwright's Firefox is on disk.
+      - name: Install Playwright Firefox
+        if: matrix.shard == 3
+        timeout-minutes: 35
+        run: |
+          deps=no
+          for i in 1 2 3; do
+            sudo env "PATH=$PATH" timeout -k 15 420 ./node_modules/.bin/playwright install-deps firefox && { deps=yes; break; }
+            echo "retry deps $i"
+            if [ -f /etc/apt/apt-mirrors.txt ]; then
+              printf 'https://mirrors.kernel.org/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
+            fi
+            for j in $(seq 1 24); do sudo fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock >/dev/null 2>&1 || break; sleep 5; done
+            sudo dpkg --configure -a || true
+            sleep 10
+          done
+          if [ "$deps" != yes ]; then echo "Firefox OS packages not installed after 3 attempts"; exit 1; fi
+          for i in 1 2 3; do timeout 240 npx playwright install firefox && break; echo "retry browser $i"; sleep 10; done
+          node -e "const p = require('@playwright/test').firefox.executablePath(); if (!require('fs').existsSync(p)) { console.error('Playwright Firefox missing: ' + p); process.exit(1); }"
+
+      - name: Run the working report's focus tests in Firefox
+        if: matrix.shard == 3
+        run: npx playwright test --project=firefox-focus --no-deps --fail-on-flaky-tests --workers=1
+
       - name: Run the idle sign-out test (RF-3)
         if: matrix.shard == 2
         run: MAKRAI_TEST_IDLE_SECONDS=180 npx playwright test --project=chromium --no-deps --fail-on-flaky-tests e2e/decision-idle-signout.spec.ts
