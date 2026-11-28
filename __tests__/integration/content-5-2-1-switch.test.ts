@@ -57,7 +57,9 @@ describe('content 5.2.1 running, an answer saved under 5.2.0', () => {
     // The page names the answer with the running question's label (ReadingDecision and the decision card read runningQuestion).
     expect(page.current?.status).toBe('done');
     expect(answerLabel(page.runningQuestion, 'done')).toBe(label);
-    // Review Focus 1: no marker, as the page decides it.
+    // Review Focus 1: no marker, as the page decides it. The page's question must be the answered (5.2.0) version, or the
+    // check below compares 5.2.1 with itself (the panel falls back to the running question when the lookup misses).
+    expect(page.question.expectedPractice).toBe(before.expectedPractice);
     expect(isReworded(page.question, page.current!.content.semver, page.runningQuestion)).toBe(false);
 
     // Review Focus 2: the history entry carries 5.2.0's own words.
