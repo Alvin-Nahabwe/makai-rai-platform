@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
 import { discardMyVersion, draftKeys, saveStatus, fillValid, fixtureOrgId, openQuestion, saveViaApi, seatOf, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
@@ -18,21 +18,29 @@ const reasonBox = (page: Page) => page.getByLabel(`${DECISION_FORM_COPY.fields.r
 const corner = (page: Page) => page.locator('.decision-card__corner');
 
 /**
- * The response to Discard's own reload of the page's server data: the RSC request its router.refresh() sends for this question's
- * address, told apart from link prefetches. Started before Discard is pressed; the conflict's own reload has already landed by then
- * (the corner names the newer version), so the response this waits for is Discard's.
+ * Discard's own reload of the page's server data, settled: the RSC request its router.refresh() sends for this question's address
+ * (link prefetches told apart), answered 200 and then closed. Started before Discard is pressed; the conflict's own reload has
+ * already landed by then (the corner names the newer version), so the request this waits for is Discard's. The router reads the
+ * payload and then cancels the stream, so Chromium reports the request as aborted rather than finished: either event counts, once
+ * the request has its 200 response. Its body cannot be read afterwards, so `Response.finished()` and `body()` are not used.
  */
-function discardReload(page: Page): Promise<Response> {
+function discardReload(page: Page): Promise<void> {
   const path = new URL(page.url()).pathname;
-  return page.waitForResponse((r) => {
-    const req = r.request(); const h = req.headers();
-    return req.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(r.url()).pathname === path;
-  }, { timeout: 15_000 });
+  const isReload = (req: Request): boolean => {
+    const h = req.headers();
+    return req.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(req.url()).pathname === path;
+  };
+  const settled = async (req: Request): Promise<boolean> => isReload(req) && (await req.response())?.status() === 200;
+  const finished = page.waitForEvent('requestfinished', { predicate: settled, timeout: 15_000 });
+  const aborted = page.waitForEvent('requestfailed', { predicate: settled, timeout: 15_000 });
+  // The event that does not come times out later; its rejection is handled here so it cannot fail the test after the race.
+  finished.catch(() => {}); aborted.catch(() => {});
+  return Promise.race([finished, aborted]).then(() => undefined);
 }
 
-/** The reload's body is read, and two frames have been drawn after it: the page then shows what that data draws. */
-async function reloadDrawn(page: Page, reload: Promise<Response>): Promise<void> {
-  await (await reload).finished();
+/** Discard's reload has settled and two frames have been drawn after it: the page then shows what that data draws. */
+async function reloadDrawn(page: Page, reload: Promise<void>): Promise<void> {
+  await reload;
   await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
 }
 
