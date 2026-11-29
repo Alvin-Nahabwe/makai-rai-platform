@@ -127,8 +127,10 @@ describe('RadioCards', () => {
 
   it('Task 5 main M-1 (WCAG 2.4.7): the radio\'s own ring is removed only inside @supports selector(:has(*)), so a browser without :has() keeps it', () => {
     const css = readFileSync('components/ui/RadioCards.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length));
-    // Every rule whose selector list names the input's :focus-visible and whose body removes the outline, wherever it sits.
-    const removals = [...css.matchAll(/[^{}]*\.ui-radio-card__input:focus-visible[^{}]*\{[^}]*outline:\s*(?:none|0)\b/g)];
+    // Every rule whose selector list names the input's :focus-visible and whose body removes the outline, wherever it sits:
+    // `outline: none`, `outline: 0` or `0px`, `outline-style: none`, or `outline-color: transparent`.
+    const removal = /(?:^|[;{\s])(?:outline:\s*(?:none|0(?:px)?)|outline-style:\s*none|outline-color:\s*transparent)\s*(?:;|$)/;
+    const removals = [...css.matchAll(/[^{}]*\.ui-radio-card__input:focus-visible[^{}]*\{([^}]*)\}/g)].filter((m) => removal.test(m[1].trim()));
     expect(removals.length).toBeGreaterThan(0);
     for (const m of removals) {
       // The blocks still open at the rule: exactly one, and it is the :has() guard.
