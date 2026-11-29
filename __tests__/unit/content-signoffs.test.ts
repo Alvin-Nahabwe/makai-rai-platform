@@ -407,6 +407,21 @@ describe('sign-offs and completeness', () => {
     expect(() => signOffPayload(loadDir(dir), 'post-processing')).toThrow(/Q-PO-02.*evidenceExamples/);
   });
 
+  it('M-8: signOffPayload names the question whose answerLabels, answerPrompts or practiceSameAs is of the wrong shape', () => {
+    const labels = { done: 'Yes', partly: 'In part', not_yet: 'Not yet', not_applicable: 'Does not apply' };
+    const cases: Array<[Json, SignOffBatch, RegExp]> = [
+      [{ answerLabels: 'Yes' }, 'post-processing', /Q-PO-02.*answerLabels is not a map of the four answers to text/],
+      [{ answerLabels: { ...labels, done: 3 } }, 'post-processing', /Q-PO-02.*answerLabels is not a map of the four answers to text/],
+      [{ answerPrompts: ['x'] }, 'post-processing', /Q-PO-02.*answerPrompts is not a map of the four answers to text/],
+      [{ practiceSameAs: '5.1.0' }, 'question-set:post-processing', /Q-PO-02.*practiceSameAs is not a list of content versions/],
+    ];
+    for (const [extra, batch, error] of cases) {
+      const dir = copyFixture('0.0.1-fixture');
+      editQuestion(dir, 'Q-PO-02', (q) => ({ ...q, ...extra }));
+      expect(() => signOffPayload(loadDir(dir), batch), JSON.stringify(extra)).toThrow(error);
+    }
+  });
+
   it('FR-CNT-02: the seven sign-off batches are one exported list, which the content check uses', async () => {
     const m = await import('@/lib/content/signoffs');
     expect((m as Record<string, unknown>).SIGN_OFF_BATCHES).toEqual(BATCHES);
@@ -523,7 +538,16 @@ describe('the sign-off command', () => {
     return { status: r.status, out: `${r.stdout}${r.stderr}`.split('\n').filter((l) => !/^\s+at /.test(l)).join('\n') };
   }
   const bytes = (root: string, v: string) => readFileSync(join(root, 'data', 'content', v, 'signoffs.json'), 'utf8');
-  const SIGN = ['--batch', 'pre-processing', '--at', AT];
+  const SIGN = ['--batch', 'pre-processing', '--at', AT, '--approver', 'Product owner, MAK-AI'];
+
+  it('P92: without --approver the command writes nothing and asks for the approver', () => {
+    const root = signOffRepo();
+    const before = bytes(root, '5.1.0');
+    const r = signOff(root, ['--version', '5.1.0', '--batch', 'pre-processing', '--at', AT]);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/sign-off: --approver is required: name the person whose approval this record holds/);
+    expect(bytes(root, '5.1.0')).toBe(before);
+  });
 
   it('FR-CNT-02: without --version the command writes nothing and asks for it', () => {
     const root = signOffRepo();
@@ -579,6 +603,30 @@ describe('the sign-off command', () => {
     expect(bytes(root, '5.0.0')).toBe(old);
     const p = signOffPayload(loadDir(dir), 'pre-processing');
     expect(json(join(dir, 'signoffs.json')).records).toEqual([{ batch: 'pre-processing', approver: 'Product owner, MAK-AI', at: AT, sha256: signOffHash(p), items: signOffItems(p) }]);
+  });
+
+  it('Task 6 Step 1 (security, M-5): an --at that names no calendar instant is refused and nothing is written', () => {
+    const root = signOffRepo();
+    const before = bytes(root, '5.1.0');
+    const r = signOff(root, ['--version', '5.1.0', '--batch', 'pre-processing', '--at', '2026-02-31T10:00:00Z', '--approver', 'Product owner, MAK-AI']);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/2026-02-31T10:00:00Z.* is not an ISO instant with a zone/);
+    expect(bytes(root, '5.1.0')).toBe(before);
+  });
+
+  it('Task 6 Step 1 (silent M-7, ts M-5): a signoffs.json without a records list is named, and a record already there says nothing was written', () => {
+    const root = signOffRepo();
+    const file = join(root, 'data', 'content', '5.1.0', 'signoffs.json');
+    write(file, { record: [] });
+    const bad = signOff(root, ['--version', '5.1.0', ...SIGN]);
+    expect(bad.status).not.toBe(0);
+    expect(bad.out).toMatch(/signoffs\.json: records is not a list/);
+    write(file, { records: [] });
+    expect(signOff(root, ['--version', '5.1.0', ...SIGN]).out).toMatch(/written to data\/content\/5\.1\.0\/signoffs\.json/);
+    const again = signOff(root, ['--version', '5.1.0', ...SIGN]);
+    expect(again.status, again.out).toBe(0);
+    expect(again.out).toMatch(/already in data\/content\/5\.1\.0\/signoffs\.json; nothing written/);
+    expect(json(file).records).toHaveLength(1);
   });
 });
 

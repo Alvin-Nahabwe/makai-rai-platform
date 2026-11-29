@@ -149,6 +149,27 @@ describe('content 5.0.0 texts', () => {
     expect(() => applyTexts(bank, missing)).toThrow(/Q-IP-01 has no entry/);
   });
 
+  it('M-9: apply-texts writes per-question labels and prompts in place of a reason prompt, and needs one or the other', () => {
+    const bank = JSON.parse(readFileSync('data/content/5.0.0/questionBank.json', 'utf8')) as Parameters<typeof applyTexts>[0];
+    const texts = Object.fromEntries(STAGES.map((st) => [st, JSON.parse(readFileSync(`docs/content/texts-5.0.0/${st}.json`, 'utf8')) as StageTexts])) as Record<Stage, StageTexts>;
+    const labels = { done: 'Yes', partly: 'In part', not_yet: 'Not yet', not_applicable: 'Does not apply' };
+    const prompts = { done: 'Say what you did.', partly: 'Say what is left.', not_yet: 'Say what stops you.', not_applicable: 'Say why.' };
+    const worded = structuredClone(texts);
+    const { reasonPrompt: _dropped, ...rest } = worded['pre-processing']['Q-PP-01'];
+    worded['pre-processing']['Q-PP-01'] = { ...rest, answerLabels: labels, answerPrompts: prompts };
+    const out = applyTexts(bank, worded);
+    const q = out.stages['pre-processing'].modules.flatMap((m) => m.questions).find((x) => x.id === 'Q-PP-01')!;
+    expect(q.answerLabels).toEqual(labels);
+    expect(q.answerPrompts).toEqual(prompts);
+    expect('reasonPrompt' in q).toBe(false);
+    const neither = structuredClone(worded);
+    delete (neither['pre-processing']['Q-PP-01'] as Partial<typeof rest> & Record<string, unknown>).answerPrompts;
+    expect(() => applyTexts(bank, neither)).toThrow(/Q-PP-01 needs a reasonPrompt, or answerLabels and answerPrompts/);
+    const both = structuredClone(worded);
+    both['pre-processing']['Q-PP-01'] = { ...both['pre-processing']['Q-PP-01'], reasonPrompt: 'x' };
+    expect(() => applyTexts(bank, both)).toThrow(/Q-PP-01 has a reasonPrompt and answerPrompts/);
+  });
+
   it('QC-03 FR-PUB-01 SRS 7.5.5: only a verbatim framework name is exempt; a non-name "failure" in a why-asked text is still caught', () => {
     expect(names).toEqual(expect.arrayContaining(['Model Robustness Failure', 'Reproducibility Failure']));
     // The real texts that name a Failure area hold it verbatim, and nothing else in them is a claim.

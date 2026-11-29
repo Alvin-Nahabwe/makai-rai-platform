@@ -11,7 +11,7 @@ import { Summary } from '@/components/report/WorkingReportView';
  */
 const TAKEN = '2026-11-19T14:05:09.000Z';
 const item = (n: number, controls: OpenItem['controls'] = []): OpenItem => ({
-  findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
 });
 const group = (areaId: string | null, areaName: string, items: OpenItem[]): AreaGroup => ({ areaId, areaName, items });
 const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportSummary => ({
@@ -40,5 +40,49 @@ describe('the working report page 1: first use of a defined term is defined besi
     expect(tips(h, 'control')).toBe(1);
     expect(h.match(new RegExp(W.controls, 'g'))).toHaveLength(2);
     expect(h).toMatch(new RegExp(`<span data-term="control">${W.controls}</span><span class="ui-term-tip">`));
+  });
+});
+
+describe('the working report page 1: the question line of an item (owner, 27 Nov 2026, "Label the old line")', () => {
+  it('reads "Question as worded when answered:" only when the answer was saved under other wording than today\'s, "Question:" otherwise', () => {
+    const old = render(summary([group('PP-01', 'Bias (PP-01)', [{ ...item(1), questionWhenAnswered: true }])], false));
+    expect(old).toContain('Question as worded when answered: Question 1?');
+    expect(old).not.toContain(`${W.question}: Question 1?`);
+    const same = render(summary([group('PP-01', 'Bias (PP-01)', [item(1)])], false));
+    expect(same).toContain(`${W.question}: Question 1?`);
+    expect(same).not.toContain(W.questionWhenAnswered);
+  });
+
+  it('ruling P113: an "Already in place" item saved under other wording reads "<code> Question as worded when answered: <stem>" on its title line', () => {
+    const done = (questionWhenAnswered: boolean): string => render({
+      ...summary([], false), inPlace: [{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording?', questionWhenAnswered, answer: 'Done' }],
+    });
+    expect(done(true)).toContain('<span class="report-code">Q-PP-12</span> Question as worded when answered: An older wording?');
+    const same = done(false);
+    expect(same).toContain('<span class="report-code">Q-PP-12</span> An older wording?');
+    expect(same).not.toContain(W.questionWhenAnswered);
+  });
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item reads like an "Already in place" one: the marker on its title line, then its Answer line', () => {
+    const na = (questionWhenAnswered: boolean): string => render({
+      ...summary([], false),
+      doesNotApply: [{ stage: 'pre-processing', questionId: 'Q-PP-08', questionText: 'An older wording?', questionWhenAnswered, answer: 'No register applies', why: 'Out of scope. Reason: \'Whole register used.\'' }],
+    });
+    const marked = na(true);
+    expect(marked).toContain('<span class="report-code">Q-PP-08</span> Question as worded when answered: An older wording?');
+    expect(marked).toContain(`${W.answer}: No register applies`);
+    expect(marked).toContain('Out of scope. Reason: &#x27;Whole register used.&#x27;');
+    const same = na(false);
+    expect(same).toContain('<span class="report-code">Q-PP-08</span> An older wording?');
+    expect(same).not.toContain(W.questionWhenAnswered);
+  });
+
+  it('owner 29 Nov 2026 ("Drop \'Answer:\' on those"): a gate-derived row, with no answer, prints its reason line only', () => {
+    const html = render({
+      ...summary([], false),
+      doesNotApply: [{ stage: 'pre-processing', questionId: 'Q-PP-13', questionText: 'Is consent recorded?', questionWhenAnswered: false, answer: null, why: 'Does not apply: the team answered No to the personal data question' }],
+    });
+    expect(html).toContain('<span class="report-code">Q-PP-13</span> Is consent recorded?</p><p class="report-item__fact">Does not apply: the team answered No to the personal data question</p></li>');
+    expect(html).not.toContain(`${W.answer}:`);
   });
 });

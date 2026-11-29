@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { ReportDraftLine } from '@/components/report/ReportDraftLine';
 import '@/components/ui/buttonStyles';
 import { draftSnapshot, type DraftRecord } from '@/lib/data/documents';
 import { CONTROLS_AFTER_APPROVAL, DOCUMENT_TITLES, NO_RISK_AREA_GROUP, PART_MESSAGE, emptyFieldText, STAGE_TERMS, WORKING_REPORT_BUSY_MESSAGE, WORKING_REPORT_PAGE as W, WORKING_REPORT_RATE_LIMITED_MESSAGE, draftLine } from '@/lib/documents/copy';
@@ -73,7 +74,7 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
   return (
     <li className="report-item" data-open-item>
       <p className="report-item__title">{item.title}</p>
-      {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{W.question}: {item.questionText}</p> : null}
+      {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{item.questionWhenAnswered ? W.questionWhenAnswered : W.question}: {item.questionText}</p> : null}
       {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
       {item.controls.length > 0 ? (
@@ -132,7 +133,12 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
         <div key={stage} className="report-group">
           <h4>{stageName(stage)}</h4>
           <ul className="report-items">
-            {rows.map((q) => <li key={q.questionId} className="report-entry"><span className="report-code">{q.questionId}</span> {q.questionText}</li>)}
+            {rows.map((q) => (
+              <li key={q.questionId} className="report-item">
+                <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : null}{q.questionText}</p>
+                <p className="report-item__fact">{W.answer}: {q.answer}</p>
+              </li>
+            ))}
           </ul>
         </div>
       ))}
@@ -145,7 +151,8 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
           <ul className="report-items">
             {rows.map((q) => (
               <li key={q.questionId} className="report-item">
-                <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionText}</p>
+                <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : null}{q.questionText}</p>
+                {q.answer !== null ? <p className="report-item__fact">{W.answer}: {q.answer}</p> : null}
                 <p className="report-item__fact">{q.why}</p>
               </li>
             ))}
@@ -196,7 +203,7 @@ export function WorkingReportView({ orgSlug, projectId, record, summary, refusal
   return (
     <div className="page-content report">
       {/* The draft line, sticky on screen and repeated on every printed page (report.css): a screenshot or a printout never reads as sealed (anti-goal 1). */}
-      <p className="report-draft" data-report-draft>{draftLine(record.takenAt)}</p>
+      <ReportDraftLine>{draftLine(record.takenAt)}</ReportDraftLine>
       {/*
         * A frame around the report's content, for printing only: on screen every part of it is a block and the table's semantics are
         * removed. In print its header group is an empty spacer, which the browser repeats on every page, so the text of each page starts

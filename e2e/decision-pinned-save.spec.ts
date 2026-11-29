@@ -128,6 +128,8 @@ for (const [w, h] of [[1280, 800], [1440, 900]] as const) {
     await actAsSeat(page, 'admin'); await openQuestionIn(page, Q);
     const row = page.locator('.decision-save-bar');
     const before = await row.evaluate((el) => el.getBoundingClientRect().height);
+    // The reason box appears once an answer is chosen (owner, 27 Nov 2026, "Show the box after a choice").
+    await page.getByRole('radio', { name: 'Done', exact: true }).check();
     const reason = page.getByLabel(`${F.fields.reason} ${REASON_OPTIONAL}`, { exact: true });
     await reason.focus();
     await page.keyboard.type('Typed and not saved');

@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
+import { InlineConfirm } from '@/components/ui/InlineConfirm';
+import { NEAREST_INSTANT } from '@/components/ui/revealInView';
 import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { DECISION_FORM_COPY, discardConsequence } from '@/lib/decision/form/copy';
 import { statusText } from '@/lib/question/stageList';
 import { answerLabel } from '@/lib/question/answerWords';
 import { keptEvidenceLine } from '@/lib/question/draft';
@@ -27,6 +29,10 @@ export type ConflictViewProps = {
   mineDecidedBy?: string; mineEvidence?: string[];
   /** Evidence ids the restored draft holds that the evidence block cannot name; Save mine attaches them too (F3). */
   mineKeptEvidence?: number;
+  /** The browser cannot keep drafts (the form's own state): the confirm says the version goes from this page, not this browser. */
+  storageUnavailable?: boolean;
+  /** Files still uploading, which Discard stops (ruling P75): the confirm says so. */
+  uploading?: number;
 };
 
 /**
@@ -60,19 +66,37 @@ function Column({ title, rows }: { title: string; rows: Array<[string, string]> 
  */
 export function ConflictView(p: ConflictViewProps): ReactElement {
   const heading = useRef<HTMLHeadingElement | null>(null);
-  useEffect(() => { heading.current?.focus(); }, [p.current.id]);
+  // Once, as the view opens. A newer version reaching the open view redraws it in place and leaves focus where the person put it
+  // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); its sentence below is announced
+  // (ruling P89); an open Discard confirm stays open. Its sentence (`discardConsequence`) names no version, so it stays true, and
+  // confirming it opens the form from the newest current version the form knows, which is then that newer one (DecisionForm's
+  // `onDiscard`; Task 5 deferred react M-4, settled so).
+  // Walk M-1 (SC 2.4.11): the heading is brought into view by the shortest scroll that shows its scroll margin (ConflictView.css),
+  // so its ring and the card's heading above it are not left above the fold, as a Save from low on the form or a browser's own
+  // focus scroll left them. A heading already in view with that margin does not move.
+  useEffect(() => {
+    const h = heading.current;
+    if (h === null) return;
+    h.focus({ preventScroll: true });
+    h.scrollIntoView?.(NEAREST_INSTANT);
+  }, []);
+  const [confirming, setConfirming] = useState(false);
+  const discardButton = useRef<HTMLButtonElement | null>(null);
+  const confirmBox = useRef<HTMLDivElement | null>(null);
+  // The confirm opens with focus on its Cancel, the safe choice, so a second press of Enter discards nothing.
+  useEffect(() => { if (confirming) confirmBox.current?.querySelector<HTMLButtonElement>('.ui-confirm__actions button')?.focus(); }, [confirming]);
   const c = p.current;
   const mineDate = declaredDateFromParts(p.mine.date);
   const theirs: Array<[string, string]> = [
     [C.status, statusWords(c, p.question)],
-    // A reason never typed (null, not erased) has no row; an erased one shows the erased line.
-    ...(c.reasonErased !== null || c.reason !== null ? [[C.reason, c.reasonErased !== null ? C.erased : (c.reason as string)] as [string, string]] : []),
+    // An empty reason prints "None" on both sides, so the rows line up (Task 5 plain fix); an erased one shows the erased line.
+    [C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string)],
     [C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`],
     [C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', ')],
   ];
   const mine: Array<[string, string]> = [
     [C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question)],
-    [C.reason, p.mine.reason],
+    [C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason],
     // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026" (review round 1, B-M3).
     [C.decidedBy, `${p.mineDecidedBy || C.notChosen}${'field' in mineDate ? '' : `, ${formatDeclaredDate(mineDate.date)}`}`],
     [C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', ')],
@@ -81,7 +105,13 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   return (
     <section className="conflict-view" data-region="conflict" aria-labelledby="decision-conflict-heading">
       <h3 id="decision-conflict-heading" tabIndex={-1} ref={heading}>{C.heading}</h3>
-      <p>{conflictText(c, p.viewerId, formatTime)}</p>
+      {/* Ruling P89: a polite live region from the moment the view opens, so when a newer version reaches the open view its sentence
+          is announced, in its own words, with focus left where it is. The sentence is keyed by the version it names, so each new
+          version puts a new sentence in and is announced once, even when the words are the same (the same saver within the minute);
+          a redraw with no new version keeps the node and announces nothing (re-review 1). */}
+      <div aria-live="polite" aria-atomic="true" data-conflict-sentence>
+        <p key={c.versionNumber}>{conflictText(c, p.viewerId, formatTime)}</p>
+      </div>
       <div className="conflict-view__columns">
         <Column title={C.saved(c.versionNumber)} rows={theirs} />
         <Column title={C.mine} rows={mine} />
@@ -89,8 +119,19 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
       <div className="conflict-view__actions">
         <Button variant="primary" onClick={p.onSaveMine}>{C.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditMine}>{C.editMine}</Button>
-        <Button variant="secondary" onClick={p.onDiscard}>{C.discardMine}</Button>
+        {/* While the confirm is open it takes this button's place (owner, 27 Nov 2026, "Hide it while confirming"). */}
+        {confirming ? null : <Button variant="secondary" ref={discardButton} onClick={() => setConfirming(true)}>{C.discardMine}</Button>}
       </div>
+      {/* Discard deletes the person's version: it is confirmed in place, Cancel first (DESIGN.md, <InlineConfirm>; owner, 27 Nov 2026). */}
+      {confirming ? (
+        <div ref={confirmBox}>
+          <InlineConfirm
+            objectName={C.discardObject} consequence={discardConsequence({ storageUnavailable: p.storageUnavailable === true, uploading: p.uploading ?? 0 })}
+            actionLabel={C.discardMine} destructive onConfirm={p.onDiscard}
+            onCancel={() => { setConfirming(false); requestAnimationFrame(() => discardButton.current?.focus()); }}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

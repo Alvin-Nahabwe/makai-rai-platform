@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -583,17 +583,78 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     });
 
   it('FR-CNT-02: the question-set payload holds the approved stems in content order, a replacement in its predecessor\'s place', () => {
-    expect(questionSetPayload(makeBank(), rewordedProposal(), 'pre-processing')).toEqual({
+    expect(questionSetPayload(makeBank(), rewordedProposal(), 'pre-processing', '5.0.0')).toEqual({
       batch: 'question-set:pre-processing',
       questions: [
         { id: 'Q-T-01', text: 'New stem?' },
         { id: 'Q-T-06', text: 'Replacement?' },
       ],
     });
-    expect(questionSetPayload(makeBank(), rewordedProposal(), 'in-processing').questions).toEqual([
+    expect(questionSetPayload(makeBank(), rewordedProposal(), 'in-processing', '5.0.0').questions).toEqual([
       { id: 'Q-T-04', text: 'Stem of Q-T-04?' },
     ]);
-    expect(questionSetPayload(makeBank(), rewordedProposal(), 'post-processing').questions).toEqual([]);
+    expect(questionSetPayload(makeBank(), rewordedProposal(), 'post-processing', '5.0.0').questions).toEqual([]);
+  });
+
+  /** The reworded proposal with `practiceSameAs` on Q-T-01's reword and on the replace of Q-T-02 (its new question Q-T-06). */
+  const withSameAs = () => {
+    const p = rewordedProposal();
+    p.actions = p.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, practiceSameAs: ['5.1.0'] }
+      : a.action === 'replace' ? { ...a, practiceSameAs: ['5.0.0', '5.1.0'] } : a));
+    return p;
+  };
+
+  it('D-426 (P90): from 5.2.1 each question carries its action\'s practiceSameAs, a replace\'s on its new question, as sign-off signs it', () => {
+    expect(questionSetPayload(makeBank(), withSameAs(), 'pre-processing', '5.2.1').questions).toEqual([
+      { id: 'Q-T-01', text: 'New stem?', practiceSameAs: ['5.1.0'] },
+      { id: 'Q-T-06', text: 'Replacement?', practiceSameAs: ['5.0.0', '5.1.0'] },
+    ]);
+  });
+
+  it('P90: before 5.2.1 the payload is ids and stems as before, whatever the proposal carries', () => {
+    expect(questionSetPayload(makeBank(), withSameAs(), 'pre-processing', '5.2.0').questions).toEqual([
+      { id: 'Q-T-01', text: 'New stem?' },
+      { id: 'Q-T-06', text: 'Replacement?' },
+    ]);
+  });
+
+  it('P90: from 5.2.1 a proposal that carries no practiceSameAs is refused by name', () => {
+    expect(() => questionSetPayload(makeBank(), rewordedProposal(), 'pre-processing', '5.2.1')).toThrow(/the proposal carries no practiceSameAs; from 5\.2\.1 it gives each question's/);
+  });
+
+  it('P90: a malformed proposal is refused with the field named, before anything is printed or hashed', () => {
+    const p = rewordedProposal();
+    p.actions = p.actions.map((a) => (a.id === 'Q-T-01' ? { ...a, practiceSameAs: '5.1.0' as unknown as string[] } : a));
+    expect(() => questionSetPayload(makeBank(), p, 'pre-processing', '5.2.1')).toThrow(/proposal: actions\[\d+\] \(Q-T-01\): practiceSameAs is not a list of content versions/);
+    expect(() => renderQuestionSetTables({ version: '5.2.1', bank: makeBank(), proposal: p })).toThrow(/practiceSameAs is not a list of content versions/);
+  });
+
+  it('P90: from 5.2.1 the question-set table prints each question\'s practiceSameAs, and the hash line says it covers them', () => {
+    const pre = renderQuestionSetTables({ version: '5.2.1', bank: makeBank(), proposal: withSameAs() })['pre-processing'];
+    expect(pre).toMatch(/^# Question set 5\.2\.1, pre-processing: proposed revision$/m);
+    expect(pre).toContain('| Id | Kind | Action | Reason | New stem or survivor | Practice same as |');
+    expect(pre).toMatch(/\| Q-T-01 \| practice \| reword \| clearer \| New stem\? \| 5\.1\.0 \|/);
+    expect(pre).toMatch(/\| Q-T-02 \| practice \| replace \| replaced \| Q-T-06: Replacement\? \| 5\.0\.0, 5\.1\.0 \|/);
+    // A merged or cut question leaves the set, so it has nothing to confirm: "-", as the label column prints a missing label.
+    expect(pre).toMatch(/\| Q-T-03 \| checklist \| merge \| merged \| Merged into Q-T-01 \| - \|/);
+    const lastLine = pre.trimEnd().split('\n').pop() as string;
+    // The owner's words (27 Nov 2026, "…and each one's list"), character for character.
+    expect(lastLine).toBe(
+      'Batch hash (question-set:pre-processing, SHA-256 of the canonical JSON of its 2 approved stems and each one\'s "Practice same as" list): ' +
+        `\`${questionSetBatchHash(makeBank(), withSameAs(), 'pre-processing', '5.2.1')}\``,
+    );
+  });
+
+  it('Owner (27 Nov 2026, "Add a legend line"): from 5.2.1 one sentence under the table tells "-" from "none"; before 5.2.1 there is none', () => {
+    const legend =
+      'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays with no ' +
+      'earlier version confirmed as the same practice.';
+    const later = renderQuestionSetTables({ version: '5.2.1', bank: makeBank(), proposal: withSameAs() })['pre-processing'];
+    expect(later).toMatch(/\| Q-T-03 \| checklist \| merge \| merged \| Merged into Q-T-01 \| - \|\n\n(.*)\n\n## Document fields re-pointed in this stage/);
+    expect(later.match(/\| - \|\n\n(.*)\n\n## Document fields/)?.[1]).toBe(legend);
+    const earlier = renderQuestionSetTables({ version: '5.2.0', bank: makeBank(), proposal: withSameAs() })['pre-processing'];
+    expect(earlier).not.toContain('Practice same as');
+    expect(earlier).toMatch(/\| Merged into Q-T-01 \|\n\n## Document fields re-pointed in this stage/);
   });
 
   it('FR-CNT-02: the batch hash is the SHA-256 of the canonical JSON of the payload, and a changed stem changes it', () => {
@@ -603,15 +664,15 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
         'utf8',
       )
       .digest('hex');
-    expect(questionSetBatchHash(makeBank(), rewordedProposal(), 'pre-processing')).toBe(expected);
+    expect(questionSetBatchHash(makeBank(), rewordedProposal(), 'pre-processing', '5.0.0')).toBe(expected);
 
     const changed = rewordedProposal();
     changed.actions = changed.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, text: 'New stem!' } : a));
-    expect(questionSetBatchHash(makeBank(), changed, 'pre-processing')).not.toBe(expected);
+    expect(questionSetBatchHash(makeBank(), changed, 'pre-processing', '5.0.0')).not.toBe(expected);
   });
 
   it('CW-00: each stage table lists every base id of the stage with its kind, action, reason and new stem or survivor, and ends with its batch hash', () => {
-    const tables = renderQuestionSetTables({ bank: makeBank(), proposal: rewordedProposal(), maps: FIELD_MAPS });
+    const tables = renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: rewordedProposal(), maps: FIELD_MAPS });
     const pre = tables['pre-processing'];
     for (const id of ['Q-T-01', 'Q-T-02', 'Q-T-03']) expect(pre).toContain(`| ${id} |`);
     expect(pre).not.toContain('| Q-T-04 |');
@@ -634,7 +695,7 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
 
     // the last non-empty line is the stage's batch hash
     const lastLine = pre.trimEnd().split('\n').pop() as string;
-    expect(lastLine).toContain(questionSetBatchHash(makeBank(), rewordedProposal(), 'pre-processing'));
+    expect(lastLine).toContain(questionSetBatchHash(makeBank(), rewordedProposal(), 'pre-processing', '5.0.0'));
     expect(lastLine).toContain('question-set:pre-processing');
   });
 
@@ -645,7 +706,7 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     pre.push({ id: 'Q-T-07', type: 'likert-5', text: 'Stem of Q-T-07?', gaps: ['A2'], condition: { questionId: 'Q-T-GATE' } });
     bank.stages['in-processing'].modules[0].questions.push(question('Q-T-EXTRA-01', 'likert-5', ['A3']));
     const ids = [...BASE_IDS, 'Q-T-GATE', 'Q-T-07', 'Q-T-EXTRA-01'];
-    const t = renderQuestionSetTables({ bank, proposal: proposal({ actions: ids.map(keep) }) });
+    const t = renderQuestionSetTables({ version: '5.0.0', bank, proposal: proposal({ actions: ids.map(keep) }) });
     expect(t['pre-processing']).toMatch(/\| Q-T-GATE \| gate \| keep \|/);
     expect(t['pre-processing']).toMatch(/\| Q-T-07 \| gate-dependent \| keep \|/);
     expect(t['in-processing']).toMatch(/\| Q-T-EXTRA-01 \| follow-up \| keep \|/);
@@ -673,13 +734,13 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
         { documentType: 'model_card', fieldId: 'MC-20', from: 'Q-T-02', to: 'Q-T-01' },
       ],
     });
-    const pre = renderQuestionSetTables({ bank: makeBank(), proposal: p, maps })['pre-processing'];
+    const pre = renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: p, maps })['pre-processing'];
     expect(pre).toMatch(/\| model_card \| MC-31 \| Held \| Q-T-02 \| typed only \| typed \|/);
     expect(pre).toMatch(/\| model_card \| MC-20 \| Measures \| Q-T-02 \| Q-T-01 \| typed; Q-T-01 reason; Q-T-01 status \|/);
 
     // without field maps the column says so; with maps that lack the field the renderer stops
-    expect(renderQuestionSetTables({ bank: makeBank(), proposal: p })['pre-processing']).toMatch(/\| MC-31 \| - \| Q-T-02 \| typed only \| field maps not given \|/);
-    expect(() => renderQuestionSetTables({ bank: makeBank(), proposal: p, maps: [{ documentType: 'model_card', fields: [] }] })).toThrow(
+    expect(renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: p })['pre-processing']).toMatch(/\| MC-31 \| - \| Q-T-02 \| typed only \| field maps not given \|/);
+    expect(() => renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: p, maps: [{ documentType: 'model_card', fields: [] }] })).toThrow(
       /re-point model_card MC-31 names a field the field maps lack/,
     );
   });
@@ -782,8 +843,8 @@ describe('a defective proposal never passes quietly (CW-00 step 2: "fails loudly
   it('CW-00 R-61: the revised set and the sign-off payload stop on an unknown action kind instead of dropping the question', () => {
     const p = proposal({ actions: actions({ 'Q-T-05': unknownKind('Q-T-05', 'remove') }) });
     expect(() => reviseQuestions(makeBank(), p)).toThrow(/Q-T-05.*remove/);
-    expect(() => questionSetPayload(makeBank(), p, 'in-processing')).toThrow(/Q-T-05.*remove/);
-    expect(() => renderQuestionSetTables({ bank: makeBank(), proposal: p })).toThrow(/Q-T-05.*remove/);
+    expect(() => questionSetPayload(makeBank(), p, 'in-processing', '5.0.0')).toThrow(/Q-T-05.*remove/);
+    expect(() => renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: p })).toThrow(/Q-T-05.*remove/);
   });
 
   it('CW-00 FR-DOC-01: fails on a field source of an unknown kind or a record source with no question id', () => {
@@ -945,7 +1006,7 @@ describe('render-tables refuses what it cannot render honestly (FR-CNT-02)', () 
         { id: 'OD-08', proposer: 'show', checker: 'hide' },
       ],
     });
-    const t = renderQuestionSetTables({ bank: makeBank(), proposal: p });
+    const t = renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: p });
     expect(t['pre-processing']).toContain('| Q-T-06 | keep the new id | reject |');
     expect(t['pre-processing']).not.toContain('| Q-T-05 |  keep');
     expect(t['in-processing']).toContain('| Q-T-05 | keep | cut |');
@@ -956,20 +1017,58 @@ describe('render-tables refuses what it cannot render honestly (FR-CNT-02)', () 
     expect(lastLine(t['pre-processing'])).toContain('Batch hash');
 
     const stray = proposal({ disputed: [{ id: 'Q-X-99', proposer: 'a', checker: 'b' }] });
-    expect(() => renderQuestionSetTables({ bank: makeBank(), proposal: stray })).toThrow(/disputed item Q-X-99/);
+    expect(() => renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: stray })).toThrow(/disputed item Q-X-99/);
   });
 
   it('CW-00: it stops on a duplicated action, and on a proposal the coverage check fails when the areas are given', () => {
     const twice = proposal({ actions: [...actions(), cut('Q-T-05')] });
-    expect(() => renderQuestionSetTables({ bank: makeBank(), proposal: twice })).toThrow(/Q-T-05 has more than one action/);
-    expect(() => questionSetPayload(makeBank(), twice, 'in-processing')).toThrow(/Q-T-05 has more than one action/);
+    expect(() => renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: twice })).toThrow(/Q-T-05 has more than one action/);
+    expect(() => questionSetPayload(makeBank(), twice, 'in-processing', '5.0.0')).toThrow(/Q-T-05 has more than one action/);
 
     const failing = proposal({ actions: actions({ 'Q-T-04': cut('Q-T-04'), 'Q-T-05': cut('Q-T-05') }) });
-    expect(() => renderQuestionSetTables({ bank: makeBank(), proposal: failing, areas: makeAreas(), maps: [] })).toThrow(
+    expect(() => renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: failing, areas: makeAreas(), maps: [] })).toThrow(
       /risk area A3 is mapped from no kept question/,
     );
-    expect(renderQuestionSetTables({ bank: makeBank(), proposal: proposal(), areas: makeAreas(), maps: [] })['pre-processing']).toContain(
+    expect(renderQuestionSetTables({ version: '5.0.0', bank: makeBank(), proposal: proposal(), areas: makeAreas(), maps: [] })['pre-processing']).toContain(
       'Batch hash',
     );
+  });
+
+  it('N-1: a version that is not a content version (major.minor.patch) is refused by name before anything is hashed or printed', () => {
+    const named = /render-tables: "banana" is not a content version \(major\.minor\.patch, as 5\.2\.1\)/;
+    expect(() => questionSetPayload(makeBank(), proposal(), 'pre-processing', 'banana')).toThrow(named);
+    expect(() => questionSetBatchHash(makeBank(), proposal(), 'pre-processing', 'banana')).toThrow(named);
+    expect(() => renderQuestionSetTables({ version: 'banana', bank: makeBank(), proposal: proposal() })).toThrow(named);
+    expect(() => questionSetPayload(makeBank(), proposal(), 'pre-processing', '')).toThrow(/render-tables: "" is not a content version/);
+  });
+
+  it('N-1: the command requires --version and refuses one that is not a content version, writing nothing', () => {
+    const root = path.resolve(__dirname, '../..');
+    const dir = mkdtempSync(path.join(tmpdir(), 'render-tables-version-'));
+    try {
+      const bankText = JSON.stringify(makeBank());
+      writeFileSync(path.join(dir, 'bank.json'), bankText);
+      const sha256 = createHash('sha256').update(bankText).digest('hex');
+      writeFileSync(path.join(dir, 'proposal.json'), JSON.stringify(proposal({ base: { commit: 'd13be0c', file: 'data/questionBank.json', sha256 } })));
+      const run = (out: string, ...version: string[]) =>
+        spawnSync(path.join(root, 'node_modules/.bin/tsx'), [path.join(root, 'scripts/content/render-tables.ts'), 'question-set',
+          path.join(dir, 'proposal.json'), path.join(dir, out), '--bank', path.join(dir, 'bank.json'), ...version], { encoding: 'utf8', cwd: root });
+
+      const missing = run('missing');
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toMatch(/render-tables: --version is required: name the content version the proposal makes \(as 5\.2\.1\)/);
+      expect(existsSync(path.join(dir, 'missing'))).toBe(false);
+
+      const banana = run('banana', '--version', 'banana');
+      expect(banana.status).toBe(1);
+      expect(banana.stderr).toMatch(/render-tables: "banana" is not a content version \(major\.minor\.patch, as 5\.2\.1\)/);
+      expect(existsSync(path.join(dir, 'banana'))).toBe(false);
+
+      const named = run('named', '--version', '5.0.0');
+      expect(named.status, named.stderr).toBe(0);
+      expect(existsSync(path.join(dir, 'named', 'pre-processing.md'))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -81,7 +81,8 @@ export const QUESTION_COPY = Object.freeze({
     version: (n: number): string => `version ${n}`,
     decidedBy: (who: string, date: string | null): string => (date === null ? `Decided by: ${who}.` : `Decided by: ${who}, ${date}.`),
     enteredBy: (name: string, day: string, time: string): string => `Entered by: ${name} on ${day} at ${time}`,
-    formerMember: (name: string): string => `${name} (former member)`,
+    // "Deleted user" takes no suffix (owner, 27 Nov 2026); the same rule as lib/decision/copy.ts formerMemberName, which a unit test pins.
+    formerMember: (name: string): string => (name === 'Deleted user' ? name : `${name} (former member)`),
     reason: 'Reason',
     evidence: 'Evidence',
     noEvidence: 'None',

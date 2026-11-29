@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
-import { DecisionForm, type NextQuestion } from '@/components/decision/DecisionForm';
+import { CardEntryNames, DecisionForm, type NextQuestion } from '@/components/decision/DecisionForm';
 import { WithdrawDecision } from '@/components/decision/WithdrawDecision';
 import { SavedMark, SavedShape } from '@/components/ui/SavedMark';
-import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
+import { WITHDRAWAL_CODE_LABELS } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { ReaderZoneTime } from '@/components/decision/ReaderZoneTime';
@@ -69,8 +69,8 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
   // Spec 9.3, after a save: "Entered by" and "Decided by" both shown, and "History: n versions"; spec 7.3's dates and its
   // line on the platform. All quiet, at the card's foot (D1). The saved time is the reader's (spec 7.3) and "Entered by" is
   // East Africa time (T3 item 9): both name their zone, so for a reader elsewhere the two never read as a contradiction.
-  const decider = decision?.decidedBy == null ? null : C.decidedBy(deciderLabel(decision.decidedBy, '', 'record'), null);
-  const enterer = decision === null ? null : (decision.enteredBy.formerMember ? C.formerMember(decision.enteredBy.name) : decision.enteredBy.name);
+  // The line and its time are drawn here; the names before the time are the form's (CardEntryNames), by the name the tab heard
+  // last, so the line names each person as the conflict view beside it does.
 
   // The card's foot, rendered by the form inside its SaveHeldContext (reviews B M-r4-3, A M-1): its History and finding
   // links are text while a Save waits or is out, as Next is, so none of them takes the person away from a Save not yet sent.
@@ -91,8 +91,8 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
           </p>
         </div>
       )}
-      {decision === null || enterer === null ? null : (
-        <p>{decider === null ? null : `${decider} `}{DECISION_FORM_COPY.card.enteredBy(enterer)}<time dateTime={decision.receivedAt}>{`${formatDay(decision.receivedAt, PLATFORM_ZONE)}, ${formatTime(decision.receivedAt, PLATFORM_ZONE)}`}</time>.</p>
+      {decision === null ? null : (
+        <p><CardEntryNames /><time dateTime={decision.receivedAt}>{`${formatDay(decision.receivedAt, PLATFORM_ZONE)}, ${formatTime(decision.receivedAt, PLATFORM_ZONE)}`}</time>.</p>
       )}
       <p><HeldLink href={historyHref}>{QUESTION_COPY.reading.history(data.historyCount)}</HeldLink></p>
       {/* Spec 9.3 (coordinator, T3b item 8 and T3c item 9): the page's own finding control in the card's foot. "View the

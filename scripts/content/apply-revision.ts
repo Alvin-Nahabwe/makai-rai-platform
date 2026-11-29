@@ -35,12 +35,16 @@ function find(bank: BankLike, id: string): Place | null {
   return null;
 }
 
-/** The bank question for a new id: the proposal's fields, the four texts empty until the drafted texts are applied. */
+/**
+ * The bank question for a new id: the proposal's fields, its texts empty until the drafted texts are applied. No reason prompt is
+ * written: apply-texts writes either a `reasonPrompt` or the question's answer labels and prompts (M-9), and an empty one
+ * would be refused in a version that words its answers per question.
+ */
 function newQuestion(n: NewQuestion): Json {
   const q: Json = { id: n.id, text: n.text, type: n.type };
   if (n.options !== undefined) q.options = [...n.options];
   if (n.optionGapMap !== undefined) q.optionGapMap = structuredClone(n.optionGapMap);
-  Object.assign(q, { principle: n.principle, gaps: [...n.gaps], expectedPractice: '', whyAsked: '', reasonPrompt: '', evidenceExamples: [] });
+  Object.assign(q, { principle: n.principle, gaps: [...n.gaps], expectedPractice: '', whyAsked: '', evidenceExamples: [] });
   return q;
 }
 

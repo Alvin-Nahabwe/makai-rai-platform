@@ -117,6 +117,38 @@ describe('RadioCards', () => {
     expect(css).toMatch(/\.ui-radio-card__input\s*\{[^}]*appearance:\s*none/);
   });
 
+  it('keyboard focus is drawn on the whole card, not as a third ring round the 20 px control (v0.11.0 UI review M6)', () => {
+    const css = readFileSync('components/ui/RadioCards.css', 'utf8');
+    // The card takes the page's focus ring (the same tokens as the global :focus-visible rule) when its radio has keyboard focus.
+    expect(css).toMatch(/\.ui-radio-card:has\(\.ui-radio-card__input:focus-visible\)\s*\{[^}]*outline:\s*var\(--focus-width\) solid var\(--color-focus\)/);
+    // The radio's own ring is then not drawn, so no ring sits on the card's control beside the card's own.
+    expect(css).toMatch(/\.ui-radio-card__input:focus-visible\s*\{[^}]*outline:\s*none/);
+  });
+
+  it('Task 5 main M-1 (WCAG 2.4.7): the radio\'s own ring is removed only inside @supports selector(:has(*)), so a browser without :has() keeps it', () => {
+    const css = readFileSync('components/ui/RadioCards.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length));
+    // Every rule whose selector list names the input's :focus-visible and whose body removes the outline, wherever it sits:
+    // `outline: none`, `outline: 0` or `0px`, `outline-style: none`, or `outline-color: transparent`.
+    const removal = /(?:^|[;{\s])(?:outline:\s*(?:none|0(?:px)?)|outline-style:\s*none|outline-color:\s*transparent)\s*(?:;|$)/;
+    const removals = [...css.matchAll(/[^{}]*\.ui-radio-card__input:focus-visible[^{}]*\{([^}]*)\}/g)].filter((m) => removal.test(m[1].trim()));
+    expect(removals.length).toBeGreaterThan(0);
+    for (const m of removals) {
+      // The blocks still open at the rule: exactly one, and it is the :has() guard.
+      const opens: number[] = [];
+      for (let i = 0; i < m.index; i++) {
+        if (css[i] === '{') opens.push(i);
+        else if (css[i] === '}') opens.pop();
+      }
+      expect(opens, `the removal at offset ${m.index} sits in one block`).toHaveLength(1);
+      expect(css.slice(css.lastIndexOf('@', opens[0]), opens[0]).trim(), `the removal at offset ${m.index}`).toBe('@supports selector(:has(*))');
+    }
+  });
+
+  it('a long label wraps evenly (make-interfaces-feel-better, Text Wrapping): text-wrap: pretty on the card\'s words', () => {
+    const css = readFileSync('components/ui/RadioCards.css', 'utf8');
+    expect(css).toMatch(/\.ui-radio-card__text\s*\{[^}]*text-wrap:\s*pretty/);
+  });
+
   it('a label that holds the shared word among other words is one wrapper element, so the flex label draws one item (no gap)', () => {
     const html = render({
       options: [{ value: 'partly', label: 'Partly, some of it in place', help: 'Counts as Partly.', term: 'partly', helpWord: 'Partly', definition: 'Some of it is in place.' }],

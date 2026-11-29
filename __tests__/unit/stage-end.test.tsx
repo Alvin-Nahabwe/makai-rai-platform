@@ -32,7 +32,7 @@ const ROWS = [row('Q-PP-01', 'done'), row('Q-PP-02', 'done'), row('Q-PP-03', 'no
 const MARKS: Record<string, StatusMarkKind> = { 'Q-PP-01': 'done', 'Q-PP-02': 'done', 'Q-PP-03': 'no_decision' };
 
 const item = (n: number, stage: Stage, controls: OpenItem['controls'] = []): OpenItem => ({
-  findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
 });
 const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, items });
 const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportSummary => ({
@@ -48,6 +48,18 @@ const render = (over: Over = {}): string => renderToStaticMarkup(
 );
 
 describe('StageEnd (design G3)', () => {
+  it('a button whose words mark a term holds them in one element, so the button\'s flex gap does not double the spaces round the term (Task 5 plain fix)', () => {
+    const h = render();
+    for (const words of ['Open the working report', 'Start In-processing']) {
+      const at = h.indexOf(words.split(' ')[0]);
+      const button = /<a[^>]*class="[^"]*ui-button[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
+      const found = [...h.matchAll(button)].map((m) => m[1]).find((inner) => inner.replace(/<[^>]+>/g, '') === words);
+      expect(found, `${words}: a button with these words (at ${at})`).toBeDefined();
+      // Its children: one element holding all the words, never loose text beside a term span.
+      expect(found).toMatch(/^<span class="stage-end__label">[\s\S]*<\/span>$/);
+    }
+  });
+
   it('leads with where the project stands and the draft line, then the stage\'s tally in words', () => {
     const h = render();
     expect(h).toMatch(/<h1[^>]*>Here is where your project stands<\/h1>/);
@@ -61,13 +73,13 @@ describe('StageEnd (design G3)', () => {
   it('the primary action is Open the working report; it is the only primary button', () => {
     const h = render();
     // With nothing more to list, the action holds the page's first "working report", marked (its tip follows the button).
-    expect(h).toMatch(/<a class="ui-button ui-button--primary" href="\/orgs\/acme\/projects\/p1\/report">Open the <span data-term="working-report">working report<\/span><\/a>/);
+    expect(h).toMatch(/<a class="ui-button ui-button--primary" href="\/orgs\/acme\/projects\/p1\/report"><span class="stage-end__label">Open the <span data-term="working-report">working report<\/span><\/span><\/a>/);
     expect(h.match(/ui-button--primary/g)).toHaveLength(1);
   });
 
   it('a person who may record is offered Start <next stage>, the next stage in order', () => {
     const h = render();
-    expect(h).toMatch(/<a class="ui-button ui-button--secondary" href="\/orgs\/acme\/projects\/p1\/stages\/in-processing">Start <span data-term="stage-2">In-processing<\/span><\/a>/);
+    expect(h).toMatch(/<a class="ui-button ui-button--secondary" href="\/orgs\/acme\/projects\/p1\/stages\/in-processing"><span class="stage-end__label">Start <span data-term="stage-2">In-processing<\/span><\/span><\/a>/);
     // The vocabulary defines the stage's name at first use, in the same line as the link.
     expect(h).toMatch(/<\/a> <span class="ui-definition" data-definition="stage-2">Training and testing the model/);
     expect(render({ stage: 'in-processing' })).toContain('href="/orgs/acme/projects/p1/stages/post-processing"');
@@ -76,7 +88,7 @@ describe('StageEnd (design G3)', () => {
   it('ruling O1: a role that cannot record is offered View <next stage> at the same address, never Start', () => {
     const h = render({ canWrite: false });
     expect(h).toContain('href="/orgs/acme/projects/p1/stages/in-processing"');
-    expect(h).toMatch(/>View <span data-term="stage-2">In-processing<\/span><\/a>/);
+    expect(h).toMatch(/>View <span data-term="stage-2">In-processing<\/span><\/span><\/a>/);
     expect(h).not.toMatch(/>Start /);
   });
 
@@ -186,7 +198,7 @@ describe('StageEnd (design G3)', () => {
       expect(h.match(/data-term="working-report"/g)).toHaveLength(1);
       const none = render();
       expect(tips(none, 'working-report')).toBe(1);
-      expect(none).toMatch(/<a class="ui-button ui-button--primary"[^>]*>Open the <span data-term="working-report">working report<\/span><\/a>\s*<span class="ui-term-tip">/);
+      expect(none).toMatch(/<a class="ui-button ui-button--primary"[^>]*><span class="stage-end__label">Open the <span data-term="working-report">working report<\/span><\/span><\/a>\s*<span class="ui-term-tip">/);
       expect(none.indexOf('data-definition="working-report"')).toBeGreaterThan(none.indexOf('Open the'));
     });
 

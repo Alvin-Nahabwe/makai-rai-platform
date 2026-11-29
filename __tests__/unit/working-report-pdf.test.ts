@@ -5,7 +5,7 @@ import { loadContent } from '@/lib/content/loader';
 import { publicOrigin } from '@/lib/publicOrigin';
 import { summaryPage } from '@/lib/documents/render/summaryPage';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
-import { DOCUMENT_TITLES, SEALED_NOTE, STATEMENT, CONTROLS_AFTER_APPROVAL, draftLine, sealedNote, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
+import { DOCUMENT_TITLES, GATE_DERIVED_NA, SEALED_NOTE, STATEMENT, CONTROLS_AFTER_APPROVAL, draftLine, sealedNote, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
 import { resolveFields } from '@/lib/documents/resolve';
 import { draftSnapshot } from '@/lib/data/documents';
 import { buildWorkingReportSummary, workingReportPages } from '@/lib/documents/workingReport';
@@ -13,6 +13,7 @@ import { RENDERERS, type RenderInput, type ResolvedField } from '@/lib/documents
 import { fieldDocumentPage } from '@/lib/documents/render/frame';
 import { composeWorkingReport, renderWorkingReportPdf } from '@/lib/documents/render/workingReport';
 import { claimMatches } from '@/lib/claims/pattern';
+import { answerLabel } from '@/lib/question/answerWords';
 import { pdfPageRuns } from '../helpers/pdfText';
 import { REVIEWED_CLAIM_NAMES } from '../helpers/frameworkNames';
 import { allowListedQuestionTexts } from '../helpers/contentQuestions';
@@ -187,6 +188,60 @@ describe('page 1, "Where this project stands"', () => {
     const [p] = composeWorkingReport(r, running, 'summary').pages;
     expect(p.plainText).toContain(`${WORKING_REPORT_PAGE.question}: ${running.questions.get('Q-PP-09')!.text}`);
     expect(p.plainText).toContain(`${WORKING_REPORT_PAGE.answer}: Partly`);
+  });
+
+  it('Task 6 fix round 1 (owner, 27 Nov 2026, "Label the old line"): a question answered under other wording is printed as "Question as worded when answered:" (owner\'s words, 27 Nov 2026)', () => {
+    // The answer was saved under a version whose stem for Q-PP-09 differs from today's (cv1 holds the older wording).
+    const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-09' ? { ...q, text: 'An older wording of the question?' } : q])) };
+    const r = recordOf(running, {
+      'pre-processing': { decisions: [decisionOf(running, 'Q-PP-09', 'partly')], findings: [findingOf({ id: 'f-t', stage: 'pre-processing', questionId: 'Q-PP-09', title: 'The consent forms are out of date' })] },
+    }, { contents: new Map([['cv1', older]]) });
+    const [p] = composeWorkingReport(r, running, 'summary').pages;
+    expect(p.plainText).toContain('Question as worded when answered: An older wording of the question?');
+    expect(p.plainText).not.toContain(`${WORKING_REPORT_PAGE.question}: An older wording`);
+    expect(WORKING_REPORT_PAGE.questionWhenAnswered).toBe('Question as worded when answered');
+  });
+
+  it('ruling P113: an "Already in place" item saved under other wording is marked on its title line, with the saved-under stem; one saved under today\'s wording is not', () => {
+    const today = running.questions.get('Q-PP-12')!.text;
+    const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
+    const done = (contents?: Map<string, typeof running>) => composeWorkingReport(
+      recordOf(running, { 'pre-processing': { decisions: [decisionOf(running, 'Q-PP-12', 'done')] } }, contents === undefined ? {} : { contents }), running, 'summary',
+    ).pages[0].plainText;
+    const marked = done(new Map([['cv1', older]]));
+    expect(marked).toContain(`Q-PP-12 ${WORKING_REPORT_PAGE.questionWhenAnswered}: An older wording of Q-PP-12?`);
+    expect(marked).not.toContain(today);
+    const same = done();
+    expect(same).toContain(`Q-PP-12 ${today}`);
+    expect(same).not.toContain(WORKING_REPORT_PAGE.questionWhenAnswered);
+  });
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item prints its Answer line, and is marked on its title line when saved under other wording', () => {
+    const today = running.questions.get('Q-PP-08')!.text;
+    const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, text: 'An older wording of Q-PP-08?' } : q])) };
+    const na = (contents?: Map<string, typeof running>) => composeWorkingReport(
+      recordOf(running, { 'pre-processing': { decisions: [decisionOf(running, 'Q-PP-08', 'not_applicable')] } }, contents === undefined ? {} : { contents }), running, 'summary',
+    ).pages[0].plainText;
+    const marked = na(new Map([['cv1', older]]));
+    expect(marked).toContain(`Q-PP-08 ${WORKING_REPORT_PAGE.questionWhenAnswered}: An older wording of Q-PP-08?`);
+    expect(marked).toContain(`${WORKING_REPORT_PAGE.answer}: ${answerLabel(older.questions.get('Q-PP-08')!, 'not_applicable')}`);
+    expect(marked).not.toContain(today);
+    const same = na();
+    expect(same).toContain(`Q-PP-08 ${today}`);
+    expect(same).toContain(`${WORKING_REPORT_PAGE.answer}: ${answerLabel(running.questions.get('Q-PP-08')!, 'not_applicable')}`);
+    expect(same).not.toContain(WORKING_REPORT_PAGE.questionWhenAnswered);
+  });
+
+  it('owner 29 Nov 2026 ("Drop \'Answer:\' on those"): a row set from the personal data question prints its reason line and no Answer line', () => {
+    const [p] = composeWorkingReport(recordOf(running, { 'pre-processing': {
+      decisions: [decisionOf(running, 'Q-PP-GATE-SENSITIVE', null, { scopeAnswer: 'no' })], derived: { 'Q-PP-13': 'dv-Q-PP-GATE-SENSITIVE-1' },
+    } }), running, 'summary').pages;
+    const lines = p.plainText.split('\n').map((l) => l.trim());
+    const at = lines.indexOf(`Q-PP-13 ${running.questions.get('Q-PP-13')!.text}`);
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe(GATE_DERIVED_NA);
+    expect(p.plainText).not.toContain(`${WORKING_REPORT_PAGE.answer}: `);
+    expect(p.plainText).not.toContain(WORKING_REPORT_PAGE.questionWhenAnswered);
   });
 
   it('with controls shown, page 1 prints each control under its item and links the notebook of those that have one; with the switch off it prints neither', async () => {

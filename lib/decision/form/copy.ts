@@ -1,4 +1,5 @@
 import { TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION } from '@/lib/vocabulary/terms';
+import { formerMemberName } from '@/lib/decision/copy';
 
 /** The unsaved line's two parts (design N1): the first sentence alone is what the pinned Save row shows on a wide screen. */
 const UNSAVED_SHORT = 'Not saved yet.';
@@ -27,10 +28,24 @@ export const DECISION_FORM_COPY = Object.freeze({
   chooseOne: 'Choose one',
   /** The name of a term's (i) button in the form (lane 6's TermTip), as the project page's (lib/project/copy.ts whatMeans). */
   whatMeans: (term: string): string => `What does "${term}" mean?`,
-  startingNote: 'The form shows the current decision. Change what is different, then save.',
+  /** Above the fields when they open from the current version `n` (answer-cost design section 7; the owner chose "Starting from version N" on 27 Nov 2026). */
+  startingNote: (n: number): string => `Starting from version ${n}. Change what is different, then save.`,
   you: (name: string): string => `You (${name})`,
-  formerMember: (name: string): string => `${name} (former member)`,
+  formerMember: formerMemberName,
   noAccountGroup: 'Someone without a platform account',
+  /** The Decided by list's group of everyone who has left (owner, 27 Nov 2026): names bare inside it, "A former member" when unnamed. */
+  formerGroup: 'Former members',
+  formerUnnamed: 'A former member',
+  /**
+   * Step A (owner, 27 Nov 2026, "Four versions by question"): under the reason box when Not applicable is chosen, where the
+   * reason prints, by the group lib/documents/notApplicablePrints.ts gives the question (task-5-drafts.md, Step A).
+   */
+  notApplicablePrints: {
+    plan: 'Your reason prints in the working report and the mitigation plan.',
+    data_card: 'Your reason prints in the working report, the mitigation plan and the data card.',
+    model_card: 'Your reason prints in the working report, the mitigation plan and the model card.',
+    both: 'Your reason prints in the working report, the mitigation plan, the data card and the model card.',
+  },
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
   sameAsMyLast: (date: string): string => `Same date as my last decision (${date})`,
   sameAsCurrent: (date: string): string => `Same date as the current decision (${date})`,
@@ -82,6 +97,15 @@ export const DECISION_FORM_COPY = Object.freeze({
     saveMine: 'Save my version',
     editMine: 'Edit my version',
     discardMine: 'Discard my version',
+    /** The in-place confirm of Discard (owner, 27 Nov 2026, box 4 of Task 5); its consequence is `discardConsequence`. */
+    discardObject: 'Discard your version?',
+    /**
+     * After "Edit my version", once the page's reload lands and the newer version is an answer (owner, 27 Nov 2026, box 4 of Task
+     * 5): in ink, no green, in place of the saved mark. `who`: a name, "<name> (former member)", "Deleted user" or "you".
+     */
+    // Ruling P78: a name that ends in a period ends the sentence with it ("…saved by Joseph K. Your version…").
+    currentNotMine: (n: number, who: string): string => `Version ${n} is the current decision, saved by ${who}${who.endsWith('.') ? '' : '.'} Your version is not saved yet.`,
+    you: 'you',
   }),
   /** The decision card (owner's ruling R2, 15 Nov 2026; the locked sketch's form): its heading and the way on beside Save. */
   card: Object.freeze({
@@ -91,6 +115,12 @@ export const DECISION_FORM_COPY = Object.freeze({
     /** The foot's "Entered by: <name> on <saved time>.": the time, in East Africa time with its zone, follows these words. */
     enteredBy: (name: string): string => `Entered by: ${name} on `,
     next: (title: string): string => `Next: ${title}`,
+    /**
+     * The way on, on a phone, in place of `next(<words>)`: the owner's "'Next question', no cut" (25 Nov 2026). Only about 12 characters
+     * of the question's words fit there, so they are not shown. The owner's phrase, and the words
+     * `lib/project/copy.ts` nextLabel and `lib/question/list/copy.ts` next use to point to the next question.
+     */
+    nextQuestion: 'Next question',
     position: (n: number, of: number): string => `Question ${n} of ${of}`,
   }),
   /**
@@ -122,3 +152,20 @@ export const DECISION_FORM_COPY = Object.freeze({
     }),
   }),
 });
+
+/** The confirm's first sentence, also announced once the discard is done (owner, 27 Nov 2026, "Announce your approved line"; P80). */
+export const discardedLine = (storageUnavailable: boolean): string =>
+  (storageUnavailable ? 'Your version is deleted from this page.' : 'Your version is deleted from this browser.');
+
+/**
+ * The Discard confirm's consequence (owner, 27 Nov 2026, box 4 of Task 5; task-5-drafts-2.md, section 1): what goes, "from this page" where
+ * the browser cannot keep drafts; the uploads that stop, when any run (Discard stops every one, ruling P75); then that it cannot be
+ * undone and that the saved version stays.
+ */
+export function discardConsequence(s: { storageUnavailable: boolean; uploading: number }): string {
+  return [
+    discardedLine(s.storageUnavailable),
+    ...(s.uploading === 0 ? [] : [s.uploading === 1 ? 'The file still uploading stops.' : 'The files still uploading stop.']),
+    'This cannot be undone. The saved version stays as it is.',
+  ].join(' ');
+}

@@ -4,7 +4,11 @@
  * `question-set:<stage>` sign-off payload, the approved stems in content order (contract
  * `lib/content/signoffs.ts`, `SignOffPayload`; FR-CNT-02).
  *
- *   npx tsx scripts/content/render-tables.ts question-set <proposal> <out-dir> [--bank <f>] [--fieldmaps <dir>] [--areas <f>]
+ *   npx tsx scripts/content/render-tables.ts question-set <proposal> <out-dir> --version <semver> [--bank <f>] [--fieldmaps <dir>] [--areas <f>]
+ *
+ * `--version` (required, a content version such as 5.2.1) names the content version the proposal makes: the batch hash depends on
+ * it, so it is never assumed (review N-1). From 5.2.1 each stage table has a "Practice same as" column, a line saying what its
+ * "-" and "none" mean, and a batch hash that covers those values, as the sign-off signs them (ruling P90).
  *   npx tsx scripts/content/render-tables.ts texts <version> <out-dir>
  *
  * `texts` renders, from the loaded content `<version>`, one file per stage with each question's texts, and
@@ -22,8 +26,9 @@ import path from 'node:path';
 
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { loadContent } from '@/lib/content/loader';
-import { signOffHash, signOffPayload, type QuestionSetBatch, type SignOffPayload } from '@/lib/content/signoffs';
-import type { AnswerKey, LoadedContent } from '@/types/content';
+import { SEMVER_RE } from '@/lib/content/semver';
+import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
+import { ANSWER_KEYS, type LoadedContent } from '@/types/content';
 import type { Stage } from '@/types/record';
 
 import {
@@ -39,41 +44,71 @@ import {
   type CoverageFieldMap,
   type CoverageFieldSource,
 } from './coverage';
+import { parseProposal, practiceSameAsFor } from './proposal';
 import type { FieldRepoint, QuestionSetProposal, RevisionAction } from './types';
 
-export interface QuestionSetPayload {
-  batch: `question-set:${Stage}`;
-  questions: Array<{ id: string; text: string }>;
+/**
+ * Review N-1: `version`, the content version a proposal makes, checked as one (`SEMVER_RE`) before anything is hashed or
+ * printed. There is no default: the version decides whether the hash covers `practiceSameAs`, so a wrong one prints a hash the
+ * sign-off never signs.
+ */
+function contentVersion(version: string): string {
+  if (typeof version !== 'string' || !SEMVER_RE.test(version)) {
+    throw new Error(`render-tables: ${JSON.stringify(version)} is not a content version (major.minor.patch, as 5.2.1)`);
+  }
+  return version;
 }
 
 /**
- * The approved stems of a stage in content order: v0.5.0 order with merged and cut questions gone and a
- * replacement standing in its predecessor's place. Throws on a question with no action, two actions, an action
- * of unknown kind or a replace with no new question; it does not run the coverage check itself.
+ * The approved stems of a stage in content order: v0.5.0 order with merged and cut questions gone and a replacement standing in
+ * its predecessor's place. For content `version` from 5.2.1 each question also carries the `practiceSameAs` its action gives (a
+ * replace's on its new question; the key only where the action has it), exactly as `scripts/content/sign-off.ts` signs it
+ * (ruling P90, `practiceSameAsFor`); before 5.2.1 the payload is ids and stems, as before. The proposal is shape-checked first
+ * (`parseProposal`), so a malformed value is refused by name and never hashed. Throws on a question with no action, two actions,
+ * an action of unknown kind or a replace with no new question; it does not run the coverage check itself.
  */
-export function questionSetPayload(bank: CoverageBank, proposal: QuestionSetProposal, stage: Stage): QuestionSetPayload {
+export function questionSetPayload(bank: CoverageBank, proposal: QuestionSetProposal, stage: Stage, version: string): QuestionSetPayload {
+  const sameAs = practiceSameAsFor(parseProposal(proposal, 'render-tables'), contentVersion(version), 'render-tables');
   const actionById = indexActions(proposal);
   const newById = new Map(proposal.newQuestions.map((n) => [n.id, n]));
   const questions: QuestionSetPayload['questions'] = [];
+  const withSameAs = (id: string, text: string) => {
+    const v = sameAs?.get(id);
+    return v === undefined ? { id, text } : { id, text, practiceSameAs: [...v] };
+  };
   for (const q of baseQuestions(bank).filter((b) => b.stage === stage)) {
     const a = actionById.get(q.id);
     if (a === undefined) throw new Error(`no action for ${q.id}`);
-    if (a.action === 'keep') questions.push({ id: q.id, text: q.text });
-    else if (a.action === 'reword') questions.push({ id: q.id, text: a.text });
+    if (a.action === 'keep') questions.push(withSameAs(q.id, q.text));
+    else if (a.action === 'reword') questions.push(withSameAs(q.id, a.text));
     else if (a.action === 'replace') {
       const n = newById.get(a.newId);
       if (n === undefined) throw new Error(`no new question ${a.newId} for the replace of ${q.id}`);
-      questions.push({ id: n.id, text: n.text });
+      questions.push(withSameAs(n.id, n.text));
     }
   }
   return { batch: `question-set:${stage}`, questions };
 }
 
-export function questionSetBatchHash(bank: CoverageBank, proposal: QuestionSetProposal, stage: Stage): string {
-  return createHash('sha256').update(canonicalJson(questionSetPayload(bank, proposal, stage)), 'utf8').digest('hex');
+export function questionSetBatchHash(bank: CoverageBank, proposal: QuestionSetProposal, stage: Stage, version: string): string {
+  return createHash('sha256').update(canonicalJson(questionSetPayload(bank, proposal, stage, version)), 'utf8').digest('hex');
 }
 
-const ANSWER_KEYS: readonly AnswerKey[] = ['done', 'partly', 'not_yet', 'not_applicable'];
+/**
+ * The words before the hash on a stage table's last line from 5.2.1, where the hash also covers each question's
+ * `practiceSameAs` (ruling P90; the owner's words, 27 Nov 2026).
+ */
+export const QUESTION_SET_HASH_LINE = (stage: Stage, n: number): string =>
+  `Batch hash (question-set:${stage}, SHA-256 of the canonical JSON of its ${n} approved stems and each one's "Practice same as" list): `;
+
+/**
+ * The line under a stage table from 5.2.1 that says what the "Practice same as" column's two marks mean (the owner's "Add a
+ * legend line" and "Definition only", 27 Nov 2026).
+ */
+export const PRACTICE_SAME_AS_LEGEND =
+  'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays with no ' +
+  'earlier version confirmed as the same practice.';
+
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
 
@@ -140,8 +175,13 @@ export function renderQuestionSetTables(i: {
   maps?: CoverageFieldMap[];
   /** When given, the coverage check runs first and a failing proposal is not rendered. */
   areas?: CoverageAreas;
+  /** The content version the proposal makes (required, review N-1): from 5.2.1 the tables print and hash each question's practiceSameAs (ruling P90). */
+  version: string;
 }): Record<Stage, string> {
-  const { bank, proposal } = i;
+  const { bank } = i;
+  const version = contentVersion(i.version);
+  const proposal = parseProposal(i.proposal, 'render-tables');
+  const sameAs = practiceSameAsFor(proposal, version, 'render-tables');
   if (i.areas !== undefined) {
     const { failures } = checkCoverage({ bank, areas: i.areas, proposal, maps: i.maps ?? [] });
     if (failures.length > 0) throw new Error(`the proposal fails the coverage check:\n${failures.join('\n')}`);
@@ -177,18 +217,19 @@ export function renderQuestionSetTables(i: {
     const rows = base.filter((q) => q.stage === stage);
     const stageActions = rows.map((q) => actionById.get(q.id) as RevisionAction);
     const tally = (action: string): number => stageActions.filter((a) => a.action === action).length;
-    const payload = questionSetPayload(bank, proposal, stage);
+    const payload = questionSetPayload(bank, proposal, stage, version);
     const lines: string[] = [];
 
-    lines.push(`# Question set 5.0.0, ${stage}: proposed revision`, '');
+    lines.push(`# Question set ${version}, ${stage}: proposed revision`, '');
     lines.push(
       `Proposal status: ${proposal.status}. Base: ${proposal.base.commit} ${proposal.base.file} (sha256 ${proposal.base.sha256}).`,
       '',
       `${rows.length} questions in v0.5.0, ${payload.questions.length} proposed: keep ${tally('keep')}, reword ${tally('reword')}, ` +
         `merge ${tally('merge')}, cut ${tally('cut')}, replace ${tally('replace')}.`,
       '',
-      '| Id | Kind | Action | Reason | New stem or survivor |',
-      '|---|---|---|---|---|',
+      // From 5.2.1 the table shows each question's practiceSameAs, which its batch hash covers (ruling P90).
+      sameAs === null ? '| Id | Kind | Action | Reason | New stem or survivor |' : '| Id | Kind | Action | Reason | New stem or survivor | Practice same as |',
+      sameAs === null ? '|---|---|---|---|---|' : '|---|---|---|---|---|---|',
     );
     for (const q of rows) {
       const a = actionById.get(q.id) as RevisionAction;
@@ -197,9 +238,15 @@ export function renderQuestionSetTables(i: {
       else if (a.action === 'merge') detail = `Merged into ${a.into}`;
       else if (a.action === 'cut') detail = 'Removed';
       else if (a.action === 'replace') detail = `${a.newId}: ${newById.get(a.newId)?.text}`;
-      lines.push(`| ${q.id} | ${questionKind(q, baseById)} | ${a.action} | ${cell(a.reason)} | ${cell(detail)} |`);
+      const row = `| ${q.id} | ${questionKind(q, baseById)} | ${a.action} | ${cell(a.reason)} | ${cell(detail)} |`;
+      if (sameAs === null) { lines.push(row); continue; }
+      // A merged or cut question leaves the set and confirms nothing: "-". One that stays: its versions, or "none".
+      const kept = a.action === 'merge' || a.action === 'cut' ? null : sameAs.get(a.action === 'replace' ? a.newId : a.id);
+      const practice = a.action === 'merge' || a.action === 'cut' ? '-' : kept === undefined || kept === null || kept.length === 0 ? 'none' : cell(kept.join(', '));
+      lines.push(`${row} ${practice} |`);
     }
     lines.push('');
+    if (sameAs !== null) lines.push(PRACTICE_SAME_AS_LEGEND, '');
 
     const repoints = proposal.repoints.filter((r) => stageOf.get(r.from) === stage);
     lines.push('## Document fields re-pointed in this stage', '');
@@ -228,10 +275,10 @@ export function renderQuestionSetTables(i: {
       lines.push('');
     }
 
-    lines.push(
-      `Batch hash (question-set:${stage}, SHA-256 of the canonical JSON of its ${payload.questions.length} approved stems): ` +
-        `\`${questionSetBatchHash(bank, proposal, stage)}\``,
-    );
+    const hashWords = sameAs === null
+      ? `Batch hash (question-set:${stage}, SHA-256 of the canonical JSON of its ${payload.questions.length} approved stems): `
+      : QUESTION_SET_HASH_LINE(stage, payload.questions.length);
+    lines.push(`${hashWords}\`${questionSetBatchHash(bank, proposal, stage, version)}\``);
     out[stage] = `${lines.join('\n')}\n`;
   }
   return out;
@@ -299,16 +346,21 @@ if (isMainModule(import.meta.url)) {
     process.exit(0);
   }
   if (mode !== 'question-set' || proposalPath === undefined || outDir === undefined) {
-    throw new Error('usage: render-tables.ts question-set <proposal> <out-dir> [--bank <f>] [--fieldmaps <dir>] [--areas <f>] | texts <version> <out-dir>');
+    throw new Error('usage: render-tables.ts question-set <proposal> <out-dir> --version <semver> [--bank <f>] [--fieldmaps <dir>] [--areas <f>] | texts <version> <out-dir>');
   }
   const opts = new Map<string, string>();
   for (let n = 0; n < rest.length; n += 2) {
-    if (rest[n] !== '--bank' && rest[n] !== '--fieldmaps' && rest[n] !== '--areas') throw new Error(`unknown argument ${rest[n]}`);
+    if (!['--version', '--bank', '--fieldmaps', '--areas'].includes(rest[n])) throw new Error(`unknown argument ${rest[n]}`);
     if (opts.has(rest[n])) throw new Error(`${rest[n]} given twice`);
     if (rest[n + 1] === undefined) throw new Error(`${rest[n]} needs a value`);
     opts.set(rest[n], rest[n + 1]);
   }
-  const proposal = JSON.parse(readFileSync(proposalPath, 'utf8')) as QuestionSetProposal;
+  // Review N-1: the version decides what the hash covers, so it is named and checked before anything is read or written.
+  const version = opts.get('--version');
+  if (version === undefined) throw new Error('render-tables: --version is required: name the content version the proposal makes (as 5.2.1)');
+  contentVersion(version);
+  // Shape-checked before anything reads it (security review S-M1): a malformed value is refused by name, never hashed.
+  const proposal = parseProposal(JSON.parse(readFileSync(proposalPath, 'utf8')), 'render-tables');
   const bank = loadBank(proposal, opts.get('--bank'));
   const fieldmaps = opts.get('--fieldmaps');
   const areasPath = opts.get('--areas');
@@ -318,6 +370,7 @@ if (isMainModule(import.meta.url)) {
     proposal,
     maps: fieldmaps === undefined ? undefined : readFieldMaps(fieldmaps),
     areas,
+    version,
   });
   mkdirSync(outDir, { recursive: true });
   for (const stage of STAGES) {

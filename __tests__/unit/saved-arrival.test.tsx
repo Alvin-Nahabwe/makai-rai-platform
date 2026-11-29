@@ -57,7 +57,8 @@ describe('the "saved" line', () => {
     expect(arrival).not.toBeNull();
     const html = renderToStaticMarkup(<SavedArrival {...arrival} viewerId="u-me" />);
     const text = html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    expect(text).toBe('Your answer to question 4 is saved: decided by you, 22 Nov 2026. Back to question 4');
+    // Step B (owner, 27 Nov 2026): the line names the saved answer; an unlabelled version gives the shared word.
+    expect(text).toBe('Your answer to question 4 is saved as ‘Done’: decided by you, 22 Nov 2026. Back to question 4');
     expect(html).toContain(`href="/orgs/${stage.orgSlug}/projects/${stage.projectId}/stages/${stage.stage}/questions/${FOURTH}"`);
     // Another member's answer names them, an outside role its label, and the date is written at its own precision.
     const other = renderToStaticMarkup(<SavedArrival {...arrival} viewerId="u-someone-else" />).replace(/<[^>]*>/g, '');
@@ -67,7 +68,7 @@ describe('the "saved" line', () => {
   });
 
   it('answer cost 6: its words are the copy module\'s', () => {
-    expect(savedArrivalLine(4, 'you', '22 Nov 2026')).toBe('Your answer to question 4 is saved: decided by you, 22 Nov 2026.');
+    expect(savedArrivalLine(4, 'No, not yet', 'you', '22 Nov 2026')).toBe('Your answer to question 4 is saved as ‘No, not yet’: decided by you, 22 Nov 2026.');
     expect(savedArrivalBack(4)).toBe('Back to question 4');
   });
 
@@ -105,6 +106,17 @@ describe('the "saved" line', () => {
     expect(savedArrivalFor({ ...BASE, current: current(version({ declaredDate: null })) }, FOURTH)).toBeNull();
   });
 
+  it('Step B: the label is the saved question\'s own, at the saved answer\'s content version; the gate says Yes, No or Not sure', () => {
+    const labels = { done: 'Yes, we compared', partly: 'Partly compared', not_yet: 'No, not yet', not_applicable: 'Not for this project' };
+    const asked: string[] = [];
+    const questionOf = (semver: string, id: string) => { asked.push(`${semver}:${id}`); return { answerLabels: labels }; };
+    const arrival = savedArrivalFor({ ...BASE, current: current(version({ status: 'not_yet', content: { contentVersionId: 'c5', semver: '5.2.0', contentHash: 'h' } })), questionOf }, FOURTH)!;
+    expect(asked).toEqual([`5.2.0:${FOURTH}`]);
+    expect(renderToStaticMarkup(<SavedArrival {...arrival} viewerId="u-me" />).replace(/<[^>]*>/g, '')).toContain('is saved as ‘No, not yet’: decided by you');
+    const gate = savedArrivalFor({ ...BASE, current: current(version({ status: null, scopeAnswer: 'not_sure' })), questionOf: () => ({}) }, FOURTH)!;
+    expect(renderToStaticMarkup(<SavedArrival {...gate} viewerId="u-me" />).replace(/<[^>]*>/g, '')).toContain('is saved as ‘Not sure’: decided by you');
+  });
+
   it('answer cost 6: the line shows only to the person who entered the version: another member\'s version gives null, the viewer\'s own gives the line', () => {
     const theirs = version({ enteredBy: { userId: 'u-other', name: 'Bo K.', formerMember: false } });
     // The decider alone does not make the version the viewer's: `theirs` still names the viewer as decider.
@@ -113,7 +125,7 @@ describe('the "saved" line', () => {
     const own = savedArrivalFor({ ...BASE, current: current(version()) }, FOURTH)!;
     expect(own.questionNumber).toBe(4);
     const html = renderToStaticMarkup(<SavedArrival {...own} viewerId="u-me" />);
-    expect(html.replace(/<[^>]*>/g, '')).toContain('Your answer to question 4 is saved: decided by you, 22 Nov 2026.');
+    expect(html.replace(/<[^>]*>/g, '')).toContain('Your answer to question 4 is saved as ‘Done’: decided by you, 22 Nov 2026.');
     // Another viewer opening the same address (the version is still u-me's) gets no line.
     expect(savedArrivalFor({ ...BASE, viewerId: 'u-other', current: current(version()) }, FOURTH)).toBeNull();
   });

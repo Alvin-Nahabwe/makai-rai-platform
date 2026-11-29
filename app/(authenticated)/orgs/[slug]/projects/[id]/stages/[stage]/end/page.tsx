@@ -2,6 +2,7 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireIdentity } from '@/lib/auth/identity';
+import { loadContent } from '@/lib/content/loader';
 import { requireOrgContextFor } from '@/lib/auth/context';
 import { NotFoundError } from '@/lib/data/tenant';
 import { orNotFound } from '@/lib/auth/titleGate';
@@ -54,7 +55,11 @@ export default async function StageEndPage({ params, searchParams }: { params: P
   const { page, takenAt, summary, applies, canWrite, hasQuestion, ctx } = await load(slug, id, stage);
   // The line a clean Save leaves when it was the last question to answer (answer cost, design 8): from this project's own current answer only.
   const saved = savedParam(sp.saved);
-  const arrivalData = savedArrivalFor({ ...page, current: await loadSavedCurrent(ctx, id, page.stage, page.rows, saved) }, saved);
+  // Step B: the arrival line names the saved answer in its own question's words, at that answer's content version.
+  const arrivalData = savedArrivalFor({
+    ...page, current: await loadSavedCurrent(ctx, id, page.stage, page.rows, saved),
+    questionOf: (semver, qid) => loadContent(semver).questions.get(qid),
+  }, saved);
   return (
     <>
       <StageEnd

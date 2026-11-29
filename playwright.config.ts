@@ -128,5 +128,16 @@ export default defineConfig({
       testMatch: /db-outage\.spec\.ts/,
       dependencies: ['setup', 'chromium'],
     },
+    // The working report's focus tests (SC 2.4.11) in Firefox, which scrolls to a focused control by its own rule (the owner,
+    // 28 Nov 2026: "Add Firefox for these tests"). Only those tests: the rest of the spec uses Chromium-only features (page.pdf).
+    // It takes the channel from the top-level `use` like every project, so run it with E2E_BROWSER_CHANNEL unset (that names a
+    // Chromium build; CI sets none). CI runs it in one e2e shard, after the fixture is built.
+    {
+      name: 'firefox-focus',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: /working-report\.spec\.ts/,
+      grep: /SC 2\.4\.11/,
+      dependencies: ['setup'],
+    },
   ],
 });

@@ -212,7 +212,7 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
             <p>
               {closing.reason === 'decision_withdrawn' ? F.closeWithdrawnCause
                 : closing.reason === 'gate_no' ? F.closeGateCause
-                  : F.closeChangedCause(closing.statusWord)}
+                  : F.closeChangedCause(closing.statusWord, closing.countsAs ?? null)}
             </p>
           )}
           <p>{F.closeBlocked}</p>
@@ -222,7 +222,7 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
           <p>
             {closing.reason === 'decision_withdrawn' ? F.closeWithdrawn
               : closing.reason === 'gate_no' ? F.closeGate
-                : F.closeChanged(closing.statusWord)}
+                : F.closeChanged(closing.statusWord, closing.countsAs ?? null)}
           </p>
           <CloseByDecisionButton orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} decisionVersionId={closing.decisionVersionId} reason={closing.reason} findingTitle={d.title} />
         </section>

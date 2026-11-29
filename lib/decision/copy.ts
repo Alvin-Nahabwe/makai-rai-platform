@@ -42,7 +42,20 @@ export function countsAs(word: string): string {
   return `Counts as ${word}`;
 }
 
+/** The name the server writes to a deleted account (lib/data/identity.ts `DELETED_USER_NAME`; a unit test holds the two equal). */
+export const DELETED_USER = 'Deleted user';
+/**
+ * A former member's name outside the Decided by list (owner, 27 Nov 2026, "No suffix on Deleted user"): "<name> (former member)",
+ * but "Deleted user" alone, since a deleted account has left by definition.
+ */
+export const formerMemberName = (name: string): string => (name === DELETED_USER ? name : `${name} (former member)`);
 export const FINDING_NOTE = 'If you choose Partly or Not yet, a finding is raised for this question (or stays open).';
+/**
+ * The finding note on a question with its own labels (owner, 27 Nov 2026, M-2): today's sentence, then the two labels that
+ * count as Partly and Not yet, so a pointer user can match the note to the cards before choosing. `null`: today's sentence.
+ */
+export const findingNote = (labels: { partly: string; notYet: string } | null): string =>
+  (labels === null ? FINDING_NOTE : `${FINDING_NOTE} This question names them ‘${labels.partly}’ and ‘${labels.notYet}’.`);
 
 export const SCOPE_OPTIONS: ReadonlyArray<{ value: ScopeAnswer; label: string; help: string }> = Object.freeze([
   { value: 'yes', label: 'Yes', help: 'The data includes personal or sensitive information.' },
@@ -165,7 +178,7 @@ export function deciderLabel(d: DeciderView, viewerId: string, form: 'confirmati
     return form === 'record' ? `${label} (no platform account)` : label;
   }
   if (form === 'confirmation' && d.user.userId === viewerId) return 'you';
-  return d.user.formerMember ? `${d.user.name} (former member)` : d.user.name;
+  return d.user.formerMember ? formerMemberName(d.user.name) : d.user.name;
 }
 
 /** M-03's words: "Saved at <time> as version <n>. Decided by: <decider>." (copy audit B row 345); no decider, no second sentence. */
@@ -183,8 +196,9 @@ export function savedMessage(v: DecisionVersionView, timeText: string, viewerId:
  * UX-11's save confirmation, naming who decided and when, as `savedMessage` does. `decider` is `deciderLabel(…, 'confirmation')`
  * ("you" for the person's own answer); `declaredDateText` is the declared date as the interface writes it (`formatDeclaredDate`).
  */
-export function savedArrivalLine(questionNumber: number, decider: string, declaredDateText: string): string {
-  return `Your answer to question ${questionNumber} is saved: decided by ${decider}, ${declaredDateText}.`;
+export function savedArrivalLine(questionNumber: number, label: string, decider: string, declaredDateText: string): string {
+  // Step B (owner, 27 Nov 2026, "…is saved as ‘No, not yet’: …"): the saved answer in its question's own words, in ‘ ’.
+  return `Your answer to question ${questionNumber} is saved as ‘${label}’: decided by ${decider}, ${declaredDateText}.`;
 }
 
 /** The link in that line, back to the question just saved. */

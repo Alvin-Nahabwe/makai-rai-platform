@@ -378,9 +378,10 @@ const DECISION_STATUSES: readonly DecisionStatus[] = ['done', 'partly', 'not_yet
  *
  * `rewordedSinceDecision` counts current decisions whose question's expected practice differs between the content
  * version the decision was made on and the running one (FR-CNT-08, SRS line 729), unless the running question lists
- * that version in `practiceSameAs` (one predicate, `practiceChanged`, as the page marker and the stage filter use);
- * a decision whose own content does not hold its question counts as reworded, since the text it answered is not
- * the current one.
+ * that version in `practiceSameAs` (the predicate `practiceChanged`, which the page marker and the stage filter also
+ * use). A decision whose own content, or the running content, does not hold its question counts as reworded here,
+ * since the text it answered is not the current one; the stage filter (`rewordedQuestionIds`) skips such a decision
+ * instead. Neither case occurs while every content version holds the same question ids (5.0.0 to 5.2.0 do).
  */
 export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: string): Promise<SealPreview> {
   const out = await withOrg(ctx, async (tx) => {

@@ -27,7 +27,7 @@ describe('finding labels (7.5.6, 7.5.8)', () => {
 
   it('D4: the source label and the status word use the running question\'s label when given one, else the shared word', () => {
     const question = { answerLabels: { done: 'Yes, we compared', partly: 'Partly compared', not_yet: 'Not compared yet', not_applicable: 'Does not apply here' } };
-    expect(findingSourceLabel(SHORTFALL, { versionNumber: 3, status: 'not_yet', question })).toBe(FINDINGS_COPY.labels.fromDecisionWith('Not compared yet'));
+    expect(findingSourceLabel(SHORTFALL, { versionNumber: 3, status: 'not_yet', question })).toBe(FINDINGS_COPY.labels.fromDecisionWith('Not compared yet', 'Not yet'));   // M-3: the label lacks "Not yet"
     expect(decisionStatusWord('partly', question)).toBe('Partly compared');
     expect(decisionStatusWord('partly', {})).toBe('Partly');
     expect(decisionStatusWord('partly')).toBe('Partly');

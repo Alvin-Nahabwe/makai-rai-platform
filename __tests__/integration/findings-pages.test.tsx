@@ -185,7 +185,8 @@ describe('S-14 the findings list (UX-15, UX-06, UX-07, FR-FND-07, FR-FND-08)', (
   it('the findings pages print the label of the answer\'s own content version, the version their question text comes from (D4)', async () => {
     const k = await everyKind();
     const Y = FINDINGS_COPY.labels.fromDecisionWith('Not yet');
-    const L = FINDINGS_COPY.labels.fromDecisionWith('Not compared yet');
+    // The label with the shared word it counts as, where the label does not hold it (Task 5 M-3, owner 27 Nov 2026).
+    const L = FINDINGS_COPY.labels.fromDecisionWith('Not compared yet', 'Not yet');
     // Only the running content is labelled: an answer saved under an unlabelled version keeps the shared word.
     wording.running = true;
     try {
@@ -666,7 +667,8 @@ const reopen = (f: { id: string }) => addFindingEvent(fx, f.id, { kind: 'reopene
 describe('B2 review notes: the gate on the blocked box and what counts as a closing record (ruling R1, ruling C)', () => {
   it('B2: the composed close sentences read exactly as before, from one copy of each sentence', () => {
     const F = FINDINGS_COPY.finding;
-    expect(F.closeChanged('Done')).toBe('The decision on this question is now Done. You can close this finding now.');
+    // The status in ‘ ’ (owner, 27 Nov 2026, "Wrap them in ‘ ’"; Task 5).
+    expect(F.closeChanged('Done')).toBe('The decision on this question is now ‘Done’. You can close this finding now.');
     expect(F.closeWithdrawn).toBe('The decision on this question was withdrawn. You can close this finding now.');
     expect(F.closeGate).toBe('Your team answered No to the personal data question, so this question does not apply. You can close this finding now.');
     expect(F.closeChanged('Done')).toBe(`${F.closeChangedCause('Done')} ${F.closeNow}`);

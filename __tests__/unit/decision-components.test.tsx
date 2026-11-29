@@ -82,7 +82,7 @@ describe('S-12 decision fields', () => {
     const dateInputs = [...h.matchAll(/<input[^>]*inputmode="numeric"[^>]*>/gi)];
     expect(dateInputs).toHaveLength(3);
     expect(dateInputs.every((m) => !/value="[^"]+"/.test(m[0]))).toBe(true);
-    expect(h).toContain(DECISION_FORM_COPY.startingNote);
+    expect(h).toContain(DECISION_FORM_COPY.startingNote(2));
     expect(h).toMatch(/<button[^>]*>Today<\/button>/);
     expect(h).toContain(`>${DECISION_FORM_COPY.sameAsCurrent('12 Oct 2026')}</button>`);
     expect(h).toContain(`>${DECISION_FORM_COPY.sameAsMyLast('Oct 2026')}</button>`);
@@ -104,8 +104,8 @@ describe('S-12 decision fields', () => {
   it('UX-12 ruling (a): the reason hint is the own prompt of the question, and the count in text, linked to the field', () => {
     const h = html({}, { reason: 'x'.repeat(212) });
     expect(h).toContain('212 / 4,000 characters');
-    expect(h).toMatch(/<textarea[^>]*aria-describedby="[^"]*reason-help[^"]*"/);
-    expect(h).toContain(`<p id="decision-reason-help" class="decision-fields__help">${PANEL.runningQuestion.reasonPrompt}</p>`);
+    expect(h).toMatch(/<textarea[^>]*aria-describedby="[^"]*reason-hint[^"]*"/);
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${PANEL.runningQuestion.reasonPrompt}</div>`);
   });
 
   describe('per-question wording (content 5.2.0)', () => {
@@ -160,7 +160,7 @@ describe('S-12 decision fields', () => {
     });
 
     it('the text box prompt is the chosen answer\'s prompt and changes with the answer; the typed note is kept', () => {
-      const help = (h: string) => h.match(/<p id="decision-reason-help"[^>]*>([^<]*)<\/p>/)?.[1] ?? '';
+      const help = (h: string) => h.match(/<div class="ui-field__hint" id="decision-reason-hint">([^<]*)<\/div>/)?.[1] ?? '';
       const partly = html({ runningQuestion: LABELLED }, { status: 'partly', reason: 'abc' });
       expect(help(partly)).toBe('Say what is still to compare.');
       const notYet = html({ runningQuestion: LABELLED, reasonCodes: withCodes }, { status: 'not_yet', reason: 'abc', reasonCode: 'ny_planned_later' });
@@ -200,7 +200,7 @@ describe('S-12 decision fields', () => {
       delete (gate as { answerPrompts?: unknown }).answerPrompts;
       const h = html({ question: gate, runningQuestion: gate }, { scopeAnswer: 'yes' });
       expect(radioNames(h)).toEqual(['Yes', 'No', 'Not sure']);
-      expect(h).toContain('<p id="decision-reason-help" class="decision-fields__help">Gate prompt.</p>');
+      expect(h).toContain('<div class="ui-field__hint" id="decision-reason-hint">Gate prompt.</div>');
       expect(h).not.toContain('Counts as');
     });
 
@@ -210,7 +210,7 @@ describe('S-12 decision fields', () => {
       for (const o of STATUS_OPTIONS) expect(h).toContain(`id="decision-status-${o.value}-help"`);
       for (const o of STATUS_OPTIONS) expect(h).toContain(`data-definition="${o.value === 'not_yet' ? 'not-yet' : o.value === 'not_applicable' ? 'not-applicable' : o.value}">${o.help}</p>`);
       expect(h).not.toContain('Counts as');
-      expect(h).toContain(`<p id="decision-reason-help" class="decision-fields__help">${PANEL.runningQuestion.reasonPrompt}</p>`);
+      expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${PANEL.runningQuestion.reasonPrompt}</div>`);
     });
   });
 
@@ -245,7 +245,7 @@ describe('S-12 decision fields', () => {
     expect(h).toMatch(/<input[^>]*id="decision-option-0"[^>]*name="optionsInPlace"/);
     expect(h).toMatch(/<select[^>]*id="decision-reason-code"[^>]*name="reasonCode"/);
     expect(h).toMatch(/<option value=""[^>]*>Choose one<\/option>/);
-    expect(h).toMatch(/<textarea[^>]*id="decision-reason"[^>]*name="reason"[^>]*aria-describedby="decision-reason-count decision-reason-help"/);
+    expect(h).toMatch(/<textarea[^>]*id="decision-reason"[^>]*name="reason"[^>]*aria-describedby="decision-reason-hint decision-reason-count"/);
     expect(h).toMatch(/<select[^>]*id="decision-decided-by"[^>]*name="decidedBy"/);
     for (const part of ['day', 'month', 'year']) expect(h).toMatch(new RegExp(`<input[^>]*id="decision-${part}"[^>]*inputmode="numeric"`, 'i'));
     expect(h).toMatch(/<fieldset[^>]*aria-describedby="decision-options-count"/);
@@ -330,7 +330,8 @@ describe('S-12 decision fields', () => {
       expect(changed).not.toHaveBeenCalled();
       // an edit to Decided by, or to the date, records the change in the draft
       const edits = vi.fn();
-      const openTree = DecisionFields(fieldsFor({ whoWhenOpen: true, onChange: edits }));
+      // An answer is chosen, so the reason box is on the form (owner, 27 Nov 2026: the box appears after a choice).
+      const openTree = DecisionFields(fieldsFor({ whoWhenOpen: true, onChange: edits, value: { ...EMPTY, status: 'done' } }));
       const select = findAll(openTree, (e) => e.type === Select && e.props.id === 'decision-decided-by')[0];
       (select.props.onChange as (e: { target: { value: string } }) => void)({ target: { value: 'member:u-j' } });
       expect(edits).toHaveBeenLastCalledWith(expect.objectContaining({ decidedBy: { kind: 'member', userId: 'u-j' }, whoWhenChanged: true }));
@@ -368,7 +369,7 @@ describe('S-12 decision fields', () => {
     });
 
     it('the reason box is labelled optional, has no required attribute, and Save with Done and no reason sends reason \'\'', () => {
-      const h = html();
+      const h = html({}, { status: 'done' });
       const label = h.match(/<label[^>]*for="decision-reason"[^>]*>([\s\S]*?)<\/label>/)?.[1] ?? '';
       expect(label.replace(/<[^>]+>/g, '')).toBe('Reason (optional)');
       expect(h.match(/<textarea[^>]*id="decision-reason"[^>]*>/)?.[0]).not.toMatch(/\brequired\b/);
@@ -440,7 +441,7 @@ describe('S-12 status line and conflict view', () => {
 
   it('UX-28 M-10: the conflict view shows both reasons, who saved, and the three actions', () => {
     const h = renderToStaticMarkup(<ConflictView question={QUESTION} current={{ ...V2, reason: 'Theirs' }} mine={{ ...EMPTY, reason: 'Mine' }} viewerId="u-me" onSaveMine={() => {}} onEditMine={() => {}} onDiscard={() => {}} />);
-    expect(h).toContain('Theirs'); expect(h).toContain('Mine'); expect(h).toMatch(/<p>Joseph K\. saved a newer version at \d{2}:\d{2} \S+\. Compare it with your version, then choose what to keep\.<\/p>/);
+    expect(h).toContain('Theirs'); expect(h).toContain('Mine'); expect(h).toMatch(/<p>Joseph K\. saved a newer version at \d{2}:\d{2} \S+\. It stays in the history whichever button you select\. Compare the two, then choose what happens to your version\.<\/p>/);
     const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     expect(h).toMatch(new RegExp(`<h3[^>]*tabindex="-1"[^>]*>${esc(DECISION_FORM_COPY.conflict.heading)}</h3>`, 'i'));
     expect(h).toContain(DECISION_FORM_COPY.conflict.saved(2));   // which version is the saved one (the unit case pins it too)
@@ -632,7 +633,8 @@ describe('S-12 answer form before hydration', () => {
   }
 
   it('F5 CR-3: the first markup holds every control of the form in a disabled fieldset, so nothing posts or uploads before hydration', () => {
-    const h = renderToStaticMarkup(<DecisionForm data={PANEL} />);
+    // Opened from a saved answer, so the reason box is drawn (owner, 27 Nov 2026: the box appears once an answer is chosen).
+    const h = renderToStaticMarkup(<DecisionForm data={{ ...PANEL, current: V2 }} />);
     expect(h).toContain('<fieldset disabled=""');
     const at = (needle: RegExp) => { const m = needle.exec(h); expect(m, String(needle)).not.toBeNull(); return m!.index; };
     for (const control of [/<textarea[^>]*id="decision-reason"/, /<input[^>]*type="file"/, /<button[^>]*type="submit"[^>]*>Save decision/, /<input[^>]*type="radio"/]) {
