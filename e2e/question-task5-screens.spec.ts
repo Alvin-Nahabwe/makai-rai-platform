@@ -78,8 +78,10 @@ test('P75: a file still uploading is named in the confirm and stopped by Discard
   await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
   expect((await failed).failure()?.errorText ?? '').toMatch(/abort/i);
   await expect(page.getByText(/^Uploading held\.pdf/)).toHaveCount(0);
-  // No draft comes back after the discard (an upload finishing late would write one).
-  await page.waitForTimeout(1500);
+  // No draft comes back after the discard (an upload finishing late would write one). The moment has passed once the reload
+  // Discard starts has landed: the card's corner, drawn from the page's server data, then names version 3. The upload was aborted
+  // above, before that reload was sent.
+  await expect(page.locator('.decision-card__corner')).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
   expect(await draftKeys(page)).toHaveLength(0);
 });
 
@@ -115,7 +117,9 @@ test('the neutral line goes once the person\'s version is saved, and after Disca
   await expect(conflictHeading(page)).toBeVisible({ timeout: 15_000 });
   await discardMyVersion(page);
   await expect(conflictHeading(page)).toHaveCount(0);
-  await page.waitForTimeout(1500);
+  // The line must not come back when Discard's reload lands: that moment has passed once the card's corner, drawn from the page's
+  // server data, names version 3.
+  await expect(page.locator('.decision-card__corner')).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
   await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
 });
 
@@ -218,8 +222,7 @@ test('after "Save my version" focus stays in the form (the save bar), never the 
   await page.route('**/decisions', async (route) => { if (route.request().method() === 'POST') await held; await route.fallback(); });
   await page.getByRole('button', { name: C.saveMine }).click();
   await expect(conflictHeading(page)).toHaveCount(0);
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => document.activeElement?.tagName ?? 'none')).not.toBe('BODY');
+  await expect(page.locator('.decision-save-bar')).toBeFocused();
   release();
 });
 
@@ -247,9 +250,8 @@ test('Task 2 M-2: focus inside the open More menu when a save\'s reply hides it 
   await page.locator('details.more-menu > summary').focus();
   release();
   await expect(page.locator('details.more-menu > summary').filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
-  // After the browser's focus fix-up has had its frame: focus is on the save bar, not on the hidden menu nor the page body.
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => document.activeElement?.classList.contains('decision-save-bar') ?? false)).toBe(true);
+  // Focus is on the save bar, not on the hidden menu nor the page body.
+  await expect(page.locator('.decision-save-bar')).toBeFocused();
 });
 
 test('SC 2.4.11 at 375 px: no control of the answer form that takes keyboard focus is wholly covered by the fixed save bar', async ({ page, baseURL }) => {

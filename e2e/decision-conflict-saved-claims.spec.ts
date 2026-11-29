@@ -268,7 +268,10 @@ test.describe('a browser that cannot keep drafts', () => {
     await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();
     await answerKept(page);
     await nothingAboutVersion1(page);
-    // An absence needs a window: a refresh, if one were sent, leaves within a few hundred milliseconds of the conflict.
+    // An absence needs a window, and no later event marks its end: the reload would be asked for in the same handler that opens
+    // this view (DecisionForm.tsx, the 409 branch's router.refresh()), and in the browser that keeps drafts the tests above see
+    // it requested within a few hundred milliseconds of the conflict. The 2 s wait bounds that, with margin; nothing else here
+    // starts a reload of this address before the Save below.
     await page.waitForTimeout(2_000);
     expect(refresh.count(), 'no reload is requested when the browser holds no copy of the draft').toBe(0);
     await nothingAboutVersion1(page);
