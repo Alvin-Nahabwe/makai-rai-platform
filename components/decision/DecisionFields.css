@@ -1,11 +1,12 @@
 /*
  * The decision form's fields (plan 1A Task 17) sit on the kit's fields. Two lines the kit has no slot for keep their own
- * element and id, because a test or the error summary reads them: the reason's help after its count
- * (decision-reason-help, which the textarea's aria-describedby lists) and the checklist's "{k} of {n} in place" after
+ * element and id, because a test or the error summary reads them: the reason's lines after its count (the Not applicable
+ * print line, decision-reason-prints, and the erased note, which the textarea's aria-describedby lists; the prompt is the
+ * field's own hint, above the box) and the checklist's "{k} of {n} in place" after
  * its boxes (decision-options-count). They sit close under their field, in the muted ink of the kit's hints, and the
  * field's usual space follows them instead.
  */
-.decision-fields__reason > .ui-field,
+.decision-fields__reason > .ui-field:not(:last-child),
 .decision-fields__checklist > .ui-checkbox-group {
   margin-block-end: var(--space-2);
 }
@@ -146,7 +147,7 @@
   color: var(--color-ink);
 }
 
-/* The starting note ("The form shows the current decision...") sits clear of the first group under it. */
+/* The starting note ("Starting from version N...") sits clear of the first group under it. */
 .decision-fields__note {
   margin: 0 0 var(--space-4);
   max-inline-size: var(--measure-reading);
@@ -192,4 +193,12 @@
   align-items: center;
   column-gap: var(--space-2);
   margin: 0 0 var(--space-6);
+}
+
+/* The "·" and Change wrap together (no orphaned separator at 375 px). */
+.decision-fields__change {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--space-2);
+  white-space: nowrap;
 }

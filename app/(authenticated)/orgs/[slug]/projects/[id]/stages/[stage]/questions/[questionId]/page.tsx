@@ -12,7 +12,7 @@ import { StillOpen } from '@/components/question/OpenWorkList';
 import { ReadingDecision } from '@/components/question/ReadingDecision';
 import { ReadingAside, type NextQuestion } from '@/components/question/ReadingAside';
 import { STAGES, type Stage } from '@/types/record';
-import { questionApplies, runningContent } from '@/lib/content/loader';
+import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
 import { riskAreasOf } from '@/lib/content/riskAreas';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { QuestionContent } from '@/components/question/QuestionContent';
@@ -248,7 +248,11 @@ export default async function QuestionPage({
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
   // The line a clean Save leaves (answer cost, design 8): only from this project's own current answer to one of this stage's questions.
   const saved = savedParam(sp.saved);
-  const arrivalData = savedArrivalFor({ ...stageData, viewerId: data.viewer.userId, current: await loadSavedCurrent(ctx, id, stage as Stage, stageData.rows, saved) }, saved);
+  // Step B: the arrival line names the saved answer in its own question's words, at that answer's content version.
+  const arrivalData = savedArrivalFor({
+    ...stageData, viewerId: data.viewer.userId, current: await loadSavedCurrent(ctx, id, stage as Stage, stageData.rows, saved),
+    questionOf: (semver, qid) => loadContent(semver).questions.get(qid),
+  }, saved);
   const arrival = arrivalData === null ? undefined : <SavedArrival key={arrivalData.version.id} {...arrivalData} viewerId={data.viewer.userId} />;
   const route = <RouteColumn data={stageData} currentQuestionId={data.question.id} nextQuestionId={data.position.nextId} show={show} />;
   return (

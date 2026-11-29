@@ -3459,8 +3459,8 @@
     "kind": "rule",
     "changed": "e2e/decision-save.spec.ts::NFR-PRIV-06 B3: the stored draft holds the form fields only, no file bytes",
     "replacedBy": "e2e/decision-save.spec.ts::NFR-PRIV-06 B3: the stored draft holds the form fields only, no file bytes",
-    "property": "The stored draft holds the form fields only and no file bytes. The key list gains whoWhenChanged, the flag that records whether the person changed who or when (answer cost, design section 8).",
-    "proof": "Only the expected key list changes: 'whoWhenChanged' joins it, the flag that records whether the person changed who or when (answer cost, design section 8; lib/question/draft.ts). The case still pins that the draft holds exactly these form fields and no file bytes; no other line of it changes.",
+    "property": "The stored draft holds the form fields only and no file bytes. The key list gains whoWhenChanged, the flag that records whether the person changed who or when, and dateChanged, the flag that records whether the date is the person's own (answer cost, design section 8).",
+    "proof": "Only the expected key list changes: 'whoWhenChanged' joins it, the flag that records whether the person changed who or when, and 'dateChanged', the flag that records whether the person changed the date, so a default date from an earlier day becomes today on restore (answer cost, design section 8; lib/question/draft.ts). The case still pins that the draft holds exactly these form fields and no file bytes; no other line of it changes.",
     "task": "answer-cost 7"
   },
   {
@@ -3614,5 +3614,181 @@
     "property": "The conflict view renders the case's records as before (what the title says it shows). ConflictView now takes the running question, so that both versions are named in its own labels (per-question wording, final review I-1, D4: one screen never mixes voices); the case's data and its assertions are unchanged.",
     "proof": "The only change is the added prop question={QUESTION} on the ConflictView element, the unlabelled question of this file; its status words are the shared ones as before. The new case 'the conflict view names both versions in the running question's labels, and keeps the withdrawn words (D4)' in the same file pins the labelled and the shared words and the withdrawn line.",
     "task": "per-question wording fix wave"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/unit/decision-components.test.tsx::F5 CR-3: the first markup holds every control of the form in a disabled fieldset, so nothing posts or uploads before hydration",
+    "replacedBy": "__tests__/unit/decision-components.test.tsx::F5 CR-3: the first markup holds every control of the form in a disabled fieldset, so nothing posts or uploads before hydration",
+    "property": "Every control of the form, the reason box included, is inside a disabled fieldset in the first markup, so nothing posts or uploads before hydration. The owner's rule of 27 Nov 2026 (box 1 of Task 5, 'Show the box after a choice') draws the reason box only once an answer is chosen, so the case renders the form opened from a saved answer (current: V2), where the box is drawn; the controls checked and the assertion are unchanged.",
+    "proof": "The only change is data={{ ...PANEL, current: V2 }} in place of data={PANEL}, with a comment. __tests__/unit/decision-fields-reason.test.tsx 'before an answer is chosen there is no box on a question with statuses' and 'once an answer is chosen the box is there, its prompt above it as the field hint, named first by the box' pin the new rule.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-conflict.spec.ts::UX-28: Discard mine deletes the draft and shows the newer version",
+    "replacedBy": "e2e/decision-conflict.spec.ts::UX-28: Discard mine deletes the draft and shows the newer version",
+    "property": "Discarding deletes the draft and the form shows the newer version. The owner's rule of 27 Nov 2026 (box 4 of Task 5) puts an in-place confirm before Discard (DESIGN.md: a destructive action is confirmed in place with InlineConfirm), so the press goes through the confirm (helper discardMyVersion in e2e/helpers/session.ts: the view's button, then the confirm's own); every assertion after it is unchanged.",
+    "proof": "The only change is the press line, now await discardMyVersion(page). e2e/question-task5-screens.spec.ts 'Discard asks first, in place: Cancel is focused and discards nothing; the confirm's own button discards, and the stage list stops saying the draft is kept' pins the confirm itself.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/decision-conflict.spec.ts::FR-DEC-05 UX-28 M-10 NFR-A11Y-03: a colleague saved version 2 first: both reasons, who saved, focus on the announced heading",
+    "replacedBy": "e2e/decision-conflict.spec.ts::FR-DEC-05 UX-28 M-10 NFR-A11Y-03: a colleague saved version 2 first: both reasons, who saved, focus on the announced heading",
+    "property": "The conflict view names who saved the newer version and when, in one sentence. Its words are the owner's of 27 Nov 2026 (box 4 of Task 5): '{name} saved a newer version at {time}. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.' (lib/decision/outcome/copy.ts conflict.other).",
+    "proof": "Only the regular expression's words after the time change; its shape (any name, a two-digit time and a zone) is as before. __tests__/unit/decision-copy.test.ts pins the sentence character for character.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/decision-conflict.spec.ts::M-10: the same account on another device: the text says so",
+    "replacedBy": "e2e/decision-conflict.spec.ts::M-10: the same account on another device: the text says so",
+    "property": "The same account's conflict says 'You saved a newer version at {time}.', now followed by the owner's sentences of 27 Nov 2026 (lib/decision/outcome/copy.ts conflict.own).",
+    "proof": "Only the regular expression's words after the time change. __tests__/unit/decision-copy.test.ts pins the sentence.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-drafts.spec.ts::UX-26 NFR-PRIV-06 B2: a second account on the same browser, on the same question, never reads the first account's draft",
+    "replacedBy": "e2e/decision-drafts.spec.ts::UX-26 NFR-PRIV-06 B2: a second account on the same browser, on the same question, never reads the first account's draft",
+    "property": "A second account on the same browser never reads the first account's draft. Under the owner's rule of 27 Nov 2026 (the reason box appears once an answer is chosen, or when restored text is in it), the first account chooses Done before typing, and the second account's form shows no chosen answer and no reason box, which a restored draft would have brought.",
+    "proof": "The first account checks Done before filling the box; the second's check reads no checked status radio and no reason box where it read an empty box; the draft-key assertions are unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-drafts.spec.ts::UX-26 NFR-PRIV-06: sign-in removes the first account's draft keys",
+    "replacedBy": "e2e/decision-drafts.spec.ts::UX-26 NFR-PRIV-06: sign-in removes the first account's draft keys",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5, 'Show the box after a choice') the reason box appears once an answer is chosen, so the case chooses Done before it types in the box.",
+    "proof": "One added line before the reason edit, page.getByRole('radio', { name: 'Done', exact: true }).check(); every other step and assertion is unchanged. __tests__/unit/decision-fields-reason.test.tsx pins the rule.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-drafts.spec.ts::UX-26 M-41 B4: signing out with a draft warns, and Delete them and sign out leaves no draft key",
+    "replacedBy": "e2e/decision-drafts.spec.ts::UX-26 M-41 B4: signing out with a draft warns, and Delete them and sign out leaves no draft key",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the reason box appears once an answer is chosen, so the case chooses Done before it types in the box.",
+    "proof": "One added line before the reason edit (the Done radio checked); every other step and assertion is unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-drafts.spec.ts::NFR-PRIV-06 B4: a draft older than 7 days is gone after reload",
+    "replacedBy": "e2e/decision-drafts.spec.ts::NFR-PRIV-06 B4: a draft older than 7 days is gone after reload",
+    "property": "A draft older than 7 days is gone after reload. Under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before typing; after the reload nothing is restored, so no reason box shows, which restored text would have brought.",
+    "proof": "One added line (the Done radio checked) before the reason edit; the empty-box check reads no box (toHaveCount(0)); the draft-key check is unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-drafts.spec.ts::UX-26: S-21 shows Drafts on this device: 1 and Delete removes it",
+    "replacedBy": "e2e/decision-drafts.spec.ts::UX-26: S-21 shows Drafts on this device: 1 and Delete removes it",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before it types in the reason box.",
+    "proof": "One added line before the reason edit (the Done radio checked); every other step and assertion is unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-save.spec.ts::NFR-REL-05: the answer survives a closed tab; a new page of the same account restores it",
+    "replacedBy": "e2e/decision-save.spec.ts::NFR-REL-05: the answer survives a closed tab; a new page of the same account restores it",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before it types in the reason box, and the restored draft brings both back.",
+    "proof": "One added line before the reason edit (the Done radio checked); every other step and assertion is unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-save.spec.ts::UX-24: typing for 60 seconds without Save sends no write",
+    "replacedBy": "e2e/decision-save.spec.ts::UX-24: typing for 60 seconds without Save sends no write",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before it types in the reason box; choosing sends no write either.",
+    "proof": "One added line before the typing loop (the Done radio checked); the loop and the assertions are unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/decision-save.spec.ts::UX-26 B2: the draft key holds the session's account, organisation, project and question",
+    "replacedBy": "e2e/decision-save.spec.ts::UX-26 B2: the draft key holds the session's account, organisation, project and question",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before it types in the reason box.",
+    "proof": "One added line before the reason edit (the Done radio checked); every other step and assertion is unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/fix7-draft-purge.spec.ts::NFR-PRIV-06 FR-EXP-03 FIX-7: deleting the account removes its drafts from this browser",
+    "replacedBy": "e2e/fix7-draft-purge.spec.ts::NFR-PRIV-06 FR-EXP-03 FIX-7: deleting the account removes its drafts from this browser",
+    "property": "Unchanged; under the owner's rule of 27 Nov 2026 (box 1 of Task 5) the case chooses Done before it types in the reason box.",
+    "proof": "One added line before the reason edit (the Done radio checked); every other step and assertion is unchanged.",
+    "task": "skills redo Task 5"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/question-frame-route.spec.ts::spec 9.3 item 7 (joint gate): at 1280 by 800, with the longest real question in the heading, the decision slot starts at or above 230px",
+    "replacedBy": "e2e/question-frame-route.spec.ts::spec 9.3 item 7 (joint gate): at 1280 by 800, with a 27-word heading, the decision slot starts at or above 230px",
+    "property": "At 1280 by 800 with a long heading, the decision slot starts at or above 230 px. Owner, 27 Nov 2026 (Step D, 'Fixed heading, 27 words'): the heading is a fixed text written in the test, 27 words and 179 characters, the length of Q-PP-24 in content 5.0.0 and 5.1.0; the limit is unchanged.",
+    "proof": "The replacing case sets HEADING_27 as the h1 text, checks its 27 words and 179 characters, and keeps every measurement and threshold of the old case.",
+    "task": "skills redo Task 5 fix round 1"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/question-frame-route.spec.ts::reflow: nothing scrolls sideways at 320 by 640 with the longest real question in the heading, both strips and the route column; on Q-PP-22 (question 23) the strip's three items do not overlap",
+    "replacedBy": "e2e/question-frame-route.spec.ts::reflow: nothing scrolls sideways at 320 by 640 with a 27-word heading, both strips and the route column; on Q-PP-22 (question 23) the strip's three items do not overlap",
+    "property": "Nothing scrolls sideways at 320 by 640 with a long heading: the fixed 27-word, 179-character HEADING_27 (owner, 27 Nov 2026, Step D).",
+    "proof": "The replacing case puts HEADING_27 in the h1 and keeps every other step and assertion of the old case.",
+    "task": "skills redo Task 5 fix round 1"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/question-panel.test.ts::(module)",
+    "replacedBy": "__tests__/integration/question-panel.test.ts::Step A wiring: the panel carries where a Not applicable reason prints, from the field maps for this question",
+    "property": "The file's module code serves its cases: two imports are added (loadFieldMap, notApplicablePrints) for the new case that checks the panel's Step A field; no existing case or setup changes.",
+    "proof": "The only module change is the two added import lines; every earlier case is byte for byte as before.",
+    "task": "skills redo Task 5 fix round 1"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The export validates against its published format and counts every decision version. The published format is now makrai.team-export/2 (owner, 27 Nov 2026, \"New version /2\"): version 1 plus each decision version's derived answerLabel, with docs/formats/team-export-1.json kept as released.",
+    "proof": "The case compiles docs/formats/team-export-2.json in place of team-export-1.json and adds expect(json.format).toBe('makrai.team-export/2'); every other assertion is unchanged. __tests__/unit/team-export-2-format.test.ts proves version 2 is version 1 plus the required answerLabel and nothing else.",
+    "task": "skills redo Task 6 fix round 1"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "replacedBy": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "property": "The README names the export's format id, how to check a seal and why links are not included. The id it names is now makrai.team-export/2 (owner, 27 Nov 2026, \"New version /2\").",
+    "proof": "Only the expected id literal changes, from makrai.team-export/1 to makrai.team-export/2, the value of TEAM_EXPORT_FORMAT in lib/data/export.ts; the other six assertions are unchanged.",
+    "task": "skills redo Task 6 fix round 1"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/content/revision-5.1.0.test.ts::index.json runs 5.1.0 and still lists 5.0.0",
+    "replacedBy": "__tests__/content/revision-5.1.0.test.ts::index.json still lists 5.0.0 and 5.1.0, and 5.2.1 runs",
+    "property": "data/content/index.json lists 5.0.0 and 5.1.0 first. The case pinned 5.2.0 as the running version (entry above, per-question wording task 10); content 5.2.1 now runs (its registration, skills redo Task 10, owner 28 Nov 2026: \"Sign all seven (Recommended)\"), so the same case pins 5.2.1 running and still lists the two older versions.",
+    "proof": "In revision-5.1.0.test.ts: index.json still lists 5.0.0 and 5.1.0, and 5.2.1 runs (running is 5.2.1, versions begin 5.0.0, 5.1.0, 5.2.0); the same pin is held in revision-5.2.0.test.ts, revision-5.2.1.test.ts and content-bundle.test.ts.",
+    "task": "skills redo Task 10"
+  },
+  {
+    "task": "release 0.12.0",
+    "kind": "wording",
+    "changed": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1 and 0.6.2",
+    "replacedBy": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1, 0.6.2, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.10.1, 0.11.0 and 0.12.0",
+    "property": "The committed waiver file names only the releases the test lists, so a mistyped release cannot waive nothing in silence. Release 0.12.0 records a waiver (the owner deferred the screen-reader walk again on 28 November 2026: \"Defer again (Recommended)\"), so the list and the title gain 0.12.0.",
+    "proof": "The same case with one more version in its toEqual list, fourth because the list is sorted as strings; a release outside the list still fails it. The 0.12.0 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.12.0 the committed file waives the screen-reader walk and nothing else."
+  },
+  {
+    "task": "release 0.12.0",
+    "kind": "wording",
+    "changed": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the deprecation and the insert are one statement, so a failed insert leaves the published version published",
+    "replacedBy": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the rendered file is one statement, a WITH that deprecates and then inserts, with one terminator",
+    "property": "The registry migration a release renders from 5.2.1's stamp on is one SQL statement: one ';' outside comments, a WITH whose UPDATE deprecates the published versions named and whose INSERT adds the new one. The old title also claimed that a failed insert leaves the published version published; the case never runs SQL, so that claim rested on Postgres running one statement atomically and on Prisma sending a file one statement at a time, neither of which the case shows. The title now says only what the case checks (final review F5).",
+    "proof": "The same case, its body unchanged: it counts the terminators of the rendered text and matches the WITH ... UPDATE ... INSERT shape, and a stamp before 5.2.1's still renders two statements."
+  },
+  {
+    "task": "release 0.12.0",
+    "kind": "wording",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::(module)",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The file's header comment names the format the export writes. The export writes makrai.team-export/2 since this release (lib/data/export.ts, TEAM_EXPORT_FORMAT), so the comment's /1 was stale; only that one character of the comment changes, and no case's code changes (final review F7).",
+    "proof": "The named case validates the snapshot against the published schema of the format the export writes and counts every decision version; its code is unchanged by this edit, which touches the module's header comment only."
   }
 ]

@@ -19,7 +19,6 @@ const local = StyleSheet.create({
   group: { fontSize: 11.5, lineHeight: 1.35, marginTop: 8, marginBottom: 4 },
   item: { marginBottom: 7 },
   fact: { fontSize: 10, marginTop: 1 },
-  entry: { fontSize: 10, marginBottom: 3 },
   control: { fontSize: 10, marginTop: 1, marginLeft: 10 },
 });
 
@@ -28,8 +27,7 @@ type ControlLine = { label: string; notebookUrl: string | null };
 
 type Block =
   | { kind: 'section' | 'group' | 'note' | 'line'; text: string }
-  | { kind: 'item'; label: string; facts: string[]; controls?: ControlLine[]; place: string }
-  | { kind: 'entry'; text: string };
+  | { kind: 'item'; label: string; facts: string[]; controls?: ControlLine[]; place: string };
 
 const stageName = (st: Stage): string => STAGE_TERMS[st].term;
 const place = (st: Stage, questionId: string | null): string => W.placeOf(stageName(st), questionId);
@@ -37,7 +35,7 @@ const place = (st: Stage, questionId: string | null): string => W.placeOf(stageN
 function factsOf(i: OpenItem): string[] {
   const facts: string[] = [];
   // A shortfall's title already holds the question's words; the question is a line of its own only when the title says something else.
-  if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${W.question}: ${i.questionText}`);
+  if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${i.questionWhenAnswered ? W.questionWhenAnswered : W.question}: ${i.questionText}`);
   if (i.answer !== null) facts.push(`${W.answer}: ${i.answer}`);
   if (i.alsoAreas.length > 0) facts.push(`${W.alsoTouches}: ${i.alsoAreas.join(', ')}`);
   return facts;
@@ -75,7 +73,7 @@ function blocksOf(s: WorkingReportSummary): Block[] {
   let last: Stage | null = null;
   for (const q of s.inPlace) {
     if (q.stage !== last) { blocks.push({ kind: 'group', text: stageName(q.stage) }); last = q.stage; }
-    blocks.push({ kind: 'entry', text: `${q.questionId} ${q.questionText}` });
+    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [`${W.answer}: ${q.answer}`], place: '' });
   }
 
   blocks.push({ kind: 'section', text: W.doesNotApply });
@@ -83,7 +81,7 @@ function blocksOf(s: WorkingReportSummary): Block[] {
   last = null;
   for (const q of s.doesNotApply) {
     if (q.stage !== last) { blocks.push({ kind: 'group', text: stageName(q.stage) }); last = q.stage; }
-    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionText}`, facts: [q.why], place: '' });
+    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [...(q.answer !== null ? [`${W.answer}: ${q.answer}`] : []), q.why], place: '' });
   }
   return blocks;
 }
@@ -102,7 +100,6 @@ export function summaryPage(s: WorkingReportSummary, meta: { organisationName: s
       case 'group': return <Text key={n} style={local.group}>{print(b.text)}</Text>;
       case 'note': return <Text key={n} style={styles.note}>{print(b.text)}</Text>;
       case 'line': return <Text key={n} style={styles.text}>{print(b.text)}</Text>;
-      case 'entry': return <Text key={n} style={local.entry}>{print(b.text)}</Text>;
       case 'item': return (
         <View key={n} style={local.item} wrap={false}>
           <Text style={styles.label}>{print(b.label)}</Text>
@@ -125,7 +122,7 @@ export function summaryPage(s: WorkingReportSummary, meta: { organisationName: s
   for (const b of blocks) {
     switch (b.kind) {
       case 'section': case 'group': lines.push('', b.text); break;
-      case 'note': case 'line': case 'entry': lines.push(b.text); break;
+      case 'note': case 'line': lines.push(b.text); break;
       case 'item': lines.push('', b.label, ...b.facts);
         if (b.controls !== undefined && b.controls.length > 0) {
           lines.push(`${W.controls}:`);

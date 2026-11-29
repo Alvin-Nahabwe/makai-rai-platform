@@ -7,9 +7,13 @@ import type { AnswerKey, ContentQuestion } from '@/types/content';
  * shared status words and to `reasonPrompt`.
  */
 
-/** The question's label for a stored status, else the shared one. */
+/** The question's label for a stored status, else the shared one; a status outside the four is refused by name. */
 export function answerLabel(q: Pick<ContentQuestion, 'answerLabels'>, status: AnswerKey): string {
-  return q.answerLabels?.[status] ?? STATUS_OPTIONS.find((o) => o.value === status)!.label;
+  const own = q.answerLabels?.[status];
+  if (own !== undefined) return own;
+  const shared = STATUS_OPTIONS.find((o) => o.value === status);
+  if (shared === undefined) throw new Error(`answerLabel: no word for status ${JSON.stringify(status)}`);
+  return shared.label;
 }
 
 /** What to write in the reason box for the status; `reasonPrompt` (or '') when the question has no per-status prompt or no status is chosen. */

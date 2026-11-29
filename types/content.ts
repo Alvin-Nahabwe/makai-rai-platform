@@ -6,8 +6,12 @@ export type ContentSemver = string;
 export type QuestionType = 'likert-5' | 'checklist' | 'gate';
 export interface OptionMapping { area: string; role?: 'primary' | 'supporting' | 'supplementary' }
 
-/** The four stored answer statuses a question's own labels and prompts are keyed by (per-question wording, content 5.2.0). */
-export type AnswerKey = 'done' | 'partly' | 'not_yet' | 'not_applicable';
+/**
+ * The four stored answer statuses a question's own labels and prompts are keyed by (per-question wording, content 5.2.0), in
+ * the order the content check, the sign-off guard and the rendered tables walk them: one list, so a fifth key reaches all three.
+ */
+export const ANSWER_KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
+export type AnswerKey = (typeof ANSWER_KEYS)[number];
 /**
  * The arrays and maps that `LoadedContent` reaches are `readonly`: the loader freezes what it returns because every request
  * shares it, so `q.options.sort()` or `area.controls.push(...)` would be a runtime TypeError; as a type it is a compile error.
@@ -93,12 +97,17 @@ export interface LoadedQuestion extends ContentQuestion {
   order: number;
 }
 /** The question-set proposal file `docs/content/question-set-5.0.0/proposal.json` (C-TXT writes it; CNT and C-MAP read it; gap G076). */
+/**
+ * D-426 (owner, 25 Nov 2026): an action that leaves a question in the set (`keep`, `reword`, and `replace` for its `newId`) may carry
+ * that question's `practiceSameAs`, the versions whose practice the owner confirmed is the same. Once any action of a proposal carries
+ * it, the proposal is its source: signing and the content check hold the bank to it, and an action without it means "none".
+ */
 export type RevisionAction =
-  | { action: 'keep'; id: string; originalText: string; reason: string }
-  | { action: 'reword'; id: string; originalText: string; text: string; reason: string }
+  | { action: 'keep'; id: string; originalText: string; reason: string; practiceSameAs?: string[] }
+  | { action: 'reword'; id: string; originalText: string; text: string; reason: string; practiceSameAs?: string[] }
   | { action: 'merge'; id: string; originalText: string; into: string; reason: string }
   | { action: 'cut'; id: string; originalText: string; reason: string }
-  | { action: 'replace'; id: string; originalText: string; newId: string; reason: string };
+  | { action: 'replace'; id: string; originalText: string; newId: string; reason: string; practiceSameAs?: string[] };
 export interface NewQuestion { id: string; stage: Stage; moduleId: string; type: QuestionType; text: string; principle: string;
   options?: string[]; gaps: string[]; optionGapMap?: Record<string, Array<string | OptionMapping>> }
 export interface SurvivorMapping { id: string; gaps: string[]; optionGapMap?: Record<string, Array<string | OptionMapping>> }

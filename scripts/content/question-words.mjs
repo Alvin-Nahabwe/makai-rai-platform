@@ -1,18 +1,21 @@
-// The length measure for per-question wording (content 5.2.0, Global Constraints "Length").
+// The length measure for per-question wording. The owner's rule of 25 November 2026 ("Never longer, read aloud"): no question
+// is longer than its own 5.1.0 text. The medians are measured and shown at the sittings, not tested.
 //
-//   node scripts/content/question-words.mjs <versionDir>
+//   node scripts/content/question-words.mjs <versionDir> [--against <baseVersionDir>]
 //
-// Prints `median=<n>` and one `stage <stage> median=<n>` line per stage. A question's words are
+// Prints `median=<n>`, one `stage <stage> median=<n>` line per stage, then one `<id> words=<n> 5.1.0=<m>` line per question
+// against the base version (default: the 5.1.0 directory beside <versionDir>; a question the base lacks prints `5.1.0=none`),
+// and `longer than 5.1.0: none` or the longer ids. It exits 1 when a question is longer. A question's words are
 // words(text) + words(expectedPractice) + words(whyAsked) + words(the longest answerPrompt, or the reasonPrompt for a
 // question that has no answerPrompts, which is the gate). Words are split on single spaces, as in audit B section 8
 // (jq `split(" ")`), whose figure for 5.1.0 is 121. The median is over the questions; an even count takes the mean of the
 // two middle values.
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Words of one text, split on single spaces. */
-const words = (s) => (typeof s === 'string' ? s.split(' ').length : 0);
+/** Words of one text, split on single spaces; an empty or missing text has none. */
+const words = (s) => (typeof s === 'string' && s !== '' ? s.split(' ').length : 0);
 
 /** The words of the longest of a question's answerPrompts, or of its reasonPrompt when it has none. */
 function promptWords(q) {
@@ -46,17 +49,37 @@ export function loadContentFrom(versionDir) {
   return { questions };
 }
 
+/**
+ * Each question of `c`, in its order, with its words and the words of the same id in `base` (`null` when `base` lacks it), and
+ * whether it is longer than the base text (never, for a question the base lacks).
+ * @param {{ questions: ReadonlyMap<string, any> }} c
+ * @param {{ questions: ReadonlyMap<string, any> }} base
+ * @returns {Array<{ id: string, words: number, baseWords: number | null, longer: boolean }>}
+ */
+export function compareWithBase(c, base) {
+  return [...c.questions.entries()].map(([id, q]) => {
+    const was = base.questions.get(id);
+    const n = questionWords(q);
+    const baseWords = was === undefined ? null : questionWords(was);
+    return { id, words: n, baseWords, longer: baseWords !== null && n > baseWords };
+  });
+}
+
 export function main(argv) {
-  if (argv.length !== 1) {
-    console.error('usage: node scripts/content/question-words.mjs <versionDir>');
-    return 2;
-  }
+  const usage = () => { console.error('usage: node scripts/content/question-words.mjs <versionDir> [--against <baseVersionDir>]'); return 2; };
+  if (argv.length !== 1 && !(argv.length === 3 && argv[1] === '--against')) return usage();
   const c = loadContentFrom(argv[0]);
+  const baseDir = argv[2] ?? join(dirname(argv[0]), '5.1.0');
+  const baseName = basename(baseDir);
   console.log(`median=${medianQuestionWords(c)}`);
   const stages = [...new Set([...c.questions.values()].map((q) => q.stage))];
   for (const st of stages)
     console.log(`stage ${st} median=${median([...c.questions.values()].filter((q) => q.stage === st).map(questionWords))}`);
-  return 0;
+  const rows = compareWithBase(c, loadContentFrom(baseDir));
+  for (const r of rows) console.log(`${r.id} words=${r.words} ${baseName}=${r.baseWords ?? 'none'}`);
+  const longer = rows.filter((r) => r.longer).map((r) => r.id);
+  console.log(`longer than ${baseName}: ${longer.length === 0 ? 'none' : longer.join(', ')}`);
+  return longer.length === 0 ? 0 : 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv.slice(2));

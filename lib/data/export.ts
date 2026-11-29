@@ -12,6 +12,10 @@ import { logSecurityEvent } from '../security-logger';
 import { README_TEXT } from '../export/readme';
 import { DELETE_PHRASE, PLATFORM_ADMIN_ACCOUNT, WRONG_PASSWORD, WRONG_PHRASE, lastActiveOwnerMessage } from '../export/messages';
 import { openZipFile, safeEvidenceEntryName, ZipLimitError } from '../export/zip';
+import { exportAnswerLabel } from '../export/answerLabel';
+import { loadContent } from '../content/loader';
+import type { LoadedContent } from '../../types/content';
+import { contentRefById } from './framework';
 import { unattachedEvidenceIn } from './evidence';
 import { personalPlatformRows } from './definer';
 import { identityDb, scrubUserOnDeactivation } from './identity';
@@ -25,13 +29,14 @@ import { userRefs } from './views';
  * Team export, personal export and account deletion (FR-EXP-01 to 04; 00-contract.md, Services,
  * `lib/data/export.ts`).
  *
- * The team export's JSON (format `makrai.team-export/1`, SRS 6.3; schema
- * `docs/formats/team-export-1.json`) is read by `readExportSnapshot` inside the caller's one
+ * The team export's JSON (format `makrai.team-export/2`, SRS 6.3; schema `docs/formats/team-export-2.json`: version 1,
+ * `docs/formats/team-export-1.json`, kept as released, plus each decision version's derived `answerLabel`; owner, 27 Nov
+ * 2026, "New version /2") is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
  */
 
-export const TEAM_EXPORT_FORMAT = 'makrai.team-export/1';
+export const TEAM_EXPORT_FORMAT = 'makrai.team-export/2';
 
 export type ExportJson = string | number | boolean | null | ExportJson[] | { [key: string]: ExportJson };
 /** One table row as stored, by column name, with the format's rules for times, dates and bytes. */
@@ -51,7 +56,8 @@ export type ExportIssuedDocument = ExportRow & {
 export type ExportProject = {
   id: string; name: string; description: string | null; createdAt: UtcInstant; archivedAt: UtcInstant | null;
   metadata: ExportRow | null;
-  decisionVersions: Array<ExportRow & { id: string }>;
+  /** `answerLabel` (format /2): the answer in the words of the version it was saved under; null for a withdrawal or the gate. */
+  decisionVersions: Array<ExportRow & { id: string; answerLabel: string | null }>;
   decisionEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   evidence: ExportEvidence[];
   findings: Array<ExportRow & { id: string; decisionVersionId: string | null }>;
@@ -140,6 +146,9 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
 
   const decisionVersions = await tx.decisionVersion.findMany({ where: inScope, orderBy: { id: 'asc' } });
   await hooks.afterDecisions?.(tx);
+  // Each content version the decisions were saved under, read once, for their answer labels (design §7.2).
+  const savedUnder = new Map<string, LoadedContent>();
+  for (const id of new Set(decisionVersions.map((v) => v.contentVersionId))) savedUnder.set(id, loadContent((await contentRefById(tx, id)).semver));
 
   // The transaction's organisation, named explicitly as well as by row-level security (C4 EXP-1 CR-2).
   const [{ orgId }] = await tx.$queryRaw<{ orgId: string }[]>`SELECT current_setting('app.current_org_id', true) AS "orgId"`;
@@ -220,7 +229,11 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       id: p.id, name: p.name, description: p.description,
       createdAt: p.createdAt.toISOString(), archivedAt: p.archivedAt?.toISOString() ?? null,
       metadata: meta === undefined ? null : row('project_metadata', meta),
-      decisionVersions: of(groups.decisionVersions, p.id).map((r) => row('decision_versions', r) as ExportRow & { id: string }),
+      decisionVersions: of(groups.decisionVersions, p.id).map((r) => ({
+        ...(row('decision_versions', r) as ExportRow & { id: string }),
+        // Design §7.2: the label of the content version the answer was saved under, beside the stored status.
+        answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+      })),
       decisionEvidence: of(groups.decisionEvidence, p.id).map((r) => row('decision_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       evidence: of(groups.evidence, p.id).map(evidenceRow),
       findings: of(groups.findings, p.id).map((r) => row('findings', r) as ExportRow & { id: string; decisionVersionId: string | null }),

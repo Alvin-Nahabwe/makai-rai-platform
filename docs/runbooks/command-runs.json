@@ -1,4 +1,9 @@
 {
   "rule": "A command added to or changed in a covered file after 13 November 2026 has an entry here: status \"run\" with a record under docs/runbooks/runs/, or status \"not-run\" with a reason and the words \"Not run\" beneath the command.",
-  "blocks": {}
+  "blocks": {
+    "a5447974987154c4": {
+      "status": "not-run",
+      "reason": "deployment.md 9.8, recovery from a failed content 5.2.1 migration: not run on the host. The v0.12.0 rehearsal ran the same line on 005d6ed5 against its local stack (exit 0); that run's log is in the build machine's scratch space, not under docs/runbooks/runs/."
+    }
+  }
 }

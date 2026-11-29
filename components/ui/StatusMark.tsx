@@ -26,7 +26,9 @@ const SLASH = <line x1={6.3} y1={17.7} x2={17.7} y2={6.3} stroke="currentColor" 
 const SHAPES: Readonly<Record<StatusMarkKind, ReactElement>> = {
   done: <><circle className="ui-mark__done-disc" cx={12} cy={12} r={9} /><path className="ui-mark__done-check" d="M8 12.5l2.7 2.7L16 9.8" fill="none" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /></>,
   partly: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></>,
-  not_yet: <circle {...RING} fill="none" stroke="currentColor" strokeWidth={3.5} />,
+  // A ring with a short stroke from the centre to the top (owner, 27 Nov 2026, "Redraw the Not yet mark"): never a plain ring,
+  // which an unchosen card's empty radio ring would look like.
+  not_yet: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} /><line x1={12} y1={12} x2={12} y2={6.5} stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" /></>,
   not_applicable: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} />{SLASH}</>,
   does_not_apply: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 2.6" />{SLASH}</>,
   scope_answered: <rect x={5} y={5} width={14} height={14} fill="currentColor" />,

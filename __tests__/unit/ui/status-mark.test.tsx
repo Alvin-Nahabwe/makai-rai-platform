@@ -26,7 +26,7 @@ const SLASH = 'line stroke=currentColor stroke-linecap=round stroke-width=2 x1=6
 const EXPECTED_SHAPES: Record<StatusMarkKind, string[]> = {
   done: ['circle class=ui-mark__done-disc cx=12 cy=12 r=9', 'path class=ui-mark__done-check d=M8 12.5l2.7 2.7L16 9.8 fill=none stroke-linecap=round stroke-linejoin=round stroke-width=2.2'],
   partly: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-width=2', 'path d=M12 4a8 8 0 0 1 0 16z fill=currentColor'],
-  not_yet: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-width=3.5'],
+  not_yet: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-width=2', 'line stroke=currentColor stroke-linecap=round stroke-width=2.5 x1=12 x2=12 y1=12 y2=6.5'],
   not_applicable: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-width=2', SLASH],
   does_not_apply: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-dasharray=3 2.6 stroke-width=2', SLASH],
   scope_answered: ['rect fill=currentColor height=14 width=14 x=5 y=5'],
@@ -55,6 +55,16 @@ describe('StatusMark (spec 7.2)', () => {
       expect(html).not.toMatch(/#[0-9a-f]{3,6}|rgb\(|green/i);      // colour comes from CSS only
       expect(shapeOf(html)).toEqual(EXPECTED_SHAPES[kind]);        // the primitives listed in Interfaces
     }
+  });
+
+  it('Not yet is no longer a plain ring (owner, 27 Nov 2026, "Redraw the Not yet mark"): a chosen Not yet card never reads as an unchosen radio', () => {
+    // An unchosen card draws an empty ring (RadioCards' .ui-radio-card__ring); a lone circle in the mark would read the same.
+    const notYet = shapeOf(renderToStaticMarkup(<StatusMark kind="not_yet" />));
+    expect(notYet.length, 'more than a ring').toBeGreaterThan(1);
+    expect(notYet.some((p) => p.startsWith('line ') && !p.includes('x1=6.3')), 'a stroke of its own, not Not applicable\'s slash').toBe(true);
+    // Every other kind keeps a shape of its own: no two kinds draw the same primitives.
+    const shapes = KINDS.map((k) => shapeOf(renderToStaticMarkup(<StatusMark kind={k} />)).join('|'));
+    expect(new Set(shapes).size).toBe(KINDS.length);
   });
 
   it('7.2: words sit beside the shape', () => expect(text(<StatusMark kind="done" noEvidence />)).toBe('Done, no evidence attached'));

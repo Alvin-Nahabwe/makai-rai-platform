@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionVersionView } from '@/types/api';
 import {
-  DECISION_COPY, deciderLabel, FINDING_NOTE, M11, OUTSIDE_ROLE_LABELS, problemSummary, REASON_HELP, reasonCount, REQUEST_MESSAGES, savedLine,
+  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemSummary, REASON_HELP, reasonCount, REQUEST_MESSAGES, savedLine,
   countsAs, savedMessage, SCOPE_OPTIONS, STATUS_OPTIONS, WITHDRAW_COPY, WITHDRAWAL_CODE_LABELS, WITHDRAWAL_CODES,
 } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
@@ -29,15 +29,23 @@ describe('lib/decision/copy.ts', () => {
       { value: 'done', label: 'Done', help: 'This is in place.' },
       { value: 'partly', label: 'Partly', help: 'Some of it is in place, but not all of it.' },
       { value: 'not_yet', label: 'Not yet', help: 'It is not in place yet.' },
-      { value: 'not_applicable', label: 'Not applicable', help: 'It does not apply to this project. Say why in the reason.' },
+      // "Say why in the reason." dropped (owner, 27 Nov 2026, "Drop it from the definition").
+      { value: 'not_applicable', label: 'Not applicable', help: 'It does not apply to this project.' },
     ]);
     // plan line 926: the help sentences are the vocabulary's own definitions, character for character
     expect(STATUS_OPTIONS.map((o) => o.help)).toEqual([TERM_DONE, TERM_PARTLY, TERM_NOT_YET, TERM_NOT_APPLICABLE].map((t) => t.definition));
     expect(FINDING_NOTE).toBe('If you choose Partly or Not yet, a finding is raised for this question (or stays open).');
   });
 
-  it("TERM_STATUS's definition says each question names the answers in its own words", () => {
-    expect(TERM_STATUS.definition).toBe("Your team's answer to a question, in that question's words. It counts as Done, Partly, Not yet or Not applicable.");
+  it("TERM_STATUS's definition names the four statuses, then says each question names them in its own words (owner, 27 Nov 2026, Step E)", () => {
+    expect(TERM_STATUS.definition).toBe("Your team's answer to a question: Done, Partly, Not yet or Not applicable. Questions name them in their own words.");
+  });
+
+  it('the finding note names the question\'s own Partly and Not yet labels after the shared words (owner, 27 Nov 2026, M-2)', () => {
+    expect(findingNote({ partly: 'Some of the measures our setting needs', notYet: 'None yet' })).toBe(
+      'If you choose Partly or Not yet, a finding is raised for this question (or stays open). This question names them ‘Some of the measures our setting needs’ and ‘None yet’.');
+    // A question with no labels of its own: today's sentence alone.
+    expect(findingNote(null)).toBe(FINDING_NOTE);
   });
 
   it('countsAs names the generic word an answer counts as', () => {
@@ -137,8 +145,9 @@ describe('lib/decision/outcome/copy.ts', () => {
   });
 
   it('the conflict sentence names who saved the newer version, and "your version" for the reader\'s side', () => {
-    expect(DECISION_OUTCOME_COPY.conflict.other('Joseph K.', '10:42 EAT')).toBe('Joseph K. saved a newer version at 10:42 EAT. Compare it with your version, then choose what to keep.');
-    expect(DECISION_OUTCOME_COPY.conflict.own('10:42 EAT')).toBe('You saved a newer version at 10:42 EAT. Compare it with your version, then choose what to keep.');
+    // Owner, 27 Nov 2026 (box 4 of Task 5): the newer version stays in the history whichever button is selected.
+    expect(DECISION_OUTCOME_COPY.conflict.other('Joseph K.', '10:42 EAT')).toBe('Joseph K. saved a newer version at 10:42 EAT. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.');
+    expect(DECISION_OUTCOME_COPY.conflict.own('10:42 EAT')).toBe('You saved a newer version at 10:42 EAT. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.');
   });
 
   it('the withdrawal lines', () => {
@@ -224,7 +233,7 @@ describe('lib/decision/form/copy.ts', () => {
   // Copy review 17b, finding 14: the ruled texts no other test pins as written, pinned once each.
   it('the form\'s other words, as ruled', () => {
     const F = DECISION_FORM_COPY;
-    expect(F.startingNote).toBe('The form shows the current decision. Change what is different, then save.');
+    expect(F.startingNote(3)).toBe('Starting from version 3. Change what is different, then save.');
     expect(F.optionsCount(2, 5)).toBe('2 of 5 in place');
     expect(F.chooseOne).toBe('Choose one');
     expect(`${F.waiting.before}a.pdf${F.waiting.after}`).toBe('Waiting for a.pdf to finish uploading.');

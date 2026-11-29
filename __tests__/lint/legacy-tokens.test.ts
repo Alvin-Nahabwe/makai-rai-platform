@@ -20,6 +20,8 @@ const EXTERNAL: Record<string, [string, RegExp]> = {
   '--font-overpass': ['app/layout.tsx', /variable:\s*'--font-overpass'/],
   '--decision-save-bar-h': ['components/decision/DecisionForm.tsx', /setProperty\('--decision-save-bar-h'/],
   '--shell-panel-top': ['components/layout/TopBar.tsx', /setProperty\('--shell-panel-top'/],
+  '--report-draft-h': ['components/report/ReportDraftLine.tsx', /setProperty\('--report-draft-h'/],
+  '--report-scroll-pad': ['components/report/report.css', /--report-scroll-pad:\s*calc\(/],
 };
 
 /** The 82 names the deleted LEGACY ALIASES block defined. */

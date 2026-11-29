@@ -10,7 +10,8 @@ import { TextArea } from '@/components/ui/TextArea';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
-import { textErasedLine } from '@/lib/documents/copy';
+import { departedDeciders, departedLabel, type DepartedDecider, type NamedAccount } from '@/lib/decision/form/departedDecider';
+import { textErasedLine } from '@/lib/erasure/copy';
 import { REASON_MAX, declaredDateFromParts } from '@/lib/decision/rules';
 import { formatDeclaredDate } from '@/lib/format/dates';
 import { dateParts, isDecision, keptDeciderIsOther, patchDraft, type DecisionDraft } from '@/lib/question/draft';
@@ -29,6 +30,11 @@ const F = DECISION_FORM_COPY;
 const STATUS_TERMS: Readonly<Record<DecisionStatus, { id: string }>> = { done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE };
 
 export interface DecisionFieldsProps {
+  /**
+   * The panel the form reads. The viewer, the listed members and the current version carry the names the fields show as they are:
+   * the form hands them over already under the latest name the tab has heard (DecisionForm, `panelWithLatestNames`), so no field
+   * looks a name up for itself.
+   */
   data: QuestionPanelData; value: DecisionDraft; errors: FieldError[]; disabled: boolean;
   onChange: (v: DecisionDraft) => void;
   /**
@@ -38,6 +44,25 @@ export interface DecisionFieldsProps {
   whoWhenOpen: boolean;
   /** The Change button's press. It opens the fields and moves focus into them; it edits nothing (the next edit to who or when does). */
   onOpenWhoWhen: () => void;
+  /**
+   * The form holds the person's own version after a conflict, not the current decision: the note "The form shows the current
+   * decision." is not shown (the owner's "Hide it in that state", 25 Nov 2026). The form decides when (DecisionForm `heldOwnVersion`),
+   * and also sets it while `data.current` is a version a reply named that the page's own data does not hold yet (`behind`): the note
+   * comes with the page's data, as it did before, so it never appears over a version the page has not confirmed.
+   */
+  ownVersion?: boolean;
+  /**
+   * The member who decided the version the form's answer was last opened from (DecisionForm `openedDecider`). If they have since
+   * left the organisation, the field still offers them and the line still names them when `data.current` is a newer version that
+   * someone else decided (lib/decision/form/departedDecider.ts).
+   */
+  openedDecider?: NamedAccount | null;
+  /** The latest name the server sent for each account the form can name (DecisionForm `heard`): names only, here for a departed decider `data` does not name. */
+  heardNames?: readonly NamedAccount[];
+  /** The departed deciders the form has shown as the chosen one, by account id: they stay offered (DecisionForm `heldDeciders`). */
+  heldDeciders?: readonly string[];
+  /** The reason box has held text since the form was drawn (DecisionForm keeps it): the box stays shown with no answer chosen. */
+  reasonOpen?: boolean;
 }
 
 /** The field errors that point into Decided by or Decided on: they need those fields on the page (M-11's links). */
@@ -67,12 +92,13 @@ function deciderFrom(v: string): Decider | null {
 }
 
 /** How the summary line names the decider: "you" for the viewer, a member by name, an outside role by its label (M-03's words). */
-function deciderName(d: Decider | null, data: QuestionPanelData, extra: { userId: string; name: string } | null): string {
+function deciderName(d: Decider | null, data: QuestionPanelData, departed: DepartedDecider[]): string {
   if (d === null) return WHO_WHEN_COPY.noDecider;
   if (d.kind === 'outside_role') return deciderLabel({ kind: 'outside_role', role: d.role }, data.viewer.userId, 'confirmation');
-  const former = extra !== null && extra.userId === d.userId;
-  const known = d.userId === data.viewer.userId ? data.viewer : data.members.find((m) => m.userId === d.userId) ?? (former ? extra : null);
-  return known === null ? WHO_WHEN_COPY.formerMember : deciderLabel({ kind: 'member', user: { userId: known.userId, name: known.name, formerMember: former } }, data.viewer.userId, 'confirmation');
+  const listed = d.userId === data.viewer.userId ? data.viewer : data.members.find((m) => m.userId === d.userId);
+  if (listed !== undefined) return deciderLabel({ kind: 'member', user: { userId: listed.userId, name: listed.name, formerMember: false } }, data.viewer.userId, 'confirmation');
+  const former = departed.find((u) => u.userId === d.userId);
+  return former === undefined ? WHO_WHEN_COPY.formerMember : departedLabel(former);
 }
 
 /**
@@ -87,7 +113,7 @@ function deciderName(d: Decider | null, data: QuestionPanelData, extra: { userId
  * On a change of a decision someone else made (`keptDeciderIsOther`) there is no line: the two fields open, the date empty
  * (D-425; owner, 23 Nov 2026, "Open, date empty").
  */
-export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen }: DecisionFieldsProps): ReactElement {
+export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [], reasonOpen = false }: DecisionFieldsProps): ReactElement {
   const q = data.question;
   const err = (field: string) => errors.find((e) => e.field === field)?.message;
   // A patch to who or when is recorded in the draft (lib/question/draft.ts `patchDraft`), so a restore keeps the person's own.
@@ -166,10 +192,18 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // Ruling (a), 15 Nov 2026: the reason's hint is the question's own signed-off prompt (content 5.1.0), not one line for all.
   const erased = current?.reasonErased?.erasedOn ?? null;
   const reasonHelp = [answerPrompt(data.runningQuestion, value.status), chosenCode?.reasonMustSay ?? ''].filter((t) => t !== '').join(' ');
+  // The box appears once an answer is chosen, with its prompt (owner, 27 Nov 2026, "Show the box after a choice"); the gate keeps its
+  // box; a draft holding typed text keeps it shown, and so does a box the person has typed in (`reasonOpen`, kept by the form), so
+  // clearing it never removes it from under the caret.
+  // A field error on the reason needs the box on the page too, so the M-11 summary's link has a control to reach.
+  const reasonShown = q.type === 'gate' || value.status !== null || value.reason !== '' || reasonOpen || err('reason') !== undefined;
+  // Step A: where a Not applicable reason prints, by the group the server gives this question.
+  const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
-  // A former member who decided the current version stays selectable, named as the record names them.
-  const listed = new Set([data.viewer.userId, ...data.members.map((m) => m.userId)]);
-  const extraMember = current?.decidedBy?.kind === 'member' && !listed.has(current.decidedBy.user.userId) ? current.decidedBy.user : null;
+  // A former member who decided the current version, or the version this answer was opened from, stays selectable, named as the
+  // record names them; so does a former member the answer holds or has held since the form was drawn, by the latest name the server
+  // sent or, when nothing names them, "a former member".
+  const departed = departedDeciders(data, openedDecider, value.decidedBy, heardNames, heldDeciders);
   // A field error on who or when needs the fields on the page, whatever the form holds; so does a who or when the line cannot
   // state, and a change of a decision someone else made, whose date opens empty (D-425; owner, 23 Nov 2026, "Open, date empty").
   const open = whoWhenOpen || errors.some(isWhoWhenError) || whoWhenUnreadable(value) || keptDeciderIsOther(data);
@@ -181,27 +215,30 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
 
   // The one line: who and when as the form holds them ("you" for the viewer, as M-03 names them), and "today" while no date is set.
   const parsedDate = declaredDateFromParts(value.date);
-  const summary = whoWhenSummary(deciderName(value.decidedBy, data, extraMember), 'date' in parsedDate ? formatDeclaredDate(parsedDate.date) : null);
+  const summary = whoWhenSummary(deciderName(value.decidedBy, data, departed), 'date' in parsedDate ? formatDeclaredDate(parsedDate.date) : null);
 
   return (
     <div className="decision-fields">
-      {current !== null ? <p className="decision-fields__note">{F.startingNote}</p> : null}
+      {current !== null && !ownVersion ? <p className="decision-fields__note">{F.startingNote(current.versionNumber)}</p> : null}
       {checklist}
       <div className="decision-fields__choice">{q.type === 'gate' ? scopeGroup : statusGroup}</div>
       {reasonCode}
 
+      {reasonShown ? (
       <div className="decision-fields__reason">
+        {/* The tailored prompt is the field's hint, above the box (DESIGN.md "Label, hint above"); the print line goes under it. */}
         <TextArea
           id="decision-reason" name="reason" label={`${F.fields.reason} ${REASON_OPTIONAL}`} value={value.reason} disabled={disabled} rows={4}
-          maxLength={REASON_MAX} count={(n) => reasonCount(n)} error={err('reason')}
-          describedBy={erased === null ? ['decision-reason-help'] : ['decision-reason-help', 'decision-reason-erased']}
+          maxLength={REASON_MAX} count={(n) => reasonCount(n)} error={err('reason')} hint={reasonHelp}
+          describedBy={[...(prints === null ? [] : ['decision-reason-prints']), ...(erased === null ? [] : ['decision-reason-erased'])]}
           onChange={(e) => set({ reason: e.target.value })}
         />
-        <p id="decision-reason-help" className="decision-fields__help">{reasonHelp}</p>
+        {prints === null ? null : <p id="decision-reason-prints" className="decision-fields__help">{prints}</p>}
         {/* The current version's reason was erased on the organisation's instruction: the box opens empty, and says why
             (review round 1, A-I1; the reading view says the same, CurrentDecision). */}
         {erased === null ? null : <p id="decision-reason-erased" className="decision-fields__help">{textErasedLine(erased)}</p>}
       </div>
+      ) : null}
 
       {open ? (
         <>
@@ -216,9 +253,12 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         options={[
           { value: `member:${data.viewer.userId}`, label: F.you(data.viewer.name) },
           ...data.members.map((m) => ({ value: `member:${m.userId}`, label: m.name })),
-          ...(extraMember !== null ? [{ value: `member:${extraMember.userId}`, label: F.formerMember(extraMember.name) }] : []),
         ]}
-        groups={[{ label: F.noAccountGroup, options: OUTSIDE_ROLES.map((r) => ({ value: `role:${r}`, label: OUTSIDE_ROLE_LABELS[r] })) }]}
+        // Everyone who has left under their own heading, by name alone (owner, 27 Nov 2026, "Former members"; "Drop it inside the group").
+        groups={[
+          ...(departed.length === 0 ? [] : [{ label: F.formerGroup, options: departed.map((u) => ({ value: `member:${u.userId}`, label: u.name ?? F.formerUnnamed })) }]),
+          { label: F.noAccountGroup, options: OUTSIDE_ROLES.map((r) => ({ value: `role:${r}`, label: OUTSIDE_ROLE_LABELS[r] })) },
+        ]}
         onChange={(e) => set({ decidedBy: deciderFrom(e.target.value) })}
       />
 
@@ -237,10 +277,10 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       ) : (
         <p className="decision-fields__who-when">
           <span id="decision-who-when-summary">{summary}</span>
-          <span aria-hidden="true"> · </span>
-          <Button variant="quiet" size="compact" disabled={disabled} aria-expanded={false} aria-describedby="decision-who-when-summary" onClick={onOpenWhoWhen}>
+          {/* The separator goes with Change, one unit, so a wrap at 375 px never leaves "·" at a line's end (Task 5 plain fix). */}
+          <span className="decision-fields__change"><span aria-hidden="true"> · </span><Button variant="quiet" size="compact" disabled={disabled} aria-expanded={false} aria-describedby="decision-who-when-summary" onClick={onOpenWhoWhen}>
             {WHO_WHEN_COPY.change}
-          </Button>
+          </Button></span>
         </p>
       )}
     </div>

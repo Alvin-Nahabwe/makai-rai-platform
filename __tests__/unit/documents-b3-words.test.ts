@@ -168,7 +168,7 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
     expect(README_TEXT).toContain("This ZIP file holds your organisation's records, or one project's, as they stood when they were downloaded.");
   });
   it('C 401: export.json in plain words, the format id kept, no repository path; C 402: the evidence folder; documents still held', () => {
-    expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/1.');
+    expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/2.');
     expect(README_TEXT).not.toContain('docs/formats');
     expect(README_TEXT).toContain('Some characters are removed from the names, and long names are shortened. The original name is in export.json under fileName.');
     expect(README_TEXT).toContain('- documents/: the PDF of every issued document still held, named with its document id and .pdf.');
@@ -180,5 +180,10 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
   });
   it('I-2 (v0.10.0 security review, D-425 row): an empty reason is explained as "none given" as well as erased, since a reason is optional', () => {
     expect(README_TEXT).toContain("A decision's reason is also empty when none was given, because a reason is optional. Only an erased reason has that separate entry.");
+  });
+  it('Task 6 Step B (design §7.2): the README says what answerLabel holds and when it is empty, under export.json', () => {
+    const exportLine = lines.find((l) => l.startsWith('- export.json:'))!;
+    // The owner's wording (27 Nov 2026, "Reviewer's rewrite"); the second sentence unchanged.
+    expect(exportLine).toContain("answerLabel is each decision version's answer in the words its question used when the answer was saved. It is empty for a withdrawal and for an answer to the personal data question.");
   });
 });

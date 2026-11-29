@@ -121,6 +121,7 @@ export function buildRegistryMigration(root: string, semver: string, stamp: stri
     contentHash: computeVersionBundleHash(versionDir),
     publishedAt,
     deprecate,
+    stamp,
     command: `npx tsx scripts/content/release-version.ts ${semver} ${stamp}`,
   });
   return { dir, sql, problems };

@@ -197,17 +197,18 @@ describe('the status choice (R3) and the done mark (R8)', () => {
 
 describe('the reason, the main reason and Decided by', () => {
   it('ruling (a): the label is "Reason" and its hint is the question\'s own prompt, with the count', () => {
-    const h = card();
+    // Opened from a saved answer: the box is drawn once an answer is chosen (owner, 27 Nov 2026).
+    const h = card({ current: V2 });
     expect(h).toMatch(/<label[^>]*for="decision-reason"[^>]*>Reason/);
-    expect(h).toContain(`<p id="decision-reason-help" class="decision-fields__help">${QUESTION.reasonPrompt}</p>`);
-    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-count decision-reason-help"/);
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${QUESTION.reasonPrompt}</div>`);
+    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-hint decision-reason-count"/);
     expect(h).not.toContain('Say what is in place, where it is recorded, and what is missing.');
   });
 
   it('a chosen main reason shows when to use it under the select and adds what the reason must say to the hint', () => {
     const h = card({ current: { ...V2, status: 'not_yet', reasonCode: 'ny_planned_later' } });
     expect(h).toMatch(/<select[^>]*id="decision-reason-code"[\s\S]*?<\/select>[\s\S]*?<p id="decision-reason-code-use" class="decision-fields__help">The work is planned with a date\.<\/p>/);
-    expect(h).toContain(`<p id="decision-reason-help" class="decision-fields__help">${QUESTION.reasonPrompt} Say when it is planned.</p>`);
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${QUESTION.reasonPrompt} Say when it is planned.</div>`);
   });
 
   it('answer cost 3: Decided by opens as the viewer on a first decision, with "Choose one" still first and the viewer chosen', () => {
@@ -292,10 +293,10 @@ describe('the consequence line: what this save will do, and its version (R2)', (
 });
 
 describe('Save beside the next question (R2, R9)', () => {
-  it('"Next: <question words>" links to the next question, with "Question n of N" under it, inside the save bar', () => {
+  it('"Next: <question words>" (or, on a phone, "Next question") links to the next question, with "Question n of N" under it, inside the save bar', () => {
     const h = card();
     const bar = h.match(/<div class="decision-save-bar"[\s\S]*$/)![0];
-    expect(bar).toMatch(new RegExp(`<a[^>]*href="${esc(NEXT.href)}"[^>]*><span class="decision-next__words">${esc(F.card.next(NEXT.text))}</span><span class="decision-next__position">${esc(F.card.position(3, 24))}</span></a>`));
+    expect(bar).toMatch(new RegExp(`<a[^>]*href="${esc(NEXT.href)}"[^>]*><span class="decision-next__words">${esc(F.card.next(NEXT.text))}</span><span class="decision-next__short">${esc(F.card.nextQuestion)}</span><span class="decision-next__position">${esc(F.card.position(3, 24))}</span></a>`));
     expect(bar.indexOf('>Save decision</button>')).toBeLessThan(bar.indexOf(F.card.next(NEXT.text)));
   });
 
@@ -327,7 +328,7 @@ describe('Save beside the next question (R2, R9)', () => {
     expect(link).toMatch(/class="[^"]*\bdecision-next\b[^"]*"/);
     expect(link).toContain(`href="${NEXT.href}"`);
     expect(link).toContain('data-held-on-save');
-    expect(words(live)).toBe(`${F.card.next(NEXT.text)}${F.card.position(3, 24)}`);
+    expect(words(live)).toBe(`${F.card.next(NEXT.text)}${F.card.nextQuestion}${F.card.position(3, 24)}`);
   });
 
   it('on the stage\'s last question: the last-question line and All questions', () => {
@@ -344,7 +345,7 @@ describe('review round 1', () => {
   it('A-I1: a current reason erased on the organisation\'s instruction is said beside the empty Reason box, and the box names it', () => {
     const h = card({ current: { ...V2, reason: null, reasonErased: { erasedOn: '2026-11-01' } as never } });
     expect(decode(h)).toContain(`<p id="decision-reason-erased" class="decision-fields__help">${textErasedLine('2026-11-01')}</p>`);
-    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-count decision-reason-help decision-reason-erased"/);
+    expect(h).toMatch(/<textarea[^>]*aria-describedby="decision-reason-hint decision-reason-count decision-reason-erased"/);
     expect(card({ current: V2 })).not.toContain('decision-reason-erased');
   });
 
@@ -388,7 +389,8 @@ describe('review round 1', () => {
   });
 
   it('D2 D3: the reason box is four rows; the date\'s hint sits under the row, one line, and every box names it', () => {
-    const h = opened();
+    // Opened from a saved answer, so the reason box is drawn (owner, 27 Nov 2026: the box appears once an answer is chosen).
+    const h = opened({ current: { ...V2, declaredDate: null, declaredPrecision: null } });
     expect(h).toMatch(/<textarea[^>]*id="decision-reason"[^>]*rows="4"/);
     expect(h).toMatch(/<\/fieldset><\/div><p id="decision-date-hint" class="decision-fields__date-hint">/);
     for (const part of ['day', 'month', 'year']) expect(h).toMatch(new RegExp(`<input[^>]*id="decision-${part}"[^>]*aria-describedby="decision-date-hint"`));
@@ -427,7 +429,7 @@ describe('T3a: the card\'s finish (owner\'s sentence, design must-fix and minors
     for (const rule of [/border-color:\s*transparent/, /background-color:\s*transparent/, /color:\s*var\(--color-link\)/, /text-decoration:\s*underline/, /font-size:\s*var\(--font-size-small\)/]) expect(quiet).toMatch(rule);
   });
 
-  it('M4: the next question\'s words show an ellipsis when cut, and the phone keeps "Question n of N" visible in small type', () => {
+  it('M4: the next question\'s words show an ellipsis when cut; a phone shows "Next question" uncut instead, and keeps "Question n of N" visible in small type', () => {
     const form = css('components/decision/DecisionForm.css');
     const words = /\.decision-next__words\s*\{([^}]*)\}/.exec(form)?.[1] ?? '';
     expect(words).toMatch(/line-clamp:\s*2/);
@@ -441,11 +443,18 @@ describe('T3a: the card\'s finish (owner\'s sentence, design must-fix and minors
       .flatMap((m) => [...m[2].matchAll(/text-align:\s*([^;}\s]+)/g)].map((a) => `${m[1].trim()} -> ${a[1]}`));
     expect(aligned.filter((a) => !a.endsWith('-> start'))).toEqual([]);
     expect(form).not.toMatch(/\.decision-next__position\s*\{\s*display:\s*none/);
-    expect(form).toMatch(/@media \(max-width: 768px\)[\s\S]*\.decision-next__words\s*\{[^}]*white-space:\s*nowrap/);
-    // The whole text stays the link's name: the words and the position, never cut in the markup.
+    // The owner's "'Next question', no cut" (25 Nov 2026): wide, the short label is not drawn; at the phone breakpoint the words are not
+    // drawn and "Next question" is, with no one-line cut left on anything (it replaced the one-line ellipsis).
+    const plain = form.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(/\.decision-next__short\s*\{([^}]*)\}/.exec(plain)?.[1] ?? '').toMatch(/display:\s*none/);
+    const phone = [...plain.matchAll(/@media \(max-width: 768px\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
+    expect(/\.decision-next__words\s*\{([^}]*)\}/.exec(phone)?.[1] ?? '').toMatch(/display:\s*none/);
+    expect(/\.decision-next__short\s*\{([^}]*)\}/.exec(phone)?.[1] ?? '').toMatch(/display:\s*block/);
+    expect(phone).not.toMatch(/decision-next__\w+\s*\{[^}]*(white-space:\s*nowrap|text-overflow)/);
+    // The markup holds the words, the short label and the position; which shows is the stylesheet's.
     const link = card().match(/<a class="ui-button ui-button--secondary decision-next"[^>]*>([\s\S]*?)<\/a>/)![1];
     expect(words.length).toBeGreaterThan(0);
-    expect(textOf(link)).toBe(`${F.card.next(NEXT.text)}${F.card.position(3, 24)}`);
+    expect(textOf(link)).toBe(`${F.card.next(NEXT.text)}${F.card.nextQuestion}${F.card.position(3, 24)}`);
   });
 
   it('m1: Save is 48 px high with 24 px each side, in the card\'s own stylesheet', () => {
@@ -584,7 +593,7 @@ describe('T3b: one Save/Retry control, the unsaved line, the way on during a sav
     const held = renderToStaticMarkup(<NextWay next={NEXT} stageHref={STAGE} held />);
     expect(held).not.toMatch(/<a[\s>]/);
     expect(held).not.toContain('href=');
-    expect(words(held)).toBe(`${F.card.next(NEXT.text)}${F.card.position(3, 24)}`);
+    expect(words(held)).toBe(`${F.card.next(NEXT.text)}${F.card.nextQuestion}${F.card.position(3, 24)}`);
     expect(held).toContain('decision-next--held');
     const live = renderToStaticMarkup(<NextWay next={NEXT} stageHref={STAGE} held={false} />);
     expect(live).toMatch(new RegExp(`<a[^>]*href="${esc(NEXT.href)}"`));
@@ -845,5 +854,26 @@ describe('T10 I5 (owner 19:30, "Empty, show last date"): a re-decision names the
     const h = opened({ current: withdrawn, historyCount: 2 });
     expect(words(h)).not.toContain('Last decided on');
     expect(h).not.toContain('id="decision-hint"');
+  });
+});
+
+describe('the conflict hides in DecisionForm.css (fix round 3, I-2)', () => {
+  // A browser that cannot parse one selector of a list drops the whole rule (Selectors Level 4, "invalid selector list"), so a
+  // selector with :has() never shares a rule with one that works without it.
+  const rules = readFileSync('components/decision/DecisionForm.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('}').map((r) => r.split('{')).filter((p) => p.length === 2)
+    .map(([sel, body]) => ({ selectors: sel.trim().split(/,(?![^(]*\))/).map((s) => s.trim()), body: body.trim() }));
+
+  it('no rule lists a :has() selector beside one without it', () => {
+    for (const r of rules.filter((x) => x.selectors.some((s) => s.includes(':has(')))) {
+      expect(r.selectors.every((s) => s.includes(':has(')), r.selectors.join(', ')).toBe(true);
+    }
+  });
+
+  it('the saved lines and the More menu are hidden by a rule that needs no :has()', () => {
+    const hides = (selector: string) => rules.some((r) => r.selectors.includes(selector) && r.selectors.every((s) => !s.includes(':has('))
+      && /display:\s*none/.test(r.body));
+    expect(hides('form[data-conflict] ~ .decision-card__meta .decision-card__saved-lines')).toBe(true);
+    expect(hides('form[data-card-behind] ~ .decision-card__more')).toBe(true);
   });
 });

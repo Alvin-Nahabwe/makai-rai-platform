@@ -2,6 +2,7 @@ import type { AcceptedRiskView, FindingView } from '@/types/api';
 import type { CalendarDate, FindingState, Stage, StoredDecisionStatus } from '@/types/record';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
 import { answerLabel } from '@/lib/question/answerWords';
+import { termPattern } from '@/lib/vocabulary/firstUse';
 import type { ContentQuestion } from '@/types/content';
 import { formatDay } from '@/lib/format/dates';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -59,7 +60,17 @@ export function findingSourceLabel(
 ): string {
   if (f.source === 'team') return FINDINGS_COPY.labels.raisedByTeam;
   if (version === null) return FINDINGS_COPY.labels.fromDecision;
-  return FINDINGS_COPY.labels.fromDecisionWith(decisionStatusWord(version.status, version.question));
+  return FINDINGS_COPY.labels.fromDecisionWith(decisionStatusWord(version.status, version.question), countsAsWord(version.status, version.question ?? {}));
+}
+
+/**
+ * M-3 (owner, 27 Nov 2026): the shared word a question's own label counts as, when the label does not hold that word as whole words
+ * (the test the answer cards use, components/ui/RadioCards.tsx `labelOf`); null for an unlabelled version, a withdrawal or no status.
+ */
+export function countsAsWord(status: StoredDecisionStatus | null, question: Pick<ContentQuestion, 'answerLabels'>): string | null {
+  if (status === null || status === 'withdrawn' || question.answerLabels === undefined) return null;
+  const word = answerLabel({}, status);
+  return termPattern(word).test(answerLabel(question, status)) ? null : word;
 }
 
 /**

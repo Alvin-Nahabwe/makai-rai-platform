@@ -7,7 +7,7 @@ import { contentMigrationDir, registryId, renderRegistryMigration } from '@/lib/
  * Every database runs it as the owner role, so the renderer accepts only values that match
  * fixed patterns and writes nothing but one deprecation and one insert.
  */
-const OK = { semver: '5.0.0', contentHash: 'a'.repeat(64), publishedAt: '2026-10-30T20:30:00.000Z', deprecate: ['3.0.0', '3.0.1', '4.0.0'], command: 'npx tsx scripts/content/release-version.ts 5.0.0 20261031230000' };
+const OK = { semver: '5.0.0', contentHash: 'a'.repeat(64), publishedAt: '2026-10-30T20:30:00.000Z', deprecate: ['3.0.0', '3.0.1', '4.0.0'], stamp: '20261031230000', command: 'npx tsx scripts/content/release-version.ts 5.0.0 20261031230000' };
 
 describe('renderRegistryMigration', () => {
   it('NFR-MNT-07: names follow the existing registry ids and the contract folder', () => {
@@ -24,6 +24,27 @@ describe('renderRegistryMigration', () => {
     // The first version of a registry deprecates nothing: the UPDATE is left out, the INSERT stays.
     const first = renderRegistryMigration({ ...OK, deprecate: [] });
     expect(first).not.toContain('UPDATE'); expect(first).toContain("VALUES ('fv_5_0_0', '5.0.0'");
+  });
+  it('NFR-MNT-07: from 5.2.1 on, the rendered file is one statement, a WITH that deprecates and then inserts, with one terminator', () => {
+    // Prisma 7.10.1's migrate deploy sends a migration file one statement at a time with no transaction around them
+    // (Task 12 Step 3, database review M-1), so only a single statement is all-or-nothing. Values cannot hold ';'.
+    const terminators = (sql: string) => sql.split('\n').filter((l) => !l.startsWith('--')).join('\n').split(';').length - 1;
+    const sql = renderRegistryMigration({ ...OK, stamp: '20261128100000' });
+    expect(terminators(sql)).toBe(1);
+    expect(sql).toMatch(/^WITH "deprecated" AS \(\s*UPDATE "framework_versions" SET "status" = 'deprecated' WHERE "status" = 'published' AND "semver" IN \('3\.0\.0', '3\.0\.1', '4\.0\.0'\)\s*\)\s*INSERT INTO "framework_versions" /m);
+    expect(sql.trimEnd().endsWith("'published');")).toBe(true);
+    expect(/INSERT INTO "framework_versions"[^;]*?VALUES\s*\(\s*'([^']+)'/.exec(sql)?.[1]).toBe('fv_5_0_0');
+    expect(sql).not.toMatch(/GRANT|DELETE|ON CONFLICT/i);
+    expect(terminators(renderRegistryMigration({ ...OK, stamp: '29991231000000', deprecate: [] }))).toBe(1);
+    // 5.0.0, 5.1.0 and 5.2.0 are applied in production and Prisma checksums them: a stamp before 5.2.1's keeps their two statements.
+    expect(terminators(renderRegistryMigration({ ...OK, stamp: '20261125090000' }))).toBe(2);
+  });
+  it('NFR-MNT-07: any stamp after 5.2.0, the last content migration applied in production, renders one statement', () => {
+    // After a sign-off edit the header advises removing the unmerged folder; a new stamp between 5.2.0's and 5.2.1's
+    // then passes the order rule, and must not bring back the two-statement form.
+    const terminators = (sql: string) => sql.split('\n').filter((l) => !l.startsWith('--')).join('\n').split(';').length - 1;
+    for (const stamp of ['20261125090001', '20261126000000', '20261128095959'])
+      expect(terminators(renderRegistryMigration({ ...OK, stamp })), stamp).toBe(1);
   });
   it('NFR-MNT-07: one parser reads a content migration folder name, the inverse of contentMigrationDir', () => {
     const parse = (registryMigration as Record<string, unknown>).parseContentMigrationDir as (name: string) => unknown;
@@ -42,7 +63,7 @@ describe('renderRegistryMigration', () => {
   });
   it('NFR-MNT-07: the registry migration renderer refuses unsafe values', () => {
     for (const bad of [{ semver: "5.0.0'; DROP TABLE x; --" }, { semver: '../5.0.0' }, { contentHash: 'A'.repeat(64) }, { contentHash: 'a'.repeat(63) },
-      { publishedAt: '2026-10-30' }, { deprecate: ["4.0.0'"] }, { deprecate: ['5.0.0'] },
+      { publishedAt: '2026-10-30' }, { stamp: '2026112810000' }, { stamp: "20261128100000'" }, { deprecate: ["4.0.0'"] }, { deprecate: ['5.0.0'] },
       // The command is written into a "--" comment line: a line break would end the comment.
       { command: 'npx tsx x.ts\nDROP TABLE "framework_versions";' }, { command: 'npx tsx x.ts\r' }, { command: '' },
       // Matches the pattern but is no instant: refused here rather than by the database on deploy day.

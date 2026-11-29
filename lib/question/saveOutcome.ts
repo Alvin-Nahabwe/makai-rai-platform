@@ -1,4 +1,4 @@
-import { problemSummary, savedMessage } from '@/lib/decision/copy';
+import { formerMemberName, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { DecisionVersionView } from '@/types/api';
@@ -10,8 +10,11 @@ import type { FieldError } from '@/types/record';
  * every failure assertively) and what the person can do next. Plain TypeScript, so the form imports it.
  */
 
-/** M-01 to M-12 (SRS 7.5.7), and GATE: a save refused until the person accepts new terms or changes their password. */
-export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE';
+/**
+ * M-01 to M-12 (SRS 7.5.7); GATE: a save refused until the person accepts new terms or changes their password; DISCARDED: not an
+ * SRS message, the line announced after "Discard my version" (owner, 27 Nov 2026, P80).
+ */
+export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE' | 'DISCARDED';
 export interface SaveStatus {
   id: SaveMessageId; text: string; live: 'polite' | 'assertive'; next: 'none' | 'retry' | 'sign_in' | 'conflict' | 'fix' | 'go';
   /** A link beside the status line, for `next: 'go'`. */
@@ -120,7 +123,8 @@ export function conflictText(current: DecisionVersionView, viewerId: string, tim
   const at = timeText(current.receivedAt);
   return current.enteredBy.userId === viewerId
     ? DECISION_OUTCOME_COPY.conflict.own(at)
-    : DECISION_OUTCOME_COPY.conflict.other(current.enteredBy.name, at);
+    // Ruling P76: a named former member reads "<name> (former member)" here as elsewhere; "Deleted user" stays bare.
+    : DECISION_OUTCOME_COPY.conflict.other(current.enteredBy.formerMember ? formerMemberName(current.enteredBy.name) : current.enteredBy.name, at);
 }
 
 /**

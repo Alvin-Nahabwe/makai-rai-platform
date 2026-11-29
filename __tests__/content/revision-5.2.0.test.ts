@@ -1,7 +1,7 @@
 /**
  * Content 5.2.0 (per-question wording) is 5.1.0 plus the changes in `docs/content/question-set-5.2.0/changes.json`, with
- * `meta.version` 5.2.0. The owner signed all seven batches (`data/content/5.2.0/signoffs.json`, 25 Nov 2026) and 5.2.0 is the
- * running version.
+ * `meta.version` 5.2.0. The owner signed all seven batches (`data/content/5.2.0/signoffs.json`, 25 Nov 2026); it ran until
+ * 5.2.1 was signed and switched on (28 Nov 2026).
  *
  * `changes.json` is the single source, in the row format of 5.1.0's: `{ row, id, file, field, from, to, decision, final }`.
  * A field may be a path inside the holder (`answerLabels.done`); `from` is the 5.1.0 value, or null where 5.1.0 has none;
@@ -15,9 +15,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { buildLoadedContent } from '@/lib/content/loader';
 import { sentenceCount, validateContentVersion } from '@/lib/content/validate';
+import { practiceChanged } from '@/lib/question/answerWords';
+import { rewordedQuestionIds } from '@/lib/question/reworded';
+import type { DecisionVersionView } from '@/types/api';
 import { STAGES, type Stage } from '@/types/record';
-import { loadContentFrom, questionWords } from '../../scripts/content/question-words.mjs';
+import { compareWithBase, loadContentFrom } from '../../scripts/content/question-words.mjs';
 
 import { withApprovedCopy } from './helpers/draft-proposal';
 
@@ -92,12 +96,6 @@ function fieldFeeding(): Map<string, Set<string>> {
 }
 const DOC_NAME: Record<string, string> = { data_card: 'data card', model_card: 'model card', mitigation_plan: 'mitigation plan' };
 
-const median = (v: number[]): number => {
-  const s = [...v].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length === 0 ? 0 : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-
 describe('content 5.2.0, the draft for the owner', () => {
   it('5.2.0 equals 5.1.0 plus changes.json: every difference is a row, and every row is a difference', () => {
     const want = expected();
@@ -129,10 +127,11 @@ describe('content 5.2.0, the draft for the owner', () => {
     expect(problems).toEqual([]);
   });
 
-  it('index.json runs 5.2.0 and still lists 5.0.0 and 5.1.0', () => {
+  it('index.json still lists 5.0.0, 5.1.0 and 5.2.0, and 5.2.1 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.2.0');
-    expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0']);
+    expect(index.running).toBe('5.2.1');
+    // A later draft is listed after them (5.2.1, Task 7); revision-5.2.1.test.ts pins the whole list.
+    expect(index.versions.slice(0, 3)).toEqual(['5.0.0', '5.1.0', '5.2.0']);
   });
 
   describe.each([...DRAFTED_STAGES])('the %s stage', (stage) => {
@@ -181,20 +180,60 @@ describe('content 5.2.0, the draft for the owner', () => {
       }
     });
 
-    it("the median question words of the stage is at most 0.8 times the stage's 5.1.0 median (owner ruling R19)", () => {
-      const of = (dir: string) => [...(loadContentFrom(dir) as { questions: Map<string, Json> }).questions.values()].filter((q) => q.stage === stage).map((q) => questionWords(q) as number);
-      expect(median(of(NEW))).toBeLessThanOrEqual(0.8 * median(of(OLD)));
+    it("no question of the stage is longer than its own 5.1.0 text (owner, 25 Nov 2026: never longer)", () => {
+      const was = loadContentFrom(OLD) as { questions: Map<string, Json> };
+      const now = loadContentFrom(NEW) as { questions: Map<string, Json> };
+      const inStage = (r: { id: string }) => now.questions.get(r.id)?.stage === stage;
+      expect(compareWithBase(now, was).filter((r: { id: string; longer: boolean }) => inStage(r) && r.longer).map((r: { id: string }) => r.id)).toEqual([]);
     });
   });
 
   const all = STAGES.every((s) => DRAFTED_STAGES.includes(s));
-  it.runIf(all)('the 25 field-feeding questions are exactly the ones the field maps name, and the median question words of 5.2.0 is at most 96 (owner ruling R19)', () => {
+  it.runIf(all)('the 25 field-feeding questions are exactly the ones the field maps name', () => {
     expect(fieldFeeding().size).toBe(25);
-    const c = loadContentFrom(NEW) as { questions: Map<string, Json> };
-    expect(median([...c.questions.values()].map((q) => questionWords(q) as number))).toBeLessThanOrEqual(96);
   });
   it.runIf(all)('every non-gate question of 5.2.0 has answerLabels and answerPrompts', () => {
     const qs = questionsOf(read(NEW, 'questionBank.json'));
     expect(qs.filter((q) => q.id !== GATE && (q.answerLabels === undefined || q.answerPrompts === undefined)).map((q) => q.id)).toEqual([]);
+  });
+});
+
+/**
+ * M-6 (owner, 24 Nov 2026: "New labels, no false flag"): an answer saved under an earlier version shows no "good practice changed"
+ * marker where the running question lists that version in `practiceSameAs`, and shows it where it does not. Run over the real
+ * banks through the marker's own predicate (`practiceChanged`) and the stage filter (`rewordedQuestionIds`).
+ */
+describe('no false flag on answers saved under 5.0.0 and 5.1.0 (M-6)', () => {
+  const load = (dir: string) => buildLoadedContent(dir.split('/').at(-1)!, (f) => readFileSync(`${dir}/${f}`));
+  const running = load(NEW);
+  const byVersion = new Map([['5.0.0', load(OLDER)], ['5.1.0', load(OLD)]]);
+  const answeredUnder = (semver: string, ids: readonly string[]) =>
+    new Map(ids.map((id) => [id, { status: 'done', content: { semver } } as unknown as DecisionVersionView]));
+
+  it('M-6: every 5.2.0 question that lists 5.1.0 raises no marker for a 5.1.0 answer, nor the stage filter', () => {
+    const was = byVersion.get('5.1.0')!;
+    const listing = [...running.questions.values()].filter((q) => q.practiceSameAs?.includes('5.1.0')).map((q) => q.id);
+    expect(listing).toHaveLength(67);
+    for (const id of listing) expect(practiceChanged(was.questions.get(id), '5.1.0', running.questions.get(id)!), id).toBe(false);
+    expect(rewordedQuestionIds(answeredUnder('5.1.0', listing), running, (v) => byVersion.get(v)!)).toEqual([]);
+  });
+
+  it('M-6: a 5.0.0 answer raises no marker where 5.0.0 is listed, and raises it where it is not and the practice reads differently', () => {
+    const was = byVersion.get('5.0.0')!;
+    const qs = [...running.questions.values()];
+    const listing = qs.filter((q) => q.practiceSameAs?.includes('5.0.0')).map((q) => q.id);
+    const notListing = qs.filter((q) => !q.practiceSameAs?.includes('5.0.0')).map((q) => q.id);
+    expect(listing.length + notListing.length).toBe(67);
+    expect(notListing.length).toBeGreaterThan(0);
+    for (const id of listing) expect(practiceChanged(was.questions.get(id), '5.0.0', running.questions.get(id)!), id).toBe(false);
+    const flagged = rewordedQuestionIds(answeredUnder('5.0.0', [...listing, ...notListing]), running, (v) => byVersion.get(v)!);
+    // 5.2.0 rewrote every practice, so each question that does not list 5.0.0 reads differently from it and is flagged.
+    expect(flagged).toEqual([...notListing].sort());
+  });
+
+  it('M-6: a question whose practiceSameAs is taken away raises the marker for the answers it used to cover', () => {
+    const was = byVersion.get('5.1.0')!;
+    const [first] = [...running.questions.values()];
+    expect(practiceChanged(was.questions.get(first.id), '5.1.0', { ...first, practiceSameAs: [] })).toBe(true);
   });
 });

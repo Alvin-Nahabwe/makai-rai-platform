@@ -194,7 +194,8 @@ export async function fillValid(page: Page, over: { status?: string | null; reas
  */
 export async function expectMovedOn(page: Page, questionId: string, decider = 'you'): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`\\?saved=${questionId}$`), { timeout: 30_000 });
-  await expect(page.locator('[data-saved-arrival]')).toContainText(`is saved: decided by ${decider}, `);
+  // Step B: "…is saved as ‘<label>’: decided by …" (owner, 27 Nov 2026).
+  await expect(page.locator('[data-saved-arrival]')).toContainText(new RegExp(` is saved as ‘[^’]+’: decided by ${decider.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `));
 }
 
 /** Opens `questionId` again in the project (after a Save moved the page on) and waits for its form. */
@@ -263,6 +264,16 @@ export async function saveViaApi(
   } finally {
     await ctx.dispose();
   }
+}
+
+/**
+ * "Discard my version" in the conflict view, through its in-place confirm (owner, 27 Nov 2026): the view's button opens the confirm,
+ * whose own destructive "Discard my version" discards.
+ */
+export async function discardMyVersion(page: Page): Promise<void> {
+  const name = DECISION_FORM_COPY.conflict.discardMine;
+  await page.locator('[data-region="conflict"] .conflict-view__actions').getByRole('button', { name, exact: true }).click();
+  await page.locator('[data-region="conflict"] .ui-confirm').getByRole('button', { name, exact: true }).click();
 }
 
 /**

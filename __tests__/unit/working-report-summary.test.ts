@@ -7,10 +7,13 @@ import type { DraftRecord } from '@/lib/data/documents';
 import { loadContent } from '@/lib/content/loader';
 import { controlsForArea, questionAreaIds } from '@/lib/content/suggestions';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
-import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, findingOnQuestion, docTextErasedLine, findingOnRemovedQuestion, wordsThenCode } from '@/lib/documents/copy';
-import { resolveFields, type DocumentSnapshot, type SealedDecision, type SealedFinding, type SnapshotStage } from '@/lib/documents/resolve';
+import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, WORKING_REPORT_PAGE, findingOnQuestion, docTextErasedLine, findingOnRemovedQuestion, wordsThenCode } from '@/lib/documents/copy';
+import { notApplicableLine, resolveFields, type DocumentSnapshot, type SealedDecision, type SealedFinding, type SnapshotStage } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary, type AreaGroup, type OpenItem } from '@/lib/documents/workingReport';
-import { contentWith } from '../helpers/contentWith';
+import { contentWith } from '../helpers/contentWith';import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { summaryPage } from '@/lib/documents/render/summaryPage';
+import { Summary } from '@/components/report/WorkingReportView';
 
 /**
  * Task 7 (path to outputs): page 1's summary is a pure function of a draft record and the running content. The records are built by hand
@@ -236,10 +239,19 @@ describe('buildWorkingReportSummary (Task 7)', () => {
     // A gate decision carrying a done status must still not be listed.
     (r.stages['pre-processing'].decisions as Map<string, SealedDecision>).set('Q-PP-GATE-SENSITIVE', decision('Q-PP-GATE-SENSITIVE', 'done', { scopeAnswer: 'no' }));
     const s = buildWorkingReportSummary(r, plain);
-    expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text }]);
+    expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text, questionWhenAnswered: false, answer: 'Done' }]);
     expect(s.doesNotApply.map((d) => d.questionId)).toEqual(['Q-PP-08', 'Q-PP-13']);
-    expect(s.doesNotApply[0].why).toBe(`Not applicable (${NA_CODE.label}). Reason: 'Whole register used.'`);
-    expect(s.doesNotApply[1].why).toBe(GATE_DERIVED_NA);
+    // Owner, 29 Nov 2026 ("Make them match"): the answer is its own line, so the reason line no longer repeats the label.
+    expect(s.doesNotApply[0]).toEqual({
+      stage: 'pre-processing', questionId: 'Q-PP-08', questionText: plain.questions.get('Q-PP-08')?.text, questionWhenAnswered: false,
+      answer: 'Not applicable', why: `${NA_CODE.label}. Reason: 'Whole register used.'`,
+    });
+    // Owner, 29 Nov 2026 ("Drop 'Answer:' on those"): a row the platform set from the personal data question has no answer of its
+    // own, so it has no Answer line and is never marked; only its reason line prints.
+    expect(s.doesNotApply[1]).toEqual({
+      stage: 'pre-processing', questionId: 'Q-PP-13', questionText: plain.questions.get('Q-PP-13')?.text, questionWhenAnswered: false,
+      answer: null, why: GATE_DERIVED_NA,
+    });
     const everyQuestion = [...items(s.nextSteps).map((i) => i.questionId), ...s.inPlace.map((x) => x.questionId), ...s.doesNotApply.map((x) => x.questionId)];
     expect(everyQuestion).not.toContain('Q-PP-GATE-SENSITIVE');
   });
@@ -313,17 +325,145 @@ function labelled(qid: string, semver = '0.0.9-labelled'): typeof plain {
 }
 
 describe('per-question wording in the working report and the documents (D4)', () => {
-  it('the working report\'s open item prints the running question\'s label beside the running question text', () => {
-    const r = record({ 'pre-processing': {
+  it('the working report\'s open item prints the question text and the label of the version the answer was saved under (owner, 25 Nov 2026: "Follow the design")', () => {
+    const spec = { 'pre-processing': {
       decisions: [decision('Q-PP-09', 'partly')],
       findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
+    } };
+    // Saved under a version with no labels (cv1, the plain fixture) while the running version labels and rewords the question:
+    // the item keeps the answer's own words, as the mitigation-plan page of the same report does (design §7.2).
+    const running = labelled('Q-PP-09', '0.0.9-labelled');
+    const reworded = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-09' ? { ...q, text: 'A stem only the running version has?' } : q])) };
+    const savedEarlier = items(buildWorkingReportSummary(record(spec), reworded).nextSteps).find((i) => i.findingId === 'f-09')!;
+    expect(savedEarlier.questionText).toBe(plain.questions.get('Q-PP-09')!.text);
+    expect(savedEarlier.answer).toBe('Partly');
+    // The owner's "Label the old line" (27 Nov 2026): the saved-under wording differs from today's, so the line says so.
+    expect(savedEarlier.questionWhenAnswered).toBe(true);
+    expect(items(buildWorkingReportSummary(record(spec), running).nextSteps).find((i) => i.findingId === 'f-09')!.questionWhenAnswered).toBe(false);
+    // Saved under a version that labels it: that version's label, whatever the running version says.
+    const savedLabelled = items(buildWorkingReportSummary(record(spec, { contents: new Map([['cv1', labelled('Q-PP-09', '0.0.1-fixture')]]) }), plain).nextSteps)
+      .find((i) => i.findingId === 'f-09')!;
+    expect(savedLabelled.answer).toBe('Partly compared');
+  });
+
+  // Walk I-1, ruling P112: an "Already in place" item prints the label of the version it was saved under, as the open and the
+  // "Doesn't apply" items do. Saved under a version whose Done label differs from the running version's (5.2.1's on the walk).
+  const inPlaceSummary = () => {
+    const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, answerLabels: { ...LABELS, done: 'Yes, today\'s words' } } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', labelled('Q-PP-12', '0.0.1-fixture')]]) });
+    return buildWorkingReportSummary(r, running);
+  };
+  const inPlaceLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.done}`;
+
+  it('walk I-1, ruling P112: an "Already in place" item carries the label of the version it was saved under', () => {
+    expect(inPlaceSummary().inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')!.text, questionWhenAnswered: false, answer: LABELS.done }]);
+  });
+
+  it('ruling P113: an "Already in place" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
+    const older = { ...plain, questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', older]]) });
+    expect(buildWorkingReportSummary(r, plain).inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording of Q-PP-12?', questionWhenAnswered: true, answer: 'Done' }]);
+  });
+
+  it('walk I-1, ruling P112: the screen prints an "Already in place" item\'s saved-under label', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), headingId: 'h' }));
+    expect(html).toContain(inPlaceLine);
+    expect(html).not.toContain('Yes, today&#x27;s words');
+  });
+
+  it('walk I-1, ruling P112: the PDF prints an "Already in place" item\'s saved-under label', () => {
+    const text = summaryPage(inPlaceSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
+    expect(text).toContain(inPlaceLine);
+    expect(text).not.toContain('Yes, today\'s words');
+  });
+
+  // Owner, 29 Nov 2026 ("Make them match (Recommended)"): a "Doesn't apply" item carries the same Answer line, from the version it
+  // was saved under, and the same saved-under marker, as the open and "Already in place" items do (rulings P112, P113).
+  const naSummary = () => {
+    const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, answerLabels: { ...LABELS, not_applicable: 'No longer applies, today\'s words' } } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', labelled('Q-PP-08', '0.0.1-fixture')]]) });
+    return buildWorkingReportSummary(r, running);
+  };
+  const naLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.not_applicable}`;
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item carries the label of the version it was saved under, and a reason line without it', () => {
+    expect(naSummary().doesNotApply).toEqual([{
+      stage: 'pre-processing', questionId: 'Q-PP-08', questionText: plain.questions.get('Q-PP-08')!.text, questionWhenAnswered: false,
+      answer: LABELS.not_applicable, why: `${NA_CODE.label}. Reason: 'Whole register used.'`,
+    }]);
+  });
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
+    const older = { ...plain, questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, text: 'An older wording of Q-PP-08?' } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', older]]) });
+    const [item] = buildWorkingReportSummary(r, plain).doesNotApply;
+    expect(item.questionText).toBe('An older wording of Q-PP-08?');
+    expect(item.questionWhenAnswered).toBe(true);
+  });
+
+  it('owner 29 Nov 2026: the screen prints a "Doesn\'t apply" item\'s saved-under label on its own line, and the label once', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: naSummary(), headingId: 'h' }));
+    expect(html).toContain(naLine);
+    expect(html).not.toContain('today&#x27;s words');
+    expect(html.split(LABELS.not_applicable)).toHaveLength(2);
+  });
+
+  it('owner 29 Nov 2026: the PDF prints a "Doesn\'t apply" item\'s saved-under label on its own line, and the label once', () => {
+    const text = summaryPage(naSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
+    expect(text).toContain(naLine);
+    expect(text).not.toContain('today\'s words');
+    expect(text.split(LABELS.not_applicable)).toHaveLength(2);
+  });
+
+  // Owner, 29 Nov 2026 ("Drop 'Answer:' on those (Recommended)"): a gate-derived row prints its reason line only, as the sealed
+  // documents print it; a row the team saved as not applicable keeps its Answer line.
+  const derivedSummary = () => buildWorkingReportSummary(record({ 'pre-processing': {
+    decisions: [decision('Q-PP-GATE-SENSITIVE', null, { scopeAnswer: 'no' }), decision('Q-PP-08', 'not_applicable')],
+    derived: { 'Q-PP-13': 'dv-Q-PP-GATE-SENSITIVE-1' },
+  } }), plain);
+  const derivedLines = (text: string): string[] => {
+    const lines = text.split('\n').map((l) => l.trim());
+    const at = lines.findIndex((l) => l.startsWith('Q-PP-13'));
+    return lines.slice(at, at + 3);
+  };
+
+  it('owner 29 Nov 2026: the screen prints a gate-derived row\'s reason line with no Answer line; a saved one keeps it', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: derivedSummary(), headingId: 'h' }));
+    expect(html).toContain(`<span class="report-code">Q-PP-13</span> ${plain.questions.get('Q-PP-13')!.text.replace(/'/g, '&#x27;')}</p><p class="report-item__fact">${GATE_DERIVED_NA}</p></li>`);
+    expect(html).toContain(`<span class="report-code">Q-PP-08</span>`);
+    expect(html.match(new RegExp(`${WORKING_REPORT_PAGE.answer}: `, 'g'))).toHaveLength(1);
+  });
+
+  it('owner 29 Nov 2026: the PDF prints a gate-derived row\'s reason line with no Answer line; a saved one keeps it', () => {
+    const text = summaryPage(derivedSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
+    const lines = derivedLines(text);
+    expect(lines[0]).toBe(`Q-PP-13 ${plain.questions.get('Q-PP-13')!.text}`);
+    expect(lines[1]).toBe(GATE_DERIVED_NA);
+    expect(text.match(new RegExp(`${WORKING_REPORT_PAGE.answer}: `, 'g'))).toHaveLength(1);
+  });
+
+  it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {
+    const d = decision('Q-PP-09', 'not_applicable');
+    d.row.questionId = 'Q-PP-99';
+    expect(() => notApplicableLine(d, plain)).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
+  });
+
+  it('review M-2: an open item whose question its own content lacks stops the report by name, as the "In place" list does', () => {
+    const d = decision('Q-PP-09', 'partly');
+    const own = { ...plain, questions: new Map([...plain.questions].filter(([id]) => id !== 'Q-PP-09')) };
+    const r = record({ 'pre-processing': {
+      decisions: [d], findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
+    } }, { contents: new Map([['cv1', own]]) });
+    expect(() => buildWorkingReportSummary(r, plain)).toThrow(/workingReport: question Q-PP-09 of dv-Q-PP-09-1 is not in its own content/);
+  });
+
+  it('a decision whose own content is not in the record stops the working report with a named error, as the documents do', () => {
+    const d = decision('Q-PP-09', 'partly');
+    d.row.contentVersionId = 'cv-missing';
+    const r = record({ 'pre-processing': {
+      decisions: [d], findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
     } });
-    const running = labelled('Q-PP-09');
-    const item = items(buildWorkingReportSummary(r, running).nextSteps).find((i) => i.findingId === 'f-09')!;
-    expect(item.questionText).toBe(running.questions.get('Q-PP-09')!.text);
-    expect(item.answer).toBe('Partly compared');
-    // A question the running content gives no labels keeps the shared word.
-    expect(items(buildWorkingReportSummary(r, plain).nextSteps).find((i) => i.findingId === 'f-09')!.answer).toBe('Partly');
+    expect(() => buildWorkingReportSummary(r, plain)).toThrow(/workingReport: content cv-missing of dv-Q-PP-09-1 is not in the record/);
   });
 
   it('a data card field with a status part prints the label of the decision\'s own version', () => {

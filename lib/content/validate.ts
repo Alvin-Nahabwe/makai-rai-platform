@@ -6,7 +6,7 @@ import { buildLoadedContent } from '@/lib/content/loader';
 import { riskAreaIdsOf } from '@/lib/content/riskAreas';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
-import type { AnswerKey, LoadedContent, LoadedQuestion, RevisionAction } from '@/types/content';
+import { ANSWER_KEYS, type LoadedContent, type LoadedQuestion, type RevisionAction } from '@/types/content';
 import { STAGES } from '@/types/record';
 
 /**
@@ -50,7 +50,7 @@ const parseBytes = (b: Uint8Array): unknown => JSON.parse(new TextDecoder('utf-8
  * The epoch milliseconds of an ISO time with a zone that names a real calendar instant, or `NaN`. `Date.parse` alone
  * rolls `2026-02-30` over to 2 March and `24:00` over to the next day, so each field is held to its range.
  */
-function calendarTime(v: unknown): number {
+export function calendarTime(v: unknown): number {
   const m = typeof v === 'string' ? ISO_TIME.exec(v) : null;
   if (m === null) return NaN;
   const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
@@ -139,8 +139,36 @@ function readBaseline(baselineDir: string): { questions: Map<string, BaseQuestio
 
 type Action = RevisionAction;
 
-/** An approved proposal: its actions, and the new questions it describes by id (`newQuestions`). */
-interface Approved { actions: Action[]; newQuestions: Map<string, Json> }
+/**
+ * An approved proposal: its actions, the new questions it describes by id (`newQuestions`), and the `practiceSameAs` it
+ * approves for each question it leaves in the set, or `null` when no action carries one (D-426; see `approvedPracticeSameAs`).
+ */
+interface Approved { actions: Action[]; newQuestions: Map<string, Json>; practiceSameAs: ReadonlyMap<string, readonly string[]> | null }
+
+/**
+ * The `practiceSameAs` an approved proposal gives each question, by the id the question has in the bank (a `replace`
+ * action's `newId`), or `null` when no action carries the field (5.0.0, 5.1.0 and 5.2.0's proposals: checked as before).
+ * Once one action carries it, the proposal is the source for every question: an action without it gives "none" (D-426).
+ */
+export function approvedPracticeSameAs(actions: readonly RevisionAction[]): ReadonlyMap<string, readonly string[]> | null {
+  if (!actions.some((a) => 'practiceSameAs' in a && a.practiceSameAs !== undefined)) return null;
+  const out = new Map<string, readonly string[]>();
+  for (const a of actions) {
+    if ((a.action === 'keep' || a.action === 'reword' || a.action === 'replace') && a.practiceSameAs !== undefined) {
+      out.set(a.action === 'replace' ? a.newId : a.id, a.practiceSameAs);
+    }
+  }
+  return out;
+}
+
+/** True when two `practiceSameAs` values are the same, entry for entry and in order (the signed hash is order-sensitive); absent equals absent only. */
+export function samePracticeSameAs(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** A `practiceSameAs` value as a problem line names it: its JSON, or "none". */
+const sameAsText = (v: unknown): string => (v === undefined ? 'none' : JSON.stringify(v));
 
 /**
  * The approved proposal, or `null` when there is no proposal file or its status is not `'approved'` (then the version
@@ -175,7 +203,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
   }
   if (!Array.isArray(p.actions)) {
     say(`${where}: actions is not a list`);
-    return { actions: [], newQuestions };
+    return { actions: [], newQuestions, practiceSameAs: null };
   }
   const actions: Action[] = [];
   const seen = new Map<string, number>();
@@ -194,6 +222,21 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
     if (baseQ === undefined) say(`${at}: ${a.id} is not a 4.0.0 question`);
     else if (a.originalText !== baseQ.text) say(`${at} (${a.id}): originalText is not the 4.0.0 stem`);
     seen.set(a.id, (seen.get(a.id) ?? 0) + 1);
+    if ('practiceSameAs' in a) {
+      // D-426: the proposal is the source of the signed "practice did not change" confirmation, so its shape is checked here.
+      if (a.action === 'merge' || a.action === 'cut') {
+        say(`${at} (${a.id}): a ${a.action} action carries no practiceSameAs; the question leaves the set`);
+        const { practiceSameAs: _dropped, ...rest } = a;
+        actions.push(rest as unknown as Action);
+        return;
+      }
+      if (!listOf(a.practiceSameAs, isFilled)) {
+        say(`${at} (${a.id}): practiceSameAs is not a list of content versions`);
+        // Kept as an empty list, so the bank is still held to the proposal and the problem above is not the only one hidden.
+        actions.push({ ...a, practiceSameAs: [] } as unknown as Action);
+        return;
+      }
+    }
     actions.push(a as unknown as Action);
   });
   for (const id of base.questions.keys()) {
@@ -201,7 +244,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
     if (n === 0) say(`question ${id}: the approved proposal gives it no action`);
     if (n > 1) say(`question ${id}: the approved proposal gives it more than one action`);
   }
-  return { actions, newQuestions };
+  return { actions, newQuestions, practiceSameAs: approvedPracticeSameAs(actions) };
 }
 
 /**
@@ -259,9 +302,10 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
   else records = signoffs.value.records;
 
   const base = readBaseline(opts.baselineDir);
+  let approved: Approved | null = null;
   if ('problems' in base) base.problems.forEach(say);
   else {
-    const approved = opts.proposalFile === null ? null : readProposal(opts.proposalFile, base, say, opts.completeness);
+    approved = opts.proposalFile === null ? null : readProposal(opts.proposalFile, base, say, opts.completeness);
     checkIds(questions, base.questions, approved?.actions ?? null, c, say);
     if (approved !== null) checkNewQuestions(questions, approved, say);
     // The backbone keeps each risk area in its stage (SRS 10.1.1, line 3904); a stage that is not one is said above.
@@ -273,8 +317,19 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
 
   checkSourceLinks(c, opts.completeness, say);
   if (opts.completeness) {
-    const versionUsesLabels = questions.some((q) => q.answerLabels !== undefined);
-    const released = { semver: c.semver, listed: questions.some((q) => q.practiceSameAs !== undefined) ? listedVersions(versionDir, say) : [] };
+    // Ruling P91: decided by the version, never read from its data, so a later version that lost its labels fails here.
+    const versionUsesLabels = wordsAnswersPerQuestion(c.semver);
+    // Ruling P90: from 5.2.1 the approved proposal gives each question's practiceSameAs (none where its action carries none);
+    // a version before that is checked as before, whatever its proposal carries.
+    let held: ReadonlyMap<string, readonly string[]> | null = null;
+    if (approved !== null && proposalGivesPracticeSameAs(c.semver)) {
+      if (approved.practiceSameAs === null) say(`the approved proposal carries no practiceSameAs; from ${PRACTICE_SAME_AS_FROM} it gives each question's`);
+      held = approved.practiceSameAs ?? new Map();
+    }
+    const released = {
+      semver: c.semver, listed: questions.some((q) => q.practiceSameAs !== undefined) ? listedVersions(versionDir, say) : [],
+      approved: held,
+    };
     for (const q of questions) {
       checkTexts(q, versionUsesLabels, say);
       checkWordingFields(q, versionUsesLabels, say, released);
@@ -580,9 +635,11 @@ function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: stri
 
 /**
  * The versions the `index.json` beside the version directory lists (`data/content/index.json` for a release; read from the
- * directory, not through `lib/content/root`, so the content test seam cannot swap it). A file that cannot be read is one problem and an empty list.
+ * directory, not through `lib/content/root`, so the content test seam cannot swap it). A file that cannot be read, or whose
+ * `versions` is not a list of strings, is one problem and `null`: the entries are then not checked one by one (M-7), so one
+ * cause gives one line.
  */
-function listedVersions(versionDir: string, say: (p: string) => void): readonly string[] {
+function listedVersions(versionDir: string, say: (p: string) => void): readonly string[] | null {
   const file = join(/*turbopackIgnore: true*/ dirname(versionDir), 'index.json');
   try {
     const v = (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.versions;
@@ -591,35 +648,61 @@ function listedVersions(versionDir: string, say: (p: string) => void): readonly 
   } catch (e) {
     say(`${file} cannot be read, so practiceSameAs cannot be checked: ${errorCode(e)}`);
   }
-  return [];
+  return null;
 }
 
 /** True when semver `a` is earlier than `b` by major, minor, patch; the same triple (a pre-release tag included) is not earlier. */
-function isEarlier(a: string, b: string): boolean {
+export function isEarlier(a: string, b: string): boolean {
   const n = (v: string): number[] => v.split('-')[0].split('.').map(Number);
   const [x, y] = [n(a), n(b)];
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
   return false;
 }
 
-const ANSWER_KEYS: readonly AnswerKey[] = ['done', 'partly', 'not_yet', 'not_applicable'];
+/** The first content version whose non-gate questions word their answers per question (per-question wording; ruling P91). */
+export const LABELS_FROM = '5.2.0';
+/** The first content version whose approved proposal gives each question's `practiceSameAs` (D-426; ruling P90). */
+export const PRACTICE_SAME_AS_FROM = '5.2.1';
+/** Ruling P91: whether version `semver` words its answers per question, by its version alone. */
+export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
+/**
+ * Ruling P90: whether version `semver`'s approved proposal is the source of its `practiceSameAs`. The one rule the content check,
+ * `scripts/content/sign-off.ts` and `scripts/content/render-tables.ts` read; before 5.2.1 each works as it did before D-426.
+ */
+export const proposalGivesPracticeSameAs = (semver: string): boolean => !isEarlier(semver, PRACTICE_SAME_AS_FROM);
 
 /**
- * Per-question wording (content 5.2.0, plan D1). In a version where any question has `answerLabels`, each non-gate question
+ * Per-question wording (content 5.2.0, plan D1). In a version from 5.2.0 (`versionUsesLabels`, by version: ruling P91), each non-gate question
  * has `answerLabels` (four different labels, 1 to 40 characters) and `answerPrompts` (1 to 200 characters, at most two
  * sentences each) and no `reasonPrompt`; the gate keeps its `reasonPrompt` and has neither new field. Each `practiceSameAs`
  * entry names a version `index.json` lists (`released.listed`) that is earlier than the version under check (`released.semver`),
- * so a typo or a copied-forward value is refused (security review L-1, I-3).
+ * so a typo or a copied-forward value is refused (security review L-1, I-3). From 5.2.1 (`released.approved`, D-426, ruling P90),
+ * the bank's value must be the one the approved proposal gives the question, "none" included.
  */
-export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void, released: { semver: string; listed: readonly string[] }): void {
+export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void,
+  released: { semver: string; listed: readonly string[] | null; approved?: ReadonlyMap<string, readonly string[]> | null }): void {
   const at = `question ${q.id}`;
   if (q.practiceSameAs !== undefined && !listOf(q.practiceSameAs, isFilled)) say(`${at}: practiceSameAs is not a list of content versions`);
-  else for (const v of q.practiceSameAs ?? []) {
-    if (!released.listed.includes(v)) say(`${at}: practiceSameAs "${v}" is not a version listed in index.json`);
-    else if (!isEarlier(v, released.semver)) say(`${at}: practiceSameAs "${v}" is not earlier than ${released.semver}`);
+  else {
+    const seen = new Set<string>();
+    for (const v of q.practiceSameAs ?? []) {
+      if (seen.has(v)) say(`${at}: practiceSameAs names "${v}" twice`);
+      seen.add(v);
+      // An index.json that could not be read was said once (listedVersions); its entries are not each "not listed" too.
+      if (released.listed !== null && !released.listed.includes(v)) say(`${at}: practiceSameAs "${v}" is not a version listed in index.json`);
+      else if (!isEarlier(v, released.semver)) say(`${at}: practiceSameAs "${v}" is not earlier than ${released.semver}`);
+    }
+  }
+  const approved = released.approved ?? null;
+  if (approved !== null) {
+    const want = approved.get(q.id);
+    const have: unknown = q.practiceSameAs;
+    if (!(have === undefined || Array.isArray(have)) || !samePracticeSameAs(have as readonly string[] | undefined, want)) {
+      say(`${at}: practiceSameAs ${sameAsText(have)} is not the one the approved proposal gives it (${sameAsText(want)})`);
+    }
   }
   if (!versionUsesLabels) {
-    if (q.answerPrompts !== undefined) say(`${at}: answerPrompts is present but no question of this version has answerLabels`);
+    if (q.answerPrompts !== undefined) say(`${at}: answerPrompts is present, but a version before ${LABELS_FROM} words its answers with the shared words`);
     return;
   }
   if (q.type === 'gate') {
@@ -638,7 +721,9 @@ export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean
       if (t === undefined) { say(`${at}: ${field}.${k} is missing`); continue; }
       if (typeof t !== 'string') { say(`${at}: ${field}.${k} is not text`); continue; }
       const n = codePoints(t);
-      if (n < 1 || n > max) say(`${at}: ${field}.${k} has ${n} characters; 1 to ${max} required`);
+      // M-7: a blank text would pass the length rule, and "Done " would pass as a label different from "Done".
+      if (t !== t.trim()) say(`${at}: ${field}.${k} starts or ends with a space`);
+      else if (n < 1 || n > max) say(`${at}: ${field}.${k} has ${n} characters; 1 to ${max} required`);
       else if (field === 'answerPrompts' && sentenceCount(t) > 2) say(`${at}: ${field}.${k} has ${sentenceCount(t)} sentences; at most 2 allowed`);
     }
     if (field === 'answerLabels') {

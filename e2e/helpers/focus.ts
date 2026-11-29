@@ -46,7 +46,10 @@ export async function expectFocusVisibleAndUncovered(page: Page): Promise<void> 
         return alphaOf(color) > 0 && lengths.some((n) => n !== 0);
       });
 
-    const focused = look(el);
+    // A radio card's radio shows its focus on the whole card (RadioCards.css, `.ui-radio-card:has(...:focus-visible)`; v0.11.0 UI
+    // review M6): the indicator is read there. Every other control is read itself.
+    const ring: Element = el.matches('.ui-radio-card__input') ? el.closest('.ui-radio-card') ?? el : el;
+    const focused = look(ring);
     const describe = (l: ReturnType<typeof look>) => `outline ${l.outlineStyle} ${l.outlineWidth} ${l.outlineColor}, box-shadow ${l.boxShadow}`;
     if (!outlineShows(focused) && !shadowShows(focused)) return `${what} has no focus indicator (${describe(focused)})`;
 
@@ -67,7 +70,7 @@ export async function expectFocusVisibleAndUncovered(page: Page): Promise<void> 
     }
 
     el.blur();
-    const unfocused = look(el);
+    const unfocused = look(ring);
     el.focus({ preventScroll: true });
     if (document.activeElement !== el) return `${what} did not take focus back after the check`;
     if (JSON.stringify(focused) === JSON.stringify(unfocused)) {

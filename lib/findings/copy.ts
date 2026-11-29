@@ -72,7 +72,12 @@ const CLOSE_NOW = 'You can close this finding now.';
 const CLOSE_BLOCKED = 'This finding stays open while it has a mitigation that is Planned or In progress. Mark the mitigation Done, or cancel it and say why.';
 const CAUSE_WITHDRAWN = 'The decision on this question was withdrawn.';
 const CAUSE_GATE = 'Your team answered No to the personal data question, so this question does not apply.';
-const causeChanged = (status: string): string => `The decision on this question is now ${status}.`;
+/**
+ * The label in ‘ ’ (owner, 27 Nov 2026, "Wrap them in ‘ ’"), then "(counts as {word})" where the label lacks the shared word (M-3,
+ * "Add "(counts as Done)" where needed"; `countsAsWord` in lib/findings/labels.ts decides).
+ */
+const causeChanged = (status: string, countsAs: string | null = null): string =>
+  `The decision on this question is now ‘${status}’${countsAs === null ? '' : ` (counts as ${countsAs})`}.`;
 
 export const FINDINGS_COPY = Object.freeze({
   titles: Object.freeze({ findings: 'Findings' }),
@@ -106,7 +111,7 @@ export const FINDINGS_COPY = Object.freeze({
     noStatus: 'No status',
     raisedByTeam: 'Raised by the team',
     fromDecision: 'From a decision',
-    fromDecisionWith: (status: string): string => `From a decision: ${status}`,
+    fromDecisionWith: (status: string, countsAs: string | null = null): string => `From a decision: ${status}${countsAs === null ? '' : ` (counts as ${countsAs})`}`,
     overdue: 'Overdue',
     wasDue: (date: string): string => `: was due ${date}`,
     /** S-14's stage heading after the stage's name, which the heading marks as a defined term: ": 1 finding". */
@@ -204,7 +209,7 @@ export const FINDINGS_COPY = Object.freeze({
     aboutQuestion: 'About question:',
     raisedByPlatformOn: 'Raised by the platform on',
     raisedByPlatformWhen: ', when',
-    savedDecisionAs: (status: string): string => `saved the decision as ${status}.`,
+    savedDecisionAs: (status: string): string => `saved the decision as ‘${status}’.`,
     raisedBy: 'Raised by',
     on: 'on',
     acceptedHeaderStart: 'Closed by an accepted risk (',
@@ -218,7 +223,7 @@ export const FINDINGS_COPY = Object.freeze({
     closeNow: CLOSE_NOW,
     closeWithdrawn: sentences(CAUSE_WITHDRAWN, CLOSE_NOW),
     closeGate: sentences(CAUSE_GATE, CLOSE_NOW),
-    closeChanged: (status: string): string => sentences(causeChanged(status), CLOSE_NOW),
+    closeChanged: (status: string, countsAs: string | null = null): string => sentences(causeChanged(status, countsAs), CLOSE_NOW),
     /** B2 (ruling R1): shown in the close box, with no button, while a mitigation is Planned or In progress. */
     closeBlocked: CLOSE_BLOCKED,
     mitigations: 'Mitigations',
@@ -255,7 +260,7 @@ export const FINDINGS_COPY = Object.freeze({
     assignedToClause: ': assigned to',
     dueClause: (date: string): string => `, due ${date}.`,
     changeNote: 'Why the date changed:',
-    raisedFromDecision: (status: string): string => `Raised by the platform when the decision on this question was saved as ${status}.`,
+    raisedFromDecision: (status: string): string => `Raised by the platform when the decision on this question was saved as ‘${status}’.`,
     raisedByTeam: 'Raised by the team.',
     reopened: 'Reopened',
     withdrawn: 'Withdrawn',

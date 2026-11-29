@@ -13,7 +13,7 @@ import { readExportSnapshot, type TeamExportJson } from '../../lib/data/export';
 import { safeEvidenceEntryName } from '../../lib/export/zip';
 
 /**
- * The team export's JSON (format makrai.team-export/1, SRS 6.3) read from one snapshot of the
+ * The team export's JSON (format makrai.team-export/2, SRS 6.3) read from one snapshot of the
  * organisation (NFR-INT-10). Records are set up with K0a's fixture builder through `testDb`,
  * another connection that commits at once, which is what lets the race cases write between two
  * of the export's reads.
@@ -66,8 +66,9 @@ beforeAll(async () => {
 describe('readExportSnapshot', () => {
   it('FR-EXP-01: the snapshot validates against the published schema and counts every decision version', async () => {
     const json = await snapshot();
-    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-1.json', 'utf8')));
+    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-2.json', 'utf8')));
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
+    expect(json.format).toBe('makrai.team-export/2');
     expect(json.projects.flatMap((p) => p.decisionVersions)).toHaveLength(await testDb.decisionVersion.count());
     expect(json.projects).toHaveLength(2);
     expect(json.organisation).toEqual({ id: fx.org.id, name: fx.org.name });
@@ -92,6 +93,14 @@ describe('readExportSnapshot', () => {
     expect(p.decisionEvidence).toHaveLength(2);
     expect(p.mitigationEvidence).toHaveLength(1);
     expect(p.metadata).toMatchObject({ institution: 'Fixture institution', teamSize: 4 });
+  });
+
+  it('FR-EXP-01 (design §7.2): each decision version carries answerLabel, its answer in the words of the content version it was saved under', async () => {
+    const json = await snapshot();
+    const rows = json.projects.flatMap((p) => p.decisionVersions);
+    expect(rows.length).toBeGreaterThan(0);
+    // The fixture content 0.0.1 gives its questions no labels, so each answer reads in the shared word.
+    expect(rows.map((r) => [r.status, r.answerLabel]).sort()).toEqual([['done', 'Done'], ['partly', 'Partly']]);
   });
 
   it('FR-DOC-06 FR-EXP-01: the export marks a withdrawn document with its date and reason', async () => {

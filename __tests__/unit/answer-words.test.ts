@@ -14,6 +14,9 @@ describe('answerLabel', () => {
   it("returns the question's own label", () => {
     expect(answerLabel({ answerLabels: LABELS }, 'partly')).toBe('Some of it');
   });
+  it('Task 6 Step 1 (ts M-1, silent M-2): a status outside the four is refused by name, not with a TypeError', () => {
+    expect(() => answerLabel({}, 'withdrawn' as AnswerKey)).toThrow(/answerLabel: no word for status "withdrawn"/);
+  });
 });
 
 describe('answerPrompt', () => {
