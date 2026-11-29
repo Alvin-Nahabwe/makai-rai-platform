@@ -34,11 +34,11 @@
   display: none;
 }
 
-/* The sketch's strip starts at the top of the work area: half the shell's top padding (2rem here) is kept above it, unless
-   the archived banner comes first. */
+/* The sketch's strip starts at the top of the work area, as the position strip does below 72.5rem: the shell's whole top
+   padding (2rem here) is taken back, unless the archived banner comes first. */
 @media (width >= 72.5rem) {
   .question-top:first-child {
-    margin-block-start: calc(-1 * var(--space-4));
+    margin-block-start: calc(-1 * var(--space-8));
   }
 
   /*
@@ -349,6 +349,13 @@ a.position-strip__step:hover {
 
 .question-workspace__main > [data-region="question"] + * {
   margin-block-start: var(--space-4);
+}
+
+/* The 1280 by 800 gate with a four-line heading (Task 12 Step 7): 12px from the code line to the decision, from 72.5rem. */
+@media (width >= 72.5rem) {
+  .question-workspace__main > [data-region="question"] + * {
+    margin-block-start: var(--space-3);
+  }
 }
 
 .decision-slot > * + * {
