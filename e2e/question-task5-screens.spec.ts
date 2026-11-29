@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Response } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
 import { discardMyVersion, draftKeys, saveStatus, fillValid, fixtureOrgId, openQuestion, saveViaApi, seatOf, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
@@ -15,6 +15,26 @@ const Q = 'Q-PP-01';
 const C = DECISION_FORM_COPY.conflict;
 const conflictHeading = (page: Page) => page.getByRole('heading', { name: C.heading });
 const reasonBox = (page: Page) => page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`, { exact: true });
+const corner = (page: Page) => page.locator('.decision-card__corner');
+
+/**
+ * The response to Discard's own reload of the page's server data: the RSC request its router.refresh() sends for this question's
+ * address, told apart from link prefetches. Started before Discard is pressed; the conflict's own reload has already landed by then
+ * (the corner names the newer version), so the response this waits for is Discard's.
+ */
+function discardReload(page: Page): Promise<Response> {
+  const path = new URL(page.url()).pathname;
+  return page.waitForResponse((r) => {
+    const req = r.request(); const h = req.headers();
+    return req.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(r.url()).pathname === path;
+  }, { timeout: 15_000 });
+}
+
+/** The reload's body is read, and two frames have been drawn after it: the page then shows what that data draws. */
+async function reloadDrawn(page: Page, reload: Promise<Response>): Promise<void> {
+  await (await reload).finished();
+  await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
+}
 
 test.beforeEach(async ({ page }) => { failOnDialog(page); });
 
@@ -73,15 +93,16 @@ test('P75: a file still uploading is named in the confirm and stopped by Discard
   const view = page.locator('[data-region="conflict"]');
   await view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true }).click();
   await expect(view.getByRole('group', { name: C.discardObject })).toContainText('The file still uploading stops.');
+  // The conflict's own reload has landed (this browser keeps drafts, so the 409 reloads the page's data): the corner names version 3.
+  await expect(corner(page)).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
   // The held upload's request is aborted by Discard (fix round 1, tests C1): the browser reports it failed, as aborted.
   const failed = page.waitForEvent('requestfailed', { predicate: (r) => r.method() === 'POST' && /\/evidence/.test(r.url()), timeout: 10_000 });
+  const reload = discardReload(page);
   await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
   expect((await failed).failure()?.errorText ?? '').toMatch(/abort/i);
   await expect(page.getByText(/^Uploading held\.pdf/)).toHaveCount(0);
-  // No draft comes back after the discard (an upload finishing late would write one). The moment has passed once the reload
-  // Discard starts has landed: the card's corner, drawn from the page's server data, then names version 3. The upload was aborted
-  // above, before that reload was sent.
-  await expect(page.locator('.decision-card__corner')).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
+  // No draft comes back after the discard, including once Discard's reload of the page's data has landed and been drawn.
+  await reloadDrawn(page, reload);
   expect(await draftKeys(page)).toHaveLength(0);
 });
 
@@ -115,11 +136,13 @@ test('the neutral line goes once the person\'s version is saved, and after Disca
   expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { baseVersionNumber: 2, reason: 'Owner again' })).status).toBe(201);
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   await expect(conflictHeading(page)).toBeVisible({ timeout: 15_000 });
+  // The conflict's own reload has landed: the corner names version 3. Then Discard, and its own reload.
+  await expect(corner(page)).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
+  const reload = discardReload(page);
   await discardMyVersion(page);
   await expect(conflictHeading(page)).toHaveCount(0);
-  // The line must not come back when Discard's reload lands: that moment has passed once the card's corner, drawn from the page's
-  // server data, names version 3.
-  await expect(page.locator('.decision-card__corner')).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
+  // The line must not come back when Discard's reload lands and is drawn.
+  await reloadDrawn(page, reload);
   await expect(page.locator('.decision-card__not-mine')).toHaveCount(0);
 });
 
