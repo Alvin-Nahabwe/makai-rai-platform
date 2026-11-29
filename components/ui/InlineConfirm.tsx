@@ -53,6 +53,8 @@ export interface InlineConfirmProps {
  */
 export function InlineConfirm(p: InlineConfirmProps): ReactElement {
   const headingId = useId();
+  // The group is described by the consequence, so a screen reader hears it with the group's name when focus enters on Cancel.
+  const consequenceId = useId();
   const box = useRef<HTMLDivElement>(null);
   const hydrated = useHydrated();
   const [mountedAfterPage] = useState(hydrated);   // the first render's value: false while hydrating the page's own HTML
@@ -60,9 +62,9 @@ export function InlineConfirm(p: InlineConfirmProps): ReactElement {
     if (mountedAfterPage) revealOpened<Element>(box.current!, document.activeElement);
   }, [mountedAfterPage]);
   return (
-    <div ref={box} role="group" aria-labelledby={headingId} className="ui-confirm" onFocus={(e) => { revealFocused(e.target); }}>
+    <div ref={box} role="group" aria-labelledby={headingId} aria-describedby={consequenceId} className="ui-confirm" onFocus={(e) => { revealFocused(e.target); }}>
       <p id={headingId} className="ui-confirm__object"><strong>{p.objectName}</strong></p>
-      <p className="ui-confirm__consequence">{p.consequence}</p>
+      <p id={consequenceId} className="ui-confirm__consequence">{p.consequence}</p>
       {p.children}
       {/* Cancel first, confirm last, nothing else in here: FindingActions.tsx focuses the confirm button as the last
           button of .ui-confirm__actions when the confirmation opens (UX-42). __tests__/unit/ui/inline-confirm.test.tsx

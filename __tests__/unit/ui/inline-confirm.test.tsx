@@ -12,7 +12,17 @@ describe('InlineConfirm on the kit', () => {
   it('Cancel comes before the confirm button in the markup, inside __actions', () => {
     const html = renderToStaticMarkup(<InlineConfirm {...base} />);
     expect(html).toMatch(/<div class="ui-confirm__actions"><button [^>]*>Cancel<\/button><button [^>]*>Withdraw document<\/button><\/div>/);
-    expect(html).toMatch(/^<div role="group" aria-labelledby="[^"]+" class="ui-confirm"><p id="[^"]+" class="ui-confirm__object"><strong>Data card v1<\/strong><\/p><p class="ui-confirm__consequence">/);
+    expect(html).toMatch(/^<div role="group" aria-labelledby="[^"]+" aria-describedby="[^"]+" class="ui-confirm"><p id="[^"]+" class="ui-confirm__object"><strong>Data card v1<\/strong><\/p><p id="[^"]+" class="ui-confirm__consequence">/);
+  });
+
+  it('React N1: the group is described by the consequence, so a screen reader hears it when focus lands on Cancel', () => {
+    const html = renderToStaticMarkup(<InlineConfirm {...base} />);
+    const describedBy = /^<div role="group"[^>]* aria-describedby="([^"]+)"/.exec(html)?.[1];
+    const labelledBy = /^<div role="group" aria-labelledby="([^"]+)"/.exec(html)?.[1];
+    expect(describedBy).toBeDefined();
+    expect(describedBy).not.toBe(labelledBy);
+    const described = new RegExp(`<p id="${describedBy}" class="ui-confirm__consequence">([^<]*)</p>`).exec(html);
+    expect(described?.[1]).toBe('It stays listed as withdrawn.');
   });
 
   it('`.ui-confirm__actions button:last-child` selects the confirm button and nothing else (FindingActions.tsx focuses it, UX-42)', () => {
