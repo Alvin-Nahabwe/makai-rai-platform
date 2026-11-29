@@ -68,8 +68,9 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   const heading = useRef<HTMLHeadingElement | null>(null);
   // Once, as the view opens. A newer version reaching the open view redraws it in place and leaves focus where the person put it
   // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); its sentence below is announced
-  // (ruling P89); an open Discard confirm stays open, and then describes, and discards to, that newer version (Task 5 deferred react
-  // M-4, settled so).
+  // (ruling P89); an open Discard confirm stays open. Its sentence (`discardConsequence`) names no version, so it stays true, and
+  // confirming it opens the form from the newest current version the form knows, which is then that newer one (DecisionForm's
+  // `onDiscard`; Task 5 deferred react M-4, settled so).
   // Walk M-1 (SC 2.4.11): the heading is brought into view by the shortest scroll that shows its scroll margin (ConflictView.css),
   // so its ring and the card's heading above it are not left above the fold, as a Save from low on the form or a browser's own
   // focus scroll left them. A heading already in view with that margin does not move.
