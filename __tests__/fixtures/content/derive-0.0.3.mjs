@@ -52,6 +52,7 @@ for (const [stage, { modules }] of Object.entries(bank.stages)) {
   for (const m of modules) {
     m.questions = m.questions.map((q) => {
       const first = original.get(q.id);
+      if (first === undefined) throw new Error(`derive-0.0.3: ${q.id} is in ${FROM} but not in 0.0.1-fixture`);
       let out = { ...q };
       if (q.text !== first.text) out = { ...out, text: first.text, expectedPractice: first.expectedPractice };
       if (OWN_STAGE_AREA_ADDED[q.id] !== undefined) out.gaps = [...q.gaps, OWN_STAGE_AREA_ADDED[q.id]];

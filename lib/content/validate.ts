@@ -558,7 +558,8 @@ function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQu
       if (b.type !== 'gate' && !sameList(q.options, b.options)) say(`question ${id}: options changed; a kept question keeps its options`);
     }
     // QC-02 amended (D-411, owner 24 November 2026; rulings T1-R1, T1-R2): a version that uses area findings is held to its own signed
-    // risk-mapping record, not to the 4.0.0 pairs. `checkSignOffs` compares the record's hash with the recomputed mapping.
+    // risk-mapping record, not to the 4.0.0 pairs. `checkSignOffs` compares the record's hash with the recomputed mapping at release
+    // (with completeness); a draft check (without it) compares no pairs at all.
     if (areaFindings) continue;
     const sources = want.sources.map((s) => base.get(s)).filter((s): s is BaseQuestion => s !== undefined);
     if (sources.length === 0) continue;

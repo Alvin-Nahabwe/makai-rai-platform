@@ -187,7 +187,7 @@ describe('the fixture content bundle', () => {
     }
   });
 
-  it('FR-CNT-01 (harness): the index lists both versions and runs 0.0.1-fixture', () => {
+  it('FR-CNT-01 (harness): the index lists the three versions and runs 0.0.1-fixture', () => {
     expect(JSON.parse(readFileSync(join(ROOT, 'index.json'), 'utf8')) as ContentIndexFile).toEqual({
       running: '0.0.1-fixture',
       versions: ['0.0.1-fixture', '0.0.2-fixture', '0.0.3-fixture'],

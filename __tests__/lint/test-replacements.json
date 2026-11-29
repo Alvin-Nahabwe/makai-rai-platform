@@ -3790,5 +3790,13 @@
     "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
     "property": "The file's header comment names the format the export writes. The export writes makrai.team-export/2 since this release (lib/data/export.ts, TEAM_EXPORT_FORMAT), so the comment's /1 was stale; only that one character of the comment changes, and no case's code changes (final review F7).",
     "proof": "The named case validates the snapshot against the published schema of the format the export writes and counts every decision version; its code is unchanged by this edit, which touches the module's header comment only."
+  },
+  {
+    "task": "findings release, task 1",
+    "kind": "wording",
+    "changed": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists both versions and runs 0.0.1-fixture",
+    "replacedBy": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists the three versions and runs 0.0.1-fixture",
+    "property": "The fixture index.json names 0.0.1-fixture as running and lists the fixture versions in order. The findings release added 0.0.3-fixture, so the list has three entries and the title now says three; the assertion changed from two entries to three.",
+    "proof": "The same case: it reads index.json and compares it with running 0.0.1-fixture and the three versions 0.0.1-fixture, 0.0.2-fixture, 0.0.3-fixture."
   }
 ]
