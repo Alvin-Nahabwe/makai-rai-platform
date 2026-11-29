@@ -19,10 +19,11 @@ const corner = (page: Page) => page.locator('.decision-card__corner');
 
 /**
  * Discard's own reload of the page's server data, settled: the RSC request its router.refresh() sends for this question's address
- * (link prefetches told apart), answered 200 and then closed. Started before Discard is pressed; the conflict's own reload has
- * already landed by then (the corner names the newer version), so the request this waits for is Discard's. The router reads the
- * payload and then cancels the stream, so Chromium reports the request as aborted rather than finished: either event counts, once
- * the request has its 200 response. Its body cannot be read afterwards, so `Response.finished()` and `body()` are not used.
+ * (link prefetches told apart), answered 200 and then closed. Armed just before Discard is pressed, it binds to the first such
+ * request SENT after that point, so the conflict's own reload, sent earlier, can never satisfy it, even if that request's end
+ * event comes late. The router reads the payload and then cancels the stream, so Chromium reports the request as aborted rather
+ * than finished: either event counts, once that request has its 200 response. Its body cannot be read afterwards, so
+ * `Response.finished()` and `body()` are not used.
  */
 function discardReload(page: Page): Promise<void> {
   const path = new URL(page.url()).pathname;
@@ -30,12 +31,24 @@ function discardReload(page: Page): Promise<void> {
     const h = req.headers();
     return req.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(req.url()).pathname === path;
   };
-  const settled = async (req: Request): Promise<boolean> => isReload(req) && (await req.response())?.status() === 200;
-  const finished = page.waitForEvent('requestfinished', { predicate: settled, timeout: 15_000 });
-  const aborted = page.waitForEvent('requestfailed', { predicate: settled, timeout: 15_000 });
-  // The event that does not come times out later; its rejection is handled here so it cannot fail the test after the race.
-  finished.catch(() => {}); aborted.catch(() => {});
-  return Promise.race([finished, aborted]).then(() => undefined);
+  return new Promise<void>((resolve, reject) => {
+    let sent: Request | null = null;
+    const ended = new Set<Request>();
+    const stop = (): void => {
+      clearTimeout(timer);
+      page.off('request', onRequest); page.off('requestfinished', onEnd); page.off('requestfailed', onEnd);
+    };
+    const check = async (): Promise<void> => {
+      if (sent === null || !ended.has(sent)) return;
+      const status = (await sent.response())?.status();
+      stop();
+      if (status === 200) resolve(); else reject(new Error(`Discard's reload answered ${String(status)}, not 200`));
+    };
+    const onRequest = (req: Request): void => { if (sent === null && isReload(req)) { sent = req; void check(); } };
+    const onEnd = (req: Request): void => { ended.add(req); void check(); };
+    const timer = setTimeout(() => { stop(); reject(new Error('Discard sent no reload of this page that ended within 15 s')); }, 15_000);
+    page.on('request', onRequest); page.on('requestfinished', onEnd); page.on('requestfailed', onEnd);
+  });
 }
 
 /** Discard's reload has settled and two frames have been drawn after it: the page then shows what that data draws. */
