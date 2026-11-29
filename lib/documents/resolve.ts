@@ -288,13 +288,26 @@ function evidenceItem(e: EvidenceItemView, snap: DocumentSnapshot): string {
  * prints the SRS 7.5.6 line without quotes. A reason that was never typed (NULL, not erased) prints no "Reason:" part at all.
  */
 export function notApplicableLine(d: SealedDecision, content: LoadedContent): string {
+  return notApplicableParts(d, content, (label, codeLabel) => `${label} (${codeLabel}).`);
+}
+
+/**
+ * The working report's reason line for a not applicable answer: "<the code's label>. Reason: '<reason>'". Page 1 prints the
+ * answer's label on its own "Answer:" line (owner, 29 Nov 2026, "Make them match"), so this line leaves it out rather than say it
+ * twice; the reason part reads as `notApplicableLine`'s.
+ */
+export function notApplicableReasonLine(d: SealedDecision, content: LoadedContent): string {
+  return notApplicableParts(d, content, (_label, codeLabel) => `${codeLabel}.`);
+}
+
+function notApplicableParts(d: SealedDecision, content: LoadedContent, stemOf: (label: string, codeLabel: string) => string): string {
   const code = content.reasonCodes.find((c) => c.code === d.row.reasonCode);
   if (code === undefined) throw new Error(`documents: reason code ${String(d.row.reasonCode)} of ${d.row.id} is not in content ${content.semver}`);
   // The question's own word for the answer, read from the decision's own content (D4); the shared word when it names none.
   // A question that content lacks is a fault, refused by name as `extract` refuses it, not printed in the shared word.
   const own = content.questions.get(d.row.questionId);
   if (own === undefined) throw new Error(`documents: question ${d.row.questionId} is not in its own content ${content.semver}`);
-  const stem = `${answerLabel(own, 'not_applicable')} (${code.label}).`;
+  const stem = stemOf(answerLabel(own, 'not_applicable'), code.label);
   if (d.reasonErased !== null) return `${stem} Reason: ${docTextErasedLine(d.reasonErased.erasedOn)}`;
   return d.row.reason === null ? stem : `${stem} Reason: '${d.row.reason}'`;
 }

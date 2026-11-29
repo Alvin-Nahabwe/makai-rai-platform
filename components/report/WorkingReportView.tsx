@@ -151,7 +151,8 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
           <ul className="report-items">
             {rows.map((q) => (
               <li key={q.questionId} className="report-item">
-                <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionText}</p>
+                <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : null}{q.questionText}</p>
+                <p className="report-item__fact">{W.answer}: {q.answer}</p>
                 <p className="report-item__fact">{q.why}</p>
               </li>
             ))}

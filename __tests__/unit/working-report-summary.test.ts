@@ -241,8 +241,15 @@ describe('buildWorkingReportSummary (Task 7)', () => {
     const s = buildWorkingReportSummary(r, plain);
     expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text, questionWhenAnswered: false, answer: 'Done' }]);
     expect(s.doesNotApply.map((d) => d.questionId)).toEqual(['Q-PP-08', 'Q-PP-13']);
-    expect(s.doesNotApply[0].why).toBe(`Not applicable (${NA_CODE.label}). Reason: 'Whole register used.'`);
-    expect(s.doesNotApply[1].why).toBe(GATE_DERIVED_NA);
+    // Owner, 29 Nov 2026 ("Make them match"): the answer is its own line, so the reason line no longer repeats the label.
+    expect(s.doesNotApply[0]).toEqual({
+      stage: 'pre-processing', questionId: 'Q-PP-08', questionText: plain.questions.get('Q-PP-08')?.text, questionWhenAnswered: false,
+      answer: 'Not applicable', why: `${NA_CODE.label}. Reason: 'Whole register used.'`,
+    });
+    expect(s.doesNotApply[1]).toEqual({
+      stage: 'pre-processing', questionId: 'Q-PP-13', questionText: plain.questions.get('Q-PP-13')?.text, questionWhenAnswered: false,
+      answer: 'Not applicable', why: GATE_DERIVED_NA,
+    });
     const everyQuestion = [...items(s.nextSteps).map((i) => i.questionId), ...s.inPlace.map((x) => x.questionId), ...s.doesNotApply.map((x) => x.questionId)];
     expect(everyQuestion).not.toContain('Q-PP-GATE-SENSITIVE');
   });
@@ -366,6 +373,44 @@ describe('per-question wording in the working report and the documents (D4)', ()
     const text = summaryPage(inPlaceSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
     expect(text).toContain(inPlaceLine);
     expect(text).not.toContain('Yes, today\'s words');
+  });
+
+  // Owner, 29 Nov 2026 ("Make them match (Recommended)"): a "Doesn't apply" item carries the same Answer line, from the version it
+  // was saved under, and the same saved-under marker, as the open and "Already in place" items do (rulings P112, P113).
+  const naSummary = () => {
+    const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, answerLabels: { ...LABELS, not_applicable: 'No longer applies, today\'s words' } } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', labelled('Q-PP-08', '0.0.1-fixture')]]) });
+    return buildWorkingReportSummary(r, running);
+  };
+  const naLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.not_applicable}`;
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item carries the label of the version it was saved under, and a reason line without it', () => {
+    expect(naSummary().doesNotApply).toEqual([{
+      stage: 'pre-processing', questionId: 'Q-PP-08', questionText: plain.questions.get('Q-PP-08')!.text, questionWhenAnswered: false,
+      answer: LABELS.not_applicable, why: `${NA_CODE.label}. Reason: 'Whole register used.'`,
+    }]);
+  });
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
+    const older = { ...plain, questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, text: 'An older wording of Q-PP-08?' } : q])) };
+    const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', older]]) });
+    const [item] = buildWorkingReportSummary(r, plain).doesNotApply;
+    expect(item.questionText).toBe('An older wording of Q-PP-08?');
+    expect(item.questionWhenAnswered).toBe(true);
+  });
+
+  it('owner 29 Nov 2026: the screen prints a "Doesn\'t apply" item\'s saved-under label on its own line, and the label once', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: naSummary(), headingId: 'h' }));
+    expect(html).toContain(naLine);
+    expect(html).not.toContain('today&#x27;s words');
+    expect(html.split(LABELS.not_applicable)).toHaveLength(2);
+  });
+
+  it('owner 29 Nov 2026: the PDF prints a "Doesn\'t apply" item\'s saved-under label on its own line, and the label once', () => {
+    const text = summaryPage(naSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
+    expect(text).toContain(naLine);
+    expect(text).not.toContain('today\'s words');
+    expect(text.split(LABELS.not_applicable)).toHaveLength(2);
   });
 
   it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {

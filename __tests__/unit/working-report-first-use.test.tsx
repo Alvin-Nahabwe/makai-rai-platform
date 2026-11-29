@@ -62,4 +62,18 @@ describe('the working report page 1: the question line of an item (owner, 27 Nov
     expect(same).toContain('<span class="report-code">Q-PP-12</span> An older wording?');
     expect(same).not.toContain(W.questionWhenAnswered);
   });
+
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item reads like an "Already in place" one: the marker on its title line, then its Answer line', () => {
+    const na = (questionWhenAnswered: boolean): string => render({
+      ...summary([], false),
+      doesNotApply: [{ stage: 'pre-processing', questionId: 'Q-PP-08', questionText: 'An older wording?', questionWhenAnswered, answer: 'No register applies', why: 'Out of scope. Reason: \'Whole register used.\'' }],
+    });
+    const marked = na(true);
+    expect(marked).toContain('<span class="report-code">Q-PP-08</span> Question as worded when answered: An older wording?');
+    expect(marked).toContain(`${W.answer}: No register applies`);
+    expect(marked).toContain('Out of scope. Reason: &#x27;Whole register used.&#x27;');
+    const same = na(false);
+    expect(same).toContain('<span class="report-code">Q-PP-08</span> An older wording?');
+    expect(same).not.toContain(W.questionWhenAnswered);
+  });
 });
