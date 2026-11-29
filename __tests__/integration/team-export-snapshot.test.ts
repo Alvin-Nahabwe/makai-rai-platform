@@ -13,7 +13,7 @@ import { readExportSnapshot, type TeamExportJson } from '../../lib/data/export';
 import { safeEvidenceEntryName } from '../../lib/export/zip';
 
 /**
- * The team export's JSON (format makrai.team-export/1, SRS 6.3) read from one snapshot of the
+ * The team export's JSON (format makrai.team-export/2, SRS 6.3) read from one snapshot of the
  * organisation (NFR-INT-10). Records are set up with K0a's fixture builder through `testDb`,
  * another connection that commits at once, which is what lets the race cases write between two
  * of the export's reads.

@@ -25,7 +25,7 @@ describe('renderRegistryMigration', () => {
     const first = renderRegistryMigration({ ...OK, deprecate: [] });
     expect(first).not.toContain('UPDATE'); expect(first).toContain("VALUES ('fv_5_0_0', '5.0.0'");
   });
-  it('NFR-MNT-07: from 5.2.1 on, the deprecation and the insert are one statement, so a failed insert leaves the published version published', () => {
+  it('NFR-MNT-07: from 5.2.1 on, the rendered file is one statement, a WITH that deprecates and then inserts, with one terminator', () => {
     // Prisma 7.10.1's migrate deploy sends a migration file one statement at a time with no transaction around them
     // (Task 12 Step 3, database review M-1), so only a single statement is all-or-nothing. Values cannot hold ';'.
     const terminators = (sql: string) => sql.split('\n').filter((l) => !l.startsWith('--')).join('\n').split(';').length - 1;

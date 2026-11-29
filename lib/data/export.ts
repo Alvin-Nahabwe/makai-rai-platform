@@ -56,7 +56,8 @@ export type ExportIssuedDocument = ExportRow & {
 export type ExportProject = {
   id: string; name: string; description: string | null; createdAt: UtcInstant; archivedAt: UtcInstant | null;
   metadata: ExportRow | null;
-  decisionVersions: Array<ExportRow & { id: string }>;
+  /** `answerLabel` (format /2): the answer in the words of the version it was saved under; null for a withdrawal or the gate. */
+  decisionVersions: Array<ExportRow & { id: string; answerLabel: string | null }>;
   decisionEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   evidence: ExportEvidence[];
   findings: Array<ExportRow & { id: string; decisionVersionId: string | null }>;

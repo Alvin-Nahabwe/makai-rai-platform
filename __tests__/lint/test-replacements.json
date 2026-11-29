@@ -3774,5 +3774,21 @@
     "replacedBy": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1, 0.6.2, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.10.1, 0.11.0 and 0.12.0",
     "property": "The committed waiver file names only the releases the test lists, so a mistyped release cannot waive nothing in silence. Release 0.12.0 records a waiver (the owner deferred the screen-reader walk again on 28 November 2026: \"Defer again (Recommended)\"), so the list and the title gain 0.12.0.",
     "proof": "The same case with one more version in its toEqual list, fourth because the list is sorted as strings; a release outside the list still fails it. The 0.12.0 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.12.0 the committed file waives the screen-reader walk and nothing else."
+  },
+  {
+    "task": "release 0.12.0",
+    "kind": "wording",
+    "changed": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the deprecation and the insert are one statement, so a failed insert leaves the published version published",
+    "replacedBy": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the rendered file is one statement, a WITH that deprecates and then inserts, with one terminator",
+    "property": "The registry migration a release renders from 5.2.1's stamp on is one SQL statement: one ';' outside comments, a WITH whose UPDATE deprecates the published versions named and whose INSERT adds the new one. The old title also claimed that a failed insert leaves the published version published; the case never runs SQL, so that claim rested on Postgres running one statement atomically and on Prisma sending a file one statement at a time, neither of which the case shows. The title now says only what the case checks (final review F5).",
+    "proof": "The same case, its body unchanged: it counts the terminators of the rendered text and matches the WITH ... UPDATE ... INSERT shape, and a stamp before 5.2.1's still renders two statements."
+  },
+  {
+    "task": "release 0.12.0",
+    "kind": "wording",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::(module)",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The file's header comment names the format the export writes. The export writes makrai.team-export/2 since this release (lib/data/export.ts, TEAM_EXPORT_FORMAT), so the comment's /1 was stale; only that one character of the comment changes, and no case's code changes (final review F7).",
+    "proof": "The named case validates the snapshot against the published schema of the format the export writes and counts every decision version; its code is unchanged by this edit, which touches the module's header comment only."
   }
 ]
