@@ -267,10 +267,6 @@ export async function saveViaApi(
 }
 
 /**
- * The save status line's two regions on S-12. The shell has its own `role="status"` (the offline banner) and the idle
- * warning its own `role="alert"`, so a spec reads the form's regions, scoped to the answer form (UX-25).
- */
-/**
  * "Discard my version" in the conflict view, through its in-place confirm (owner, 27 Nov 2026): the view's button opens the confirm,
  * whose own destructive "Discard my version" discards.
  */
@@ -280,5 +276,9 @@ export async function discardMyVersion(page: Page): Promise<void> {
   await page.locator('[data-region="conflict"] .ui-confirm').getByRole('button', { name, exact: true }).click();
 }
 
+/**
+ * The save status line's two regions on S-12. The shell has its own `role="status"` (the offline banner) and the idle
+ * warning its own `role="alert"`, so a spec reads the form's regions, scoped to the answer form (UX-25).
+ */
 export const saveStatus = (page: Page) => page.locator('[data-region="answer-form"] .save-status').getByRole('status');
 export const saveAlert = (page: Page) => page.locator('[data-region="answer-form"] .save-status').getByRole('alert');

@@ -153,15 +153,15 @@ export const DECISION_FORM_COPY = Object.freeze({
   }),
 });
 
-/**
- * The Discard confirm's consequence (owner, 27 Nov 2026, box 4 of Task 5; task-5-drafts-2.md \u00a71): what goes, "from this page" where
- * the browser cannot keep drafts; the uploads that stop, when any run (Discard stops every one, ruling P75); then that it cannot be
- * undone and that the saved version stays.
- */
 /** The confirm's first sentence, also announced once the discard is done (owner, 27 Nov 2026, "Announce your approved line"; P80). */
 export const discardedLine = (storageUnavailable: boolean): string =>
   (storageUnavailable ? 'Your version is deleted from this page.' : 'Your version is deleted from this browser.');
 
+/**
+ * The Discard confirm's consequence (owner, 27 Nov 2026, box 4 of Task 5; task-5-drafts-2.md, section 1): what goes, "from this page" where
+ * the browser cannot keep drafts; the uploads that stop, when any run (Discard stops every one, ruling P75); then that it cannot be
+ * undone and that the saved version stays.
+ */
 export function discardConsequence(s: { storageUnavailable: boolean; uploading: number }): string {
   return [
     discardedLine(s.storageUnavailable),
