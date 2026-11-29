@@ -246,9 +246,11 @@ describe('buildWorkingReportSummary (Task 7)', () => {
       stage: 'pre-processing', questionId: 'Q-PP-08', questionText: plain.questions.get('Q-PP-08')?.text, questionWhenAnswered: false,
       answer: 'Not applicable', why: `${NA_CODE.label}. Reason: 'Whole register used.'`,
     });
+    // Owner, 29 Nov 2026 ("Drop 'Answer:' on those"): a row the platform set from the personal data question has no answer of its
+    // own, so it has no Answer line and is never marked; only its reason line prints.
     expect(s.doesNotApply[1]).toEqual({
       stage: 'pre-processing', questionId: 'Q-PP-13', questionText: plain.questions.get('Q-PP-13')?.text, questionWhenAnswered: false,
-      answer: 'Not applicable', why: GATE_DERIVED_NA,
+      answer: null, why: GATE_DERIVED_NA,
     });
     const everyQuestion = [...items(s.nextSteps).map((i) => i.questionId), ...s.inPlace.map((x) => x.questionId), ...s.doesNotApply.map((x) => x.questionId)];
     expect(everyQuestion).not.toContain('Q-PP-GATE-SENSITIVE');
@@ -411,6 +413,33 @@ describe('per-question wording in the working report and the documents (D4)', ()
     expect(text).toContain(naLine);
     expect(text).not.toContain('today\'s words');
     expect(text.split(LABELS.not_applicable)).toHaveLength(2);
+  });
+
+  // Owner, 29 Nov 2026 ("Drop 'Answer:' on those (Recommended)"): a gate-derived row prints its reason line only, as the sealed
+  // documents print it; a row the team saved as not applicable keeps its Answer line.
+  const derivedSummary = () => buildWorkingReportSummary(record({ 'pre-processing': {
+    decisions: [decision('Q-PP-GATE-SENSITIVE', null, { scopeAnswer: 'no' }), decision('Q-PP-08', 'not_applicable')],
+    derived: { 'Q-PP-13': 'dv-Q-PP-GATE-SENSITIVE-1' },
+  } }), plain);
+  const derivedLines = (text: string): string[] => {
+    const lines = text.split('\n').map((l) => l.trim());
+    const at = lines.findIndex((l) => l.startsWith('Q-PP-13'));
+    return lines.slice(at, at + 3);
+  };
+
+  it('owner 29 Nov 2026: the screen prints a gate-derived row\'s reason line with no Answer line; a saved one keeps it', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: derivedSummary(), headingId: 'h' }));
+    expect(html).toContain(`<span class="report-code">Q-PP-13</span> ${plain.questions.get('Q-PP-13')!.text.replace(/'/g, '&#x27;')}</p><p class="report-item__fact">${GATE_DERIVED_NA}</p></li>`);
+    expect(html).toContain(`<span class="report-code">Q-PP-08</span>`);
+    expect(html.match(new RegExp(`${WORKING_REPORT_PAGE.answer}: `, 'g'))).toHaveLength(1);
+  });
+
+  it('owner 29 Nov 2026: the PDF prints a gate-derived row\'s reason line with no Answer line; a saved one keeps it', () => {
+    const text = summaryPage(derivedSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
+    const lines = derivedLines(text);
+    expect(lines[0]).toBe(`Q-PP-13 ${plain.questions.get('Q-PP-13')!.text}`);
+    expect(lines[1]).toBe(GATE_DERIVED_NA);
+    expect(text.match(new RegExp(`${WORKING_REPORT_PAGE.answer}: `, 'g'))).toHaveLength(1);
   });
 
   it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {

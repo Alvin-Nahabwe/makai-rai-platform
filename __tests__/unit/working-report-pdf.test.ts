@@ -5,7 +5,7 @@ import { loadContent } from '@/lib/content/loader';
 import { publicOrigin } from '@/lib/publicOrigin';
 import { summaryPage } from '@/lib/documents/render/summaryPage';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
-import { DOCUMENT_TITLES, SEALED_NOTE, STATEMENT, CONTROLS_AFTER_APPROVAL, draftLine, sealedNote, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
+import { DOCUMENT_TITLES, GATE_DERIVED_NA, SEALED_NOTE, STATEMENT, CONTROLS_AFTER_APPROVAL, draftLine, sealedNote, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
 import { resolveFields } from '@/lib/documents/resolve';
 import { draftSnapshot } from '@/lib/data/documents';
 import { buildWorkingReportSummary, workingReportPages } from '@/lib/documents/workingReport';
@@ -230,6 +230,18 @@ describe('page 1, "Where this project stands"', () => {
     expect(same).toContain(`Q-PP-08 ${today}`);
     expect(same).toContain(`${WORKING_REPORT_PAGE.answer}: ${answerLabel(running.questions.get('Q-PP-08')!, 'not_applicable')}`);
     expect(same).not.toContain(WORKING_REPORT_PAGE.questionWhenAnswered);
+  });
+
+  it('owner 29 Nov 2026 ("Drop \'Answer:\' on those"): a row set from the personal data question prints its reason line and no Answer line', () => {
+    const [p] = composeWorkingReport(recordOf(running, { 'pre-processing': {
+      decisions: [decisionOf(running, 'Q-PP-GATE-SENSITIVE', null, { scopeAnswer: 'no' })], derived: { 'Q-PP-13': 'dv-Q-PP-GATE-SENSITIVE-1' },
+    } }), running, 'summary').pages;
+    const lines = p.plainText.split('\n').map((l) => l.trim());
+    const at = lines.indexOf(`Q-PP-13 ${running.questions.get('Q-PP-13')!.text}`);
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe(GATE_DERIVED_NA);
+    expect(p.plainText).not.toContain(`${WORKING_REPORT_PAGE.answer}: `);
+    expect(p.plainText).not.toContain(WORKING_REPORT_PAGE.questionWhenAnswered);
   });
 
   it('with controls shown, page 1 prints each control under its item and links the notebook of those that have one; with the switch off it prints neither', async () => {

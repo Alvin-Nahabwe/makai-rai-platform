@@ -44,10 +44,11 @@ export type WorkingReportSummary = {
   inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string }>;
   /**
    * `answer` and `questionWhenAnswered` as an "Already in place" item's (owner, 29 Nov 2026, "Make them match"); `why` is the
-   * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own: it reads the
-   * running content, so it is never marked.
+   * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own, so `answer`
+   * is null and it is never marked: it prints its reason line only, as the sealed documents do (owner, 29 Nov 2026, "Drop
+   * 'Answer:' on those").
    */
-  doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string; why: string }>;
+  doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string | null; why: string }>;
 };
 
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
@@ -196,7 +197,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     for (const questionId of stage.derived.keys()) {
       const q = content.questions.get(questionId);
       if (q !== undefined && q.type !== 'gate') {
-        doesNotApply.push({ stage: st, questionId, questionText: q.text, questionWhenAnswered: false, answer: answerLabel(q, 'not_applicable'), why: GATE_DERIVED_NA });
+        doesNotApply.push({ stage: st, questionId, questionText: q.text, questionWhenAnswered: false, answer: null, why: GATE_DERIVED_NA });
       }
     }
   }

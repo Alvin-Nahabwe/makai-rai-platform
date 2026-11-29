@@ -76,4 +76,13 @@ describe('the working report page 1: the question line of an item (owner, 27 Nov
     expect(same).toContain('<span class="report-code">Q-PP-08</span> An older wording?');
     expect(same).not.toContain(W.questionWhenAnswered);
   });
+
+  it('owner 29 Nov 2026 ("Drop \'Answer:\' on those"): a gate-derived row, with no answer, prints its reason line only', () => {
+    const html = render({
+      ...summary([], false),
+      doesNotApply: [{ stage: 'pre-processing', questionId: 'Q-PP-13', questionText: 'Is consent recorded?', questionWhenAnswered: false, answer: null, why: 'Does not apply: the team answered No to the personal data question' }],
+    });
+    expect(html).toContain('<span class="report-code">Q-PP-13</span> Is consent recorded?</p><p class="report-item__fact">Does not apply: the team answered No to the personal data question</p></li>');
+    expect(html).not.toContain(`${W.answer}:`);
+  });
 });
