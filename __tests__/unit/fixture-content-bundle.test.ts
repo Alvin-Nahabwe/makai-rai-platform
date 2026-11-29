@@ -15,7 +15,7 @@ import { allowListedQuestionTexts, cleanText } from '../helpers/contentQuestions
  */
 
 const ROOT = join(process.cwd(), '__tests__', 'fixtures', 'content');
-const VERSIONS = ['0.0.1-fixture', '0.0.2-fixture'] as const;
+const VERSIONS = ['0.0.1-fixture', '0.0.2-fixture', '0.0.3-fixture'] as const;
 
 /**
  * The 78 ids of v0.5.0, in file order (data/questionBank.json at d13be0c, content version 4.0.0). Frozen
@@ -190,7 +190,7 @@ describe('the fixture content bundle', () => {
   it('FR-CNT-01 (harness): the index lists both versions and runs 0.0.1-fixture', () => {
     expect(JSON.parse(readFileSync(join(ROOT, 'index.json'), 'utf8')) as ContentIndexFile).toEqual({
       running: '0.0.1-fixture',
-      versions: ['0.0.1-fixture', '0.0.2-fixture'],
+      versions: ['0.0.1-fixture', '0.0.2-fixture', '0.0.3-fixture'],
     });
   });
 

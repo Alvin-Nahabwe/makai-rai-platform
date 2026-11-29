@@ -43,6 +43,18 @@ describe('useFixtureContent', () => {
     ]);
   });
 
+  it('findings release: 0.0.3-fixture has its own row, and an earlier finding can be made under 0.0.1 and the fixture then switched to 0.0.3', async () => {
+    await useFixtureContent('0.0.1-fixture');
+    const three = await useFixtureContent('0.0.3-fixture');
+    expect(three).toEqual({
+      contentVersionId: 'fv_fixture_0_0_3',
+      semver: '0.0.3-fixture',
+      contentHash: computeVersionBundleHash('__tests__/fixtures/content/0.0.3-fixture'),
+    });
+    expect(runningSemver()).toBe('0.0.3-fixture');
+    expect(await testDb.frameworkVersion.count({ where: { id: { in: ['fv_fixture_0_0_1', 'fv_fixture_0_0_3'] }, status: 'published' } })).toBe(2);
+  });
+
   it('G-17: a stale row is brought back to the current hash and status', async () => {
     await testDb.frameworkVersion.upsert({
       where: { id: 'fv_fixture_0_0_1' },
@@ -56,7 +68,7 @@ describe('useFixtureContent', () => {
 });
 
 /**
- * G-17, NFR-SEC-17 (unit H0). `scripts/test-db/fixture-content.mjs` publishes the two fixture `framework_versions`
+ * G-17, NFR-SEC-17 (unit H0). `scripts/test-db/fixture-content.mjs` publishes the three fixture `framework_versions`
  * rows into the database named by `DATABASE_URL`, for a live test server that cannot use `useFixtureContent`. It
  * writes to a database, so it refuses before it connects unless the seam flag is set and the host is local.
  */
@@ -97,11 +109,13 @@ describe('scripts/test-db/fixture-content.mjs', () => {
     expect(rows.map((r) => [r.id, r.semver, r.status])).toEqual([
       ['fv_fixture_0_0_1', '0.0.1-fixture', 'published'],
       ['fv_fixture_0_0_2', '0.0.2-fixture', 'published'],
+      ['fv_fixture_0_0_3', '0.0.3-fixture', 'published'],
     ]);
     // The hash is the one useFixtureContent and the live loader compute, so a save pins the same version either way.
     expect(rows.map((r) => r.contentHash)).toEqual([
       computeVersionBundleHash('__tests__/fixtures/content/0.0.1-fixture'),
       computeVersionBundleHash('__tests__/fixtures/content/0.0.2-fixture'),
+      computeVersionBundleHash('__tests__/fixtures/content/0.0.3-fixture'),
     ]);
   });
 

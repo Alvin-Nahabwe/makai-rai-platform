@@ -7,7 +7,7 @@ import { rememberFixtureRow, setRunningFixture } from '../setup/content';
 import { testDb } from './db';
 
 /**
- * The fixture content bundle's side of the test harness (G-17). `useFixtureContent` makes one of the two
+ * The fixture content bundle's side of the test harness (G-17). `useFixtureContent` makes one of the three
  * fixture versions the running content version and publishes its `framework_versions` row, so a decision
  * can be recorded against it. `computeVersionBundleHash` is for scripts and tests only; nothing under
  * `app/` or `lib/` imports it.
@@ -16,12 +16,13 @@ import { testDb } from './db';
  * has nothing to clean up.
  */
 
-export type FixtureSemver = '0.0.1-fixture' | '0.0.2-fixture';
+export type FixtureSemver = '0.0.1-fixture' | '0.0.2-fixture' | '0.0.3-fixture';
 
 const FIXTURE_ROOT = join(process.cwd(), '__tests__', 'fixtures', 'content');
 const ROW_ID: Record<FixtureSemver, string> = {
   '0.0.1-fixture': 'fv_fixture_0_0_1',
   '0.0.2-fixture': 'fv_fixture_0_0_2',
+  '0.0.3-fixture': 'fv_fixture_0_0_3',
 };
 const PUBLISHED_AT = new Date('2026-10-30T00:00:00Z');
 

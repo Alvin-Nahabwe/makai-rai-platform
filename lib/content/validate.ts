@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { principleSlugMap } from '@/data/constants';
+import { FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { riskAreaIdsOf } from '@/lib/content/riskAreas';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
-import { ANSWER_KEYS, type LoadedContent, type LoadedQuestion, type RevisionAction } from '@/types/content';
+import { ANSWER_KEYS, type ContentArea, type LoadedContent, type LoadedQuestion, type RevisionAction } from '@/types/content';
 import { STAGES } from '@/types/record';
 
 /**
@@ -420,6 +421,10 @@ const controlsOf = (a: { controls?: unknown }): readonly string[] => (listOf(a.c
 
 function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questions: readonly LoadedQuestion[], say: (p: string) => void): void {
   checkShapes(c, questions, say);
+  // The findings release (5.3.0, ruling PR-1): a version either gives every non-gate question its area fields or none; from 5.3.0 it must.
+  const usesAreas = usesAreaFindings(c);
+  if (!usesAreas && !isEarlier(c.semver, AREA_FINDINGS_FROM)) say(`from ${AREA_FINDINGS_FROM} a version must use area findings (primaryArea on every non-gate question)`);
+  for (const q of questions) checkFindingFields(q, c.areas, usesAreas, say);
   if (!sameList(Object.keys(rawBank), ['meta', 'stages'])) say(`questionBank.json holds ${Object.keys(rawBank).join(', ')}; only meta and stages are allowed (FR-CNT-06)`);
   if (!sameList(Object.keys(rawBank.stages as Json), STAGES)) say(`questionBank.json stages are not in the order ${STAGES.join(', ')}`);
   for (const [file, raw] of [['questionBank.json', rawBank], ['assessmentAreas.json', rawAreas]] as const) {
@@ -454,7 +459,8 @@ function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questio
       if (mapped.has(a.id)) reached.add(control);
     }
   }
-  for (const id of c.controls.keys()) if (!reached.has(id)) say(`control ${id}: no question reaches it`);
+  // A version that uses area findings may leave a control with no area (the owner declines a control for an area; it stays in the 28).
+  if (!usesAreas) for (const id of c.controls.keys()) if (!reached.has(id)) say(`control ${id}: no question reaches it`);
 
   for (const q of questions) {
     for (const field of ['crossStageCondition', 'weight', 'scale']) if (Object.hasOwn(q, field)) say(`question ${q.id}: has ${field}, which 5.0.0 removes (FR-CNT-06)`);
@@ -497,6 +503,7 @@ function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questio
 /** Ids, stems, kept fields and (risk area, control) pairs against the 4.0.0 set (FR-CNT-01, SRS 10.1.1, QC-02, R-61). */
 function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQuestion>, actions: Action[] | null, c: LoadedContent, say: (p: string) => void): void {
   const areaControls = new Map([...c.areas.values()].map((a) => [a.id, controlsOf(a)] as const));
+  const areaFindings = usesAreaFindings(c);
   const inBank = new Map(questions.map((q) => [q.id, q]));
   // For every id the version must hold: the 4.0.0 questions whose pairs it carries, and the stem it must have.
   const expected = new Map<string, { sources: string[]; text: unknown; kept: boolean }>();
@@ -550,6 +557,9 @@ function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQu
       if (q.principle !== b.principle) say(`question ${id}: principle changed; a kept question keeps its principle`);
       if (b.type !== 'gate' && !sameList(q.options, b.options)) say(`question ${id}: options changed; a kept question keeps its options`);
     }
+    // QC-02 amended (D-411, owner 24 November 2026; rulings T1-R1, T1-R2): a version that uses area findings is held to its own signed
+    // risk-mapping record, not to the 4.0.0 pairs. `checkSignOffs` compares the record's hash with the recomputed mapping.
+    if (areaFindings) continue;
     const sources = want.sources.map((s) => base.get(s)).filter((s): s is BaseQuestion => s !== undefined);
     if (sources.length === 0) continue;
     const wanted = new Set(sources.flatMap((s) => [...s.pairs]));
@@ -661,6 +671,8 @@ export function isEarlier(a: string, b: string): boolean {
 
 /** The first content version whose non-gate questions word their answers per question (per-question wording; ruling P91). */
 export const LABELS_FROM = '5.2.0';
+/** The first content version that must use area findings (the findings release; ruling T1-R3). */
+export const AREA_FINDINGS_FROM = '5.3.0';
 /** The first content version whose approved proposal gives each question's `practiceSameAs` (D-426; ruling P90). */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
 /** Ruling P91: whether version `semver` words its answers per question, by its version alone. */
@@ -738,6 +750,45 @@ export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean
   }
 }
 
+/**
+ * The findings release's fields on one question (design section 5). `required` is whether the version uses area findings
+ * (`usesAreaFindings`): then every non-gate question needs `primaryArea`, `tier` and `gapSentence`, `noControlCovers` stays optional
+ * and, when present, is `true`. `primaryArea` is a risk area of the question's own stage that the question also maps to (F10).
+ * A gate carries none of the four; a version that does not use area findings carries none.
+ */
+export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string, ContentArea>, required: boolean, say: (p: string) => void): void {
+  const at = `question ${q.id}`;
+  const present = (['primaryArea', 'tier', 'gapSentence', 'noControlCovers'] as const).filter((f) => q[f] !== undefined);
+  if (q.type === 'gate') {
+    if (present.length > 0) say(`${at}: a gate carries no primaryArea, tier, gapSentence or noControlCovers`);
+    return;
+  }
+  if (!required) {
+    for (const f of present) say(`${at}: ${f} is present without a primaryArea`);
+    return;
+  }
+  const area: unknown = q.primaryArea;
+  if (area === undefined) say(`${at}: primaryArea is missing; some non-gate questions carry it, so all must`);
+  else if (typeof area !== 'string' || area === '') say(`${at}: primaryArea is not a risk area id`);
+  else if (!areas.has(area)) say(`${at}: primaryArea ${JSON.stringify(area)} is not a risk area`);
+  else {
+    if (areas.get(area)!.stage !== q.stage) say(`${at}: primaryArea ${JSON.stringify(area)} is not in its own stage (${q.stage})`);
+    else if (!areasOf(q).has(area)) say(`${at}: primaryArea ${JSON.stringify(area)} is not one of the areas it maps to`);
+  }
+  const tier: unknown = q.tier;
+  if (tier === undefined) say(`${at}: tier is missing`);
+  else if (!(FINDING_TIERS as readonly unknown[]).includes(tier)) say(`${at}: tier ${JSON.stringify(tier)} is not ${FINDING_TIERS.join(' or ')}`);
+  const sentence: unknown = q.gapSentence;
+  if (sentence === undefined) say(`${at}: gapSentence is missing`);
+  else if (typeof sentence !== 'string' || sentence.trim() === '') say(`${at}: gapSentence is not a non-empty text`);
+  else {
+    const words = sentence.trim().split(/\s+/).length;
+    if (words > GAP_SENTENCE_MAX_WORDS) say(`${at}: gapSentence has ${words} words; at most ${GAP_SENTENCE_MAX_WORDS} allowed`);
+    if (sentenceCount(sentence) !== 1) say(`${at}: gapSentence has ${sentenceCount(sentence)} sentences; exactly 1 required`);
+  }
+  if (q.noControlCovers !== undefined && q.noControlCovers !== true) say(`${at}: noControlCovers is not true (leave it out)`);
+}
+
 /** Every batch a record may name: the seven required ones and the conditional `risk-mapping`. */
 const KNOWN_BATCHES: readonly SignOffBatch[] = [...SIGN_OFF_BATCHES, ...CONDITIONAL_SIGN_OFF_BATCHES];
 
@@ -760,8 +811,9 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
     const prev = latest.get(batch as SignOffBatch);
     if (prev === undefined || at >= prev.at) latest.set(batch as SignOffBatch, { at, record: r, index: i });
   });
-  // A version that turns suggested controls on also needs the experts' risk-mapping approval (G6), so content alone cannot switch them on.
-  const required = c.controlSuggestionsApproved ? KNOWN_BATCHES : SIGN_OFF_BATCHES;
+  // A version that turns suggested controls on, or uses area findings (QC-02, D-411), also needs the owner's risk-mapping sign-off (G6),
+  // so content alone cannot switch controls on or change the mapping.
+  const required = c.controlSuggestionsApproved || usesAreaFindings(c) ? KNOWN_BATCHES : SIGN_OFF_BATCHES;
   for (const batch of required) {
     const l = latest.get(batch);
     if (l === undefined) {
