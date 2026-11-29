@@ -126,18 +126,20 @@ describe('RadioCards', () => {
   });
 
   it('Task 5 main M-1 (WCAG 2.4.7): the radio\'s own ring is removed only inside @supports selector(:has(*)), so a browser without :has() keeps it', () => {
-    const css = readFileSync('components/ui/RadioCards.css', 'utf8');
-    const removal = css.search(/\.ui-radio-card__input:focus-visible\s*\{[^}]*outline:\s*none/);
-    expect(removal).toBeGreaterThan(-1);
-    // The innermost block opened before the removal and not yet closed is the :has() guard.
-    let depth = 0;
-    const opens: number[] = [];
-    for (let i = 0; i < removal; i++) {
-      if (css[i] === '{') { opens.push(i); depth++; }
-      else if (css[i] === '}') { opens.pop(); depth--; }
+    const css = readFileSync('components/ui/RadioCards.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length));
+    // Every rule whose selector list names the input's :focus-visible and whose body removes the outline, wherever it sits.
+    const removals = [...css.matchAll(/[^{}]*\.ui-radio-card__input:focus-visible[^{}]*\{[^}]*outline:\s*(?:none|0)\b/g)];
+    expect(removals.length).toBeGreaterThan(0);
+    for (const m of removals) {
+      // The blocks still open at the rule: exactly one, and it is the :has() guard.
+      const opens: number[] = [];
+      for (let i = 0; i < m.index; i++) {
+        if (css[i] === '{') opens.push(i);
+        else if (css[i] === '}') opens.pop();
+      }
+      expect(opens, `the removal at offset ${m.index} sits in one block`).toHaveLength(1);
+      expect(css.slice(css.lastIndexOf('@', opens[0]), opens[0]).trim(), `the removal at offset ${m.index}`).toBe('@supports selector(:has(*))');
     }
-    expect(depth).toBe(1);
-    expect(css.slice(css.lastIndexOf('@', opens[0]), opens[0]).trim()).toBe('@supports selector(:has(*))');
   });
 
   it('a long label wraps evenly (make-interfaces-feel-better, Text Wrapping): text-wrap: pretty on the card\'s words', () => {
