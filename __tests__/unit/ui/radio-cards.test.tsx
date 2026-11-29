@@ -125,6 +125,21 @@ describe('RadioCards', () => {
     expect(css).toMatch(/\.ui-radio-card__input:focus-visible\s*\{[^}]*outline:\s*none/);
   });
 
+  it('Task 5 main M-1 (WCAG 2.4.7): the radio\'s own ring is removed only inside @supports selector(:has(*)), so a browser without :has() keeps it', () => {
+    const css = readFileSync('components/ui/RadioCards.css', 'utf8');
+    const removal = css.search(/\.ui-radio-card__input:focus-visible\s*\{[^}]*outline:\s*none/);
+    expect(removal).toBeGreaterThan(-1);
+    // The innermost block opened before the removal and not yet closed is the :has() guard.
+    let depth = 0;
+    const opens: number[] = [];
+    for (let i = 0; i < removal; i++) {
+      if (css[i] === '{') { opens.push(i); depth++; }
+      else if (css[i] === '}') { opens.pop(); depth--; }
+    }
+    expect(depth).toBe(1);
+    expect(css.slice(css.lastIndexOf('@', opens[0]), opens[0]).trim()).toBe('@supports selector(:has(*))');
+  });
+
   it('a long label wraps evenly (make-interfaces-feel-better, Text Wrapping): text-wrap: pretty on the card\'s words', () => {
     const css = readFileSync('components/ui/RadioCards.css', 'utf8');
     expect(css).toMatch(/\.ui-radio-card__text\s*\{[^}]*text-wrap:\s*pretty/);
