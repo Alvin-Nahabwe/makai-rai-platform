@@ -5,6 +5,7 @@ import { expectNoHorizontalScroll } from './helpers/reflow';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { fixtureOrgSlug, newProject, openQuestion, saveViaApi, seatRequest } from './helpers/session';
 import { QUESTION_COPY } from '../lib/question/copy';
+import { TERM_FINDING } from '../lib/vocabulary/terms';
 
 /**
  * The question page's frame to the Route sketch (lane 1 Task 1): the top strip from 1160px (breadcrumb, the stage's
@@ -251,7 +252,7 @@ test('R4: the top strip at 1280 is one line of breadcrumb and one of tally, with
   await expect(def, 'focus alone opens nothing').toBeHidden();
   await page.keyboard.press('Enter');
   await expect(def, 'Enter opens it').toBeVisible();
-  await expect(def).toHaveText('A gap your team has noted for a question, so it can be dealt with and closed.');
+  await expect(def).toHaveText(TERM_FINDING.definition);
   await expect(tip).toHaveAttribute('aria-describedby', 'term-tip-finding-def');
   await page.screenshot({ path: 'test-results/route-T1/top-strip-1280-definition-open.png', animations: 'disabled' });
   await page.keyboard.press('Escape');

@@ -536,8 +536,12 @@ function lineWording(l: SealedLine, layout: LoadedContent | null): { gap: string
 function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot, all: boolean): string[] {
   const own = sealed.lines.filter((l) => l.areaFindingId === f.id).map((l) => ({ l, w: lineWording(l, layout) }))
     .sort((x, y) => x.w.order - y.w.order || x.l.questionId.localeCompare(y.l.questionId));
+  // T8-R2: a line in place only because the gate was answered No (no sealed answer, the seal records the question as derived)
+  // prints the gate's not-applicable words, as every other gate-derived item does.
+  const statusWord = (l: SealedLine): string =>
+    (l.status === 'in_place' && l.answer === null && sealed.derived.has(l.questionId) ? GATE_DERIVED_NA : LINE_STATUS_WORD[l.status]);
   return own.filter(({ l }) => all || l.status === 'short').map(({ l, w }) => (all
-    ? areaLineText(l.questionId, w.gap, l.answer, LINE_STATUS_WORD[l.status], TIER_WORD[w.tier])
+    ? areaLineText(l.questionId, w.gap, l.answer, statusWord(l), TIER_WORD[w.tier])
     : shortLineText(w.gap)));
 }
 

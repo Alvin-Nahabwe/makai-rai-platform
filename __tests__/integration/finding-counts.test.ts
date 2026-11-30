@@ -182,7 +182,7 @@ describe('S-14 placement (design §6.4, §6.6, §7)', () => {
     const s15 = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: area.id });
     expect(s15).toMatchObject({ kind: 'area', tier: 'must-have', riskAreaName: 'Historical & Societal Bias', closeArea: null, closeBlocked: false });
     expect(s15.lines.map((l) => [l.questionId, l.status, l.answer])).toEqual([['Q-PP-05', 'short', 'not_yet']]);
-    expect(s15.areaEarlier).toEqual([{ findingId: e.id, title: expect.any(String), state: 'open' }]);
+    expect(s15.areaEarlier).toEqual([{ findingId: e.id, title: expect.any(String), state: 'open', gapSentence: 'Fixture gap for Q-PP-11: the team has not recorded this practice.' }]);
   });
 
   it('under content without area findings, S-14 keeps oldest raised first and team findings in place', async () => {

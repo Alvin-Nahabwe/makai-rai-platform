@@ -10,7 +10,6 @@ import { loadContent, questionApplies, questionsInStage, runningContent } from '
 import { decisionHistory } from '@/lib/data/decisions';
 import { areaFindingNameIn, earlierFindingClosable, questionFindingLink } from '@/lib/data/findings';
 import { primaryAreaName } from '@/lib/findings/lines';
-import { areaFindingTitle } from '@/lib/findings/labels';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { userRefs } from '@/lib/data/views';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
@@ -114,7 +113,8 @@ export async function loadQuestionPanel(
       if (found === null) return null;
       if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
       const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
-      return { kind: 'area', findingId: found.findingId, areaName: areaFindingTitle({ area: { ...name, questionIds: [] } }) };
+      // T8-R3: the owner's F12 sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
+      return { kind: 'area', findingId: found.findingId, areaName: name.name };
     }),
   ]);
   const openFinding: QuestionPanelData['openFinding'] = link === null ? null

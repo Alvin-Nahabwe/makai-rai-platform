@@ -228,8 +228,8 @@ export const FINDINGS_COPY = Object.freeze({
    */
   areas: Object.freeze({
     tierWord: Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const),
-    /** The sketch's "Ways teams address this (3, checked by the product owner)"; design §7 Copy and F4: the owner checked, alone. */
-    ways: (n: number): string => `Ways teams address this (${n}, checked by MAK-AI's product owner)`,
+    /** The sketch's "Ways teams address this (3, checked by the product owner)"; design §7 Copy and F4: the owner checked, alone (T8-R4: the design's words). */
+    ways: (n: number): string => `Ways teams address this (${n}, checked by the product owner)`,
     noControlCovers: 'No control covers this practice yet.',
     earlierFinding: 'Earlier finding:',
     raisedByTeam: 'Raised by the team',

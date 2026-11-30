@@ -4,7 +4,7 @@ import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { HOME_COPY } from '@/lib/home/copy';
 import { AREA_LINE_REFUSED_TEXT } from '@/lib/data/areaLineRefusal';
 import { AREA_FINDING_SOURCE, LINE_STATUS_WORD, areaLineText } from '@/lib/documents/copy';
-import { TERM_RAISE_A_FINDING } from '@/lib/vocabulary/terms';
+import { TERM_FINDING, TERM_RAISE_A_FINDING } from '@/lib/vocabulary/terms';
 
 /**
  * The words of the findings release (Task 8, the copy pass; design §7 "Copy"; owner rulings F4 and F12). Each sentence is
@@ -52,14 +52,17 @@ describe('an area finding\'s labels and lines', () => {
 });
 
 describe('who checked the suggestions (owner ruling F4: the owner signs alone)', () => {
-  it('both "checked by" labels name MAK-AI\'s product owner and never experts', () => {
-    expect(SUGGESTIONS_COPY.card.reviewed('Product owner, MAK-AI', '2 Nov 2026')).toBe('Checked by MAK-AI\'s product owner on 2 Nov 2026.');
-    expect(F.areas.ways(3)).toBe('Ways teams address this (3, checked by MAK-AI\'s product owner)');
+  it('both "checked by" labels keep design §7\'s "checked by the product owner" and never name experts (T8-R4)', () => {
+    expect(SUGGESTIONS_COPY.card.reviewed('Product owner, MAK-AI', '2 Nov 2026')).toBe('Checked by the product owner on 2 Nov 2026.');
+    expect(F.areas.ways(3)).toBe('Ways teams address this (3, checked by the product owner)');
     for (const s of [SUGGESTIONS_COPY.card.reviewed('x', 'd'), F.areas.ways(1)]) expect(s).not.toMatch(/expert|verified/i);
   });
 });
 
-describe('the vocabulary\'s "raise" follows the owner\'s area wording (F12)', () => {
+describe('the vocabulary\'s "raise" and "finding" cover area findings (F12, T8-R1)', () => {
+  it('a finding is a gap for a question or for a risk area', () => {
+    expect(TERM_FINDING.definition).toBe('A gap your team has noted for a question or a risk area, to deal with and close.');
+  });
   it('a save of Partly or Not yet raises a finding for the question\'s risk area', () => {
     expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet raises a finding for the question\'s risk area. Members can raise one too.');
   });

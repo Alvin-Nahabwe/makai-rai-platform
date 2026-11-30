@@ -20,6 +20,7 @@ import { captureLogs } from '../helpers/logCapture';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { GATE_DERIVED_NA } from '@/lib/documents/copy';
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
@@ -205,7 +206,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
     expect(plan).toContain(`- ${gap('Q-PP-06')} Question Q-PP-06: Withdrawn. Good practice.`);
-    expect(plan).toContain(`- ${gap('Q-PP-13')} Question Q-PP-13: In place. Must-have.`);
+    expect(plan).toContain(`- ${gap('Q-PP-13')} Question Q-PP-13: ${GATE_DERIVED_NA}. Must-have.`); // T8-R2: in place only because of the gate
     expect(plan).toContain(`- ${gap('Q-PP-05')} Question Q-PP-05: Not yet. Must-have.`);
     expect(plan).toContain(`- ${gap('Q-PP-14')} Question Q-PP-14: Withdrawn. Good practice.`);
     const pp06 = await areaOf('PP-06');

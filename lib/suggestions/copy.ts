@@ -23,7 +23,7 @@ export const SUGGESTIONS_COPY = Object.freeze({
     downloadRequirements: 'Download the list of software it needs (requirements.txt)',
     runsOn: 'Run it on your own computer or in a notebook service.',
     /** E-OUT-2 and F4 (design §7 Copy): the product owner checked, alone; the label says so and never implies experts. */
-    reviewed: (_reviewer: string, date: string): string => `Checked by MAK-AI's product owner on ${date}.`,
+    reviewed: (_reviewer: string, date: string): string => `Checked by the product owner on ${date}.`,
     freeResources: 'Free resources',
     resourceTypeWords: Object.freeze({ framework: 'Framework', tool: 'Tool', paper: 'Paper', guidance: 'Guidance' }) as Readonly<Record<string, string>>,
     resource: (title: string, typeWord: string): string => `${title} (${typeWord})`,
