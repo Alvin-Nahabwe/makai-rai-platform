@@ -4,13 +4,17 @@ import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButt
 import { FindingActions } from '@/components/findings/FindingActions';
 import { AcceptRiskForm } from '@/components/findings/AcceptRiskForm';
 import { LocalTime } from '@/components/ui/LocalTime';
-import { MitigationFormToggle, MitigationStatusWord } from '@/components/findings/MitigationForm';
+import { MitigationStatusWord } from '@/components/findings/MitigationForm';
+import { MitigationFormToggle } from '@/components/findings/MitigationFormToggle';
 import { VersionEvidenceList } from '@/components/evidence/VersionEvidenceList';
 import { FindingSuggestions, findingSuggestionCount } from '@/components/suggestions/FindingSuggestions';
+import { AreaCloseBox, AreaEarlier, AreaLines, UseControlLinks, usesControlLinks } from '@/components/findings/AreaFindingParts';
+import { historyOf } from '@/components/findings/findingHistory';
+import { TierWord } from '@/components/findings/TierWord';
+import { controlOptions } from '@/lib/findings/formRules';
 import { SealMarker } from '@/components/review/SealMarker';
 import { ListLink } from '@/components/ui/ListLink';
 import { onlyRolesCanText } from '@/lib/findings/messages';
-import { deciderLabel } from '@/lib/decision/copy';
 import { formatDay } from '@/lib/format/dates';
 import { acceptedByName, cancelReasonText, overdueLabel, STAGE_NAMES } from '@/lib/findings/labels';
 import { markTerms } from '@/components/review/markTerms';
@@ -20,7 +24,6 @@ import {
   TERM_ACCEPTED_RISK, TERM_DOES_NOT_APPLY, TERM_FINDING, TERM_MITIGATION, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_RISK_AREA, TERM_SEAL,
 } from '@/lib/vocabulary/terms';
 import type { DecisionStatus } from '@/types/record';
-import { unknownFindingSource } from '@/lib/findings/source';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingPageData, MitigationOnPage } from '@/lib/findings/pageData';
 import type { ClosureCause } from '@/lib/findings/closure';
@@ -53,15 +56,14 @@ const MITIGATIONS_HEADING = 'f-mitigations';
  * the select shows the value an unchanged save sends, and choosing "none" is a real change.
  */
 export function withStoredControl(d: FindingPageData, stored: string | null): FindingPageData['controls'] {
-  if (stored === null || d.controls.some((c) => c.id === stored)) return d.controls;
-  const name = d.controlNames.find((c) => c.id === stored)?.name ?? null;
-  return [...d.controls, { id: stored, name: M.noLongerSuggested(name) }];
+  return controlOptions(d.controls, stored, d.controlNames);
 }
 
 /** What every mitigation form needs from the page (the draft key's account and organisation, the owners who can act, the controls). */
 function formProps(d: FindingPageData) {
   return {
-    orgSlug: d.orgSlug, projectId: d.projectId, findingId: d.detail.id, owners: d.owners, controls: d.controls, userId: d.viewer.userId, orgId: d.orgId,
+    orgSlug: d.orgSlug, projectId: d.projectId, findingId: d.detail.id, owners: d.owners, controls: d.controls, controlNames: d.controlNames,
+    userId: d.viewer.userId, orgId: d.orgId,
     // Where focus goes when a save removes the toggle that held it (Done closes the finding; Cancelled ends the card).
     leaveFocusTo: MITIGATIONS_HEADING,
   };
@@ -118,45 +120,6 @@ const CAUSE_TEXT: Record<ClosureCause, string> = {
   closed_by_decision: M.closedByDecision,
 };
 
-/** One line of the history, oldest first (W-5's last region). `by` is null for a line that names its person in its text. */
-interface HistoryEntry { seq: number; at: string; by: string | null; text: ReactElement | string }
-
-/** The history's first line, by the finding's kind (design §6.9; Task 5 review sfh H1): an area finding is never "raised by the team". */
-function firstLineOf(d: FindingPageData): string {
-  const f = d.detail;
-  switch (f.source) {
-    case 'area': return M.openedBySave;
-    case 'team': return M.raisedByTeam;
-    // A shortfall whose raising version did not load is still from a decision, never "raised by the team" (sfh H1's second case).
-    case 'shortfall': return d.version !== null ? M.raisedFromDecision(d.version.statusWord) : `${FINDINGS_COPY.labels.fromDecision}.`;
-    default: return unknownFindingSource(f.source, 'S-15 history');
-  }
-}
-
-function historyOf(d: FindingPageData): HistoryEntry[] {
-  const f = d.detail;
-  const out: HistoryEntry[] = [{ seq: 0, at: f.raisedAt, by: f.raisedBy.name, text: firstLineOf(d) }];
-  for (const e of f.events) out.push({ seq: e.findingSeq, at: e.at, by: e.by.name, text: <>{e.kind === 'reopened' ? M.reopened : M.withdrawn}{e.reason === null ? '.' : <>: <bdi>{e.reason}</bdi></>}</> });
-  for (const m of d.mitigations) {
-    for (const h of m.history) {
-      out.push({ seq: h.findingSeq, at: h.receivedAt, by: h.enteredBy.name,
-        text: <>{h.versionNumber === 1 ? M.added : M.updated(h.versionNumber)}{M.assignedToClause} <bdi>{h.owner.name}</bdi>{M.dueClause(formatDay(h.dueDate))}</> });
-    }
-  }
-  // R2: a closing record's line says whether it closed the finding; never "Mitigation added".
-  for (const r of d.closingRecords) {
-    const v = r.current;
-    out.push(r.closedFinding
-      ? { seq: v.findingSeq, at: v.receivedAt, by: null, text: <>{M.findingClosedBy} <bdi>{v.enteredBy.name}</bdi>.</> }
-      : { seq: v.findingSeq, at: v.receivedAt, by: v.enteredBy.name, text: M.pressedWhileOpen });
-  }
-  for (const r of f.acceptedRisks) {
-    out.push({ seq: r.findingSeq, at: r.receivedAt, by: r.enteredBy.name,
-      text: <>{M.riskAcceptedBy} <bdi>{deciderLabel(r.acceptedBy, '', 'record')}</bdi>{r.reason === null ? '.' : <>: <bdi>{r.reason}</bdi></>}</> });
-  }
-  return out.sort((x, y) => x.seq - y.seq);
-}
-
 /** The prefix of the ids of the definitions under the heading. */
 const TERMS_ID = 'finding-term';
 
@@ -186,8 +149,13 @@ function findingTerms(d: FindingPageData): TermListItem[] {
   ];
 }
 
-export function FindingPageView({ data }: { data: FindingPageData }): ReactElement {
+/**
+ * `useControl`: the control "Use this control" named in the address (`?control=`; design §7 S-15). The add form opens with it
+ * chosen when it is one of this finding's controls and the person may add a mitigation; any other value is ignored.
+ */
+export function FindingPageView({ data, useControl = null }: { data: FindingPageData; useControl?: string | null }): ReactElement {
   const d = data;
+  const chosenControl = useControl !== null && d.canMitigate && d.controls.some((c) => c.id === useControl) ? useControl : null;
   const f = d.detail;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
   const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
@@ -198,6 +166,14 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
     ? <>{F.acceptedHeaderStart}<bdi>{acceptedByName(f.acceptedRisk.acceptedBy)}</bdi>{F.acceptedHeaderOn(formatDay(f.acceptedRisk.receivedAt))}{f.acceptedRisk.lookAgainOn === null ? '' : F.checkAgainOn(formatDay(f.acceptedRisk.lookAgainOn))}</>
     : null;
+  // The area's controls: before the mitigations on an area finding, with "Use this control" (design §7 S-15), after them otherwise.
+  const ways = waysArea === null ? null : (
+    <section aria-labelledby="f-ways" className="finding-section">
+      <h2 id="f-ways">{F.ways}</h2>
+      <UseControlLinks d={d} />
+      <FindingSuggestions contentSemver={d.contentSemver} riskArea={waysArea} names={!usesControlLinks(d)} />
+    </section>
+  );
   return (
     <div className="page-content finding-page">
       <ArchivedBanner archived={d.archived} />
@@ -208,7 +184,7 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
       <header className="ui-page-header finding-header">
         <h1 className="ui-page-header__title"><bdi>{d.title}</bdi></h1>
         <TermList idPrefix={TERMS_ID} items={findingTerms(d)} />
-        <p><bdi className="status-label">{d.stateLabel}</bdi></p>
+        <p><bdi className="status-label">{d.stateLabel}</bdi>{d.tier === null ? null : <>{SEP}<TierWord tier={d.tier} /></>}</p>
         {acceptedLine === null ? null : <p>{acceptedLine}</p>}
         {d.closure === null ? null : d.closure.closedBy !== null ? (
           <p>{F.closedBy} <bdi>{d.closure.closedBy.by}</bdi> {F.on} <LocalTime at={d.closure.closedBy.at} dateOnly />.{d.closure.cause === null ? null : ` ${CAUSE_TEXT[d.closure.cause]}`}</p>
@@ -225,6 +201,8 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
         {f.description === null ? null : <p className="finding-description"><bdi>{f.description}</bdi></p>}
         <SealMarker seals={f.seals} />
       </header>
+      <AreaLines d={d} />
+      <AreaCloseBox d={d} />
       {d.closeBlocked ? (
         // B2 (ruling R1): the finding stays open while a mitigation is Planned or In progress, so no button; the cause, when
         // a closure is available, then the way on. Not named "Can be closed now": it cannot be.
@@ -248,6 +226,7 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
           <CloseByDecisionButton orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} decisionVersionId={closing.decisionVersionId} reason={closing.reason} findingTitle={d.title} />
         </section>
       )}
+      {d.kind === 'area' ? ways : null}
       <section aria-labelledby={MITIGATIONS_HEADING} className="finding-section">
         <h2 id={MITIGATIONS_HEADING} tabIndex={-1}>{F.mitigations}</h2>
         {d.mitigations.length === 0 ? (
@@ -255,14 +234,9 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
         ) : (
           <ul className="finding-cards">{d.mitigations.map((m) => <Mitigation key={m.current.mitigationId} d={d} m={m} controlName={controlName} />)}</ul>
         )}
-        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle label={F.addMitigation} {...formProps(d)} base={null} /> : null}
+        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle key={chosenControl ?? ''} label={F.addMitigation} {...formProps(d)} base={null} initialControl={chosenControl} /> : null}
       </section>
-      {waysArea === null ? null : (
-        <section aria-labelledby="f-ways" className="finding-section">
-          <h2 id="f-ways">{F.ways}</h2>
-          <FindingSuggestions contentSemver={d.contentSemver} riskArea={waysArea} />
-        </section>
-      )}
+      {d.kind === 'area' ? null : ways}
       <section aria-labelledby="f-close" className="finding-section">
         <h2 id="f-close">{F.otherWays}</h2>
         <FindingActions
@@ -282,6 +256,7 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
           {historyOf(d).map((h, i) => <li key={i}><LocalTime at={h.at} /> {h.text}{h.by === null ? null : <> <bdi>{h.by}</bdi></>}</li>)}
         </ol>
       </section>
+      <AreaEarlier d={d} />
     </div>
   );
 }

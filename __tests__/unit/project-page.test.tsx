@@ -430,6 +430,14 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(text(render())).not.toContain('apply to this project yet');
   });
 
+  it('D-418 (design §7 Project page, AC 9): a stage that does not apply but holds answers keeps its next-question link; one with no answers shows none', () => {
+    const d = { ...data(), applies: { 'pre-processing': true, 'in-processing': false, 'post-processing': true } };
+    const l = lines(renderToStaticMarkup(<ProjectPage data={d} routes={routesOf(d)} continueTo={null} />));
+    expect(stop(l['in-processing'], 'head')).toMatch(/<a (?=[^>]*class="stage-line__next-link")(?=[^>]*href="\/orgs\/o\/projects\/p1\/stages\/in-processing\/questions\/in-processing-q15")[^>]*>/);
+    const none = { ...d, counts: { ...d.counts, 'in-processing': ZERO } };
+    expect(stop(lines(renderToStaticMarkup(<ProjectPage data={none} routes={routesOf(none)} continueTo={null} />))['in-processing'], 'head')).not.toContain('stage-line__next-link');
+  });
+
 
   it('All questions in this stage, on every line, links to the stage page and is described by the stage\'s heading', () => {
     const html = render();

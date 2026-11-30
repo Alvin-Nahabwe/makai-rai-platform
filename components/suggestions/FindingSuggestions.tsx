@@ -8,6 +8,8 @@ import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { ControlCard } from './ControlCard';
 
 export type FindingSuggestionsProps = { contentSemver: string; riskArea: string | null };
+/** `names` false: the screen lists the controls itself (an area finding's "Use this control" list, design §7 S-15), so the names line is left out. */
+type ShownProps = FindingSuggestionsProps & { names?: boolean };
 
 function controlsOf({ contentSemver, riskArea }: FindingSuggestionsProps) {
   if (riskArea === null) return [];
@@ -33,21 +35,23 @@ export function findingSuggestionCount(p: FindingSuggestionsProps): number {
  * name ("Model Documentation (Model Card)") is a framework name, not a use of the term (ruling X-1 (3)), so the names line
  * marks nothing.
  */
-export function FindingSuggestions(p: FindingSuggestionsProps): ReactElement | null {
+export function FindingSuggestions(p: ShownProps): ReactElement | null {
   const controls = controlsOf(p);
   if (controls.length === 0) return null;
   const resources = loadResources();
   const cardIndex = controls.findIndex((x) => usesTerm(x.control.description, TERM_MODEL_CARD));
   return (
     <div className="suggested-controls">
-      <p className="suggested-controls__names">
-        {controls.map((x, i) => (
-          <span key={x.control.id}>
-            {i > 0 ? <span aria-hidden="true"> {'\u00b7'} </span> : null}
-            {x.control.name}
-          </span>
-        ))}
-      </p>
+      {p.names === false ? null : (
+        <p className="suggested-controls__names">
+          {controls.map((x, i) => (
+            <span key={x.control.id}>
+              {i > 0 ? <span aria-hidden="true"> {'\u00b7'} </span> : null}
+              {x.control.name}
+            </span>
+          ))}
+        </p>
+      )}
       <details>
         <summary>{SUGGESTIONS_COPY.showDetails}</summary>
         {controls.map((x, i) => <ControlCard key={x.control.id} control={x.control} resources={resources} headingLevel={3} defineModelCard={i === cardIndex} />)}

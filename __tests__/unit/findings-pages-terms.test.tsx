@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FindingsPageView } from '@/components/findings/FindingsPageView';
 import { FindingPageView, withStoredControl } from '@/components/findings/FindingPageView';
+import { MitigationForm } from '@/components/findings/MitigationForm';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import type { MitigationVersionView } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -26,12 +27,12 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
   stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, ...over,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, userId: 'u', stageFilter: null,
-  canRaise: true, canClose: true, shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
+  canRaise: true, canClose: true, canMitigate: true, canAccept: true, usesAreas: false, notApplying: [], shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
   stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] }],
   lookAgain: [], closed: [], withdrawn: [],
   raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, prefill: null },
@@ -219,6 +220,19 @@ describe('the update form keeps a stored control outside the finding\'s list (ru
     const d = finding({ controls: [c('C-03')], controlNames: [c('C-01'), c('C-03')] });
     expect(withStoredControl(d, 'C-01')).toEqual([c('C-03'), { id: 'C-01', name: FINDINGS_COPY.mitigation.noLongerSuggested('Control C-01') }]);
     expect(withStoredControl(d, 'C-RETIRED')).toEqual([c('C-03'), { id: 'C-RETIRED', name: FINDINGS_COPY.mitigation.noLongerSuggested(null) }]);
+  });
+});
+
+describe('the mitigation form names a chosen control outside the finding\'s list (Task 7; rulings T4-R2, T4-R7)', () => {
+  const c = (id: string) => ({ id, name: `Control ${id}` });
+  const form = (followsControl: string | null) => renderToStaticMarkup(
+    <MitigationForm orgSlug="o" projectId="p" findingId="f1" base={followsControl === null ? null : mitigation({ followsControl })} owners={[user]}
+      controls={[c('C-03')]} controlNames={[c('C-01'), c('C-03')]} userId="u1" orgId="org" />,
+  );
+  it('the form\'s own value, from a stored version or a restored draft, outside the list is offered and labelled no longer suggested', () => {
+    expect(form('C-01')).toContain(`>${FINDINGS_COPY.finding.namedId(FINDINGS_COPY.mitigation.noLongerSuggested('Control C-01'), 'C-01')}</option>`);
+    expect(form('C-03')).not.toContain(FINDINGS_COPY.mitigation.noLongerSuggested('Control C-03'));
+    expect(form(null)).not.toContain('C-01');
   });
 });
 

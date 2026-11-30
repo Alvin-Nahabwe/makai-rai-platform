@@ -3942,5 +3942,13 @@
     "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-05 (5.3 items 2 and 11): the plan takes a withdrawal as current, the latest version per mitigation, every event, the latest accepted risk and only the chosen versions' evidence",
     "property": "The stage plan takes a withdrawal as current, the latest version per mitigation, every event, the latest accepted risk and only the chosen versions' evidence; a conditional question with no gate answer applies (derivedFrom null) and, with no decision of its own, names no version.",
     "proof": "The plan's question entry gains version (null here: Q-PP-13 has no decision), which makrai.seal/2 plans carry so a question's entry is found by its own version while the lines' raising versions are also named (ruling PR-3). Every other assertion is unchanged. With version removed from stagePlan's question entries this assertion fails and __tests__/unit/seal-v2.test.ts fails at its plan."
+  },
+  {
+    "task": "findings release, task 7",
+    "kind": "rule",
+    "changed": "__tests__/unit/mitigation-draft.test.tsx::UX-26 NFR-PRIV-06 (SO-1): the form builds its key with the helper the test pins, not an inline object",
+    "replacedBy": "__tests__/unit/mitigation-draft.test.tsx::UX-26 NFR-PRIV-06 (SO-1): the form builds its key with the helper the test pins, not an inline object",
+    "property": "Every mitigation draft key is built with mitigationDraftTarget, never an inline object: at least two calls (the form and its toggle) and no `kind: 'mitigation'` literal in the source that builds them.",
+    "proof": "The toggle moved from components/findings/MitigationForm.tsx to components/findings/MitigationFormToggle.tsx (design §10, no component past its size), taking one of the two calls with it; the test now reads both files, so the same property holds over the same code and a third inline key in either file still fails it."
   }
 ]

@@ -99,9 +99,13 @@ export function StageEnd(p: StageEndProps): ReactElement {
             <ul className="stage-end__items" role="list">
               {g.items.map((i) => (
                 <li key={i.itemId} className="stage-end__item" data-open-item>
-                  {i.questionId === null || !p.hasQuestion(i.stage, i.questionId)
-                    ? i.title
-                    : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
+                  {/* An item with no question of its own (an area finding with no short line, design §7; a team finding about no
+                      question) links to its finding's page; one on a question running content holds, to the question. */}
+                  {i.questionId === null
+                    ? <ListLink href={`${base}/findings/${i.findingId}`}>{i.title}</ListLink>
+                    : !p.hasQuestion(i.stage, i.questionId)
+                      ? i.title
+                      : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
                   {p.summary.controlsShown && i.controls.length > 0 ? (
                     <div className="stage-end__controls">
                       {i.itemId === firstControls

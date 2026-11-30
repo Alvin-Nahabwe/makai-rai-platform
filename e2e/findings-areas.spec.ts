@@ -1,0 +1,214 @@
+import 'dotenv/config';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { test, expect, type Browser, type Page } from '@playwright/test';
+import type { OrgRole } from '@prisma/client';
+import { testDb } from '../__tests__/helpers/db';
+import { addDecision, addFinding, addProject, buildOrg, ctxFor, type OrgFixture } from '../__tests__/helpers/recordFixture';
+import { saveDecision } from '../lib/data/decisions';
+import { requestDigest } from '../lib/data/idempotency';
+import { loadContent } from '../lib/content/loader';
+import { FINDINGS_COPY } from '../lib/findings/copy';
+import { STAGE_NAMES } from '../lib/findings/labels';
+import type { SaveDecisionRequest } from '../types/api';
+import { expectNoSeriousA11yViolations } from './helpers/a11y';
+import { closeOpenedContexts } from './helpers/contexts';
+
+test.afterEach(closeOpenedContexts);
+
+/**
+ * Area findings in the browser (findings release Task 7; design §7, AC 1, 2, 3, 6, 9, AC 13's payload rule, Review Focus 2 and 4).
+ *
+ * The server must run 0.0.3-fixture, the fixture content that uses area findings: run this file alone with `E2E_CONTENT=areas`
+ * (playwright.config.ts serves `__tests__/fixtures/content/running-0.0.3`). Under any other content it is skipped with that
+ * reason, because a run that mixes it with the other specs would serve them the wrong content. This process saves answers
+ * through the same service the route calls (lib/data/decisions.ts), so it reads the same content as the server: the seam below.
+ *
+ * 0.0.3-fixture: Q-PP-04 (good practice), Q-PP-05 (must-have), Q-PP-06 (good practice) and Q-PP-11 (must-have) have primary
+ * area PP-03; Q-PP-01 and Q-PP-07 PP-01; Q-PP-17 is a must-have checklist of PP-02. Earlier findings are shortfall rows raised
+ * from 0.0.1-fixture versions, as a pilot project's are (PR-1).
+ */
+const AREAS = process.env.E2E_CONTENT === 'areas';
+test.skip(!AREAS, 'needs E2E_CONTENT=areas (a server running 0.0.3-fixture); run this file alone with it set');
+if (AREAS) {
+  process.env.MAKRAI_TEST_SEAMS = '1';
+  process.env.MAKRAI_CONTENT_ROOT = path.join(process.cwd(), '__tests__', 'fixtures', 'content', 'running-0.0.3');
+}
+
+const A = FINDINGS_COPY.areas;
+const stage = 'pre-processing' as const;
+const ROLES: readonly OrgRole[] = ['owner', 'assessor', 'reviewer'];
+const sessions = new Map<OrgRole, string>();
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'findings-areas-e2e-'));
+let fx: OrgFixture;
+const content = () => loadContent('0.0.3-fixture' as never);
+const gap = (q: string) => content().questions.get(q)?.gapSentence as string;
+const areaName = (a: string) => content().areas.get(a)?.name as string;
+
+async function signIn(browser: Browser, who: { email: string; password: string }, file: string): Promise<void> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/login');
+  await page.fill('#email', who.email);
+  await page.fill('#password', who.password);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL((url) => url.pathname !== '/login');
+  await context.storageState({ path: file });
+  await context.close();
+}
+async function as(browser: Browser, role: OrgRole, width?: number): Promise<Page> {
+  const context = await browser.newContext({ storageState: sessions.get(role), ...(width === undefined ? {} : { viewport: { width, height: 900 } }) });
+  return context.newPage();
+}
+
+/** A save through the decisions service, as route 1 makes it, by the owner. */
+async function decide(projectId: string, questionId: string, status: 'partly' | 'not_yet' | 'done', o: { options?: string[]; st?: 'pre-processing' | 'in-processing'; reason?: string } = {}) {
+  const base = await testDb.decisionVersion.count({ where: { projectId, questionId } });
+  const b: SaveDecisionRequest = {
+    requestId: randomUUID(), stage: o.st ?? stage, questionId, baseVersionNumber: base === 0 ? null : base, status, scopeAnswer: null,
+    optionsInPlace: o.options ?? [], reasonCode: status === 'not_yet' ? 'ny_planned_later' : null, reason: o.reason ?? 'Checked in the workshop.',
+    decidedBy: { kind: 'member', userId: fx.members.owner.userId }, declaredDate: '2026-11-20', evidenceIds: [],
+  };
+  return saveDecision(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId, role: 'owner' }, { ...b, projectId }, requestDigest({ path: { id: projectId }, body: b }));
+}
+const openArea = (projectId: string, area: string) => testDb.finding.findFirstOrThrow({ where: { projectId, source: 'area', riskArea: area }, orderBy: { raisedAt: 'desc' } });
+const s14 = (projectId: string) => `/orgs/${fx.org.slug}/projects/${projectId}/findings`;
+const s15 = (projectId: string, id: string) => `${s14(projectId)}/${id}`;
+
+test.beforeAll(async ({ browser }) => {
+  if (!AREAS) return;
+  test.setTimeout(240_000);
+  fx = await buildOrg({ label: 'areas', text: (field) => `Areas ${field}` });
+  for (const role of ROLES) {
+    const file = path.join(dir, `${role}.json`);
+    await signIn(browser, fx.members[role], file);
+    sessions.set(role, file);
+  }
+});
+test.afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+
+test('AC 1: three Partly answers in one area show as one area finding with three lines; the stage heading counts one finding', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'AC 1 project' });
+  for (const q of ['Q-PP-04', 'Q-PP-05', 'Q-PP-06']) await decide(p.id, q, 'partly');
+  const page = await as(browser, 'owner');
+  await page.goto(s14(p.id));
+  await expect(page.getByRole('heading', { level: 2, name: /Pre-processing/ })).toContainText('1 finding');
+  const area = page.locator('[data-area="PP-03"]');
+  await expect(area).toHaveCount(1);
+  await expect(area.getByRole('heading', { name: areaName('PP-03') })).toBeVisible();
+  await expect(area.locator('[data-line]')).toHaveCount(3);
+  for (const q of ['Q-PP-04', 'Q-PP-05', 'Q-PP-06']) await expect(area).toContainText(gap(q));
+  await expect(area).toContainText(A.tierWord['must-have']);
+  // Nothing on the page repeats a question's text back as a finding's name (feedback line 5).
+  await expect(page.getByText(content().questions.get('Q-PP-04')?.text as string, { exact: true })).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page, 'S-14 with an area finding');
+});
+
+test('AC 2, Review Focus 4: all three Done puts the area under "close it"; a reviewer has no close; a stale line set is refused; the close closes it', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'AC 2 project' });
+  for (const q of ['Q-PP-04', 'Q-PP-05', 'Q-PP-06']) await decide(p.id, q, 'partly');
+  for (const q of ['Q-PP-04', 'Q-PP-05', 'Q-PP-06']) await decide(p.id, q, 'done');
+  const label = FINDINGS_COPY.closeByDecision.ariaLabel(areaName('PP-03'));
+  const reviewer = await as(browser, 'reviewer');
+  await reviewer.goto(s14(p.id));
+  await expect(reviewer.locator('#g-done')).toBeVisible();
+  await expect(reviewer.getByRole('button', { name: label })).toHaveCount(0);
+
+  const page = await as(browser, 'assessor');
+  await page.goto(s14(p.id));
+  const close = page.getByRole('button', { name: label });
+  await expect(close).toBeVisible();
+  // Another save after the page loaded makes the line set it holds stale.
+  await decide(p.id, 'Q-PP-05', 'done', { reason: 'Checked again after the workshop.' });
+  await close.click();
+  await expect(page.locator('main').getByRole('alert')).toContainText(FINDINGS_COPY.failures.areaLinesStale);
+  // Still open: nothing closes by itself (FR-FND-06).
+  expect((await testDb.mitigationVersion.count({ where: { findingId: (await openArea(p.id, 'PP-03')).id } }))).toBe(0);
+  await page.reload();
+  await page.getByRole('button', { name: label }).click();
+  await expect(page.locator('#g-done')).toHaveCount(0);
+  await expect(page.locator('section[aria-labelledby="g-closed"]')).toContainText(areaName('PP-03'));
+});
+
+test('AC 3: an accepted area finding stays closed; a later Not yet in the area opens a new one that does not show the acceptance', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'AC 3 project' });
+  await decide(p.id, 'Q-PP-04', 'partly');
+  const first = await openArea(p.id, 'PP-03');
+  const page = await as(browser, 'owner');
+  await page.goto(s15(p.id, first.id));
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.reason).fill('Out of budget this year.');
+  await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
+  // The acceptance is stored before the next save (the page's own status line is not waited on: the row is the fact).
+  await expect.poll(() => testDb.acceptedRisk.count({ where: { findingId: first.id } })).toBe(1);
+  await decide(p.id, 'Q-PP-11', 'not_yet');
+  const second = await openArea(p.id, 'PP-03');
+  expect(second.id).not.toBe(first.id);
+  await page.goto(s15(p.id, second.id));
+  await expect(page.locator('[data-line="Q-PP-11"]')).toContainText(gap('Q-PP-11'));
+  await expect(page.getByText('Out of budget this year.')).toHaveCount(0);
+});
+
+test('AC 6: with an open earlier finding in the area, accepting the risk on the area finding is refused with the design\'s sentence', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'AC 6 project' });
+  const v = await addDecision(fx, p.id, { stage, questionId: 'Q-PP-01', contentVersionId: 'fv_fixture_0_0_1', status: 'not_yet' });
+  await addFinding(fx, p.id, { stage, source: 'shortfall', questionId: 'Q-PP-01', decisionVersionId: v.id });
+  await decide(p.id, 'Q-PP-07', 'partly');
+  const area = await openArea(p.id, 'PP-01');
+  const page = await as(browser, 'owner');
+  await page.goto(s14(p.id));
+  // The earlier finding shows under its area heading, beside the area finding.
+  await expect(page.locator('[data-area="PP-01"]')).toContainText(A.earlierFinding);
+  await page.goto(s15(p.id, area.id));
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.reason).fill('Accepted for this release.');
+  await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
+  await expect(page.locator('main').getByRole('alert')).toContainText(FINDINGS_COPY.failures.earlierFindingOpen);
+  expect(await testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(0);
+});
+
+test('AC 9: a concept-stage project shows only pre-processing as applying; a stage that does not apply but holds answers keeps its next link and says why its findings are there', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'AC 9 project' });
+  await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: p.id, developmentStage: 'concept' } });
+  await decide(p.id, 'Q-IP-01', 'partly', { st: 'in-processing' });
+  const page = await as(browser, 'owner');
+  await page.goto(`/orgs/${fx.org.slug}/projects/${p.id}`);
+  const ip = page.locator('section#in-processing');
+  await expect(ip.locator('.stage-line__not-applicable')).toBeVisible();
+  await expect(ip.locator('a.stage-line__next-link')).toBeVisible();
+  await expect(page.locator('section#pre-processing .stage-line__not-applicable')).toHaveCount(0);
+  await page.goto(s14(p.id));
+  await expect(page.getByText(A.stageNotApplying(STAGE_NAMES['in-processing']))).toBeVisible();
+});
+
+test('Review Focus 2: a checklist line on S-15 names the options still unticked, under its primary area only', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'RF 2 project' });
+  await decide(p.id, 'Q-PP-17', 'partly', { options: ['Historical bias', 'Population bias'] });
+  const area = await openArea(p.id, 'PP-02');
+  expect(await testDb.finding.count({ where: { projectId: p.id, source: 'area' } })).toBe(1);
+  const page = await as(browser, 'owner', 375);
+  await page.goto(s15(p.id, area.id));
+  const line = page.locator('[data-line="Q-PP-17"]');
+  await expect(line).toContainText(A.unticked);
+  await expect(line).toContainText('Labeling bias');
+  await expect(line.getByText('Historical bias', { exact: true })).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page, 'S-15 with a checklist line at 375 px');
+});
+
+test('the question page shows the tier word, links to the area finding, and its HTML and RSC payload hold no gap sentence (AC 13)', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Question page project' });
+  await decide(p.id, 'Q-PP-01', 'partly');
+  const area = await openArea(p.id, 'PP-01');
+  const page = await as(browser, 'owner');
+  const url = `/orgs/${fx.org.slug}/projects/${p.id}/stages/pre-processing/questions/Q-PP-01`;
+  const res = await page.goto(url);
+  const html = (await res?.text()) ?? '';
+  expect(gap('Q-PP-01').split(' ')).toHaveLength(15);
+  expect(html).not.toContain(gap('Q-PP-01'));
+  const rsc = await page.request.get(url, { headers: { RSC: '1' } });
+  expect(await rsc.text()).not.toContain(gap('Q-PP-01'));
+  await expect(page.locator('[data-tier="must-have"]').first()).toHaveText(A.tierWord['must-have']);
+  await expect(page.locator(`a[href$="/findings/${area.id}"]`).first()).toBeVisible();
+});

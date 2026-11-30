@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
-import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButton';
+import { AreaBlocks } from '@/components/findings/AreaBlocks';
+import { FindingItem } from '@/components/findings/FindingRow';
 import { RaiseFindingForm } from '@/components/findings/RaiseFindingForm';
 import { ListLink } from '@/components/ui/ListLink';
 import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
@@ -35,31 +36,18 @@ const listUrl = (d: FindingsPageData, extra: Record<string, string>): string => 
   return `/orgs/${d.orgSlug}/projects/${d.projectId}/findings${text === '' ? '' : `?${text}`}`;
 };
 
-function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem }): ReactElement {
-  // An area finding's close (reason `area_in_place`, its line set) reaches this markup with Task 7; until then it shows no button here.
-  const closeReason = f.state === 'open' && f.decisionVersionId !== null && f.closeReason !== 'area_in_place' ? f.closeReason : null;
-  return (
-    <li className="finding-row">
-      <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${f.id}`} className="finding-row__title"><bdi>{f.title}</bdi></ListLink>
-      <p className="finding-row__meta">
-        {f.sourceLabel}{FINDINGS_COPY.separator}<bdi className="status-label">{f.stateLabel}</bdi>
-      </p>
-      {d.canClose && closeReason !== null && f.decisionVersionId !== null ? (
-        <CloseByDecisionButton
-          orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} decisionVersionId={f.decisionVersionId}
-          reason={closeReason} findingTitle={f.title}
-        />
-      ) : null}
-    </li>
-  );
-}
-
-/** One list of at most one page of items, with its "Show more" (UX-40). */
-function FindingList({ d, items }: { d: FindingsPageData; items: readonly FindingListItem[] }): ReactElement {
+/**
+ * One list of at most one page of items, with its "Show more" (UX-40). Under content that uses area findings the items stand under
+ * their area headings (design §7; AreaBlocks.tsx) at `level`; otherwise one plain list, as before.
+ */
+function FindingList({ d, items, level, groupId }: { d: FindingsPageData; items: readonly FindingListItem[]; level: 3 | 4; groupId: string }): ReactElement {
   const page = pageOf(items, d.shown, LIST_PAGE_SIZE);
+  const row = (f: FindingListItem) => <FindingItem key={f.id} d={d} f={f} />;
   return (
     <>
-      <ul className="finding-list">{page.items.map((f) => <FindingItem key={f.id} d={d} f={f} />)}</ul>
+      {d.usesAreas
+        ? <AreaBlocks d={d} items={page.items} level={level} groupId={groupId} row={row} />
+        : <ul className="finding-list">{page.items.map(row)}</ul>}
       {page.hasMore ? <ShowMoreLink href={listUrl(d, { shown: String(page.nextShown) })} label={L.showMore} /> : null}
     </>
   );
@@ -70,7 +58,7 @@ function Group({ id, heading, d, items }: { id: string; heading: string; d: Find
   return (
     <section aria-labelledby={id} className="finding-group">
       <h2 id={id}>{heading}</h2>
-      <FindingList d={d} items={items} />
+      <FindingList d={d} items={items} level={3} groupId={id} />
     </section>
   );
 }
@@ -129,6 +117,8 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       ) : !hasAny ? (
         <p className="finding-empty">{L.emptyStage}</p>
       ) : null}
+      {/* Design §7 S-14 (G7): one line for each stage that does not apply to the project as described but holds findings. */}
+      {d.notApplying.map((st) => <p key={st} className="finding-not-applying">{FINDINGS_COPY.areas.stageNotApplying(STAGE_NAMES[st])}</p>)}
       <Group id="g-done" heading={L.decisionDone} d={d} items={d.decisionDone} />
       <Group id="g-withdrawn-decision" heading={L.decisionWithdrawn} d={d} items={d.decisionWithdrawn} />
       <Group id="g-gate-no" heading={L.gateNo} d={d} items={d.gateNo} />
@@ -141,7 +131,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
             items.length === 0 ? null : (
               <section key={name} aria-label={L.groupLabel(g.name, name)} className="finding-subgroup">
                 <h3>{name}</h3>
-                <FindingList d={d} items={items} />
+                <FindingList d={d} items={items} level={4} groupId={`g-${g.stage}-${name === L.noMitigation ? 'none' : name === L.overdue ? 'overdue' : 'open'}`} />
               </section>
             ))}
         </section>

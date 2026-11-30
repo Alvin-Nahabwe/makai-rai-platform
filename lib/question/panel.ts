@@ -16,11 +16,19 @@ import { userRefs } from '@/lib/data/views';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { notApplicablePrints, type NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 
+/**
+ * A question as S-12 carries it: without its gap sentence (design §3 budgets, AC 13). The panel passes whole question objects
+ * to the client decision form, so the gap sentence (findings pages only) is stripped here, explicitly, and never reaches the
+ * question page's payload.
+ */
+export type PanelQuestion = Omit<LoadedQuestion, 'gapSentence'>;
+const withoutGapSentence = ({ gapSentence: _gap, ...q }: LoadedQuestion): PanelQuestion => q;
+
 /** What S-12 (the question panel) shows, loaded once for the page (FR-DEC-01, FR-CNT-02, UX-08). */
 export interface QuestionPanelData {
   orgSlug: string; projectId: string; projectArchived: boolean; stage: Stage;
-  question: LoadedQuestion;                 // wording of the version the current decision was answered against (FR-CNT-07)
-  runningQuestion: LoadedQuestion;          // wording in the running content (FR-CNT-08 marker)
+  question: PanelQuestion;                  // wording of the version the current decision was answered against (FR-CNT-07)
+  runningQuestion: PanelQuestion;           // wording in the running content (FR-CNT-08 marker)
   position: { index: number; total: number; previousId: string | null; nextId: string | null };
   current: DecisionVersionView | null; historyCount: number;
   seals: SealRef[]; reasonCodes: ReasonCodeEntry[];
@@ -130,7 +138,7 @@ export async function loadQuestionPanel(
 
   return {
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
-    question: answeredAgainst ?? runningQuestion, runningQuestion,
+    question: withoutGapSentence(answeredAgainst ?? runningQuestion), runningQuestion: withoutGapSentence(runningQuestion),
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
     current, historyCount: history.length, seals, reasonCodes: [...running.reasonCodes],
     members: read.memberships

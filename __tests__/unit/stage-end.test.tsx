@@ -179,6 +179,12 @@ describe('StageEnd (design G3)', () => {
     expect(h).toContain(REMOVED_QUESTION_GROUP);
   });
 
+  it('design §7 (Task 7): an item with no question of its own (an area finding with no short line) links to its finding\'s page', () => {
+    const area: OpenItem = { ...item(5, 'pre-processing'), itemId: 'fa', findingId: 'fa', questionId: null, title: 'Historical & Societal Bias' };
+    const h = render({ summary: summary([group('Historical & Societal Bias (PP-03)', [area])]) });
+    expect(h).toMatch(/<a [^>]*href="\/orgs\/acme\/projects\/p1\/findings\/fa"[^>]*>Historical &amp; Societal Bias<\/a>/);
+  });
+
   it('a question that exists only in another stage is not linked either (the question page answers not-found for a stage that is not its own)', () => {
     const h = render({ summary: summary([group('Bias (PP-01)', [item(1, 'pre-processing')])]), hasQuestion: () => false });
     expect(h).toContain('Open item 1');

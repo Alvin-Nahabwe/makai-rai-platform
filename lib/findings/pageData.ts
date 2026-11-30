@@ -10,6 +10,7 @@ import {
 } from '@/lib/data/findings';
 import { ownerCannotAct } from '@/lib/data/followup';
 import { contentRefById } from '@/lib/data/framework';
+import { stagesThatApply } from '@/lib/project/applicability';
 import { userRefs } from '@/lib/data/views';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -47,6 +48,12 @@ export interface RaiseFormData {
 export interface LineItem {
   questionId: string; gapSentence: string | null; tier: FindingTier | null; removed: boolean;
   answer: StoredDecisionStatus | null; status: LineState['status'];
+  /** The current answer in the question's own words in running content (Task 7: S-14 and S-15 print it); null with no answer. */
+  answerWord: string | null;
+  /** Design §5, PR-5: no control covers this practice, so its line says so instead of offering the area's controls (G4). */
+  noControlCovers: boolean;
+  /** Design §7 S-15, Review Focus 2: a checklist line's options its current answer leaves unticked; null for any other line, and on S-14. */
+  unticked: string[] | null;
 }
 
 /** One row of S-14: what a finding is called, where it came from and how it stands, as text. */
@@ -76,6 +83,12 @@ export interface FindingListItem {
   shortLines: number;
   /** Design §7 S-14: a closed earlier finding shows under its area as history, folded by default. */
   folded: boolean;
+  /**
+   * Design §7 S-14 sketch ("Earlier finding: No written data governance policy yet"): an earlier finding's question's gap sentence
+   * in running content, which S-14 prints in place of the question repeated back (feedback line 5); null for the others, and
+   * while running content does not use area findings.
+   */
+  gapSentence: string | null;
 }
 
 /**
@@ -96,6 +109,12 @@ export interface StageGroupData {
 export interface FindingsPageData {
   orgSlug: string; orgId: string; projectId: string; projectName: string; archived: boolean;
   userId: string; stageFilter: Stage | null; canRaise: boolean; canClose: boolean;
+  /** Task 7 (area-level buttons): the role may add a mitigation (`mitigation:write`) or accept a risk (`risk:accept`), in a project not archived. */
+  canMitigate: boolean; canAccept: boolean;
+  /** Design §7 S-14: running content uses area findings, so findings show under area headings; false keeps the page as it was. */
+  usesAreas: boolean;
+  /** Design §7 S-14 (G7): the stages this project does not reach that still hold a finding the page lists, in stage order. */
+  notApplying: Stage[];
   /** The `shown` query value (UX-40): how many items of each list the person asked for, or null for the first page. */
   shown: string | null;
   /** True when the project has no finding at all (not when the filter hides them). */
@@ -160,7 +179,7 @@ function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' |
 }
 
 /** Where a finding shows and sorts (design §6.5, §6.6, §7 S-14), from its view, its live lines and running content. */
-type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded'> & { areaOrder: number };
+type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded' | 'gapSentence'> & { areaOrder: number };
 
 function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent, lookAgain = false): Placement {
   const areas = usesAreaFindings(running);
@@ -176,14 +195,17 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         const l = byQuestion.get(questionId);
         if (l === undefined) throw new FindingIntegrityError(`findings page: line of ${questionId} on ${f.id} has no live status`);
         const q = running.questions.get(questionId);
-        return { questionId, gapSentence: q?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, answer: l.currentStatus, status: l.status };
+        return {
+          questionId, gapSentence: q?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, answer: l.currentStatus, status: l.status,
+          answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, q), noControlCovers: q?.noControlCovers === true, unticked: null,
+        };
       });
       // A question counted once (T3-R3); a removed question carries no tier (T3-R2); content without area findings has no tiers.
       const held = [...new Set(lines.filter((l) => !l.removed).map((l) => l.questionId))];
       return {
         kind: 'area', area: { id: f.riskArea, name: summary.name, retired: summary.retired }, questionRemoved: false,
         tier: areas && held.length > 0 ? areaTier(held, running) : null, lines,
-        shortLines: lines.filter((l) => l.status === 'short').length, folded: false, areaOrder: areaOrder(f.riskArea),
+        shortLines: lines.filter((l) => l.status === 'short').length, folded: false, gapSentence: null, areaOrder: areaOrder(f.riskArea),
       };
     }
     case 'shortfall': {
@@ -202,12 +224,13 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         shortLines: f.state === 'open' && states.some((l) => l.status === 'short') ? 1 : 0,
         // Closed history folds; an acceptance due to be looked at again asks for action, so it does not (review Minor 9).
         folded: !lookAgain && (f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk'), areaOrder: areaOrder(area?.id ?? null),
+        gapSentence: areas && !removed ? running.questions.get(f.questionId)?.gapSentence ?? null : null,
       };
     }
     case 'team':
       return {
         kind: 'team', area: f.riskArea === null ? null : { id: f.riskArea, name: running.areas.get(f.riskArea)?.name ?? null, retired: !running.areas.has(f.riskArea) },
-        questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, areaOrder: areaOrder(f.riskArea),
+        questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, areaOrder: areaOrder(f.riskArea),
       };
     default: return unknownFindingSource(f.source, 'findings page placementOf');
   }
@@ -346,14 +369,14 @@ async function currentAcceptedRisks(ctx: OrgContext, ids: readonly string[]): Pr
   });
 }
 
-async function projectOf(ctx: OrgContext, projectId: string): Promise<{ name: string; archived: boolean; orgSlug: string }> {
+async function projectOf(ctx: OrgContext, projectId: string): Promise<{ name: string; archived: boolean; orgSlug: string; developmentStage: string | null }> {
   return withOrg(ctx, async (tx) => {
     const [project, org] = await Promise.all([
-      tx.project.findUnique({ where: { id: projectId }, select: { name: true, archivedAt: true } }),
+      tx.project.findUnique({ where: { id: projectId }, select: { name: true, archivedAt: true, metadata: { select: { developmentStage: true } } } }),
       tx.organization.findUnique({ where: { id: ctx.orgId }, select: { slug: true } }),
     ]);
     if (project === null || org === null) throw new NotFoundError();
-    return { name: project.name, archived: project.archivedAt !== null, orgSlug: org.slug };
+    return { name: project.name, archived: project.archivedAt !== null, orgSlug: org.slug, developmentStage: project.metadata?.developmentStage ?? null };
   });
 }
 
@@ -427,9 +450,14 @@ export async function loadFindingsPage(
   }).filter((g) => g.count > 0);
 
   const canRaise = can(ctx.role, 'finding:raise') && !project.archived;
+  // G7 (design §7 S-14): findings never read applicability (recon §10); the page only says why a stage that does not apply holds some.
+  const applies = stagesThatApply(running, project.developmentStage);
+  const notApplying = STAGES.filter((st) => !applies.has(st) && listed.some((f) => f.stage === st));
   return {
     orgSlug: project.orgSlug, orgId: ctx.orgId, projectId: a.projectId, projectName: project.name, archived: project.archived,
     userId: identity.userId, stageFilter: a.stage, shown: a.shown ?? null, canRaise, canClose: can(ctx.role, 'mitigation:write') && !project.archived,
+    canMitigate: can(ctx.role, 'mitigation:write') && !project.archived, canAccept: can(ctx.role, 'risk:accept') && !project.archived,
+    usesAreas: usesAreaFindings(running), notApplying,
     empty: (a.stage === null ? all : await listFindings(ctx, a.projectId, undefined, today)).length === 0,
     decisionDone: items(groups.decisionDone).filter((i) => i.closeReason !== 'gate_no'), decisionWithdrawn: items(groups.decisionWithdrawn),
     gateNo: items(groups.decisionDone).filter((i) => i.closeReason === 'gate_no'),
@@ -542,6 +570,28 @@ function closeBlocked(detail: FindingDetailView, closureAvailable: boolean): boo
   return closureAvailable || detail.mitigations.some((m) => isClosingRecord(m) && m.current.findingSeq > r);
 }
 
+/**
+ * Review Focus 2 (design §7 S-15): each checklist line with the options its question's current answer leaves unticked, in the
+ * content's option order; other lines as they are. One read of the current versions' ticks; a current version the read does
+ * not return is an integrity fault, refused rather than shown as "nothing ticked".
+ */
+async function withUnticked(ctx: OrgContext, lines: readonly LineItem[], states: readonly LineState[], running: LoadedContent): Promise<LineItem[]> {
+  const versionOf = new Map(states.map((l) => [l.questionId, l.currentVersionId]));
+  const checklist = lines.filter((l) => running.questions.get(l.questionId)?.type === 'checklist');
+  if (checklist.length === 0) return [...lines];
+  const ids = checklist.map((l) => versionOf.get(l.questionId)).filter((v): v is string => v !== undefined);
+  const ticked = await withOrg(ctx, async (tx) => new Map(
+    (await tx.decisionVersion.findMany({ where: { id: { in: ids } }, select: { id: true, optionsInPlace: true } })).map((v) => [v.id, v.optionsInPlace]),
+  ));
+  return lines.map((l) => {
+    const q = running.questions.get(l.questionId);
+    if (q?.type !== 'checklist') return l;
+    const on = ticked.get(versionOf.get(l.questionId) ?? '');
+    if (on === undefined) throw new FindingIntegrityError(`findings page: line of ${l.questionId} has no current version to read its ticks from`);
+    return { ...l, unticked: (q.options ?? []).filter((o) => !on.includes(o)) };
+  });
+}
+
 /** The decision version a finding would close on, with its question in the content version it was answered against (D4). */
 async function closingVersionOf(tx: TenantTx, id: string) {
   const v = await tx.decisionVersion.findUnique({ where: { id }, select: { questionId: true, versionNumber: true, status: true, contentVersionId: true } });
@@ -568,7 +618,8 @@ export async function loadFindingPage(
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
   const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, detail.source === 'area' ? [detail] : []), earlierInArea(ctx, detail, running)]);
-  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
+  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, gapSentence: _gap, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
+  const lines = await withUnticked(ctx, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);
@@ -626,7 +677,7 @@ export async function loadFindingPage(
     // An area finding's area by its own name (named from an older content version when retired, design §6.6).
     riskAreaName: detail.source === 'area' ? areaFindingTitle(detail) : detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,
     closeBlocked: mayClose && closeBlocked(detail, closing !== undefined || areaClosing !== undefined),
-    ...placed, areaEarlier,
+    ...placed, lines, areaEarlier,
     closeArea: areaClosing === undefined || !mayClose ? null : { lines: areaClosing.lines },
     closeByDecision: closing === undefined || closingVersion === null || !mayClose ? null : {
       reason: closing.reason, decisionVersionId: closing.decisionVersionId, questionId: closingVersion.questionId,

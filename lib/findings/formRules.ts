@@ -383,3 +383,17 @@ export function writeMitigationDraft(store: DraftStore | null, key: DraftKey, s:
     savedAt: s.now.toISOString(), savePressedAt: s.savePressedAt, retry: s.retry,
   });
 }
+
+/**
+ * The mitigation form's control list (design §7 Mitigation form; rulings T4-R2, T4-R7; Task 7): the finding's list, plus the form's
+ * chosen control when it is outside that list, labelled as no longer suggested (named when running content still holds it, else
+ * by its id alone). The chosen control is the form's own value, so a stored version's and a restored draft's are both shown as
+ * what an unchanged save sends, and choosing "none" stays a real change. The server refuses a new one outside the list.
+ */
+export function controlOptions(
+  controls: ReadonlyArray<{ id: string; name: string }>, chosen: string | null, names: ReadonlyArray<{ id: string; name: string }>,
+): Array<{ id: string; name: string }> {
+  if (chosen === null || controls.some((c) => c.id === chosen)) return [...controls];
+  const name = names.find((c) => c.id === chosen)?.name ?? null;
+  return [...controls, { id: chosen, name: FINDINGS_COPY.mitigation.noLongerSuggested(name) }];
+}

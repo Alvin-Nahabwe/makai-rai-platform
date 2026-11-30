@@ -5,11 +5,17 @@ import type { ReactElement } from 'react';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { FailureText, useFindingWrite } from '@/components/findings/FindingActions';
 import '@/components/ui/buttonStyles';
+import type { AreaLineRef } from '@/types/api';
 
-export type CloseByDecisionButtonProps = {
-  orgSlug: string; projectId: string; findingId: string; decisionVersionId: string;
-  reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; findingTitle: string;
-};
+/**
+ * Route 11's two bodies (design §6.5): a per-question finding closes on the one decision version that resolved it; an area
+ * finding on the line set the page saw (`lines`, each line's question and its current version), which the route refuses with
+ * 409 `area_lines_stale` when an answer changed since.
+ */
+export type CloseByDecisionButtonProps = { orgSlug: string; projectId: string; findingId: string; findingTitle: string } & (
+  | { decisionVersionId: string; reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; lines?: undefined }
+  | { lines: readonly AreaLineRef[]; decisionVersionId?: undefined; reason?: undefined }
+);
 
 const C = FINDINGS_COPY.closeByDecision;
 
@@ -30,11 +36,14 @@ export function CloseByDecisionButton(p: CloseByDecisionButtonProps): ReactEleme
   const w = useFindingWrite(url, '', C.label);
   const busy = w.phase !== 'idle';
   return (
-    <div className="finding-close">
+    <div className="finding-close" data-finding-id={p.findingId} data-close-lines={p.lines === undefined ? undefined : '1'}>
       <button
         type="button" className="ui-button ui-button--secondary ui-button--compact" aria-busy={busy ? true : undefined}
         aria-label={C.ariaLabel(p.findingTitle)}
-        onClick={async () => { if (await w.send({ decisionVersionId: p.decisionVersionId })) router.refresh(); }}
+        onClick={async () => {
+          const body = p.lines === undefined ? { decisionVersionId: p.decisionVersionId } : { lines: p.lines.map((l) => ({ questionId: l.questionId, decisionVersionId: l.decisionVersionId })) };
+          if (await w.send(body)) router.refresh();
+        }}
       >{busy ? <span className="ui-button__spinner" aria-hidden="true" /> : null}{C.label}</button>
       <span role="status">{w.phase === 'saving' ? C.closing : w.phase === 'slow' ? C.slow : ''}</span>
       {w.failure === null ? null : <span role="alert" className="finding-alert"><FailureText text={w.failure.text} name={w.failure.nameInText} /></span>}

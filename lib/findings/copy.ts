@@ -220,6 +220,33 @@ export const FINDINGS_COPY = Object.freeze({
     viewFinding: 'View the finding',
   }),
 
+  /**
+   * S-14 and S-15 with area findings (design §7 sketches; Task 7). Placeholders: Task 8 owns the words (humanizer,
+   * content-humanizer, the 5.2.1 voice profile).
+   */
+  areas: Object.freeze({
+    tierWord: Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const),
+    /** The sketch's "Ways teams address this (3, checked by the product owner)"; design §7 Copy: name who checked. */
+    ways: (n: number): string => `Ways teams address this (${n}, checked by the product owner)`,
+    noControlCovers: 'No control covers this practice yet.',
+    earlierFinding: 'Earlier finding:',
+    raisedByTeam: 'Raised by the team',
+    earlierHistory: (n: number): string => `Closed earlier ${n === 1 ? 'finding' : 'findings'} (${n})`,
+    stageNotApplying: (stage: string): string => `${stage} does not apply to this project as described. These findings came from answers given before.`,
+    addMitigation: 'Add a mitigation',
+    acceptRisk: 'Accept the risk',
+    openFinding: 'Open the finding',
+    /** A repeated control's accessible name: its visible words, then the area it acts on (WCAG 2.5.3, 2.4.4). */
+    namedAction: (action: string, area: string): string => `${action}: ${area}`,
+    lines: 'What is missing',
+    lineQuestion: 'Open the question',
+    unticked: 'Not ticked yet:',
+    earlier: 'Earlier findings in this area',
+    useControl: 'Use this control',
+    closeAreaNow: 'Every answer in this area is now in place. Close the finding when your team agrees.',
+    removedLine: 'This question has been removed.',
+  }),
+
   /** S-15, one finding. */
   finding: Object.freeze({
     untitled: 'Untitled finding',

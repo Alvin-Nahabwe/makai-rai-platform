@@ -42,12 +42,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * `findingDetail` asks for the route's own project. A role that cannot act gets the page with the action absent or its M-26 line
  * (owner question B21). `params` is a Promise (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/page.md).
  */
-export default async function FindingPage({ params }: { params: Params }) {
+export default async function FindingPage({ params, searchParams }: { params: Params; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { slug, id, findingId } = await params;
   const data = await load(slug, id, findingId);
+  // "Use this control" (design §7 S-15): the view opens the add form with it only when it is one of this finding's controls.
+  const control = (await searchParams)?.control;
   return (
     <>
-      <FindingPageView data={data} />
+      <FindingPageView data={data} useControl={typeof control === 'string' ? control : null} />
       <RememberProject userId={data.viewer.userId} orgSlug={slug} projectId={data.projectId} />
     </>
   );

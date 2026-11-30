@@ -336,3 +336,151 @@
     padding: var(--space-4);
   }
 }
+
+/* Area findings (findings release Task 7; design §7 sketches). One block per area: the area's name and tier word on one line,
+   then what is missing, one line per practice (gap sentence, then the answer word at the end of the line from 48rem up),
+   the area's controls, and the area-level buttons. Rules between blocks, not boxes: the page stays a list (impeccable: no
+   nested cards). Tokens only. */
+.finding-area {
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-border-container);
+}
+
+.finding-subgroup > h3 + .finding-area,
+.finding-group > h2 + .finding-area {
+  border-block-start: 1px solid var(--color-border-container);
+}
+
+.finding-area__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.finding-area__name {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-heading);
+  overflow-wrap: anywhere;
+}
+
+.finding-area__finding {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.finding-lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-inline-size: var(--measure-reading);
+}
+
+.finding-line {
+  display: grid;
+  gap: var(--space-1) var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .finding-area .finding-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .finding-area .finding-line__note {
+    grid-column: 1 / -1;
+  }
+}
+
+.finding-line__gap {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding-line__answer {
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.finding-line__note,
+.finding-area__ways,
+.finding-row__area {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+}
+
+.finding-area__ways {
+  margin-block-start: var(--space-2);
+}
+
+.finding-area__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+
+.finding-area .finding-list,
+.finding-area .finding-history {
+  margin-block-start: var(--space-2);
+}
+
+.finding-row__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding-team__heading {
+  margin-block: var(--space-6) var(--space-2);
+}
+
+/* Design §7 (G7): a stage that does not apply but holds findings: one line, on the tint, above the lists. */
+.finding-not-applying {
+  max-inline-size: var(--measure-reading);
+  margin-block: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-tint);
+  border-radius: var(--radius-surface);
+  color: var(--color-ink);
+}
+
+/* S-15: the lines as their own region, a checklist's unticked options, and "Use this control". */
+.finding-lines--page .finding-line {
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-container);
+}
+
+.finding-line__unticked > p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.finding-line__unticked > ul {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+.finding-use-controls {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.finding-use-controls a {
+  display: inline-block;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-1);
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
