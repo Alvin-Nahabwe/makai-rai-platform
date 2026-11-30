@@ -3854,5 +3854,21 @@
     "replacedBy": "__tests__/lint/migration-expand-only.test.ts::NFR-REL-07: no new CHECK constraint on a table v0.5.0 writes, or a finding table the findings release changes, except the allow-list",
     "property": "No migration adds a CHECK a running image's rows or writes could fail, except an allow-listed one. The rule now also covers findings and finding_lines (FINDINGS_RELEASE_WRITTEN), which the running v0.12.0 image writes and the findings release changes; before, a stricter CHECK on either passed unseen (review db L5). findings_area_check takes an ALLOWED entry: it binds only source 'area', which no v0.12.0 row or write has.",
     "proof": "The renamed case runs addedChecks over V050_WRITTEN plus findings and finding_lines and filters the allow-list; without the findings_area_check entry it failed naming that constraint, and with it it passes. Every V050_WRITTEN table is still checked as before."
+  },
+  {
+    "task": "findings release, task 3 (review fix round 1)",
+    "kind": "rule",
+    "changed": "__tests__/integration/trigger-enumeration.test.ts::NFR-MNT-01 SRS 5.3 item 11: every exported write of lib/data/findings.ts takes the per-finding lock",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::NFR-MNT-01 SRS 5.3 item 11: every exported write of lib/data/findings.ts and lib/data/areaFindings.ts takes the per-finding lock",
+    "property": "Every exported function that inserts into the findings tables takes the per-finding lock. The rule now also reads lib/data/areaFindings.ts, whose raiseAreaLine inserts area findings and finding_lines and is the write onShortfallSaved hands an area save to; before, the case passed on onShortfallSaved's shortfall branch while the area branch locked in a file it never read (Task 3 review Important 1).",
+    "proof": "The renamed case lists the exported inserting functions of both files and requires raiseAreaLine among them; with the finding-lock loop removed from raiseAreaLine it fails, and it passes with the loop."
+  },
+  {
+    "task": "findings release, task 3 (review fix round 1)",
+    "kind": "structure",
+    "changed": "__tests__/integration/trigger-enumeration.test.ts::(module)",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: raiseAreaLine takes the area key, then finding locks, before its first insert",
+    "property": "AGENTS.md §3: a new guard is registered where its production callers are enumerated from disk. The findings block reads lib/data/areaFindings.ts beside lib/data/findings.ts (topLevel, areaSrc) and gains the helpers code, callersOf and areaOrdered for the area lock's cases: lockArea and raiseAreaLine each have one production caller, and raiseAreaLine takes the area key, then finding locks, before its first insert.",
+    "proof": "With the lockArea call removed from raiseAreaLine, the one-caller and order cases fail; with the finding-lock loop removed, the lock lint and the order case fail; restored, all pass. The self-test case shows the order check refuses an insert first, a missing key and the key after a finding lock."
   }
 ]

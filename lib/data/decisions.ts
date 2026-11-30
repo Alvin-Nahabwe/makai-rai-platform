@@ -376,8 +376,6 @@ async function writeVersion(
   try {
     return await idempotentWrite(ctx, {
       table: 'decision_versions', requestId: a.requestId, digest: a.digest, actorUserId: a.actorUserId, write: a.write, replay: viewById,
-      // Explicit, not the server default: raiseAreaLine's one-open-area-finding rule reads after the area lock (lib/data/areaFindings.ts).
-      isolationLevel: 'ReadCommitted',
     });
   } catch (e) {
     if (isUniqueViolation(e) && uniqueViolationIndex(e) === VERSION_INDEX) throw await versionMoved(ctx, at.projectId, at.questionId);
