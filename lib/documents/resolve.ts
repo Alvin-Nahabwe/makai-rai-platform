@@ -55,7 +55,8 @@ export interface SealedFinding {
  * content it was saved under; null for a withdrawn question or one the gate left out.
  */
 export interface SealedLine {
-  id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingContentVersionId: string;
+  /** `raisingContentVersionId`: the content the raising version was recorded against, null when its row cannot be read (the seal check reports that). */
+  id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingContentVersionId: string | null;
   status: 'short' | 'in_place' | 'withdrawn'; answer: string | null;
 }
 /** A stage as a seal holds it: the seal's own facts (G069). */
@@ -505,36 +506,64 @@ function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSn
   const now = own.areas.get(f.riskArea);
   if (now !== undefined) return wordsThenCode(now.name, f.riskArea);
   for (const l of sealed.lines) {
-    const then = l.areaFindingId === f.id ? snap.contents.get(l.raisingContentVersionId)?.areas.get(f.riskArea) : undefined;
+    const then = l.areaFindingId === f.id && l.raisingContentVersionId !== null ? snap.contents.get(l.raisingContentVersionId)?.areas.get(f.riskArea) : undefined;
     if (then !== undefined) return FINDINGS_COPY.finding.areaRetired(wordsThenCode(then.name, f.riskArea));
   }
   throw new FindingIntegrityError(`documents: area finding ${f.id}: no content names area ${f.riskArea}`);
 }
 
-/** A question's tier in the layout content (design §6.5); a question it does not hold, or one with no tier, is FindingIntegrityError. */
-function tierOf(layout: LoadedContent, questionId: string): FindingTier {
-  const t = layout.questions.get(questionId)?.tier;
-  if (t === undefined) throw new FindingIntegrityError(`documents: question ${questionId} has no tier in content ${layout.semver}`);
-  return t;
-}
-/** A question's gap sentence in the layout content (design §5); one it does not hold, or one with none, is FindingIntegrityError. */
-function gapOf(layout: LoadedContent, questionId: string): string {
-  const g = layout.questions.get(questionId)?.gapSentence;
-  if (g === undefined) throw new FindingIntegrityError(`documents: question ${questionId} has no gap sentence in content ${layout.semver}`);
-  return g;
+/**
+ * The content that words a line (design §6.8; ruling T6-R2): the stage's layout content when it holds the question with a gap sentence,
+ * else the content its raising version was recorded against (a seal made on content without area findings, or a question the layout no
+ * longer holds). A line neither words is FindingIntegrityError: an area finding never prints without its lines.
+ */
+function lineWording(l: SealedLine, layout: LoadedContent | null, snap: DocumentSnapshot): { gap: string; tier: FindingTier; order: number } {
+  const from = (c: LoadedContent | null | undefined) => {
+    const q = c?.questions.get(l.questionId);
+    return q?.gapSentence === undefined || q.tier === undefined ? undefined : { gap: q.gapSentence, tier: q.tier, order: q.order };
+  };
+  const w = from(layout) ?? from(l.raisingContentVersionId === null ? undefined : snap.contents.get(l.raisingContentVersionId));
+  if (w === undefined) throw new FindingIntegrityError(`documents: line ${l.id} of ${l.questionId}: no content can word it`);
+  return w;
 }
 
 /**
- * The lines an area finding prints under it (design §6.8), in question order: the mitigation plan prints every line with its
- * answer at sealing (or its status, where the answer has no label) and its tier; the cards print the short lines' gap sentences
- * only. Without an area layout (content that predates area findings) no line prints: that content has no gap sentence.
+ * The lines an area finding prints under it (design §6.8), in the wording content's question order (review task Minor 6): the
+ * mitigation plan prints every line with its answer at sealing (or its status, where the answer has no label) and its tier; the cards
+ * print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without an area layout (T6-R2).
  */
-function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, all: boolean): string[] {
-  if (layout === null) return [];
-  const own = sealed.lines.filter((l) => l.areaFindingId === f.id).sort((x, y) => x.questionId.localeCompare(y.questionId));
-  return own.filter((l) => all || l.status === 'short').map((l) => (all
-    ? areaLineText(l.questionId, gapOf(layout, l.questionId), l.answer, LINE_STATUS_WORD[l.status], TIER_WORD[tierOf(layout, l.questionId)])
-    : shortLineText(gapOf(layout, l.questionId))));
+function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot, all: boolean): string[] {
+  const own = sealed.lines.filter((l) => l.areaFindingId === f.id).map((l) => ({ l, w: lineWording(l, layout, snap) }))
+    .sort((x, y) => x.w.order - y.w.order || x.l.questionId.localeCompare(y.l.questionId));
+  return own.filter(({ l }) => all || l.status === 'short').map(({ l, w }) => (all
+    ? areaLineText(l.questionId, w.gap, l.answer, LINE_STATUS_WORD[l.status], TIER_WORD[w.tier])
+    : shortLineText(w.gap)));
+}
+
+/**
+ * "Risk area:" of a finding (review sfh M1). An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
+ * document: the seal's own content only; an area it does not hold is FindingIntegrityError (review M-7). Otherwise (a `/1` seal, a
+ * draft): `areaText`, as before.
+ */
+function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot, layout: LoadedContent | null): string {
+  if (f.source === 'area') return `Risk area: ${areaFindingText(f, sealed, snap)}`;
+  if (snap.provenance.kind === 'sealed' && sealed.manifest.format === 'makrai.seal/2' && area !== null) {
+    const own = sealContentOf(sealed)?.areas.get(area);
+    if (own === undefined) throw new FindingIntegrityError(`documents: finding ${f.id}: the seal's content does not hold area ${area}`);
+    return `Risk area: ${wordsThenCode(own.name, area)}`;
+  }
+  return `Risk area: ${areaText(snap, area, layout)}`;
+}
+
+/**
+ * The area an earlier (shortfall) finding is placed in, the one rule for MP-03, MP-04, the cards and the working report (reviews sfh
+ * M3, ts M2): with an area layout, its question's primary area in that content (`placeEarlierFinding`), whatever area its row stores;
+ * null when that content no longer holds its question, or with no layout. Any other finding: null (it is placed by its own row).
+ */
+export function earlierFindingArea(f: Pick<FindingView, 'source' | 'questionId'>, layout: LoadedContent | null): string | null {
+  if (layout === null || f.source !== 'shortfall' || f.questionId === null) return null;
+  const place = placeEarlierFinding(f.questionId, layout);
+  return place.kind === 'area' ? place.areaId : null;
 }
 
 /**
@@ -739,11 +768,19 @@ function closingLines(sf: SealedFinding, snap: DocumentSnapshot): string[] {
   });
 }
 
-/** Whether a finding is in one of a field's risk areas (DC-23, MC-23): by the risk area its row names, whatever its source. */
-function inAreas(f: FindingView, areas: readonly string[] | undefined): boolean {
+/**
+ * Whether a finding is in one of a field's risk areas (DC-23, MC-23): an area or team finding by the area its row names; an earlier
+ * finding, in the area layout, by the area it is placed in (ruling T6-R3, review ts M1: it is listed where the same document places
+ * it), else by its row's area, as before.
+ */
+function inAreas(f: FindingView, areas: readonly string[] | undefined, layout: LoadedContent | null): boolean {
   if (areas === undefined) return true;
   switch (f.source) {
-    case 'area': case 'team': case 'shortfall': return f.riskArea !== null && areas.includes(f.riskArea);
+    case 'area': case 'team': return f.riskArea !== null && areas.includes(f.riskArea);
+    case 'shortfall': {
+      const area = earlierFindingArea(f, layout) ?? f.riskArea;
+      return area !== null && areas.includes(area);
+    }
     default: return unknownFindingSource(f.source, 'inAreas');
   }
 }
@@ -760,7 +797,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
     return source.filter === 'all' || state !== 'withdrawn';
   };
   const layout = layoutOf(sealed, snap);
-  const listed = sealed.findings.filter(({ finding: f }) => wanted(f.state) && inAreas(f, source.areas));
+  const listed = sealed.findings.filter(({ finding: f }) => wanted(f.state) && inAreas(f, source.areas, layout));
   const items = layout === null ? listed : inAreaOrder(listed, sealed, layout);
   // The mitigation plan prints every line of an area finding with its answer and tier; the cards its short lines only (design §6.8).
   const allLines = snap.documentType === 'mitigation_plan';
@@ -770,7 +807,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
     let head: string[];
     switch (f.source) {
       case 'area':
-        head = [AREA_FINDING_SOURCE, `Risk area: ${areaText(snap, f.riskArea, layout)}`];
+        head = [AREA_FINDING_SOURCE, riskAreaLine(f, f.riskArea, sealed, snap, layout)];
         break;
       case 'shortfall': case 'team': {
         const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
@@ -778,9 +815,8 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
         sources.push({ sourceTable: 'findings', sourceId: f.id, field: 'title' }, { sourceTable: 'findings', sourceId: f.id, field: 'description' });
         const shortfall = f.source === 'shortfall' && f.questionId !== null;
         // In the area layout an earlier finding is printed under its question's primary area in the layout content (design §6.6, §6.8).
-        const placed = layout !== null && shortfall ? placeOf(f, layout) : null;
-        const area = placed !== null && placed.kind === 'area' ? placed.areaId : f.riskArea;
-        head = [`Source: ${origin}`, `Risk area: ${areaText(snap, area, layout)}`,
+        const area = earlierFindingArea(f, layout) ?? f.riskArea;
+        head = [`Source: ${origin}`, riskAreaLine(f, area, sealed, snap, layout),
           ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`])];
         break;
       }
@@ -788,7 +824,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
     }
     return [`${i + 1}. ${findingTitle(f, sealed, snap)}`, ...head,
       ...(source.filter === 'open' ? [`Raised on: ${formatUtcDay(f.raisedAt)}`] : []),
-      findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap), ...(f.source === 'area' ? lineTexts(f, sealed, layout, allLines) : [])].join('\n');
+      findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap), ...(f.source === 'area' ? lineTexts(f, sealed, layout, snap, allLines) : [])].join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
@@ -1072,15 +1108,16 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
       default: return unknownFindingSource(finding.source, 'mappedControls');
     }
   };
-  const blocks = s.findings.filter(listed).map(({ finding }) => {
+  // In the area layout, in MP-03's order (review task Minor 5).
+  const open = s.findings.filter(listed);
+  const blocks = (layout === null ? open : inAreaOrder(open, s, layout)).map(({ finding }) => {
     if (finding.source !== 'area') sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
     const names = (groups: ControlGroup[]) => groups.flatMap((g) => g.controls.map((x) => `${x.control.id} ${x.control.name}`));
     const listOf = (xs: string[]) => (xs.length === 0 ? NONE : xs.join('; '));
-    // An earlier finding in the area layout lists the controls of the area its question is placed in (design §7 "Mitigation form").
-    const placed = layout !== null && finding.source === 'shortfall' && finding.riskArea === null ? placeOf(finding, layout) : null;
-    const area = placed !== null && placed.kind === 'area' ? placed.areaId : finding.riskArea;
+    // An earlier finding in the area layout lists the controls of the area it is placed in (design §7 "Mitigation form"; sfh M3).
+    const area = earlierFindingArea(finding, layout) ?? finding.riskArea;
     if (area !== null) {
-      return [findingTitle(finding, s, snap), `Risk area: ${areaText(snap, area, layout)}`, `Controls: ${listOf(names(controlsForArea(c, area)))}`];
+      return [findingTitle(finding, s, snap), riskAreaLine(finding, area, s, snap, layout), `Controls: ${listOf(names(controlsForArea(c, area)))}`];
     }
     const q = finding.questionId as string;
     const { first, rest } = controlsForQuestion(c, q, []);

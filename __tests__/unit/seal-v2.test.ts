@@ -57,7 +57,7 @@ function areaRows(): Rows {
 const areaPlan = (): ManifestPlan => ({
   sealId: 'sl-a', format: FORMAT_V2,
   questions: [{ question: 'Q-PP-04', derivedFrom: null, version: 'dv-04-2' }, { question: 'Q-PP-05', derivedFrom: null, version: 'dv-05-1' }],
-  lines: ['ln-1', 'ln-2'],
+  lines: [{ id: 'ln-1', current: 'dv-04-2', gate: null }, { id: 'ln-2', current: 'dv-05-1', gate: null }],
   ids: { decisionVersions: ['dv-04-1', 'dv-04-2', 'dv-05-1'], evidence: [], findings: ['fa-1'], findingEvents: [], mitigationVersions: [], acceptedRisks: [] },
 });
 const sealOf = (rows: Rows, plan: ManifestPlan) => {
@@ -71,9 +71,16 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
   it('names every line, sorted by id, and each line\'s raising version among the decision versions', () => {
     const m = manifestFromRows(areaRows(), areaPlan()) as SealManifestV2;
     expect(m.format).toBe('makrai.seal/2');
+    // Ruling T6-R1: each line carries its status at sealing and the inputs of that status the manifest does not otherwise seal.
     expect(m.lines).toEqual([
-      { id: 'ln-1', areaFindingId: 'fa-1', questionId: 'Q-PP-04', decisionVersionId: 'dv-04-1' },
-      { id: 'ln-2', areaFindingId: 'fa-1', questionId: 'Q-PP-05', decisionVersionId: 'dv-05-1' },
+      {
+        id: 'ln-1', areaFindingId: 'fa-1', questionId: 'Q-PP-04', decisionVersionId: 'dv-04-1', raisingNumber: 1,
+        current: { id: 'dv-04-2', status: 'done', baseNumber: 1 }, gate: null, status: 'in_place',
+      },
+      {
+        id: 'ln-2', areaFindingId: 'fa-1', questionId: 'Q-PP-05', decisionVersionId: 'dv-05-1', raisingNumber: 1,
+        current: { id: 'dv-05-1', status: 'not_yet', baseNumber: null }, gate: null, status: 'short',
+      },
     ]);
     // The raising version of Q-PP-04 is not its current version: it is named through its line, not as a decision entry.
     expect(m.decisions.map((d) => ('id' in d ? d.id : null))).toEqual(['dv-04-2', 'dv-05-1']);
@@ -102,14 +109,34 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
     expect(check(moved, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].decisionVersionId' });
     const relinked = areaRows();
     relinked.finding_lines[1] = { ...relinked.finding_lines[1], questionId: 'Q-PP-07' };
-    // Its raising version is no longer of its question, the first key the walk reaches.
-    expect(check(relinked, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].decisionVersionId' });
+    // Its current version is no longer of its question, the first key the walk reaches (its raising version is not either).
+    expect(check(relinked, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].current' });
     const elsewhere = areaRows();
     elsewhere.finding_lines[1] = { ...elsewhere.finding_lines[1], areaFindingId: 'fa-9' };
     expect(check(elsewhere, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].areaFindingId' });
     const lost = areaRows();
     lost.finding_lines.splice(1, 1);
     expect(check(lost, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1]' });
+  });
+
+  it('T6-R1: a changed raising version number or base of the current version makes the check fail, though no decision entry seals it', () => {
+    const s = sealOf(areaRows(), areaPlan());
+    const renumbered = areaRows();
+    renumbered.decision_versions[0] = { ...renumbered.decision_versions[0], versionNumber: 7 };
+    expect(check(renumbered, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].raisingNumber' });
+    const rebased = areaRows();
+    rebased.decision_versions[1] = { ...rebased.decision_versions[1], baseVersionNumber: 9 };
+    expect(check(rebased, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].current.baseNumber' });
+  });
+
+  it('T6-R1: the reviewer\'s probe on vector 02 (a withdrawn line) now fails the check: the withdrawal\'s base or the raising number changed', () => {
+    const v = JSON.parse(readFileSync('docs/formats/seal-2-vectors/02-withdrawn-line-and-gate.json', 'utf8')) as { rows: Rows; plan: ManifestPlan; manifestBase64: string; fingerprint: string };
+    const frozen = { bytes: new Uint8Array(Buffer.from(v.manifestBase64, 'base64')), fingerprint: v.fingerprint };
+    const at = (rows: Rows) => checkSealRows({ sealId: v.plan.sealId, manifestBytes: frozen.bytes, fingerprint: frozen.fingerprint, rows, tombstones: [] });
+    expect(at(v.rows).kind).toBe('valid');
+    const edit = (id: string, change: Row): Rows => ({ ...v.rows, decision_versions: v.rows.decision_versions.map((r) => (r.id === id ? { ...r, ...change } : r)) });
+    expect(at(edit('dv-05-2', { baseVersionNumber: 9 }))).toMatchObject({ kind: 'mismatch', firstDifference: expect.stringMatching(/^lines\[ln-3\]\.current\.baseNumber$/) });
+    expect(at(edit('dv-05-1', { versionNumber: 7 }))).toMatchObject({ kind: 'mismatch', firstDifference: expect.stringMatching(/^lines\[ln-3\]\.raisingNumber$/) });
   });
 
   it('the builder refuses a plan whose line it cannot read, and a line whose raising version is of another question', () => {
@@ -152,7 +179,7 @@ describe('docs/formats/seal-2-vectors', () => {
   const names = () => readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).sort();
 
   it('the seal-2 vectors verify under plain node, a withdrawn line among them (PR-3)', () => {
-    expect(names()).toEqual(['01-area-lines', '02-withdrawn-line-and-gate', '03-closed-by-decision-and-accepted', '04-no-lines']);
+    expect(names()).toEqual(['01-area-lines', '02-withdrawn-line-and-gate', '03-closed-by-decision-and-accepted', '04-no-lines', '05-withdrawn-then-gate-no']);
     for (const TZ of ['Africa/Nairobi', 'America/Los_Angeles']) {
       const env: NodeJS.ProcessEnv = { ...process.env, TZ, NO_COLOR: '1' };
       delete env.FORCE_COLOR;
@@ -166,5 +193,10 @@ describe('docs/formats/seal-2-vectors', () => {
     expect(w.decisions.find((d: { question: string }) => d.question === 'Q-PP-05')).toMatchObject({ none: true, withdrawal: expect.any(String) });
     expect(manifestIds(w).decisionVersions).toContain(withdrawn.decisionVersionId);
     expect(m('04-no-lines').lines).toEqual([]);
+    expect(withdrawn.status).toBe('withdrawn');
+    // Ruling T6-R1 with sfh L1: a question withdrawn and then left out by the gate reads withdrawn, as on screens (lineStatus).
+    const g = m('05-withdrawn-then-gate-no');
+    expect(g.decisions.find((d: { question: string }) => d.question === 'Q-PP-13')).toMatchObject({ derived: 'not_applicable_gate' });
+    expect(g.lines).toEqual([expect.objectContaining({ questionId: 'Q-PP-13', current: expect.objectContaining({ status: 'withdrawn' }), gate: expect.objectContaining({ scopeAnswer: 'no' }), status: 'withdrawn' })]);
   });
 });

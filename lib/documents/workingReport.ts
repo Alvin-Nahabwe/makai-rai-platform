@@ -9,10 +9,10 @@ import {
 } from '@/lib/content/suggestions';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import {
-  findingTitle, notApplicableReasonLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
+  earlierFindingArea, findingTitle, notApplicableReasonLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
 } from '@/lib/documents/resolve';
 
 /**
@@ -144,20 +144,24 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             continue;
           }
           // Each short line is a next step, read as its gap sentence (design §7); an area finding with none left short is one item
-          // under its area's name, so an open finding is never dropped from the list.
-          const short = stage.lines.filter((l) => l.areaFindingId === f.id && l.status === 'short');
+          // under its area's name, so an open finding is never dropped from the list. The area's tier is over every line of it, short
+          // or not (design §6.5, T5-R5; review task Minor 4).
+          const own = stage.lines.filter((l) => l.areaFindingId === f.id);
+          for (const l of own) countQuestion(f.riskArea, l.questionId);
+          const short = own.filter((l) => l.status === 'short');
           for (const l of short) {
-            const gapSentence = content.questions.get(l.questionId)?.gapSentence;
             const decision = stage.decisions.get(l.questionId);
             const saved = decision === undefined ? undefined : ownQuestion(decision);
             const status = decision?.row.status ?? null;
-            countQuestion(f.riskArea, l.questionId);
+            // The gap sentence; content without one shows the line's question instead, never the area's name again (review sfh M4).
+            const lineTitle = content.questions.get(l.questionId)?.gapSentence ?? content.questions.get(l.questionId)?.text ?? saved?.text;
+            if (lineTitle === undefined) throw new FindingIntegrityError(`workingReport: line ${l.id} of ${l.questionId}: no content words it`);
             open.push({
               areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
-                title: gapSentence ?? title, alsoAreas: [], controls: controlsOf(f.riskArea),
+                title: lineTitle, alsoAreas: [], controls: controlsOf(f.riskArea),
               },
             });
           }
@@ -176,10 +180,12 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const known = f.questionId !== null && content.questions.has(f.questionId);
       const ticked = decision?.row.optionsInPlace ?? [];
       // With area findings an earlier finding sits under its question's primary area (design §6.6); before, under its heading area.
-      const placed = areas && f.source === 'shortfall' && f.riskArea === null && f.questionId !== null ? placeEarlierFinding(f.questionId, content) : null;
+      // The one placement rule MP-03, MP-04 and the cards use (`earlierFindingArea`; reviews sfh M3, ts M2).
+      const placedArea = earlierFindingArea(f, areas ? content : null);
+      const placed = areas && f.source === 'shortfall' && f.questionId !== null ? (placedArea === null ? { kind: 'question_removed' as const } : { kind: 'area' as const, areaId: placedArea }) : null;
       const q = placed !== null ? { heading: placed.kind === 'area' ? placed.areaId : null, others: [] }
         : known ? whereOfQuestion(content, f.questionId as string, ticked) : { heading: null, others: [] };
-      const areaId = f.riskArea ?? q.heading;
+      const areaId = placed !== null ? q.heading : f.riskArea ?? q.heading;
       const alsoAreaIds = f.riskArea !== null ? [] : q.others;
       if (placed !== null) countQuestion(areaId, f.questionId);
       const saved = decision === undefined ? undefined : ownQuestion(decision);

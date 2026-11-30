@@ -60,8 +60,9 @@ function latestBy(rows: readonly Row[], group: (r: Row) => string, key: string):
  * - findings: every finding of the stage, with every event, the highest version of each mitigation and the
  *   accepted risk with the highest `findingSeq`;
  * - evidence: what the chosen decision versions (not withdrawals) and mitigation versions link;
- * - lines: every line of those findings, and each line's raising version among the decision versions (ruling PR-3), so a
- *   line's status at sealing is derivable from named rows. Each question's own version is named in the plan (`version`),
+ * - lines: every line of those findings, and each line's raising version, its question's current version and, for a
+ *   conditional question, its gate's current version among the decision versions (rulings PR-3, T6-R1): the inputs of the
+ *   status the seal carries for it. Each question's own version is named in the plan (`version`),
  *   since the named versions then hold more than one version of a question.
  *
  * Each id array is deduplicated and sorted by code unit, never left in database order. A current decision for a
@@ -103,7 +104,16 @@ export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: Loade
   const acceptedRisks = [...latestBy(rows.accepted_risks.filter((r) => ofFinding.has(str(r, 'findingId'))),
     (r) => str(r, 'findingId'), 'findingSeq').values()].map((r) => str(r, 'id'));
 
-  const lines = rows.finding_lines.filter((r) => ofFinding.has(str(r, 'areaFindingId')));
+  // Each line names its question's current version and, for a conditional question, its gate's current version: the inputs of
+  // its status at sealing (ruling T6-R1). A line's question always has a current version (its raising version is one).
+  const lines = rows.finding_lines.filter((r) => ofFinding.has(str(r, 'areaFindingId'))).map((r) => {
+    const questionId = str(r, 'questionId');
+    const cur = current.get(questionId);
+    if (cur === undefined) throw new Error(`stagePlan: line ${str(r, 'id')} is on ${questionId}, which has no version in ${a.stage}`);
+    const condition = a.content.questions.get(questionId)?.condition;
+    const gate = condition === undefined ? undefined : current.get(condition.questionId);
+    return { id: str(r, 'id'), raising: str(r, 'decisionVersionId'), current: str(cur, 'id'), gate: gate === undefined ? null : str(gate, 'id') };
+  }).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 
   const chosenMitigations = new Set(mitigations);
   const evidence = [
@@ -114,9 +124,9 @@ export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: Loade
   return {
     format: FORMAT_V2,
     questions,
-    lines: sorted(lines.map((r) => str(r, 'id'))),
+    lines: lines.map(({ id, current: c, gate }) => ({ id, current: c, gate })),
     ids: {
-      decisionVersions: sorted([...decisionVersions, ...lines.map((r) => str(r, 'decisionVersionId'))]),
+      decisionVersions: sorted([...decisionVersions, ...lines.flatMap((l) => [l.raising, l.current, ...(l.gate === null ? [] : [l.gate])])]),
       evidence: sorted(evidence),
       findings: sorted(findings),
       findingEvents: sorted(findingEvents),

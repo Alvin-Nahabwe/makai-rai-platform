@@ -2,6 +2,7 @@ import type { LoadedContent } from '@/types/content';
 import type { FindingSource, StoredDecisionStatus } from '@/types/record';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { unknownFindingSource } from '@/lib/findings/source';
+import { deriveLineStatus } from '@/lib/findings/state.mjs';
 
 /**
  * Pure helpers of the findings release (design §6.5, §6.6). They read nothing but their arguments, so a screen, the seal and
@@ -32,10 +33,10 @@ export function lineStatus(
 ): 'short' | 'in_place' | 'withdrawn' {
   if (current.status === null) throw new FindingIntegrityError('lineStatus: the current version has no status (a gate answer)');
   if (current.status === 'withdrawn' && current.baseVersionNumber === null) throw new FindingIntegrityError('lineStatus: a withdrawal with no base version');
-  if (current.status === 'done' || current.status === 'not_applicable') return 'in_place';
-  if (current.status === 'withdrawn' && current.baseVersionNumber === raising.versionNumber) return 'withdrawn';
-  if (gateNo) return 'in_place';
-  return 'short';
+  // The one rule, shared with the seal builder and the seal check (lib/findings/state.mjs; ruling T6-R1, review sfh L1).
+  const status = deriveLineStatus({ raisingNumber: raising.versionNumber, currentStatus: current.status, currentBaseNumber: current.baseVersionNumber, gateNo });
+  if (status === null) throw new FindingIntegrityError('lineStatus: no status for these inputs');
+  return status;
 }
 
 /**

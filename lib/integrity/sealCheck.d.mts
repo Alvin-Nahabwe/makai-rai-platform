@@ -43,7 +43,7 @@ export interface ManifestPlan {
   sealId: string;
   format?: 'makrai.seal/1' | 'makrai.seal/2';
   questions: ReadonlyArray<{ question: string; derivedFrom: string | null; version?: string | null }>;
-  lines?: readonly string[];
+  lines?: ReadonlyArray<{ id: string; current: string; gate: string | null }>;
   ids: SealedIdSet;
 }
 /** `tombstones`: read in the same snapshot as `rows`; a field erased before sealing is sealed with its tombstone's digest (ruling b). */

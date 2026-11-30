@@ -25,11 +25,10 @@ import { loadContent, questionsInStage, runningContent } from '@/lib/content/loa
 import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { answerLabel } from '@/lib/question/answerWords';
-import { FindingIntegrityError, lineStatus } from '@/lib/findings/lines';
 import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
-import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { FORMAT_V2, SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import {
   DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
 } from '@/lib/documents/copy';
@@ -63,10 +62,8 @@ const RISK_SELECT = {
   id: true, findingId: true, acceptedByUserId: true, acceptedByRole: true, accepterRole: true, reason: true, lookAgainNote: true,
   lookAgainOn: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true,
 } satisfies Prisma.AcceptedRiskSelect;
-/** What a line's status at sealing reads of its raising version and of a withdrawal of its question (design §6.8, PR-3). */
-const LINE_VERSION_SELECT = {
-  id: true, questionId: true, versionNumber: true, baseVersionNumber: true, status: true, contentVersionId: true,
-} satisfies Prisma.DecisionVersionSelect;
+/** What a document reads of a line's raising version: the content it was recorded against, which can word the line (ruling T6-R2). */
+const LINE_VERSION_SELECT = { id: true, questionId: true, contentVersionId: true } satisfies Prisma.DecisionVersionSelect;
 const SEAL_SELECT = {
   id: true, sealNumber: true, fingerprint: true, sealedAt: true, sealedById: true, sealedByRole: true, manifest: true, stageReviewId: true,
   stageReview: { select: { id: true, projectId: true, stage: true, numberInStage: true, preparedFor: true } },
@@ -92,7 +89,7 @@ type StageOrigin =
 interface RawStage {
   stage: Stage; origin: StageOrigin; manifest: SealManifest; derived: Map<string, string>;
   decisions: DecisionRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
-  /** `/2` with lines: each line's raising version and each withdrawal the manifest names as a question's current version. */
+  /** `/2` with lines: each line's raising version (a row the seal check reads too; one missing is the check's to report). */
   lineVersions: LineVersionRow[];
 }
 
@@ -144,13 +141,10 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
     throw new Error(`documents: ${of} names events, mitigation versions or accepted risks that have no row`);
   }
   const derived = new Map(manifest.decisions.flatMap((d) => ('derived' in d ? [[d.question, d.from] as [string, string]] : [])));
-  // `/2` (design §6.8, PR-3): a line's status at sealing reads its raising version and, for a withdrawn question, the withdrawal.
-  const lineVersionIds = manifest.format === 'makrai.seal/2' && manifest.lines.length > 0 ? [...new Set([
-    ...manifest.lines.map((l) => l.decisionVersionId),
-    ...manifest.decisions.flatMap((d) => ('none' in d && d.withdrawal !== null ? [d.withdrawal] : [])),
-  ])] : [];
+  // `/2` (design §6.8): each line's raising version, for the content that can word it (ruling T6-R2). Its status is sealed (T6-R1).
+  // A row missing or changed is not refused here: the seal check, which runs before anything renders, reports it (review sfh M2).
+  const lineVersionIds = manifest.format === FORMAT_V2 ? [...new Set(manifest.lines.map((l) => l.decisionVersionId))] : [];
   const lineVersions = lineVersionIds.length === 0 ? [] : await tx.decisionVersion.findMany({ where: { id: { in: lineVersionIds } }, select: LINE_VERSION_SELECT });
-  if (lineVersions.length !== lineVersionIds.length) throw new Error(`documents: ${of} names line versions that have no row`);
   return { stage, origin, manifest, derived, decisions, findings, events, mitigations, risks, lineVersions };
 }
 
@@ -340,38 +334,28 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 }
 
 /**
- * Each line of a `/2` manifest with its status and answer at sealing (design §6.8, ruling PR-3), from the rows the manifest names
- * and nothing saved since: `lineStatus` of its raising version and its question's sealed entry (a withdrawal by its base). A
- * question the gate left out (a gate-derived entry) is "in place", the gate answered No (design §6.5; the question's own
- * versions are not part of a seal). The answer is the sealed version's label in the words of the content it was saved under;
- * none for a withdrawal or a gate-derived question. A line whose rows or entry the manifest does not hold is FindingIntegrityError
- * (the seal check reads such a seal as a mismatch first). `/1` holds no line.
+ * Each line of a `/2` manifest as the seal holds it (design §6.8; rulings PR-3, T6-R1): its status at sealing is the manifest's own,
+ * derived when sealing by the one rule screens use (`deriveLineStatus`) and checked against the named rows by the seal check, so it is
+ * read here, never derived again. The answer is the label of its question's current version at sealing, in the words of the content
+ * that version was saved under, when that version is the question's sealed entry (a withdrawal or a version the gate left out has
+ * none). The raising version's content is kept for wording the line (T6-R2); a raising row missing or of another question gives
+ * none here and is the seal check's to report, which runs before anything renders (review sfh M2). `/1` holds no line.
  */
 function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>, contents: ReadonlyMap<string, LoadedContent>): SealedLine[] {
-  if (r.manifest.format !== 'makrai.seal/2') return [];
-  const versions = new Map(r.lineVersions.map((v) => [v.id, v]));
-  const entries = new Map(r.manifest.decisions.map((d) => [d.question, d]));
-  const of = originName(r.stage, r.origin);
+  if (r.manifest.format !== FORMAT_V2) return [];
+  const raisingOf = new Map(r.lineVersions.map((v) => [v.id, v]));
   return r.manifest.lines.map((l): SealedLine => {
-    const raising = versions.get(l.decisionVersionId);
-    const entry = entries.get(l.questionId);
-    if (raising === undefined || raising.questionId !== l.questionId || entry === undefined) {
-      throw new FindingIntegrityError(`documents: ${of} line ${l.id} has no raising version of its question or no entry for it`);
-    }
-    const base = { id: l.id, areaFindingId: l.areaFindingId, questionId: l.questionId, raisingVersionId: raising.id, raisingContentVersionId: raising.contentVersionId };
-    if ('derived' in entry) return { ...base, status: 'in_place', answer: null };
-    if ('none' in entry) {
-      const w = entry.withdrawal === null ? undefined : versions.get(entry.withdrawal);
-      if (w === undefined) throw new FindingIntegrityError(`documents: ${of} line ${l.id} is on a question with no sealed version`);
-      return { ...base, status: lineStatus(raising, { status: 'withdrawn', baseVersionNumber: w.baseVersionNumber }, false), answer: null };
-    }
+    const raising = raisingOf.get(l.decisionVersionId);
     const d = decisions.get(l.questionId);
-    if (d === undefined) throw new FindingIntegrityError(`documents: ${of} line ${l.id} names a question whose sealed version was not read`);
-    const own = contents.get(d.row.contentVersionId)?.questions.get(d.row.questionId);
-    if (own === undefined || d.row.status === null || d.row.status === 'withdrawn') {
-      throw new FindingIntegrityError(`documents: ${of} line ${l.id}: the sealed version of ${l.questionId} has no answer in its own content`);
-    }
-    return { ...base, status: lineStatus(raising, d.row, false), answer: answerLabel(own, d.row.status as AnswerKey) };
+    const entry = d !== undefined && d.row.id === l.current.id ? d : undefined;
+    const own = entry === undefined ? undefined : contents.get(entry.row.contentVersionId)?.questions.get(entry.row.questionId);
+    const status = entry?.row.status;
+    return {
+      id: l.id, areaFindingId: l.areaFindingId, questionId: l.questionId, raisingVersionId: l.decisionVersionId,
+      raisingContentVersionId: raising !== undefined && raising.questionId === l.questionId ? raising.contentVersionId : null,
+      status: l.status,
+      answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey),
+    };
   });
 }
 

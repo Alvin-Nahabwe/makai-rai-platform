@@ -5,7 +5,7 @@ import type { SaveDecisionRequest } from '@/types/api';
 import type { DocumentType, Stage } from '@/types/record';
 import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision, withdrawDecision } from '@/lib/data/decisions';
-import { acceptRisk, closeByDecision } from '@/lib/data/findings';
+import { acceptRisk, closeByDecision, findingLineStates } from '@/lib/data/findings';
 import { withOrg } from '@/lib/data/tenant';
 import { draftSnapshot, issueDocument, previewDocument, readDocumentSnapshot, readDocumentText, readDraftRecord } from '@/lib/data/documents';
 import { SOURCE_RESOLVERS, findingTitle, resolveFields, type DocumentSnapshot } from '@/lib/documents/resolve';
@@ -14,6 +14,9 @@ import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
 import { loadContent } from '@/lib/content/loader';
 import { UnknownFindingSourceError } from '@/lib/findings/source';
+import { FindingIntegrityError } from '@/lib/findings/lines';
+import { ValidationFailed } from '@/lib/http/errors';
+import { captureLogs } from '../helpers/logCapture';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
@@ -192,6 +195,11 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
       requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Entered in error', projectId: p, questionId: 'Q-PP-06',
     }, D);
     await decide('pre-processing', 'Q-PP-13', 'partly');
+    // Q-PP-14 is withdrawn and then left out by the gate: it reads withdrawn in the document as on screens (sfh L1, T6-R1).
+    await decide('pre-processing', 'Q-PP-14', 'partly');
+    await withdrawDecision(ctxFor(fx, 'owner'), actor('owner'), {
+      requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Entered in error', projectId: p, questionId: 'Q-PP-14',
+    }, D);
     const cv = (await testDb.decisionVersion.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-13' } })).contentVersionId;
     await addDecision(fx, p, { stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: cv, scopeAnswer: 'no' });
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
@@ -199,12 +207,93 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     expect(plan).toContain(`- Q-PP-06: ${gap('Q-PP-06')} Withdrawn. Good practice.`);
     expect(plan).toContain(`- Q-PP-13: ${gap('Q-PP-13')} In place. Must-have.`);
     expect(plan).toContain(`- Q-PP-05: ${gap('Q-PP-05')} Answer: Not yet. Must-have.`);
+    expect(plan).toContain(`- Q-PP-14: ${gap('Q-PP-14')} Withdrawn. Good practice.`);
+    const pp06 = await areaOf('PP-06');
+    const screen = (await findingLineStates(ctxFor(fx, 'admin'), p, [{ id: pp06.id, source: 'area', questionId: null, decisionVersionId: null }])).get(pp06.id);
+    expect(screen?.map((l) => [l.questionId, l.status])).toEqual([['Q-PP-13', 'in_place'], ['Q-PP-14', 'withdrawn']]);
     const data = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'data_card', typedFields: {} })).text;
     expect(field(data, 'DC-23')).not.toContain(gap('Q-PP-06'));
   });
 });
 
+describe('documents, fix round 1 (rulings T6-R2, T6-R3; reviews sfh M1-M3, task Minor 5)', () => {
+  const titles = (text: string) => [...text.matchAll(/^\d+\. (.*)$/gm)].map((m) => m[1]);
+
+  it('T6-R2: an area finding sealed on content without area findings still prints its lines, worded by their raising version\'s content', async () => {
+    await useFixtureContent('0.0.1-fixture');
+    const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
+    const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
+    expect(field(plan, 'MP-03')).toContain(`- Q-PP-05: ${gap('Q-PP-05')} Answer: Not yet. Must-have.`);
+    expect(field(plan, 'MP-03')).toContain(`- Q-PP-04: ${gap('Q-PP-04')} Answer: Done. Good practice.`);
+  });
+
+  it('T6-R2: a line no content can word is an integrity error, never a finding printed without it', async () => {
+    const area = await areaOf('PP-03');
+    await useFixtureContent('0.0.1-fixture');
+    const cv01 = (await testDb.frameworkVersion.findFirstOrThrow({ where: { semver: '0.0.1-fixture' } })).id;
+    const v = await addDecision(fx, p, { stage: 'pre-processing', questionId: 'Q-PP-06', contentVersionId: cv01, status: 'partly' });
+    await testDb.findingLine.create({ data: { id: randomUUID(), orgId: fx.org.id, projectId: p, stage: 'pre-processing', areaFindingId: area.id, questionId: 'Q-PP-06', decisionVersionId: v.id } });
+    const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
+    await expect(previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} }))
+      .rejects.toThrow(FindingIntegrityError);
+  });
+
+  it('sfh M1: "Risk area:" of a /2 document reads the seal\'s content only; an area it does not hold is an integrity error', async () => {
+    await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'ZZ-99' });
+    const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
+    await expect(previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} }))
+      .rejects.toThrow(FindingIntegrityError);
+  });
+
+  it('sfh M2: a /2 line whose raising version was changed under the seal reaches the seal check: 422 on sealId and SEAL_CHECK_FAILED', async () => {
+    const raised = await testDb.decisionVersion.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-04', versionNumber: 1 } });
+    await testDb.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('ALTER TABLE decision_versions DISABLE TRIGGER decision_versions_refuse_row');
+      await tx.$executeRaw`UPDATE decision_versions SET "questionId" = 'Q-PP-09' WHERE id = ${raised.id}`;
+      await tx.$executeRawUnsafe('ALTER TABLE decision_versions ENABLE ALWAYS TRIGGER decision_versions_refuse_row');
+    });
+    const { result, lines } = await captureLogs(() => previewDocument(ctxFor(fx, 'admin'), actor('admin'),
+      { projectId: p, reviewId: ppReview, sealId: ppSeal, documentType: 'mitigation_plan', typedFields: {} }).then(() => null, (e: unknown) => e));
+    expect(result).toBeInstanceOf(ValidationFailed);
+    expect(lines.some((l) => l.includes('SEAL_CHECK_FAILED') && l.includes(ppSeal))).toBe(true);
+  });
+
+  it('sfh M3, task Minor 5: MP-04 lists the open findings in MP-03\'s order, and places the earlier finding as MP-03 does', async () => {
+    const plan = await preview('mitigation_plan');
+    const mp03 = field(plan, 'MP-03');
+    const findingsPart = mp03.slice(0, mp03.indexOf('\n\n1. ', mp03.indexOf('Status:')) === -1 ? undefined : undefined);
+    const order03 = titles(findingsPart).slice(0, 3);
+    const mp04 = field(plan, 'MP-04');
+    expect(titles(mp04)).toEqual(order03);
+    expect(mp04).toContain('(Q-PP-11)\nRisk area: Historical & Societal Bias (PP-03)');
+  });
+
+  it('T6-R3, ts M1: the data card lists the earlier finding under its area; no finding of the field\'s areas disappears from it', async () => {
+    const dc23 = field(await preview('data_card'), 'DC-23');
+    expect(dc23).toContain('(Q-PP-11)');
+    for (const t of ['Historical & Societal Bias (PP-03)', 'Population Bias (PP-04)', 'Fixture title']) expect(dc23, t).toContain(t);
+  });
+});
+
 describe('the working report with area findings (design §7 "Working report")', () => {
+  it('task Minor 4: an area\'s tier is over every question under its heading, not its short lines only', async () => {
+    await decide('pre-processing', 'Q-PP-13', 'partly');
+    await decide('pre-processing', 'Q-PP-14', 'partly');
+    await decide('pre-processing', 'Q-PP-13', 'done');   // the must-have line is in place; the good-practice line is short
+    const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
+    const s = buildWorkingReportSummary(record, loadContent('0.0.3-fixture'));
+    expect(s.nextSteps.find((g) => g.areaId === 'PP-06')?.tier).toBe('must-have');
+  });
+
+  it('sfh M4: with content that has no gap sentence, a short line shows its question, never the area finding\'s name repeated', async () => {
+    await useFixtureContent('0.0.1-fixture');
+    const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
+    const s = buildWorkingReportSummary(record, loadContent('0.0.1-fixture'));
+    const items = s.nextSteps.flatMap((g) => g.items).filter((i) => i.questionId === 'Q-PP-05');
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toBe(loadContent('0.0.1-fixture').questions.get('Q-PP-05')?.text);
+  });
+
   it('groups by area, must-have first, gap sentences in place of question text, earlier findings under their area', async () => {
     const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
     const s = buildWorkingReportSummary(record, loadContent('0.0.3-fixture'));

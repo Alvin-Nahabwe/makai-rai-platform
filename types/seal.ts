@@ -52,8 +52,17 @@ export interface SealManifestV1 {
   decisions: ManifestDecision[];
   findings: ManifestFinding[];
 }
-/** One line of an area finding (findings release design §6.8): ids only; `decisionVersionId` is the version that raised it (PR-3). */
-export interface ManifestLine { id: string; areaFindingId: string; questionId: string; decisionVersionId: string }
+/**
+ * One line of an area finding (findings release design §6.8): `decisionVersionId` is the version that raised it (PR-3), with its
+ * number; `current` is the question's current version at sealing, `gate` its gate's (a conditional question); `status` the line's
+ * status at sealing, derived from those by the one rule (ruling T6-R1). No free text.
+ */
+export interface ManifestLine {
+  id: string; areaFindingId: string; questionId: string; decisionVersionId: string; raisingNumber: number;
+  current: { id: string; status: StoredDecisionStatus | null; baseNumber: number | null };
+  gate: { id: string; scopeAnswer: ScopeAnswer | null } | null;
+  status: 'short' | 'in_place' | 'withdrawn';
+}
 /** `makrai.seal/2`: `/1`'s manifest plus the stage's lines; each line's raising version is among the named decision versions. */
 export type SealManifestV2 = Omit<SealManifestV1, 'format'> & { format: 'makrai.seal/2'; lines: ManifestLine[] };
 /** Either format a stored seal may hold: `/1` (every seal before the findings release) or `/2`. */

@@ -9,7 +9,7 @@ const read = (v: 1 | 2): any => JSON.parse(readFileSync(`docs/formats/seal-${v}.
  * stage's `lines`, and nothing else changed; version 1's file stays as it was, since every seal made before still holds it.
  */
 describe('docs/formats/seal-2.schema.json', () => {
-  it('is version 1 plus "area" and a required list of closed four-id lines, and nothing else', () => {
+  it('is version 1 plus "area" and a required list of closed lines carrying their status and its inputs (T6-R1), and nothing else', () => {
     const one = read(1);
     const two = read(2);
     expect(one.properties.format.const).toBe('makrai.seal/1');
@@ -18,7 +18,10 @@ describe('docs/formats/seal-2.schema.json', () => {
     expect(two.required).toEqual([...one.required, 'lines'].sort());
     expect(two.properties.lines.items).toEqual({ $ref: '#/$defs/line' });
     expect(two.$defs.line.additionalProperties).toBe(false);
-    expect([...two.$defs.line.required].sort()).toEqual(['areaFindingId', 'decisionVersionId', 'id', 'questionId']);
+    expect([...two.$defs.line.required].sort()).toEqual(['areaFindingId', 'current', 'decisionVersionId', 'gate', 'id', 'questionId', 'raisingNumber', 'status']);
+    expect(two.$defs.line.properties.status.enum).toEqual(['short', 'in_place', 'withdrawn']);
+    expect([...two.$defs.line.properties.current.required].sort()).toEqual(['baseNumber', 'id', 'status']);
+    expect(two.$defs.line.properties.current.additionalProperties).toBe(false);
     expect(two.$defs.finding.properties.source.enum).toEqual(['shortfall', 'team', 'area']);
     const { line: _line, ...defs } = two.$defs;
     const finding = { ...defs.finding, properties: { ...defs.finding.properties, source: one.$defs.finding.properties.source } };
@@ -36,7 +39,10 @@ describe('docs/formats/seal-2.schema.json', () => {
     for (const f of files) {
       const m = JSON.parse(Buffer.from(JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')).manifestBase64, 'base64').toString('utf8'));
       expect(Object.keys(m).sort(), f).toEqual([...two.required].sort());
-      for (const l of m.lines) expect(Object.keys(l).sort(), f).toEqual([...two.$defs.line.required].sort());
+      for (const l of m.lines) {
+        expect(Object.keys(l).sort(), f).toEqual([...two.$defs.line.required].sort());
+        expect(Object.keys(l.current).sort(), f).toEqual([...two.$defs.line.properties.current.required].sort());
+      }
     }
   });
 });

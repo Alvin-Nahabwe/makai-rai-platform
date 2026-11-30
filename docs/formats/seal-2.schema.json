@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "makrai.seal/2",
-  "description": "The seal manifest of SRS 5.4, version 2 (findings release design §6.8, ruling PR-3): the permanent record of what a stage review sealed. Every key is always present; a value that is absent is null. It is frozen at the first real seal (call R-45). Free text appears only as a salted digest. The bytes are RFC 8785 canonical JSON restricted to strings, integers, booleans, null, arrays and objects, which a schema cannot say; arrays are sorted by the canonicaliser (decisions by question id; findings, events, lines, mitigations and evidence by id), which a schema cannot say either. Version 2 is version 1 (docs/formats/seal-1.schema.json, which every seal made before it keeps) with two changes: a finding's source may be \"area\", and the manifest carries lines, one for each line of an area finding of the stage, naming its area finding, its question and the decision version that raised it. Each line's raising version is one of the decision versions the seal names, so a line's status at sealing (short, in place, or withdrawn) is derivable from rows the seal names.",
+  "description": "The seal manifest of SRS 5.4, version 2 (findings release design §6.8, ruling PR-3): the permanent record of what a stage review sealed. Every key is always present; a value that is absent is null. It is frozen at the first real seal (call R-45). Free text appears only as a salted digest. The bytes are RFC 8785 canonical JSON restricted to strings, integers, booleans, null, arrays and objects, which a schema cannot say; arrays are sorted by the canonicaliser (decisions by question id; findings, events, lines, mitigations and evidence by id), which a schema cannot say either. Version 2 is version 1 (docs/formats/seal-1.schema.json, which every seal made before it keeps) with two changes: a finding's source may be \"area\", and the manifest carries lines, one for each line of an area finding of the stage, naming its area finding, its question and the decision version that raised it. Each line also carries its status at sealing (short, in place or withdrawn) and every input of that status: the raising version's number, the question's current version (its id, status and the version it withdraws) and, for a conditional question, its gate's version and answer. Each of those versions is among the decision versions the seal names, and the check derives the status again from them, so a change to any input fails the check.",
   "type": "object",
   "properties": {
     "format": {
@@ -775,9 +775,13 @@
       "additionalProperties": false,
       "required": [
         "areaFindingId",
+        "current",
         "decisionVersionId",
+        "gate",
         "id",
-        "questionId"
+        "questionId",
+        "raisingNumber",
+        "status"
       ],
       "properties": {
         "id": {
@@ -795,6 +799,97 @@
         "decisionVersionId": {
           "type": "string",
           "description": "The Partly or Not yet decision version that put the question on the line (its raising version), a version of that question the seal names."
+        },
+        "raisingNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The raising version's version number."
+        },
+        "current": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "baseNumber",
+            "id",
+            "status"
+          ],
+          "description": "The question's current version at sealing.",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "done",
+                    "partly",
+                    "not_yet",
+                    "not_applicable",
+                    "withdrawn"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "baseNumber": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The version this one follows; for a withdrawal, the version it withdraws."
+            }
+          }
+        },
+        "gate": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "scopeAnswer"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "scopeAnswer": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "yes",
+                        "no",
+                        "not_sure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a conditional question, its gate's current version at sealing and its answer; null otherwise."
+        },
+        "status": {
+          "enum": [
+            "short",
+            "in_place",
+            "withdrawn"
+          ],
+          "description": "The line's status at sealing: Done or Doesn't apply is in place; a withdrawal of the raising version is withdrawn; the gate answered no is in place; otherwise short."
         }
       }
     }
