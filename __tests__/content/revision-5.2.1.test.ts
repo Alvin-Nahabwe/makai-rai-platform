@@ -189,10 +189,12 @@ describe('content 5.2.1, the draft for the owner', () => {
     for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-11-28T09:53:00+03:00']);
   });
 
-  it('index.json lists 5.0.0 to 5.2.1, and 5.2.1 runs', () => {
+  // Ruling T9-R5 (30 Nov 2026): the list begins with 5.0.0 to 5.2.1 in that order; a later draft may follow (5.3.0 is listed
+  // unsigned while 5.2.1 still runs).
+  it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.2.1 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
     expect(index.running).toBe('5.2.1');
-    expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
+    expect(index.versions.slice(0, 4)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
   });
 
   it("the proposal is 5.1.0's approved set, status approved, changed only in the stems it rewords and the practiceSameAs it gives", () => {
