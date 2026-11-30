@@ -20,7 +20,10 @@ import { sealsIncludingRows } from '@/lib/data/seals';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { raiseAreaLine } from '@/lib/data/areaFindings';
-import { deriveFindingState } from '@/lib/findings/state';
+import {
+  EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
+  type EventRow, type FindingRecord, type MitigationRow, type RiskRow,
+} from '@/lib/data/findingRecords';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 import { FINDING_MESSAGES, parseAcceptRisk, parseAddMitigation, parseCloseByDecision, parseFindingEvent, parseUpdateMitigation } from '@/lib/findings/validate';
@@ -39,47 +42,7 @@ import { logSecurityEvent } from '@/lib/security-logger';
  * state a write checks is the state its insert lands on, and two writes to one finding never interleave.
  */
 
-// ─── Rows and state ──────────────────────────────────────────────────────────────────────────────
-
-const FINDING_SELECT = {
-  id: true, projectId: true, stage: true, source: true, questionId: true, decisionVersionId: true, riskArea: true, title: true,
-  description: true, raisedById: true, raisedAt: true,
-} satisfies Prisma.FindingSelect;
-const EVENT_SELECT = {
-  id: true, findingId: true, kind: true, eventCode: true, reason: true, byId: true, at: true, findingSeq: true,
-} satisfies Prisma.FindingEventSelect;
-const MITIGATION_SELECT = {
-  id: true, findingId: true, mitigationId: true, versionNumber: true, baseVersionNumber: true, what: true, changeNote: true,
-  ownerUserId: true, dueDate: true, status: true, kind: true, followsControl: true, closureNote: true, closureDecisionVersionId: true,
-  cancelReason: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true, evidence: { select: { evidenceId: true } },
-} satisfies Prisma.MitigationVersionSelect;
-const RISK_SELECT = {
-  id: true, findingId: true, acceptedByUserId: true, acceptedByRole: true, accepterRole: true, reason: true, lookAgainNote: true,
-  lookAgainOn: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true,
-} satisfies Prisma.AcceptedRiskSelect;
-
-type FindingRow = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
-type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
-type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
-type RiskRow = Prisma.AcceptedRiskGetPayload<{ select: typeof RISK_SELECT }>;
-
-/** A finding with every row its state is computed from, and the state (5.3 item 11). */
-export interface FindingRecord {
-  finding: FindingRow;
-  events: EventRow[];                       // by findingSeq
-  versions: MitigationRow[];                // every mitigation version, by findingSeq
-  current: MitigationRow[];                 // the highest-numbered version of each mitigation, by first findingSeq
-  risks: RiskRow[];                         // by findingSeq
-  state: FindingState;
-}
-
-/**
- * SELECT pg_advisory_xact_lock(hashtextextended('finding:' || id, 0)): held to the end of the transaction. A row lock
- * is not available: the app role holds only SELECT and INSERT on these append-only tables, and FOR UPDATE needs UPDATE.
- */
-export async function lockFinding(tx: TenantTx, findingId: string): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('finding:' || ${findingId}, 0))`;
-}
+// ─── Locks ───────────────────────────────────────────────────────────────────────────────────────
 
 /**
  * The finding's lock and, for a shortfall finding, the lock of every shortfall finding of its question, in id order: the
@@ -95,53 +58,6 @@ async function lockFindingAndQuestion(tx: TenantTx, projectId: string, findingId
   }
   const ids = await tx.finding.findMany({ where: { projectId, questionId: f.questionId, source: 'shortfall' }, select: { id: true }, orderBy: { id: 'asc' } });
   for (const { id } of ids) await lockFinding(tx, id);
-}
-
-/** The findings `where` selects, each with its rows and state, in the order of `orderBy`. */
-export async function loadRecords(
-  tx: TenantTx, where: Prisma.FindingWhereInput, orderBy: Prisma.FindingOrderByWithRelationInput[] = [{ raisedAt: 'asc' }, { id: 'asc' }],
-): Promise<FindingRecord[]> {
-  const findings = await tx.finding.findMany({ where, select: FINDING_SELECT, orderBy });
-  if (findings.length === 0) return [];
-  const ids = findings.map((f) => f.id);
-  const [events, versions, risks] = await Promise.all([
-    tx.findingEvent.findMany({ where: { findingId: { in: ids } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
-    tx.mitigationVersion.findMany({ where: { findingId: { in: ids } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
-    tx.acceptedRisk.findMany({ where: { findingId: { in: ids } }, select: RISK_SELECT, orderBy: { findingSeq: 'asc' } }),
-  ]);
-  const group = <T extends { findingId: string }>(rows: T[]) => {
-    const m = new Map<string, T[]>(ids.map((id) => [id, []]));
-    for (const r of rows) m.get(r.findingId)?.push(r);
-    return m;
-  };
-  const [ev, mv, ar] = [group(events), group(versions), group(risks)];
-  return findings.map((finding) => {
-    const vs = mv.get(finding.id) ?? [];
-    const latest = new Map<string, MitigationRow>();
-    for (const v of vs) {
-      const seen = latest.get(v.mitigationId);
-      if (seen === undefined || v.versionNumber > seen.versionNumber) latest.set(v.mitigationId, v);
-    }
-    const current = [...latest.values()];
-    const evs = ev.get(finding.id) ?? [];
-    const rs = ar.get(finding.id) ?? [];
-    const state = deriveFindingState({
-      source: finding.source as FindingSource,
-      events: evs.map((e) => ({ kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
-      currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq })),
-      acceptedRisks: rs.map((r) => ({ findingSeq: r.findingSeq })),
-    });
-    return { finding, events: evs, versions: vs, current, risks: rs, state };
-  });
-}
-
-/** The `findingSeq` of the finding's latest reopen, or 0 (5.3 item 11's R). */
-const reopenedAt = (r: FindingRecord) => Math.max(0, ...r.events.filter((e) => e.kind === 'reopened').map((e) => e.findingSeq));
-
-/** The current accepted risk: the one with the highest findingSeq above the latest reopen (5.3 item 11 rule 2), or null. */
-function currentRisk(r: FindingRecord): RiskRow | null {
-  const after = r.risks.filter((a) => a.findingSeq > reopenedAt(r));
-  return after.length === 0 ? null : after[after.length - 1];
 }
 
 // ─── Views ───────────────────────────────────────────────────────────────────────────────────────
@@ -303,9 +219,6 @@ export type RaisedFinding =
   | { source: 'shortfall'; findingId: string }
   | { source: 'area'; findingId: string; lineId: string; createdArea: boolean };
 
-/** not_yet is worse than partly (FR-FND-01); no other status is ranked against them. */
-const SHORTFALL_RANK: Partial<Record<string, number>> = { partly: 1, not_yet: 2 };
-
 /**
  * Called by the decision service inside its save transaction, after the version insert (SRS 9.4 sequence, line 3619).
  * FR-FND-01 (SRS line 881): only a `partly` or `not_yet` version raises a finding, and only when the question has no
@@ -356,30 +269,6 @@ export async function onShortfallSaved(
     select: { id: true },
   });
   return { source: 'shortfall', findingId: created.id };
-}
-
-/** FR-FND-01's exception, read on L closed by its current accepted risk A: true when this version raises a new finding. */
-export async function raisesAfterAcceptance(
-  tx: TenantTx, version: { id: string; projectId: string; questionId: string; status: StoredDecisionStatus | null }, latest: FindingRecord,
-): Promise<boolean> {
-  const risk = currentRisk(latest);
-  // closed_accepted_risk is derived from exactly such a risk (5.3 item 11 rule 2), so none is a state-rule fault.
-  if (risk === null) throw new Error(`findings: finding ${latest.finding.id} is closed by an accepted risk it does not hold`);
-  const own = await tx.decisionVersion.findUniqueOrThrow({ where: { id: version.id }, select: { versionNumber: true } });
-  const at = { projectId: version.projectId, questionId: version.questionId };
-  const accepted = await tx.decisionVersion.findFirst({
-    where: { ...at, versionNumber: { lt: own.versionNumber }, receivedAt: { lte: risk.receivedAt } },
-    select: { versionNumber: true, status: true }, orderBy: { versionNumber: 'desc' },
-  });
-  // L was raised by a version of this question below this one, received before A was recorded: none is an integrity fault.
-  if (accepted === null) throw new Error(`findings: no decision version of finding ${latest.finding.id}'s question precedes its accepted risk ${risk.id}`);
-  const fixedSince = await tx.decisionVersion.count({
-    where: { ...at, versionNumber: { gt: accepted.versionNumber, lt: own.versionNumber }, status: { in: ['done', 'not_applicable'] } },
-  });
-  if (fixedSince > 0) return true;
-  const was = accepted.status === null ? undefined : SHORTFALL_RANK[accepted.status];
-  const now = version.status === null ? undefined : SHORTFALL_RANK[version.status];
-  return was === undefined || now === undefined || now > was;
 }
 
 // ─── Mitigations (FR-FND-03, FR-FND-04) ──────────────────────────────────────────────────────────

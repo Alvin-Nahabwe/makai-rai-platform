@@ -1,7 +1,7 @@
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { AppError } from '@/lib/http/errors';
 import { derivedRequestId } from '@/lib/data/idempotency';
-import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findings';
+import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findingRecords';
 import type { LoadedContent } from '@/types/content';
 import type { DecisionStatus, Stage } from '@/types/record';
 
