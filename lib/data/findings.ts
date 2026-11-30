@@ -17,7 +17,9 @@ import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
 import { sealsIncludingRows } from '@/lib/data/seals';
-import { runningContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
+import { usesAreaFindings } from '@/lib/content/findingFields';
+import { raiseAreaLine } from '@/lib/data/areaFindings';
 import { deriveFindingState } from '@/lib/findings/state';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
@@ -62,7 +64,7 @@ type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGAT
 type RiskRow = Prisma.AcceptedRiskGetPayload<{ select: typeof RISK_SELECT }>;
 
 /** A finding with every row its state is computed from, and the state (5.3 item 11). */
-interface FindingRecord {
+export interface FindingRecord {
   finding: FindingRow;
   events: EventRow[];                       // by findingSeq
   versions: MitigationRow[];                // every mitigation version, by findingSeq
@@ -75,7 +77,7 @@ interface FindingRecord {
  * SELECT pg_advisory_xact_lock(hashtextextended('finding:' || id, 0)): held to the end of the transaction. A row lock
  * is not available: the app role holds only SELECT and INSERT on these append-only tables, and FOR UPDATE needs UPDATE.
  */
-async function lockFinding(tx: TenantTx, findingId: string): Promise<void> {
+export async function lockFinding(tx: TenantTx, findingId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('finding:' || ${findingId}, 0))`;
 }
 
@@ -96,7 +98,7 @@ async function lockFindingAndQuestion(tx: TenantTx, projectId: string, findingId
 }
 
 /** The findings `where` selects, each with its rows and state, in the order of `orderBy`. */
-async function loadRecords(
+export async function loadRecords(
   tx: TenantTx, where: Prisma.FindingWhereInput, orderBy: Prisma.FindingOrderByWithRelationInput[] = [{ raisedAt: 'asc' }, { id: 'asc' }],
 ): Promise<FindingRecord[]> {
   const findings = await tx.finding.findMany({ where, select: FINDING_SELECT, orderBy });
@@ -296,6 +298,11 @@ function logClosed(ctx: OrgContext, actor: Actor, findingId: string, state: Find
 /** A question's shortfall findings in the order they were raised: by the number of the version that raised each, never by a time. */
 const BY_RAISING_VERSION: Prisma.FindingOrderByWithRelationInput[] = [{ decisionVersion: { versionNumber: 'asc' } }, { id: 'asc' }];
 
+/** What a save raised: a shortfall finding, or a line on an area finding (created by this save when `createdArea`). */
+export type RaisedFinding =
+  | { source: 'shortfall'; findingId: string }
+  | { source: 'area'; findingId: string; lineId: string; createdArea: boolean };
+
 /** not_yet is worse than partly (FR-FND-01); no other status is ranked against them. */
 const SHORTFALL_RANK: Partial<Record<string, number>> = { partly: 1, not_yet: 2 };
 
@@ -313,14 +320,26 @@ const SHORTFALL_RANK: Partial<Record<string, number>> = { partly: 1, not_yet: 2 
  * in flight is either seen committed or waits for this save. Returns `null`, not a throw, when nothing is raised. The
  * new finding carries `derivedRequestId(request.requestId, 'findings:' + version.id)` and `request.digest`. No log
  * line here: DEC-a logs `FINDING_RAISED` after its save commits (contract `FINDING_RAISED` row, gap G040).
+ *
+ * Findings release (design §6.3, ruling PR-1): when the version's own content version (the running one it was saved
+ * against) uses area findings, no shortfall finding is raised: `raiseAreaLine` (lib/data/areaFindings.ts) adds a line to
+ * the area finding of the question's primary area instead, under that area's lock, and the result says which.
  */
 export async function onShortfallSaved(
   tx: TenantTx,
   ctx: OrgContext,
   version: { id: string; projectId: string; stage: Stage; questionId: string; status: StoredDecisionStatus | null; enteredById: string },
   request: { requestId: string; digest: string },
-): Promise<{ findingId: string } | null> {
+): Promise<RaisedFinding | null> {
   if (version.status !== 'partly' && version.status !== 'not_yet') return null;
+  const own = await tx.decisionVersion.findUniqueOrThrow({
+    where: { id: version.id }, select: { versionNumber: true, contentVersion: { select: { semver: true } } },
+  });
+  const content = loadContent(own.contentVersion.semver);
+  if (usesAreaFindings(content)) {
+    const raised = await raiseAreaLine(tx, ctx, { ...version, status: version.status, versionNumber: own.versionNumber }, request, content);
+    return raised === null ? null : { source: 'area', findingId: raised.areaFindingId, lineId: raised.lineId, createdArea: raised.createdArea };
+  }
   const where = { projectId: version.projectId, questionId: version.questionId, source: 'shortfall' };
   const ids = (await tx.finding.findMany({ where, select: { id: true }, orderBy: { id: 'asc' } })).map((f) => f.id);
   for (const id of ids) await lockFinding(tx, id);
@@ -336,11 +355,11 @@ export async function onShortfallSaved(
     },
     select: { id: true },
   });
-  return { findingId: created.id };
+  return { source: 'shortfall', findingId: created.id };
 }
 
 /** FR-FND-01's exception, read on L closed by its current accepted risk A: true when this version raises a new finding. */
-async function raisesAfterAcceptance(
+export async function raisesAfterAcceptance(
   tx: TenantTx, version: { id: string; projectId: string; questionId: string; status: StoredDecisionStatus | null }, latest: FindingRecord,
 ): Promise<boolean> {
   const risk = currentRisk(latest);

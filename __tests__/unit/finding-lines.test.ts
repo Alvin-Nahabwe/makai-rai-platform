@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { buildLoadedContent } from '@/lib/content/loader';
+import { areaTier, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import type { LoadedContent, LoadedQuestion } from '@/types/content';
+
+/**
+ * The pure helpers of the findings release (design §6.5, §6.6; Task 3 brief): a line's live status, an area's tier and where an
+ * earlier finding is placed. Content is the committed fixture 0.0.3-fixture (uses area findings) and 0.0.1-fixture (does not).
+ */
+const FIXTURES = join(process.cwd(), '__tests__', 'fixtures', 'content');
+const load = (semver: string) => buildLoadedContent(semver, (f) => readFileSync(join(FIXTURES, semver, f)));
+const v3 = load('0.0.3-fixture');
+const v1 = load('0.0.1-fixture');
+
+/** A copy of `c` with one question changed, or removed when `change` is null. */
+function withQuestion(c: LoadedContent, id: string, change: Partial<LoadedQuestion> | null): LoadedContent {
+  const questions = new Map(c.questions);
+  if (change === null) questions.delete(id);
+  else questions.set(id, { ...(questions.get(id) as LoadedQuestion), ...change });
+  return { ...c, questions };
+}
+
+describe('lineStatus (design §6.5)', () => {
+  const raising = { versionNumber: 3 };
+  const current = (status: 'done' | 'partly' | 'not_yet' | 'not_applicable' | 'withdrawn', baseVersionNumber: number | null = null) =>
+    ({ status, baseVersionNumber });
+
+  it('is in place when the current answer is Done or Doesn\'t apply', () => {
+    expect(lineStatus(raising, current('done', 3), false)).toBe('in_place');
+    expect(lineStatus(raising, current('not_applicable', 4), false)).toBe('in_place');
+  });
+
+  it('is short while the current answer is Partly or Not yet', () => {
+    expect(lineStatus(raising, current('partly', 3), false)).toBe('short');
+    expect(lineStatus(raising, current('not_yet', 4), false)).toBe('short');
+  });
+
+  it('is in place when the gate answered no, whatever the answer', () => {
+    expect(lineStatus(raising, current('not_yet', 4), true)).toBe('in_place');
+    expect(lineStatus(raising, current('partly', 3), true)).toBe('in_place');
+  });
+
+  it('is withdrawn only when the withdrawal\'s base is the raising version (findings.ts decisionClosures)', () => {
+    expect(lineStatus(raising, current('withdrawn', 3), false)).toBe('withdrawn');
+  });
+
+  it('is short after a withdrawal of a later version: the question is undecided, not in place', () => {
+    expect(lineStatus(raising, current('withdrawn', 5), false)).toBe('short');
+  });
+
+  it('reads the answer, never the ticked options: a checklist Partly with every option ticked is short, Done with none is in place', () => {
+    // Review Focus 2: the status is what the person chose; options in place do not change it. Q-PP-16 is a checklist.
+    expect(v3.questions.get('Q-PP-16')?.type).toBe('checklist');
+    expect(lineStatus(raising, current('partly', 3), false)).toBe('short');
+    expect(lineStatus(raising, current('done', 3), false)).toBe('in_place');
+  });
+});
+
+describe('areaTier (design §6.5)', () => {
+  it('is must-have when any question is a must-have', () => {
+    // Q-PP-09 must-have, Q-PP-10 good practice (0.0.3-fixture, PP-02).
+    expect(areaTier(['Q-PP-10', 'Q-PP-09'], v3)).toBe('must-have');
+  });
+
+  it('is good practice when every question is good practice', () => {
+    expect(areaTier(['Q-PP-10', 'Q-PP-16'], v3)).toBe('good-practice');
+  });
+
+  it('reads the tier from the content it is given', () => {
+    expect(areaTier(['Q-PP-10'], withQuestion(v3, 'Q-PP-10', { tier: 'must-have' }))).toBe('must-have');
+  });
+});
+
+describe('placeEarlierFinding (design §6.6)', () => {
+  it('places a question by its primary area in the content given', () => {
+    expect(placeEarlierFinding('Q-PP-09', v3)).toBe('PP-02');
+  });
+
+  it('follows a moved primary area', () => {
+    expect(placeEarlierFinding('Q-PP-09', withQuestion(v3, 'Q-PP-09', { primaryArea: 'PP-05' }))).toBe('PP-05');
+  });
+
+  it('is null for a question the content no longer holds', () => {
+    expect(placeEarlierFinding('Q-PP-09', withQuestion(v3, 'Q-PP-09', null))).toBeNull();
+  });
+
+  it('is null under content without area findings', () => {
+    expect(placeEarlierFinding('Q-PP-09', v1)).toBeNull();
+  });
+});

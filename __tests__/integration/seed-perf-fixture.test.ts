@@ -114,8 +114,16 @@ it('NFR-PERF-04 NFR-SEC-17: a failure after the manifest is created removes it a
   expect(await count(`select count(*) n from organizations`)).toBe(0);
 });
 
+/**
+ * The findings one project holds: under content without area findings, one shortfall finding per Partly save and no line;
+ * under content that uses them (findings release, design §6.9), one area finding per primary area those saves name, and one
+ * line per save. A case on area content passes its literal counts.
+ */
+type FindingCounts = { source: 'shortfall' | 'area'; findingsPerProject: number; linesPerProject: number };
+const shortfallCounts = (scale: PerfScale): FindingCounts => ({ source: 'shortfall', findingsPerProject: scale.findingsPerProject, linesPerProject: 0 });
+
 // The checks of one seeded fixture, whatever its scale; the full-count test adds the literal counts of SRS line 3208.
-async function checkFixture(r: PerfSeedResult, out: string, scale: PerfScale) {
+async function checkFixture(r: PerfSeedResult, out: string, scale: PerfScale, expected: FindingCounts = shortfallCounts(scale)) {
   const content = runningContent();
   const inScale = (s: Stage) => scale.stages.includes(s);
   const q = scale.stages.reduce((n, s) => n + questionsInStage(content, s).length, 0);   // Q is read from the running content
@@ -128,8 +136,9 @@ async function checkFixture(r: PerfSeedResult, out: string, scale: PerfScale) {
     expect(await count(`select count(*) n from decision_versions where "projectId" = $1`, p)).toBe(scale.versionsPerQuestion * q);
     expect(await count(`select count(*) n from (select "questionId" from decision_versions where "projectId" = $1
       group by "questionId" having count(*) = $2) x`, p, scale.versionsPerQuestion)).toBe(q);
-    expect(await count(`select count(*) n from findings where "projectId" = $1`, p)).toBe(scale.findingsPerProject);
-    expect(await count(`select count(*) n from findings where "projectId" = $1 and source = 'shortfall'`, p)).toBe(scale.findingsPerProject);
+    expect(await count(`select count(*) n from findings where "projectId" = $1`, p)).toBe(expected.findingsPerProject);
+    expect(await count(`select count(*) n from findings where "projectId" = $1 and source = $2`, p, expected.source)).toBe(expected.findingsPerProject);
+    expect(await count(`select count(*) n from finding_lines where "projectId" = $1`, p)).toBe(expected.linesPerProject);
     expect(await count(`select count(*) n from evidence where "projectId" = $1 and kind = 'file'`, p)).toBe(scale.evidenceFilesPerProject);
     expect(await count(`select count(*) n from decision_evidence d join decision_versions v on v.id = d."versionId"
       where v."projectId" = $1`, p)).toBe(scale.evidenceFilesPerProject);
@@ -170,7 +179,8 @@ async function checkFixture(r: PerfSeedResult, out: string, scale: PerfScale) {
   }
   const lines = summaryLines(r);
   expect(lines[0]).toBe(`perf-fixture: org=${slug} projects=${scale.projects} questions=${q} decision_versions=${scale.versionsPerQuestion * q * scale.projects}`
-    + ` findings=${scale.findingsPerProject * scale.projects} evidence=${scale.evidenceFilesPerProject * scale.projects} seals=${scale.sealsPerStage * scale.stages.length * scale.projects}`);
+    + ` findings=${expected.findingsPerProject * scale.projects} evidence=${scale.evidenceFilesPerProject * scale.projects} seals=${scale.sealsPerStage * scale.stages.length * scale.projects}`
+    + (expected.source === 'area' ? ` lines=${expected.linesPerProject * scale.projects}` : ''));
   for (const l of lines) { expect(l).not.toContain(pw); expect(l).not.toMatch(/@/); }   // no password, no email
   const pre = questionsInStage(content, 'pre-processing');
   expect(r.loadQuestions).toEqual(pre.filter((x) => x.type !== 'gate').slice(0, 10).map((x) => x.id));
@@ -201,6 +211,18 @@ describe('NFR-PERF-04: the seeded fixture at a reduced scale (every run)', () =>
     expect(r.status).toBe(2); expect(r.stderr).toMatch(/already holds the perf fixture/);
     expect(existsSync(out2)).toBe(false);
   }, 60_000);
+});
+
+describe('NFR-PERF-04 (findings release AC 14): the fixture builds on 0.0.3-fixture and its counts match', () => {
+  it('NFR-PERF-04: the ten Partly saves raise five area findings and ten lines, and no shortfall finding', async () => {
+    await resetDb(); await useFixtureContent('0.0.3-fixture');
+    const out = outFile();
+    const r = await seedPerfFixture({ out, scale: PERF_REDUCED });
+    // The first ten non-gate pre-processing questions of 0.0.3-fixture, Q-PP-01 to Q-PP-10, have primary areas PP-01 (3),
+    // PP-03 (3), PP-02 (2), PP-04 and PP-05.
+    await checkFixture(r, out, PERF_REDUCED, { source: 'area', findingsPerProject: 5, linesPerProject: 10 });
+    expect(r.totals).toMatchObject({ findings: 5, lines: 10 });
+  }, 120_000);
 });
 
 // R17-15: the full count of SRS line 3208. Run with PERF_FIXTURE_TEST=1 (V-prog Step 4, V Task 3 Step 2 (a)); it empties the database first.

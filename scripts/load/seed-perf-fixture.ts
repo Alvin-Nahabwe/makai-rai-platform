@@ -16,7 +16,7 @@
  * Two kinds of writes:
  *  - Through the app's own data functions, as the routes call them (requestDigest({ path, body })): decision_versions and
  *    decision_evidence (DEC-a's saveDecision), findings (FND-a's onShortfallSaved, inside saveDecision's transaction, for
- *    each 'partly' version), evidence and evidence_blobs (EVD's createFileEvidence), stage_reviews (REV-b's
+ *    each 'partly' version; under content that uses area findings, area findings and finding_lines instead), evidence and evidence_blobs (EVD's createFileEvidence), stage_reviews (REV-b's
  *    openStageReview) and seals (REV-a's sealStageReview).
  *  - Through the owner role (K0a's record fixture builder, __tests__/helpers/recordFixture.ts, and testDb), because no
  *    app function creates them: users and consent_records (an account is made by the invitation flow, with the person's
@@ -100,7 +100,8 @@ export interface PerfSeedResult {
   manifest: PerfManifest; projectIds: string[]; questionCount: number;
   loadQuestions: string[];        // the first 10 non-gate questions of 'pre-processing', the stage the load script saves in
   s11Path: string; s12Path: string; largestStage: Stage; largestStageQuestions: number;
-  totals: { decisionVersions: number; findings: number; evidence: number; seals: number };
+  /** `lines`: lines on area findings, under content that uses them (0 otherwise); `findings` then counts area findings. */
+  totals: { decisionVersions: number; findings: number; lines: number; evidence: number; seals: number };
 }
 
 /** The same host, port and database for the three urls (each already checked as a loopback url). */
@@ -201,6 +202,7 @@ type TestDb = typeof import('../../__tests__/helpers/db')['testDb'];
 async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { wroteRows: boolean }): Promise<PerfSeedResult> {
   const { STAGES } = await import('../../types/record');
   const { runningContent, questionsInStage } = await import('../../lib/content/loader');
+  const { usesAreaFindings } = await import('../../lib/content/findingFields');
   const { buildOrg, addProject, ctxFor } = await import('../../__tests__/helpers/recordFixture');
   const { requestDigest } = await import('../../lib/data/idempotency');
   const { saveDecision } = await import('../../lib/data/decisions');
@@ -241,8 +243,12 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   // 6. The record, in each project, through the app's data functions.
   const today = new Date().toISOString().slice(0, 10);
   const shortfallIds = new Set(nonGate.slice(0, scale.findingsPerProject).map((q) => q.id));
+  // Findings release (design §6.3, §6.9): under content that uses area findings, each Partly save adds a line, and the
+  // project holds one area finding per (stage, primary area) those saves name; otherwise each raises a shortfall finding.
+  const byArea = usesAreaFindings(content);
+  const areasPerProject = new Set(nonGate.slice(0, scale.findingsPerProject).map((q) => `${q.stage}:${q.primaryArea}`)).size;
   const evidenceIndex = new Map(nonGate.slice(0, scale.evidenceFilesPerProject).map((q, k) => [q.id, k]));
-  const totals = { decisionVersions: 0, findings: 0, evidence: 0, seals: 0 };
+  const totals = { decisionVersions: 0, findings: 0, lines: 0, evidence: 0, seals: 0 };
   const projectIds: string[] = [];
   for (let p = 1; p <= scale.projects; p++) {
     const { id: projectId } = await addProject(fx, { name: `Perf project ${p}` });
@@ -273,9 +279,11 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
         const digest = requestDigest({ path: { id: projectId }, body });
         fresh(await saveDecision(ctx, actor, { ...body, projectId }, digest), `decision ${q.id} version ${v}`);
         totals.decisionVersions++;
-        if (shortfall) totals.findings++;
+        if (shortfall && byArea) totals.lines++;
+        else if (shortfall) totals.findings++;
       }
     }
+    if (byArea) totals.findings += areasPerProject;
     for (const stage of stages) {
       const reviewBody = { requestId: randomUUID(), stage, preparedFor: null };
       const review = fresh(await openStageReview(ctx, actor, { ...reviewBody, projectId },
@@ -294,7 +302,8 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   const n = async (sql: string) => Number((await testDb.$queryRawUnsafe<Array<{ n: bigint }>>(sql, fx.org.id))[0].n);
   const counted = {
     decisionVersions: await n(`select count(*) n from decision_versions v join projects p on p.id = v."projectId" where p."orgId" = $1`),
-    findings: await n(`select count(*) n from findings f join projects p on p.id = f."projectId" where p."orgId" = $1 and f.source = 'shortfall'`),
+    findings: await n(`select count(*) n from findings f join projects p on p.id = f."projectId" where p."orgId" = $1 and f.source = '${byArea ? 'area' : 'shortfall'}'`),
+    lines: await n(`select count(*) n from finding_lines l join projects p on p.id = l."projectId" where p."orgId" = $1`),
     evidence: await n(`select count(*) n from evidence e join projects p on p.id = e."projectId" where p."orgId" = $1 and e.kind = 'file'`),
     seals: await n(`select count(*) n from seals x join stage_reviews r on r.id = x."stageReviewId" join projects p on p.id = r."projectId" where p."orgId" = $1`),
   };
@@ -327,7 +336,7 @@ export function summaryLines(r: PerfSeedResult): [string, string, string] {
   const t = r.totals;
   return [
     `perf-fixture: org=${slug} projects=${r.projectIds.length} questions=${r.questionCount} decision_versions=${t.decisionVersions}`
-      + ` findings=${t.findings} evidence=${t.evidence} seals=${t.seals}`,
+      + ` findings=${t.findings} evidence=${t.evidence} seals=${t.seals}${t.lines > 0 ? ` lines=${t.lines}` : ''}`,
     `perf-paths: s11=${r.s11Path} s12=${r.s12Path} stage=${r.largestStage} stage_questions=${r.largestStageQuestions}`,
     `load-args: --org ${slug} --project ${r.projectIds[0]} --questions ${r.loadQuestions.join(',')}`,
   ];
