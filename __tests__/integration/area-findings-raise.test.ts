@@ -142,11 +142,12 @@ describe('raising lines from a save (design §6.3)', () => {
     const [area] = await areaFindings(p.id);
     const raised = first.lines.filter((l) => l.includes('FINDING_RAISED'));
     expect(raised).toHaveLength(1);
-    expect(raised[0]).toContain(area.id);
-    expect(raised[0]).toContain('area');
+    expect(JSON.parse(raised[0])).toMatchObject({ event: 'FINDING_RAISED', details: { projectId: p.id, findingId: area.id, source: 'area' } });
     const added = first.lines.filter((l) => l.includes('FINDING_LINE_ADDED'));
     expect(added).toHaveLength(1);
-    expect(added[0]).toContain(area.lines[0].id);
+    expect(JSON.parse(added[0])).toMatchObject({
+      event: 'FINDING_LINE_ADDED', details: { projectId: p.id, findingId: area.id, lineId: area.lines[0].id, versionId: area.lines[0].decisionVersionId },
+    });
     // A second line on the same area finding: a line is logged, no finding is raised.
     const second = await captureLogs(() => decide(p.id, 'Q-PP-05', 'not_yet'));
     expect(second.lines.filter((l) => l.includes('FINDING_RAISED'))).toHaveLength(0);
@@ -197,8 +198,22 @@ describe('raising lines from a save (design §6.3)', () => {
     const attempt = withOrg(ctx, (tx) => raiseAreaLine(tx, ctx, {
       id: v.id, projectId: p.id, stage, questionId: 'Q-PP-04', status: 'partly', versionNumber: v.versionNumber, enteredById: fx.members.assessor.userId,
     }, { requestId: randomUUID(), digest: 'a'.repeat(64) }, loadContent('0.0.3-fixture')));
-    await expect(attempt).rejects.toMatchObject({ status: 500, code: 'area_line_refused' });
+    const refused = await attempt.then(() => null, (e: unknown) => e);
+    expect(refused).toMatchObject({ status: 500, code: 'area_line_refused', logCause: '23514:finding_lines_check_refs:version_status' });
+    expect((refused as { cause?: unknown }).cause).toMatchObject({ name: 'PrismaClientKnownRequestError' });
     expect(await lines(p.id)).toHaveLength(0);
+    expect(await areaFindings(p.id)).toHaveLength(0);
+  });
+
+  it('db Low-3: raising a line refuses to run outside READ COMMITTED, on which the one-open-area-finding rule relies', async () => {
+    const p = await addProject(fx);
+    const cv = await useFixtureContent('0.0.3-fixture');
+    const v = await addDecision(fx, p.id, { stage, questionId: 'Q-PP-04', contentVersionId: cv.contentVersionId, status: 'partly' });
+    const ctx = ctxFor(fx, 'assessor');
+    const attempt = withOrg(ctx, (tx) => raiseAreaLine(tx, ctx, {
+      id: v.id, projectId: p.id, stage, questionId: 'Q-PP-04', status: 'partly', versionNumber: v.versionNumber, enteredById: fx.members.assessor.userId,
+    }, { requestId: randomUUID(), digest: 'a'.repeat(64) }, loadContent('0.0.3-fixture')), { isolationLevel: 'RepeatableRead' });
+    await expect(attempt).rejects.toThrow(/READ COMMITTED/);
     expect(await areaFindings(p.id)).toHaveLength(0);
   });
 });

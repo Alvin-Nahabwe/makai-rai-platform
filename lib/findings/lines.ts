@@ -3,8 +3,17 @@ import type { StoredDecisionStatus } from '@/types/record';
 
 /**
  * Pure helpers of the findings release (design §6.5, §6.6). They read nothing but their arguments, so a screen, the seal and
- * a document can each apply them to the rows and the content version they hold.
+ * a document can each apply them to the rows and the content version they hold. An input no correct caller can pass is
+ * refused with `FindingIntegrityError`, never answered with a confident guess.
  */
+
+/** A row or content version that breaks an invariant of area findings: the caller passed the wrong row, or the data is corrupt. */
+export class FindingIntegrityError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FindingIntegrityError';
+  }
+}
 
 /**
  * A line's live status (design §6.5; never stored), from the version that raised it, its question's current version and
@@ -13,30 +22,48 @@ import type { StoredDecisionStatus } from '@/types/record';
  * (findings.ts, `cur.baseVersionNumber === raisedBy`); a gate answered "no" is in place; anything else is short, a
  * withdrawal of a later version included (the question is then undecided, not in place). A line always has a current
  * version, because its raising version exists. The ticked options never enter: the status is what the person chose.
+ * Refused: a current version with no status (only a gate answer has none, and a line is never on a gate) and a withdrawal
+ * with no base (every withdrawal names the version it withdraws).
  */
 export function lineStatus(
   raising: { versionNumber: number }, current: { status: StoredDecisionStatus | null; baseVersionNumber: number | null }, gateNo: boolean,
 ): 'short' | 'in_place' | 'withdrawn' {
+  if (current.status === null) throw new FindingIntegrityError('lineStatus: the current version has no status (a gate answer)');
+  if (current.status === 'withdrawn' && current.baseVersionNumber === null) throw new FindingIntegrityError('lineStatus: a withdrawal with no base version');
   if (current.status === 'done' || current.status === 'not_applicable') return 'in_place';
-  if (current.status === 'withdrawn' && current.baseVersionNumber !== null && current.baseVersionNumber === raising.versionNumber) return 'withdrawn';
+  if (current.status === 'withdrawn' && current.baseVersionNumber === raising.versionNumber) return 'withdrawn';
   if (gateNo) return 'in_place';
   return 'short';
 }
 
 /**
  * The tier of an area finding, or of an area heading holding only earlier findings (design §6.5): must-have when any of
- * the questions is a must-have in `content`, else good practice. A question `content` does not hold, or that carries no
- * tier, adds no must-have.
+ * the questions is a must-have in `content`, else good practice. Ruling T3-R2: every question must be held by `content` and
+ * carry a tier; the caller passes only questions the content holds and shows a removed question's line itself ("Question
+ * removed", Task 5). An empty list has no tier.
  */
 export function areaTier(questionIds: readonly string[], content: LoadedContent): 'must-have' | 'good-practice' {
-  return questionIds.some((id) => content.questions.get(id)?.tier === 'must-have') ? 'must-have' : 'good-practice';
+  if (questionIds.length === 0) throw new FindingIntegrityError('areaTier: no questions');
+  const tiers = questionIds.map((id) => {
+    const q = content.questions.get(id);
+    if (q === undefined) throw new FindingIntegrityError(`areaTier: content ${content.semver} does not hold ${id}`);
+    if (q.tier === undefined) throw new FindingIntegrityError(`areaTier: ${id} has no tier in content ${content.semver}`);
+    return q.tier;
+  });
+  return tiers.includes('must-have') ? 'must-have' : 'good-practice';
 }
 
+/** Where an earlier finding shows: under an area, or under "Question removed". */
+export type EarlierFindingPlace = { kind: 'area'; areaId: string } | { kind: 'question_removed' };
+
 /**
- * The area an earlier finding shows under (design §6.6): its question's `primaryArea` in `content` (running content on
- * screens). Null when `content` no longer holds the question ("Question removed"), and under content without area findings,
- * whose questions carry no primary area.
+ * The place of an earlier finding (design §6.6): its question's `primaryArea` in `content` (running content on screens), or
+ * "Question removed" when `content` no longer holds the question. A question held without a primary area means content
+ * without area findings, which no caller of this function holds: refused.
  */
-export function placeEarlierFinding(questionId: string, content: LoadedContent): string | null {
-  return content.questions.get(questionId)?.primaryArea ?? null;
+export function placeEarlierFinding(questionId: string, content: LoadedContent): EarlierFindingPlace {
+  const q = content.questions.get(questionId);
+  if (q === undefined) return { kind: 'question_removed' };
+  if (q.primaryArea === undefined) throw new FindingIntegrityError(`placeEarlierFinding: ${questionId} has no primary area in content ${content.semver}`);
+  return { kind: 'area', areaId: q.primaryArea };
 }

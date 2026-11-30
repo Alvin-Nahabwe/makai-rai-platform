@@ -21,6 +21,19 @@ function adapterCause(e: unknown): AdapterCause | null {
   return adapterError.cause;
 }
 
+/**
+ * The SQLSTATE, the server's message and the violated unique index (or null) a database error carries, or null when it
+ * carries no adapter cause. For classifying a refusal against fixed patterns only: the message holds row ids and values, so
+ * it is never logged or answered (NFR-PRIV-03).
+ */
+export function databaseErrorParts(e: unknown): { state: string; message: string; index: string | null } | null {
+  const cause = adapterCause(e);
+  if (cause === null || typeof cause.originalCode !== 'string') return null;
+  const message = (cause as { originalMessage?: unknown }).originalMessage;
+  const index = isObject(cause.constraint) && typeof cause.constraint.index === 'string' ? cause.constraint.index : null;
+  return { state: cause.originalCode, message: typeof message === 'string' ? message : '', index };
+}
+
 /** SQLSTATE 23505, unique_violation. */
 export function isUniqueViolation(e: unknown): boolean {
   return adapterCause(e)?.originalCode === '23505';

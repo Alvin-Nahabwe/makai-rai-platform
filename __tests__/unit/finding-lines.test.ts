@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { areaTier, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 
 /**
@@ -58,6 +58,11 @@ describe('lineStatus (design §6.5)', () => {
     expect(lineStatus(raising, current('withdrawn', 5), true)).toBe('in_place');
   });
 
+  it('refuses an impossible current version: a gate answer (no status) or a withdrawal with no base', () => {
+    expect(() => lineStatus(raising, { status: null, baseVersionNumber: null }, false)).toThrow(FindingIntegrityError);
+    expect(() => lineStatus(raising, { status: 'withdrawn', baseVersionNumber: null }, false)).toThrow(FindingIntegrityError);
+  });
+
   it('reads the answer, never the ticked options: a checklist Partly with every option ticked is short, Done with none is in place', () => {
     // Review Focus 2: the status is what the person chose; options in place do not change it. Q-PP-16 is a checklist.
     expect(v3.questions.get('Q-PP-16')?.type).toBe('checklist');
@@ -79,22 +84,31 @@ describe('areaTier (design §6.5)', () => {
   it('reads the tier from the content it is given', () => {
     expect(areaTier(['Q-PP-10'], withQuestion(v3, 'Q-PP-10', { tier: 'must-have' }))).toBe('must-have');
   });
+
+  it('refuses a question the content does not hold (ruling T3-R2: the caller shows a removed question\'s line itself)', () => {
+    expect(() => areaTier(['Q-PP-09', 'Q-PP-10'], withQuestion(v3, 'Q-PP-09', null))).toThrow(FindingIntegrityError);
+  });
+
+  it('refuses a question with no tier (content without area findings) and an empty list', () => {
+    expect(() => areaTier(['Q-PP-09'], v1)).toThrow(FindingIntegrityError);
+    expect(() => areaTier([], v3)).toThrow(FindingIntegrityError);
+  });
 });
 
 describe('placeEarlierFinding (design §6.6)', () => {
   it('places a question by its primary area in the content given', () => {
-    expect(placeEarlierFinding('Q-PP-09', v3)).toBe('PP-02');
+    expect(placeEarlierFinding('Q-PP-09', v3)).toEqual({ kind: 'area', areaId: 'PP-02' });
   });
 
   it('follows a moved primary area', () => {
-    expect(placeEarlierFinding('Q-PP-09', withQuestion(v3, 'Q-PP-09', { primaryArea: 'PP-05' }))).toBe('PP-05');
+    expect(placeEarlierFinding('Q-PP-09', withQuestion(v3, 'Q-PP-09', { primaryArea: 'PP-05' }))).toEqual({ kind: 'area', areaId: 'PP-05' });
   });
 
-  it('is null for a question the content no longer holds', () => {
-    expect(placeEarlierFinding('Q-PP-09', withQuestion(v3, 'Q-PP-09', null))).toBeNull();
+  it('says "question removed" for a question the content no longer holds', () => {
+    expect(placeEarlierFinding('Q-PP-09', withQuestion(v3, 'Q-PP-09', null))).toEqual({ kind: 'question_removed' });
   });
 
-  it('is null under content without area findings', () => {
-    expect(placeEarlierFinding('Q-PP-09', v1)).toBeNull();
+  it('refuses content without area findings, whose question carries no primary area', () => {
+    expect(() => placeEarlierFinding('Q-PP-09', v1)).toThrow(FindingIntegrityError);
   });
 });

@@ -24,6 +24,22 @@ export const UNAVAILABLE_ERRNO_CODES = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT
 const CAUSES: ReadonlySet<string> = new Set([...UNAVAILABLE_PRISMA_CODES, ...UNAVAILABLE_ADAPTER_KINDS, ...UNAVAILABLE_ERRNO_CODES]);
 /** Why a working-report download answered 503 `report_busy` (lib/data/workingReportPdf.ts WorkingReportBusyError). */
 export const REPORT_BUSY_CAUSES: ReadonlySet<string> = new Set(['queue', 'serialization', 'tx_timeout']);
+/**
+ * Why the database refused an area finding or its line (lib/data/areaLineRefusal.ts, answered 500 `area_line_refused`):
+ * `SQLSTATE:constraint` and, for the `finding_lines_check_refs` trigger, `:branch`; `SQLSTATE:unrecognised` for a refusal of
+ * that state no pattern names. Fixed words, so no id or value from the database's message can reach the log.
+ */
+export const AREA_LINE_REFUSED_CAUSES: ReadonlySet<string> = new Set([
+  '23503:finding_lines_check_refs:area_finding_not_found', '23514:finding_lines_check_refs:not_area_finding',
+  '23514:finding_lines_check_refs:area_finding_scope', '23503:finding_lines_check_refs:version_not_found',
+  '23514:finding_lines_check_refs:version_scope', '23514:finding_lines_check_refs:version_status',
+  ...['findings_area_check', 'findings_source_check', 'findings_shortfall_check', 'findings_stage_check', 'finding_lines_stage_check'].map((c) => `23514:${c}`),
+  ...['findings_orgId_projectId_fkey', 'findings_orgId_decisionVersionId_fkey', 'finding_lines_orgId_projectId_fkey',
+    'finding_lines_orgId_areaFindingId_fkey', 'finding_lines_orgId_decisionVersionId_fkey'].map((c) => `23503:${c}`),
+  ...['findings_pkey', 'findings_orgId_id_key', 'findings_orgId_requestId_key', 'finding_lines_pkey',
+    'finding_lines_orgId_areaFindingId_questionId_key'].map((c) => `23505:${c}`),
+  '42501:insufficient_privilege', '23503:unrecognised', '23514:unrecognised', '23505:unrecognised',
+]);
 
 /** Eight lowercase hexadecimal characters from `crypto.randomBytes(4)`. */
 export function newSupportReference(): string {
@@ -98,8 +114,9 @@ export function withUnavailableStamp(client: PrismaClient): PrismaClient {
  *
  * `cause` is written only when `status` is 503 and `code` is `database_unavailable`, so a pool exhaustion
  * (`TooManyConnections`) can be told from an outage (`ECONNREFUSED`), and only when it is one of the thirteen
- * names above; any other value is left out of the line rather than written. For any other status or code the
- * key is absent even when a caller passes one.
+ * names above; for a 503 `report_busy` from `REPORT_BUSY_CAUSES`; and for a 500 `area_line_refused` from
+ * `AREA_LINE_REFUSED_CAUSES`. Any other value is left out of the line rather than written. For any other status or code
+ * the key is absent even when a caller passes one.
  *
  * `error` (the class name, a code and code locations of the thrown value, never its message) is written only for an
  * unmapped 500, `status` 500 with `code` `internal_error`, so the bug stays visible in the one line that carries the
@@ -114,6 +131,8 @@ export function logRequestFailure(
   }
   // A shed working-report download says which of three conditions shed it (fix wave review I1): a fixed word, never error text.
   if (a.status === 503 && a.code === 'report_busy' && a.cause !== undefined && REPORT_BUSY_CAUSES.has(a.cause)) line.cause = a.cause;
+  // A database refusal of an area finding or line says which refusal it was (Task 3 review sfh HIGH-1): fixed words only.
+  if (a.status === 500 && a.code === 'area_line_refused' && a.cause !== undefined && AREA_LINE_REFUSED_CAUSES.has(a.cause)) line.cause = a.cause;
   if (a.status === 500 && a.code === 'internal_error' && a.error !== undefined) line.error = a.error;
   line.at = new Date().toISOString();
   console.error(JSON.stringify(line));

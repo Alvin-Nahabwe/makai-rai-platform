@@ -1,5 +1,6 @@
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
-import { AppError } from '@/lib/http/errors';
+import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 import { derivedRequestId } from '@/lib/data/idempotency';
 import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findingRecords';
 import type { LoadedContent } from '@/types/content';
@@ -14,8 +15,14 @@ import type { DecisionStatus, Stage } from '@/types/record';
 /**
  * The area's advisory lock (design §6.2), held to the end of the transaction:
  * `pg_advisory_xact_lock(hashtextextended('area:'||projectId||':'||stage||':'||areaId, 0))`. Every writer that could open,
- * close or add to an area finding of (project, stage, area) holds it, so at most one is open. Order in every writer:
- * `idempotentWrite`'s request key, then this key, then `finding:<id>` locks in id order; a writer takes one area key.
+ * close or add to an area finding of (project, stage, area) holds it, so at most one is open. Order in every writer: what
+ * the write waits on before it (a receipt-mode write's request key; on the decision save, which runs `idempotentWrite` in
+ * record mode and takes no request key, the `decision_versions` unique-index entry of its insert), then this key, then
+ * `finding:<id>` locks in id order; a writer takes one area key. So that no wait cycle can form, a writer holding this key
+ * never inserts a decision version and never takes `projects ... FOR UPDATE`.
+ *
+ * The one-open rule also relies on READ COMMITTED: a read after this lock sees an area finding the previous holder
+ * committed, which a REPEATABLE READ snapshot taken before the wait would not. `raiseAreaLine` refuses to run otherwise.
  */
 export async function lockArea(tx: TenantTx, projectId: string, stage: Stage, areaId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('area:' || ${projectId}::text || ':' || ${stage}::text || ':' || ${areaId}::text, 0))`;
@@ -45,6 +52,8 @@ export async function raiseAreaLine(
   // The content check requires a primary area on every non-gate question of such content, and the save validated the question.
   if (areaId === undefined) throw new Error(`areaFindings: question ${version.questionId} has no primary area in content ${content.semver}`);
   const { projectId, stage, questionId } = version;
+  const [{ isolation }] = await tx.$queryRaw<{ isolation: string }[]>`SELECT current_setting('transaction_isolation') AS isolation`;
+  if (isolation !== 'read committed') throw new Error(`areaFindings: raiseAreaLine needs READ COMMITTED, not ${isolation}`);
   await lockArea(tx, projectId, stage, areaId);
 
   const earlierWhere = { projectId, questionId, source: 'shortfall' };
@@ -84,7 +93,8 @@ export async function raiseAreaLine(
     });
     return { areaFindingId, lineId: line.id, createdArea: current === null };
   } catch (e) {
-    if (refusedByDatabase(e)) throw new AppError(500, 'area_line_refused');
+    const refusal = classifyAreaWriteRefusal(e);
+    if (refusal !== null) throw new AreaLineRefusedError(refusal, e);
     throw e;
   }
 }
@@ -99,24 +109,18 @@ async function latestByRaisingVersion(
   if (earlier.length === 0 && holding.length === 0) return null;
   const lines = await tx.findingLine.findMany({ where: { projectId, questionId }, select: { areaFindingId: true, decisionVersionId: true } });
   const lineVersion = new Map(lines.map((l) => [l.areaFindingId, l.decisionVersionId]));
-  const raisingId = (r: FindingRecord) => (r.finding.source === 'area' ? lineVersion.get(r.finding.id) : r.finding.decisionVersionId) ?? null;
-  const candidates = [...earlier, ...holding];
-  const ids = candidates.map(raisingId);
   // An earlier finding names its decision version (findings_shortfall_check); an area finding loaded here holds a line of the question.
-  if (ids.some((id) => id === null)) throw new Error(`areaFindings: a finding of ${questionId} has no raising version`);
-  const numbers = new Map((await tx.decisionVersion.findMany({ where: { id: { in: ids as string[] } }, select: { id: true, versionNumber: true } }))
+  const raising = [...earlier, ...holding].map((record) => {
+    const id = record.finding.source === 'area' ? lineVersion.get(record.finding.id) : record.finding.decisionVersionId;
+    if (id === undefined || id === null) throw new FindingIntegrityError(`areaFindings: finding ${record.finding.id} of ${questionId} has no raising version`);
+    return { record, id };
+  });
+  const numbers = new Map((await tx.decisionVersion.findMany({ where: { id: { in: raising.map((r) => r.id) } }, select: { id: true, versionNumber: true } }))
     .map((v) => [v.id, v.versionNumber]));
-  const rank = (r: FindingRecord) => numbers.get(raisingId(r) as string) as number;
-  return candidates.reduce((a, b) => (rank(b) > rank(a) ? b : a));
-}
-
-/**
- * A refusal by the database of the area finding or its line: `finding_lines_check_refs` (SQLSTATE 23503 or 23514), a foreign
- * key (23503, Prisma P2003), the findings CHECKs (23514) or a unique index (23505). None can happen on the save's path, which
- * holds the area key and writes only what the trigger checks; one that does is a bug, answered as a named 500.
- */
-function refusedByDatabase(e: unknown): boolean {
-  const err = e as { code?: unknown; meta?: { driverAdapterError?: { cause?: { originalCode?: unknown } } } } | null;
-  const state = err?.meta?.driverAdapterError?.cause?.originalCode;
-  return err?.code === 'P2003' || state === '23503' || state === '23514' || state === '23505';
+  const ranked = raising.map(({ record, id }) => {
+    const n = numbers.get(id);
+    if (n === undefined) throw new FindingIntegrityError(`areaFindings: raising version ${id} of finding ${record.finding.id} is not readable`);
+    return { record, n };
+  });
+  return ranked.reduce((a, b) => (b.n > a.n ? b : a)).record;
 }
