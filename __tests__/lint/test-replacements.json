@@ -3798,5 +3798,53 @@
     "replacedBy": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists the three versions and runs 0.0.1-fixture",
     "property": "The fixture index.json names 0.0.1-fixture as running and lists the fixture versions in order. The findings release added 0.0.3-fixture, so the list has three entries and the title now says three; the assertion changed from two entries to three.",
     "proof": "The same case: it reads index.json and compares it with running 0.0.1-fixture and the three versions 0.0.1-fixture, 0.0.2-fixture, 0.0.3-fixture."
+  },
+  {
+    "task": "findings release, task 2",
+    "kind": "structure",
+    "changed": "__tests__/integration/v060-rls.test.ts::(module)",
+    "replacedBy": "__tests__/integration/v060-rls.test.ts::NFR-SEC-01: for each tenant table, org A reads 0 rows of org B, and cannot insert a row carrying B where it may insert",
+    "property": "Every tenant table has a row builder, so the isolation case reaches each table pg_catalog lists. The findings release adds the tenant table finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql), so the module gains its builder, an area-finding builder it depends on, the two ids they need (decisionQuestion, areaFinding) and the inserts in buildOrg.",
+    "proof": "The named case enumerates the orgId tables from pg_catalog and fails when one has no builder; with the new builder it reads 0 of B's finding_lines rows from A and its insert of B's line from A's session is refused by row-level security. No existing builder, insert or case changed."
+  },
+  {
+    "task": "findings release, task 2",
+    "kind": "structure",
+    "changed": "__tests__/integration/authz-db-policies.test.ts::(module)",
+    "replacedBy": "__tests__/integration/authz-db-policies.test.ts::FR-AUTHZ-03: for each tenant table, organisation A reads none of organisation B's rows",
+    "property": "seedEveryTenantTable writes a row in every table that holds organisation rows, so the per-table cases are not vacuous. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is a new tenant and append-only table, so the seed adds an area finding and one line on the seed's Q-PP-02 decision.",
+    "proof": "The named case and the append-only refusal case both assert each table holds a row before probing it; both pass with finding_lines seeded in each organisation. The eight added lines are inserts only; no existing line changed."
+  },
+  {
+    "task": "findings release, task 2",
+    "kind": "structure",
+    "changed": "__tests__/integration/prj-archive.test.ts::FR-PRJ-03: projectHasRecords covers every table that references projects",
+    "replacedBy": "__tests__/integration/prj-archive.test.ts::FR-PRJ-03: projectHasRecords covers every table that references projects",
+    "property": "Every table with a foreign key to projects has a ROW builder and is in TABLES_WITH_RECORDS (lib/data/projects.ts). finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) references projects, so the case gains its ROW builder; the list gains the table.",
+    "proof": "The same case: it reads the referencing tables from pg_constraint and fails on one without a builder (it did, before the builder). The builder also writes an area finding and a decision version, which a line needs, so the per-table projectHasRecords check is not specific to finding_lines; the catalogue comparison is what pins it."
+  },
+  {
+    "task": "findings release, task 2",
+    "kind": "structure",
+    "changed": "__tests__/integration/v060-received-time.test.ts::(module)",
+    "replacedBy": "__tests__/integration/v060-received-time.test.ts::FR-DEC-09 NFR-INT-04: every \"(db)\" time column has an always-firing insert trigger on the database clock",
+    "property": "DB_TIME_COLUMNS lists every database-clock time column. finding_lines.linkedAt (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is set by record_set_db_time, so the list gains it in name order, and the comment names where it comes from.",
+    "proof": "The named case compares DB_TIME_COLUMNS with the record_set_db_time triggers pg_trigger lists; it failed listing finding_lines.linkedAt before the entry and passes with it."
+  },
+  {
+    "task": "findings release, task 2",
+    "kind": "structure",
+    "changed": "__tests__/integration/isolation.test.ts::requires every org_isolation policy to actually isolate, not merely exist",
+    "replacedBy": "__tests__/integration/isolation.test.ts::requires every org_isolation policy to actually isolate, not merely exist",
+    "property": "The hardcoded count of org_isolation policies is a tripwire for each new tenant table. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) adds one policy, so the count moves from 28 to 29 and the comment says why.",
+    "proof": "The same case: it reads every org_isolation policy and checks each is ALL, for PUBLIC, on the pinned predicate in USING and WITH CHECK; it failed at 28 (29 found) and passes at 29 with finding_lines' policy checked."
+  },
+  {
+    "task": "findings release, task 2",
+    "kind": "wording",
+    "changed": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 27 orgId-bearing tables, so T1 cannot pass vacuously",
+    "replacedBy": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 28 orgId-bearing tables, so T1 cannot pass vacuously",
+    "property": "The hand-kept list of orgId-bearing tables forces whoever adds one to touch it. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is the 28th, so the list gains it, the title says 28 and the comment names the migration.",
+    "proof": "The renamed case compares the orgId tables pg_catalog lists with the hand list; it failed listing finding_lines before and passes with it."
   }
 ]

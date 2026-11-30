@@ -203,6 +203,16 @@ describe('delete only when empty (route 24 DELETE)', () => {
       decision_versions: (id) => addDecision(fx, id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, status: 'done' }),
       evidence: (id) => addEvidence(fx, id, { kind: 'link', url: 'https://example.org/a' }),
       findings: (id) => addFinding(fx, id, { stage: 'pre-processing', source: 'team' }),
+      // A line needs an area finding and a decision version of its project (design §6.1), so this row also puts the
+      // project in findings and decision_versions: the catalogue check above, not this loop, is what pins the table.
+      finding_lines: async (id) => {
+        const dv = await addDecision(fx, id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, status: 'partly' });
+        const areaFindingId = randomUUID();
+        await testDb.$executeRaw`INSERT INTO findings (id, "orgId", "projectId", stage, source, "riskArea", "raisedById", "requestId", "requestDigest")
+          VALUES (${areaFindingId}, ${fx.org.id}, ${id}, 'pre-processing', 'area', 'PP-A1', ${fx.members.owner.userId}, ${randomUUID()}::uuid, 'd')`;
+        return testDb.$executeRaw`INSERT INTO finding_lines (id, "orgId", "projectId", stage, "areaFindingId", "questionId", "decisionVersionId")
+          VALUES (${randomUUID()}, ${fx.org.id}, ${id}, 'pre-processing', ${areaFindingId}, 'Q-PP-01', ${dv.id})`;
+      },
       stage_reviews: (id) => addStageReview(fx, id, { stage: 'pre-processing' }),
       issued_documents: async (id) => {
         const review = await addStageReview(fx, id, { stage: 'pre-processing' });

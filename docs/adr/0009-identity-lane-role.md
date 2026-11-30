@@ -138,6 +138,7 @@ functions they own; their grants are the "Function-owner grants" table below.
 | `decision_evidence` | SELECT, INSERT |
 | `findings` | SELECT, INSERT |
 | `finding_events` | SELECT, INSERT |
+| `finding_lines` | SELECT, INSERT |
 | `mitigation_versions` | SELECT, INSERT |
 | `mitigation_evidence` | SELECT, INSERT |
 | `accepted_risks` | SELECT, INSERT |

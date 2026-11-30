@@ -11,10 +11,12 @@ import { resetDb } from '../helpers/db';
  * trigger, truncated to milliseconds; a value the client sends is ignored.
  */
 
-/** Every "(db)" time column of 00-contract.md's New models rows, and the clock each uses. */
+/** Every "(db)" time column of 00-contract.md's New models rows, and the clock each uses; finding_lines.linkedAt is
+ * the findings release's (design §6.1). */
 const DB_TIME_COLUMNS = [
   ['accepted_risks', 'receivedAt', 'clock'], ['decision_versions', 'receivedAt', 'clock'], ['document_events', 'at', 'clock'],
-  ['finding_events', 'at', 'clock'], ['findings', 'raisedAt', 'clock'], ['mitigation_versions', 'receivedAt', 'clock'],
+  ['finding_events', 'at', 'clock'], ['finding_lines', 'linkedAt', 'clock'],
+  ['findings', 'raisedAt', 'clock'], ['mitigation_versions', 'receivedAt', 'clock'],
   ['organisation_events', 'at', 'clock'], ['organization_agreements', 'recordedAt', 'clock'], ['platform_events', 'at', 'clock'],
   ['reminder_log', 'at', 'clock'], ['request_receipts', 'createdAt', 'clock'], ['seals', 'sealedAt', 'transaction'],
   ['stage_reviews', 'openedAt', 'clock'], ['tombstones', 'at', 'clock'],

@@ -26,6 +26,7 @@ const V050_WRITTEN = ['users', 'consent_records', 'organizations', 'memberships'
 /** The reading of NFR-REL-07 recorded in the contract (Data model, "NFR-REL-07 against 9.5"; owner question 6). */
 const T03 = '20261030000300_v060_03_tenant';
 const V061 = '20261112000000_v061_organisation_legal_name';
+const FINDINGS_AREA = '20261130100000_findings_area_lines';
 /**
  * An entry allows one constraint of one table in one migration file: the match is on all three, so the same name in
  * another file (a later migration adding a stricter CHECK of that name) is a finding.
@@ -38,6 +39,8 @@ const ALLOWED = [
   // v0.6.1 (V061): both keep every v0.5.0 and v0.6.0 write valid.
   { table: 'organisation_events', constraint: 'organisation_events_action_check', file: V061, why: 'dropped and added back with one more action; every earlier action stays allowed' },
   { table: 'organizations', constraint: 'organizations_legalName_chk', file: V061, why: 'on a new nullable column: no old write sets it, and NULL passes' },
+  // Findings release (content 5.3.0), design §3: v0.12.0 writes only 'shortfall' and 'team', which the wider CHECK keeps.
+  { table: 'findings', constraint: 'findings_source_check', file: FINDINGS_AREA, why: "replaced by a wider CHECK (adds 'area') every v0.12.0 row and write meets" },
 ];
 const isAllowed = (f: { file: string; table?: string; name: string }) =>
   ALLOWED.some((a) => a.constraint === f.name && a.table === f.table && a.file === f.file);
@@ -168,7 +171,7 @@ describe('NFR-REL-07 migration lint (expand only)', () => {
     const sql = (e: (typeof ALLOWED)[number]) => stripComments(`
       ALTER TABLE "${e.table}" DROP CONSTRAINT "${e.constraint}";
       ALTER TABLE "${e.table}" ADD CONSTRAINT "${e.constraint}" CHECK ("x" IS NOT NULL);`);
-    const found = (files: MigrationFile[]) => [...dropsAndRenames(files), ...addedChecks(files, [...V050_WRITTEN, 'organisation_events'])];
+    const found = (files: MigrationFile[]) => [...dropsAndRenames(files), ...addedChecks(files, [...V050_WRITTEN, 'organisation_events', 'findings'])];
     for (const e of ALLOWED) {
       // The real file, table and name: allowed.
       expect(found([{ name: e.file, sql: sql(e) }]).filter((f) => !isAllowed(f)), `${e.constraint} in its own file`).toEqual([]);
