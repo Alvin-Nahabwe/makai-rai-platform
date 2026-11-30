@@ -63,7 +63,7 @@
               ],
               "primaryArea": "PP-01",
               "tier": "must-have",
-              "gapSentence": "No written problem statement that says what success looks like.",
+              "gapSentence": "No complete, written problem statement that says what success looks like.",
               "noControlCovers": true,
               "expectedPractice": "Your team has a written problem statement that names who has the problem, what decision or task your system will support, and what success looks like. It states success in terms you can check later: the measure, the target you set, and what would count as not good enough.",
               "whyAsked": "Without a written problem statement, nobody can tell later whether your system helped, and the work drifts towards whatever the data happens to allow.",
