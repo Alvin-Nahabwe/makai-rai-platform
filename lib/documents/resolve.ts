@@ -8,7 +8,7 @@ import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion } from '@/ty
 import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
 import type { SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
-import { loadContent, runningContent } from '@/lib/content/loader';
+import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup } from '@/lib/content/suggestions';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
@@ -55,8 +55,8 @@ export interface SealedFinding {
  * content it was saved under; null for a withdrawn question or one the gate left out.
  */
 export interface SealedLine {
-  /** `raisingContentVersionId`: the content the raising version was recorded against, null when its row cannot be read (the seal check reports that). */
-  id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingContentVersionId: string | null;
+  /** `raisingSemver`: the content version the raising version was saved under, as the seal names it (ruling T6-R4). */
+  id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingSemver: string;
   status: 'short' | 'in_place' | 'withdrawn'; answer: string | null;
 }
 /** A stage as a seal holds it: the seal's own facts (G069). */
@@ -506,7 +506,7 @@ function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSn
   const now = own.areas.get(f.riskArea);
   if (now !== undefined) return wordsThenCode(now.name, f.riskArea);
   for (const l of sealed.lines) {
-    const then = l.areaFindingId === f.id && l.raisingContentVersionId !== null ? snap.contents.get(l.raisingContentVersionId)?.areas.get(f.riskArea) : undefined;
+    const then = l.areaFindingId === f.id ? loadContent(l.raisingSemver).areas.get(f.riskArea) : undefined;
     if (then !== undefined) return FINDINGS_COPY.finding.areaRetired(wordsThenCode(then.name, f.riskArea));
   }
   throw new FindingIntegrityError(`documents: area finding ${f.id}: no content names area ${f.riskArea}`);
@@ -514,15 +514,16 @@ function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSn
 
 /**
  * The content that words a line (design §6.8; ruling T6-R2): the stage's layout content when it holds the question with a gap sentence,
- * else the content its raising version was recorded against (a seal made on content without area findings, or a question the layout no
+ * else the content its raising version was saved under, as the seal names it (T6-R4; a seal made on content without area findings, or a question the layout no
  * longer holds). A line neither words is FindingIntegrityError: an area finding never prints without its lines.
  */
-function lineWording(l: SealedLine, layout: LoadedContent | null, snap: DocumentSnapshot): { gap: string; tier: FindingTier; order: number } {
+function lineWording(l: SealedLine, layout: LoadedContent | null): { gap: string; tier: FindingTier; order: number } {
   const from = (c: LoadedContent | null | undefined) => {
     const q = c?.questions.get(l.questionId);
     return q?.gapSentence === undefined || q.tier === undefined ? undefined : { gap: q.gapSentence, tier: q.tier, order: q.order };
   };
-  const w = from(layout) ?? from(l.raisingContentVersionId === null ? undefined : snap.contents.get(l.raisingContentVersionId));
+  // The raising version's content as the seal names it (T6-R4); a version this deployment does not list is the retention ruling's breach.
+  const w = from(layout) ?? from(loadContent(l.raisingSemver));
   if (w === undefined) throw new FindingIntegrityError(`documents: line ${l.id} of ${l.questionId}: no content can word it`);
   return w;
 }
@@ -533,7 +534,7 @@ function lineWording(l: SealedLine, layout: LoadedContent | null, snap: Document
  * print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without an area layout (T6-R2).
  */
 function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot, all: boolean): string[] {
-  const own = sealed.lines.filter((l) => l.areaFindingId === f.id).map((l) => ({ l, w: lineWording(l, layout, snap) }))
+  const own = sealed.lines.filter((l) => l.areaFindingId === f.id).map((l) => ({ l, w: lineWording(l, layout) }))
     .sort((x, y) => x.w.order - y.w.order || x.l.questionId.localeCompare(y.l.questionId));
   return own.filter(({ l }) => all || l.status === 'short').map(({ l, w }) => (all
     ? areaLineText(l.questionId, w.gap, l.answer, LINE_STATUS_WORD[l.status], TIER_WORD[w.tier])
@@ -542,15 +543,19 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
 
 /**
  * "Risk area:" of a finding (review sfh M1). An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
- * document: the seal's own content only; an area it does not hold is FindingIntegrityError (review M-7). Otherwise (a `/1` seal, a
- * draft): `areaText`, as before.
+ * document: the seal's own content (review M-7); an area it no longer holds is named from the newest listed content holding it, marked
+ * retired (ruling T6-R5); one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`, as before.
  */
 function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot, layout: LoadedContent | null): string {
   if (f.source === 'area') return `Risk area: ${areaFindingText(f, sealed, snap)}`;
   if (snap.provenance.kind === 'sealed' && sealed.manifest.format === 'makrai.seal/2' && area !== null) {
     const own = sealContentOf(sealed)?.areas.get(area);
-    if (own === undefined) throw new FindingIntegrityError(`documents: finding ${f.id}: the seal's content does not hold area ${area}`);
-    return `Risk area: ${wordsThenCode(own.name, area)}`;
+    if (own !== undefined) return `Risk area: ${wordsThenCode(own.name, area)}`;
+    // Ruling T6-R5: an area the seal's content no longer holds (retired) is named from the newest listed content that holds it, marked
+    // retired, as design §6.6 names a retired area; only an area no listed content names is an integrity error.
+    const then = listedContents().map((c) => c.areas.get(area)).find((x) => x !== undefined);
+    if (then === undefined) throw new FindingIntegrityError(`documents: finding ${f.id}: no listed content names area ${area}`);
+    return `Risk area: ${FINDINGS_COPY.finding.areaRetired(wordsThenCode(then.name, area))}`;
   }
   return `Risk area: ${areaText(snap, area, layout)}`;
 }

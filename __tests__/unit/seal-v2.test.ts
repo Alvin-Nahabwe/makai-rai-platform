@@ -67,6 +67,10 @@ const sealOf = (rows: Rows, plan: ManifestPlan) => {
 const check = (rows: Rows, s: { bytes: Uint8Array; fingerprint: string }) =>
   checkSealRows({ sealId: 'sl-a', manifestBytes: s.bytes, fingerprint: s.fingerprint, rows, tombstones: [] });
 
+/** The content reference a decision entry seals, as the `/1` vector's framework row gives it (ruling T6-R4: a line seals its raising version's). */
+const fv01 = v1.rows.framework_versions.find((r) => r.id === 'fv_fixture_0_0_1') as Row;
+const CONTENT_01 = { semver: fv01.semver, contentHash: fv01.contentHash };
+
 describe('makrai.seal/2 (design §6.8, PR-3)', () => {
   it('names every line, sorted by id, and each line\'s raising version among the decision versions', () => {
     const m = manifestFromRows(areaRows(), areaPlan()) as SealManifestV2;
@@ -74,11 +78,11 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
     // Ruling T6-R1: each line carries its status at sealing and the inputs of that status the manifest does not otherwise seal.
     expect(m.lines).toEqual([
       {
-        id: 'ln-1', areaFindingId: 'fa-1', questionId: 'Q-PP-04', decisionVersionId: 'dv-04-1', raisingNumber: 1,
+        id: 'ln-1', areaFindingId: 'fa-1', questionId: 'Q-PP-04', decisionVersionId: 'dv-04-1', raisingNumber: 1, raisingContent: CONTENT_01,
         current: { id: 'dv-04-2', status: 'done', baseNumber: 1 }, gate: null, status: 'in_place',
       },
       {
-        id: 'ln-2', areaFindingId: 'fa-1', questionId: 'Q-PP-05', decisionVersionId: 'dv-05-1', raisingNumber: 1,
+        id: 'ln-2', areaFindingId: 'fa-1', questionId: 'Q-PP-05', decisionVersionId: 'dv-05-1', raisingNumber: 1, raisingContent: CONTENT_01,
         current: { id: 'dv-05-1', status: 'not_yet', baseNumber: null }, gate: null, status: 'short',
       },
     ]);
@@ -127,6 +131,10 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
     const rebased = areaRows();
     rebased.decision_versions[1] = { ...rebased.decision_versions[1], baseVersionNumber: 9 };
     expect(check(rebased, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].current.baseNumber' });
+    // Ruling T6-R4: the content the raising version was saved under words the line, so it is sealed too.
+    const recontented = areaRows();
+    recontented.decision_versions[0] = { ...recontented.decision_versions[0], contentVersionId: 'fv_fixture_0_0_2' };
+    expect(check(recontented, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].raisingContent.contentHash' });
   });
 
   it('T6-R1: the reviewer\'s probe on vector 02 (a withdrawn line) now fails the check: the withdrawal\'s base or the raising number changed', () => {
@@ -137,6 +145,8 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
     const edit = (id: string, change: Row): Rows => ({ ...v.rows, decision_versions: v.rows.decision_versions.map((r) => (r.id === id ? { ...r, ...change } : r)) });
     expect(at(edit('dv-05-2', { baseVersionNumber: 9 }))).toMatchObject({ kind: 'mismatch', firstDifference: expect.stringMatching(/^lines\[ln-3\]\.current\.baseNumber$/) });
     expect(at(edit('dv-05-1', { versionNumber: 7 }))).toMatchObject({ kind: 'mismatch', firstDifference: expect.stringMatching(/^lines\[ln-3\]\.raisingNumber$/) });
+    // T6-R4, the probe extended: the raising version's content changed under the seal.
+    expect(at(edit('dv-05-1', { contentVersionId: 'fv_fixture_0_0_2' }))).toMatchObject({ kind: 'mismatch', firstDifference: 'lines[ln-3].raisingContent.contentHash' });
   });
 
   it('the builder refuses a plan whose line it cannot read, and a line whose raising version is of another question', () => {

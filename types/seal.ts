@@ -54,11 +54,11 @@ export interface SealManifestV1 {
 }
 /**
  * One line of an area finding (findings release design §6.8): `decisionVersionId` is the version that raised it (PR-3), with its
- * number; `current` is the question's current version at sealing, `gate` its gate's (a conditional question); `status` the line's
+ * number and the content it was saved under (ruling T6-R4); `current` is the question's current version at sealing, `gate` its gate's (a conditional question); `status` the line's
  * status at sealing, derived from those by the one rule (ruling T6-R1). No free text.
  */
 export interface ManifestLine {
-  id: string; areaFindingId: string; questionId: string; decisionVersionId: string; raisingNumber: number;
+  id: string; areaFindingId: string; questionId: string; decisionVersionId: string; raisingNumber: number; raisingContent: ManifestContent;
   current: { id: string; status: StoredDecisionStatus | null; baseNumber: number | null };
   gate: { id: string; scopeAnswer: ScopeAnswer | null } | null;
   status: 'short' | 'in_place' | 'withdrawn';

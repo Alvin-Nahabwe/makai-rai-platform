@@ -62,8 +62,6 @@ const RISK_SELECT = {
   id: true, findingId: true, acceptedByUserId: true, acceptedByRole: true, accepterRole: true, reason: true, lookAgainNote: true,
   lookAgainOn: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true,
 } satisfies Prisma.AcceptedRiskSelect;
-/** What a document reads of a line's raising version: the content it was recorded against, which can word the line (ruling T6-R2). */
-const LINE_VERSION_SELECT = { id: true, questionId: true, contentVersionId: true } satisfies Prisma.DecisionVersionSelect;
 const SEAL_SELECT = {
   id: true, sealNumber: true, fingerprint: true, sealedAt: true, sealedById: true, sealedByRole: true, manifest: true, stageReviewId: true,
   stageReview: { select: { id: true, projectId: true, stage: true, numberInStage: true, preparedFor: true } },
@@ -75,7 +73,6 @@ type FindingRow = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
 type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
 type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
 type RiskRow = Prisma.AcceptedRiskGetPayload<{ select: typeof RISK_SELECT }>;
-type LineVersionRow = Prisma.DecisionVersionGetPayload<{ select: typeof LINE_VERSION_SELECT }>;
 
 /** In-memory rows a draft's manifest is built with, standing where a seal and its review would: never written (Task 6). */
 export type DraftHeader = { sealRow: Record<string, unknown>; reviewRow: Record<string, unknown> };
@@ -89,8 +86,6 @@ type StageOrigin =
 interface RawStage {
   stage: Stage; origin: StageOrigin; manifest: SealManifest; derived: Map<string, string>;
   decisions: DecisionRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
-  /** `/2` with lines: each line's raising version (a row the seal check reads too; one missing is the check's to report). */
-  lineVersions: LineVersionRow[];
 }
 
 /** How an error names a stage's manifest: its seal's id, or `draft:<stage>`. Ids only (NFR-PRIV-03). */
@@ -141,11 +136,7 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
     throw new Error(`documents: ${of} names events, mitigation versions or accepted risks that have no row`);
   }
   const derived = new Map(manifest.decisions.flatMap((d) => ('derived' in d ? [[d.question, d.from] as [string, string]] : [])));
-  // `/2` (design §6.8): each line's raising version, for the content that can word it (ruling T6-R2). Its status is sealed (T6-R1).
-  // A row missing or changed is not refused here: the seal check, which runs before anything renders, reports it (review sfh M2).
-  const lineVersionIds = manifest.format === FORMAT_V2 ? [...new Set(manifest.lines.map((l) => l.decisionVersionId))] : [];
-  const lineVersions = lineVersionIds.length === 0 ? [] : await tx.decisionVersion.findMany({ where: { id: { in: lineVersionIds } }, select: LINE_VERSION_SELECT });
-  return { stage, origin, manifest, derived, decisions, findings, events, mitigations, risks, lineVersions };
+  return { stage, origin, manifest, derived, decisions, findings, events, mitigations, risks };
 }
 
 function toDecisionRow(r: DecisionRow): DecisionVersionRow {
@@ -225,7 +216,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 
   const contentRefs = new Map<string, ContentRef>();
   const contents = new Map<string, LoadedContent>();
-  for (const id of new Set(all.flatMap((r) => [...r.decisions.map((d) => d.contentVersionId), ...r.lineVersions.map((v) => v.contentVersionId)]))) {
+  for (const id of new Set(all.flatMap((r) => r.decisions.map((d) => d.contentVersionId)))) {
     const ref = await contentRefById(tx, id);
     contentRefs.set(id, ref);
     contents.set(id, loadContent(ref.semver));
@@ -334,26 +325,22 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 }
 
 /**
- * Each line of a `/2` manifest as the seal holds it (design §6.8; rulings PR-3, T6-R1): its status at sealing is the manifest's own,
- * derived when sealing by the one rule screens use (`deriveLineStatus`) and checked against the named rows by the seal check, so it is
- * read here, never derived again. The answer is the label of its question's current version at sealing, in the words of the content
- * that version was saved under, when that version is the question's sealed entry (a withdrawal or a version the gate left out has
- * none). The raising version's content is kept for wording the line (T6-R2); a raising row missing or of another question gives
- * none here and is the seal check's to report, which runs before anything renders (review sfh M2). `/1` holds no line.
+ * Each line of a `/2` manifest as the seal holds it (design §6.8; rulings PR-3, T6-R1, T6-R4): its status at sealing and the content
+ * its raising version was saved under are the manifest's own, checked against the named rows by the seal check, so they are read here,
+ * never derived again and never read from a row (review sfh M2: a changed row is the seal check's to report, before anything renders).
+ * The answer is the label of its question's current version at sealing, in the words of the content that version was saved under, when
+ * that version is the question's sealed entry (a withdrawal or a version the gate left out has none). `/1` holds no line.
  */
 function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>, contents: ReadonlyMap<string, LoadedContent>): SealedLine[] {
   if (r.manifest.format !== FORMAT_V2) return [];
-  const raisingOf = new Map(r.lineVersions.map((v) => [v.id, v]));
   return r.manifest.lines.map((l): SealedLine => {
-    const raising = raisingOf.get(l.decisionVersionId);
     const d = decisions.get(l.questionId);
     const entry = d !== undefined && d.row.id === l.current.id ? d : undefined;
     const own = entry === undefined ? undefined : contents.get(entry.row.contentVersionId)?.questions.get(entry.row.questionId);
     const status = entry?.row.status;
     return {
       id: l.id, areaFindingId: l.areaFindingId, questionId: l.questionId, raisingVersionId: l.decisionVersionId,
-      raisingContentVersionId: raising !== undefined && raising.questionId === l.questionId ? raising.contentVersionId : null,
-      status: l.status,
+      raisingSemver: l.raisingContent.semver, status: l.status,
       answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey),
     };
   });

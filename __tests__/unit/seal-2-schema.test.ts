@@ -18,7 +18,8 @@ describe('docs/formats/seal-2.schema.json', () => {
     expect(two.required).toEqual([...one.required, 'lines'].sort());
     expect(two.properties.lines.items).toEqual({ $ref: '#/$defs/line' });
     expect(two.$defs.line.additionalProperties).toBe(false);
-    expect([...two.$defs.line.required].sort()).toEqual(['areaFindingId', 'current', 'decisionVersionId', 'gate', 'id', 'questionId', 'raisingNumber', 'status']);
+    expect([...two.$defs.line.required].sort()).toEqual(['areaFindingId', 'current', 'decisionVersionId', 'gate', 'id', 'questionId', 'raisingContent', 'raisingNumber', 'status']);
+    expect(two.$defs.line.properties.raisingContent).toEqual({ $ref: '#/$defs/content' });
     expect(two.$defs.line.properties.status.enum).toEqual(['short', 'in_place', 'withdrawn']);
     expect([...two.$defs.line.properties.current.required].sort()).toEqual(['baseNumber', 'id', 'status']);
     expect(two.$defs.line.properties.current.additionalProperties).toBe(false);
