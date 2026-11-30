@@ -401,12 +401,14 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
     return e.isDirectory() ? files(p) : /\.(ts|tsx)$/.test(e.name) ? [p] : [];
   });
   const FINDINGS = 'lib/data/findings.ts';
+  // Area findings (findings release design §6.2): raiseAreaLine is the write onShortfallSaved hands an area save to.
+  const AREA_FINDINGS = 'lib/data/areaFindings.ts';
   const src = readFileSync(FINDINGS, 'utf8');
+  const areaSrc = readFileSync(AREA_FINDINGS, 'utf8');
 
-  /** Every top-level function of lib/data/findings.ts with its body (up to the closing brace at column 0). */
-  const bodies = new Map<string, string>(
-    [...src.matchAll(/^(?:export )?(?:async )?function (\w+)[\s\S]*?\n\}\n/gm)].map((m) => [m[1], m[0]]),
-  );
+  /** Every top-level function of lib/data/findings.ts and lib/data/areaFindings.ts with its body (up to the closing brace at column 0). */
+  const topLevel = (text: string) => [...text.matchAll(/^(?:export )?(?:async )?function (\w+)[\s\S]*?\n\}\n/gm)].map((m) => [m[1], m[0]] as const);
+  const bodies = new Map<string, string>([...topLevel(src), ...topLevel(areaSrc)]);
   /** True when the function, or a function of the same file it calls, takes the per-finding lock. */
   function locks(name: string, seen = new Set<string>()): boolean {
     if (seen.has(name)) return false;
@@ -421,8 +423,8 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
     expect(callers).toEqual(['lib/data/decisions.ts']);
   });
 
-  it('NFR-MNT-01 SRS 5.3 item 11: every exported write of lib/data/findings.ts takes the per-finding lock', () => {
-    const writes = ['onShortfallSaved', 'addMitigation', 'updateMitigation', 'acceptRisk', 'reopenFinding', 'withdrawFinding', 'closeByDecision'];
+  it('NFR-MNT-01 SRS 5.3 item 11: every exported write of lib/data/findings.ts and lib/data/areaFindings.ts takes the per-finding lock', () => {
+    const writes = ['onShortfallSaved', 'addMitigation', 'updateMitigation', 'acceptRisk', 'reopenFinding', 'withdrawFinding', 'closeByDecision', 'raiseAreaLine'];
     // The list is the file's exported functions that insert, read from the file itself, so a new write cannot be missed.
     const exportedInserting = [...bodies.entries()]
       .filter(([, body]) => body.startsWith('export ') && /\.create(Many)?\(/.test([...body.matchAll(/\b(\w+)\(/g)].map(([, c]) => bodies.get(c) ?? '').join('\n') + body))
@@ -434,6 +436,41 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
   it('NFR-MNT-01 (lint self-test): a write that skips the lock is found', () => {
     bodies.set('probeWrite', 'export async function probeWrite() {\n  await tx.finding.create({});\n}\n');
     try { expect(locks('probeWrite')).toBe(false); } finally { bodies.delete('probeWrite'); }
+  });
+
+  // Design §6.2: one advisory key per area, taken before any finding lock and before any insert, so at most one area finding
+  // of (project, stage, area) is open. AGENTS.md §3: the guard's production callers are enumerated from disk.
+  /** The body without comment lines, so a name in a comment is neither a call nor a position. */
+  const code = (body: string) => body.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+  /** The files of app and lib, other than `except`, whose code calls `name(` (a definition is not a call). */
+  const callersOf = (name: string, except?: string) => [...files('app'), ...files('lib')].filter((f) => {
+    const text = code(readFileSync(f, 'utf8')).replace(new RegExp(`function ${name}\\b`, 'g'), '');
+    return f !== except && new RegExp(`\\b${name}\\(`).test(text);
+  }).sort();
+  /** lockArea( first, then lockFinding(, then the first insert, in the body's code. */
+  const areaOrdered = (body: string) => {
+    const c = code(body.replace(/^.*\n/, ''));
+    const [area, finding, insert] = [c.indexOf('lockArea('), c.indexOf('lockFinding('), c.search(/\.create(Many)?\(/)];
+    return area !== -1 && finding !== -1 && insert !== -1 && area < finding && finding < insert;
+  };
+
+  it('design §6.2: lockArea has exactly one production caller, lib/data/areaFindings.ts', () => {
+    expect(callersOf('lockArea')).toEqual([AREA_FINDINGS]);
+  });
+
+  it('design §6.3: raiseAreaLine has exactly one production caller, lib/data/findings.ts', () => {
+    expect(callersOf('raiseAreaLine', AREA_FINDINGS)).toEqual([FINDINGS]);
+  });
+
+  it('design §6.2: raiseAreaLine takes the area key, then finding locks, before its first insert', () => {
+    expect(areaOrdered(bodies.get('raiseAreaLine') ?? '')).toBe(true);
+  });
+
+  it('design §6.2 (lint self-test): an insert before the area key, or a missing key, is found', () => {
+    expect(areaOrdered('export async function p() {\n  await tx.finding.create({});\n  await lockArea(tx);\n  await lockFinding(tx, id);\n}\n')).toBe(false);
+    expect(areaOrdered('export async function p() {\n  await lockFinding(tx, id);\n  await tx.finding.create({});\n}\n')).toBe(false);
+    expect(areaOrdered('export async function p() {\n  await lockFinding(tx, id);\n  await lockArea(tx);\n  await tx.finding.create({});\n}\n')).toBe(false);
+    expect(areaOrdered('export async function p() {\n  await lockArea(tx);\n  await lockFinding(tx, id);\n  await tx.finding.create({});\n}\n')).toBe(true);
   });
 });
 
