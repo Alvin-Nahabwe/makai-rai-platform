@@ -44,7 +44,7 @@ function snap(docType: DocumentSnapshot['documentType'], stage: Stage, s: Spec):
     },
     preparedFor: null, manifest: { format: 'makrai.seal/1', content: { semver: '0.0.1-fixture', contentHash: 'h' }, decisions: [] } as never,
     // dv-2, the version that closed the finding, is a version of the finding's own question Q-PP-01.
-    decisions: new Map([['Q-PP-01', { row: { id: 'dv-2', questionId: 'Q-PP-01', scopeAnswer: null, status: 'done' }, decidedBy: null, evidence: [] } as never]]), derived: new Map(), findings: [{ finding: f, mitigations: [m], acceptedRisk: null, events: [] }],
+    decisions: new Map([['Q-PP-01', { row: { id: 'dv-2', questionId: 'Q-PP-01', scopeAnswer: null, status: 'done' }, decidedBy: null, evidence: [] } as never]]), derived: new Map(), lines: [], findings: [{ finding: f, mitigations: [m], acceptedRisk: null, events: [] }],
   };
   const stages = Object.fromEntries(STAGES.map((x) => [x, x === stage ? chosen : null])) as DocumentSnapshot['stages'];
   const tombstones = new Map(s.erasedOn === undefined ? [] : [['mv-1', new Map([['what', s.erasedOn]])]]);

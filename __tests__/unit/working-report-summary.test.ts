@@ -69,7 +69,7 @@ function stage(st: Stage, s: StageSpec = {}): SnapshotStage {
     seal: { kind: 'draft', key: `draft:${st}`, takenAt: TAKEN, enteredByPeople: decisions.size === 0 ? 0 : 1, openReview: null, lastSealedReview: null },
     preparedFor: null,
     manifest: { format: 'makrai.seal/1', content: { semver: '0.0.1-fixture', contentHash: 'h' }, decisions: [] } as unknown as SealManifestV1,
-    decisions, derived: new Map(Object.entries(s.derived ?? {})), findings: s.findings ?? [],
+    decisions, derived: new Map(Object.entries(s.derived ?? {})), lines: [], findings: s.findings ?? [],
   };
 }
 

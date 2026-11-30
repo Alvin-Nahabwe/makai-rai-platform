@@ -1108,8 +1108,7 @@ export async function openShortfallForQuestion(
     // The latest raised, should a reopen of an older one have left two open.
     const last = open.at(-1);
     if (last === undefined) return null;
-    const closable = !last.current.some(isOpenWork) && (await decisionClosures(tx, projectId, [last])).has(last.finding.id);
-    return closable ? { findingId: last.finding.id, closable: true } : { findingId: last.finding.id };
+    return (await earlierClosable(tx, projectId, last)) ? { findingId: last.finding.id, closable: true } : { findingId: last.finding.id };
   });
 }
 
@@ -1148,11 +1147,18 @@ export async function areaFindingNameIn(tx: TenantTx, projectId: string, finding
 }
 
 /**
- * Whether the earlier (shortfall) finding can be closed by a decision now (R4): a decision closure is available for it and no
- * mitigation of it is planned or in progress, as `openShortfallForQuestion` decides it, in the caller's tenant transaction so the
+ * Whether the earlier (shortfall) finding can be closed by a decision now (R4, `earlierClosable`), in the caller's tenant transaction so the
  * question page reads its link and this in one snapshot (Task 5 review ts M3). `NotFoundError` for another project's finding.
  */
 export async function earlierFindingClosable(tx: TenantTx, projectId: string, findingId: string): Promise<boolean> {
-  const record = await loadFinding(tx, projectId, findingId);
-  return !record.current.some(isOpenWork) && (await decisionClosures(tx, projectId, [record])).has(findingId);
+  return earlierClosable(tx, projectId, await loadFinding(tx, projectId, findingId));
+}
+
+/**
+ * R4's rule, written once (Task 5 re-review N1): an earlier finding can be closed by a decision now when a decision closure is
+ * available for it and no mitigation of it is planned or in progress. `openShortfallForQuestion` and `earlierFindingClosable` both
+ * read it.
+ */
+async function earlierClosable(tx: TenantTx, projectId: string, record: FindingRecord): Promise<boolean> {
+  return !record.current.some(isOpenWork) && (await decisionClosures(tx, projectId, [record])).has(record.finding.id);
 }

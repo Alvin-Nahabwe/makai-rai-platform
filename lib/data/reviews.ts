@@ -300,7 +300,9 @@ async function stageIdsNow(tx: TenantTx, content: LoadedContent, projectId: stri
     const q = (r as { questionId?: unknown; stage?: unknown }).questionId;
     if ((r as { stage?: unknown }).stage === stage && typeof q === 'string' && !known.has(q)) cut.add(q);
   }
-  const kept = cut.size === 0 ? rows : { ...rows, decision_versions: rows.decision_versions.filter((r) => !cut.has((r as { questionId: string }).questionId)) };
+  const outside = (r: object) => cut.has((r as { questionId: string }).questionId);
+  // A line of a set-aside question goes with its versions, as the draft record does (`liveDecisionRows`).
+  const kept = cut.size === 0 ? rows : { ...rows, decision_versions: rows.decision_versions.filter((r) => !outside(r)), finding_lines: rows.finding_lines.filter((r) => !outside(r)) };
   return { ids: stagePlan(kept, { stage, content }).ids, cut: [...cut].sort() };
 }
 

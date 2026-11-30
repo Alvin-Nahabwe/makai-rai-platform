@@ -69,7 +69,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
   const nextLink = next === null ? null : marked(p.canWrite ? E.start(STAGE_TITLE[next]) : E.view(STAGE_TITLE[next]), STAGE_TITLE[next], stageTerm(next));
   // First uses on this screen, in reading order, each defined beside it: a risk area at the heading of the items that have none,
   // a control at the first "Suggested controls", the working report at the "more" line when there is one and else at the action.
-  const firstControls = p.summary.controlsShown ? groups.flatMap((g) => g.items).find((i) => i.controls.length > 0)?.findingId ?? null : null;
+  const firstControls = p.summary.controlsShown ? groups.flatMap((g) => g.items).find((i) => i.controls.length > 0)?.itemId ?? null : null;
   const reportInMore = more > 0;
   const reportLabel = reportInMore ? null : marked(E.openReport, 'working report', TERM_WORKING_REPORT);
   return (
@@ -98,13 +98,13 @@ export function StageEnd(p: StageEndProps): ReactElement {
             </h3>
             <ul className="stage-end__items" role="list">
               {g.items.map((i) => (
-                <li key={i.findingId} className="stage-end__item" data-open-item>
+                <li key={i.itemId} className="stage-end__item" data-open-item>
                   {i.questionId === null || !p.hasQuestion(i.stage, i.questionId)
                     ? i.title
                     : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
                   {p.summary.controlsShown && i.controls.length > 0 ? (
                     <div className="stage-end__controls">
-                      {i.findingId === firstControls
+                      {i.itemId === firstControls
                         ? <p><Term of={TERM_CONTROL}>{WORKING_REPORT_PAGE.controls}</Term>{tip(TERM_CONTROL)}</p>
                         : <p>{WORKING_REPORT_PAGE.controls}</p>}
                       <ul role="list">{i.controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>

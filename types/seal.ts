@@ -52,6 +52,12 @@ export interface SealManifestV1 {
   decisions: ManifestDecision[];
   findings: ManifestFinding[];
 }
+/** One line of an area finding (findings release design §6.8): ids only; `decisionVersionId` is the version that raised it (PR-3). */
+export interface ManifestLine { id: string; areaFindingId: string; questionId: string; decisionVersionId: string }
+/** `makrai.seal/2`: `/1`'s manifest plus the stage's lines; each line's raising version is among the named decision versions. */
+export type SealManifestV2 = Omit<SealManifestV1, 'format'> & { format: 'makrai.seal/2'; lines: ManifestLine[] };
+/** Either format a stored seal may hold: `/1` (every seal before the findings release) or `/2`. */
+export type SealManifest = SealManifestV1 | SealManifestV2;
 export type SealCheckResult =
   | { kind: 'valid'; erasedFields: number; erasedFiles: number; erasedOn: CalendarDate | null; clockWarnings: string[] }
   | { kind: 'mismatch'; firstDifference: string }

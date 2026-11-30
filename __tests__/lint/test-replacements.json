@@ -3894,5 +3894,53 @@
     "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::NFR-MNT-01 SRS 5.3 item 11: every exported write of lib/data/findings.ts, lib/data/areaFindings.ts and lib/data/findingRecords.ts takes the per-finding lock",
     "property": "The base tag's title, renamed twice in this release (Task 3 added lib/data/areaFindings.ts, Task 4 adds lib/data/findingRecords.ts), maps to the title at HEAD: every exported function that inserts into the findings tables, in any of the three modules, takes the per-finding lock.",
     "proof": "Same case as the Task 4 rule entry above: with a throwaway exported insert added to lib/data/findingRecords.ts it failed; removed, it passes. With the finding-lock loop removed from raiseAreaLine it fails (Task 3's proof, unchanged by this rename)."
+  },
+  {
+    "task": "findings release, task 6",
+    "kind": "structure",
+    "changed": "__tests__/unit/seal-check-rows.test.ts::(module)",
+    "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "property": "The file's module code builds makrai.seal/1 rows and plans for the cases below; the cases, their rows and their expectations are unchanged.",
+    "proof": "Two module lines changed, both forced by SEAL_SOURCE_TABLES gaining finding_lines (findings release design §6.8, seal /2): the Rows type no longer requires a finding_lines list (a /1 plan never reads one, and these /1 rows hold none), and mapRows maps only the tables the rows hold. npx vitest run __tests__/unit/seal-check-rows.test.ts passes every case as before; __tests__/unit/seal-v2.test.ts asserts that a /1 plan gives /1 bytes with no lines key."
+  },
+  {
+    "task": "findings release, task 6",
+    "kind": "rule",
+    "changed": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "property": "SEAL_SOURCE_SQL has exactly one row_to_json query per source table, each taking the organisation as $1, plus tombstones; the source tables are the eleven of makrai.seal/1 and finding_lines, which makrai.seal/2 seals (findings release design §6.8).",
+    "proof": "The case's list gains finding_lines, the table seal /2 reads; every other assertion is unchanged. With finding_lines removed from SEAL_SOURCE_TABLES in lib/integrity/sealCheck.mjs the case fails, and so does __tests__/integration/seal-v2.test.ts (readStageRows: no rows were read for finding_lines)."
+  },
+  {
+    "task": "findings release, task 6",
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The team export's snapshot validates against the published schema of the format it writes, now makrai.team-export/3 (findings release design §6.8, AC 11), and counts every decision version; every other assertion is unchanged.",
+    "proof": "The schema path and the format id move from /2 to /3, the format TEAM_EXPORT_FORMAT now writes; docs/formats/team-export-2.json is kept as released (__tests__/unit/team-export-3-format.test.ts checks that /3 is /2 plus findingLines and a closed source). Against team-export-2.json the snapshot fails: its project has findingLines, which /2's additionalProperties: false refuses."
+  },
+  {
+    "task": "findings release, task 6",
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "replacedBy": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "property": "The README names the format id the export writes (now makrai.team-export/3), how to check a seal and why links are not included.",
+    "proof": "Only the format id in the first assertion changes, to the one lib/export/readme.ts now names; with the README left naming /2 the case fails."
+  },
+  {
+    "task": "findings release, task 6",
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-builder.test.ts::FR-REV-03: three decisions and one file seal with the stored fingerprint over the stored bytes, the three version ids and the file hash",
+    "replacedBy": "__tests__/integration/seal-builder.test.ts::FR-REV-03: three decisions and one file seal with the stored fingerprint over the stored bytes, the three version ids and the file hash",
+    "property": "A seal of three decisions and one file is stored with the fingerprint over its bytes, in the format the builder writes (makrai.seal/2 from the findings release, design §6.8), naming the three version ids and the file hash.",
+    "proof": "Only the stored format id changes, from makrai.seal/1 to makrai.seal/2 (lib/data/seals.ts FORMAT); the fingerprint, version ids and file hash assertions are unchanged. With FORMAT back at /1 the case fails. A /1 seal still verifies and renders byte for byte: __tests__/integration/seal-v1-compat.test.ts."
+  },
+  {
+    "task": "findings release, task 6",
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::FR-REV-05 (5.3 items 2 and 11): the plan takes a withdrawal as current, the latest version per mitigation, every event, the latest accepted risk and only the chosen versions' evidence",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-05 (5.3 items 2 and 11): the plan takes a withdrawal as current, the latest version per mitigation, every event, the latest accepted risk and only the chosen versions' evidence",
+    "property": "The stage plan takes a withdrawal as current, the latest version per mitigation, every event, the latest accepted risk and only the chosen versions' evidence; a conditional question with no gate answer applies (derivedFrom null) and, with no decision of its own, names no version.",
+    "proof": "The plan's question entry gains version (null here: Q-PP-13 has no decision), which makrai.seal/2 plans carry so a question's entry is found by its own version while the lines' raising versions are also named (ruling PR-3). Every other assertion is unchanged. With version removed from stagePlan's question entries this assertion fails and __tests__/unit/seal-v2.test.ts fails at its plan."
   }
 ]

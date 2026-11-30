@@ -66,7 +66,7 @@ function sealed(stage: Stage, findings: F[], decisions: D[]): SealedStage {
     },
     preparedFor: null,
     manifest: { format: 'makrai.seal/1', content: { semver: '0.0.1-fixture', contentHash: 'h' }, decisions: [] } as never,
-    decisions: new Map(decisions.map((d) => [d.questionId, decision(d, stage)])), derived: new Map(),
+    decisions: new Map(decisions.map((d) => [d.questionId, decision(d, stage)])), derived: new Map(), lines: [],
     findings: findings.map((f) => ({
       finding: {
         id: f.id, projectId: 'p', stage, source: 'shortfall', questionId: f.questionId, decisionVersionId: null, riskArea: f.riskArea ?? null,

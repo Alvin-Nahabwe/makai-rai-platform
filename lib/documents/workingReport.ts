@@ -1,4 +1,4 @@
-import type { LoadedContent, LoadedQuestion } from '@/types/content';
+import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
 import type { DocumentType, Stage, UtcInstant } from '@/types/record';
 import { STAGES } from '@/types/record';
 import type { DraftRecord } from '@/lib/data/documents';
@@ -7,7 +7,10 @@ import { loadResources } from '@/lib/content/resources';
 import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup,
 } from '@/lib/content/suggestions';
-import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, wordsThenCode } from '@/lib/documents/copy';
+import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
+import { usesAreaFindings } from '@/lib/content/findingFields';
+import { FindingIntegrityError, areaTier, placeEarlierFinding } from '@/lib/findings/lines';
+import { unknownFindingSource } from '@/lib/findings/source';
 import {
   findingTitle, notApplicableReasonLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
 } from '@/lib/documents/resolve';
@@ -22,6 +25,8 @@ import {
 
 export type ReportControl = { id: string; name: string; notebookHref: string | null };
 export type OpenItem = {
+  /** The item's own key: the finding's id, or for a line of an area finding the line's id (an area finding lists one item a short line). */
+  itemId: string;
   findingId: string; stage: Stage; questionId: string | null; questionText: string | null; answer: string | null; title: string;
   /** `questionText` is the wording the answer was saved under and today's differs, so the line reads "Question as worded when answered:". */
   questionWhenAnswered: boolean;
@@ -29,7 +34,8 @@ export type OpenItem = {
   alsoAreas: string[];
   controls: ReportControl[];
 };
-export type AreaGroup = { areaId: string | null; areaName: string; items: OpenItem[] };
+/** `tier`: with content that uses area findings, the area's tier over the questions its items list (design §6.5); otherwise null. */
+export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; items: OpenItem[] };
 export type WorkingReportSummary = {
   takenAt: UtcInstant;
   controlsShown: boolean;
@@ -107,6 +113,18 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
 
   type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
   const open: Placed[] = [];
+  // Design §7 "Working report": with content that uses area findings, items sit under their area (an area finding's short lines, its
+  // earlier findings by their question's primary area), read as gap sentences, and areas go must-have first.
+  const areas = usesAreaFindings(content);
+  const groupQuestions = new Map<string, Set<string>>();
+  const countQuestion = (areaId: string | null, questionId: string | null) => {
+    if (areaId === null || questionId === null || !content.questions.has(questionId)) return;
+    const set = groupQuestions.get(areaId) ?? new Set<string>();
+    set.add(questionId);
+    groupQuestions.set(areaId, set);
+  };
+  const controlsOf = (areaId: string | null): ReportControl[] => (controlsShown && areaId !== null ? reportControls(controlsForArea(content, areaId)[0]) : []);
+  const questionOrderOf = (questionId: string | null) => (questionId !== null && content.questions.has(questionId) ? (content.questions.get(questionId) as LoadedQuestion).order : Number.MAX_SAFE_INTEGER);
   const accepted: Array<{ order: [number, number, string, string]; row: WorkingReportSummary['riskAccepted'][number] }> = [];
 
   for (const [si, st] of STAGES.entries()) {
@@ -114,15 +132,61 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     for (const sf of stage.findings) {
       const f = sf.finding;
       if (f.state !== 'open' && f.state !== 'closed_accepted_risk') continue;
+      switch (f.source) {
+        case 'area': {
+          if (f.riskArea === null) throw new FindingIntegrityError(`workingReport: area finding ${f.id} has no risk area`);
+          const title = findingTitle(f, stage, snapOf(st));
+          const order: [number, number, string, string] = [si, Number.MAX_SAFE_INTEGER, f.raisedAt, f.id];
+          if (f.state === 'closed_accepted_risk') {
+            const risk = sf.acceptedRisk;
+            if (risk === null) throw new Error(`workingReport: finding ${f.id} is closed by an accepted risk but has no accepted risk row`);
+            accepted.push({ order, row: { findingId: f.id, title, reason: textOf(snapOf(st), 'accepted_risks', risk.id, 'reason', risk.reason), areaName: areaWords(f.riskArea) } });
+            continue;
+          }
+          // Each short line is a next step, read as its gap sentence (design §7); an area finding with none left short is one item
+          // under its area's name, so an open finding is never dropped from the list.
+          const short = stage.lines.filter((l) => l.areaFindingId === f.id && l.status === 'short');
+          for (const l of short) {
+            const gapSentence = content.questions.get(l.questionId)?.gapSentence;
+            const decision = stage.decisions.get(l.questionId);
+            const saved = decision === undefined ? undefined : ownQuestion(decision);
+            const status = decision?.row.status ?? null;
+            countQuestion(f.riskArea, l.questionId);
+            open.push({
+              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
+              item: {
+                itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
+                answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
+                title: gapSentence ?? title, alsoAreas: [], controls: controlsOf(f.riskArea),
+              },
+            });
+          }
+          if (short.length === 0) {
+            open.push({
+              areaId: f.riskArea, order,
+              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: controlsOf(f.riskArea) },
+            });
+          }
+          continue;
+        }
+        case 'shortfall': case 'team': break;
+        default: unknownFindingSource(f.source, 'buildWorkingReportSummary');
+      }
       const decision = f.questionId === null ? undefined : stage.decisions.get(f.questionId);
       const known = f.questionId !== null && content.questions.has(f.questionId);
       const ticked = decision?.row.optionsInPlace ?? [];
-      const q = known ? whereOfQuestion(content, f.questionId as string, ticked) : { heading: null, others: [] };
+      // With area findings an earlier finding sits under its question's primary area (design §6.6); before, under its heading area.
+      const placed = areas && f.source === 'shortfall' && f.riskArea === null && f.questionId !== null ? placeEarlierFinding(f.questionId, content) : null;
+      const q = placed !== null ? { heading: placed.kind === 'area' ? placed.areaId : null, others: [] }
+        : known ? whereOfQuestion(content, f.questionId as string, ticked) : { heading: null, others: [] };
       const areaId = f.riskArea ?? q.heading;
       const alsoAreaIds = f.riskArea !== null ? [] : q.others;
+      if (placed !== null) countQuestion(areaId, f.questionId);
       const saved = decision === undefined ? undefined : ownQuestion(decision);
-      const words = questionTextOf(f, saved);
-      const title = findingTitle(f, stage, snapOf(st));
+      // With area findings an earlier finding reads as its question's gap sentence, in place of the question text (design §7).
+      const gapSentence = placed !== null && f.questionId !== null ? content.questions.get(f.questionId)?.gapSentence : undefined;
+      const words = gapSentence !== undefined ? null : questionTextOf(f, saved);
+      const title = gapSentence !== undefined ? earlierFindingTitle(gapSentence) : findingTitle(f, stage, snapOf(st));
       const questionOrder = known ? (content.questions.get(f.questionId as string) as LoadedQuestion).order : Number.MAX_SAFE_INTEGER;
       const order: [number, number, string, string] = [si, questionOrder, f.raisedAt, f.id];
       if (f.state === 'closed_accepted_risk') {
@@ -135,6 +199,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       let controls: ReportControl[] = [];
       if (controlsShown && areaId !== null) {
         if (f.riskArea !== null) controls = reportControls(controlsForArea(content, f.riskArea)[0]);
+        else if (placed !== null) controls = controlsOf(areaId);
         else {
           const { first, rest } = controlsForQuestion(content, f.questionId as string, ticked);
           controls = reportControls([...first, ...rest].find((g) => g.area.id === areaId));
@@ -148,7 +213,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const today = f.questionId === null ? undefined : content.questions.get(f.questionId)?.text;
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
-        findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
+        itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
       };
       open.push({ item, areaId, order });
     }
@@ -165,17 +230,23 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     const key = areaId ?? (removed ? '\0removed' : '\0none');
     let g = groups.get(key);
     if (g === undefined) {
-      g = { areaId, areaName: areaId !== null ? areaWords(areaId) : removed ? REMOVED_QUESTION_GROUP : NO_RISK_AREA_GROUP, items: [] };
+      g = { areaId, areaName: areaId !== null ? areaWords(areaId) : removed ? REMOVED_QUESTION_GROUP : NO_RISK_AREA_GROUP, tier: null, items: [] };
       groups.set(key, g);
     }
     g.items.push(item);
   }
   const areaOrder = [...content.areas.keys()];
   const rank = (g: AreaGroup): number => (g.areaId === null ? Number.MAX_SAFE_INTEGER : areaOrder.includes(g.areaId) ? areaOrder.indexOf(g.areaId) : areaOrder.length);
+  for (const g of groups.values()) {
+    const questions = g.areaId === null ? undefined : groupQuestions.get(g.areaId);
+    g.tier = areas && questions !== undefined && questions.size > 0 ? areaTier([...questions], content) : null;
+  }
+  // Must-have before good practice before no tier (design §7 "Order"), only with area findings; then more items first, then area order.
+  const tierPlace = (g: AreaGroup) => (g.tier === 'must-have' ? 0 : g.tier === 'good-practice' ? 1 : 2);
   const nextSteps = [...groups.values()].sort((a, b) => {
     if ((a.areaId === null) !== (b.areaId === null)) return a.areaId === null ? 1 : -1;
     if (a.areaId === null) return a.areaName === NO_RISK_AREA_GROUP ? -1 : 1;
-    return b.items.length - a.items.length || rank(a) - rank(b);
+    return tierPlace(a) - tierPlace(b) || b.items.length - a.items.length || rank(a) - rank(b);
   });
 
   const inPlace: WorkingReportSummary['inPlace'] = [];

@@ -11,11 +11,11 @@ type Schema = { title: string; description: string; properties: { format: { cons
 const read = (v: 1 | 2): Schema => JSON.parse(readFileSync(`docs/formats/team-export-${v}.json`, 'utf8')) as Schema;
 
 describe('makrai.team-export/2', () => {
-  it('the export writes version 2, and version 2\'s file names it', () => {
-    expect(TEAM_EXPORT_FORMAT).toBe('makrai.team-export/2');
+  it('version 2\'s file names version 2, kept as released now that the export writes version 3 (findings release design §6.8)', () => {
+    expect(TEAM_EXPORT_FORMAT).toBe('makrai.team-export/3');
     const two = read(2);
-    expect(two.title).toBe(TEAM_EXPORT_FORMAT);
-    expect(two.properties.format.const).toBe(TEAM_EXPORT_FORMAT);
+    expect(two.title).toBe('makrai.team-export/2');
+    expect(two.properties.format.const).toBe('makrai.team-export/2');
   });
 
   it('version 2 is version 1 plus a required answerLabel (text or null) on a decision version, and nothing else', () => {

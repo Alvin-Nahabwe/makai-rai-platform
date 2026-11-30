@@ -117,6 +117,19 @@ export const findingOnQuestion = (words: string, questionId: string): string => 
 export const findingOnRemovedQuestion = (questionId: string): string => `${questionId} · question no longer in the framework`;
 /** Page 1 of the working report: the heading of open items that have no risk area (the controller's call 7). */
 export const NO_RISK_AREA_GROUP = 'Raised by the team, no risk area';
+/**
+ * Area findings in documents (findings release design §6.8, §7 "Working report"). Placeholder words: Task 8 (the copy pass) owns
+ * them. An area finding's source line; a line's status where its sealed answer has no label; the tier words of design §7; a line
+ * as the mitigation plan prints it (gap sentence, question, answer or status, tier) and as the cards print it (gap sentence); an
+ * earlier finding as the working report lists it under its area (the S-14 sketch's words).
+ */
+export const AREA_FINDING_SOURCE = 'Source: the answers listed below';
+export const LINE_STATUS_WORD = Object.freeze({ short: 'Still missing', in_place: 'In place', withdrawn: 'Withdrawn' } as const);
+export const TIER_WORD = Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const);
+export const areaLineText = (questionId: string, gap: string, answer: string | null, status: string, tier: string): string =>
+  `- ${questionId}: ${gap} ${answer === null ? status : `Answer: ${answer}`}. ${tier}.`;
+export const shortLineText = (gap: string): string => `- ${gap}`;
+export const earlierFindingTitle = (gap: string): string => `Earlier finding: ${gap}`;
 /** Page 1: the heading of open items whose question a release has since removed, so no area can be named for them. */
 export const REMOVED_QUESTION_GROUP = 'On questions no longer in the framework';
 /** The name of the whole draft PDF and of page 1 on its own (the document title and the footer's first line). */

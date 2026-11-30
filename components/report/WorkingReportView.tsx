@@ -97,7 +97,7 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
 /** Page 1 on screen: the same blocks, in the same order, as the PDF's page 1 (lib/documents/render/summaryPage.tsx). */
 export function Summary({ summary: s, headingId }: { summary: WorkingReportSummary; headingId: string }): ReactElement {
   const byStage = <T extends { stage: Stage }>(rows: readonly T[]) => groupRuns(rows, (r) => r.stage);
-  const firstControls = s.controlsShown ? s.nextSteps.flatMap((g) => g.items).find((i) => i.controls.length > 0)?.findingId ?? null : null;
+  const firstControls = s.controlsShown ? s.nextSteps.flatMap((g) => g.items).find((i) => i.controls.length > 0)?.itemId ?? null : null;
   return (
     <section id="report-summary" className="report-section" aria-labelledby={headingId}>
       <h2 id={headingId}>{W.title}</h2>
@@ -108,7 +108,7 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
       {s.nextSteps.map((g) => (
         <div key={g.areaId ?? g.areaName} className="report-group">
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
-          <ul className="report-items">{g.items.map((i) => <Item key={i.findingId} item={i} defineControls={i.findingId === firstControls} />)}</ul>
+          <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
         </div>
       ))}
 

@@ -4,13 +4,16 @@ import { STAGES } from '@/types/record';
 import type {
   AcceptedRiskView, ContentRef, DeciderView, ErasedMark, EvidenceItemView, FindingEventView, FindingView, MitigationVersionView, UserRef,
 } from '@/types/api';
-import type { AnswerKey, LoadedContent, LoadedQuestion } from '@/types/content';
+import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
 import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
-import type { SealManifestV1, SealRef } from '@/types/seal';
+import type { SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup } from '@/lib/content/suggestions';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { usesAreaFindings } from '@/lib/content/findingFields';
+import { FindingIntegrityError, areaTier, placeEarlierFinding } from '@/lib/findings/lines';
+import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
 import { isOverdue } from '@/lib/followup/overdue';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
@@ -22,7 +25,7 @@ import {
   CLOSED_NO_LONGER_APPLIES, CONTROLS_AFTER_APPROVAL, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_SUBMITTED, FILE_NAME_ERASED, FINDING_CLOSED, GATE_DERIVED_NA, assignedToLine, closedByLine,
   noDecisionLine, checkAgainLine, decidedByLine, decidedInLine, decisionSource,
   doneEvidenceLine, evidenceFileLine, fileErasedLine, findingOnQuestion, findingOnRemovedQuestion, findingStatusLine, formatUtcDay, fromQuestion, lastCheckNoteLine, outsideOtherBodyLine, outsideRoleLine, personalDataAnswerLine,
-  questionSource, reviewLineText, docTextErasedLine, draftReviewLine, utcSecond, wordsThenCode,
+  questionSource, reviewLineText, docTextErasedLine, draftReviewLine, utcSecond, wordsThenCode, AREA_FINDING_SOURCE, LINE_STATUS_WORD, TIER_WORD, areaLineText, shortLineText,
 } from './copy';
 import type { ResolvedField } from './render';
 
@@ -46,6 +49,15 @@ export interface SealedDecision {
 export interface SealedFinding {
   finding: FindingView; mitigations: MitigationVersionView[]; acceptedRisk: AcceptedRiskView | null; events: FindingEventView[];
 }
+/**
+ * One line of an area finding as a `/2` seal holds it (findings release design §6.8, ruling PR-3): its raising version, and its
+ * status and answer at sealing, derived from the rows the seal names. `answer` is the sealed version's label in the words of the
+ * content it was saved under; null for a withdrawn question or one the gate left out.
+ */
+export interface SealedLine {
+  id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingContentVersionId: string;
+  status: 'short' | 'in_place' | 'withdrawn'; answer: string | null;
+}
 /** A stage as a seal holds it: the seal's own facts (G069). */
 export type StageSeal = SealRef & { kind: 'sealed'; fingerprint: string; sealedAt: UtcInstant; sealedBy: UserRef; sealedByRole: OrgRole; enteredByPeople: number };
 /** A review of a stage as a draft names it: never its seal, manifest or sealed answers (path to outputs, ADR 0023). */
@@ -62,11 +74,13 @@ export interface SnapshotStage {
   stage: Stage;
   seal: StageSeal | StageDraft;
   preparedFor: string | null;
-  manifest: SealManifestV1;
+  manifest: SealManifest;
   decisions: ReadonlyMap<string, SealedDecision>;   // question id -> the sealed current version (manifest entries carrying an id)
   /** Questions the seal records as not applicable because of the gate answer (manifest entries `derived: not_applicable_gate`): question id -> the gate's decision version id. */
   derived: ReadonlyMap<string, string>;
   findings: readonly SealedFinding[];               // every finding of the manifest, its current mitigation versions and accepted risk
+  /** `/2`: every line of the manifest (none in `/1`), by line id. */
+  lines: readonly SealedLine[];
 }
 export type SealedStage = SnapshotStage & { seal: StageSeal };
 /**
@@ -438,11 +452,139 @@ function typedPart(entry: FieldMapEntry, structured: 'ethics_approval' | undefin
 
 const NONE = 'None';
 
-/** A risk area as a document prints it: its name, then its code (lane 6 row C12, voice rule 8); the code alone when the content has no name. */
-function areaText(snap: DocumentSnapshot, id: string | null): string {
+/**
+ * A risk area as a document prints it: its name, then its code (lane 6 row C12, voice rule 8); the code alone when the content has no
+ * name. The name comes from the running content, as it always has, except in the area layout, which reads its own content (the
+ * seal's version, review M-7) first.
+ */
+function areaText(snap: DocumentSnapshot, id: string | null, layout: LoadedContent | null = null): string {
   if (id === null) return 'none';
-  const name = running(snap).areas.get(id)?.name;
+  const name = layout?.areas.get(id)?.name ?? running(snap).areas.get(id)?.name;
   return name === undefined ? id : wordsThenCode(name, id);
+}
+
+/**
+ * The content a sealed stage was sealed on (its manifest names the version), or null when this deployment does not list it. Only a
+ * `/1` seal may name a version that is not listed and still print (its layout predates area findings; the decision and finding
+ * words fall back as `sealedQuestionWords` says): a `/2` seal's placement, tiers and area names come from its own version only
+ * (review M-7), so an unlisted one is thrown on. A snapshot built by hand may name none (null).
+ */
+function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
+  const semver = (sealed.manifest as Partial<SealManifest>).content?.semver;
+  if (semver === undefined) return null;
+  try {
+    return loadContent(semver);
+  } catch (e) {
+    if (e instanceof AppError && e.code === 'unknown_content_version' && sealed.manifest.format !== 'makrai.seal/2') return null;
+    throw e;
+  }
+}
+
+/**
+ * The content the area layout of a stage reads (design §6.8; review M-7): a sealed stage's own content version, a draft's running
+ * content, when that content uses area findings; null otherwise, and the stage prints as it did before the findings release (every
+ * `/1` seal does: its content predates area findings).
+ */
+function layoutOf(sealed: SnapshotStage, snap: DocumentSnapshot): LoadedContent | null {
+  let c: LoadedContent | null;
+  switch (snap.provenance.kind) {
+    case 'sealed': c = sealContentOf(sealed); break;
+    case 'draft': c = running(snap); break;
+  }
+  return c !== null && usesAreaFindings(c) ? c : null;
+}
+
+/**
+ * An area finding's name, as `areaText` prints an area (design §6.6, §6.8): from the stage's own content (sealed: its seal's
+ * version; draft: running), else from the content of one of its lines' raising versions, marked retired. An area finding with no
+ * risk area, or an area no content names, is FindingIntegrityError: never printed by its id alone.
+ */
+function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSnapshot): string {
+  if (f.riskArea === null) throw new FindingIntegrityError(`documents: area finding ${f.id} has no risk area`);
+  const own = snap.provenance.kind === 'sealed' ? sealContentOf(sealed) ?? running(snap) : running(snap);
+  const now = own.areas.get(f.riskArea);
+  if (now !== undefined) return wordsThenCode(now.name, f.riskArea);
+  for (const l of sealed.lines) {
+    const then = l.areaFindingId === f.id ? snap.contents.get(l.raisingContentVersionId)?.areas.get(f.riskArea) : undefined;
+    if (then !== undefined) return FINDINGS_COPY.finding.areaRetired(wordsThenCode(then.name, f.riskArea));
+  }
+  throw new FindingIntegrityError(`documents: area finding ${f.id}: no content names area ${f.riskArea}`);
+}
+
+/** A question's tier in the layout content (design §6.5); a question it does not hold, or one with no tier, is FindingIntegrityError. */
+function tierOf(layout: LoadedContent, questionId: string): FindingTier {
+  const t = layout.questions.get(questionId)?.tier;
+  if (t === undefined) throw new FindingIntegrityError(`documents: question ${questionId} has no tier in content ${layout.semver}`);
+  return t;
+}
+/** A question's gap sentence in the layout content (design §5); one it does not hold, or one with none, is FindingIntegrityError. */
+function gapOf(layout: LoadedContent, questionId: string): string {
+  const g = layout.questions.get(questionId)?.gapSentence;
+  if (g === undefined) throw new FindingIntegrityError(`documents: question ${questionId} has no gap sentence in content ${layout.semver}`);
+  return g;
+}
+
+/**
+ * The lines an area finding prints under it (design §6.8), in question order: the mitigation plan prints every line with its
+ * answer at sealing (or its status, where the answer has no label) and its tier; the cards print the short lines' gap sentences
+ * only. Without an area layout (content that predates area findings) no line prints: that content has no gap sentence.
+ */
+function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, all: boolean): string[] {
+  if (layout === null) return [];
+  const own = sealed.lines.filter((l) => l.areaFindingId === f.id).sort((x, y) => x.questionId.localeCompare(y.questionId));
+  return own.filter((l) => all || l.status === 'short').map((l) => (all
+    ? areaLineText(l.questionId, gapOf(layout, l.questionId), l.answer, LINE_STATUS_WORD[l.status], TIER_WORD[tierOf(layout, l.questionId)])
+    : shortLineText(gapOf(layout, l.questionId))));
+}
+
+/**
+ * Where a finding goes in the area layout (design §6.8, §7): an area finding under its own risk area; an earlier (shortfall) finding
+ * under its question's primary area in the layout content (`placeEarlierFinding`), or "question removed" when that content does not
+ * hold its question; a team finding after every area (it closes each stage's list).
+ */
+type Place = { kind: 'area'; areaId: string } | { kind: 'question_removed' } | { kind: 'team' };
+function placeOf(f: FindingView, layout: LoadedContent): Place {
+  switch (f.source) {
+    case 'area':
+      if (f.riskArea === null) throw new FindingIntegrityError(`documents: area finding ${f.id} has no risk area`);
+      return { kind: 'area', areaId: f.riskArea };
+    case 'shortfall':
+      if (f.questionId === null) throw new FindingIntegrityError(`documents: shortfall finding ${f.id} names no question`);
+      return placeEarlierFinding(f.questionId, layout);
+    case 'team': return { kind: 'team' };
+    default: return unknownFindingSource(f.source, 'placeOf');
+  }
+}
+
+/**
+ * The findings of a stage in the area layout's order (design §6.8, §7 "Order"): area by area, must-have areas first (an area's tier
+ * over every question its findings list: its area findings' lines and its earlier findings' questions, each once; T5-R5), then the
+ * layout content's area order; inside an area, its area findings, then its earlier findings, each in the stage's order; then the
+ * earlier findings whose question the content no longer holds; then the team findings.
+ */
+function inAreaOrder(items: readonly SealedFinding[], sealed: SnapshotStage, layout: LoadedContent): SealedFinding[] {
+  const areaOrder = [...layout.areas.keys()];
+  const groups = new Map<string, { areaId: string; findings: SealedFinding[]; questions: Set<string> }>();
+  const removed: SealedFinding[] = [];
+  const team: SealedFinding[] = [];
+  for (const sf of items) {
+    const place = placeOf(sf.finding, layout);
+    if (place.kind === 'team') { team.push(sf); continue; }
+    if (place.kind === 'question_removed') { removed.push(sf); continue; }
+    let g = groups.get(place.areaId);
+    if (g === undefined) { g = { areaId: place.areaId, findings: [], questions: new Set() }; groups.set(place.areaId, g); }
+    g.findings.push(sf);
+    if (sf.finding.source === 'shortfall') g.questions.add(sf.finding.questionId as string);
+    for (const l of sealed.lines) if (l.areaFindingId === sf.finding.id && layout.questions.has(l.questionId)) g.questions.add(l.questionId);
+  }
+  const tierPlace = (g: { questions: Set<string> }) => {
+    if (g.questions.size === 0) return 2;
+    return areaTier([...g.questions], layout) === 'must-have' ? 0 : 1;
+  };
+  const rank = (id: string) => (areaOrder.includes(id) ? areaOrder.indexOf(id) : areaOrder.length);
+  const ordered = [...groups.values()].sort((x, y) => tierPlace(x) - tierPlace(y) || rank(x.areaId) - rank(y.areaId) || x.areaId.localeCompare(y.areaId));
+  const kindPlace = (sf: SealedFinding) => (sf.finding.source === 'area' ? 0 : 1);
+  return [...ordered.flatMap((g) => g.findings.map((sf, i) => ({ sf, i })).sort((x, y) => kindPlace(x.sf) - kindPlace(y.sf) || x.i - y.i).map((x) => x.sf)), ...removed, ...team];
 }
 
 /**
@@ -453,7 +595,7 @@ function areaText(snap: DocumentSnapshot, id: string | null): string {
  */
 function sealedQuestionWords(sealed: SnapshotStage, snap: DocumentSnapshot, questionId: string): string {
   // A stored seal's manifest always names its content (trustedManifest checks it); a snapshot built by hand may not, and reads as unlisted.
-  const semver = (sealed.manifest as Partial<SealManifestV1>).content?.semver;
+  const semver = (sealed.manifest as Partial<SealManifest>).content?.semver;
   let content: LoadedContent | null = null;
   try {
     if (semver !== undefined) content = loadContent(semver);
@@ -468,6 +610,11 @@ function sealedQuestionWords(sealed: SnapshotStage, snap: DocumentSnapshot, ques
  * any other is an erasure. `sealed` is the stage whose seal lists the finding.
  */
 export function findingTitle(f: FindingView, sealed: SnapshotStage, snap: DocumentSnapshot): string {
+  switch (f.source) {
+    case 'area': return areaFindingText(f, sealed, snap);
+    case 'shortfall': case 'team': break;
+    default: return unknownFindingSource(f.source, 'findingTitle');
+  }
   if (f.title !== null) return f.title;
   if (f.source === 'shortfall' && f.questionId !== null) {
     switch (snap.provenance.kind) {
@@ -484,12 +631,30 @@ export function findingTitle(f: FindingView, sealed: SnapshotStage, snap: Docume
 }
 
 /**
+ * The row a document prints a finding's title from, if any (D13: erasing it must reach the document): a shortfall or team finding
+ * whose title is stored; none for an area finding (named by its area, design §6.8) or a shortfall finding named by its question.
+ */
+function titleSourceOf(f: FindingView): RowRef[] {
+  switch (f.source) {
+    case 'area': return [];
+    case 'shortfall': case 'team': return f.title === null ? [] : [{ sourceTable: 'findings', sourceId: f.id, field: 'title' }];
+    default: return unknownFindingSource(f.source, 'titleSourceOf');
+  }
+}
+
+/**
  * MP-02's first line. A finding the platform holds as closed by a mitigation is counted as "Closed by a mitigation" only when its
  * status line says so (a real one closed it); the others are counted as "Closed", an item added only when there is one (the lane
  * lead's reading 5 of the coordinator's ruling of 14 November 2026), so a document with none prints what it always printed.
  */
 function findingCounts(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
-  const words = sealed.findings.map((sf) => findingStateWord(sf, snap));
+  // Design §6.7: a finding is an area finding, a team finding or an earlier finding, each counted once; lines are never counted.
+  const words = sealed.findings.map((sf) => {
+    switch (sf.finding.source) {
+      case 'area': case 'shortfall': case 'team': return findingStateWord(sf, snap);
+      default: return unknownFindingSource(sf.finding.source, 'findingCounts');
+    }
+  });
   const n = (w: string) => words.filter((x) => x === w).length;
   const byMitigation = FINDING_STATE_WORD.closed_mitigation;
   const closed = n(FINDING_CLOSED);
@@ -545,6 +710,12 @@ function sealedVersion(snap: DocumentSnapshot, id: string): SealedDecision | und
  */
 function closingCause(m: MitigationVersionView, f: FindingView, snap: DocumentSnapshot): string | null {
   if (m.kind === 'decision_withdrawn') return FINDINGS_COPY.mitigation.closedBecauseDecisionWithdrawn;
+  switch (f.source) {
+    // An area finding closed by decision names no version (design §6.5, review I-6): its own label, as `causeOf` gives it.
+    case 'area': if (m.kind === 'decision_changed' && m.closureDecisionVersionId === null) return FINDINGS_COPY.mitigation.closedByDecision; break;
+    case 'shortfall': case 'team': break;
+    default: return unknownFindingSource(f.source, 'closingCause');
+  }
   const d = m.closureDecisionVersionId === null ? undefined : sealedVersion(snap, m.closureDecisionVersionId);
   if (d === undefined) return null;
   if (d.row.questionId === f.questionId) return FINDINGS_COPY.mitigation.closedBecauseDecisionChanged;
@@ -568,6 +739,15 @@ function closingLines(sf: SealedFinding, snap: DocumentSnapshot): string[] {
   });
 }
 
+/** Whether a finding is in one of a field's risk areas (DC-23, MC-23): by the risk area its row names, whatever its source. */
+function inAreas(f: FindingView, areas: readonly string[] | undefined): boolean {
+  if (areas === undefined) return true;
+  switch (f.source) {
+    case 'area': case 'team': case 'shortfall': return f.riskArea !== null && areas.includes(f.riskArea);
+    default: return unknownFindingSource(f.source, 'inAreas');
+  }
+}
+
 function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, snap: DocumentSnapshot): ResolvedPart {
   const sealed = stageSource(source.stage, snap);
   const gap = stageGap(snap, sealed);
@@ -579,19 +759,36 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
     if (source.filter === 'closed_by_mitigation') return state === 'closed_mitigation';
     return source.filter === 'all' || state !== 'withdrawn';
   };
-  const items = sealed.findings.filter(({ finding: f }) =>
-    wanted(f.state) && (source.areas === undefined || (f.riskArea !== null && source.areas.includes(f.riskArea))));
+  const layout = layoutOf(sealed, snap);
+  const listed = sealed.findings.filter(({ finding: f }) => wanted(f.state) && inAreas(f, source.areas));
+  const items = layout === null ? listed : inAreaOrder(listed, sealed, layout);
+  // The mitigation plan prints every line of an area finding with its answer and tier; the cards its short lines only (design §6.8).
+  const allLines = snap.documentType === 'mitigation_plan';
   const sources: RowRef[] = [];
   const text = items.length === 0 ? NONE : items.map((sf, i) => {
     const f = sf.finding;
-    const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
-    const origin = f.source === 'team' || f.questionId === null ? 'Raised by the team' : questionSource(f.questionId, version);
-    sources.push({ sourceTable: 'findings', sourceId: f.id, field: 'title' }, { sourceTable: 'findings', sourceId: f.id, field: 'description' });
-    const shortfall = f.source === 'shortfall' && f.questionId !== null;
-    return [`${i + 1}. ${findingTitle(f, sealed, snap)}`, `Source: ${origin}`, `Risk area: ${areaText(snap, f.riskArea)}`,
-      ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`]),
+    let head: string[];
+    switch (f.source) {
+      case 'area':
+        head = [AREA_FINDING_SOURCE, `Risk area: ${areaText(snap, f.riskArea, layout)}`];
+        break;
+      case 'shortfall': case 'team': {
+        const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
+        const origin = f.source === 'team' || f.questionId === null ? 'Raised by the team' : questionSource(f.questionId, version);
+        sources.push({ sourceTable: 'findings', sourceId: f.id, field: 'title' }, { sourceTable: 'findings', sourceId: f.id, field: 'description' });
+        const shortfall = f.source === 'shortfall' && f.questionId !== null;
+        // In the area layout an earlier finding is printed under its question's primary area in the layout content (design §6.6, §6.8).
+        const placed = layout !== null && shortfall ? placeOf(f, layout) : null;
+        const area = placed !== null && placed.kind === 'area' ? placed.areaId : f.riskArea;
+        head = [`Source: ${origin}`, `Risk area: ${areaText(snap, area, layout)}`,
+          ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`])];
+        break;
+      }
+      default: return unknownFindingSource(f.source, 'resolveFindings');
+    }
+    return [`${i + 1}. ${findingTitle(f, sealed, snap)}`, ...head,
       ...(source.filter === 'open' ? [`Raised on: ${formatUtcDay(f.raisedAt)}`] : []),
-      findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap)].join('\n');
+      findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap), ...(f.source === 'area' ? lineTexts(f, sealed, layout, allLines) : [])].join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
@@ -641,11 +838,18 @@ function mitigationCounts(sealed: SnapshotStage, snap: DocumentSnapshot): Resolv
 
 /** MP-03: each open finding's mitigations, from the sealed manifest's versions (NFR-INT-10); nothing when no finding is open. */
 function currentMitigations(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
-  const open = sealed.findings.filter(({ finding }) => finding.state === 'open');
+  const layout = layoutOf(sealed, snap);
+  const openNow = sealed.findings.filter(({ finding }) => finding.state === 'open');
+  // In the area layout, in the order MP-03's findings list prints them (design §6.8).
+  const open = layout === null ? openNow : inAreaOrder(openNow, sealed, layout);
   if (open.length === 0) return part({ stageKeys: [stageKey(sealed)] });
   const sources: RowRef[] = [];
   const text = open.map(({ finding, mitigations }, i) => {
-    sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+    switch (finding.source) {
+      case 'area': break;   // named by its area: no title row (design §6.8)
+      case 'shortfall': case 'team': sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' }); break;
+      default: return unknownFindingSource(finding.source, 'currentMitigations');
+    }
     // A closing record prints nothing here; its row stays a source of the document, as it was when it printed (reading 7).
     for (const m of mitigations) if (isClosingRecord(m, snap)) sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' });
     const blocks = mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, j) => {
@@ -678,7 +882,7 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
   const text = done.length === 0 ? NONE : done.map(({ finding, m }, i) => {
     const [what, ...rest] = mitigationLines(m, snap, sources);
     const lines = [`${i + 1}. ${what}`, ...(plan ? [`Finding: ${findingTitle(finding, sealed, snap)}`] : []), ...rest];
-    if (plan && finding.title !== null) sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+    if (plan) sources.push(...titleSourceOf(finding));
     if (m.closureNote !== null || erasedAt(snap, 'mitigation_versions', m.id, 'closureNote') !== null) {
       lines.push(`Closure note: ${textOf(snap, 'mitigation_versions', m.id, 'closureNote', m.closureNote)}`);
       sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'closureNote' });
@@ -701,10 +905,20 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
   const text = risks.length === 0 ? NONE : risks.map(({ finding, acceptedRisk }, i) => {
     const r = acceptedRisk as NonNullable<typeof acceptedRisk>;
     const who = r.acceptedBy.kind === 'member' ? r.acceptedBy.user.name : ROLE_LABEL[r.acceptedBy.role];
-    const labelled = finding.title === null && finding.source === 'shortfall' && finding.questionId !== null;
-    const lines = [`${i + 1}. ${labelled ? findingTitle(finding, sealed, snap) : textOf(snap, 'findings', finding.id, 'title', finding.title)}`, `Accepted by: ${who}`];
-    // The title is printed here whether or not MC-23 lists this finding, so erasing it must reach this document too (D13).
-    if (!labelled) sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+    let name: string;
+    switch (finding.source) {
+      // An area finding is named by its area where a finding title is printed today (design §6.8); it has no title row.
+      case 'area': name = findingTitle(finding, sealed, snap); break;
+      case 'shortfall': case 'team': {
+        const labelled = finding.title === null && finding.source === 'shortfall' && finding.questionId !== null;
+        name = labelled ? findingTitle(finding, sealed, snap) : textOf(snap, 'findings', finding.id, 'title', finding.title);
+        // The title is printed here whether or not MC-23 lists this finding, so erasing it must reach this document too (D13).
+        if (!labelled) sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+        break;
+      }
+      default: return unknownFindingSource(finding.source, 'resolveAcceptedRisks');
+    }
+    const lines = [`${i + 1}. ${name}`, `Accepted by: ${who}`];
     if (r.acceptedBy.kind === 'outside_role') lines.push(outsideRoleSentence(r.enteredBy.name, r.acceptedBy.role));
     lines.push(`Reason: ${textOf(snap, 'accepted_risks', r.id, 'reason', r.reason)}`);
     sources.push({ sourceTable: 'accepted_risks', sourceId: r.id, field: 'reason' });
@@ -849,13 +1063,24 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const c = controlsContent(snap);
   if (c === null) return part({ text: CONTROLS_AFTER_APPROVAL, stageKeys: [stageKey(s)] });
   const sources: RowRef[] = [];
-  const listed = ({ finding }: SealedFinding) => finding.state === 'open' && (finding.riskArea !== null || finding.questionId !== null);
+  const layout = layoutOf(s, snap);
+  const listed = ({ finding }: SealedFinding) => {
+    if (finding.state !== 'open') return false;
+    switch (finding.source) {
+      case 'area': return true;
+      case 'team': case 'shortfall': return finding.riskArea !== null || finding.questionId !== null;
+      default: return unknownFindingSource(finding.source, 'mappedControls');
+    }
+  };
   const blocks = s.findings.filter(listed).map(({ finding }) => {
-    sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+    if (finding.source !== 'area') sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
     const names = (groups: ControlGroup[]) => groups.flatMap((g) => g.controls.map((x) => `${x.control.id} ${x.control.name}`));
     const listOf = (xs: string[]) => (xs.length === 0 ? NONE : xs.join('; '));
-    if (finding.riskArea !== null) {
-      return [findingTitle(finding, s, snap), `Risk area: ${areaText(snap, finding.riskArea)}`, `Controls: ${listOf(names(controlsForArea(c, finding.riskArea)))}`];
+    // An earlier finding in the area layout lists the controls of the area its question is placed in (design §7 "Mitigation form").
+    const placed = layout !== null && finding.source === 'shortfall' && finding.riskArea === null ? placeOf(finding, layout) : null;
+    const area = placed !== null && placed.kind === 'area' ? placed.areaId : finding.riskArea;
+    if (area !== null) {
+      return [findingTitle(finding, s, snap), `Risk area: ${areaText(snap, area, layout)}`, `Controls: ${listOf(names(controlsForArea(c, area)))}`];
     }
     const q = finding.questionId as string;
     const { first, rest } = controlsForQuestion(c, q, []);

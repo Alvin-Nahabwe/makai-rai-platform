@@ -11,6 +11,7 @@ import type { StagePlanRows } from './manifest';
  *
  * - decisions and findings: of the project and stage;
  * - finding events, mitigation versions, accepted risks and mitigation evidence links: of those findings;
+ * - finding lines: of those findings (an area finding's lines, findings release design §6.8);
  * - decision evidence links: of those decision versions;
  * - evidence: every item those links name (the manifest lists evidence only through them);
  * - stage reviews: of the project; framework versions: every row (the reference lane);
@@ -35,10 +36,11 @@ export const STAGE_SOURCE_SQL: Readonly<Record<Exclude<SealSourceTable, 'seals'>
   mitigation_versions: `SELECT row_to_json(t) AS r FROM mitigation_versions t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`,
   mitigation_evidence: `SELECT row_to_json(t) AS r FROM mitigation_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`,
   accepted_risks: `SELECT row_to_json(t) AS r FROM accepted_risks t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`,
+  finding_lines: `SELECT row_to_json(t) AS r FROM finding_lines t WHERE t."orgId" = $1 AND t."areaFindingId" IN (${OF_STAGE_FINDINGS})`,
 });
 
 const DECISION_TABLES = ['decision_versions', 'decision_evidence', 'evidence', 'stage_reviews', 'framework_versions'] as const;
-const FINDING_TABLES = ['findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks'] as const;
+const FINDING_TABLES = ['findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines'] as const;
 
 /** The highest `$n` a statement names: it is passed exactly that many parameters, since PostgreSQL refuses an unused one it cannot type. */
 const parameterCount = (sql: string) => Math.max(0, ...[...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])));
@@ -67,7 +69,7 @@ export async function readStageDecisionRows(tx: TenantTx, projectId: string, sta
   return readTables(tx, DECISION_TABLES, await currentOrg(tx), projectId, stage);
 }
 
-/** The finding side of a stage: its findings, their events, mitigation versions and links, and accepted risks. */
+/** The finding side of a stage: its findings, their events, mitigation versions and links, accepted risks and lines. */
 export async function readStageFindingRows(tx: TenantTx, projectId: string, stage: Stage): Promise<Partial<SealSourceRows>> {
   return readTables(tx, FINDING_TABLES, await currentOrg(tx), projectId, stage);
 }
@@ -79,8 +81,8 @@ const agg = (columns: readonly string[], from: string) =>
 /**
  * The rows `stagePlan` reads, and no other column: what "changed since seal" plans the stage's ids from now (FR-REV-05,
  * SRS line 993). The same rows as `STAGE_SOURCE_SQL` names, with only the columns `stagePlan` and `stageIdsNow` read
- * (ids, `stage`, `questionId`, `versionNumber`, `status`, `scopeAnswer`, `findingId`, `mitigationId`, `findingSeq` and
- * the link columns), so no free text, no timestamp and no digest is read, sent or parsed. One statement: each table is
+ * (ids, `stage`, `questionId`, `versionNumber`, `status`, `scopeAnswer`, `findingId`, `mitigationId`, `findingSeq`, the
+ * link columns and a line's `areaFindingId` and `decisionVersionId`), so no free text, no timestamp and no digest is read, sent or parsed. One statement: each table is
  * one `json_agg` value, parsed once, not row by row (NFR-PERF-04; FIX-12). Its type holds only the tables the plan
  * reads, so nothing that reads evidence, reviews or seals (the seal builder, the seal check, documents) can be given
  * these rows: those read `readStageRows`.
@@ -92,9 +94,14 @@ const PLAN_SQL = `SELECT
   ${agg(['id', 'findingId'], `finding_events t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "finding_events",
   ${agg(['id', 'findingId', 'mitigationId', 'versionNumber'], `mitigation_versions t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "mitigation_versions",
   ${agg(['versionId', 'evidenceId'], `mitigation_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`)} AS "mitigation_evidence",
-  ${agg(['id', 'findingId', 'findingSeq'], `accepted_risks t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "accepted_risks"`;
+  ${agg(['id', 'findingId', 'findingSeq'], `accepted_risks t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "accepted_risks",
+  ${agg(['id', 'areaFindingId', 'questionId', 'decisionVersionId'], `finding_lines t WHERE t."orgId" = $1 AND t."areaFindingId" IN (${OF_STAGE_FINDINGS})`)} AS "finding_lines"`;
+
+const PLAN_TABLES = ['decision_versions', 'decision_evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines'] as const;
 
 export async function readStagePlanRows(tx: TenantTx, projectId: string, stage: Stage): Promise<StagePlanRows> {
-  const [rows] = await tx.$queryRawUnsafe<StagePlanRows[]>(PLAN_SQL, await currentOrg(tx), projectId, stage);
-  return rows;
+  const [rows] = await tx.$queryRawUnsafe<Record<string, unknown>[]>(PLAN_SQL, await currentOrg(tx), projectId, stage);
+  // The statement's text and the type are two lists: a table the text does not aggregate would read as no rows, so it throws.
+  for (const t of PLAN_TABLES) if (!Array.isArray(rows[t])) throw new Error(`readStagePlanRows: no rows were read for ${t}`);
+  return rows as unknown as StagePlanRows;
 }

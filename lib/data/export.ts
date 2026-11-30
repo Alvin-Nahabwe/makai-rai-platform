@@ -29,14 +29,15 @@ import { userRefs } from './views';
  * Team export, personal export and account deletion (FR-EXP-01 to 04; 00-contract.md, Services,
  * `lib/data/export.ts`).
  *
- * The team export's JSON (format `makrai.team-export/2`, SRS 6.3; schema `docs/formats/team-export-2.json`: version 1,
- * `docs/formats/team-export-1.json`, kept as released, plus each decision version's derived `answerLabel`; owner, 27 Nov
+ * The team export's JSON (format `makrai.team-export/3`, SRS 6.3; schema `docs/formats/team-export-3.json`: version 2,
+ * `docs/formats/team-export-2.json`, kept as released, plus each project's `findingLines` and `area` as a finding source,
+ * findings release design §6.8; version 2 added each decision version's derived `answerLabel` to version 1, owner, 27 Nov
  * 2026, "New version /2") is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
  */
 
-export const TEAM_EXPORT_FORMAT = 'makrai.team-export/2';
+export const TEAM_EXPORT_FORMAT = 'makrai.team-export/3';
 
 export type ExportJson = string | number | boolean | null | ExportJson[] | { [key: string]: ExportJson };
 /** One table row as stored, by column name, with the format's rules for times, dates and bytes. */
@@ -62,6 +63,8 @@ export type ExportProject = {
   evidence: ExportEvidence[];
   findings: Array<ExportRow & { id: string; decisionVersionId: string | null }>;
   findingEvents: ExportRow[];
+  /** Format /3: each line of an area finding, as stored (findings release design §6.8). It names no person. */
+  findingLines: ExportRow[];
   mitigationVersions: ExportRow[];
   mitigationEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   acceptedRisks: ExportRow[];
@@ -167,6 +170,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
   })).map((b) => b.evidenceId));
   const findings = await tx.finding.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const findingEvents = await tx.findingEvent.findMany({ where: { finding: inScope }, orderBy: { id: 'asc' } });
+  const findingLines = await tx.findingLine.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const mitigationVersions = await tx.mitigationVersion.findMany({ where: { finding: inScope }, orderBy: { id: 'asc' } });
   const mitigationEvidence = await tx.mitigationEvidence.findMany({
     where: { version: { finding: inScope } }, orderBy: [{ versionId: 'asc' }, { evidenceId: 'asc' }],
@@ -212,6 +216,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
     evidence: byProject(attached, (e) => e.projectId ?? undefined),
     findings: byProject(findings, (f) => f.projectId),
     findingEvents: byProject(findingEvents, (e) => findingProject.get(e.findingId)),
+    findingLines: byProject(findingLines, (l) => l.projectId),
     mitigationVersions: byProject(mitigationVersions, (m) => findingProject.get(m.findingId)),
     mitigationEvidence: byProject(mitigationEvidence, (l) => mitigationProject.get(l.versionId)),
     acceptedRisks: byProject(acceptedRisks, (a) => findingProject.get(a.findingId)),
@@ -238,6 +243,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       evidence: of(groups.evidence, p.id).map(evidenceRow),
       findings: of(groups.findings, p.id).map((r) => row('findings', r) as ExportRow & { id: string; decisionVersionId: string | null }),
       findingEvents: of(groups.findingEvents, p.id).map((r) => row('finding_events', r)),
+      findingLines: of(groups.findingLines, p.id).map((r) => row('finding_lines', r)),
       mitigationVersions: of(groups.mitigationVersions, p.id).map((r) => row('mitigation_versions', r)),
       mitigationEvidence: of(groups.mitigationEvidence, p.id).map((r) => row('mitigation_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       acceptedRisks: of(groups.acceptedRisks, p.id).map((r) => row('accepted_risks', r)),

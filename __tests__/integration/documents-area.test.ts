@@ -1,0 +1,176 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { OrgRole } from '@prisma/client';
+import type { SaveDecisionRequest } from '@/types/api';
+import type { DocumentType, Stage } from '@/types/record';
+import { requestDigest } from '@/lib/data/idempotency';
+import { saveDecision } from '@/lib/data/decisions';
+import { acceptRisk, closeByDecision } from '@/lib/data/findings';
+import { withOrg } from '@/lib/data/tenant';
+import { previewDocument, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
+import { resolveFields } from '@/lib/documents/resolve';
+import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { loadContent } from '@/lib/content/loader';
+import { UnknownFindingSourceError } from '@/lib/findings/source';
+import { resetDb, testDb } from '../helpers/db';
+import { useFixtureContent } from '../helpers/content';
+import { addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { sealFixture } from '../helpers/sealFixture';
+
+/**
+ * Sealed documents and the working report with area findings (findings release design §6.8, §7 "Working report"; AC 7; reviews
+ * M-7 and I-6). 0.0.3-fixture uses area findings (primary areas: Q-PP-03 PP-04 must-have; Q-PP-04 PP-03 good practice; Q-PP-05
+ * PP-03 must-have; Q-PP-07 PP-01 must-have; Q-PP-11 PP-03 must-have; Q-IP-02 IP-01; Q-IP-03 IP-04). The earlier finding on
+ * Q-PP-11 is made by saving under 0.0.1-fixture and switching to 0.0.3-fixture (PR-1).
+ */
+
+let fx: OrgFixture;
+let p: string;
+const D = 'd'.repeat(64);
+const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
+const gap = (q: string) => (loadContent('0.0.3-fixture').questions.get(q)?.gapSentence as string);
+
+async function decide(stage: Stage, questionId: string, status: 'partly' | 'not_yet' | 'done') {
+  const base = await testDb.decisionVersion.count({ where: { projectId: p, questionId } });
+  const b: SaveDecisionRequest = {
+    requestId: randomUUID(), stage, questionId, baseVersionNumber: base === 0 ? null : base, status, scopeAnswer: null, optionsInPlace: [],
+    reasonCode: status === 'not_yet' ? 'ny_planned_later' : null, reason: `Reason ${randomUUID().slice(0, 8)}`,
+    decidedBy: { kind: 'member', userId: fx.members.assessor.userId }, declaredDate: '2026-11-20', evidenceIds: [],
+  };
+  return (await saveDecision(ctxFor(fx, 'assessor'), actor('assessor'), { ...b, projectId: p }, requestDigest({ path: { id: p }, body: b }))).value;
+}
+const areaOf = (riskArea: string) => testDb.finding.findFirstOrThrow({ where: { projectId: p, source: 'area', riskArea } });
+const accept = (findingId: string, reason: string) => acceptRisk(ctxFor(fx, 'owner'), actor('owner'), {
+  requestId: randomUUID(), mode: 'accept', acceptedBy: { kind: 'outside_role', role: 'ethics_committee' }, reason, lookAgainOn: null, lookAgainNote: null,
+  projectId: p, findingId,
+}, D);
+
+let ppReview: string;
+let ipReview: string;
+let ppSeal: string;
+let ipSeal: string;
+
+beforeEach(async () => {
+  await resetDb();
+  await useFixtureContent('0.0.1-fixture');
+  fx = await buildOrg();
+  p = (await addProject(fx)).id;
+  await decide('pre-processing', 'Q-PP-11', 'not_yet');   // an earlier finding, placed under PP-03 by 0.0.3
+  await useFixtureContent('0.0.3-fixture');
+  await decide('pre-processing', 'Q-PP-04', 'partly');
+  await decide('pre-processing', 'Q-PP-05', 'not_yet');
+  await decide('pre-processing', 'Q-PP-04', 'done');       // its line is in place; Q-PP-05's is short
+  await decide('pre-processing', 'Q-PP-03', 'not_yet');
+  await accept((await areaOf('PP-04')).id, 'Population checks are out of budget');
+  await decide('pre-processing', 'Q-PP-07', 'partly');
+  const done07 = await decide('pre-processing', 'Q-PP-07', 'done');
+  await closeByDecision(ctxFor(fx, 'assessor'), actor('assessor'), {
+    requestId: randomUUID(), lines: [{ questionId: 'Q-PP-07', decisionVersionId: done07.id }], projectId: p, findingId: (await areaOf('PP-01')).id,
+  }, D);
+  await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'PP-02' });
+  await decide('in-processing', 'Q-IP-02', 'not_yet');
+  await decide('in-processing', 'Q-IP-03', 'not_yet');
+  await accept((await areaOf('IP-04')).id, 'Metric review is planned for next year');
+  ppReview = (await addStageReview(fx, p, { stage: 'pre-processing' })).id;
+  ipReview = (await addStageReview(fx, p, { stage: 'in-processing' })).id;
+  ppSeal = (await sealFixture(fx, ppReview, { projectId: p })).id;
+  ipSeal = (await sealFixture(fx, ipReview, { projectId: p })).id;
+});
+
+const preview = async (documentType: DocumentType) => {
+  const [reviewId, sealId] = documentType === 'model_card' ? [ipReview, ipSeal] : [ppReview, ppSeal];
+  return (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId, sealId, documentType, typedFields: {} })).text;
+};
+/** The text of one field of a preview: from its heading line to the next field's. */
+const field = (text: string, id: string) => {
+  const start = text.indexOf(`${id} `);
+  expect(start, id).toBeGreaterThan(-1);
+  const next = text.slice(start + id.length).search(/\n(MP|DC|MC)-\d\d /);
+  return next === -1 ? text.slice(start) : text.slice(start, start + id.length + next);
+};
+const count = (text: string, s: string) => text.split(s).length - 1;
+
+describe('documents from a /2 seal with area findings (design §6.8)', () => {
+  it('AC 7: a mitigation plan, data card and model card issued from a /2 seal holding an area finding with an accepted risk render; each acceptance prints once; no "Description" line for an area finding', async () => {
+    const plan = await preview('mitigation_plan');
+    const data = await preview('data_card');
+    const model = await preview('model_card');
+    expect(count(plan, 'Population checks are out of budget')).toBe(1);
+    expect(count(model, 'Metric review is planned for next year')).toBe(1);
+    // MP-03 lists the open PP-03 area finding by its area's name, with no Description line, then its lines, then the earlier finding.
+    const mp03 = field(plan, 'MP-03');
+    const pp03 = mp03.slice(mp03.indexOf('Historical & Societal Bias (PP-03)'));
+    const block = pp03.slice(0, pp03.search(/\n\n/) === -1 ? undefined : pp03.search(/\n\n/));
+    expect(block).not.toContain('Description:');
+    expect(block).toContain(gap('Q-PP-05'));
+    expect(block).toContain(gap('Q-PP-04'));
+    expect(block).toMatch(/Must-have/);
+    // The earlier finding prints after its area's area finding and before the team finding, under its placed area.
+    const earlier = mp03.indexOf('(Q-PP-11)\nSource: question Q-PP-11');
+    expect(earlier).toBeGreaterThan(mp03.indexOf('Historical & Societal Bias (PP-03)\nSource:'));
+    expect(earlier).toBeLessThan(mp03.indexOf('Source: Raised by the team'));
+    expect(mp03.slice(earlier)).toMatch(/^\(Q-PP-11\)\nSource: question Q-PP-11 \(decision version 1\)\nRisk area: Historical & Societal Bias \(PP-03\)/);
+    // MP-02 counts findings, never lines: open are the PP-03 area finding, the earlier finding and the team finding.
+    expect(field(plan, 'MP-02')).toContain('Open findings: 3. Closed by a mitigation: 0. Closed by an accepted risk: 1. Closed: 1.');
+    // MP-06 names the area where a finding title is printed.
+    expect(field(plan, 'MP-06')).toContain('Population Bias (PP-04)');
+    // The data card lists area names with their short lines' gap sentences only.
+    const dc23 = field(data, 'DC-23');
+    expect(dc23).toContain('Historical & Societal Bias (PP-03)');
+    expect(dc23).toContain(gap('Q-PP-05'));
+    expect(dc23).not.toContain(gap('Q-PP-04'));
+    expect(dc23).toContain('Population Bias (PP-04)');
+    expect(dc23).toContain(gap('Q-PP-03'));
+    // The model card: its findings field and its accepted risks name the area.
+    expect(field(model, 'MC-23')).toContain('Algorithmic Discrimination (IP-01)');
+    expect(field(model, 'MC-23')).toContain(gap('Q-IP-02'));
+    expect(field(model, 'MC-25')).toContain('Metric Selection Bias (IP-04)');
+  });
+
+  it('review I-6: closingCause gives an area closure the label "closed by decision" in a sealed plan', async () => {
+    const plan = await preview('mitigation_plan');
+    const closed = field(plan, 'MP-05');
+    expect(closed).toContain('Techno-solutionist Bias (PP-01)');
+    expect(closed).toContain('Closed by decision.');
+  });
+
+  it('review M-7: a preview from a /2 seal places earlier findings and reads tiers by the seal\'s content version, not the running content', async () => {
+    const before = await preview('mitigation_plan');
+    await useFixtureContent('0.0.1-fixture');   // running content without area findings
+    const after = await preview('mitigation_plan');
+    expect(after).toBe(before);
+    expect(field(after, 'MP-03')).toContain('Source: question Q-PP-11 (decision version 1)\nRisk area: Historical & Societal Bias (PP-03)');
+    expect(field(after, 'MP-03')).toContain(`${gap('Q-PP-05')} Answer: Not yet. Must-have.`);
+  });
+
+  it('item A: every resolver that reads a finding\'s source refuses one it does not know, by name', async () => {
+    for (const [documentType, reviewId, sealId] of [['mitigation_plan', ppReview, ppSeal], ['data_card', ppReview, ppSeal], ['model_card', ipReview, ipSeal]] as const) {
+      const snap = await withOrg(ctxFor(fx, 'admin'), (tx) => readDocumentSnapshot(tx, { projectId: p, reviewId, sealId, documentType }), { isolationLevel: 'RepeatableRead' });
+      const forged = { ...snap, chosen: { ...snap.chosen, findings: snap.chosen.findings.map((sf) => ({ ...sf, finding: { ...sf.finding, source: 'bogus' as never } })) } };
+      forged.stages = { ...snap.stages, [snap.reviewStage]: forged.chosen };
+      expect(() => resolveFields(loadFieldMap(documentType), forged, {}), documentType).toThrow(UnknownFindingSourceError);
+    }
+  });
+});
+
+describe('the working report with area findings (design §7 "Working report")', () => {
+  it('groups by area, must-have first, gap sentences in place of question text, earlier findings under their area', async () => {
+    const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
+    const s = buildWorkingReportSummary(record, loadContent('0.0.3-fixture'));
+    const pre = s.nextSteps.filter((g) => g.items.some((i) => i.stage === 'pre-processing'));
+    const pp03 = pre.find((g) => g.areaId === 'PP-03');
+    expect(pp03).toBeDefined();
+    expect(pp03!.tier).toBe('must-have');
+    // The area finding's short line reads as its gap sentence (no question text); the earlier finding is under the same area.
+    expect(pp03!.items.map((i) => i.title)).toEqual(expect.arrayContaining([gap('Q-PP-05'), expect.stringContaining(gap('Q-PP-11'))]));
+    expect(pp03!.items.find((i) => i.title === gap('Q-PP-05'))!.questionText).toBeNull();
+    expect(pp03!.items.map((i) => i.title)).not.toContain(gap('Q-PP-04'));   // in place: not a next step
+    // Must-have areas first.
+    const tiers = s.nextSteps.filter((g) => g.areaId !== null).map((g) => g.tier);
+    expect(tiers.indexOf('good-practice') === -1 || tiers.lastIndexOf('must-have') < tiers.indexOf('good-practice')).toBe(true);
+    // The accepted area finding is listed once among the accepted risks, by its area's name.
+    expect(s.riskAccepted.filter((a) => a.reason === 'Population checks are out of budget')).toHaveLength(1);
+    expect(s.riskAccepted.find((a) => a.reason === 'Population checks are out of budget')!.title).toContain('Population Bias');
+  });
+});

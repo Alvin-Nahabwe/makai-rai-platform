@@ -78,7 +78,7 @@ function draftStage(stage: Stage, s: StageSpec = {}): SnapshotStage {
     manifest: {
       format: 'makrai.seal/1', content: { semver: '0.0.1-fixture', contentHash: 'h' }, decisions: [...decisions.keys()].map((question) => ({ question })),
     } as unknown as SealManifestV1,
-    decisions, derived: new Map(), findings: s.findings ?? [],
+    decisions, derived: new Map(), lines: [], findings: s.findings ?? [],
   };
 }
 

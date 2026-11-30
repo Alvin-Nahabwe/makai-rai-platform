@@ -101,7 +101,7 @@ function snapshot(s: SnapSpec = {}): DocumentSnapshot {
       kind: 'sealed', sealId: 'seal-pp', sealNumber: 1, reviewId: 'review-pp', reviewName: 'Pre-processing review 1', fingerprint: 'c0ffee00'.repeat(8),
       sealedAt: '2026-11-01T09:30:15.000Z', sealedBy: user('Sealer S.'), sealedByRole: 'owner', enteredByPeople: 2,
     },
-    preparedFor: s.preparedFor === undefined ? null : s.preparedFor, manifest, decisions, derived, findings: (s.findings ?? []).map(sealedFinding),
+    preparedFor: s.preparedFor === undefined ? null : s.preparedFor, manifest, decisions, derived, findings: (s.findings ?? []).map(sealedFinding), lines: [],
   };
   const stages = Object.fromEntries(STAGES.map((st) => [st, st === 'pre-processing' ? chosen : null])) as DocumentSnapshot['stages'];
   return {

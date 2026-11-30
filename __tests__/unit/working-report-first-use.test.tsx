@@ -11,9 +11,9 @@ import { Summary } from '@/components/report/WorkingReportView';
  */
 const TAKEN = '2026-11-19T14:05:09.000Z';
 const item = (n: number, controls: OpenItem['controls'] = []): OpenItem => ({
-  findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  itemId: `f${n}`, findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
 });
-const group = (areaId: string | null, areaName: string, items: OpenItem[]): AreaGroup => ({ areaId, areaName, items });
+const group = (areaId: string | null, areaName: string, items: OpenItem[]): AreaGroup => ({ areaId, areaName, tier: null, items });
 const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportSummary => ({
   takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [],
 });

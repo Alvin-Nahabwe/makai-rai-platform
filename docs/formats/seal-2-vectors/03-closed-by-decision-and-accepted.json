@@ -1,0 +1,338 @@
+{
+  "name": "03-closed-by-decision-and-accepted",
+  "covers": "an area finding closed by decision (a decision_changed row, done, with no closing version), an area finding closed by an accepted risk, and an earlier (shortfall) finding that is open",
+  "rows": {
+    "seals": [
+      {
+        "id": "sl-a3",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "stageReviewId": "rv-1",
+        "sealNumber": 1,
+        "contentVersionId": "fv_fixture_0_0_1",
+        "sealedById": "u-reviewer",
+        "sealedByRole": "reviewer",
+        "sealedAt": "2026-11-02T10:42:07.31+00:00"
+      }
+    ],
+    "stage_reviews": [
+      {
+        "id": "rv-1",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "numberInStage": 1,
+        "preparedFor": "Journal submission",
+        "preparedForSalt": "\\xf3fa01080f161d242b323940474e555c",
+        "openedById": "u-owner",
+        "openedAt": "2026-11-02T07:00:00+00:00",
+        "requestId": "00000000-0000-4000-8000-000000000017",
+        "requestDigest": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "framework_versions": [
+      {
+        "id": "fv_fixture_0_0_1",
+        "semver": "0.0.1-fixture",
+        "contentHash": "5915cd9a6043feaa4a4d4855e95ba4bdf4f5b22a37d29eeb9fd0e4007dd41e59",
+        "publishedAt": "2026-10-30T00:00:00+00:00",
+        "status": "published",
+        "createdAt": "2026-10-30T00:00:00+00:00"
+      },
+      {
+        "id": "fv_fixture_0_0_2",
+        "semver": "0.0.2-fixture",
+        "contentHash": "77dea45aa744f7d9a1631fc3d862d7fa3d1eb299e30c9338cf72a21c2b2d6c52",
+        "publishedAt": "2026-10-31T00:00:00+00:00",
+        "status": "published",
+        "createdAt": "2026-10-31T00:00:00+00:00"
+      }
+    ],
+    "decision_evidence": [],
+    "evidence": [],
+    "finding_events": [],
+    "mitigation_versions": [
+      {
+        "id": "mv-d-1",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "findingId": "fa-4",
+        "mitigationId": "mt-d",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "what": null,
+        "whatSalt": null,
+        "changeNote": null,
+        "changeNoteSalt": "\\x636d762d642d312e2e2e2e2e2e2e2e2e",
+        "ownerUserId": "u-owner",
+        "dueDate": "2026-12-15",
+        "status": "done",
+        "kind": "decision_changed",
+        "followsControl": null,
+        "closureNote": null,
+        "closureNoteSalt": null,
+        "closureDecisionVersionId": null,
+        "cancelReason": null,
+        "cancelReasonSalt": "\\x786d762d642d312e2e2e2e2e2e2e2e2e",
+        "enteredById": "u-assessor",
+        "enteredByRole": "assessor",
+        "findingSeq": 1,
+        "receivedAt": "2026-11-02T08:42:00+00:00",
+        "requestId": "00000000-0000-4000-8000-6d762d642d31",
+        "requestDigest": "6666666666666666666666666666666666666666666666666666666666666666"
+      }
+    ],
+    "mitigation_evidence": [],
+    "accepted_risks": [
+      {
+        "id": "ar-5",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "findingId": "fa-5",
+        "acceptedByUserId": "u-owner",
+        "acceptedByRole": null,
+        "accepterRole": "owner",
+        "reason": "Risk accepted because.",
+        "reasonSalt": "\\x7261722d352e2e2e2e2e2e2e2e2e2e2e",
+        "lookAgainNote": "Look again at.",
+        "lookAgainNoteSalt": "\\x6c61722d352e2e2e2e2e2e2e2e2e2e2e",
+        "lookAgainOn": "2027-03-01",
+        "enteredById": "u-owner",
+        "enteredByRole": "owner",
+        "findingSeq": 1,
+        "receivedAt": "2026-11-02T08:47:00+00:00",
+        "requestId": "00000000-0000-4000-8000-61722d352e2e",
+        "requestDigest": "7777777777777777777777777777777777777777777777777777777777777777"
+      }
+    ],
+    "decision_versions": [
+      {
+        "id": "dv-04-1",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-04",
+        "contentVersionId": "fv_fixture_0_0_1",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "status": "not_yet",
+        "scopeAnswer": null,
+        "optionsInPlace": [],
+        "reasonCode": "ny_planned_later",
+        "reason": "Reason for dv-04-1.",
+        "reasonSalt": "\\x64762d30342d312e2e2e2e2e2e2e2e2e",
+        "decidedByUserId": "u-assessor",
+        "decidedByRole": null,
+        "declaredOn": "2026-10-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "u-assessor",
+        "enteredByRole": "assessor",
+        "receivedAt": "2026-11-02T08:05:00+00:00",
+        "requestId": "00000000-0000-4000-8000-64762d30342d",
+        "requestDigest": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      {
+        "id": "dv-04-2",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-04",
+        "contentVersionId": "fv_fixture_0_0_1",
+        "versionNumber": 2,
+        "baseVersionNumber": 1,
+        "status": "done",
+        "scopeAnswer": null,
+        "optionsInPlace": [],
+        "reasonCode": null,
+        "reason": "Reason for dv-04-2.",
+        "reasonSalt": "\\x64762d30342d322e2e2e2e2e2e2e2e2e",
+        "decidedByUserId": "u-assessor",
+        "decidedByRole": null,
+        "declaredOn": "2026-10-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "u-assessor",
+        "enteredByRole": "assessor",
+        "receivedAt": "2026-11-02T08:10:00+00:00",
+        "requestId": "00000000-0000-4000-8000-64762d30342d",
+        "requestDigest": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      {
+        "id": "dv-08-1",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-08",
+        "contentVersionId": "fv_fixture_0_0_1",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "status": "partly",
+        "scopeAnswer": null,
+        "optionsInPlace": [],
+        "reasonCode": null,
+        "reason": "Reason for dv-08-1.",
+        "reasonSalt": "\\x64762d30382d312e2e2e2e2e2e2e2e2e",
+        "decidedByUserId": "u-assessor",
+        "decidedByRole": null,
+        "declaredOn": "2026-10-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "u-assessor",
+        "enteredByRole": "assessor",
+        "receivedAt": "2026-11-02T08:15:00+00:00",
+        "requestId": "00000000-0000-4000-8000-64762d30382d",
+        "requestDigest": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      {
+        "id": "dv-01-1",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-01",
+        "contentVersionId": "fv_fixture_0_0_1",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "status": "not_yet",
+        "scopeAnswer": null,
+        "optionsInPlace": [],
+        "reasonCode": "ny_planned_later",
+        "reason": "Reason for dv-01-1.",
+        "reasonSalt": "\\x64762d30312d312e2e2e2e2e2e2e2e2e",
+        "decidedByUserId": "u-assessor",
+        "decidedByRole": null,
+        "declaredOn": "2026-10-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "u-assessor",
+        "enteredByRole": "assessor",
+        "receivedAt": "2026-11-02T08:20:00+00:00",
+        "requestId": "00000000-0000-4000-8000-64762d30312d",
+        "requestDigest": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ],
+    "findings": [
+      {
+        "id": "fa-4",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "source": "area",
+        "questionId": null,
+        "decisionVersionId": null,
+        "riskArea": "PP-03",
+        "title": null,
+        "titleSalt": null,
+        "description": null,
+        "descriptionSalt": null,
+        "raisedById": "u-assessor",
+        "raisedAt": "2026-11-02T08:25:00+00:00",
+        "requestId": "00000000-0000-4000-8000-66612d342e2e",
+        "requestDigest": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      {
+        "id": "fa-5",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "source": "area",
+        "questionId": null,
+        "decisionVersionId": null,
+        "riskArea": "PP-04",
+        "title": null,
+        "titleSalt": null,
+        "description": null,
+        "descriptionSalt": null,
+        "raisedById": "u-assessor",
+        "raisedAt": "2026-11-02T08:30:00+00:00",
+        "requestId": "00000000-0000-4000-8000-66612d352e2e",
+        "requestDigest": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      {
+        "id": "fs-1",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "source": "shortfall",
+        "questionId": "Q-PP-01",
+        "decisionVersionId": "dv-01-1",
+        "riskArea": null,
+        "title": null,
+        "titleSalt": null,
+        "description": null,
+        "descriptionSalt": null,
+        "raisedById": "u-assessor",
+        "raisedAt": "2026-11-02T08:35:00+00:00",
+        "requestId": "00000000-0000-4000-8000-66732d312e2e",
+        "requestDigest": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    ],
+    "finding_lines": [
+      {
+        "id": "ln-5",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "areaFindingId": "fa-4",
+        "questionId": "Q-PP-04",
+        "decisionVersionId": "dv-04-1",
+        "linkedAt": "2026-11-02T08:36:00+00:00"
+      },
+      {
+        "id": "ln-6",
+        "orgId": "7c1e2f4a-0b3d-4e5f-8a9b-1c2d3e4f5a6b",
+        "projectId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+        "stage": "pre-processing",
+        "areaFindingId": "fa-5",
+        "questionId": "Q-PP-08",
+        "decisionVersionId": "dv-08-1",
+        "linkedAt": "2026-11-02T08:37:00+00:00"
+      }
+    ]
+  },
+  "plan": {
+    "sealId": "sl-a3",
+    "format": "makrai.seal/2",
+    "questions": [
+      {
+        "question": "Q-PP-01",
+        "derivedFrom": null,
+        "version": "dv-01-1"
+      },
+      {
+        "question": "Q-PP-04",
+        "derivedFrom": null,
+        "version": "dv-04-2"
+      },
+      {
+        "question": "Q-PP-08",
+        "derivedFrom": null,
+        "version": "dv-08-1"
+      }
+    ],
+    "lines": [
+      "ln-5",
+      "ln-6"
+    ],
+    "ids": {
+      "decisionVersions": [
+        "dv-01-1",
+        "dv-04-1",
+        "dv-04-2",
+        "dv-08-1"
+      ],
+      "evidence": [],
+      "findings": [
+        "fa-4",
+        "fa-5",
+        "fs-1"
+      ],
+      "findingEvents": [],
+      "mitigationVersions": [
+        "mv-d-1"
+      ],
+      "acceptedRisks": [
+        "ar-5"
+      ]
+    }
+  },
+  "manifestBase64": "eyJjb250ZW50Ijp7ImNvbnRlbnRIYXNoIjoiNTkxNWNkOWE2MDQzZmVhYTRhNGQ0ODU1ZTk1YmE0YmRmNGY1YjIyYTM3ZDI5ZWViOWZkMGU0MDA3ZGQ0MWU1OSIsInNlbXZlciI6IjAuMC4xLWZpeHR1cmUifSwiZGVjaXNpb25zIjpbeyJjb250ZW50Ijp7ImNvbnRlbnRIYXNoIjoiNTkxNWNkOWE2MDQzZmVhYTRhNGQ0ODU1ZTk1YmE0YmRmNGY1YjIyYTM3ZDI5ZWViOWZkMGU0MDA3ZGQ0MWU1OSIsInNlbXZlciI6IjAuMC4xLWZpeHR1cmUifSwiZGVjaWRlZEJ5Ijp7Im91dHNpZGVSb2xlIjpudWxsLCJ1c2VySWQiOiJ1LWFzc2Vzc29yIn0sImRlY2xhcmVkRGF0ZSI6IjIwMjYtMTAtMjAiLCJkZWNsYXJlZFByZWNpc2lvbiI6ImRheSIsImVudGVyZWRCeSI6InUtYXNzZXNzb3IiLCJlbnRlcmVkQnlSb2xlIjoiYXNzZXNzb3IiLCJldmlkZW5jZSI6W10sImlkIjoiZHYtMDEtMSIsIm51bWJlciI6MSwib3B0aW9uc0luUGxhY2UiOltdLCJxdWVzdGlvbiI6IlEtUFAtMDEiLCJyZWFzb24iOnsiZCI6ImI5MzUyYmNlYTBmYjRmMzI4N2E1NDMyZGM5YWNiMzY4ODY4YjBjZGNiNWQ0MGQxY2E5OTE2NjFjOGQ5Y2NhMzQifSwicmVhc29uQ29kZSI6Im55X3BsYW5uZWRfbGF0ZXIiLCJyZWNlaXZlZEF0IjoiMjAyNi0xMS0wMlQwODoyMDowMC4wMDBaIiwic2NvcGVBbnN3ZXIiOm51bGwsInN0YXR1cyI6Im5vdF95ZXQifSx7ImNvbnRlbnQiOnsiY29udGVudEhhc2giOiI1OTE1Y2Q5YTYwNDNmZWFhNGE0ZDQ4NTVlOTViYTRiZGY0ZjViMjJhMzdkMjllZWI5ZmQwZTQwMDdkZDQxZTU5Iiwic2VtdmVyIjoiMC4wLjEtZml4dHVyZSJ9LCJkZWNpZGVkQnkiOnsib3V0c2lkZVJvbGUiOm51bGwsInVzZXJJZCI6InUtYXNzZXNzb3IifSwiZGVjbGFyZWREYXRlIjoiMjAyNi0xMC0yMCIsImRlY2xhcmVkUHJlY2lzaW9uIjoiZGF5IiwiZW50ZXJlZEJ5IjoidS1hc3Nlc3NvciIsImVudGVyZWRCeVJvbGUiOiJhc3Nlc3NvciIsImV2aWRlbmNlIjpbXSwiaWQiOiJkdi0wNC0yIiwibnVtYmVyIjoyLCJvcHRpb25zSW5QbGFjZSI6W10sInF1ZXN0aW9uIjoiUS1QUC0wNCIsInJlYXNvbiI6eyJkIjoiNWFjNDg0NmQ5MmQ3MmRkZmU2ZGY1NWVlM2NlZjViOTEyZWMxOTY1YTI1ODQ3NGIxZjc2MzgzZmU2MzhiYzQ2NyJ9LCJyZWFzb25Db2RlIjpudWxsLCJyZWNlaXZlZEF0IjoiMjAyNi0xMS0wMlQwODoxMDowMC4wMDBaIiwic2NvcGVBbnN3ZXIiOm51bGwsInN0YXR1cyI6ImRvbmUifSx7ImNvbnRlbnQiOnsiY29udGVudEhhc2giOiI1OTE1Y2Q5YTYwNDNmZWFhNGE0ZDQ4NTVlOTViYTRiZGY0ZjViMjJhMzdkMjllZWI5ZmQwZTQwMDdkZDQxZTU5Iiwic2VtdmVyIjoiMC4wLjEtZml4dHVyZSJ9LCJkZWNpZGVkQnkiOnsib3V0c2lkZVJvbGUiOm51bGwsInVzZXJJZCI6InUtYXNzZXNzb3IifSwiZGVjbGFyZWREYXRlIjoiMjAyNi0xMC0yMCIsImRlY2xhcmVkUHJlY2lzaW9uIjoiZGF5IiwiZW50ZXJlZEJ5IjoidS1hc3Nlc3NvciIsImVudGVyZWRCeVJvbGUiOiJhc3Nlc3NvciIsImV2aWRlbmNlIjpbXSwiaWQiOiJkdi0wOC0xIiwibnVtYmVyIjoxLCJvcHRpb25zSW5QbGFjZSI6W10sInF1ZXN0aW9uIjoiUS1QUC0wOCIsInJlYXNvbiI6eyJkIjoiYzI2Zjk5YmE0YjAwNzg4MzQwYmJkOWRmODQxYTMzMjgzMzdjZTlkYmYyN2VkNTNiZTgwNDhjMDMzNTA3ZTM1MCJ9LCJyZWFzb25Db2RlIjpudWxsLCJyZWNlaXZlZEF0IjoiMjAyNi0xMS0wMlQwODoxNTowMC4wMDBaIiwic2NvcGVBbnN3ZXIiOm51bGwsInN0YXR1cyI6InBhcnRseSJ9XSwiZmluZGluZ3MiOlt7ImFjY2VwdGVkUmlzayI6bnVsbCwiZGVjaXNpb25WZXJzaW9uIjpudWxsLCJkZXNjcmlwdGlvbiI6bnVsbCwiZXZlbnRzIjpbXSwiaWQiOiJmYS00IiwibWl0aWdhdGlvbnMiOlt7ImNhbmNlbFJlYXNvbiI6bnVsbCwiY2hhbmdlTm90ZSI6bnVsbCwiY2xvc3VyZU5vdGUiOm51bGwsImR1ZURhdGUiOiIyMDI2LTEyLTE1IiwiZW50ZXJlZEJ5IjoidS1hc3Nlc3NvciIsImVudGVyZWRCeVJvbGUiOiJhc3Nlc3NvciIsImV2aWRlbmNlIjpbXSwiZmluZGluZ1NlcSI6MSwiZm9sbG93c0NvbnRyb2wiOm51bGwsImtpbmQiOiJkZWNpc2lvbl9jaGFuZ2VkIiwibWl0aWdhdGlvbklkIjoibXQtZCIsIm51bWJlciI6MSwib3duZXIiOiJ1LW93bmVyIiwic3RhdHVzIjoiZG9uZSIsInZlcnNpb25JZCI6Im12LWQtMSIsIndoYXQiOm51bGx9XSwicXVlc3Rpb24iOm51bGwsInJpc2tBcmVhIjoiUFAtMDMiLCJzb3VyY2UiOiJhcmVhIiwic3RhdGUiOiJjbG9zZWRfbWl0aWdhdGlvbiIsInRpdGxlIjpudWxsfSx7ImFjY2VwdGVkUmlzayI6eyJhY2NlcHRlZEJ5Ijp7Im91dHNpZGVSb2xlIjpudWxsLCJ1c2VySWQiOiJ1LW93bmVyIn0sImFjY2VwdGVyUm9sZSI6Im93bmVyIiwiZW50ZXJlZEJ5IjoidS1vd25lciIsImVudGVyZWRCeVJvbGUiOiJvd25lciIsImZpbmRpbmdTZXEiOjEsImlkIjoiYXItNSIsImxvb2tBZ2FpbkRhdGUiOiIyMDI3LTAzLTAxIiwibG9va0FnYWluTm90ZSI6eyJkIjoiZTE1ZmU0NTA3YTVhMGEyZTM5OTEzYmU4MWNiMTM1ZWU1MzFhZDJmMDA1NDM2Y2Y5YzgyYjRiNzlhNmE3NWJjMSJ9LCJyZWFzb24iOnsiZCI6IjYyYTFmZDlmMzA0ODM4ZGNiZTYxODU3YzdlNzNkMWM2Y2EwYWNiOTg5NzVhNmFkMjEwN2QwY2FkMzI2YTE3OWIifX0sImRlY2lzaW9uVmVyc2lvbiI6bnVsbCwiZGVzY3JpcHRpb24iOm51bGwsImV2ZW50cyI6W10sImlkIjoiZmEtNSIsIm1pdGlnYXRpb25zIjpbXSwicXVlc3Rpb24iOm51bGwsInJpc2tBcmVhIjoiUFAtMDQiLCJzb3VyY2UiOiJhcmVhIiwic3RhdGUiOiJjbG9zZWRfYWNjZXB0ZWRfcmlzayIsInRpdGxlIjpudWxsfSx7ImFjY2VwdGVkUmlzayI6bnVsbCwiZGVjaXNpb25WZXJzaW9uIjoiZHYtMDEtMSIsImRlc2NyaXB0aW9uIjpudWxsLCJldmVudHMiOltdLCJpZCI6ImZzLTEiLCJtaXRpZ2F0aW9ucyI6W10sInF1ZXN0aW9uIjoiUS1QUC0wMSIsInJpc2tBcmVhIjpudWxsLCJzb3VyY2UiOiJzaG9ydGZhbGwiLCJzdGF0ZSI6Im9wZW4iLCJ0aXRsZSI6bnVsbH1dLCJmb3JtYXQiOiJtYWtyYWkuc2VhbC8yIiwibGluZXMiOlt7ImFyZWFGaW5kaW5nSWQiOiJmYS00IiwiZGVjaXNpb25WZXJzaW9uSWQiOiJkdi0wNC0xIiwiaWQiOiJsbi01IiwicXVlc3Rpb25JZCI6IlEtUFAtMDQifSx7ImFyZWFGaW5kaW5nSWQiOiJmYS01IiwiZGVjaXNpb25WZXJzaW9uSWQiOiJkdi0wOC0xIiwiaWQiOiJsbi02IiwicXVlc3Rpb25JZCI6IlEtUFAtMDgifV0sIm9yZ2FuaXNhdGlvbiI6IjdjMWUyZjRhLTBiM2QtNGU1Zi04YTliLTFjMmQzZTRmNWE2YiIsInByb2plY3QiOiJiMmMzZDRlNS1mNmE3LTRiOGMtOWQwZS0xZjJhM2I0YzVkNmUiLCJzZWFsIjp7ImlkIjoic2wtYTMiLCJudW1iZXIiOjEsInByZXBhcmVkRm9yIjp7ImQiOiJjMjQyZmQxYWVhMDMxNzNjM2E0MWFlMzUyM2ZmNDMzNTdkYjJmY2U0ZTI2MDQwOTY1MzZmZTgxZWQxMDJiNmMwIn0sInNlYWxlZEF0IjoiMjAyNi0xMS0wMlQxMDo0MjowNy4zMTBaIiwic2VhbGVkQnkiOiJ1LXJldmlld2VyIiwic2VhbGVkQnlSb2xlIjoicmV2aWV3ZXIiLCJzdGFnZSI6InByZS1wcm9jZXNzaW5nIiwic3RhZ2VSZXZpZXdJZCI6InJ2LTEifX0=",
+  "fingerprint": "5b306da50ff4fd0336a0eda757d4edace34291f6aafe23ab9a4525e39b7e60f4"
+}
