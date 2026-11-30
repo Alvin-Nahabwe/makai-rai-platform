@@ -193,6 +193,23 @@ export async function earlierFindingOpenInArea(tx: TenantTx, projectId: string, 
 }
 
 /**
+ * Every (stage, area) of the project in which an earlier finding shown there is open, read once (two statements) for a list
+ * of area findings (ts M2), as a test: placed as `earlierFindingOpenInArea` places them; none without area findings.
+ */
+export async function openEarlierAreas(tx: TenantTx, projectId: string): Promise<(stage: string, areaId: string) => boolean> {
+  const content = runningContent();
+  const open = new Set<string>();
+  if (usesAreaFindings(content)) {
+    for (const r of await loadRecords(tx, { projectId, source: 'shortfall' })) {
+      if (r.state !== 'open' || r.finding.questionId === null) continue;
+      const place = placeEarlierFinding(r.finding.questionId, content);
+      if (place.kind === 'area') open.add(`${r.finding.stage}\u0000${place.areaId}`);
+    }
+  }
+  return (stage, areaId) => open.has(`${stage}\u0000${areaId}`);
+}
+
+/**
  * Design §6.5 (re-review M-6): an area action that would leave the area finding of (project, stage, `areaId`) closed is
  * refused while an earlier finding shown in that area is open: 409 `earlier_finding_open` with the design's sentence.
  */
@@ -200,4 +217,37 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
   if (await earlierFindingOpenInArea(tx, projectId, stage, areaId)) {
     throw new AppError(409, 'earlier_finding_open', FINDINGS_COPY.failures.earlierFindingOpen);
   }
+}
+
+// ─── Decision saves (ruling T4-R8, db-review M1) ─────────────────────────────────────────────────
+
+/**
+ * The area keys a decision save or withdrawal takes after its insert (ruling T4-R8, partly reversing PR-6), so that route 11's
+ * staleness check, which reads each line's current version under the area key, is serialised against every write that can
+ * change a line's status:
+ *  - a save or withdrawal of a question holding a line in an area finding of its stage: that area's key;
+ *  - a gate save: the keys of the areas whose findings hold lines of the questions conditioned on that gate (Q-PP-13, Q-PP-14);
+ *  - a Partly or Not yet save: also its question's `primaryArea` key, the one `raiseAreaLine` then takes again (a transaction
+ *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order.
+ * Order: what the write waited on before (its insert's unique-index entry), then these keys sorted by area id, then finding
+ * locks. Only content that uses area findings takes any (no statement otherwise, so a save under earlier content sends what it
+ * sent before). An area finding holding such a line is keyed whatever its state: a closed one costs a lock nobody contends.
+ */
+export async function lockAreasForDecisionSave(
+  tx: TenantTx, projectId: string, stage: Stage, questionId: string, status: string | null, content: LoadedContent,
+): Promise<void> {
+  if (!usesAreaFindings(content)) return;
+  const q = content.questions.get(questionId);
+  const asked = q?.type === 'gate'
+    ? [...content.questions.values()].filter((x) => x.condition?.questionId === questionId).map((x) => x.id)
+    : [questionId];
+  const keys = new Set<string>();
+  if ((status === 'partly' || status === 'not_yet') && q?.primaryArea !== undefined) keys.add(q.primaryArea);
+  if (asked.length > 0) {
+    const holding = await tx.finding.findMany({
+      where: { projectId, stage, source: 'area', lines: { some: { questionId: { in: asked } } } }, select: { riskArea: true }, distinct: ['riskArea'],
+    });
+    for (const h of holding) if (h.riskArea !== null) keys.add(h.riskArea);
+  }
+  for (const areaId of [...keys].sort()) await lockArea(tx, projectId, stage, areaId);
 }

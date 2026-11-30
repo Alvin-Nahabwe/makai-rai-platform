@@ -2,10 +2,11 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { usesAreaFindings } from '@/lib/content/findingFields';
+import { AREA_LINES_MAX, usesAreaFindings } from '@/lib/content/findingFields';
+import { AREA_LINES_MAX as AREA_LINES_MAX_PARSER } from '@/lib/findings/validate';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
-import { validateContentVersion } from '@/lib/content/validate';
+import { checkAreaLineCap, validateContentVersion } from '@/lib/content/validate';
 
 /**
  * The findings release's content fields (design section 5): `primaryArea`, `tier`, `gapSentence` and `noControlCovers` on the
@@ -302,5 +303,22 @@ describe('the fixture 0.0.3-fixture', () => {
     expect(records[0].sha256).toBe(signOffHash(payload));
     expect(records[0].items).toEqual(signOffItems(payload));
     expect(records[0].approver).toBe('Product owner, MAK-AI');
+  });
+});
+
+describe('no area is the primary area of more than AREA_LINES_MAX non-gate questions (Task 4 ts M1 = sfh M3)', () => {
+  const q = (id: string, primaryArea?: string, type = 'likert-5') => ({ id, type, primaryArea }) as unknown as Parameters<typeof checkAreaLineCap>[0][number];
+  it('refuses an area holding one question more than route 11 can name in a close, and accepts the cap itself', () => {
+    const at = (n: number) => Array.from({ length: n }, (_, i) => q(`Q-PP-${i}`, 'PP-02'));
+    const said: string[] = [];
+    checkAreaLineCap([...at(AREA_LINES_MAX + 1), q('Q-GATE', undefined, 'gate')], (m) => said.push(m));
+    expect(said).toEqual([`area PP-02 is the primary area of ${AREA_LINES_MAX + 1} questions; at most ${AREA_LINES_MAX} allowed (route 11 names each line in a close)`]);
+    const none: string[] = [];
+    checkAreaLineCap(at(AREA_LINES_MAX), (m) => none.push(m));
+    expect(none).toEqual([]);
+  });
+
+  it('route 11\'s parser takes its cap from the same constant', () => {
+    expect(AREA_LINES_MAX_PARSER).toBe(AREA_LINES_MAX);
   });
 });

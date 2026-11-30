@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { principleSlugMap } from '@/data/constants';
-import { FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
+import { AREA_LINES_MAX, FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { riskAreaIdsOf } from '@/lib/content/riskAreas';
 import { SEMVER_RE } from '@/lib/content/semver';
@@ -425,6 +425,7 @@ function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questio
   const usesAreas = usesAreaFindings(c);
   if (!usesAreas && !isEarlier(c.semver, AREA_FINDINGS_FROM)) say(`from ${AREA_FINDINGS_FROM} a version must use area findings (primaryArea on every non-gate question)`);
   for (const q of questions) checkFindingFields(q, c.areas, usesAreas, say);
+  if (usesAreas) checkAreaLineCap(questions, say);
   if (!sameList(Object.keys(rawBank), ['meta', 'stages'])) say(`questionBank.json holds ${Object.keys(rawBank).join(', ')}; only meta and stages are allowed (FR-CNT-06)`);
   if (!sameList(Object.keys(rawBank.stages as Json), STAGES)) say(`questionBank.json stages are not in the order ${STAGES.join(', ')}`);
   for (const [file, raw] of [['questionBank.json', rawBank], ['assessmentAreas.json', rawAreas]] as const) {
@@ -748,6 +749,22 @@ export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean
         seen.add(t);
       }
     }
+  }
+}
+
+/**
+ * Route 11 names every line of an area finding in a close, at most `AREA_LINES_MAX` (lib/content/findingFields.ts, ruling
+ * PR-7), and an area finding holds at most one line per question whose primary area it is. So no area may be the primary area
+ * of more non-gate questions than that, or one of its findings could never be closed by decision (Task 4 ts M1, sfh M3).
+ */
+export function checkAreaLineCap(questions: readonly LoadedQuestion[], say: (p: string) => void): void {
+  const count = new Map<string, number>();
+  for (const q of questions) {
+    if (q.type === 'gate' || typeof q.primaryArea !== 'string') continue;
+    count.set(q.primaryArea, (count.get(q.primaryArea) ?? 0) + 1);
+  }
+  for (const [area, n] of count) {
+    if (n > AREA_LINES_MAX) say(`area ${area} is the primary area of ${n} questions; at most ${AREA_LINES_MAX} allowed (route 11 names each line in a close)`);
   }
 }
 

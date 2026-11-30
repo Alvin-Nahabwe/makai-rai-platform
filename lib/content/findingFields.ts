@@ -12,6 +12,13 @@ export const FINDING_TIERS: readonly FindingTier[] = ['must-have', 'good-practic
 export const GAP_SENTENCE_MAX_WORDS = 15;
 
 /**
+ * The most lines one area finding can hold that route 11 can name in a close (ruling PR-7). An area finding holds at most one
+ * line per question whose primary area it is, so the content check (lib/content/validate.ts `checkAreaLineCap`) refuses an
+ * area that is the primary area of more non-gate questions; lib/findings/validate.ts caps `lines` with this same constant.
+ */
+export const AREA_LINES_MAX = 66;
+
+/**
  * Whether a content version raises findings by risk area: its non-gate questions carry `primaryArea` (ruling PR-1). The content
  * check makes this all-or-nothing and requires it from 5.3.0, so any one question carrying it means all do. A gate never carries it.
  */

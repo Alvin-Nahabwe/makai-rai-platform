@@ -2,6 +2,7 @@ import { ValidationFailed } from '@/lib/http/errors';
 import { isRequestId } from '@/lib/data/idempotency';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { HTTP_COPY } from '@/lib/http/copy';
+import { AREA_LINES_MAX } from '@/lib/content/findingFields';
 import { OUTSIDE_ROLES, type CalendarDate, type Decider, type FieldError, type MitigationStatus, type OutsideRole } from '@/types/record';
 import type {
   AcceptRiskRequest, AddMitigationRequest, AreaLineRef, CloseByDecisionRequest, FindingEventRequest, UpdateMitigationRequest,
@@ -230,8 +231,8 @@ export function parseFindingEvent(body: unknown): FindingEventRequest {
   return { requestId: b.requestId as string, reason: clean(b.reason as string), eventCode: null };
 }
 
-/** The most lines one area finding's close names (ruling PR-7): every non-gate question of a stage could, in principle, be on one area. */
-export const AREA_LINES_MAX = 66;
+/** The most lines one area finding's close names (ruling PR-7), tied to content by `checkAreaLineCap` (lib/content/findingFields.ts). */
+export { AREA_LINES_MAX } from '@/lib/content/findingFields';
 
 /** An area finding's line set (design §6.5): 1 to `AREA_LINES_MAX` items, each exactly a question id and a decision version id, no question twice. */
 function areaLines(v: unknown): AreaLineRef[] | null {

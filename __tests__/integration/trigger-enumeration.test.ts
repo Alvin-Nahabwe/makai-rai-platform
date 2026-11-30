@@ -487,6 +487,12 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
     expect(actionOrdered('async function p() {\n  await lockAreaOfFinding(tx, p, id);\n  await lockFindingAndQuestion(tx, p, id);\n  await tx.x.create({});\n}\n')).toBe(true);
   });
 
+  it('ruling T4-R8: lockAreasForDecisionSave has exactly one production caller, lib/data/decisions.ts (the save and the withdrawal)', () => {
+    expect(callersOf('lockAreasForDecisionSave', AREA_FINDINGS)).toEqual(['lib/data/decisions.ts']);
+    const src = code(readFileSync('lib/data/decisions.ts', 'utf8'));
+    expect((src.match(/\blockAreasForDecisionSave\(/g) ?? []).length).toBe(2);
+  });
+
   it('design §6.3: raiseAreaLine has exactly one production caller, lib/data/findings.ts', () => {
     expect(callersOf('raiseAreaLine', AREA_FINDINGS)).toEqual([FINDINGS]);
   });

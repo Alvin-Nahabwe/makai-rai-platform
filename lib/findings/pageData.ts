@@ -3,7 +3,8 @@ import { controlChoice } from '@/lib/findings/lines';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import {
-  acceptedRisksToLookAgain, findingDetail, findingsToCloseByDecision, isShortfallClosure, listFindings, mitigationHistory, mitigationOwnerCandidates,
+  acceptedRisksToLookAgain, decisionClosureOf, findingDetail, findingsToCloseByDecision, isShortfallClosure, listFindings, mitigationHistory,
+  mitigationOwnerCandidates,
 } from '@/lib/data/findings';
 import { ownerCannotAct } from '@/lib/data/followup';
 import { contentRefById } from '@/lib/data/framework';
@@ -350,10 +351,11 @@ export async function loadFindingPage(
     Promise.all(detail.mitigations.map((m) => mitigationHistory(ctx, a.projectId, m.mitigationId))),
     mitigationOwnerCandidates(ctx),
     ownerCannotAct(ctx, a.projectId),
-    findingsToCloseByDecision(ctx, a.projectId),
+    // sfh M4: only the viewed finding's closure is read, so another finding's fault never breaks this page.
+    decisionClosureOf(ctx, a.projectId, a.findingId),
   ]);
   // An area finding's close (design §6.5) reaches S-15 with Task 7; until then only a shortfall entry is read here.
-  const closing = toClose.filter(isShortfallClosure).find((f) => f.id === a.findingId);
+  const closing = toClose !== null && isShortfallClosure(toClose) ? toClose : undefined;
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);

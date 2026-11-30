@@ -19,7 +19,7 @@ import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { assertNoEarlierFindingOpen, earlierFindingOpenInArea, lockAreaOfFinding, raiseAreaLine } from '@/lib/data/areaFindings';
+import { assertNoEarlierFindingOpen, lockAreaOfFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
 import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
@@ -295,13 +295,14 @@ async function mitigationViewById(tx: TenantTx, id: string): Promise<MitigationV
 /**
  * Whether a mitigation of the finding may follow `control` (design §7 "Mitigation form", AC 12, ruling T4-R2): one of
  * `controlChoice` over running content, the list the page offers; or, on an update, the mitigation's current stored value,
- * kept unchanged (`stored`), so a pilot mitigation stays editable. A stored value running content no longer holds at all is
- * refused, as before.
+ * kept unchanged (`stored`), so a pilot mitigation stays editable, even one following a control running content no longer
+ * holds (ruling T4-R7; the form shows it labelled as no longer suggested).
  */
 function controlAllowed(f: FindingRow, control: string, stored: string | null): boolean {
+  // Ruling T4-R7: the stored value is kept unchanged on update, even when running content no longer holds it.
+  if (control === stored) return true;
   const content = runningContent();
   if (!content.controls.has(control)) return false;
-  if (control === stored) return true;
   return controlChoice({ source: f.source as FindingSource, riskArea: f.riskArea, questionId: f.questionId }, content).some((c) => c.id === control);
 }
 
@@ -591,7 +592,7 @@ export async function reopenFinding(
       const others = await loadRecords(tx, {
         projectId: a.projectId, stage: r.finding.stage, source: 'area', riskArea: r.finding.riskArea, id: { not: r.finding.id },
       });
-      if (others.some((o) => o.state === 'open')) throw new ConflictError('area_already_open');
+      if (others.some((o) => o.state === 'open')) throw new AppError(409, 'area_already_open', FINDINGS_COPY.failures.areaAlreadyOpen);
       // Ruling T4-R1: nor while one of its line questions has an open earlier finding, which would leave the question open
       // twice. Serialised: an earlier finding's reopen locks this area finding too (lockFindingAndQuestion, a holder of its line).
       const questions = (await tx.findingLine.findMany({ where: { areaFindingId: r.finding.id }, select: { questionId: true } })).map((l) => l.questionId);
@@ -616,7 +617,7 @@ export async function withdrawFinding(
   return writeEvent(ctx, actor, a, digest, 'withdrawn', (_tx, r) => {
     if (r.finding.source === 'shortfall') throw new ConflictError('cannot_withdraw_shortfall');
     // Design §6.5, AC 11: an area finding is closed by its lines' answers, never withdrawn.
-    if (r.finding.source === 'area') throw new ConflictError('cannot_withdraw_area');
+    if (r.finding.source === 'area') throw new AppError(409, 'cannot_withdraw_area', FINDINGS_COPY.failures.cannotWithdrawArea);
     if (r.state === 'withdrawn') throw new ConflictError('finding_withdrawn');
     if (actor.role !== 'owner' && actor.role !== 'admin' && r.finding.raisedById !== actor.userId) {
       throw new ForbiddenError('finding:withdraw', actor.role);
@@ -638,8 +639,8 @@ export async function withdrawFinding(
  * lock, the body is `{ lines }` and the refusals are, in this order: a body of the other shape (422 on that field), not open
  * (409 `finding_not_open`), open work (409 `finding_has_open_work`), an open earlier finding shown in the area (409
  * `earlier_finding_open`), a line set that is not the area finding's lines with each question's current version (409
- * `area_lines_stale`, with the current set), and a set that is current but does not close it, a line still short or the
- * PR-2 wait after a reopen (422 on `lines`). It inserts the same version 1 with kind `decision_changed` and
+ * `area_lines_stale`, with the current set), a set that is current with a line still short (422 on `lines`), and PR-2's
+ * wait after a reopen closed by decision (422 `area_needs_new_save` on `lines`, sfh H2). It inserts the same version 1 with kind `decision_changed` and
  * `closureDecisionVersionId` NULL: the row names its person and time, and no single version closes an area.
  * FINDING_CLOSED is logged after the commit when it closed the finding.
  */
@@ -656,10 +657,11 @@ export async function closeByDecision(
       const areaId = await lockAreaOfFinding(tx, a.projectId, a.findingId, { earlier: false });
       await lockFinding(tx, a.findingId);
       const record = await loadFinding(tx, a.projectId, a.findingId);
+      // A body of the other shape gets a message about its own shape (sfh M2), on the field it sent.
       if (record.finding.source === 'area' && !('lines' in req)) {
-        throw new ValidationFailed([{ field: 'decisionVersionId', message: FINDING_MESSAGES.decisionVersionId }]);
+        throw new ValidationFailed([{ field: 'decisionVersionId', message: FINDINGS_COPY.fields.closeShapeArea }]);
       }
-      if (record.finding.source !== 'area' && 'lines' in req) throw new ValidationFailed([{ field: 'lines', message: FINDING_MESSAGES.lines }]);
+      if (record.finding.source !== 'area' && 'lines' in req) throw new ValidationFailed([{ field: 'lines', message: FINDINGS_COPY.fields.closeShapeShortfall }]);
       if (record.state !== 'open') throw new ConflictError('finding_not_open', await closedConflict(tx, record));
       if (record.current.some(isOpenWork)) throw new AppError(409, 'finding_has_open_work', FINDINGS_COPY.failures.openWork);
       let kind: 'decision_changed' | 'decision_withdrawn';
@@ -668,12 +670,16 @@ export async function closeByDecision(
         // lockAreaOfFinding answers an area finding with its risk area (findings_area_check), so this holds.
         if (areaId === null) throw new FindingIntegrityError(`findings: area finding ${a.findingId} took no area key`);
         await assertNoEarlierFindingOpen(tx, a.projectId, record.finding.stage as Stage, areaId);
-        const now = (await areaLineSets(tx, a.projectId, [record])).get(a.findingId);
-        if (now === undefined) throw new FindingIntegrityError(`findings: area finding ${a.findingId} has no line set`);
-        if (!sameLines(now.lines, req.lines)) throw new ConflictError('area_lines_stale', { lines: now.lines });
-        if (!(await decisionClosures(tx, a.projectId, [record])).has(a.findingId)) {
-          throw new ValidationFailed([{ field: 'lines', message: FINDING_MESSAGES.lines }]);
+        // Read once (ts M2): the line set, and the verdict on it; the earlier-finding check was just made under the key.
+        const now = (await areaVerdicts(tx, a.projectId, [record], () => false)).get(a.findingId);
+        if (now === undefined) throw new FindingIntegrityError(`findings: area finding ${a.findingId} has no verdict`);
+        if (!sameLines(now.lines, req.lines)) {
+          throw new AppError(409, 'area_lines_stale', FINDINGS_COPY.failures.areaLinesStale, { current: { lines: now.lines } });
         }
+        if (now.why === 'needs_new_save') {
+          throw new AppError(422, 'area_needs_new_save', FINDINGS_COPY.failures.areaNeedsNewSave, { fields: [{ field: 'lines', message: FINDINGS_COPY.fields.areaNeedsNewSave }] });
+        }
+        if (now.why !== 'closable') throw new ValidationFailed([{ field: 'lines', message: FINDING_MESSAGES.lines }]);
         [kind, closureDecisionVersionId] = ['decision_changed', null];
       } else {
         const closure = (await decisionClosures(tx, a.projectId, [record])).get(a.findingId);
@@ -805,7 +811,8 @@ function gateOf(questionId: string): string | null {
 /**
  * Each area finding's line set as it stands (design §6.5): every line with its question's current version (`currentVersions`,
  * DEC-a's rule), and whether every line is "in place" or "withdrawn" by `lineStatus` (the line's raising version, the
- * question's current version, and whether the question's gate, in running content, now answers "no"). A line's question
+ * question's current version, and whether the question's gate, in running content, now answers "no"); a line whose question
+ * running content no longer holds counts as withdrawn (ruling T4-R6). A line's question
  * always has a current version and its raising version is readable, both rows of this project (finding_lines_check_refs):
  * either missing is `FindingIntegrityError`.
  */
@@ -834,40 +841,81 @@ async function areaLineSets(
       if (cur === undefined || raisedBy === undefined) {
         throw new FindingIntegrityError(`findings: line of ${l.questionId} on area finding ${r.finding.id} has no current or raising version`);
       }
+      lines.push({ questionId: l.questionId, decisionVersionId: cur.id });
+      // Ruling T4-R6: a line whose question running content no longer holds counts as withdrawn; it does not block a close.
+      if (!runningContent().questions.has(l.questionId)) continue;
       const gate = gateOf(l.questionId);
       const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
       if (lineStatus({ versionNumber: raisedBy }, { status: cur.status as StoredDecisionStatus | null, baseVersionNumber: cur.baseVersionNumber }, gateNo) === 'short') {
         allInPlace = false;
       }
-      lines.push({ questionId: l.questionId, decisionVersionId: cur.id });
     }
     out.set(r.finding.id, { lines, allInPlace });
   }
   return out;
 }
 
-/**
- * PR-2 as ruled (T4-R3): an area finding whose last closure before its latest reopen was by decision (a done
- * `decision_changed` record naming no version) is offered for closing by decision again only once one of its lines'
- * questions has a decision version received after that reopen. The last closure is the row with the highest `findingSeq`
- * below the reopen among its accepted risks and done mitigation versions; after a closure by acceptance or by an ordinary
- * mitigation there is no wait. The times are compared in SQL, at the database's precision. True when the wait does not
- * apply or is over.
- */
-async function savedSinceDecisionReopen(tx: TenantTx, projectId: string, r: FindingRecord, questionIds: readonly string[]): Promise<boolean> {
+/** PR-2 as ruled (T4-R3): the area finding was reopened and its last closure before that reopen was by decision. */
+function lastClosedByDecision(r: FindingRecord): boolean {
   const reopen = reopenedAt(r);
-  if (reopen === 0 || questionIds.length === 0) return true;
+  if (reopen === 0) return false;
+  // The last closure: the highest findingSeq below the reopen among its accepted risks and done mitigation versions.
   const closings = [
     ...r.risks.filter((x) => x.findingSeq < reopen).map((x) => ({ seq: x.findingSeq, byDecision: false })),
     ...r.versions.filter((m) => m.status === 'done' && m.findingSeq < reopen)
       .map((m) => ({ seq: m.findingSeq, byDecision: m.kind === 'decision_changed' && m.closureDecisionVersionId === null })),
   ];
   const last = closings.reduce<{ seq: number; byDecision: boolean } | null>((x, y) => (x === null || y.seq > x.seq ? y : x), null);
-  if (last === null || !last.byDecision) return true;
-  const [{ later }] = await tx.$queryRaw<{ later: boolean }[]>`SELECT EXISTS (
-    SELECT 1 FROM "decision_versions" WHERE "projectId" = ${projectId} AND "questionId" = ANY(${[...questionIds]}::text[])
-      AND "receivedAt" > (SELECT max("at") FROM "finding_events" WHERE "findingId" = ${r.finding.id} AND "kind" = 'reopened')) AS later`;
-  return later;
+  return last !== null && last.byDecision;
+}
+
+/**
+ * Of `findingIds` (area findings whose last closure was by decision, `lastClosedByDecision`), those whose PR-2 wait is over:
+ * one of their lines' questions has a decision version received after the finding's latest reopen. One statement for all of
+ * them; the times are compared in SQL, at the database's precision.
+ */
+async function waitOver(tx: TenantTx, projectId: string, findingIds: readonly string[]): Promise<Set<string>> {
+  if (findingIds.length === 0) return new Set();
+  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT e."findingId" AS id FROM (
+      SELECT "findingId", max("at") AS at FROM "finding_events" WHERE "findingId" = ANY(${[...findingIds]}::text[]) AND "kind" = 'reopened' GROUP BY "findingId"
+    ) e WHERE EXISTS (
+      SELECT 1 FROM "finding_lines" l JOIN "decision_versions" dv ON dv."projectId" = ${projectId} AND dv."questionId" = l."questionId"
+      WHERE l."areaFindingId" = e."findingId" AND dv."receivedAt" > e.at)`;
+  return new Set(rows.map((r) => r.id));
+}
+
+/** Why an open area finding is or is not closable by decision now, with its line set (each line's current version). */
+type AreaVerdict = { lines: AreaLineRef[]; why: 'closable' | 'short' | 'open_work' | 'earlier_open' | 'needs_new_save' };
+
+/**
+ * The verdict for each open area finding of `records` (design §6.5, PR-2 as ruled T4-R3), in this order of refusal: a line
+ * still short, a mitigation Planned or In progress, an earlier finding shown in its area open, PR-2's wait. The line sets,
+ * the earlier findings and the wait are each read once for all the records (no read per finding, ts M2). `earlierOpen`, when
+ * given, answers for an area its caller already checked under the key.
+ */
+async function areaVerdicts(
+  tx: TenantTx, projectId: string, records: readonly FindingRecord[], earlierOpen?: (stage: string, areaId: string) => boolean,
+): Promise<Map<string, AreaVerdict>> {
+  const open = records.filter((r) => r.state === 'open' && r.finding.source === 'area');
+  const out = new Map<string, AreaVerdict>();
+  if (open.length === 0) return out;
+  const sets = await areaLineSets(tx, projectId, open);
+  const isEarlierOpen = earlierOpen ?? (await openEarlierAreas(tx, projectId));
+  const waiting = open.filter(lastClosedByDecision).map((r) => r.finding.id);
+  const over = await waitOver(tx, projectId, waiting);
+  for (const r of open) {
+    const set = sets.get(r.finding.id);
+    if (set === undefined) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no line set`);
+    // findings_area_check: an area finding names its risk area.
+    if (r.finding.riskArea === null) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no risk area`);
+    let why: AreaVerdict['why'] = 'closable';
+    if (!set.allInPlace) why = 'short';
+    else if (r.current.some(isOpenWork)) why = 'open_work';
+    else if (isEarlierOpen(r.finding.stage, r.finding.riskArea)) why = 'earlier_open';
+    else if (waiting.includes(r.finding.id) && !over.has(r.finding.id)) why = 'needs_new_save';
+    out.set(r.finding.id, { lines: set.lines, why });
+  }
+  return out;
 }
 
 /**
@@ -879,20 +927,12 @@ async function savedSinceDecisionReopen(tx: TenantTx, projectId: string, r: Find
  *
  * And each open area finding of `records` (design §6.5) that S-14 offers under "Decision now done: close it": every line in
  * place or withdrawn (`areaLineSets`), no mitigation Planned or In progress, no earlier finding shown in its area open, and
- * PR-2's wait after a reopen over (`savedSinceDecisionReopen`); its entry names the line set with the current versions.
+ * PR-2's wait after a reopen over (`areaVerdicts`); its entry names the line set with the current versions.
  */
 async function decisionClosures(tx: TenantTx, projectId: string, records: readonly FindingRecord[]): Promise<Map<string, DecisionClosure>> {
   const out = new Map<string, DecisionClosure>();
-  const openArea = records.filter((r) => r.state === 'open' && r.finding.source === 'area');
-  const sets = await areaLineSets(tx, projectId, openArea);
-  for (const r of openArea) {
-    const set = sets.get(r.finding.id);
-    if (set === undefined || !set.allInPlace || r.current.some(isOpenWork)) continue;
-    // findings_area_check: an area finding names its risk area.
-    if (r.finding.riskArea === null) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no risk area`);
-    if (await earlierFindingOpenInArea(tx, projectId, r.finding.stage as Stage, r.finding.riskArea)) continue;
-    if (!(await savedSinceDecisionReopen(tx, projectId, r, set.lines.map((l) => l.questionId)))) continue;
-    out.set(r.finding.id, { reason: 'area_in_place', findingId: r.finding.id, lines: set.lines });
+  for (const [findingId, v] of await areaVerdicts(tx, projectId, records)) {
+    if (v.why === 'closable') out.set(findingId, { reason: 'area_in_place', findingId, lines: v.lines });
   }
   const open = records.filter((r) => r.state === 'open' && r.finding.source === 'shortfall' && r.finding.questionId !== null);
   if (open.length === 0) return out;
@@ -939,6 +979,14 @@ export async function findingsToCloseByDecision(
     const views = await findingViews(tx, listed, eatDate(new Date()));
     return views.map((v) => ({ ...v, ...(closures.get(v.id) as DecisionClosure) }));
   });
+}
+
+/**
+ * S-15's close box (sfh M4): the decision closure of the one finding viewed, or null; only that finding's rows are read, so
+ * a fault in another area finding never breaks this page. A finding of another project or organisation is not found.
+ */
+export async function decisionClosureOf(ctx: OrgContext, projectId: string, findingId: string): Promise<DecisionClosure | null> {
+  return withOrg(ctx, async (tx) => (await decisionClosures(tx, projectId, [await loadFinding(tx, projectId, findingId)])).get(findingId) ?? null);
 }
 
 /**

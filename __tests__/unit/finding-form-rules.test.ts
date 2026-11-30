@@ -251,3 +251,23 @@ describe('one copy of the field messages (plan 1A Task 18, part 18a)', () => {
     expect(writeFailure(rejected(500, 'internal_error'), '')?.text).toBe('Not saved. The server had a problem. Select Retry.');
   });
 });
+
+describe('the area finding refusals read their own sentences (Task 4 sfh M1)', () => {
+  it('maps earlier_finding_open, cannot_withdraw_area, area_lines_stale, area_already_open and area_needs_new_save', () => {
+    const F = FINDINGS_COPY.failures;
+    expect(writeFailure(rejected(409, 'earlier_finding_open'), KEPT_IN_FORM)?.text).toBe(F.earlierFindingOpen);
+    expect(writeFailure(rejected(409, 'cannot_withdraw_area'), KEPT_IN_FORM)?.text).toBe(F.cannotWithdrawArea);
+    expect(writeFailure(rejected(409, 'area_lines_stale'), KEPT_IN_FORM)?.text).toBe(F.areaLinesStale);
+    expect(writeFailure(rejected(409, 'area_already_open'), KEPT_IN_FORM)?.text).toBe(F.areaAlreadyOpen);
+    expect(writeFailure(rejected(422, 'area_needs_new_save', { fields: [{ field: 'lines', message: FINDINGS_COPY.fields.areaNeedsNewSave }] }), KEPT_IN_FORM))
+      .toMatchObject({ text: F.areaNeedsNewSave, fields: [{ field: 'lines', message: FINDINGS_COPY.fields.areaNeedsNewSave }] });
+    for (const t of [F.earlierFindingOpen, F.cannotWithdrawArea, F.areaLinesStale, F.areaAlreadyOpen, F.areaNeedsNewSave]) {
+      expect(t).not.toBe(F.refused(KEPT_IN_FORM));
+    }
+  });
+
+  it('the shape messages of route 11 are texts of ours, so a field shows them', () => {
+    expect(fieldText(FINDINGS_COPY.fields.closeShapeArea)).toBe(FINDINGS_COPY.fields.closeShapeArea);
+    expect(fieldText(FINDINGS_COPY.fields.closeShapeShortfall)).toBe(FINDINGS_COPY.fields.closeShapeShortfall);
+  });
+});

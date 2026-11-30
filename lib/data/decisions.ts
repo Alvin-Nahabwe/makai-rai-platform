@@ -16,6 +16,7 @@ import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framewo
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
+import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { loadContent } from '@/lib/content/loader';
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
 import { M11, REQUEST_MESSAGES } from '@/lib/decision/copy';
@@ -322,6 +323,8 @@ export async function saveDecision(
       // The row as the insert returned it (the received time and salt the database set included), with the evidence
       // just attached: what reading it back would give, without the read.
       const row = toRow({ ...created, evidence: a.evidenceIds.map((evidenceId) => ({ evidenceId })) });
+      // Ruling T4-R8: the area keys of this question's lines (or a gate's dependents' lines), after the insert, before any finding lock.
+      await lockAreasForDecisionSave(tx, a.projectId, a.stage, a.questionId, a.status, loadContent(content.semver));
       finding = await onShortfallSaved(tx, ctx, {
         id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
       }, { requestId: a.requestId, digest });
@@ -426,6 +429,8 @@ export async function withdrawDecision(
         },
         select: { id: true },
       });
+      // Ruling T4-R8: a withdrawal can turn a line short (or withdrawn), so it takes the area keys of the question's lines.
+      await lockAreasForDecisionSave(tx, a.projectId, current.stage as Stage, a.questionId, 'withdrawn', loadContent(content.semver));
       return viewById(tx, created.id);
     },
   });

@@ -207,10 +207,16 @@ describe('F7: the cancel reason an acceptance writes', () => {
 
 describe('the update form keeps a stored control outside the finding\'s list (ruling T4-R2)', () => {
   const c = (id: string) => ({ id, name: `Control ${id}` });
-  it('adds the stored control, named, to the update form\'s list; leaves the list alone otherwise', () => {
+  it('adds the stored control to the update form\'s list; leaves the list alone otherwise', () => {
     const d = finding({ controls: [c('C-03'), c('C-04')], controlNames: [c('C-01'), c('C-03'), c('C-04')] });
-    expect(withStoredControl(d, 'C-01')).toEqual([c('C-03'), c('C-04'), c('C-01')]);
+    expect(withStoredControl(d, 'C-01').map((x) => x.id)).toEqual(['C-03', 'C-04', 'C-01']);
     expect(withStoredControl(d, 'C-03')).toEqual([c('C-03'), c('C-04')]);
     expect(withStoredControl(d, null)).toEqual([c('C-03'), c('C-04')]);
+  });
+
+  it('labels a stored control outside the list as no longer suggested, named when the content still holds it, by its id when it does not (T4-R7)', () => {
+    const d = finding({ controls: [c('C-03')], controlNames: [c('C-01'), c('C-03')] });
+    expect(withStoredControl(d, 'C-01')).toEqual([c('C-03'), { id: 'C-01', name: FINDINGS_COPY.mitigation.noLongerSuggested('Control C-01') }]);
+    expect(withStoredControl(d, 'C-RETIRED')).toEqual([c('C-03'), { id: 'C-RETIRED', name: FINDINGS_COPY.mitigation.noLongerSuggested(null) }]);
   });
 });

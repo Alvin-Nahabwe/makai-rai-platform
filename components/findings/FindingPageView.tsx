@@ -47,13 +47,14 @@ const named = (id: string, name: string | null): string => (name === null || nam
 const MITIGATIONS_HEADING = 'f-mitigations';
 
 /**
- * The update form's control list (ruling T4-R2): the finding's list, plus the mitigation's stored control when it is outside
- * that list, so the select shows it and an unchanged save keeps it (the server accepts the stored value on update).
+ * The update form's control list (rulings T4-R2, T4-R7): the finding's list, plus the mitigation's stored control when it is
+ * outside that list, labelled as no longer suggested (named when running content still holds it, else shown by its id), so
+ * the select shows the value an unchanged save sends, and choosing "none" is a real change.
  */
 export function withStoredControl(d: FindingPageData, stored: string | null): FindingPageData['controls'] {
   if (stored === null || d.controls.some((c) => c.id === stored)) return d.controls;
-  const named = d.controlNames.find((c) => c.id === stored);
-  return named === undefined ? d.controls : [...d.controls, named];
+  const name = d.controlNames.find((c) => c.id === stored)?.name ?? null;
+  return [...d.controls, { id: stored, name: M.noLongerSuggested(name) }];
 }
 
 /** What every mitigation form needs from the page (the draft key's account and organisation, the owners who can act, the controls). */

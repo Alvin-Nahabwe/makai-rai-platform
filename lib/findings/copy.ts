@@ -64,6 +64,12 @@ const FIELDS = Object.freeze({
   closingDecisionVersionId: 'Choose the decision version that closes this finding.',
   /** Route 11 on an area finding (design §6.5): a line set that does not close it. Task 8 owns the words. */
   closingLines: 'Choose the answers that close this finding.',
+  /** Route 11 on an area finding sent one decision version (sfh M2). Task 8 owns the words. */
+  closeShapeArea: 'This finding is closed by the answers in its area, not by one decision version. Reload the page.',
+  /** Route 11 on a per-question finding sent a set of answers (sfh M2). Task 8 owns the words. */
+  closeShapeShortfall: 'This finding is closed by one decision version, not by a set of answers. Reload the page.',
+  /** Route 11's 422 `area_needs_new_save` (PR-2, sfh H2): reopened after a close by decision, it waits for a new save. Task 8 owns the words. */
+  areaNeedsNewSave: 'This finding was reopened after a close by decision. Save one of its answers again, then close it.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   notStorable: 'This contains a character that cannot be stored. Remove it and save again.',
 } as const);
@@ -152,6 +158,14 @@ export const FINDINGS_COPY = Object.freeze({
     cannotWithdrawShortfall: 'A finding raised from a decision cannot be withdrawn. Withdraw the decision instead.',
     /** 409 `earlier_finding_open` (design §6.5, re-review M-6): the server's message, the design's sentence. */
     earlierFindingOpen: 'Close or accept the earlier finding in this area first.',
+    /** 409 `cannot_withdraw_area` (design §6.5). Task 8 owns the words. */
+    cannotWithdrawArea: 'A finding for an area cannot be withdrawn. It closes when its answers are in place, or by a mitigation or an accepted risk.',
+    /** 409 `area_lines_stale` (PR-7). Task 8 owns the words. */
+    areaLinesStale: 'Someone changed an answer in this area first. Reload the page to see the answers now.',
+    /** 409 `area_already_open` (design §6.5, AC 11). Task 8 owns the words. */
+    areaAlreadyOpen: 'Another finding for this area is already open. Work on that one instead.',
+    /** 422 `area_needs_new_save` (PR-2, sfh H2): the form's line; the field carries `fields.areaNeedsNewSave`. Task 8 owns the words. */
+    areaNeedsNewSave: 'Not closed yet. Save one of this area\'s answers again, then close it.',
     /** Route 11's 409 `finding_has_open_work` (R11): the server's message and the page's failure line, the close box's sentence. */
     openWork: CLOSE_BLOCKED,
     entry: (n: number): string => problems('entry', n, TYPED_IS_KEPT),
@@ -279,6 +293,8 @@ export const FINDINGS_COPY = Object.freeze({
     closedBecauseDecisionChanged: 'Closed because the decision changed.',
     closedBecauseDecisionWithdrawn: 'Closed because the decision was withdrawn.',
     /** R3: a close by the personal data question answered No. */
+    /** A stored control outside the finding's list, shown selected on its update form (ruling T4-R7). Task 8 owns the words. */
+    noLongerSuggested: (name: string | null): string => (name === null || name === '' ? 'No longer suggested' : `${name}, no longer suggested`),
     /** An area finding closed by decision (design §6.5): its closure row names no decision version. Task 8 owns the words. */
     closedByDecision: 'Closed by decision.',
     closedBecauseNoLongerApplies: 'Closed because this question no longer applies: the team answered No to the personal data question.',
