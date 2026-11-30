@@ -26,7 +26,7 @@ import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { answerLabel } from '@/lib/question/answerWords';
 import { FindingIntegrityError, lineStatus } from '@/lib/findings/lines';
-import { unknownFindingSource } from '@/lib/findings/source';
+import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
 import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
@@ -287,7 +287,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         const state = stateOf.get(f.id) as FindingView['state'];
         const open = mitigations.filter((m) => m.status === 'planned' || m.status === 'in_progress');
         const view: FindingView = {
-          id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingView['source'], questionId: f.questionId,
+          id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source), questionId: f.questionId,
           decisionVersionId: f.decisionVersionId, riskArea: f.riskArea, title: f.title, description: f.description,
           raisedBy: person(f.id, f.raisedById), raisedAt: f.raisedAt.toISOString(), state,
           openMitigations: open.length, hasNoMitigation: open.length === 0,

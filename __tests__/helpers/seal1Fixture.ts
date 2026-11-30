@@ -42,9 +42,10 @@ export async function restoreSeal1Fixture(fx: Seal1Fixture): Promise<void> {
         SELECT t.tgname::text AS name, t.tgenabled::text AS mode FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
         WHERE c.relname = ${table} AND c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal AND t.tgenabled <> 'D'`;
       for (const t of triggers) await tx.$executeRawUnsafe(`ALTER TABLE "${table}" DISABLE TRIGGER "${t.name}"`);
-      await tx.$executeRawUnsafe(
-        `INSERT INTO "${table}" SELECT * FROM json_populate_recordset(NULL::"${table}", $1::json) ON CONFLICT DO NOTHING`, JSON.stringify(rows),
+      const inserted = await tx.$executeRawUnsafe(
+        `INSERT INTO "${table}" SELECT * FROM json_populate_recordset(NULL::"${table}", $1::json)`, JSON.stringify(rows),
       );
+      if (inserted !== rows.length) throw new Error(`seal1Fixture: ${table}: inserted ${inserted} of ${rows.length} rows`);
       for (const t of triggers) {
         const mode = ENABLE[t.mode];
         if (mode === undefined) throw new Error(`seal1Fixture: trigger ${t.name} has mode ${t.mode}`);

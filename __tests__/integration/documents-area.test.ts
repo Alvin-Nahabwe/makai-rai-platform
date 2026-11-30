@@ -4,18 +4,19 @@ import type { OrgRole } from '@prisma/client';
 import type { SaveDecisionRequest } from '@/types/api';
 import type { DocumentType, Stage } from '@/types/record';
 import { requestDigest } from '@/lib/data/idempotency';
-import { saveDecision } from '@/lib/data/decisions';
+import { saveDecision, withdrawDecision } from '@/lib/data/decisions';
 import { acceptRisk, closeByDecision } from '@/lib/data/findings';
 import { withOrg } from '@/lib/data/tenant';
-import { previewDocument, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
-import { resolveFields } from '@/lib/documents/resolve';
+import { draftSnapshot, issueDocument, previewDocument, readDocumentSnapshot, readDocumentText, readDraftRecord } from '@/lib/data/documents';
+import { SOURCE_RESOLVERS, findingTitle, resolveFields, type DocumentSnapshot } from '@/lib/documents/resolve';
+import type { FieldMapEntry, FieldSource } from '@/types/documents';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
 import { loadContent } from '@/lib/content/loader';
 import { UnknownFindingSourceError } from '@/lib/findings/source';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
-import { addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
@@ -90,10 +91,21 @@ const field = (text: string, id: string) => {
   return next === -1 ? text.slice(start) : text.slice(start, start + id.length + next);
 };
 const count = (text: string, s: string) => text.split(s).length - 1;
+/** The one line naming the moment of a preview or issue (stamped now); everything else is compared as is. */
+const withoutIssuedAt = (text: string) => text.replace(/^(.*), issued \d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} UTC$/m, '$1, issued <time>');
 
 describe('documents from a /2 seal with area findings (design §6.8)', () => {
   it('AC 7: a mitigation plan, data card and model card issued from a /2 seal holding an area finding with an accepted risk render; each acceptance prints once; no "Description" line for an area finding', async () => {
     const plan = await preview('mitigation_plan');
+    // Issued, not only previewed: the stored text is the preview's, its printed sources written with the area findings in it.
+    const issued = await issueDocument(ctxFor(fx, 'admin'), actor('admin'), {
+      projectId: p, reviewId: ppReview, sealId: ppSeal, documentType: 'mitigation_plan', typedFields: {}, requestId: randomUUID(),
+    }, D);
+    // The stored text, under the copy line `readDocumentText` adds, is the preview's.
+    expect(withoutIssuedAt(await readDocumentText(ctxFor(fx, 'admin'), issued.value.id))).toContain(withoutIssuedAt(plan));
+    const printed = await testDb.issuedDocumentSource.findMany({ where: { documentId: issued.value.id, sourceTable: 'findings' } });
+    const areaIds = (await testDb.finding.findMany({ where: { projectId: p, source: 'area' }, select: { id: true } })).map((f) => f.id);
+    expect(printed.filter((x) => areaIds.includes(x.sourceId))).toEqual([]);
     const data = await preview('data_card');
     const model = await preview('model_card');
     expect(count(plan, 'Population checks are out of budget')).toBe(1);
@@ -139,18 +151,56 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     const before = await preview('mitigation_plan');
     await useFixtureContent('0.0.1-fixture');   // running content without area findings
     const after = await preview('mitigation_plan');
-    expect(after).toBe(before);
+    expect(withoutIssuedAt(after)).toBe(withoutIssuedAt(before));
     expect(field(after, 'MP-03')).toContain('Source: question Q-PP-11 (decision version 1)\nRisk area: Historical & Societal Bias (PP-03)');
     expect(field(after, 'MP-03')).toContain(`${gap('Q-PP-05')} Answer: Not yet. Must-have.`);
   });
 
   it('item A: every resolver that reads a finding\'s source refuses one it does not know, by name', async () => {
-    for (const [documentType, reviewId, sealId] of [['mitigation_plan', ppReview, ppSeal], ['data_card', ppReview, ppSeal], ['model_card', ipReview, ipSeal]] as const) {
-      const snap = await withOrg(ctxFor(fx, 'admin'), (tx) => readDocumentSnapshot(tx, { projectId: p, reviewId, sealId, documentType }), { isolationLevel: 'RepeatableRead' });
-      const forged = { ...snap, chosen: { ...snap.chosen, findings: snap.chosen.findings.map((sf) => ({ ...sf, finding: { ...sf.finding, source: 'bogus' as never } })) } };
-      forged.stages = { ...snap.stages, [snap.reviewStage]: forged.chosen };
-      expect(() => resolveFields(loadFieldMap(documentType), forged, {}), documentType).toThrow(UnknownFindingSourceError);
+    const forge = <T extends DocumentSnapshot>(snap: T): T => {
+      const chosen = { ...snap.chosen, findings: snap.chosen.findings.map((sf) => ({ ...sf, finding: { ...sf.finding, source: 'bogus' as never } })) };
+      return { ...snap, chosen, stages: { ...snap.stages, [snap.reviewStage]: chosen } };
+    };
+    const snap = forge(await withOrg(ctxFor(fx, 'admin'), (tx) => readDocumentSnapshot(tx, { projectId: p, reviewId: ppReview, sealId: ppSeal, documentType: 'mitigation_plan' }),
+      { isolationLevel: 'RepeatableRead' }));
+    const entry = { fieldId: 'X', label: 'X', section: 'X', sources: [] } as unknown as FieldMapEntry;
+    // Each reader on its own, so a throw in one does not stand for another; mitigation counts read no source and are left out.
+    const sources: FieldSource[] = [
+      ...(['open', 'closed_by_mitigation', 'all', 'open_and_closed', 'counts'] as const).map((filter) => ({ kind: 'findings', stage: 'review', filter }) as FieldSource),
+      ...(['current'] as const).map((filter) => ({ kind: 'mitigations', stage: 'review', filter }) as FieldSource),
+      { kind: 'accepted_risks', stage: 'review' } as FieldSource,
+      { kind: 'mapping' } as FieldSource,
+    ];
+    for (const src of sources) {
+      expect(() => SOURCE_RESOLVERS[src.kind](src as never, snap, {}, entry, new Map()), JSON.stringify(src)).toThrow(UnknownFindingSourceError);
     }
+    for (const sf of snap.chosen.findings) expect(() => findingTitle(sf.finding, snap.chosen, snap)).toThrow(UnknownFindingSourceError);
+    // The issued path, whole, for the other two documents.
+    for (const [documentType, reviewId, sealId] of [['data_card', ppReview, ppSeal], ['model_card', ipReview, ipSeal]] as const) {
+      const other = forge(await withOrg(ctxFor(fx, 'admin'), (tx) => readDocumentSnapshot(tx, { projectId: p, reviewId, sealId, documentType }), { isolationLevel: 'RepeatableRead' }));
+      expect(() => resolveFields(loadFieldMap(documentType), other, {}), documentType).toThrow(UnknownFindingSourceError);
+    }
+    // The working report.
+    const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
+    const pre = forge(draftSnapshot(record, 'mitigation_plan', 'pre-processing')).chosen;
+    expect(() => buildWorkingReportSummary({ ...record, stages: { ...record.stages, 'pre-processing': pre } }, loadContent('0.0.3-fixture'))).toThrow(UnknownFindingSourceError);
+  });
+
+  it('PR-3: a withdrawn line and a line whose question the gate left out print their status at sealing', async () => {
+    await decide('pre-processing', 'Q-PP-06', 'partly');
+    await withdrawDecision(ctxFor(fx, 'owner'), actor('owner'), {
+      requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Entered in error', projectId: p, questionId: 'Q-PP-06',
+    }, D);
+    await decide('pre-processing', 'Q-PP-13', 'partly');
+    const cv = (await testDb.decisionVersion.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-13' } })).contentVersionId;
+    await addDecision(fx, p, { stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: cv, scopeAnswer: 'no' });
+    const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
+    const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
+    expect(plan).toContain(`- Q-PP-06: ${gap('Q-PP-06')} Withdrawn. Good practice.`);
+    expect(plan).toContain(`- Q-PP-13: ${gap('Q-PP-13')} In place. Must-have.`);
+    expect(plan).toContain(`- Q-PP-05: ${gap('Q-PP-05')} Answer: Not yet. Must-have.`);
+    const data = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'data_card', typedFields: {} })).text;
+    expect(field(data, 'DC-23')).not.toContain(gap('Q-PP-06'));
   });
 });
 
