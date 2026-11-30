@@ -1,4 +1,4 @@
-import type { FindingState, MitigationKind, MitigationStatus, UtcInstant } from '@/types/record';
+import type { FindingSource, FindingState, MitigationKind, MitigationStatus, UtcInstant } from '@/types/record';
 
 /**
  * Rulings R2, R3, A and C (14 Nov 2026): what a finding's "Close finding" record means on S-14 and S-15. Pure, with no
@@ -18,7 +18,7 @@ export interface ClosureMitigation {
 /** The decision version a record names, as far as rule A needs it. */
 export interface ClosureDecision { questionId: string; scopeAnswer: string | null }
 
-export type ClosureCause = 'changed' | 'withdrawn' | 'no_longer_applies';
+export type ClosureCause = 'changed' | 'withdrawn' | 'no_longer_applies' | 'closed_by_decision';
 
 /**
  * The closure line: "Closed by {name} on {date}." (`closedBy`, only when the record itself closed the finding) and its
@@ -37,12 +37,17 @@ export const reopenedAt = (events: ReadonlyArray<{ kind: string; findingSeq: num
   Math.max(0, ...events.filter((e) => e.kind === 'reopened').map((e) => e.findingSeq));
 
 /**
- * Rule A: kind `decision_withdrawn` is withdrawn. Kind `decision_changed`: the named decision version's question is the
- * finding's own question (changed), or another question answered `no` (no longer applies); anything else, an unread or
- * missing version included, gives no cause.
+ * Rule A: kind `decision_withdrawn` is withdrawn. Kind `decision_changed`: on an area finding, a record naming no decision
+ * version is "closed by decision" (findings release design §6.5: route 11 on an area finding writes no version, review I-6);
+ * otherwise the named decision version's question is the finding's own question (changed), or another question answered
+ * `no` (no longer applies); anything else, an unread or missing version included, gives no cause. The finding's `source`
+ * is passed, never inferred: a team finding or a legacy record also has no question and may name no version.
  */
-export function causeOf(kind: MitigationKind, decision: ClosureDecision | undefined, findingQuestionId: string | null): ClosureCause | null {
+export function causeOf(
+  kind: MitigationKind, decision: ClosureDecision | undefined, findingQuestionId: string | null, findingSource: FindingSource,
+): ClosureCause | null {
   if (kind === 'decision_withdrawn') return 'withdrawn';
+  if (kind === 'decision_changed' && findingSource === 'area' && decision === undefined) return 'closed_by_decision';
   if (kind !== 'decision_changed' || decision === undefined) return null;
   if (findingQuestionId !== null && decision.questionId === findingQuestionId) return 'changed';
   if (decision.questionId !== findingQuestionId && decision.scopeAnswer === 'no') return 'no_longer_applies';
@@ -55,7 +60,7 @@ export function causeOf(kind: MitigationKind, decision: ClosureDecision | undefi
  * finding always (ruling B: no closure line while it is open). The page reads who and when from `record`.
  */
 export function closureOf<M extends ClosureMitigation>(i: {
-  state: FindingState; questionId: string | null; reopenedAt: number;
+  state: FindingState; source: FindingSource; questionId: string | null; reopenedAt: number;
   mitigations: readonly M[]; decisions: ReadonlyMap<string, ClosureDecision>;
 }): RecordClosure<M> | null {
   if (i.state !== 'closed_mitigation') return null;
@@ -66,7 +71,9 @@ export function closureOf<M extends ClosureMitigation>(i: {
   if (record === undefined) return null;
   const v = record.current;
   const decision = v.closureDecisionVersionId === null ? undefined : i.decisions.get(v.closureDecisionVersionId);
-  return { record, cause: causeOf(v.kind, decision, i.questionId) };
+  // An area closure names no version (design §6.5); one that names a version is not that record, and gets no guessed cause.
+  if (i.source === 'area' && v.closureDecisionVersionId !== null) return { record, cause: null };
+  return { record, cause: causeOf(v.kind, decision, i.questionId, i.source) };
 }
 
 /**

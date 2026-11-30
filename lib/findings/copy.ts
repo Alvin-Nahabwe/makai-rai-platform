@@ -62,6 +62,8 @@ const FIELDS = Object.freeze({
   lookAgainNote: 'Write what you checked.',
   eventReason: 'Write a reason.',
   closingDecisionVersionId: 'Choose the decision version that closes this finding.',
+  /** Route 11 on an area finding (design §6.5): a line set that does not close it. Task 8 owns the words. */
+  closingLines: 'Choose the answers that close this finding.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   notStorable: 'This contains a character that cannot be stored. Remove it and save again.',
 } as const);
@@ -148,6 +150,8 @@ export const FINDINGS_COPY = Object.freeze({
     alreadyOpen: 'This finding is already open.',
     withdrawn: 'This finding was withdrawn, so it cannot be changed.',
     cannotWithdrawShortfall: 'A finding raised from a decision cannot be withdrawn. Withdraw the decision instead.',
+    /** 409 `earlier_finding_open` (design §6.5, re-review M-6): the server's message, the design's sentence. */
+    earlierFindingOpen: 'Close or accept the earlier finding in this area first.',
     /** Route 11's 409 `finding_has_open_work` (R11): the server's message and the page's failure line, the close box's sentence. */
     openWork: CLOSE_BLOCKED,
     entry: (n: number): string => problems('entry', n, TYPED_IS_KEPT),
@@ -275,6 +279,8 @@ export const FINDINGS_COPY = Object.freeze({
     closedBecauseDecisionChanged: 'Closed because the decision changed.',
     closedBecauseDecisionWithdrawn: 'Closed because the decision was withdrawn.',
     /** R3: a close by the personal data question answered No. */
+    /** An area finding closed by decision (design §6.5): its closure row names no decision version. Task 8 owns the words. */
+    closedByDecision: 'Closed by decision.',
     closedBecauseNoLongerApplies: 'Closed because this question no longer applies: the team answered No to the personal data question.',
     /** R2: a closing record's history line: it closed the finding ("Finding closed by <name>."), or it did not. */
     findingClosedBy: 'Finding closed by',

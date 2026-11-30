@@ -1,0 +1,475 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { OrgRole } from '@prisma/client';
+import type { SaveDecisionRequest } from '@/types/api';
+import { requestDigest } from '@/lib/data/idempotency';
+import { saveDecision } from '@/lib/data/decisions';
+import {
+  acceptRisk, acceptedRisksToLookAgain, addMitigation, closeByDecision, findingDetail, findingsToCloseByDecision, reopenFinding, updateMitigation,
+  withdrawFinding,
+} from '@/lib/data/findings';
+import { lockArea, AreaIsolationError } from '@/lib/data/areaFindings';
+import type { TenantTx } from '@/lib/data/tenant';
+import { causeOf, closureOf } from '@/lib/findings/closure';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { toResponse } from '@/lib/http/toResponse';
+import { resetDb, testDb } from '../helpers/db';
+import { useFixtureContent } from '../helpers/content';
+import { captureLogs } from '../helpers/logCapture';
+import { callRoute, sessionAs } from '../helpers/routeDriver';
+import { addAcceptedRisk, addDecision, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+/**
+ * Task 4 of the findings release (design §6.4, §6.5, §7 "Mitigation form"; rulings PR-2, PR-7): the area finding's lifecycle.
+ *
+ * 0.0.3-fixture uses area findings: Q-PP-04, Q-PP-05 and Q-PP-06 have primary area PP-03 (controls C-03, C-04, C-06); Q-PP-13
+ * (PP-06) carries a condition on Q-PP-GATE-SENSITIVE. An earlier finding is made by saving under 0.0.1-fixture and switching
+ * to 0.0.3-fixture (PR-1).
+ */
+
+const stage = 'pre-processing' as const;
+const D = 'd'.repeat(64);
+let fx: OrgFixture;
+let cv: string;
+
+beforeEach(async () => {
+  await resetDb();
+  cv = (await useFixtureContent('0.0.3-fixture')).contentVersionId;
+  fx = await buildOrg();
+});
+
+const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
+
+/** One save through DEC-a's real path (so lines are raised as in production), its base the question's current version. */
+async function decide(projectId: string, questionId: string, status: 'partly' | 'not_yet' | 'done') {
+  const base = await testDb.decisionVersion.count({ where: { projectId, questionId } });
+  const b: SaveDecisionRequest = {
+    requestId: randomUUID(), stage, questionId, baseVersionNumber: base === 0 ? null : base, status, scopeAnswer: null, optionsInPlace: [],
+    reasonCode: status === 'not_yet' ? 'ny_planned_later' : null, reason: `Fixture reason ${randomUUID().slice(0, 8)}`,
+    decidedBy: { kind: 'member', userId: fx.members.assessor.userId }, declaredDate: '2026-11-20', evidenceIds: [],
+  };
+  return saveDecision(ctxFor(fx, 'assessor'), actor('assessor'), { ...b, projectId }, requestDigest({ path: { id: projectId }, body: b }));
+}
+
+/** A Done (or other) version written directly, as the fixture writes decisions. */
+const done = (projectId: string, questionId: string) => addDecision(fx, projectId, { stage, questionId, contentVersionId: cv, status: 'done' });
+const gate = (projectId: string, answer: 'yes' | 'no') =>
+  addDecision(fx, projectId, { stage, questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: cv, scopeAnswer: answer });
+
+const areaFinding = async (projectId: string, areaId = 'PP-03') =>
+  testDb.finding.findFirstOrThrow({ where: { projectId, source: 'area', riskArea: areaId }, orderBy: { raisedAt: 'desc' }, include: { lines: true } });
+const shortfall = (projectId: string, questionId: string) => testDb.finding.findFirstOrThrow({ where: { projectId, questionId, source: 'shortfall' } });
+
+/** The current version id of each question named, as the page would send it. */
+async function currentLines(projectId: string, questionIds: readonly string[]) {
+  const out = [];
+  for (const questionId of questionIds) {
+    const v = await testDb.decisionVersion.findFirstOrThrow({ where: { projectId, questionId }, orderBy: { versionNumber: 'desc' }, select: { id: true } });
+    out.push({ questionId, decisionVersionId: v.id });
+  }
+  return out;
+}
+
+const closeArea = (projectId: string, findingId: string, lines: Array<{ questionId: string; decisionVersionId: string }>, role: OrgRole = 'assessor') =>
+  closeByDecision(ctxFor(fx, role), actor(role), { requestId: randomUUID(), lines, projectId, findingId }, D);
+const reopen = (projectId: string, findingId: string) =>
+  reopenFinding(ctxFor(fx, 'owner'), actor('owner'), { requestId: randomUUID(), reason: 'Closed too early', eventCode: null, projectId, findingId }, D);
+const accept = (projectId: string, findingId: string, mode: 'accept' | 'keep_accepted' = 'accept', lookAgainOn: string | null = null) =>
+  acceptRisk(ctxFor(fx, 'owner'), actor('owner'), {
+    requestId: randomUUID(), mode, acceptedBy: { kind: 'outside_role', role: 'ethics_committee' }, reason: 'Out of budget this year',
+    lookAgainOn, lookAgainNote: mode === 'keep_accepted' ? 'Still out of budget' : null, projectId, findingId,
+  }, D);
+const mitigation = (status: 'planned' | 'done', followsControl: string | null = null) => ({
+  requestId: randomUUID(), what: 'Rebalance the sample', ownerUserId: fx.members.assessor.userId, dueDate: '2026-12-01', status,
+  followsControl, closureNote: status === 'done' ? 'Rebalanced' : null, cancelReason: null, evidenceIds: [],
+});
+const addMit = (projectId: string, findingId: string, status: 'planned' | 'done', followsControl: string | null = null) =>
+  addMitigation(ctxFor(fx, 'assessor'), actor('assessor'), { ...mitigation(status, followsControl), projectId, findingId }, D);
+
+const rowsOn = async (findingId: string) => ({
+  mitigations: await testDb.mitigationVersion.count({ where: { findingId } }),
+  risks: await testDb.acceptedRisk.count({ where: { findingId } }),
+  events: await testDb.findingEvent.count({ where: { findingId } }),
+});
+const allRows = async () => ({
+  mitigations: await testDb.mitigationVersion.count(), risks: await testDb.acceptedRisk.count(), events: await testDb.findingEvent.count(),
+});
+
+/** An area finding of PP-03 holding lines for Q-PP-04 and Q-PP-05, both since saved Done. */
+async function closableArea(projectId: string) {
+  await decide(projectId, 'Q-PP-04', 'partly');
+  await decide(projectId, 'Q-PP-05', 'not_yet');
+  await done(projectId, 'Q-PP-04');
+  await done(projectId, 'Q-PP-05');
+  return areaFinding(projectId);
+}
+
+/** An earlier (shortfall) finding on Q-PP-04, made under 0.0.1-fixture; the content is 0.0.3-fixture again afterwards. */
+/** The fixture switch, by a name the hooks lint does not read as a React hook (it is a plain async test helper). */
+const switchContent = useFixtureContent;
+async function earlierOn(projectId: string, questionId = 'Q-PP-04') {
+  await switchContent('0.0.1-fixture');
+  await decide(projectId, questionId, 'partly');
+  cv = (await switchContent('0.0.3-fixture')).contentVersionId;
+  return shortfall(projectId, questionId);
+}
+
+describe('close by decision on an area finding (design §6.5, route 11, PR-7)', () => {
+  it('AC 2: close by decision on an area finding succeeds when every line is in place, writes one attributable row, and leaves it closed', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([expect.objectContaining({ id: area.id, source: 'area', lines })]);
+    const before = await allRows();
+    const { lines: logged, result } = await captureLogs(() => closeArea(p.id, area.id, [...lines].reverse()));
+    expect(result.value).toMatchObject({
+      findingId: area.id, kind: 'decision_changed', status: 'done', closureDecisionVersionId: null, versionNumber: 1, what: null,
+      owner: { userId: fx.members.assessor.userId }, enteredBy: { userId: fx.members.assessor.userId }, enteredByRole: 'assessor',
+    });
+    expect(await allRows()).toEqual({ ...before, mitigations: before.mitigations + 1 });
+    expect((await findingDetail(ctxFor(fx, 'assessor'), p.id, area.id)).state).toBe('closed_mitigation');
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([]);
+    expect(logged.filter((l) => l.includes('FINDING_CLOSED'))).toHaveLength(1);
+  });
+
+  it('PR-7: refuses a stale line set with area_lines_stale and writes nothing', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const raising = area.lines.map((l) => ({ questionId: l.questionId, decisionVersionId: l.decisionVersionId }));
+    const current = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    const before = await allRows();
+    await expect(closeArea(p.id, area.id, raising)).rejects.toMatchObject({ status: 409, code: 'area_lines_stale' });
+    await expect(closeArea(p.id, area.id, current.slice(0, 1))).rejects.toMatchObject({ status: 409, code: 'area_lines_stale' });
+    await expect(closeArea(p.id, area.id, [...current, { questionId: 'Q-PP-06', decisionVersionId: current[0].decisionVersionId }]))
+      .rejects.toMatchObject({ status: 409, code: 'area_lines_stale' });
+    expect(await allRows()).toEqual(before);
+  });
+
+  it('a current line set with a line still short is refused on lines (422) and writes nothing', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-04', 'partly');
+    await decide(p.id, 'Q-PP-05', 'partly');
+    await done(p.id, 'Q-PP-04');
+    const area = await areaFinding(p.id);
+    const before = await allRows();
+    await expect(closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-04', 'Q-PP-05'])))
+      .rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'lines' }] } });
+    expect(await allRows()).toEqual(before);
+  });
+
+  it('a body that does not match the finding is refused: lines for an earlier finding, a decision version for an area finding', async () => {
+    const p = await addProject(fx);
+    const earlier = await earlierOn(p.id);
+    await decide(p.id, 'Q-PP-05', 'partly');
+    await done(p.id, 'Q-PP-05');
+    const a = await areaFinding(p.id);
+    const v = await done(p.id, 'Q-PP-04');
+    await expect(closeByDecision(ctxFor(fx, 'assessor'), actor('assessor'),
+      { requestId: randomUUID(), lines: [{ questionId: 'Q-PP-04', decisionVersionId: v.id }], projectId: p.id, findingId: earlier.id }, D))
+      .rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'lines' }] } });
+    await expect(closeByDecision(ctxFor(fx, 'assessor'), actor('assessor'),
+      { requestId: randomUUID(), decisionVersionId: v.id, projectId: p.id, findingId: a.id }, D))
+      .rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'decisionVersionId' }] } });
+  });
+
+  it('PR-2: a reopened area finding closed by decision is offered for closing again only after a later save on one of its questions', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    await closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']));
+    await reopen(p.id, area.id);
+    expect((await findingDetail(ctxFor(fx, 'assessor'), p.id, area.id)).state).toBe('open');
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([]);
+    const before = await allRows();
+    await expect(closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-04', 'Q-PP-05'])))
+      .rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'lines' }] } });
+    expect(await allRows()).toEqual(before);
+    await done(p.id, 'Q-PP-05');
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([expect.objectContaining({ id: area.id, lines })]);
+    expect((await closeArea(p.id, area.id, lines)).value).toMatchObject({ kind: 'decision_changed', closureDecisionVersionId: null });
+  });
+
+  it('refuses close by decision while area work is open (finding_has_open_work) and writes nothing', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    await addMitigationVersion(fx, area.id, { status: 'planned', owner: 'assessor', dueDate: '2099-01-01' });
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([]);
+    const before = await allRows();
+    await expect(closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-04', 'Q-PP-05'])))
+      .rejects.toMatchObject({ status: 409, code: 'finding_has_open_work', message: FINDINGS_COPY.failures.openWork });
+    expect(await allRows()).toEqual(before);
+  });
+
+  it('Review Focus 3: the gate answered no puts Q-PP-13\'s line in place and lists the area in findingsToCloseByDecision', async () => {
+    const p = await addProject(fx);
+    await gate(p.id, 'yes');
+    await decide(p.id, 'Q-PP-13', 'not_yet');
+    const area = await areaFinding(p.id, 'PP-06');
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([]);
+    await gate(p.id, 'no');
+    const lines = await currentLines(p.id, ['Q-PP-13']);
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([expect.objectContaining({ id: area.id, lines })]);
+    expect((await closeArea(p.id, area.id, lines)).value).toMatchObject({ kind: 'decision_changed', status: 'done', closureDecisionVersionId: null });
+  });
+
+  it('a gate answered yes again after no puts the line back to short: the close is refused', async () => {
+    const p = await addProject(fx);
+    await gate(p.id, 'yes');
+    await decide(p.id, 'Q-PP-13', 'not_yet');
+    const area = await areaFinding(p.id, 'PP-06');
+    await gate(p.id, 'no');
+    const lines = await currentLines(p.id, ['Q-PP-13']);
+    await gate(p.id, 'yes');
+    await expect(closeArea(p.id, area.id, lines)).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'lines' }] } });
+  });
+
+  it('a line whose raising version was withdrawn counts as withdrawn, and the area can be closed', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-04', 'partly');
+    const area = await areaFinding(p.id);
+    await addDecision(fx, p.id, { stage, questionId: 'Q-PP-04', contentVersionId: cv, status: 'withdrawn', withdrawalCode: 'entered_in_error' });
+    const lines = await currentLines(p.id, ['Q-PP-04']);
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([expect.objectContaining({ id: area.id, lines })]);
+    expect((await closeArea(p.id, area.id, lines)).value.kind).toBe('decision_changed');
+  });
+});
+
+describe('causeOf and closureOf for an area closure (review I-6)', () => {
+  it('causeOf gives an area closure the label closed by decision', () => {
+    expect(causeOf('decision_changed', undefined, null, 'area')).toBe('closed_by_decision');
+    // A team finding or a legacy record with no version keeps no cause (rule A: never a guessed cause).
+    expect(causeOf('decision_changed', undefined, null, 'team')).toBeNull();
+    expect(causeOf('decision_changed', undefined, 'Q-PP-01', 'shortfall')).toBeNull();
+    expect(causeOf('action', undefined, null, 'area')).toBeNull();
+  });
+
+  it('closureOf reads an area closure record with no decision version as closed by decision', () => {
+    const record = { current: { kind: 'decision_changed' as const, status: 'done' as const, findingSeq: 1, closureDecisionVersionId: null }, versions: 1 };
+    expect(closureOf({ state: 'closed_mitigation', source: 'area', questionId: null, reopenedAt: 0, mitigations: [record], decisions: new Map() }))
+      .toEqual({ record, cause: 'closed_by_decision' });
+  });
+});
+
+describe('an open earlier finding in the area blocks closing it (design §6.5, AC 6)', () => {
+  async function arranged() {
+    const p = await addProject(fx);
+    const earlier = await earlierOn(p.id, 'Q-PP-04');           // open, placed in PP-03 by running content
+    await decide(p.id, 'Q-PP-05', 'partly');
+    const area = await areaFinding(p.id);
+    return { p, earlier, area };
+  }
+
+  it('accept risk on the area is refused with earlier_finding_open and writes nothing', async () => {
+    const { p, earlier, area } = await arranged();
+    const before = await allRows();
+    await expect(accept(p.id, area.id)).rejects.toMatchObject({ status: 409, code: 'earlier_finding_open', message: FINDINGS_COPY.failures.earlierFindingOpen });
+    expect(await allRows()).toEqual(before);
+    expect(await rowsOn(earlier.id)).toEqual({ mitigations: 0, risks: 0, events: 0 });
+  });
+
+  it('close by decision on the area is refused with earlier_finding_open and writes nothing', async () => {
+    const { p, area } = await arranged();
+    await done(p.id, 'Q-PP-05');
+    const before = await allRows();
+    await expect(closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-05']))).rejects.toMatchObject({ status: 409, code: 'earlier_finding_open' });
+    expect(await allRows()).toEqual(before);
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([]);
+  });
+
+  it('a mitigation marked done that would close the area is refused with earlier_finding_open and writes nothing', async () => {
+    const { p, area } = await arranged();
+    const before = await allRows();
+    await expect(addMit(p.id, area.id, 'done')).rejects.toMatchObject({ status: 409, code: 'earlier_finding_open' });
+    expect(await allRows()).toEqual(before);
+    // A planned mitigation leaves the area open: allowed.
+    expect((await addMit(p.id, area.id, 'planned')).value.status).toBe('planned');
+  });
+
+  it('a mitigation cancelled that would close the area is refused with earlier_finding_open and writes nothing', async () => {
+    const { p, area } = await arranged();
+    const planned = await addMitigationVersion(fx, area.id, { status: 'planned', owner: 'assessor', dueDate: '2026-12-01' });
+    await addMitigationVersion(fx, area.id, { status: 'done', owner: 'assessor', dueDate: '2026-12-01' });
+    const before = await allRows();
+    await expect(updateMitigation(ctxFor(fx, 'assessor'), actor('assessor'), {
+      ...mitigation('planned'), status: 'cancelled', cancelReason: 'Not needed', baseVersionNumber: 1, changeNote: null,
+      projectId: p.id, findingId: area.id, mitigationId: planned.mitigationId,
+    } as never, D)).rejects.toMatchObject({ status: 409, code: 'earlier_finding_open' });
+    expect(await allRows()).toEqual(before);
+  });
+
+  it('with the earlier finding closed, the same close by decision succeeds', async () => {
+    const { p, earlier, area } = await arranged();
+    await addMitigationVersion(fx, earlier.id, { status: 'done', owner: 'assessor', dueDate: '2026-12-01' });
+    await done(p.id, 'Q-PP-05');
+    expect((await closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-05']))).value.status).toBe('done');
+  });
+});
+
+describe('withdrawing and reopening (design §6.5, AC 6, AC 11, PR-7)', () => {
+  it('AC 11: an area finding cannot be withdrawn (cannot_withdraw_area) and nothing is written', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-04', 'partly');
+    const area = await areaFinding(p.id);
+    await expect(withdrawFinding(ctxFor(fx, 'owner'), actor('owner'), { requestId: randomUUID(), reason: 'Raised in error', eventCode: null, projectId: p.id, findingId: area.id }, D))
+      .rejects.toMatchObject({ status: 409, code: 'cannot_withdraw_area' });
+    expect(await rowsOn(area.id)).toEqual({ mitigations: 0, risks: 0, events: 0 });
+  });
+
+  it('AC 11: reopen refuses an area finding while another is open for the same area (area_already_open)', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-04', 'partly');
+    const first = await areaFinding(p.id);
+    await addAcceptedRisk(fx, first.id, {});
+    await decide(p.id, 'Q-PP-05', 'partly');                       // a new PP-03 area finding opens
+    const second = await areaFinding(p.id);
+    expect(second.id).not.toBe(first.id);
+    await expect(reopen(p.id, first.id)).rejects.toMatchObject({ status: 409, code: 'area_already_open' });
+    expect(await rowsOn(first.id)).toMatchObject({ events: 0 });
+    // Once the other is closed, the reopen goes through.
+    await addAcceptedRisk(fx, second.id, {});
+    expect((await reopen(p.id, first.id)).value.kind).toBe('reopened');
+  });
+
+  it('AC 6 (PR-7): reopening a closed earlier finding is refused with finding_already_open while its question has a line in an open area finding', async () => {
+    const p = await addProject(fx);
+    const earlier = await earlierOn(p.id, 'Q-PP-04');
+    await addMitigationVersion(fx, earlier.id, { status: 'done', owner: 'assessor', dueDate: '2026-12-01' });
+    await decide(p.id, 'Q-PP-04', 'partly');                       // closed by mitigation, not accepted: a line on PP-03
+    const area = await areaFinding(p.id);
+    expect(area.lines.map((l) => l.questionId)).toEqual(['Q-PP-04']);
+    await expect(reopen(p.id, earlier.id)).rejects.toMatchObject({ status: 409, code: 'finding_already_open' });
+    expect(await rowsOn(earlier.id)).toMatchObject({ events: 0 });
+    // With the area finding closed, the line no longer blocks.
+    await addAcceptedRisk(fx, area.id, {});
+    expect((await reopen(p.id, earlier.id)).value.kind).toBe('reopened');
+    // Design gap, pinned as the code stands (report concern 3): the design names no rule against reopening the area finding
+    // now, so it reopens, leaving an open earlier finding and an open area line on the same question.
+    expect((await reopen(p.id, area.id)).value.kind).toBe('reopened');
+  });
+});
+
+describe('route 11 and read-only projects (Review Focus 4, 5)', () => {
+  const F = 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/';
+  const call = (file: string, role: OrgRole, params: Record<string, string>, body: unknown) => {
+    sessionAs(fx.members[role].userId);
+    return callRoute(F + file, 'POST', { slug: fx.org.slug, params, body });
+  };
+
+  it('Review Focus 4: a member without mitigation:write gets 403 on area close by decision', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    const before = await allRows();
+    const res = await call('close-by-decision/route.ts', 'reviewer', { id: p.id, findingId: area.id }, { requestId: randomUUID(), lines });
+    expect(res.status).toBe(403);
+    expect(await allRows()).toEqual(before);
+    const ok = await call('close-by-decision/route.ts', 'assessor', { id: p.id, findingId: area.id }, { requestId: randomUUID(), lines });
+    expect(ok.status).toBe(201);
+    expect(await ok.json()).toMatchObject({ findingId: area.id, kind: 'decision_changed', closureDecisionVersionId: null });
+  });
+
+  it('S9: a repeat of an area close replays (201 then 200, one row); changed lines under the same request id are refused', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    const requestId = randomUUID();
+    const first = await call('close-by-decision/route.ts', 'assessor', { id: p.id, findingId: area.id }, { requestId, lines });
+    expect(first.status).toBe(201);
+    const again = await call('close-by-decision/route.ts', 'assessor', { id: p.id, findingId: area.id }, { requestId, lines });
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual(await first.json());
+    const changed = await call('close-by-decision/route.ts', 'assessor', { id: p.id, findingId: area.id }, { requestId, lines: lines.slice(0, 1) });
+    expect(changed.status).toBe(409);
+    expect(await changed.json()).toMatchObject({ code: 'request_id_reused' });
+    expect(await testDb.mitigationVersion.count({ where: { findingId: area.id } })).toBe(1);
+  });
+
+  it('S2: an area finding of another project or organisation is not found (404) and nothing is written', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    const otherProject = await addProject(fx);
+    const before = await allRows();
+    const wrongProject = await call('close-by-decision/route.ts', 'assessor', { id: otherProject.id, findingId: area.id }, { requestId: randomUUID(), lines });
+    expect(wrongProject.status).toBe(404);
+    const otherOrg = await buildOrg();
+    const op = await addProject(otherOrg);
+    sessionAs(otherOrg.members.assessor.userId);
+    const wrongOrg = await callRoute(F + 'close-by-decision/route.ts', 'POST', { slug: otherOrg.org.slug, params: { id: op.id, findingId: area.id }, body: { requestId: randomUUID(), lines } });
+    expect(wrongOrg.status).toBe(404);
+    expect(await allRows()).toEqual(before);
+  });
+
+  it('route 11 answers a stale area line set with 409 area_lines_stale', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const res = await call('close-by-decision/route.ts', 'assessor', { id: p.id, findingId: area.id },
+      { requestId: randomUUID(), lines: area.lines.map((l) => ({ questionId: l.questionId, decisionVersionId: l.decisionVersionId })) });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'area_lines_stale' });
+  });
+
+  it('Review Focus 5: an archived project refuses area actions', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    await testDb.project.update({ where: { id: p.id }, data: { archivedAt: new Date() } });
+    const before = await allRows();
+    const archived = { status: 409, code: 'project_archived' };
+    await expect(closeArea(p.id, area.id, lines)).rejects.toMatchObject(archived);
+    await expect(accept(p.id, area.id)).rejects.toMatchObject(archived);
+    await expect(addMit(p.id, area.id, 'planned')).rejects.toMatchObject(archived);
+    await expect(reopen(p.id, area.id)).rejects.toMatchObject(archived);
+    expect(await allRows()).toEqual(before);
+  });
+});
+
+describe('the mitigation form\'s control choice on an area finding (design §7, AC 12)', () => {
+  it('writeMitigation on an area finding refuses a followsControl outside the area\'s controls, and keeps a stored one on update', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-04', 'partly');
+    const area = await areaFinding(p.id);
+    const before = await allRows();
+    await expect(addMit(p.id, area.id, 'planned', 'C-01')).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
+    expect(await allRows()).toEqual(before);
+    expect((await addMit(p.id, area.id, 'planned', 'C-06')).value.followsControl).toBe('C-06');
+    // A mitigation stored before the restriction, following a control outside PP-03 (a pilot row), stays editable.
+    const stored = await addMitigationVersion(fx, area.id, { status: 'planned', owner: 'assessor', dueDate: '2026-12-01', followsControl: 'C-01' });
+    const update = (followsControl: string) => updateMitigation(ctxFor(fx, 'assessor'), actor('assessor'), {
+      ...mitigation('planned', followsControl), status: 'in_progress', baseVersionNumber: 1, changeNote: null,
+      projectId: p.id, findingId: area.id, mitigationId: stored.mitigationId,
+    } as never, D);
+    await expect(update('C-02')).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
+    expect((await update('C-01')).value).toMatchObject({ followsControl: 'C-01', status: 'in_progress', versionNumber: 2 });
+  });
+});
+
+describe('area actions write nothing onto earlier findings (design §6.5)', () => {
+  it('accept risk, keep accepted and look again on an area finding write nothing onto earlier findings', async () => {
+    const p = await addProject(fx);
+    const earlier = await earlierOn(p.id, 'Q-PP-04');
+    await addMitigationVersion(fx, earlier.id, { status: 'done', owner: 'assessor', dueDate: '2026-12-01' });
+    const earlierBefore = await rowsOn(earlier.id);
+    await decide(p.id, 'Q-PP-05', 'partly');
+    const area = await areaFinding(p.id);
+    await accept(p.id, area.id, 'accept', '2026-01-01');
+    await accept(p.id, area.id, 'keep_accepted', '2026-01-02');
+    const due = await acceptedRisksToLookAgain(ctxFor(fx, 'assessor'), p.id, '2026-12-31');
+    expect(due.map((f) => f.id)).toEqual([area.id]);
+    expect(await rowsOn(earlier.id)).toEqual(earlierBefore);
+    expect(await rowsOn(area.id)).toMatchObject({ risks: 2 });
+  });
+});
+
+describe('the area key refuses an isolation level it cannot rely on (task-3-rereview N1)', () => {
+  it('lockArea under REPEATABLE READ throws AreaIsolationError, and the 500 log line names the class', async () => {
+    const p = await addProject(fx);
+    const thrown = await testDb.$transaction(
+      (tx) => lockArea(tx as unknown as TenantTx, p.id, stage, 'PP-03').then(() => null, (e: unknown) => e),
+      { isolationLevel: 'RepeatableRead' },
+    );
+    expect(thrown).toBeInstanceOf(AreaIsolationError);
+    const { lines } = await captureLogs(async () => toResponse(thrown));
+    expect(lines.some((l) => l.includes('"internal_error"') && l.includes('AreaIsolationError'))).toBe(true);
+  });
+});

@@ -1,7 +1,9 @@
 import type { Identity } from '@/lib/auth/identity';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import { acceptedRisksToLookAgain, findingDetail, findingsToCloseByDecision, listFindings, mitigationHistory, mitigationOwnerCandidates } from '@/lib/data/findings';
+import {
+  acceptedRisksToLookAgain, findingDetail, findingsToCloseByDecision, isShortfallClosure, listFindings, mitigationHistory, mitigationOwnerCandidates,
+} from '@/lib/data/findings';
 import { ownerCannotAct } from '@/lib/data/followup';
 import { contentRefById } from '@/lib/data/framework';
 import { userRefs } from '@/lib/data/views';
@@ -150,7 +152,7 @@ async function closedByRecords(ctx: OrgContext, closed: readonly FindingView[]):
         });
       }
       const closure = closureOf({
-        state: f.state, questionId: f.questionId, reopenedAt: reopenedAt(reopens.filter((e) => e.findingId === f.id)),
+        state: f.state, source: f.source, questionId: f.questionId, reopenedAt: reopenedAt(reopens.filter((e) => e.findingId === f.id)),
         mitigations: [...byMitigation.values()], decisions: noDecisions,
       });
       if (closure !== null) out.add(f.id);
@@ -227,7 +229,8 @@ export async function loadFindingsPage(
   ]);
   const inScope = <T extends { stage: Stage }>(xs: readonly T[]) => (a.stage === null ? [...xs] : xs.filter((x) => x.stage === a.stage));
   // B2 (ruling R1): a finding with a mitigation Planned or In progress is blocked, so it is not offered for closing; it stays in its stage's group.
-  const toClose = inScope(toCloseAll).filter((f) => f.openMitigations === 0);
+  // Area findings' entries (findings release design §6.5) reach S-14 with Task 7; until then the groups take the shortfall ones.
+  const toClose = inScope(toCloseAll.filter(isShortfallClosure)).filter((f) => f.openMitigations === 0);
   const lookAgain = inScope(lookAgainAll);
   const groups = groupFindings({ findings: all, toClose, lookAgain });
 
@@ -345,7 +348,8 @@ export async function loadFindingPage(
     ownerCannotAct(ctx, a.projectId),
     findingsToCloseByDecision(ctx, a.projectId),
   ]);
-  const closing = toClose.find((f) => f.id === a.findingId);
+  // An area finding's close (design §6.5) reaches S-15 with Task 7; until then only a shortfall entry is read here.
+  const closing = toClose.filter(isShortfallClosure).find((f) => f.id === a.findingId);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);
@@ -370,7 +374,7 @@ export async function loadFindingPage(
   const mayClose = writable && can(ctx.role, 'mitigation:write');
   const pages = detail.mitigations.map((m, i) => ({ m, history: histories[i] }));
   const othersThan = (mitigationId: string) => pages.filter((o) => o.m.mitigationId !== mitigationId).map((o) => o.history);
-  const closedBy = closureOf({ state: detail.state, questionId: detail.questionId, reopenedAt: reopenedAt(detail.events), mitigations: detail.mitigations, decisions });
+  const closedBy = closureOf({ state: detail.state, source: detail.source, questionId: detail.questionId, reopenedAt: reopenedAt(detail.events), mitigations: detail.mitigations, decisions });
   // Fix 1 (lead's ruling): "Closed by {name} on {date}." only when that record itself closed the finding; else the cause alone.
   const closure: Closure | null = closedBy === null ? null : {
     closedBy: recordClosedFinding(closedBy.record.current.findingSeq, othersThan(closedBy.record.mitigationId))

@@ -1,16 +1,32 @@
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
-import { FindingIntegrityError } from '@/lib/findings/lines';
+import { FindingIntegrityError, placeEarlierFinding } from '@/lib/findings/lines';
 import { derivedRequestId } from '@/lib/data/idempotency';
 import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findingRecords';
+import { runningContent } from '@/lib/content/loader';
+import { usesAreaFindings } from '@/lib/content/findingFields';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
 import type { DecisionStatus, Stage } from '@/types/record';
 
 /**
  * Area findings (findings release design §6.1 to §6.3): one open finding per (project, stage, risk area), holding one line per
- * question whose Partly or Not yet save put it there. This module raises lines from a save; the area-finding actions come
- * with later tasks and take the same lock.
+ * question whose Partly or Not yet save put it there. This module raises lines from a save and holds the area key and the
+ * area checks the area-finding actions in lib/data/findings.ts take (design §6.5).
  */
+
+/**
+ * The area key was asked for outside READ COMMITTED, on which the one-open-area-finding rule relies (below). A bug, never a
+ * person's mistake: it answers the unmapped 500, whose log line names this class (lib/http/toResponse.ts), so the cause is
+ * readable from the log without the message (task-3-rereview N1).
+ */
+export class AreaIsolationError extends Error {
+  constructor(isolation: string) {
+    super(`areaFindings: the area key needs READ COMMITTED, not ${isolation}`);
+    this.name = 'AreaIsolationError';
+  }
+}
 
 /**
  * The area's advisory lock (design §6.2), held to the end of the transaction:
@@ -22,9 +38,12 @@ import type { DecisionStatus, Stage } from '@/types/record';
  * never inserts a decision version and never takes `projects ... FOR UPDATE`.
  *
  * The one-open rule also relies on READ COMMITTED: a read after this lock sees an area finding the previous holder
- * committed, which a REPEATABLE READ snapshot taken before the wait would not. `raiseAreaLine` refuses to run otherwise.
+ * committed, which a REPEATABLE READ snapshot taken before the wait would not, so the key is refused otherwise
+ * (`AreaIsolationError`), for every holder.
  */
 export async function lockArea(tx: TenantTx, projectId: string, stage: Stage, areaId: string): Promise<void> {
+  const [{ isolation }] = await tx.$queryRaw<{ isolation: string }[]>`SELECT current_setting('transaction_isolation') AS isolation`;
+  if (isolation !== 'read committed') throw new AreaIsolationError(isolation);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('area:' || ${projectId}::text || ':' || ${stage}::text || ':' || ${areaId}::text, 0))`;
 }
 
@@ -52,8 +71,6 @@ export async function raiseAreaLine(
   // The content check requires a primary area on every non-gate question of such content, and the save validated the question.
   if (areaId === undefined) throw new Error(`areaFindings: question ${version.questionId} has no primary area in content ${content.semver}`);
   const { projectId, stage, questionId } = version;
-  const [{ isolation }] = await tx.$queryRaw<{ isolation: string }[]>`SELECT current_setting('transaction_isolation') AS isolation`;
-  if (isolation !== 'read committed') throw new Error(`areaFindings: raiseAreaLine needs READ COMMITTED, not ${isolation}`);
   await lockArea(tx, projectId, stage, areaId);
 
   const earlierWhere = { projectId, questionId, source: 'shortfall' };
@@ -123,4 +140,64 @@ async function latestByRaisingVersion(
     return { record, n };
   });
   return ranked.reduce((a, b) => (b.n > a.n ? b : a)).record;
+}
+
+// ─── Area-finding actions (design §6.2, §6.5) ────────────────────────────────────────────────────
+
+/**
+ * The area key an action on an existing finding takes, before any `finding:<id>` lock (design §6.2), and the area it names:
+ *  - an area finding: the key of its own `riskArea`;
+ *  - an earlier (shortfall) finding, only when `earlier` (its reopen, §6.5): the key of the area its question's `primaryArea`
+ *    in running content names (`placeEarlierFinding`), the key a save of that question takes; none when running content
+ *    does not use area findings (no save then raises a line under any key) or no longer holds the question;
+ *  - anything else (a team finding, a finding not found, which the caller then answers 404): none.
+ * The finding's source, stage, risk area and question never change after insert, so reading them before the lock is safe.
+ * Called after `assertProjectWritable` (a holder of this key never takes `projects ... FOR UPDATE`, see `lockArea`).
+ */
+export async function lockAreaOfFinding(
+  tx: TenantTx, projectId: string, findingId: string, opts: { earlier: boolean },
+): Promise<string | null> {
+  const f = await tx.finding.findFirst({ where: { id: findingId, projectId }, select: { source: true, stage: true, riskArea: true, questionId: true } });
+  if (f === null) return null;
+  const stage = f.stage as Stage;
+  if (f.source === 'area') {
+    // findings_area_check: an area finding always names its risk area.
+    if (f.riskArea === null) throw new FindingIntegrityError(`areaFindings: area finding ${findingId} has no risk area`);
+    await lockArea(tx, projectId, stage, f.riskArea);
+    return f.riskArea;
+  }
+  if (f.source !== 'shortfall' || !opts.earlier || f.questionId === null) return null;
+  const content = runningContent();
+  if (!usesAreaFindings(content)) return null;
+  const place = placeEarlierFinding(f.questionId, content);
+  if (place.kind !== 'area') return null;
+  await lockArea(tx, projectId, stage, place.areaId);
+  return place.areaId;
+}
+
+/**
+ * Whether an earlier finding shown in the area of (project, stage, `areaId`) is open (design §6.5, §6.6): an earlier finding
+ * is shown in the area its question's `primaryArea` in running content names. When running content does not use area
+ * findings, no earlier finding is placed in any area: false. Read under the area key by the writers, because an earlier
+ * finding becomes open again only by its reopen, which takes the same key (`lockAreaOfFinding`).
+ */
+export async function earlierFindingOpenInArea(tx: TenantTx, projectId: string, stage: Stage, areaId: string): Promise<boolean> {
+  const content = runningContent();
+  if (!usesAreaFindings(content)) return false;
+  const candidates = await tx.finding.findMany({ where: { projectId, stage, source: 'shortfall' }, select: { questionId: true } });
+  const inArea = [...new Set(candidates.map((c) => c.questionId).filter((q): q is string => q !== null))]
+    .filter((q) => { const place = placeEarlierFinding(q, content); return place.kind === 'area' && place.areaId === areaId; });
+  if (inArea.length === 0) return false;
+  const earlier = await loadRecords(tx, { projectId, stage, source: 'shortfall', questionId: { in: inArea } });
+  return earlier.some((r) => r.state === 'open');
+}
+
+/**
+ * Design §6.5 (re-review M-6): an area action that would leave the area finding of (project, stage, `areaId`) closed is
+ * refused while an earlier finding shown in that area is open: 409 `earlier_finding_open` with the design's sentence.
+ */
+export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string, stage: Stage, areaId: string): Promise<void> {
+  if (await earlierFindingOpenInArea(tx, projectId, stage, areaId)) {
+    throw new AppError(409, 'earlier_finding_open', FINDINGS_COPY.failures.earlierFindingOpen);
+  }
 }

@@ -103,6 +103,7 @@ function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOn
 /** R3: the cause sentence of a closure line (rule A decided it in the loader). */
 const CAUSE_TEXT: Record<ClosureCause, string> = {
   changed: M.closedBecauseDecisionChanged, withdrawn: M.closedBecauseDecisionWithdrawn, no_longer_applies: M.closedBecauseNoLongerApplies,
+  closed_by_decision: M.closedByDecision,
 };
 
 /** One line of the history, oldest first (W-5's last region). `by` is null for a line that names its person in its text. */
