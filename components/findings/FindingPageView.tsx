@@ -46,6 +46,16 @@ const named = (id: string, name: string | null): string => (name === null || nam
 /** The mitigations section's heading: it stays on the page in every state, so a save that removes its toggle sends focus here (B1). */
 const MITIGATIONS_HEADING = 'f-mitigations';
 
+/**
+ * The update form's control list (ruling T4-R2): the finding's list, plus the mitigation's stored control when it is outside
+ * that list, so the select shows it and an unchanged save keeps it (the server accepts the stored value on update).
+ */
+export function withStoredControl(d: FindingPageData, stored: string | null): FindingPageData['controls'] {
+  if (stored === null || d.controls.some((c) => c.id === stored)) return d.controls;
+  const named = d.controlNames.find((c) => c.id === stored);
+  return named === undefined ? d.controls : [...d.controls, named];
+}
+
 /** What every mitigation form needs from the page (the draft key's account and organisation, the owners who can act, the controls). */
 function formProps(d: FindingPageData) {
   return {
@@ -83,7 +93,7 @@ function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOn
       {v.cancelReason === null ? null : <p>{M.cancelReason} <bdi>{cancelReasonText(v.cancelReason)}</bdi></p>}
       <VersionEvidenceList orgSlug={d.orgSlug} items={v.evidence} />
       {d.canMitigate && d.detail.state === 'open' && v.status !== 'cancelled' ? (
-        <MitigationFormToggle label={F.updateMitigation} {...formProps(d)} base={v} />
+        <MitigationFormToggle label={F.updateMitigation} {...formProps(d)} controls={withStoredControl(d, v.followsControl)} base={v} />
       ) : null}
       <details className="finding-history">
         <summary>{M.historySummary(m.versions)}</summary>
@@ -170,7 +180,7 @@ export function FindingPageView({ data }: { data: FindingPageData }): ReactEleme
   const d = data;
   const f = d.detail;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
-  const controlName = (id: string) => d.controls.find((c) => c.id === id)?.name ?? '';
+  const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
   // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question).
   const waysArea = f.riskArea !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: f.riskArea }) > 0 ? f.riskArea : null;
   const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';

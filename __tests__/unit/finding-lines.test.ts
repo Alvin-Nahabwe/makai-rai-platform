@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { FindingIntegrityError, areaTier, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlChoice, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 
 /**
@@ -110,5 +110,34 @@ describe('placeEarlierFinding (design §6.6)', () => {
 
   it('refuses content without area findings, whose question carries no primary area', () => {
     expect(() => placeEarlierFinding('Q-PP-09', v1)).toThrow(FindingIntegrityError);
+  });
+});
+
+describe('controlChoice: the controls a mitigation may follow (design §7 "Mitigation form", ruling T4-R2)', () => {
+  const all = [...v3.controls.keys()];
+  const ids = (c: ReadonlyArray<{ id: string }>) => c.map((x) => x.id);
+
+  it('an area finding: the controls of its risk area', () => {
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3))).toEqual(['C-03', 'C-04', 'C-06']);
+  });
+
+  it('an earlier finding: the controls of the area its question is placed in, or all when it has no placed area', () => {
+    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-04' }, v3))).toEqual(['C-03', 'C-04', 'C-06']);
+    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-09' }, withQuestion(v3, 'Q-PP-09', null)))).toEqual(all);
+  });
+
+  it('a team finding: the controls of its risk area, or all when it has none', () => {
+    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v3))).toEqual(['C-01', 'C-02', 'C-20']);
+    expect(ids(controlChoice({ source: 'team', riskArea: null, questionId: null }, v3))).toEqual(all);
+  });
+
+  it('T4-R5: all controls for content without area findings, and for an area the content no longer holds', () => {
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v1))).toEqual([...v1.controls.keys()]);
+    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v1))).toEqual([...v1.controls.keys()]);
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-99', questionId: null }, v3))).toEqual(all);
+  });
+
+  it('names each control as the content does, in the content\'s order', () => {
+    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3)[0]).toEqual({ id: 'C-03', name: v3.controls.get('C-03')?.name });
   });
 });

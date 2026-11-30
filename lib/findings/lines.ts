@@ -1,5 +1,6 @@
 import type { LoadedContent } from '@/types/content';
-import type { StoredDecisionStatus } from '@/types/record';
+import type { FindingSource, StoredDecisionStatus } from '@/types/record';
+import { usesAreaFindings } from '@/lib/content/findingFields';
 
 /**
  * Pure helpers of the findings release (design §6.5, §6.6). They read nothing but their arguments, so a screen, the seal and
@@ -66,4 +67,32 @@ export function placeEarlierFinding(questionId: string, content: LoadedContent):
   if (q === undefined) return { kind: 'question_removed' };
   if (q.primaryArea === undefined) throw new FindingIntegrityError(`placeEarlierFinding: ${questionId} has no primary area in content ${content.semver}`);
   return { kind: 'area', areaId: q.primaryArea };
+}
+
+/**
+ * The controls a mitigation of the finding may follow (design §7 "Mitigation form", ruling T4-R2), in `content`'s order: an
+ * area finding, those of its risk area; an earlier (shortfall) finding, those of the area its question is placed in
+ * (`placeEarlierFinding`); a team finding, those of its risk area. Every control of `content` when the finding has no area
+ * (a team finding without one, an earlier finding whose question `content` no longer holds), when `content` no longer holds
+ * the area (retired, §6.6), or when `content` does not use area findings (ruling T4-R5). The server check and the page's
+ * select list both read this, so they match; a stored value outside it is the update's own exception, not part of the list.
+ */
+export function controlChoice(
+  finding: { source: FindingSource; riskArea: string | null; questionId: string | null }, content: LoadedContent,
+): Array<{ id: string; name: string }> {
+  const all = [...content.controls.values()].map((c) => ({ id: c.id, name: c.name }));
+  if (!usesAreaFindings(content)) return all;
+  let areaId: string | null = null;
+  if (finding.source === 'shortfall') {
+    if (finding.questionId !== null) {
+      const place = placeEarlierFinding(finding.questionId, content);
+      if (place.kind === 'area') areaId = place.areaId;
+    }
+  } else {
+    areaId = finding.riskArea;
+  }
+  const area = areaId === null ? undefined : content.areas.get(areaId);
+  if (area === undefined) return all;
+  const listed = new Set(area.controls ?? []);
+  return all.filter((c) => listed.has(c.id));
 }

@@ -24,7 +24,7 @@ import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
-import { FindingIntegrityError, lineStatus } from '@/lib/findings/lines';
+import { FindingIntegrityError, controlChoice, lineStatus } from '@/lib/findings/lines';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 import { FINDING_MESSAGES, parseAcceptRisk, parseAddMitigation, parseCloseByDecision, parseFindingEvent, parseUpdateMitigation } from '@/lib/findings/validate';
@@ -293,17 +293,16 @@ async function mitigationViewById(tx: TenantTx, id: string): Promise<MitigationV
 }
 
 /**
- * Whether a mitigation of the finding may follow `control` (design §7 "Mitigation form", AC 12): a control of the running
- * content, as before; on an area finding, when running content uses area findings, also one of its area's controls there.
- * The mitigation's current stored value is kept on update (`stored`), so a pilot mitigation stays editable. An area the
- * running content no longer holds (retired, §6.6) keeps every running control: no list to restrict to.
+ * Whether a mitigation of the finding may follow `control` (design §7 "Mitigation form", AC 12, ruling T4-R2): one of
+ * `controlChoice` over running content, the list the page offers; or, on an update, the mitigation's current stored value,
+ * kept unchanged (`stored`), so a pilot mitigation stays editable. A stored value running content no longer holds at all is
+ * refused, as before.
  */
 function controlAllowed(f: FindingRow, control: string, stored: string | null): boolean {
   const content = runningContent();
   if (!content.controls.has(control)) return false;
-  if (f.source !== 'area' || control === stored || !usesAreaFindings(content) || f.riskArea === null) return true;
-  const area = content.areas.get(f.riskArea);
-  return area === undefined || (area.controls ?? []).includes(control);
+  if (control === stored) return true;
+  return controlChoice({ source: f.source as FindingSource, riskArea: f.riskArea, questionId: f.questionId }, content).some((c) => c.id === control);
 }
 
 type MitigationWrite = {
@@ -593,6 +592,11 @@ export async function reopenFinding(
         projectId: a.projectId, stage: r.finding.stage, source: 'area', riskArea: r.finding.riskArea, id: { not: r.finding.id },
       });
       if (others.some((o) => o.state === 'open')) throw new ConflictError('area_already_open');
+      // Ruling T4-R1: nor while one of its line questions has an open earlier finding, which would leave the question open
+      // twice. Serialised: an earlier finding's reopen locks this area finding too (lockFindingAndQuestion, a holder of its line).
+      const questions = (await tx.findingLine.findMany({ where: { areaFindingId: r.finding.id }, select: { questionId: true } })).map((l) => l.questionId);
+      const earlier = questions.length === 0 ? [] : await loadRecords(tx, { projectId: a.projectId, source: 'shortfall', questionId: { in: questions } });
+      if (earlier.some((o) => o.state === 'open')) throw new AppError(409, 'earlier_finding_open', FINDINGS_COPY.failures.earlierFindingOpen);
     }
   });
 }
@@ -843,13 +847,23 @@ async function areaLineSets(
 }
 
 /**
- * PR-2: an area finding closed by decision (a done `decision_changed` record naming no version) and reopened is offered for
- * closing by decision again only once one of its lines' questions has a decision version received after its latest reopen.
- * The times are compared in SQL, at the database's precision. True when the wait does not apply or is over.
+ * PR-2 as ruled (T4-R3): an area finding whose last closure before its latest reopen was by decision (a done
+ * `decision_changed` record naming no version) is offered for closing by decision again only once one of its lines'
+ * questions has a decision version received after that reopen. The last closure is the row with the highest `findingSeq`
+ * below the reopen among its accepted risks and done mitigation versions; after a closure by acceptance or by an ordinary
+ * mitigation there is no wait. The times are compared in SQL, at the database's precision. True when the wait does not
+ * apply or is over.
  */
 async function savedSinceDecisionReopen(tx: TenantTx, projectId: string, r: FindingRecord, questionIds: readonly string[]): Promise<boolean> {
-  const closedByDecision = r.versions.some((m) => m.kind === 'decision_changed' && m.status === 'done' && m.closureDecisionVersionId === null);
-  if (!closedByDecision || !r.events.some((e) => e.kind === 'reopened') || questionIds.length === 0) return true;
+  const reopen = reopenedAt(r);
+  if (reopen === 0 || questionIds.length === 0) return true;
+  const closings = [
+    ...r.risks.filter((x) => x.findingSeq < reopen).map((x) => ({ seq: x.findingSeq, byDecision: false })),
+    ...r.versions.filter((m) => m.status === 'done' && m.findingSeq < reopen)
+      .map((m) => ({ seq: m.findingSeq, byDecision: m.kind === 'decision_changed' && m.closureDecisionVersionId === null })),
+  ];
+  const last = closings.reduce<{ seq: number; byDecision: boolean } | null>((x, y) => (x === null || y.seq > x.seq ? y : x), null);
+  if (last === null || !last.byDecision) return true;
   const [{ later }] = await tx.$queryRaw<{ later: boolean }[]>`SELECT EXISTS (
     SELECT 1 FROM "decision_versions" WHERE "projectId" = ${projectId} AND "questionId" = ANY(${[...questionIds]}::text[])
       AND "receivedAt" > (SELECT max("at") FROM "finding_events" WHERE "findingId" = ${r.finding.id} AND "kind" = 'reopened')) AS later`;

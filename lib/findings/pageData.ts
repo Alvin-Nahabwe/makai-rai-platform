@@ -1,4 +1,5 @@
 import type { Identity } from '@/lib/auth/identity';
+import { controlChoice } from '@/lib/findings/lines';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import {
@@ -297,7 +298,10 @@ export interface FindingPageData {
   ownerCannotAct: string[];
   owners: UserRef[];
   members: UserRef[];
+  /** The controls a new mitigation of this finding may follow: `controlChoice`, the list the server accepts (ruling T4-R2). */
   controls: Array<{ id: string; name: string }>;
+  /** Every control of the running content, by id, to name a stored `followsControl` outside `controls` (it is kept on update). */
+  controlNames: Array<{ id: string; name: string }>;
   riskAreaName: string | null;
   /** W-5's "decision now done" box: the decision that closes this finding, with its question, number and status word. */
   closeByDecision: {
@@ -402,7 +406,8 @@ export async function loadFindingPage(
       closedFinding: recordClosedFinding(m.current.findingSeq, othersThan(m.mitigationId)),
     })),
     ownerCannotAct: detail.mitigations.filter((m) => cannot.has(m.mitigationId)).map((m) => m.mitigationId),
-    owners, members, controls: [...content.controls.values()].map((c) => ({ id: c.id, name: c.name })),
+    owners, members, controls: controlChoice(detail, content),
+    controlNames: [...content.controls.values()].map((c) => ({ id: c.id, name: c.name })),
     riskAreaName: detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,
     closeBlocked: mayClose && closeBlocked(detail, closing !== undefined),
     closeByDecision: closing === undefined || closingVersion === null || !mayClose ? null : {

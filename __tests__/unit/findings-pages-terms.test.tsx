@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FindingsPageView } from '@/components/findings/FindingsPageView';
-import { FindingPageView } from '@/components/findings/FindingPageView';
+import { FindingPageView, withStoredControl } from '@/components/findings/FindingPageView';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import type { MitigationVersionView } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -110,7 +110,7 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   },
   title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, stateLabel: FINDINGS_COPY.labels.open, questionText: null,
   version: null, contentSemver: '0.0.1-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
-  owners: [user], members: [user], controls: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
+  owners: [user], members: [user], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
   canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, ...over,
 });
 const findingPage = (d: FindingPageData) => renderToStaticMarkup(<FindingPageView data={d} />);
@@ -202,5 +202,15 @@ describe('F7: the cancel reason an acceptance writes', () => {
     expect(card(STORED_CANCEL_REASONS.riskAccepted)).toContain(shown);
     expect(card('Budget moved to Q2')).toContain(`${FINDINGS_COPY.mitigation.cancelReason} <bdi>Budget moved to Q2</bdi>`);
     expect(FINDINGS_COPY.mitigation.riskAcceptedCancel).toBe('The risk was accepted, so this work was cancelled.');
+  });
+});
+
+describe('the update form keeps a stored control outside the finding\'s list (ruling T4-R2)', () => {
+  const c = (id: string) => ({ id, name: `Control ${id}` });
+  it('adds the stored control, named, to the update form\'s list; leaves the list alone otherwise', () => {
+    const d = finding({ controls: [c('C-03'), c('C-04')], controlNames: [c('C-01'), c('C-03'), c('C-04')] });
+    expect(withStoredControl(d, 'C-01')).toEqual([c('C-03'), c('C-04'), c('C-01')]);
+    expect(withStoredControl(d, 'C-03')).toEqual([c('C-03'), c('C-04')]);
+    expect(withStoredControl(d, null)).toEqual([c('C-03'), c('C-04')]);
   });
 });
