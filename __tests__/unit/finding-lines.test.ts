@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { FindingIntegrityError, areaFindingName, areaTier, controlChoice, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import { UnknownFindingSourceError, parseFindingSource } from '@/lib/findings/source';
+import { FindingIntegrityError, areaControls, areaFindingName, areaTier, controlChoice, lineStatus, placeEarlierFinding, primaryAreaName } from '@/lib/findings/lines';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 
 /**
@@ -151,5 +152,41 @@ describe('areaFindingName (design §6.6)', () => {
     expect(areaFindingName('PP-03', running, v3)).toEqual({ name: 'Historical & Societal Bias', retired: true });
     expect(() => areaFindingName('PP-03', running, null)).toThrow(FindingIntegrityError);
     expect(() => areaFindingName('PP-03', running, running)).toThrow(/area finding of PP-03: neither running content .* nor its first line's content names it/);
+  });
+});
+
+describe('controlChoice names every source (Task 5 review Important 1)', () => {
+  it('refuses a source it does not know instead of treating it as a team or area finding', () => {
+    expect(() => controlChoice({ source: 'other' as never, riskArea: 'PP-03', questionId: null }, v3)).toThrow(UnknownFindingSourceError);
+  });
+});
+
+describe('parseFindingSource (Task 5 review ts L1, sfh L1)', () => {
+  it('passes the three sources and refuses any other value with a named error', () => {
+    expect(['shortfall', 'team', 'area'].map((s) => parseFindingSource(s))).toEqual(['shortfall', 'team', 'area']);
+    expect(() => parseFindingSource('other')).toThrow(UnknownFindingSourceError);
+  });
+});
+
+describe('areaControls (Task 5 review sfh M4)', () => {
+  it('names an area\'s controls from content, gives a retired area none, and refuses a control content lacks', () => {
+    expect(areaControls('PP-03', v3).map((c) => c.id)).toEqual(['C-03', 'C-04', 'C-06']);
+    const areas = new Map(v3.areas);
+    areas.delete('PP-03');
+    expect(areaControls('PP-03', { ...v3, areas })).toEqual([]);
+    const controls = new Map(v3.controls);
+    controls.delete('C-04');
+    expect(() => areaControls('PP-03', { ...v3, controls })).toThrow(FindingIntegrityError);
+  });
+});
+
+describe('primaryAreaName (Task 5 review sfh M5)', () => {
+  it('names the question\'s primary area; none without area findings; refuses a primary area content lacks', () => {
+    expect(primaryAreaName('Q-PP-04', v3)).toBe('Historical & Societal Bias');
+    expect(primaryAreaName('Q-PP-04', v1)).toBeUndefined();
+    expect(primaryAreaName('Q-PP-GATE-SENSITIVE', v3)).toBeUndefined();
+    const areas = new Map(v3.areas);
+    areas.delete('PP-03');
+    expect(() => primaryAreaName('Q-PP-04', { ...v3, areas })).toThrow(FindingIntegrityError);
   });
 });

@@ -8,8 +8,8 @@ import type { DecisionVersionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { decisionHistory } from '@/lib/data/decisions';
-import { areaFindingNameIn, openShortfallForQuestion, questionFindingLink } from '@/lib/data/findings';
-import { usesAreaFindings } from '@/lib/content/findingFields';
+import { areaFindingNameIn, earlierFindingClosable, questionFindingLink } from '@/lib/data/findings';
+import { primaryAreaName } from '@/lib/findings/lines';
 import { areaFindingTitle } from '@/lib/findings/labels';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { userRefs } from '@/lib/data/views';
@@ -98,19 +98,21 @@ export async function loadQuestionPanel(
     return { project, memberships, lastOwn, gate, names };
   });
 
-  const [history, shortfall, link] = await Promise.all([
+  // The link, its closability and the consequence data come from one transaction, so they cannot disagree (Task 5 review ts M3).
+  const [history, link] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
-    openShortfallForQuestion(ctx, p.projectId, p.questionId),
-    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'earlier'; findingId: string } | null> => {
+    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> => {
       const found = await questionFindingLink(tx, p.projectId, p.questionId);
       if (found === null) return null;
-      if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId };
+      if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
       const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
       return { kind: 'area', findingId: found.findingId, areaName: areaFindingTitle({ area: { ...name, questionIds: [] } }) };
     }),
   ]);
-  const openFinding = link?.kind === 'area' ? { findingId: link.findingId } : shortfall;
-  const primary = runningQuestion.primaryArea === undefined || !usesAreaFindings(running) ? undefined : running.areas.get(runningQuestion.primaryArea)?.name;
+  const openFinding: QuestionPanelData['openFinding'] = link === null ? null
+    : link.kind === 'earlier' && link.closable ? { findingId: link.findingId, closable: true } : { findingId: link.findingId };
+  // A primary area content lacks is refused, never read as "no area" (sfh M5).
+  const primary = primaryAreaName(p.questionId, running);
   const consequence: QuestionPanelData['consequence'] = link?.kind === 'area' ? { kind: 'area', areaName: link.areaName }
     : link?.kind === 'earlier' ? { kind: 'earlier' } : primary === undefined ? { kind: 'none' } : { kind: 'none', areaName: primary };
   const current = history[0] ?? null;

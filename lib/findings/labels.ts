@@ -7,6 +7,8 @@ import type { ContentQuestion } from '@/types/content';
 import { formatDay } from '@/lib/format/dates';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
+import { unknownFindingSource } from '@/lib/findings/source';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 
 /**
  * The labels of the findings screens (SRS 7.5.6 line 2529 to 2532, 7.5.8), built from the words of `FINDINGS_COPY`
@@ -53,22 +55,11 @@ export function decisionStatusWord(status: StoredDecisionStatus | null, question
   return answerLabel(question ?? {}, status);
 }
 
-/** A finding `source` no reader knows (findings release design §6.9: no reader takes a default branch). */
-export class UnknownFindingSourceError extends Error {
-  constructor(source: unknown, where: string) {
-    super(`${where}: unknown finding source ${JSON.stringify(source)}`);
-    this.name = 'UnknownFindingSourceError';
-  }
-}
-
-/** The default branch of every exhaustive `switch` on a finding's `source`: never reached while the type holds, a named error if a row breaks it. */
-export function unknownFindingSource(source: never, where: string): never {
-  throw new UnknownFindingSourceError(source, where);
-}
+export { UnknownFindingSourceError, unknownFindingSource } from '@/lib/findings/source';
 
 /** An area finding's summary (`FindingView.area`, set by the findings service for `source = 'area'`); a view without it is a defect. */
 export function areaOf(f: Pick<FindingView, 'area'> & { id?: string }): AreaFindingSummary {
-  if (f.area === undefined) throw new Error(`labels: area finding ${f.id ?? '(no id)'} was read without its area summary`);
+  if (f.area === undefined) throw new FindingIntegrityError(`labels: area finding ${f.id ?? '(no id)'} was read without its area summary`);
   return f.area;
 }
 

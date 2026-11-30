@@ -193,6 +193,8 @@ describe('S-14 placement (design §6.4, §6.6, §7)', () => {
     const page = await loadFindingsPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, stage: null, raise: null });
     expect(page.stages[0].noMitigation.map((i) => i.id)).toEqual([team.id, shortfall.id]);
     expect(page.areaHeadings).toEqual([]);
+    // No live lines are read under earlier content (review Minor 2): the earlier finding counts no short line.
+    expect(page.stages[0].noMitigation.find((i) => i.id === shortfall.id)?.shortLines).toBe(0);
   });
 });
 
@@ -255,17 +257,17 @@ describe('changed since the seal (design §6.9)', () => {
 });
 
 describe('Home (rulings T5-R1, T5-R2)', () => {
-  it('changes since: a new line on an existing area finding is its own kind, by the person who entered its decision version', async () => {
+  it('changes since: every line of an area finding is an added_to_finding change, by the person who entered its decision version', async () => {
     const since = new Date(Date.now() - 60_000);
     await decide('Q-PP-04', 'partly', 'assessor');
     await decide('Q-PP-05', 'not_yet', 'owner');
     await decide('Q-PP-06', 'partly', 'owner');
     const { groups } = await changesSince(ctxFor(fx, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
     const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who.userId, g.count]);
-    // The first line came with the finding: "raised a finding" by the assessor, not also "added to a finding".
-    expect(of('finding')).toEqual([[fx.members.assessor.userId, 1]]);
-    // Two lines on one area finding count one finding added to.
-    expect(of('added_to_finding')).toEqual([[fx.members.owner.userId, 1]]);
+    // No person raises an area finding (T5-R2): its first line is a question added to it, by its saver; never "raised a finding".
+    expect(of('finding')).toEqual([]);
+    // Two lines on one area finding by one person count one finding added to.
+    expect(of('added_to_finding').sort()).toEqual([[fx.members.assessor.userId, 1], [fx.members.owner.userId, 1]].sort());
   });
 
   it('an area finding is not listed under "Findings you raised", but stays in the project\'s findings and counts', async () => {
@@ -282,5 +284,36 @@ describe('Home (rulings T5-R1, T5-R2)', () => {
     if (data.variant !== 'reviewer') throw new Error(`expected reviewer, got ${data.variant}`);
     expect(data.raisedByMe.map((f) => f.id)).toEqual([team.id]);
     expect((await stageFollowUpCounts(ctxFor(fx, 'viewer'), project.id, stage, TODAY)).openFindings).toBe(2);
+  });
+});
+
+describe('Task 5 review fixes (S-14, S-15)', () => {
+  it('S-15 of a healthy area finding loads although another area finding of its stage is broken (sfh M1)', async () => {
+    await decide('Q-PP-04', 'partly');
+    const healthy = await areaFinding();
+    await testDb.finding.create({ data: {
+      orgId: fx.org.id, projectId: project.id, stage, source: 'area', riskArea: 'PP-01', questionId: null, decisionVersionId: null, title: null,
+      description: null, raisedById: fx.members.assessor.userId, requestId: randomUUID(), requestDigest: D,
+    } });
+    const s15 = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: healthy.id });
+    expect(s15.title).toBe('Historical & Societal Bias');
+  });
+
+  it('area headings put must-have areas first, then good practice, then area order (review Minor 3)', async () => {
+    await earlier('Q-PP-02');
+    await decide('Q-PP-05', 'partly');
+    const page = await loadFindingsPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, stage: null, raise: null });
+    expect(page.areaHeadings.map((h) => [h.areaId, h.tier])).toEqual([['PP-03', 'must-have'], ['PP-01', 'good-practice']]);
+  });
+
+  it('an earlier finding on the look-again list is not folded (review Minor 9)', async () => {
+    const [e] = await earlier('Q-PP-02');
+    const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+    expect((await acceptRisk(ctxFor(fx, 'owner'), actor('owner'), {
+      requestId: randomUUID(), mode: 'accept', acceptedBy: { kind: 'outside_role', role: 'ethics_committee' }, reason: 'Out of budget this year',
+      lookAgainOn: today, lookAgainNote: 'Check next quarter', projectId: project.id, findingId: e.id,
+    }, D)).replayed).toBe(false);
+    const page = await loadFindingsPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, stage: null, raise: null });
+    expect(page.lookAgain.find((i) => i.id === e.id)).toMatchObject({ kind: 'earlier', folded: false });
   });
 });

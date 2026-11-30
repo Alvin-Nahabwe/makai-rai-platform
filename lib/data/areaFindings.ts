@@ -35,8 +35,8 @@ export class AreaIsolationError extends Error {
  * the write waits on before it (a receipt-mode write's request key; on the decision save, which runs `idempotentWrite` in
  * record mode and takes no request key, the `decision_versions` unique-index entry of its insert), then this key, then
  * `finding:<id>` locks in id order. Every writer takes one area key, except the decision save and withdrawal, which may take
- several and takes them sorted by area id in one place, `lockAreasForDecisionSave` (ruling T4-R8; Task 4 re-review M-a); a
- later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
+ * several and takes them sorted by area id in one place, `lockAreasForDecisionSave` (ruling T4-R8; Task 4 re-review M-a); a
+ * later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
  * never inserts a decision version and never takes `projects ... FOR UPDATE`.
  *
  * The one-open rule also relies on READ COMMITTED: a read after this lock sees an area finding the previous holder
@@ -241,8 +241,8 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
  * Order: what the write waited on before (its insert's unique-index entry), then these keys sorted by area id, then finding
  * locks. Only content that uses area findings takes any (no statement otherwise, so a save under earlier content sends what it
  * sent before). An area finding holding such a line is keyed whatever its state. The key is per (project, stage, area), not per
- finding: a closed holder's key is the same key the area's open finding, every Partly save in the area and every reopen take,
- so it can serialise this save behind unrelated work in that area (Task 4 re-review M-b); that is accepted as a superset.
+ * finding: a closed holder's key is the same key the area's open finding, every Partly save in the area and every reopen take,
+ * so it can serialise this save behind unrelated work in that area (Task 4 re-review M-b); that is accepted as a superset.
  */
 export async function lockAreasForDecisionSave(
   tx: TenantTx, projectId: string, stage: Stage, questionId: string, status: string | null, content: LoadedContent,

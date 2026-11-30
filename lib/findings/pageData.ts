@@ -1,8 +1,9 @@
 import type { Identity } from '@/lib/auth/identity';
-import { FindingIntegrityError, areaTier, controlChoice, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaControls, areaTier, controlChoice, placeEarlierFinding } from '@/lib/findings/lines';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
+import { loadRecords } from '@/lib/data/findingRecords';
 import {
   acceptedRisksToLookAgain, decisionClosureOf, findingDetail, findingLineStates, findingsToCloseByDecision, isShortfallClosure, listFindings,
   mitigationHistory, mitigationOwnerCandidates, type LineState,
@@ -161,7 +162,7 @@ function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' |
 /** Where a finding shows and sorts (design §6.5, §6.6, §7 S-14), from its view, its live lines and running content. */
 type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded'> & { areaOrder: number };
 
-function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent): Placement {
+function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent, lookAgain = false): Placement {
   const areas = usesAreaFindings(running);
   const keys = [...running.areas.keys()];
   const areaOrder = (id: string | null) => (id === null || !keys.includes(id) ? keys.length : keys.indexOf(id));
@@ -199,7 +200,8 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
       return {
         kind: 'earlier', area, questionRemoved: removed, tier: areas && !removed ? running.questions.get(f.questionId)?.tier ?? null : null, lines: [],
         shortLines: f.state === 'open' && states.some((l) => l.status === 'short') ? 1 : 0,
-        folded: f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk', areaOrder: areaOrder(area?.id ?? null),
+        // Closed history folds; an acceptance due to be looked at again asks for action, so it does not (review Minor 9).
+        folded: !lookAgain && (f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk'), areaOrder: areaOrder(area?.id ?? null),
       };
     }
     case 'team':
@@ -211,8 +213,12 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
   }
 }
 
-/** Whose live lines S-14 and S-15 read: every area finding, and an earlier finding while open (its one line counts as short then). */
-const needsLines = (f: Pick<FindingView, 'source' | 'state'>): boolean => f.source === 'area' || (f.source === 'shortfall' && f.state === 'open');
+/**
+ * Whose live lines S-14 and S-15 read: every area finding, and an earlier finding while open and only under content that uses
+ * area findings (its one short line orders S-14 then; review Minor 2: no statement added on earlier content).
+ */
+const needsLines = (f: Pick<FindingView, 'source' | 'state'>, running: LoadedContent): boolean =>
+  f.source === 'area' || (f.source === 'shortfall' && f.state === 'open' && usesAreaFindings(running));
 
 type ClosingInfo = { reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string } | { reason: 'area_in_place'; lines: AreaLineRef[] };
 
@@ -248,12 +254,12 @@ function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: Readonly
     const key = `${i.stage}\u0000${areaId ?? ''}`;
     let h = headings.get(key);
     if (h === undefined) {
-      const named = areaId === null ? undefined : running.areas.get(areaId);
       h = {
         stage: i.stage, areaId, name: areaId === null ? FINDINGS_COPY.finding.questionRemoved : (i.area?.name as string), retired: i.area?.retired ?? false,
-        tier: null, controls: (named?.controls ?? []).map((c) => ({ id: c, name: running.controls.get(c)?.name ?? c })),
+        // A retired area offers no controls (design §6.6); a control content lacks is refused, never shown by its id (sfh M4).
+        tier: null, controls: areaId === null ? [] : areaControls(areaId, running),
         findingIds: [], areaFindingId: null, areaActions: false,
-        order: STAGES.indexOf(i.stage) * (keys.length + 2) + (areaId === null ? keys.length + 1 : keys.includes(areaId) ? keys.indexOf(areaId) : keys.length),
+        order: areaId === null ? keys.length + 1 : keys.includes(areaId) ? keys.indexOf(areaId) : keys.length,
         questions: new Set(),
       };
       headings.set(key, h);
@@ -264,10 +270,13 @@ function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: Readonly
     const q = questionOf.get(i.id);
     if (i.kind === 'earlier' && !i.questionRemoved && q != null) h.questions.add(q);
   }
-  // The heading's tier over every question it lists, each once (design §6.5; T3-R3).
-  return [...headings.values()].sort((x, y) => x.order - y.order).map(({ order: _order, questions, ...h }) => ({
+  // The heading's tier over every question it lists, each once (design §6.5; T3-R3, T5-R5). Order (design §7 sketch, review
+  // Minor 3): stage, then must-have before good practice before no tier, then area order; "Question removed" last in its stage.
+  const tierPlace = (t: FindingTier | null) => (t === 'must-have' ? 0 : t === 'good-practice' ? 1 : 2);
+  return [...headings.values()].map(({ questions, ...h }) => ({
     ...h, tier: areas && h.areaId !== null && questions.size > 0 ? areaTier([...questions], running) : null, areaActions: h.areaFindingId !== null,
-  }));
+  })).sort((x, y) => STAGES.indexOf(x.stage) - STAGES.indexOf(y.stage) || Number(x.areaId === null) - Number(y.areaId === null)
+    || tierPlace(x.tier) - tierPlace(y.tier) || x.order - y.order).map(({ order: _order, ...h }) => h);
 }
 
 /** The decision versions closing records name, as rule A reads them (R3), inside the caller's `withOrg`. */
@@ -390,8 +399,9 @@ export async function loadFindingsPage(
   const listed = [...new Map([...all, ...toClose, ...lookAgain].map((f) => [f.id, f])).values()];
   const running = runningContent();
   // Live lines of area findings and of open earlier findings only: a closed earlier finding counts no short line, so its rows are not read.
-  const states = await findingLineStates(ctx, a.projectId, listed.filter(needsLines));
-  const placement = new Map(listed.map((f) => [f.id, placementOf(f, states.get(f.id) ?? [], running)]));
+  const states = await findingLineStates(ctx, a.projectId, listed.filter((f) => needsLines(f, running)));
+  const lookAgainIds = new Set(lookAgain.map((f) => f.id));
+  const placement = new Map(listed.map((f) => [f.id, placementOf(f, states.get(f.id) ?? [], running, lookAgainIds.has(f.id))]));
   const rank = new Map<string, FindingRank>([...placement].map(([id, p]) => [id, { team: p.kind === 'team', tier: p.tier, shortLines: p.shortLines, areaOrder: p.areaOrder }]));
   // Design §7's order applies to content that uses area findings; under earlier content S-14 keeps UX-15's oldest-first order.
   const groups = groupFindings({ findings: all, toClose, lookAgain, ...(usesAreaFindings(running) ? { rank } : {}) });
@@ -496,16 +506,28 @@ export interface FindingPageData {
   areaEarlier: Array<{ findingId: string; title: string; state: FindingState }>;
 }
 
-/** S-15's earlier findings of an area finding's area (design §6.6, §7): placed by running content in the same stage. */
+/**
+ * S-15's earlier findings of an area finding's area (design §6.6, §7): the stage's shortfall findings placed in the area by
+ * running content. Only shortfall records are read (not `listFindings`), so a fault in another area or team finding of the
+ * stage never breaks this page (sfh M4 isolation; Task 5 review sfh M1); a shortfall row with no question is an integrity fault,
+ * refused rather than left off the list (sfh M2; `findings_shortfall_check` forbids it).
+ */
 async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running: LoadedContent): Promise<FindingPageData['areaEarlier']> {
   if (detail.source !== 'area' || !usesAreaFindings(running)) return [];
-  const placed = (await listFindings(ctx, detail.projectId, detail.stage)).filter((f) => {
-    if (f.source !== 'shortfall' || f.questionId === null || !running.questions.has(f.questionId)) return false;
-    const place = placeEarlierFinding(f.questionId, running);
-    return place.kind === 'area' && place.areaId === detail.riskArea;
+  return withOrg(ctx, async (tx) => {
+    const placed = (await loadRecords(tx, { projectId: detail.projectId, stage: detail.stage, source: 'shortfall' })).filter((r) => {
+      const q = r.finding.questionId;
+      if (q === null) throw new FindingIntegrityError(`findings page: shortfall finding ${r.finding.id} names no question`);
+      if (!running.questions.has(q)) return false;
+      const place = placeEarlierFinding(q, running);
+      return place.kind === 'area' && place.areaId === detail.riskArea;
+    });
+    const versions = await versionsOf(tx, placed.map((r) => r.finding.decisionVersionId));
+    return placed.map(({ finding: f, state }) => ({
+      findingId: f.id, state,
+      title: titleOf({ ...f, source: 'shortfall' }, f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId)),
+    }));
   });
-  const versions = await withOrg(ctx, (tx) => versionsOf(tx, placed.map((f) => f.decisionVersionId)));
-  return placed.map((f) => ({ findingId: f.id, title: titleOf(f, f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId)), state: f.state }));
 }
 
 /**
@@ -545,7 +567,7 @@ export async function loadFindingPage(
   const closing = toClose !== null && isShortfallClosure(toClose) ? toClose : undefined;
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
-  const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, needsLines(detail) ? [detail] : []), earlierInArea(ctx, detail, running)]);
+  const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, detail.source === 'area' ? [detail] : []), earlierInArea(ctx, detail, running)]);
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });

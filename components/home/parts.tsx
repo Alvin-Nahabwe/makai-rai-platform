@@ -6,6 +6,7 @@ import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { HOME_COPY } from '@/lib/home/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { areaFindingTitle, unknownFindingSource } from '@/lib/findings/labels';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 import { runningContent } from '@/lib/content/loader';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_FINDING, TERM_MITIGATION, TERM_SEAL, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3 } from '@/lib/vocabulary/terms';
@@ -131,7 +132,7 @@ export function findingLabel(f: Pick<FindingView, 'id' | 'source' | 'title' | 'q
     // Design §6.9: an area finding by its area's name, never "Untitled finding".
     case 'area': return areaFindingTitle(f);
     case 'shortfall':
-      if (f.questionId === null) throw new Error(`Home: shortfall finding ${f.id} names no question`);
+      if (f.questionId === null) throw new FindingIntegrityError(`Home: shortfall finding ${f.id} names no question`);
       return runningContent().questions.get(f.questionId)?.text ?? f.questionId;
     default: return unknownFindingSource(f.source, 'Home findingLabel');
   }

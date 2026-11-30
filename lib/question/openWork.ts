@@ -6,6 +6,7 @@ import { loadContent } from '@/lib/content/loader';
 import { compareFollowUp } from '@/lib/followup/rules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { areaFindingTitle, areaOf, unknownFindingSource } from '@/lib/findings/labels';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 import type { CalendarDate, Stage } from '@/types/record';
 import type { DecisionVersionView, FindingView } from '@/types/api';
 
@@ -35,7 +36,7 @@ function titleOf(f: FindingView, versions: ReadonlyMap<string, DecisionVersionVi
     case 'team': return f.title ?? FINDINGS_COPY.finding.untitled;
     case 'area': return areaFindingTitle(f);
     case 'shortfall': {
-      if (f.questionId === null) throw new Error(`openWork: shortfall finding ${f.id} names no question`);
+      if (f.questionId === null) throw new FindingIntegrityError(`openWork: shortfall finding ${f.id} names no question`);
       const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
       const text = version === undefined ? undefined : loadContent(version.content.semver as never).questions.get(f.questionId)?.text;
       return text ?? f.questionId;

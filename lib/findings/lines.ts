@@ -1,6 +1,7 @@
 import type { LoadedContent } from '@/types/content';
 import type { FindingSource, StoredDecisionStatus } from '@/types/record';
 import { usesAreaFindings } from '@/lib/content/findingFields';
+import { unknownFindingSource } from '@/lib/findings/source';
 
 /**
  * Pure helpers of the findings release (design §6.5, §6.6). They read nothing but their arguments, so a screen, the seal and
@@ -83,13 +84,16 @@ export function controlChoice(
   const all = [...content.controls.values()].map((c) => ({ id: c.id, name: c.name }));
   if (!usesAreaFindings(content)) return all;
   let areaId: string | null = null;
-  if (finding.source === 'shortfall') {
-    if (finding.questionId !== null) {
-      const place = placeEarlierFinding(finding.questionId, content);
-      if (place.kind === 'area') areaId = place.areaId;
-    }
-  } else {
-    areaId = finding.riskArea;
+  switch (finding.source) {
+    case 'area': areaId = finding.riskArea; break;
+    case 'team': areaId = finding.riskArea; break;
+    case 'shortfall':
+      if (finding.questionId !== null) {
+        const place = placeEarlierFinding(finding.questionId, content);
+        if (place.kind === 'area') areaId = place.areaId;
+      }
+      break;
+    default: return unknownFindingSource(finding.source, 'controlChoice');
   }
   const area = areaId === null ? undefined : content.areas.get(areaId);
   if (area === undefined) return all;
@@ -112,4 +116,34 @@ export function areaFindingName(
     throw new FindingIntegrityError(`area finding of ${areaId}: neither running content ${running.semver} nor its first line's content names it`);
   }
   return { name: then.name, retired: true };
+}
+
+/**
+ * An area's controls on S-14's heading (design §6.4, §7; Task 5 review sfh M4), in the area's order: none for an area `content`
+ * no longer holds (retired, design §6.6: its controls are not offered either, `controlChoice`); a control the area lists but
+ * `content` lacks is a content fault the content check refuses ("lists …, which is not a control"), so it is refused here
+ * rather than shown by its id.
+ */
+export function areaControls(areaId: string, content: LoadedContent): Array<{ id: string; name: string }> {
+  const area = content.areas.get(areaId);
+  if (area === undefined) return [];
+  return (area.controls ?? []).map((id) => {
+    const c = content.controls.get(id);
+    if (c === undefined) throw new FindingIntegrityError(`areaControls: area ${areaId} lists ${id}, which content ${content.semver} does not hold`);
+    return { id, name: c.name };
+  });
+}
+
+/**
+ * The name of the area a Partly or Not yet save of the question would add it to (design §6.3, §7 Copy; Task 5 review sfh M5):
+ * its primary area in `content`. Undefined when `content` does not use area findings or the question has no primary area (a
+ * gate); a primary area `content` does not hold is a content fault, refused rather than read as "no area".
+ */
+export function primaryAreaName(questionId: string, content: LoadedContent): string | undefined {
+  if (!usesAreaFindings(content)) return undefined;
+  const primary = content.questions.get(questionId)?.primaryArea;
+  if (primary === undefined) return undefined;
+  const area = content.areas.get(primary);
+  if (area === undefined) throw new FindingIntegrityError(`primaryAreaName: primary area ${primary} of ${questionId} is not in content ${content.semver}`);
+  return area.name;
 }

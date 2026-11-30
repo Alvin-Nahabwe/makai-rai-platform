@@ -18,8 +18,8 @@ export type ContinueTarget = { stage: Stage; questionId: string | null; label: '
 
 /**
  * Saved changes of one person, of one kind, in one project's stage, on one day: `decisions` counts the questions decided
- * (a withdrawal included), `finding` the findings raised, `added_to_finding` the area findings a line was added to after
- * their first (ruling T5-R1), `seal` the seals made. `day` is the East Africa date of the
+ * (a withdrawal included), `finding` the team and earlier findings raised, `added_to_finding` the area findings a line
+ * was added to, the first line included (rulings T5-R1, T5-R2), `seal` the seals made. `day` is the East Africa date of the
  * changes, as "today" is (D5); `latestAt` the newest of them.
  */
 /** The kinds of change Home lists (spec 9.1; `added_to_finding`, ruling T5-R1). */

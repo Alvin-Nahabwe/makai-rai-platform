@@ -20,6 +20,7 @@ import {
   TERM_ACCEPTED_RISK, TERM_DOES_NOT_APPLY, TERM_FINDING, TERM_MITIGATION, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_RISK_AREA, TERM_SEAL,
 } from '@/lib/vocabulary/terms';
 import type { DecisionStatus } from '@/types/record';
+import { unknownFindingSource } from '@/lib/findings/source';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingPageData, MitigationOnPage } from '@/lib/findings/pageData';
 import type { ClosureCause } from '@/lib/findings/closure';
@@ -120,13 +121,21 @@ const CAUSE_TEXT: Record<ClosureCause, string> = {
 /** One line of the history, oldest first (W-5's last region). `by` is null for a line that names its person in its text. */
 interface HistoryEntry { seq: number; at: string; by: string | null; text: ReactElement | string }
 
+/** The history's first line, by the finding's kind (design §6.9; Task 5 review sfh H1): an area finding is never "raised by the team". */
+function firstLineOf(d: FindingPageData): string {
+  const f = d.detail;
+  switch (f.source) {
+    case 'area': return M.openedBySave;
+    case 'team': return M.raisedByTeam;
+    // A shortfall whose raising version did not load is still from a decision, never "raised by the team" (sfh H1's second case).
+    case 'shortfall': return d.version !== null ? M.raisedFromDecision(d.version.statusWord) : `${FINDINGS_COPY.labels.fromDecision}.`;
+    default: return unknownFindingSource(f.source, 'S-15 history');
+  }
+}
+
 function historyOf(d: FindingPageData): HistoryEntry[] {
   const f = d.detail;
-  const out: HistoryEntry[] = [{
-    seq: 0, at: f.raisedAt, by: f.raisedBy.name,
-    text: f.source === 'shortfall' && d.version !== null && f.questionId !== null
-      ? M.raisedFromDecision(d.version.statusWord) : M.raisedByTeam,
-  }];
+  const out: HistoryEntry[] = [{ seq: 0, at: f.raisedAt, by: f.raisedBy.name, text: firstLineOf(d) }];
   for (const e of f.events) out.push({ seq: e.findingSeq, at: e.at, by: e.by.name, text: <>{e.kind === 'reopened' ? M.reopened : M.withdrawn}{e.reason === null ? '.' : <>: <bdi>{e.reason}</bdi></>}</> });
   for (const m of d.mitigations) {
     for (const h of m.history) {

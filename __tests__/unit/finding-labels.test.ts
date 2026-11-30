@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AcceptedRiskView, FindingView, UserRef } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 import { areaFindingTitle, UnknownFindingSourceError, cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, stageCountHeading, STAGE_NAMES } from '@/lib/findings/labels';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 
@@ -75,6 +76,7 @@ describe('area findings in the labels (findings release design §6.6, §6.9)', (
 
   it('an area finding read without its summary, or a source no reader knows, is a named error', () => {
     expect(() => areaFindingTitle({ ...AREA, area: undefined })).toThrow(/area finding f3 was read without its area summary/);
+    expect(() => areaFindingTitle({ ...AREA, area: undefined })).toThrow(FindingIntegrityError);
     expect(() => findingSourceLabel({ ...AREA, source: 'other' } as unknown as FindingView, null)).toThrow(UnknownFindingSourceError);
   });
 });

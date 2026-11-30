@@ -221,3 +221,12 @@ describe('the update form keeps a stored control outside the finding\'s list (ru
     expect(withStoredControl(d, 'C-RETIRED')).toEqual([c('C-03'), { id: 'C-RETIRED', name: FINDINGS_COPY.mitigation.noLongerSuggested(null) }]);
   });
 });
+
+describe('S-15 history of an area finding (Task 5 review sfh H1)', () => {
+  it('does not say the team raised it: its first line names who opened it by saving an answer', () => {
+    const out = findingPage(finding({ kind: 'area', title: 'Historical & Societal Bias', sourceLabel: FINDINGS_COPY.labels.areaFinding(1) },
+      { source: 'area', title: null, riskArea: 'PP-03', area: { name: 'Historical & Societal Bias', retired: false, questionIds: ['Q-PP-04'] } }));
+    expect(out).not.toContain(FINDINGS_COPY.mitigation.raisedByTeam);
+    expect(out).toContain(FINDINGS_COPY.mitigation.openedBySave);
+  });
+});

@@ -1,6 +1,7 @@
+import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
 import type { TenantTx } from '@/lib/data/tenant';
-import type { FindingEventKind, FindingSource, FindingState, MitigationStatus, StoredDecisionStatus } from '@/types/record';
+import type { FindingEventKind, FindingState, MitigationStatus, StoredDecisionStatus } from '@/types/record';
 import { deriveFindingState } from '@/lib/findings/state';
 
 /**
@@ -78,7 +79,7 @@ export async function loadRecords(
     const evs = ev.get(finding.id) ?? [];
     const rs = ar.get(finding.id) ?? [];
     const state = deriveFindingState({
-      source: finding.source as FindingSource,
+      source: parseFindingSource(finding.source),
       events: evs.map((e) => ({ kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
       currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq })),
       acceptedRisks: rs.map((r) => ({ findingSeq: r.findingSeq })),

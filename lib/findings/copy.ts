@@ -286,6 +286,8 @@ export const FINDINGS_COPY = Object.freeze({
     changeNote: 'Why the date changed:',
     raisedFromDecision: (status: string): string => `Raised by the platform when the decision on this question was saved as ‘${status}’.`,
     raisedByTeam: 'Raised by the team.',
+    /** S-15 history's first line for an area finding (Task 5 review sfh H1): no person raises it; a save opened it. Task 8 owns the words. */
+    openedBySave: 'Opened when this person saved an answer.',
     reopened: 'Reopened',
     withdrawn: 'Withdrawn',
     added: 'Mitigation added',

@@ -1,3 +1,4 @@
+import { parseFindingSource } from '@/lib/findings/source';
 import { Prisma, PrismaClient, type OrgRole } from '@prisma/client';
 import type {
   CalendarDate, FindingEventKind, FindingSource, MitigationStatus, ReminderKind, ReminderOutcome, Stage, UtcInstant,
@@ -297,7 +298,7 @@ export async function systemContext<T>(orgId: string, purpose: 'reminders', cb: 
           tx.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }),
         ]);
         return {
-          findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingSource })),
+          findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) })),
           events: events.map((e) => ({ findingId: e.findingId, kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
           acceptedRisks,
           currentMitigations,

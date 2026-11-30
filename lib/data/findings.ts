@@ -1,9 +1,10 @@
+import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { randomUUID } from 'node:crypto';
 import type { OrgRole, Prisma } from '@prisma/client';
 import type { LoadedContent } from '@/types/content';
 import { assertCan, withOrg, ForbiddenError, NotFoundError, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type {
-  Actor, CalendarDate, FieldError, FindingEventKind, FindingSource, FindingState, MitigationKind, MitigationStatus, OutsideRole, Stage,
+  Actor, CalendarDate, FieldError, FindingEventKind, FindingState, MitigationKind, MitigationStatus, OutsideRole, Stage,
   StoredDecisionStatus, WriteOutcome,
 } from '@/types/record';
 import type {
@@ -189,7 +190,7 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
     const open = current.filter(isOpenWork);
     const area = areas.get(f.id);
     return {
-      id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingSource, questionId: f.questionId,
+      id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source), questionId: f.questionId,
       decisionVersionId: f.decisionVersionId, riskArea: f.riskArea, title: f.title, description: f.description,
       raisedBy: person(f.id, f.raisedById), raisedAt: iso(f.raisedAt), state,
       openMitigations: open.length, hasNoMitigation: open.length === 0,
@@ -336,7 +337,7 @@ function controlAllowed(f: FindingRow, control: string, stored: string | null): 
   if (control === stored) return true;
   const content = runningContent();
   if (!content.controls.has(control)) return false;
-  return controlChoice({ source: f.source as FindingSource, riskArea: f.riskArea, questionId: f.questionId }, content).some((c) => c.id === control);
+  return controlChoice({ source: parseFindingSource(f.source), riskArea: f.riskArea, questionId: f.questionId }, content).some((c) => c.id === control);
 }
 
 type MitigationWrite = {
@@ -851,7 +852,7 @@ export interface LineState {
   status: 'short' | 'in_place' | 'withdrawn'; removed: boolean;
 }
 
-type LineSource = Pick<FindingRow, 'id' | 'source' | 'questionId' | 'decisionVersionId'>;
+type LineSource = Pick<FindingView, 'id' | 'source' | 'questionId' | 'decisionVersionId'>;
 
 /**
  * The live lines of each finding of `findings` (design §6.5), in question id order: an area finding's lines from `finding_lines`,
@@ -859,7 +860,8 @@ type LineSource = Pick<FindingRow, 'id' | 'source' | 'questionId' | 'decisionVer
  * status is `lineStatus` of the raising version, the question's current version (`currentVersions`, DEC-a's rule) and whether the
  * question's gate, in running content (read once per call, re-review M-g), now answers "no". A line's question always has a
  * current version and its raising version is readable, both rows of this project (finding_lines_check_refs; a shortfall finding
- * names its raising version): either missing is `FindingIntegrityError`. A `source` this function does not know is refused.
+ * names its raising version): either missing is `FindingIntegrityError`. A `source` this function does not know is
+ * `UnknownFindingSourceError` (the same named error as every other reader, Task 5 review ts L1).
  */
 async function lineStates(tx: TenantTx, projectId: string, findings: readonly LineSource[]): Promise<Map<string, LineState[]>> {
   const out = new Map<string, LineState[]>();
@@ -874,7 +876,7 @@ async function lineStates(tx: TenantTx, projectId: string, findings: readonly Li
         pairs.push({ findingId: f.id, questionId: f.questionId, raisingId: f.decisionVersionId });
         break;
       case 'team': break;
-      default: throw new FindingIntegrityError(`findings: finding ${f.id} has unknown source ${JSON.stringify(f.source)}`);
+      default: unknownFindingSource(f.source, 'lineStates');
     }
   }
   if (areaIds.length > 0) {
@@ -926,7 +928,8 @@ export async function findingLineStates(
 async function areaLineSets(
   tx: TenantTx, projectId: string, records: readonly FindingRecord[],
 ): Promise<Map<string, { lines: AreaLineRef[]; allInPlace: boolean }>> {
-  const states = await lineStates(tx, projectId, records.filter((r) => r.finding.source === 'area').map((r) => r.finding));
+  const states = await lineStates(tx, projectId, records.filter((r) => r.finding.source === 'area')
+    .map((r) => ({ ...r.finding, source: parseFindingSource(r.finding.source) })));
   return new Map([...states].map(([id, lines]) => [id, {
     lines: lines.map((l) => ({ questionId: l.questionId, decisionVersionId: l.currentVersionId })),
     allInPlace: lines.length > 0 && lines.every((l) => l.status !== 'short'),
@@ -1142,4 +1145,14 @@ export async function areaFindingNameIn(tx: TenantTx, projectId: string, finding
   const summary = (await areaSummaries(tx, [record])).get(findingId);
   if (summary === undefined) throw new FindingIntegrityError(`findings: ${findingId} is not an area finding`);
   return { name: summary.name, retired: summary.retired };
+}
+
+/**
+ * Whether the earlier (shortfall) finding can be closed by a decision now (R4): a decision closure is available for it and no
+ * mitigation of it is planned or in progress, as `openShortfallForQuestion` decides it, in the caller's tenant transaction so the
+ * question page reads its link and this in one snapshot (Task 5 review ts M3). `NotFoundError` for another project's finding.
+ */
+export async function earlierFindingClosable(tx: TenantTx, projectId: string, findingId: string): Promise<boolean> {
+  const record = await loadFinding(tx, projectId, findingId);
+  return !record.current.some(isOpenWork) && (await decisionClosures(tx, projectId, [record])).has(findingId);
 }

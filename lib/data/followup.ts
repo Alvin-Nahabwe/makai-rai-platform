@@ -1,9 +1,10 @@
+import { parseFindingSource } from '@/lib/findings/source';
 import { withOrg, type OrgContext, type TenantTx, type FollowUpSourceRows } from '@/lib/data/tenant';
 import { identityDb } from '@/lib/data/identity';
 import { userRefs } from '@/lib/data/views';
 import { eatDate } from '@/lib/followup/overdue';
 import { canAct, findingStates, selectOpenMitigations, type FollowUpCore } from '@/lib/followup/rules';
-import { STAGES, type CalendarDate, type FindingEventKind, type FindingSource, type Stage } from '@/types/record';
+import { STAGES, type CalendarDate, type FindingEventKind, type Stage } from '@/types/record';
 import type { FollowUpItem } from '@/types/api';
 
 /** Follow-up lists (FR-FUP-01, 02, 05): the pages' view of what the reminder job also decides on. */
@@ -31,7 +32,7 @@ async function loadFollowUpSourceRows(tx: TenantTx, filter: { projectId?: string
     tx.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }),
   ]);
   return {
-    findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingSource })),
+    findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) })),
     events: events.map((e) => ({ findingId: e.findingId, kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
     acceptedRisks,
     currentMitigations,
