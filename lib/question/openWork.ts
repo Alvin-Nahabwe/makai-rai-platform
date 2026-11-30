@@ -5,6 +5,7 @@ import { projectFollowUp } from '@/lib/data/followup';
 import { loadContent } from '@/lib/content/loader';
 import { compareFollowUp } from '@/lib/followup/rules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { areaFindingTitle, areaOf, unknownFindingSource } from '@/lib/findings/labels';
 import type { CalendarDate, Stage } from '@/types/record';
 import type { DecisionVersionView, FindingView } from '@/types/api';
 
@@ -27,14 +28,29 @@ export type QuestionOpenWork = {
 /**
  * The name S-14 gives a finding (lib/findings/pageData.ts `titleOf`): a team finding its own title, or "Untitled finding";
  * a shortfall finding the question's text in the content version of the decision version it was raised from, or the
- * question id when that version is not found.
+ * question id when that version is not found; an area finding its area's name (design §6.6, §6.9).
  */
 function titleOf(f: FindingView, versions: ReadonlyMap<string, DecisionVersionView>): string {
-  if (f.source === 'team') return f.title ?? FINDINGS_COPY.finding.untitled;
-  if (f.questionId === null) return FINDINGS_COPY.finding.untitled;
-  const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
-  const text = version === undefined ? undefined : loadContent(version.content.semver as never).questions.get(f.questionId)?.text;
-  return text ?? f.questionId;
+  switch (f.source) {
+    case 'team': return f.title ?? FINDINGS_COPY.finding.untitled;
+    case 'area': return areaFindingTitle(f);
+    case 'shortfall': {
+      if (f.questionId === null) throw new Error(`openWork: shortfall finding ${f.id} names no question`);
+      const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
+      const text = version === undefined ? undefined : loadContent(version.content.semver as never).questions.get(f.questionId)?.text;
+      return text ?? f.questionId;
+    }
+    default: return unknownFindingSource(f.source, 'openWork titleOf');
+  }
+}
+
+/** Whether the open finding is about this question (design §6.1): its own question, or for an area finding a line of it. */
+function holdsQuestion(f: FindingView, questionId: string): boolean {
+  switch (f.source) {
+    case 'area': return areaOf(f).questionIds.includes(questionId);
+    case 'shortfall': case 'team': return f.questionId === questionId;
+    default: return unknownFindingSource(f.source, 'openWork holdsQuestion');
+  }
 }
 
 /**
@@ -49,12 +65,13 @@ export async function loadQuestionOpenWork(
   if (project === null) throw new NotFoundError();
 
   const findings = (await listFindings(ctx, p.projectId, p.stage, p.today))
-    .filter((f) => f.questionId === p.questionId && f.state === 'open');
+    .filter((f) => f.state === 'open' && holdsQuestion(f, p.questionId));
   if (findings.length === 0) return { findings: [] };
 
   const [followUp, history] = await Promise.all([
     projectFollowUp(ctx, p.projectId, p.today, { includeArchived: true }),
-    findings.some((f) => f.source !== 'team' && f.decisionVersionId !== null) ? decisionHistory(ctx, p.projectId, p.questionId) : [],
+    // Only a shortfall finding is named from the version it was raised from; an area finding by its area, a team finding by its title.
+    findings.some((f) => f.source === 'shortfall' && f.decisionVersionId !== null) ? decisionHistory(ctx, p.projectId, p.questionId) : [],
   ]);
   const versions = new Map(history.map((v) => [v.id, v]));
   const open = followUp.open[p.stage];

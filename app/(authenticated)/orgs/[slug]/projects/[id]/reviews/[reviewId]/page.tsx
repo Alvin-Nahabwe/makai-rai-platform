@@ -22,6 +22,7 @@ import { SEAL_PROOF_HREF, contentChangedLine, reviewStateLine, sealAgainLabel } 
 import RememberProject from '@/components/layout/RememberProject';
 import { HELP_COPY } from '@/lib/help/copy';
 import { REVIEW_COPY } from '@/lib/review/copy';
+import { reviewFindingLabel } from '@/lib/findings/labels';
 import { ReviewPageTop } from '@/components/review/ReviewPageTop';
 import '@/components/review/review.css';
 
@@ -67,9 +68,9 @@ export default async function StageReviewPage({ params }: PageProps) {
   ]);
   // A changed question the running content no longer holds (C4 CR-2 ruling) is said so beside its id.
   const questionText = new Map(questionsInStage(runningContent(), review.stage).map((q) => [q.id, q.text]));
-  // A changed finding is named by its title, or by its question's words for a shortfall finding (C4 CR-5; C#3); a
-  // question the running content no longer holds is named by its id.
-  const findingLabel = new Map(findings.map((f) => [f.id, f.title ?? (f.questionId !== null ? questionText.get(f.questionId) ?? f.questionId : REVIEW_COPY.review.finding)]));
+  // A changed finding is named by its title, or by its question's words for a shortfall finding (C4 CR-5; C#3), or by its area for
+  // an area finding (design §6.9); a question the running content no longer holds is named by its id.
+  const findingLabel = new Map(findings.map((f) => [f.id, reviewFindingLabel(f, questionText, REVIEW_COPY.review.finding)]));
   const r = REVIEW_COPY.review;
 
   const archived = project.archivedAt !== null;

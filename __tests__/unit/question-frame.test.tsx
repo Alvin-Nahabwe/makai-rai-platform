@@ -57,7 +57,7 @@ const PANEL: QuestionPanelData = {
   question: QUESTION, runningQuestion: RUNNING, position: { index: 3, total: 24, previousId: 'Q-PP-03', nextId: 'Q-PP-05' },
   current: CURRENT, historyCount: 2, seals: [SEAL],
   reasonCodes: [], members: [{ userId: 'u1', name: 'Amina N.' }], viewer: { userId: 'u1', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: { findingId: 'f1' }, gateAnswer: null,
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: { findingId: 'f1' }, consequence: { kind: 'earlier' }, gateAnswer: null,
   contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const STAGE_HREF = '/orgs/acme-health/projects/p1/stages/pre-processing';
@@ -399,9 +399,9 @@ describe('the frame states', () => {
     // A reader's page reads the version's whole shape, so the version here is complete (as in the archived case).
     const current = { ...CURRENT, reasonErased: null, withdrawalCode: null, evidence: [] } as unknown as DecisionVersionView;
     const reader = { ...PANEL, current, canWrite: false };
-    expect(await render({ ...reader, openFinding: null, canRaiseFinding: false })).not.toContain('data-region="finding-link"');
-    expect(await render({ ...PANEL, openFinding: null, canRaiseFinding: true })).not.toContain('data-region="finding-link"');
-    expect(await render({ ...reader, openFinding: null, canRaiseFinding: true })).toContain('<section data-region="finding-link" aria-labelledby="s12-finding-link"><h2 id="s12-finding-link">Findings</h2>');
+    expect(await render({ ...reader, openFinding: null, consequence: { kind: 'none' }, canRaiseFinding: false })).not.toContain('data-region="finding-link"');
+    expect(await render({ ...PANEL, openFinding: null, consequence: { kind: 'none' }, canRaiseFinding: true })).not.toContain('data-region="finding-link"');
+    expect(await render({ ...reader, openFinding: null, consequence: { kind: 'none' }, canRaiseFinding: true })).toContain('<section data-region="finding-link" aria-labelledby="s12-finding-link"><h2 id="s12-finding-link">Findings</h2>');
   });
 
   it('every heading of the page, from the start of its markup, in order: the first is the h1 and none skips a level', async () => {

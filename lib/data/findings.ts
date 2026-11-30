@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { OrgRole, Prisma } from '@prisma/client';
+import type { LoadedContent } from '@/types/content';
 import { assertCan, withOrg, ForbiddenError, NotFoundError, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type {
   Actor, CalendarDate, FieldError, FindingEventKind, FindingSource, FindingState, MitigationKind, MitigationStatus, OutsideRole, Stage,
   StoredDecisionStatus, WriteOutcome,
 } from '@/types/record';
 import type {
-  AcceptedRiskView, AcceptRiskRequest, AddMitigationRequest, AreaLineRef, CloseByDecisionRequest, DeciderView, FindingClosedConflict,
+  AcceptedRiskView, AcceptRiskRequest, AddMitigationRequest, AreaFindingSummary, AreaLineRef, CloseByDecisionRequest, DeciderView, FindingClosedConflict,
   FindingDetailView, FindingEventRequest, FindingEventView, FindingView, MitigationVersionView, UpdateMitigationRequest, UserRef,
 } from '@/types/api';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
@@ -19,12 +20,13 @@ import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { assertNoEarlierFindingOpen, lockAreaOfFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
+import { assertNoEarlierFindingOpen, earlierAreasOf, lockAreaOfFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
 import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
-import { FindingIntegrityError, controlChoice, lineStatus } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaFindingName, controlChoice, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 import { FINDING_MESSAGES, parseAcceptRisk, parseAddMitigation, parseCloseByDecision, parseFindingEvent, parseUpdateMitigation } from '@/lib/findings/validate';
@@ -150,18 +152,49 @@ const RISK_ACCEPTED_REASON = STORED_CANCEL_REASONS.riskAccepted;
 
 const isOpenWork = (m: { status: string }) => m.status === 'planned' || m.status === 'in_progress';
 
-/** The list views of the records, with `overdueMitigations` counted against `today` (FR-FUP-02's rule, K0b's `isOverdue`). */
+/**
+ * Each area finding's summary (design §6.6, §6.9): its name by `areaFindingName` and its line questions in the order they were
+ * added (`linkedAt`, then id). One statement for the lines of all of them; the first line's content version is read only for an
+ * area running content no longer holds (retired). No statement at all when `records` holds no area finding. An area finding
+ * with no line, or without its risk area, breaks what the raising write guarantees: `FindingIntegrityError`.
+ */
+async function areaSummaries(tx: TenantTx, records: readonly FindingRecord[]): Promise<Map<string, AreaFindingSummary>> {
+  const area = records.filter((r) => r.finding.source === 'area');
+  const out = new Map<string, AreaFindingSummary>();
+  if (area.length === 0) return out;
+  const rows = await tx.findingLine.findMany({
+    where: { projectId: { in: [...new Set(area.map((r) => r.finding.projectId))] }, areaFindingId: { in: area.map((r) => r.finding.id) } },
+    select: { areaFindingId: true, questionId: true, decisionVersion: { select: { contentVersionId: true } } },
+    orderBy: [{ linkedAt: 'asc' }, { id: 'asc' }],
+  });
+  const running = runningContent();
+  for (const r of area) {
+    const mine = rows.filter((l) => l.areaFindingId === r.finding.id);
+    const areaId = r.finding.riskArea;
+    // findings_area_check: an area finding names its risk area; raiseAreaLine inserts the finding with its first line.
+    if (areaId === null) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no risk area`);
+    if (mine.length === 0) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no line`);
+    const firstLine = running.areas.has(areaId) ? null : loadContent((await contentRefById(tx, mine[0].decisionVersion.contentVersionId)).semver as never);
+    out.set(r.finding.id, { ...areaFindingName(areaId, running, firstLine), questionIds: mine.map((l) => l.questionId) });
+  }
+  return out;
+}
+
+/** The list views of the records, with `overdueMitigations` counted against `today` (FR-FUP-02's rule, K0b's `isOverdue`); an area finding with its `area`. */
 async function findingViews(tx: TenantTx, records: readonly FindingRecord[], today: CalendarDate): Promise<FindingView[]> {
   if (records.length === 0) return [];
   const person = await people(tx, records.map((r) => r.finding.raisedById));
+  const areas = await areaSummaries(tx, records);
   return records.map(({ finding: f, current, state }): FindingView => {
     const open = current.filter(isOpenWork);
+    const area = areas.get(f.id);
     return {
       id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingSource, questionId: f.questionId,
       decisionVersionId: f.decisionVersionId, riskArea: f.riskArea, title: f.title, description: f.description,
       raisedBy: person(f.id, f.raisedById), raisedAt: iso(f.raisedAt), state,
       openMitigations: open.length, hasNoMitigation: open.length === 0,
       overdueMitigations: current.filter((m) => isOverdue({ status: m.status as MitigationStatus, dueDate: day(m.dueDate) }, state, today)).length,
+      ...(area === undefined ? {} : { area }),
     };
   });
 }
@@ -781,7 +814,7 @@ export type ShortfallClosure = { reason: 'decision_done' | 'decision_withdrawn' 
 /** What closes an open area finding (design §6.5): every line in place or withdrawn, with each line's question's current version. */
 export type AreaClosure = { reason: 'area_in_place'; findingId: string; lines: AreaLineRef[] };
 export type DecisionClosure = ShortfallClosure | AreaClosure;
-/** A `findingsToCloseByDecision` entry for a shortfall finding (S-14's existing groups read only these until Task 7). */
+/** A `findingsToCloseByDecision` or `decisionClosureOf` entry for a shortfall (earlier) finding, as opposed to an area finding's line set. */
 export const isShortfallClosure = <T extends DecisionClosure>(c: T): c is Extract<T, ShortfallClosure> => c.reason !== 'area_in_place';
 
 
@@ -803,56 +836,101 @@ async function currentVersions(
   return new Map(rows.map((r) => [r.questionId, r]));
 }
 
-/** The gate question a question carries a condition on in the running content (FR-CNT-04), or null. */
-function gateOf(questionId: string): string | null {
-  return runningContent().questions.get(questionId)?.condition?.questionId ?? null;
+/** The gate question a question carries a condition on in `content` (FR-CNT-04), or null. */
+function gateOf(content: LoadedContent, questionId: string): string | null {
+  return content.questions.get(questionId)?.condition?.questionId ?? null;
 }
 
 /**
- * Each area finding's line set as it stands (design §6.5): every line with its question's current version (`currentVersions`,
- * DEC-a's rule), and whether every line is "in place" or "withdrawn" by `lineStatus` (the line's raising version, the
- * question's current version, and whether the question's gate, in running content, now answers "no"); a line whose question
- * running content no longer holds counts as withdrawn (ruling T4-R6). A line's question
- * always has a current version and its raising version is readable, both rows of this project (finding_lines_check_refs):
- * either missing is `FindingIntegrityError`.
+ * One line's live status (design §6.5): an area finding's line, or the one question an earlier (shortfall) finding stands for,
+ * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
+ * withdrawn (ruling T4-R6) and shows under "Question removed".
+ */
+export interface LineState {
+  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null;
+  status: 'short' | 'in_place' | 'withdrawn'; removed: boolean;
+}
+
+type LineSource = Pick<FindingRow, 'id' | 'source' | 'questionId' | 'decisionVersionId'>;
+
+/**
+ * The live lines of each finding of `findings` (design §6.5), in question id order: an area finding's lines from `finding_lines`,
+ * an earlier (shortfall) finding's one question with the version that raised it; a team finding has none (an empty list). Each
+ * status is `lineStatus` of the raising version, the question's current version (`currentVersions`, DEC-a's rule) and whether the
+ * question's gate, in running content (read once per call, re-review M-g), now answers "no". A line's question always has a
+ * current version and its raising version is readable, both rows of this project (finding_lines_check_refs; a shortfall finding
+ * names its raising version): either missing is `FindingIntegrityError`. A `source` this function does not know is refused.
+ */
+async function lineStates(tx: TenantTx, projectId: string, findings: readonly LineSource[]): Promise<Map<string, LineState[]>> {
+  const out = new Map<string, LineState[]>();
+  const pairs: Array<{ findingId: string; questionId: string; raisingId: string }> = [];
+  const areaIds: string[] = [];
+  for (const f of findings) {
+    out.set(f.id, []);
+    switch (f.source) {
+      case 'area': areaIds.push(f.id); break;
+      case 'shortfall':
+        if (f.questionId === null || f.decisionVersionId === null) throw new FindingIntegrityError(`findings: shortfall finding ${f.id} names no question or version`);
+        pairs.push({ findingId: f.id, questionId: f.questionId, raisingId: f.decisionVersionId });
+        break;
+      case 'team': break;
+      default: throw new FindingIntegrityError(`findings: finding ${f.id} has unknown source ${JSON.stringify(f.source)}`);
+    }
+  }
+  if (areaIds.length > 0) {
+    const rows = await tx.findingLine.findMany({
+      where: { projectId, areaFindingId: { in: areaIds } }, select: { areaFindingId: true, questionId: true, decisionVersionId: true },
+      orderBy: [{ areaFindingId: 'asc' }, { questionId: 'asc' }],
+    });
+    for (const l of rows) pairs.push({ findingId: l.areaFindingId, questionId: l.questionId, raisingId: l.decisionVersionId });
+  }
+  if (pairs.length === 0) return out;
+  const running = runningContent();
+  const questions = [...new Set(pairs.map((l) => l.questionId))];
+  const current = await currentVersions(tx, projectId, [...questions, ...questions.map((q) => gateOf(running, q)).filter((g): g is string => g !== null)]);
+  const raising = new Map((await tx.decisionVersion.findMany({
+    where: { id: { in: [...new Set(pairs.map((l) => l.raisingId))] } }, select: { id: true, versionNumber: true },
+  })).map((v) => [v.id, v.versionNumber]));
+  for (const l of pairs) {
+    const cur = current.get(l.questionId);
+    const raisedBy = raising.get(l.raisingId);
+    if (cur === undefined || raisedBy === undefined) {
+      throw new FindingIntegrityError(`findings: line of ${l.questionId} on finding ${l.findingId} has no current or raising version`);
+    }
+    const currentStatus = cur.status as StoredDecisionStatus | null;
+    const removed = !running.questions.has(l.questionId);
+    let status: LineState['status'] = 'withdrawn';
+    // Ruling T4-R6: a line whose question running content no longer holds counts as withdrawn; it does not block a close.
+    if (!removed) {
+      const gate = gateOf(running, l.questionId);
+      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
+      status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
+    }
+    (out.get(l.findingId) as LineState[]).push({ questionId: l.questionId, currentVersionId: cur.id, currentStatus, status, removed });
+  }
+  for (const list of out.values()) list.sort((x, y) => x.questionId.localeCompare(y.questionId));
+  return out;
+}
+
+/** S-14 and S-15's line data (design §6.5, §7): `lineStates` of the findings, read in one tenant transaction. */
+export async function findingLineStates(
+  ctx: OrgContext, projectId: string, findings: ReadonlyArray<Pick<FindingView, 'id' | 'source' | 'questionId' | 'decisionVersionId'>>,
+): Promise<Map<string, LineState[]>> {
+  return withOrg(ctx, async (tx) => lineStates(tx, projectId, findings));
+}
+
+/**
+ * Each area finding's line set as it stands (design §6.5): every line with its question's current version, and whether every
+ * line is "in place" or "withdrawn" (`lineStates`; a removed question's line counts as withdrawn, ruling T4-R6).
  */
 async function areaLineSets(
   tx: TenantTx, projectId: string, records: readonly FindingRecord[],
 ): Promise<Map<string, { lines: AreaLineRef[]; allInPlace: boolean }>> {
-  const area = records.filter((r) => r.finding.source === 'area');
-  const out = new Map<string, { lines: AreaLineRef[]; allInPlace: boolean }>();
-  if (area.length === 0) return out;
-  const rows = await tx.findingLine.findMany({
-    where: { projectId, areaFindingId: { in: area.map((r) => r.finding.id) } }, select: { areaFindingId: true, questionId: true, decisionVersionId: true },
-    orderBy: [{ areaFindingId: 'asc' }, { questionId: 'asc' }],
-  });
-  const questions = [...new Set(rows.map((l) => l.questionId))];
-  const current = await currentVersions(tx, projectId, [...questions, ...questions.map(gateOf).filter((g): g is string => g !== null)]);
-  const raising = new Map((await tx.decisionVersion.findMany({
-    where: { id: { in: rows.map((l) => l.decisionVersionId) } }, select: { id: true, versionNumber: true },
-  })).map((v) => [v.id, v.versionNumber]));
-  for (const r of area) {
-    const mine = rows.filter((l) => l.areaFindingId === r.finding.id);
-    const lines: AreaLineRef[] = [];
-    let allInPlace = mine.length > 0;
-    for (const l of mine) {
-      const cur = current.get(l.questionId);
-      const raisedBy = raising.get(l.decisionVersionId);
-      if (cur === undefined || raisedBy === undefined) {
-        throw new FindingIntegrityError(`findings: line of ${l.questionId} on area finding ${r.finding.id} has no current or raising version`);
-      }
-      lines.push({ questionId: l.questionId, decisionVersionId: cur.id });
-      // Ruling T4-R6: a line whose question running content no longer holds counts as withdrawn; it does not block a close.
-      if (!runningContent().questions.has(l.questionId)) continue;
-      const gate = gateOf(l.questionId);
-      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
-      if (lineStatus({ versionNumber: raisedBy }, { status: cur.status as StoredDecisionStatus | null, baseVersionNumber: cur.baseVersionNumber }, gateNo) === 'short') {
-        allInPlace = false;
-      }
-    }
-    out.set(r.finding.id, { lines, allInPlace });
-  }
-  return out;
+  const states = await lineStates(tx, projectId, records.filter((r) => r.finding.source === 'area').map((r) => r.finding));
+  return new Map([...states].map(([id, lines]) => [id, {
+    lines: lines.map((l) => ({ questionId: l.questionId, decisionVersionId: l.currentVersionId })),
+    allInPlace: lines.length > 0 && lines.every((l) => l.status !== 'short'),
+  }]));
 }
 
 /** PR-2 as ruled (T4-R3): the area finding was reopened and its last closure before that reopen was by decision. */
@@ -929,15 +1007,18 @@ async function areaVerdicts(
  * place or withdrawn (`areaLineSets`), no mitigation Planned or In progress, no earlier finding shown in its area open, and
  * PR-2's wait after a reopen over (`areaVerdicts`); its entry names the line set with the current versions.
  */
-async function decisionClosures(tx: TenantTx, projectId: string, records: readonly FindingRecord[]): Promise<Map<string, DecisionClosure>> {
+async function decisionClosures(
+  tx: TenantTx, projectId: string, records: readonly FindingRecord[], earlierOpen?: (stage: string, areaId: string) => boolean,
+): Promise<Map<string, DecisionClosure>> {
   const out = new Map<string, DecisionClosure>();
-  for (const [findingId, v] of await areaVerdicts(tx, projectId, records)) {
+  for (const [findingId, v] of await areaVerdicts(tx, projectId, records, earlierOpen)) {
     if (v.why === 'closable') out.set(findingId, { reason: 'area_in_place', findingId, lines: v.lines });
   }
   const open = records.filter((r) => r.state === 'open' && r.finding.source === 'shortfall' && r.finding.questionId !== null);
   if (open.length === 0) return out;
   const questions = open.map((r) => r.finding.questionId as string);
-  const current = await currentVersions(tx, projectId, [...questions, ...questions.map(gateOf).filter((g): g is string => g !== null)]);
+  const running = runningContent();
+  const current = await currentVersions(tx, projectId, [...questions, ...questions.map((q) => gateOf(running, q)).filter((g): g is string => g !== null)]);
   const raising = await tx.decisionVersion.findMany({
     where: { id: { in: open.map((r) => r.finding.decisionVersionId as string) } }, select: { id: true, versionNumber: true },
   });
@@ -945,7 +1026,7 @@ async function decisionClosures(tx: TenantTx, projectId: string, records: readon
   for (const r of open) {
     const questionId = r.finding.questionId as string;
     const cur = current.get(questionId);
-    const gate = gateOf(questionId);
+    const gate = gateOf(running, questionId);
     const gateNow = gate === null ? undefined : current.get(gate);
     let closure: ShortfallClosure | null = null;
     if (cur !== undefined && (cur.status === 'done' || cur.status === 'not_applicable')) {
@@ -974,7 +1055,8 @@ export async function findingsToCloseByDecision(
 ): Promise<Array<FindingView & DecisionClosure>> {
   return withOrg(ctx, async (tx) => {
     const records = await loadRecords(tx, { projectId, source: { in: ['shortfall', 'area'] } });
-    const closures = await decisionClosures(tx, projectId, records);
+    // Every shortfall record of the project is loaded here, so the earlier findings open in each area come from them (re-review M-d).
+    const closures = await decisionClosures(tx, projectId, records, earlierAreasOf(records));
     const listed = records.filter((r) => closures.has(r.finding.id));
     const views = await findingViews(tx, listed, eatDate(new Date()));
     return views.map((v) => ({ ...v, ...(closures.get(v.id) as DecisionClosure) }));
@@ -982,8 +1064,10 @@ export async function findingsToCloseByDecision(
 }
 
 /**
- * S-15's close box (sfh M4): the decision closure of the one finding viewed, or null; only that finding's rows are read, so
- * a fault in another area finding never breaks this page. A finding of another project or organisation is not found.
+ * S-15's close box (sfh M4): the decision closure of the one finding viewed, or null. Of the findings, only the viewed one's
+ * rows and lines are checked, so a fault in another area finding never breaks this page. For an open area finding the
+ * project's shortfall records are also loaded (`openEarlierAreas`, design §6.5's "no earlier finding shown in its area open"),
+ * read for their state only (Task 4 re-review M-d). A finding of another project or organisation is not found.
  */
 export async function decisionClosureOf(ctx: OrgContext, projectId: string, findingId: string): Promise<DecisionClosure | null> {
   return withOrg(ctx, async (tx) => (await decisionClosures(tx, projectId, [await loadFinding(tx, projectId, findingId)])).get(findingId) ?? null);
@@ -1007,7 +1091,8 @@ export async function acceptedRisksToLookAgain(
 }
 
 /**
- * The question's open shortfall finding, or null; team findings never count (FR-FND-02). S-12 links to it (UX-09).
+ * The question's open shortfall (earlier) finding, or null; team findings never count (FR-FND-02). S-12 links to it (UX-09) when the
+ * question has no line in an open area finding (`questionFindingLink`, design §7).
  * `closable: true` (R4) when a decision closure is available for it and no mitigation of it is planned or in progress
  * (B2: S-15 then offers "Close finding"); the field is absent otherwise.
  */
@@ -1023,4 +1108,38 @@ export async function openShortfallForQuestion(
     const closable = !last.current.some(isOpenWork) && (await decisionClosures(tx, projectId, [last])).has(last.finding.id);
     return closable ? { findingId: last.finding.id, closable: true } : { findingId: last.finding.id };
   });
+}
+
+/**
+ * The question page's link (design §7 "Question page", §6.9): the open area finding holding a line of the question, else the
+ * question's open earlier (shortfall) finding (the latest raised, should a reopen have left two open), else null. `areaId` is
+ * the area finding's own `riskArea`, or the area the earlier finding is placed in by running content (`placeEarlierFinding`;
+ * null without area findings or for a question running content no longer holds). Runs in the caller's tenant transaction.
+ *
+ * Ruling T3-R3 lets a moved primary area leave the question on lines of two open area findings; the design does not say which
+ * one the page links to. Chosen here (reported, not settled): the one whose area is the question's primary area in running
+ * content, else the latest raised.
+ */
+export async function questionFindingLink(
+  tx: TenantTx, projectId: string, questionId: string,
+): Promise<{ kind: 'area' | 'earlier'; findingId: string; areaId: string | null } | null> {
+  const running = runningContent();
+  const holding = (await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } })).filter((r) => r.state === 'open');
+  if (holding.length > 0) {
+    const primary = running.questions.get(questionId)?.primaryArea;
+    const pick = holding.find((r) => r.finding.riskArea === primary) ?? (holding.at(-1) as FindingRecord);
+    return { kind: 'area', findingId: pick.finding.id, areaId: pick.finding.riskArea };
+  }
+  const earlier = (await loadRecords(tx, { projectId, questionId, source: 'shortfall' }, BY_RAISING_VERSION)).filter((r) => r.state === 'open').at(-1);
+  if (earlier === undefined) return null;
+  const place = usesAreaFindings(running) ? placeEarlierFinding(questionId, running) : null;
+  return { kind: 'earlier', findingId: earlier.finding.id, areaId: place?.kind === 'area' ? place.areaId : null };
+}
+
+/** The area finding's name (`areaFindingName`, design §6.6), from its own rows, in the caller's tenant transaction; `NotFoundError` for another project's. */
+export async function areaFindingNameIn(tx: TenantTx, projectId: string, findingId: string): Promise<{ name: string; retired: boolean }> {
+  const record = await loadFinding(tx, projectId, findingId);
+  const summary = (await areaSummaries(tx, [record])).get(findingId);
+  if (summary === undefined) throw new FindingIntegrityError(`findings: ${findingId} is not an area finding`);
+  return { name: summary.name, retired: summary.retired };
 }

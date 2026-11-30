@@ -25,13 +25,13 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
-  stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', ...over,
+  stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, userId: 'u', stageFilter: null,
-  canRaise: true, canClose: true, shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [],
+  canRaise: true, canClose: true, shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
   stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] }],
   lookAgain: [], closed: [], withdrawn: [],
   raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, prefill: null },
@@ -103,6 +103,7 @@ const mitigation = (over: Partial<MitigationVersionView> = {}): MitigationVersio
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
+  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [],
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'team', questionId: null, decisionVersionId: null, riskArea: null,
     title: 'Labels are inconsistent', description: null, raisedBy: user, raisedAt: '2026-11-15T07:00:00.000Z', state: 'open',

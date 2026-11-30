@@ -36,7 +36,8 @@ const listUrl = (d: FindingsPageData, extra: Record<string, string>): string => 
 };
 
 function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem }): ReactElement {
-  const closeReason = f.state === 'open' && f.decisionVersionId !== null ? f.closeReason : null;
+  // An area finding's close (reason `area_in_place`, its line set) reaches this markup with Task 7; until then it shows no button here.
+  const closeReason = f.state === 'open' && f.decisionVersionId !== null && f.closeReason !== 'area_in_place' ? f.closeReason : null;
   return (
     <li className="finding-row">
       <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${f.id}`} className="finding-row__title"><bdi>{f.title}</bdi></ListLink>

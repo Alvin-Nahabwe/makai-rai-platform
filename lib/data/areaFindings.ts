@@ -34,7 +34,9 @@ export class AreaIsolationError extends Error {
  * close or add to an area finding of (project, stage, area) holds it, so at most one is open. Order in every writer: what
  * the write waits on before it (a receipt-mode write's request key; on the decision save, which runs `idempotentWrite` in
  * record mode and takes no request key, the `decision_versions` unique-index entry of its insert), then this key, then
- * `finding:<id>` locks in id order; a writer takes one area key. So that no wait cycle can form, a writer holding this key
+ * `finding:<id>` locks in id order. Every writer takes one area key, except the decision save and withdrawal, which may take
+ several and takes them sorted by area id in one place, `lockAreasForDecisionSave` (ruling T4-R8; Task 4 re-review M-a); a
+ later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
  * never inserts a decision version and never takes `projects ... FOR UPDATE`.
  *
  * The one-open rule also relies on READ COMMITTED: a read after this lock sees an area finding the previous holder
@@ -193,20 +195,27 @@ export async function earlierFindingOpenInArea(tx: TenantTx, projectId: string, 
 }
 
 /**
- * Every (stage, area) of the project in which an earlier finding shown there is open, read once (two statements) for a list
- * of area findings (ts M2), as a test: placed as `earlierFindingOpenInArea` places them; none without area findings.
+ * Of `records` (findings of one project; only its shortfall records are read), every (stage, area) in which an earlier finding
+ * shown there is open, as a test: placed as `earlierFindingOpenInArea` places them; none without area findings. Pure, so a caller
+ * that already loaded every shortfall record of the project answers from them without a second read (Task 4 re-review M-d).
  */
-export async function openEarlierAreas(tx: TenantTx, projectId: string): Promise<(stage: string, areaId: string) => boolean> {
+export function earlierAreasOf(records: readonly FindingRecord[]): (stage: string, areaId: string) => boolean {
   const content = runningContent();
   const open = new Set<string>();
   if (usesAreaFindings(content)) {
-    for (const r of await loadRecords(tx, { projectId, source: 'shortfall' })) {
-      if (r.state !== 'open' || r.finding.questionId === null) continue;
+    for (const r of records) {
+      if (r.finding.source !== 'shortfall' || r.state !== 'open' || r.finding.questionId === null) continue;
       const place = placeEarlierFinding(r.finding.questionId, content);
       if (place.kind === 'area') open.add(`${r.finding.stage}\u0000${place.areaId}`);
     }
   }
   return (stage, areaId) => open.has(`${stage}\u0000${areaId}`);
+}
+
+/** `earlierAreasOf` over every shortfall record of the project, read once (two statements) for a list of area findings (ts M2). */
+export async function openEarlierAreas(tx: TenantTx, projectId: string): Promise<(stage: string, areaId: string) => boolean> {
+  if (!usesAreaFindings(runningContent())) return () => false;
+  return earlierAreasOf(await loadRecords(tx, { projectId, source: 'shortfall' }));
 }
 
 /**
@@ -231,7 +240,9 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
  *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order.
  * Order: what the write waited on before (its insert's unique-index entry), then these keys sorted by area id, then finding
  * locks. Only content that uses area findings takes any (no statement otherwise, so a save under earlier content sends what it
- * sent before). An area finding holding such a line is keyed whatever its state: a closed one costs a lock nobody contends.
+ * sent before). An area finding holding such a line is keyed whatever its state. The key is per (project, stage, area), not per
+ finding: a closed holder's key is the same key the area's open finding, every Partly save in the area and every reopen take,
+ so it can serialise this save behind unrelated work in that area (Task 4 re-review M-b); that is accepted as a superset.
  */
 export async function lockAreasForDecisionSave(
   tx: TenantTx, projectId: string, stage: Stage, questionId: string, status: string | null, content: LoadedContent,

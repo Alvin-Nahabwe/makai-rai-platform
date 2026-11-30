@@ -54,7 +54,7 @@ const PANEL: QuestionPanelData = {
     { code: 'na_other', status: 'not_applicable', label: 'Other reason', useWhen: '', reasonMustSay: '' },
   ],
   members: [{ userId: 'u-j', name: 'Joseph K.' }], viewer: { userId: 'u-me', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null,
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null,
   contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const EMPTY: DecisionDraft = draftFromCurrent(PANEL, null);

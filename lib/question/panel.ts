@@ -8,7 +8,9 @@ import type { DecisionVersionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { decisionHistory } from '@/lib/data/decisions';
-import { openShortfallForQuestion } from '@/lib/data/findings';
+import { areaFindingNameIn, openShortfallForQuestion, questionFindingLink } from '@/lib/data/findings';
+import { usesAreaFindings } from '@/lib/content/findingFields';
+import { areaFindingTitle } from '@/lib/findings/labels';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { userRefs } from '@/lib/data/views';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
@@ -24,7 +26,19 @@ export interface QuestionPanelData {
   seals: SealRef[]; reasonCodes: ReasonCodeEntry[];
   members: Array<{ userId: string; name: string }>; viewer: { userId: string; name: string; role: OrgRole };
   canWrite: boolean; canRaiseFinding: boolean; lastOwnSaveDate: DeclaredDate | null;
+  /**
+   * The question's open finding, the one S-12 links to (design §7 "Question page"): the open area finding holding its line
+   * (`closable` never set: whether an area link says it can be closed now is not settled, Task 5 report), else its open earlier
+   * finding (`closable` as before, R4).
+   */
   openFinding: { findingId: string; closable?: true } | null; gateAnswer: ScopeAnswer | null; contentSemver: string;
+  /**
+   * The decision form's consequence data (design §6.9, §7 Copy): `area` when the question has a line in an open area finding, with
+   * that finding's area name (its own `riskArea`, T3-R3); `earlier` when its open earlier finding stands for it (the 15 November
+   * sentences); `none` otherwise, with the area a Partly or Not yet save would add it to (its primary area in running content),
+   * absent while running content does not use area findings. Never the gap sentence (Task 7's budget).
+   */
+  consequence: { kind: 'area' | 'earlier' | 'none'; areaName?: string };
   orgId: string;                            // the draft key's organisation (UX-26; gap G041)
   /**
    * The members who decided an earlier version of this question and have since left the organisation, by account id and the
@@ -84,10 +98,21 @@ export async function loadQuestionPanel(
     return { project, memberships, lastOwn, gate, names };
   });
 
-  const [history, openFinding] = await Promise.all([
+  const [history, shortfall, link] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
     openShortfallForQuestion(ctx, p.projectId, p.questionId),
+    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'earlier'; findingId: string } | null> => {
+      const found = await questionFindingLink(tx, p.projectId, p.questionId);
+      if (found === null) return null;
+      if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId };
+      const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
+      return { kind: 'area', findingId: found.findingId, areaName: areaFindingTitle({ area: { ...name, questionIds: [] } }) };
+    }),
   ]);
+  const openFinding = link?.kind === 'area' ? { findingId: link.findingId } : shortfall;
+  const primary = runningQuestion.primaryArea === undefined || !usesAreaFindings(running) ? undefined : running.areas.get(runningQuestion.primaryArea)?.name;
+  const consequence: QuestionPanelData['consequence'] = link?.kind === 'area' ? { kind: 'area', areaName: link.areaName }
+    : link?.kind === 'earlier' ? { kind: 'earlier' } : primary === undefined ? { kind: 'none' } : { kind: 'none', areaName: primary };
   const current = history[0] ?? null;
   const seals = current === null ? [] : (await sealsIncludingRows(ctx, [current.id])).get(current.id) ?? [];
 
@@ -115,7 +140,7 @@ export async function loadQuestionPanel(
     canRaiseFinding: can(ctx.role, 'finding:raise') && !archived,
     lastOwnSaveDate: read.lastOwn === null ? null : declaredDateOf(read.lastOwn.declaredOn, read.lastOwn.declaredPrecision as DeclaredPrecision | null),
     // Fix 2 (lead's ruling): nobody can close a finding in an archived project, so S-12 does not say it can now be closed.
-    openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId },
+    openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId }, consequence,
     gateAnswer, contentSemver: running.semver, orgId: ctx.orgId,
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),
     ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),

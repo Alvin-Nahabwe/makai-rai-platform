@@ -5,6 +5,7 @@ import type { HomeBase } from '@/lib/home/types';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { HOME_COPY } from '@/lib/home/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { areaFindingTitle, unknownFindingSource } from '@/lib/findings/labels';
 import { runningContent } from '@/lib/content/loader';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_FINDING, TERM_MITIGATION, TERM_SEAL, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3 } from '@/lib/vocabulary/terms';
@@ -124,10 +125,16 @@ export function projectNameIfMany(base: HomeBase, projectId: string): string | n
  * version to hand, so a shortfall's words are the running content's; a question the running content no longer holds is
  * named by its code, as titleOf does without a version.
  */
-export function findingLabel(f: Pick<FindingView, 'source' | 'title' | 'questionId'>): string {
-  if (f.source === 'team') return f.title ?? PROJECT_COPY.followUp.erased;
-  if (f.questionId === null) return FINDINGS_COPY.finding.untitled;
-  return runningContent().questions.get(f.questionId)?.text ?? f.questionId;
+export function findingLabel(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area'>): string {
+  switch (f.source) {
+    case 'team': return f.title ?? PROJECT_COPY.followUp.erased;
+    // Design §6.9: an area finding by its area's name, never "Untitled finding".
+    case 'area': return areaFindingTitle(f);
+    case 'shortfall':
+      if (f.questionId === null) throw new Error(`Home: shortfall finding ${f.id} names no question`);
+      return runningContent().questions.get(f.questionId)?.text ?? f.questionId;
+    default: return unknownFindingSource(f.source, 'Home findingLabel');
+  }
 }
 
 /** The red word (spec 7.1: red only on an overdue date and the word "Overdue"), with the clock drawn in the same red. */

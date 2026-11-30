@@ -120,6 +120,8 @@ export const FINDINGS_COPY = Object.freeze({
     raisedByTeam: 'Raised by the team',
     fromDecision: 'From a decision',
     fromDecisionWith: (status: string, countsAs: string | null = null): string => `From a decision: ${status}${countsAs === null ? '' : ` (counts as ${countsAs})`}`,
+    /** Design §6.9: an area finding's source label names it an area finding with its line count. Task 8 owns the words. */
+    areaFinding: (lines: number): string => `Area finding: ${lines} ${lines === 1 ? 'question' : 'questions'}`,
     overdue: 'Overdue',
     wasDue: (date: string): string => `: was due ${date}`,
     /** S-14's stage heading after the stage's name, which the heading marks as a defined term: ": 1 finding". */
@@ -221,6 +223,10 @@ export const FINDINGS_COPY = Object.freeze({
   /** S-15, one finding. */
   finding: Object.freeze({
     untitled: 'Untitled finding',
+    /** Design §6.6: an area finding named from an older content version because running content no longer holds its area. */
+    areaRetired: (name: string): string => `${name} (area retired)`,
+    /** Design §6.6: the heading of earlier findings and lines whose question running content no longer holds. Task 8 owns the words. */
+    questionRemoved: 'Question removed',
     backToFindings: 'Back to findings',
     riskArea: 'Risk area:',
     namedId: (name: string, id: string): string => `${name} (${id})`,
@@ -292,11 +298,11 @@ export const FINDINGS_COPY = Object.freeze({
      */
     closedBecauseDecisionChanged: 'Closed because the decision changed.',
     closedBecauseDecisionWithdrawn: 'Closed because the decision was withdrawn.',
-    /** R3: a close by the personal data question answered No. */
     /** A stored control outside the finding's list, shown selected on its update form (ruling T4-R7). Task 8 owns the words. */
     noLongerSuggested: (name: string | null): string => (name === null || name === '' ? 'No longer suggested' : `${name}, no longer suggested`),
     /** An area finding closed by decision (design §6.5): its closure row names no decision version. Task 8 owns the words. */
     closedByDecision: 'Closed by decision.',
+    /** R3: a close by the personal data question answered No. */
     closedBecauseNoLongerApplies: 'Closed because this question no longer applies: the team answered No to the personal data question.',
     /** R2: a closing record's history line: it closed the finding ("Finding closed by <name>."), or it did not. */
     findingClosedBy: 'Finding closed by',

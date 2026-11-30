@@ -260,14 +260,19 @@ type IdChange = { changedQuestions: string[]; changedFindings: string[] };
 
 /**
  * For each review's difference, keyed by review id, the question ids of the decision versions it names, and the finding
- * ids whose own id, events, current mitigation versions or accepted risk differ, each sorted (FR-REV-05). The rows are
+ * ids whose own id, events, current mitigation versions or accepted risk differ, or that gained a line from one of those decision
+ * versions (an area finding, design §6.9), each sorted (FR-REV-05). The rows are
  * append-only, so every id a seal or the stage names still has its row; the rows of all the differences are read
- * together, four statements in all. The answer is keyed as the question is, so no review is paired with another's.
+ * together, five statements in all (the versions' lines with the versions). The answer is keyed as the question is, so no review is paired with another's.
  */
 async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): Promise<Map<string, IdChange>> {
   if (diffs.size === 0) return new Map();
   const all = (k: keyof IdDiff) => [...new Set([...diffs.values()].flatMap((d) => d[k]))];
-  const questions = new Map((await tx.decisionVersion.findMany({ where: { id: { in: all('decisionVersions') } }, select: { id: true, questionId: true } })).map((r) => [r.id, r.questionId]));
+  // A decision version that put a question on an area finding's line changes that area finding (design §6.9: new lines show as
+  // changes to the area finding), read with the versions themselves.
+  const versionRows = await tx.decisionVersion.findMany({ where: { id: { in: all('decisionVersions') } }, select: { id: true, questionId: true, findingLines: { select: { areaFindingId: true } } } });
+  const questions = new Map(versionRows.map((r) => [r.id, r.questionId]));
+  const lineFindings = new Map(versionRows.map((r) => [r.id, r.findingLines.map((l) => l.areaFindingId)]));
   const events = new Map((await tx.findingEvent.findMany({ where: { id: { in: all('findingEvents') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const mitigations = new Map((await tx.mitigationVersion.findMany({ where: { id: { in: all('mitigationVersions') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const risks = new Map((await tx.acceptedRisk.findMany({ where: { id: { in: all('acceptedRisks') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
@@ -275,7 +280,8 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
   const of = (ids: readonly string[], m: Map<string, string>) => ids.flatMap((id) => m.get(id) ?? []);
   return new Map([...diffs].map(([reviewId, d]) => [reviewId, {
     changedQuestions: sorted(of(d.decisionVersions, questions)),
-    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks)]),
+    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks),
+      ...d.decisionVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
   }]));
 }
 

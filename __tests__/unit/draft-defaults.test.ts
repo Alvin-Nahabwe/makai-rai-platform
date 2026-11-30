@@ -34,7 +34,7 @@ const PANEL: QuestionPanelData = {
   orgSlug: 'acme', projectId: 'p1', projectArchived: false, stage: 'pre-processing', question: QUESTION, runningQuestion: QUESTION,
   position: { index: 0, total: 24, previousId: null, nextId: 'Q-PP-02' }, current: null, historyCount: 0, seals: [],
   reasonCodes: [], members: [{ userId: 'u-m', name: 'Dr Okello' }], viewer: { userId: VIEWER, name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null,
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null,
   contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const withdrawn = { ...PANEL, current: { ...BY_MEMBER, status: 'withdrawn' as const, withdrawalCode: 'duplicate' as const, decidedBy: null, declaredDate: null } };

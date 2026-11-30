@@ -470,6 +470,10 @@ function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questio
       if (areasOf(q).size > 0) say(`question ${q.id}: a gate maps to no risk area (FR-CNT-04)`);
     }
     if (q.type === 'checklist' && (!Array.isArray(q.options) || q.options.length === 0)) say(`question ${q.id}: a checklist needs its options (FR-CNT-03)`);
+    // Task 4 re-review M-c: a gate save keys the areas holding its dependents' lines in the gate's own stage
+    // (lib/data/areaFindings.ts lockAreasForDecisionSave), so a dependent must share its gate's stage.
+    const gate = q.condition === undefined ? undefined : c.questions.get(q.condition.questionId);
+    if (gate !== undefined && gate.stage !== q.stage) say(`question ${q.id}: its condition names ${gate.id}, a gate of another stage (${gate.stage})`);
   }
 
   for (const k of c.controls.values()) {

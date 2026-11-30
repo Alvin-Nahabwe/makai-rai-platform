@@ -48,3 +48,38 @@ describe('lib/findings/groups.ts (UX-15, SRS line 2322)', () => {
     expect(ids(g.openByStage['in-processing'].other)).toEqual(['mid']);
   });
 });
+
+describe('S-14 order inside a group (findings release design §7 S-14)', () => {
+  type Rank = { team: boolean; tier: 'must-have' | 'good-practice' | null; shortLines: number; areaOrder: number };
+  const at = (n: number) => `2026-11-0${n}T08:00:00.000Z`;
+  const area = (id: string, n: number) => f(id, { source: 'area', riskArea: id, title: null, raisedAt: at(n) });
+
+  it('must-have before good practice, then more short lines first, then area order; team findings close the list', () => {
+    const findings = [
+      f('team', { raisedAt: at(1) }), area('gp-2-lines', 2), area('mh-1-line', 3), area('mh-3-lines', 4), area('mh-3-lines-later-area', 5),
+      f('earlier-gp', { source: 'shortfall', questionId: 'Q-PP-02', decisionVersionId: 'v', raisedAt: at(6) }),
+    ];
+    const rank = new Map<string, Rank>([
+      ['team', { team: true, tier: null, shortLines: 0, areaOrder: 0 }],
+      ['gp-2-lines', { team: false, tier: 'good-practice', shortLines: 2, areaOrder: 0 }],
+      ['mh-1-line', { team: false, tier: 'must-have', shortLines: 1, areaOrder: 0 }],
+      ['mh-3-lines', { team: false, tier: 'must-have', shortLines: 3, areaOrder: 4 }],
+      ['mh-3-lines-later-area', { team: false, tier: 'must-have', shortLines: 3, areaOrder: 6 }],
+      ['earlier-gp', { team: false, tier: 'good-practice', shortLines: 1, areaOrder: 1 }],
+    ]);
+    const g = groupFindings({ findings, toClose: [], lookAgain: [], rank });
+    expect(ids(g.openByStage['pre-processing'].other)).toEqual(['mh-3-lines', 'mh-3-lines-later-area', 'mh-1-line', 'gp-2-lines', 'earlier-gp', 'team']);
+  });
+
+  it('an area finding to close by decision lands under decision now done with its line set', () => {
+    const a = area('a', 1);
+    const lines = [{ questionId: 'Q-PP-04', decisionVersionId: 'v9' }];
+    const g = groupFindings({ findings: [a], toClose: [{ ...a, reason: 'area_in_place', findingId: 'a', lines }], lookAgain: [] });
+    expect(g.decisionDone).toEqual([{ ...a, findingId: 'a', lines }]);
+    expect(g.openByStage['pre-processing']).toEqual(empty);
+  });
+
+  it('a finding with no rank is a defect when ranks are given', () => {
+    expect(() => groupFindings({ findings: [f('x')], toClose: [], lookAgain: [], rank: new Map() })).toThrow(/groupFindings: finding x has no rank/);
+  });
+});

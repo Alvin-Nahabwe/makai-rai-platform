@@ -52,7 +52,7 @@ const PANEL: QuestionPanelData = {
     { code: 'na_other', status: 'not_applicable', label: 'Other reason', useWhen: 'None of the others fits.', reasonMustSay: 'Say why.' },
   ],
   members: [{ userId: 'u-j', name: 'Joseph K.' }], viewer: { userId: 'u-me', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null,
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null,
   contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const NEXT = { questionId: 'Q-PP-02', text: 'Who is affected by the AI system?', href: '/orgs/acme/projects/p1/stages/pre-processing/questions/Q-PP-02', number: 3, total: 24 };

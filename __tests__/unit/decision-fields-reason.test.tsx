@@ -25,7 +25,7 @@ const PANEL: QuestionPanelData = {
   position: { index: 1, total: 24, previousId: 'Q-PP-01', nextId: 'Q-PP-03' }, current: null, historyCount: 0, seals: [],
   reasonCodes: [{ code: 'na_other', status: 'not_applicable', label: 'Other reason', useWhen: '', reasonMustSay: '' }],
   members: [], viewer: { userId: 'u-me', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null, contentSemver: '5.2.0', orgId: 'o1',
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '5.2.0', orgId: 'o1',
 };
 const EMPTY: DecisionDraft = draftFromCurrent(PANEL, null);
 const html = (p: Partial<QuestionPanelData> = {}, v: Partial<DecisionDraft> = {}) =>

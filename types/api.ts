@@ -66,7 +66,15 @@ export interface FindingView {
   openMitigations: number; hasNoMitigation: boolean;
   /** Gap G058: current mitigations planned or in progress whose due date is earlier than the caller's today. */
   overdueMitigations: number;
+  /**
+   * Set for `source = 'area'` only (findings release design §6.6, §6.9): the area's name (from running content, else from the
+   * content version of the first line's decision version, `retired`) and the line questions in the order they were added. A
+   * reader of an area finding without it is a defect (`areaOf` in lib/findings/labels.ts throws).
+   */
+  area?: AreaFindingSummary;
 }
+/** An area finding's name and line questions (findings release design §6.6); lines carry no person. */
+export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[] }
 export interface FindingDetailView extends FindingView {
   mitigations: Array<{ mitigationId: string; current: MitigationVersionView; versions: number }>;
   acceptedRisk: AcceptedRiskView | null;

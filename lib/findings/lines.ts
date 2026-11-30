@@ -96,3 +96,20 @@ export function controlChoice(
   const listed = new Set(area.controls ?? []);
   return all.filter((c) => listed.has(c.id));
 }
+
+/**
+ * The name of an area finding (design §6.6): its area's name in running content; when running content no longer holds the area,
+ * the name in the content version of its first line's decision version, marked retired ("(area retired)" on screen). An area
+ * neither names is a row no content version explains: refused, never shown by its id.
+ */
+export function areaFindingName(
+  areaId: string, running: LoadedContent, firstLineContent: LoadedContent | null,
+): { name: string; retired: boolean } {
+  const now = running.areas.get(areaId);
+  if (now !== undefined) return { name: now.name, retired: false };
+  const then = firstLineContent?.areas.get(areaId);
+  if (then === undefined) {
+    throw new FindingIntegrityError(`area finding of ${areaId}: neither running content ${running.semver} nor its first line's content names it`);
+  }
+  return { name: then.name, retired: true };
+}

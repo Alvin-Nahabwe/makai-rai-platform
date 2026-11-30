@@ -187,6 +187,23 @@ describe('findings fields in the content check', () => {
     mutate(dir, 'assessmentAreas.json', (areas) => { for (const a of areas.areas) a.controls = (a.controls ?? []).filter((c: string) => c !== 'C-01'); });
     expect(validateContentVersion(dir, { baselineDir: 'data', proposalFile: PROPOSAL, completeness: false }).join('\n')).toMatch(/control C-01: no question reaches it/);
   });
+
+  // Task 4 re-review M-c: lockAreasForDecisionSave reads the dependents' lines in the gate's own stage, so a dependent in another stage
+  // would take no key; the content check refuses it.
+  it('refuses a question conditioned on a gate of another stage', () => {
+    const dir = areaCopy(({ bank }) => {
+      const pp = (bank.stages['pre-processing'].modules as Json[]);
+      const from = pp.find((m) => (m.questions as Json[]).some((q) => q.condition !== undefined))!;
+      const moved = (from.questions as Json[]).find((q) => q.condition !== undefined)!;
+      from.questions = (from.questions as Json[]).filter((q) => q !== moved);
+      (bank.stages['in-processing'].modules as Json[])[0].questions.push(moved);
+    });
+    expect(check(dir).join('\n')).toMatch(/question Q-PP-1[34]: its condition names Q-PP-GATE-SENSITIVE, a gate of another stage/);
+  });
+
+  it('accepts the 5.3.0 test copy, whose conditioned questions share the gate stage', () => {
+    expect(check(areaCopy()).join('\n')).not.toMatch(/a gate of another stage/);
+  });
 });
 
 describe('QC-02 amended (D-411): the signed risk-mapping record replaces the 4.0.0 pair comparison', () => {

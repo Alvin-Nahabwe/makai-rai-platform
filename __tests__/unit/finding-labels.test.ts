@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AcceptedRiskView, FindingView, UserRef } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, stageCountHeading, STAGE_NAMES } from '@/lib/findings/labels';
+import { areaFindingTitle, UnknownFindingSourceError, cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, stageCountHeading, STAGE_NAMES } from '@/lib/findings/labels';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 
 const ANNA: UserRef = { userId: 'u-anna', name: 'Anna K.', formerMember: false };
@@ -58,5 +58,23 @@ describe('F7: the cancel reason an acceptance stores, and how the finding page s
   it('shows each stored value the platform wrote in the copy sentence, and any other reason as typed', () => {
     for (const stored of Object.values(STORED_CANCEL_REASONS)) expect(cancelReasonText(stored)).toBe(FINDINGS_COPY.mitigation.riskAcceptedCancel);
     expect(cancelReasonText('Budget moved to Q2')).toBe('Budget moved to Q2');
+  });
+});
+
+describe('area findings in the labels (findings release design §6.6, §6.9)', () => {
+  const AREA = { id: 'f3', source: 'area', questionId: null, title: null, area: { name: 'Historical & Societal Bias', retired: false, questionIds: ['Q-PP-04', 'Q-PP-05'] } } as FindingView;
+
+  it('the source label is "Area finding" with its line count, never "From a decision"', () => {
+    expect(findingSourceLabel(AREA, null)).toBe(FINDINGS_COPY.labels.areaFinding(2));
+  });
+
+  it('an area finding is named by its area, with "(area retired)" when running content no longer holds it', () => {
+    expect(areaFindingTitle(AREA)).toBe('Historical & Societal Bias');
+    expect(areaFindingTitle({ ...AREA, area: { ...AREA.area!, retired: true } })).toBe('Historical & Societal Bias (area retired)');
+  });
+
+  it('an area finding read without its summary, or a source no reader knows, is a named error', () => {
+    expect(() => areaFindingTitle({ ...AREA, area: undefined })).toThrow(/area finding f3 was read without its area summary/);
+    expect(() => findingSourceLabel({ ...AREA, source: 'other' } as unknown as FindingView, null)).toThrow(UnknownFindingSourceError);
   });
 });

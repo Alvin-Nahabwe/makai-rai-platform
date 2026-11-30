@@ -17,7 +17,7 @@ const DATA: QuestionPanelData = {
   orgSlug: 'acme-health', projectId: 'p1', projectArchived: false, stage: 'pre-processing',
   question: q, runningQuestion: q, position: { index: 3, total: 24, previousId: 'Q-PP-03', nextId: 'Q-PP-05' },
   current: null, historyCount: 0, seals: [], reasonCodes: [], members: [], viewer: { userId: 'u1', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const STAGE_HREF = '/orgs/acme-health/projects/p1/stages/pre-processing';
 const NEXT = { questionId: 'Q-PP-05', text: 'Next words?', href: `${STAGE_HREF}/questions/Q-PP-05`, number: 5, total: 24 };

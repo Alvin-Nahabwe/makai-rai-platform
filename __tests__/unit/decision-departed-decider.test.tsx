@@ -55,7 +55,7 @@ const PAGE: QuestionPanelData = {
   orgSlug: 'acme', projectId: 'p1', projectArchived: false, stage: 'pre-processing', question: RUNNING, runningQuestion: RUNNING,
   position: { index: 1, total: 24, previousId: 'Q-PP-00', nextId: 'Q-PP-02' }, current: V1, historyCount: 1, seals: [], reasonCodes: [],
   members: [{ userId: JOSEPH.userId, name: JOSEPH.name }], viewer: ME, canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null,
-  openFinding: null, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
+  openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 /** The person's own answer, as the form opened it from version 1: decided by the person who has left, on a typed date. */
 const MINE: DecisionDraft = { ...draftFromCurrent(PAGE, null), date: { day: '26', month: '11', year: '2026' } };

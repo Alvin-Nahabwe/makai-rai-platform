@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { FindingIntegrityError, areaTier, controlChoice, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaFindingName, areaTier, controlChoice, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 
 /**
@@ -139,5 +139,17 @@ describe('controlChoice: the controls a mitigation may follow (design §7 "Mitig
 
   it('names each control as the content does, in the content\'s order', () => {
     expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3)[0]).toEqual({ id: 'C-03', name: v3.controls.get('C-03')?.name });
+  });
+});
+
+describe('areaFindingName (design §6.6)', () => {
+  it('names an area finding from running content, else from its first line\'s content version marked retired, else refuses', () => {
+    const areas = new Map(v3.areas);
+    areas.delete('PP-03');
+    const running: LoadedContent = { ...v3, areas };
+    expect(areaFindingName('PP-03', v3, null)).toEqual({ name: 'Historical & Societal Bias', retired: false });
+    expect(areaFindingName('PP-03', running, v3)).toEqual({ name: 'Historical & Societal Bias', retired: true });
+    expect(() => areaFindingName('PP-03', running, null)).toThrow(FindingIntegrityError);
+    expect(() => areaFindingName('PP-03', running, running)).toThrow(/area finding of PP-03: neither running content .* nor its first line's content names it/);
   });
 });
