@@ -246,7 +246,7 @@ describe('delete only when empty (route 24 DELETE)', () => {
     const listed = [...list![1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
     const referencing = (await testDb.$queryRawUnsafe<{ t: string }[]>(
       `SELECT DISTINCT conrelid::regclass::text AS t FROM pg_constraint WHERE contype = 'f' AND confrelid = 'projects'::regclass ORDER BY 1`))
-      .map((x) => x.t).filter((t) => t !== 'project_metadata');
+      .map((x) => x.t).filter((t) => t !== 'project_metadata').sort();
     expect(listed).toEqual(referencing);
     expect(listed).toContain('finding_lines');
   });

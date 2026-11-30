@@ -257,8 +257,8 @@ describe('finding_lines integrity (finding_lines_check_refs)', () => {
    * finding (or a decision version of another question). Session 3 holds an uncommitted valid line with id I, so
    * session 2's insert of line I on session 1's parent passes its BEFORE trigger and then waits on the primary key.
    * Session 1 commits and session 3 rolls back; session 2's statement then ends, and its foreign-key check sees the
-   * now-committed parent. Before the fix that line was inserted on a shortfall finding; the trigger must refuse it
-   * (not found) before the wait, so the outcome does not depend on timing.
+   * now-committed parent. Before the fix that line was inserted on a shortfall finding. The trigger must refuse it:
+   * not found, before the wait; or, if session 1 happened to commit first, as the wrong shape.
    */
   it('refuses a line on a parent another session has not yet committed, even when that session commits before the line\'s statement ends', async () => {
     const s1 = new Client({ connectionString: process.env.APP_DATABASE_URL, options: '' });
@@ -269,13 +269,13 @@ describe('finding_lines integrity (finding_lines_check_refs)', () => {
       const dv = await decision(A, { questionId: 'Q-PP-25' });
       const af = await finding(A);
       const begin = async (c: Client) => { await c.query('BEGIN'); await c.query(`SELECT set_config('app.current_org_id', $1, true)`, [A.org]); };
-      const cases: { label: string; parent: () => Promise<{ areaFindingId: string; decisionVersionId: string }>; message: RegExp }[] = [
-        { label: 'shortfall finding', message: /^finding_lines: area finding .* not found$/, parent: async () => {
+      const cases: { label: string; parent: () => Promise<{ areaFindingId: string; decisionVersionId: string }> }[] = [
+        { label: 'shortfall finding', parent: async () => {
           const x = randomUUID();
           await s1.query(AREA_FINDING_SQL, [x, A.org, A.project, 'pre-processing', 'shortfall', 'Q-PP-25', dv, null, null, null, A.user, randomUUID(), hex64(x)]);
           return { areaFindingId: x, decisionVersionId: dv };
         } },
-        { label: 'decision version of another question', message: /^finding_lines: decision version .* not found$/, parent: async () => {
+        { label: 'decision version of another question', parent: async () => {
           const y = randomUUID();
           await s1.query(`INSERT INTO decision_versions (id, "orgId", "projectId", stage, "questionId", "contentVersionId", "versionNumber", status, "enteredById", "enteredByRole", "requestId", "requestDigest")
             VALUES ($1, $2, $3, 'pre-processing', 'Q-PP-OTHER', $4, 1, 'partly', $5, 'owner', $6, $7)`, [y, A.org, A.project, FV, A.user, randomUUID(), hex64(y)]);
@@ -296,7 +296,9 @@ describe('finding_lines integrity (finding_lines_check_refs)', () => {
         await s3.query('ROLLBACK');
         const outcome = await pending;
         await s2.query('ROLLBACK');
-        expect(outcome, c.label).toEqual(refusal('23503', c.message));
+        // Refused by the trigger either way: not found (23503) when session 2's trigger ran first, as intended; the
+        // wrong shape (23514) if session 1 committed before it. Only an insert, or another error, fails the case.
+        expect(outcome, c.label).toEqual(expect.objectContaining({ constraint: 'finding_lines_check_refs', code: expect.stringMatching(/^235(03|14)$/) }));
       }
     } finally {
       await Promise.allSettled([s1.query('ROLLBACK'), s2.query('ROLLBACK'), s3.query('ROLLBACK')]);

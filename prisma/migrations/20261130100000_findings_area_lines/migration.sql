@@ -135,3 +135,6 @@ ALTER TABLE "finding_lines" ENABLE ALWAYS TRIGGER "finding_lines_refuse_row", EN
 -- ---------------------------------------------------------------------------------------
 -- Grants: the app lane inserts and reads lines; no role updates or deletes them.
 GRANT SELECT, INSERT ON "finding_lines" TO makrai_app;
+
+-- The lock bound above is for this file only: Prisma runs later migrations of the same deploy on this session.
+RESET lock_timeout;
