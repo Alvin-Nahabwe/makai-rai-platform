@@ -308,7 +308,7 @@
               ],
               "primaryArea": "PP-05",
               "tier": "good-practice",
-              "gapSentence": "No complete record of where the data comes from and why it was chosen.",
+              "gapSentence": "No complete record of how the data was sourced, collected and chosen.",
               "expectedPractice": "For each data source, your team has written down where the data came from, who collected it, how and when, and why it was chosen for this problem. The record is kept with the data, for example as a datasheet, so that someone outside your team could judge whether the data fits the use.",
               "whyAsked": "Without a record of how the data was gathered, nobody can judge whether it fits a use, repeat the work or see the limits of the data.",
               "evidenceExamples": [
@@ -385,7 +385,7 @@
               ],
               "primaryArea": "PP-03",
               "tier": "must-have",
-              "gapSentence": "No full check of which inputs could stand in for a sensitive attribute.",
+              "gapSentence": "No full check and decision on inputs that could stand in for sensitive attributes.",
               "expectedPractice": "Your team checks which inputs could stand in for a sensitive attribute in its setting, such as village for ethnicity or phone type for income. Where it has the data, it tests how strongly they are linked. It writes down what it decides for each: keep, remove or monitor.",
               "whyAsked": "Removing a sensitive attribute does not stop your model using it when another variable, such as place, language or name, carries the same information.",
               "evidenceExamples": [
