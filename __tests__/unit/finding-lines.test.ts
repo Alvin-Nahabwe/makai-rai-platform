@@ -50,6 +50,14 @@ describe('lineStatus (design §6.5)', () => {
     expect(lineStatus(raising, current('withdrawn', 5), false)).toBe('short');
   });
 
+  it('where a withdrawal of the raising version meets a gate answered no, withdrawn wins, as today\'s closure reason does', () => {
+    expect(lineStatus(raising, current('withdrawn', 3), true)).toBe('withdrawn');
+  });
+
+  it('is in place after a withdrawal of a later version when the gate answered no', () => {
+    expect(lineStatus(raising, current('withdrawn', 5), true)).toBe('in_place');
+  });
+
   it('reads the answer, never the ticked options: a checklist Partly with every option ticked is short, Done with none is in place', () => {
     // Review Focus 2: the status is what the person chose; options in place do not change it. Q-PP-16 is a checklist.
     expect(v3.questions.get('Q-PP-16')?.type).toBe('checklist');
