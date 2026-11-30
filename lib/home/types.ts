@@ -18,10 +18,13 @@ export type ContinueTarget = { stage: Stage; questionId: string | null; label: '
 
 /**
  * Saved changes of one person, of one kind, in one project's stage, on one day: `decisions` counts the questions decided
- * (a withdrawal included), `finding` the findings raised, `seal` the seals made. `day` is the East Africa date of the
+ * (a withdrawal included), `finding` the findings raised, `added_to_finding` the area findings a line was added to after
+ * their first (ruling T5-R1), `seal` the seals made. `day` is the East Africa date of the
  * changes, as "today" is (D5); `latestAt` the newest of them.
  */
-export type ChangeGroup = { day: CalendarDate; latestAt: UtcInstant; who: UserRef; kind: 'decisions' | 'finding' | 'seal';
+/** The kinds of change Home lists (spec 9.1; `added_to_finding`, ruling T5-R1). */
+export type ChangeKind = 'decisions' | 'finding' | 'added_to_finding' | 'seal';
+export type ChangeGroup = { day: CalendarDate; latestAt: UtcInstant; who: UserRef; kind: ChangeKind;
   count: number; projectId: string; projectName: string; stage: Stage };
 
 /**

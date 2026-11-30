@@ -1,5 +1,5 @@
 import type { Stage } from '@/types/record';
-import type { HomeData } from '@/lib/home/types';
+import type { ChangeKind, HomeData } from '@/lib/home/types';
 
 /**
  * The terms Home defines in named term lists at their first use (spec 6; lane lead's ruling of fix round 2): "finding",
@@ -42,11 +42,11 @@ export class FirstUses {
   }
 }
 
-type Changes = ReadonlyArray<{ kind: 'decisions' | 'finding' | 'seal' }>;
+type Changes = ReadonlyArray<{ kind: ChangeKind }>;
 type Plates = ReadonlyArray<{ openFindings: number; overdueMitigations: number }>;
 
 const changeTerms = (groups: Changes): UseTerm[] => [
-  ...(groups.some((g) => g.kind === 'finding') ? ['finding' as const] : []),
+  ...(groups.some((g) => g.kind === 'finding' || g.kind === 'added_to_finding') ? ['finding' as const] : []),
   ...(groups.some((g) => g.kind === 'seal') ? ['seal' as const] : []),
 ];
 const plateTerms = (stages: Plates): UseTerm[] => [

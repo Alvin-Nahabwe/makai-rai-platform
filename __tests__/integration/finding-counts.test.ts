@@ -17,6 +17,8 @@ import { loadStagePage } from '@/lib/question/stagePage';
 import { loadQuestionOpenWork } from '@/lib/question/openWork';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { findingLabel } from '@/components/home/parts';
+import { changesSince } from '@/lib/home/queries';
+import { loadHome } from '@/lib/home/load';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
@@ -39,14 +41,14 @@ let project: { id: string };
 const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
 const identityOf = (role: OrgRole) => ({ userId: fx.members[role].userId } as Identity);
 
-async function decide(questionId: string, status: 'partly' | 'not_yet' | 'done') {
+async function decide(questionId: string, status: 'partly' | 'not_yet' | 'done', role: OrgRole = 'assessor') {
   const base = await testDb.decisionVersion.count({ where: { projectId: project.id, questionId } });
   const b: SaveDecisionRequest = {
     requestId: randomUUID(), stage, questionId, baseVersionNumber: base === 0 ? null : base, status, scopeAnswer: null, optionsInPlace: [],
     reasonCode: status === 'not_yet' ? 'ny_planned_later' : null, reason: `Fixture reason ${randomUUID().slice(0, 8)}`,
-    decidedBy: { kind: 'member', userId: fx.members.assessor.userId }, declaredDate: '2026-11-20', evidenceIds: [],
+    decidedBy: { kind: 'member', userId: fx.members[role].userId }, declaredDate: '2026-11-20', evidenceIds: [],
   };
-  return saveDecision(ctxFor(fx, 'assessor'), actor('assessor'), { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b }));
+  return saveDecision(ctxFor(fx, role), actor(role), { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b }));
 }
 const accept = (findingId: string) => acceptRisk(ctxFor(fx, 'owner'), actor('owner'), {
   requestId: randomUUID(), mode: 'accept', acceptedBy: { kind: 'outside_role', role: 'ethics_committee' }, reason: 'Out of budget this year',
@@ -249,5 +251,36 @@ describe('changed since the seal (design §6.9)', () => {
     expect((await changedSinceSeal(ctxFor(fx, 'viewer'), review.id))?.changedFindings).toEqual([area.id]);
     await reopenFinding(ctxFor(fx, 'owner'), actor('owner'), { requestId: randomUUID(), reason: 'Closed too early', eventCode: null, projectId: project.id, findingId: area.id }, D);
     expect((await changedSinceSeal(ctxFor(fx, 'viewer'), review.id))?.changedFindings).toEqual([area.id]);
+  });
+});
+
+describe('Home (rulings T5-R1, T5-R2)', () => {
+  it('changes since: a new line on an existing area finding is its own kind, by the person who entered its decision version', async () => {
+    const since = new Date(Date.now() - 60_000);
+    await decide('Q-PP-04', 'partly', 'assessor');
+    await decide('Q-PP-05', 'not_yet', 'owner');
+    await decide('Q-PP-06', 'partly', 'owner');
+    const { groups } = await changesSince(ctxFor(fx, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
+    const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who.userId, g.count]);
+    // The first line came with the finding: "raised a finding" by the assessor, not also "added to a finding".
+    expect(of('finding')).toEqual([[fx.members.assessor.userId, 1]]);
+    // Two lines on one area finding count one finding added to.
+    expect(of('added_to_finding')).toEqual([[fx.members.owner.userId, 1]]);
+  });
+
+  it('an area finding is not listed under "Findings you raised", but stays in the project\'s findings and counts', async () => {
+    const v = await addDecision(fx, project.id, { stage, questionId: 'Q-PP-04', contentVersionId: cv, status: 'partly', by: 'reviewer' });
+    // An area finding whose first line's saver is the reviewer, written directly (a reviewer cannot save decisions).
+    const area = await testDb.finding.create({ data: {
+      orgId: fx.org.id, projectId: project.id, stage, source: 'area', riskArea: 'PP-03', questionId: null, decisionVersionId: null, title: null,
+      description: null, raisedById: fx.members.reviewer.userId, requestId: randomUUID(), requestDigest: D,
+    } });
+    await testDb.findingLine.create({ data: { orgId: fx.org.id, projectId: project.id, stage, areaFindingId: area.id, questionId: 'Q-PP-04', decisionVersionId: v.id } });
+    const team = await addFinding(fx, project.id, { stage, source: 'team', by: 'reviewer' });
+    const data = await loadHome(ctxFor(fx, 'reviewer'), { userId: fx.members.reviewer.userId, name: fx.members.reviewer.name },
+      { orgSlug: fx.org.slug, welcome: false, today: TODAY, now: new Date() });
+    if (data.variant !== 'reviewer') throw new Error(`expected reviewer, got ${data.variant}`);
+    expect(data.raisedByMe.map((f) => f.id)).toEqual([team.id]);
+    expect((await stageFollowUpCounts(ctxFor(fx, 'viewer'), project.id, stage, TODAY)).openFindings).toBe(2);
   });
 });

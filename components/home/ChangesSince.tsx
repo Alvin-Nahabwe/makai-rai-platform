@@ -12,6 +12,7 @@ function wordsOf(g: ChangeGroup): string {
   switch (g.kind) {
     case 'decisions': return HOME_COPY.sinceDecisions(SLOT, g.count, SLOT_2);
     case 'finding': return HOME_COPY.sinceFindings(SLOT, g.count, SLOT_2);
+    case 'added_to_finding': return HOME_COPY.sinceAddedToFindings(SLOT, g.count, SLOT_2);
     case 'seal': return HOME_COPY.sinceSeals(SLOT, g.count, SLOT_2);
     default: {
       const unknown: never = g.kind;
@@ -22,12 +23,12 @@ function wordsOf(g: ChangeGroup): string {
 
 /**
  * One group of changes as a sentence: who did what, how many, in which stage (the count agrees in number). The stage is
- * marked as a use of its term; a sentence about findings is a use of "finding".
+ * marked as a use of its term; a sentence about findings (raised or added to) is a use of "finding".
  */
 function sentenceOf(g: ChangeGroup): ReactNode {
   if (!STAGES.includes(g.stage)) throw new Error(`Home: a change names stage ${String(g.stage)}, which is not a stage`);
   const sentence = withSlots(wordsOf(g), [personName(g.who), <StageName key="stage" stage={g.stage} />]);
-  return g.kind === 'finding' ? <Term of={TERM_OF.finding}>{sentence}</Term> : sentence;
+  return g.kind === 'finding' || g.kind === 'added_to_finding' ? <Term of={TERM_OF.finding}>{sentence}</Term> : sentence;
 }
 
 /**
