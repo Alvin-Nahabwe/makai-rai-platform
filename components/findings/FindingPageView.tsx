@@ -11,6 +11,7 @@ import { FindingSuggestions, findingSuggestionCount } from '@/components/suggest
 import { AreaCloseBox, AreaEarlier, AreaLines, UseControlLinks, usesControlLinks } from '@/components/findings/AreaFindingParts';
 import { historyOf } from '@/components/findings/findingHistory';
 import { FormRequestLine } from '@/components/findings/FormRequestLine';
+import { FocusAcceptOnArrival } from '@/components/findings/FocusAcceptOnArrival';
 import type { FormRequest } from '@/lib/findings/formRequest';
 import { TierWord } from '@/components/findings/TierWord';
 import { controlOptions } from '@/lib/findings/formRules';
@@ -247,6 +248,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       {d.kind === 'area' ? null : ways}
       <section aria-labelledby="f-close" className="finding-section">
         <h2 id="f-close">{F.otherWays}</h2>
+        {d.canAccept && f.state === 'open' ? <FocusAcceptOnArrival /> : null}
         <FindingActions
           orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} findingTitle={d.title}
           closed={closed} withdrawn={f.state === 'withdrawn'} canReopen={d.canReopen} canWithdraw={d.canWithdraw}

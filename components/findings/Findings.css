@@ -503,9 +503,13 @@
   color: var(--color-ink);
 }
 
-.finding-form-request bdi,
 .finding-control-notice bdi {
   white-space: nowrap;
+}
+
+/* Round 3 (R2-3): the refusal's value comes from the address and may be long or malformed, so it wraps anywhere. */
+.finding-form-request bdi {
+  overflow-wrap: anywhere;
 }
 
 .finding-header__question {

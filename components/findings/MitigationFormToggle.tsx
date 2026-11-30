@@ -48,12 +48,14 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   useEffect(() => {
     if (savedCount > 0) trigger.current?.focus();
   }, [savedCount]);
+  // Round 3 (R2-1): also on a new form for a later opener while the form is open (`formKey`), so focus moves into the new form
+  // and `pressed` is reset; left set, it kept a later closing save from moving focus to the mitigations heading (ruling X-4).
   useEffect(() => {
     if (!open || !pressed.current) return;
     pressed.current = false;
     const form = box.current;
     (form?.querySelector<HTMLElement>('input[type="radio"]:checked') ?? form?.querySelector<HTMLElement>('input, select, textarea'))?.focus();
-  }, [open]);
+  }, [open, formKey]);
   useEffect(() => {
     const draft = openDraftStore()?.read(
       mitigationDraftTarget({ userId: p.userId, orgId: p.orgId, projectId: p.projectId, findingId: p.findingId, mitigationId: p.base?.mitigationId ?? null }),

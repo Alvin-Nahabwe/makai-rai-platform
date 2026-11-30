@@ -312,7 +312,8 @@ test('keyboard (fix round 1, task ⚠️ 6; round 2 item 5): S-14 and S-15 main 
   await tabTo(page, A.namedAction(A.acceptRisk, name));
   await page.keyboard.press('Enter');
   await page.waitForURL((u) => u.hash === '#f-close');
-  await tabTo(page, FINDINGS_COPY.acceptRisk.acceptedBy);
+  // Round 3: focus lands on the accept form's first field, not only the address's hash.
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
   await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
   await tabTo(page, FINDINGS_COPY.acceptRisk.reason);
   await page.keyboard.type('Accepted from the keyboard.');
@@ -329,6 +330,8 @@ test('round 2 N1: after an opener has opened the form, a save that closes the fi
   await page.goto(`${s15(p.id, area.id)}?add=1#f-mitigations`);
   await expect.poll(() => focusInForm(page)).toBe(true);
   await expect.poll(() => new URL(page.url()).search).toBe('');
+  // Round 3: clearing the address leaves focus where it was, in the form.
+  expect(await focusInForm(page)).toBe(true);
   const form = page.getByRole('region', { name: FINDINGS_COPY.finding.mitigations }).locator('form');
   await form.getByRole('radio', { name: 'Done', exact: true }).check();
   await form.getByLabel(FINDINGS_COPY.mitigationForm.assignedLabel).selectOption({ index: 1 });
@@ -345,6 +348,8 @@ test('round 2 N1: after an opener has opened the form, a save that closes the fi
   await expect(form).toHaveCount(0);
   await expect(page.locator('#f-form-request')).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('f-form-request');
+  // Round 3 (ruling X-4): the closing save lands focus on the mitigations heading.
+  await expect(page.locator('#f-mitigations')).toBeFocused();
   // The cause: the opener is taken out of the address once honoured (the hash kept), so the refresh has none to refuse.
   expect(new URL(page.url()).search).toBe('');
   expect(new URL(page.url()).hash).toBe('#f-mitigations');
@@ -366,4 +371,38 @@ test('sfh H1 in the browser: a draft on this device and "Use this control" give 
   await expect(page.locator('.finding-control-notice')).toContainText(A.draftControlApplied);
   await expect(page.locator('.finding-control-notice bdi')).toHaveText(ids[1]);
   await expect.poll(() => focusInForm(page)).toBe(true);
+});
+
+/** Fills and saves the open add form as Done with no artefact, which closes a finding with no other open work. */
+async function saveDone(page: Page): Promise<void> {
+  const form = page.getByRole('region', { name: FINDINGS_COPY.finding.mitigations }).locator('form');
+  await form.getByRole('radio', { name: 'Done', exact: true }).check();
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.assignedLabel).selectOption({ index: 1 });
+  await form.getByLabel('Day').fill('1');
+  await form.getByLabel('Month').fill('12');
+  await form.getByLabel('Year').fill('2026');
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.what).fill('Checked the data against the people it serves.');
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.noArtefact).check();
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.noArtefactWhy).fill('The check was done in a meeting.');
+  await form.getByRole('button', { name: FINDINGS_COPY.mitigationForm.save }).click();
+}
+
+test('round 3 R2-1: a second "Use this control" while the form is open moves focus into the new form; a closing save then lands on the mitigations heading', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Two controls' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const ids = [...(content().areas.get('PP-03')?.controls ?? [])];
+  const page = await as(browser, 'owner');
+  await page.goto(`${s15(p.id, area.id)}?control=${ids[0]}#f-mitigations`);
+  await expect.poll(() => focusInForm(page)).toBe(true);
+  await expect.poll(() => new URL(page.url()).search).toBe('');
+  // A client navigation (no reload): mark the window, then follow the second control's link.
+  await page.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true; });
+  await page.getByRole('link', { name: A.namedAction(A.useControl, content().controls.get(ids[1])?.name as string) }).click();
+  await expect(page.locator('select[name="followsControl"]')).toHaveValue(ids[1]);
+  await expect.poll(() => focusInForm(page)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
+  await saveDone(page);
+  await expect(page.locator('.finding-header')).toContainText(FINDINGS_COPY.labels.closedByMitigation);
+  await expect(page.locator('#f-mitigations')).toBeFocused();
 });
