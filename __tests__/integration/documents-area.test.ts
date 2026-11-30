@@ -246,7 +246,7 @@ describe('documents, fix round 1 (rulings T6-R2, T6-R3; reviews sfh M1-M3, task 
       .rejects.toThrow(FindingIntegrityError);
   });
 
-  it('T6-R5: a team finding whose area the seal\'s content no longer holds is named from the newest content holding it, "(no longer in the framework)"; issuing is not blocked', async () => {
+  it('T6-R5: a team finding whose area the seal\'s content no longer holds is named from the newest content holding it, "(area retired)"; issuing is not blocked', async () => {
     await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'PP-07' });
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     // The seal's own content (0.0.3-fixture) stops holding PP-07, as a later release that retires the area would leave it; 0.0.2-fixture still does.
@@ -255,7 +255,7 @@ describe('documents, fix round 1 (rulings T6-R2, T6-R3; reviews sfh M1-M3, task 
     sealContent.delete('PP-07');
     try {
       const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
-      expect(plan).toContain(`Risk area: ${loadContent('0.0.2-fixture').areas.get('PP-07')?.name} (PP-07) (no longer in the framework)`);
+      expect(plan).toContain(`Risk area: ${loadContent('0.0.2-fixture').areas.get('PP-07')?.name} (PP-07) (area retired)`);
       const issued = await issueDocument(ctxFor(fx, 'admin'), actor('admin'), {
         projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {}, requestId: randomUUID(),
       }, D);

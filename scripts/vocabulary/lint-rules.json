@@ -393,7 +393,7 @@
     },
     "added": {
       "lint": "review",
-      "why": "\"Evidence added on 2 Nov 2026\" is correct; only \"added\" for a finding being raised is retired."
+      "why": "\"Evidence added on 2 Nov 2026\" is correct, and so is adding a question to a finding (the owner's F12 sentence: \"adds this question to the ... finding\"), a different act from raising one; only \"added\" for a finding being raised is retired."
     }
   },
   "close-a-finding": {

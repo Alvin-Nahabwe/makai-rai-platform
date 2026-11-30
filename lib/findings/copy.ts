@@ -71,7 +71,7 @@ const FIELDS = Object.freeze({
   closeShapeArea: 'This finding could not be closed this way. Reload the page and try again.',
   closeShapeShortfall: 'This finding could not be closed this way. Reload the page and try again.',
   /** Route 11's 422 `area_needs_new_save` (PR-2, sfh H2): reopened after a close by decision, it waits for a new save. */
-  areaNeedsNewSave: 'Save a decision on one of its questions again first.',
+  areaNeedsNewSave: 'Save a decision on one of this finding\'s questions again first.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   notStorable: 'This contains a character that cannot be stored. Remove it and save again.',
 } as const);
@@ -162,8 +162,8 @@ export const FINDINGS_COPY = Object.freeze({
     cannotWithdrawShortfall: 'A finding raised from a decision cannot be withdrawn. Withdraw the decision instead.',
     /** 409 `earlier_finding_open` (design §6.5, re-review M-6): the server's message, the design's sentence. */
     earlierFindingOpen: 'Close or accept the earlier finding in this area first.',
-    /** 409 `cannot_withdraw_area` (design §6.5): the two ways a person closes it. */
-    cannotWithdrawArea: 'A finding for a risk area cannot be withdrawn. Close it with a mitigation or by accepting the risk.',
+    /** 409 `cannot_withdraw_area` (design §6.5): withdrawing means a mistake, so it names the decision path (task-8-review Minor 2). */
+    cannotWithdrawArea: 'A finding for a risk area cannot be withdrawn. If a decision was wrong, change it, then close the finding.',
     /** 409 `area_lines_stale` (PR-7): only a close by decision sends lines. */
     areaLinesStale: 'Not closed. A decision in this risk area changed after the page loaded. Reload the page to see it.',
     /** 409 `area_already_open` (design §6.5, AC 11): only a reopen meets it. */
@@ -184,7 +184,7 @@ export const FINDINGS_COPY = Object.freeze({
     backTo: 'Back to',
     filter: 'Filter by stage',
     allStages: 'All stages',
-    emptyProject: 'No findings yet. When a decision is saved as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.',
+    emptyProject: 'No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.',
     emptyStage: 'No findings in this stage.',
     decisionDone: 'Ready to close: the decision has changed',
     decisionWithdrawn: 'Ready to close: the decision was withdrawn',
@@ -255,7 +255,7 @@ export const FINDINGS_COPY = Object.freeze({
     controlRefusedStart: 'The mitigation form did not open with control',
     addRefusedStart: 'The mitigation form did not open.',
     formRefused: Object.freeze({
-      not_offered: 'This risk area does not offer it. Choose one of its controls instead.',
+      not_offered: 'This finding does not offer it. Choose one of its controls instead.',
       cannot_add: 'Your role cannot add a mitigation in this project.',
       not_open: 'You can add a mitigation only while the finding is open.',
       malformed: 'The link must name one control. Choose a control from this page.',
@@ -269,9 +269,9 @@ export const FINDINGS_COPY = Object.freeze({
   finding: Object.freeze({
     untitled: 'Untitled finding',
     /** Design §6.6: an area finding named from an older content version because running content no longer holds its area. */
-    areaRetired: (name: string): string => `${name} (no longer in the framework)`,
-    /** Design §6.6: the heading of earlier findings and lines whose question running content no longer holds (documents' words). */
-    questionRemoved: 'Questions no longer in the framework',
+    areaRetired: (name: string): string => `${name} (area retired)`,
+    /** Design §6.6: the heading of earlier findings and lines whose question running content no longer holds (the design's words). */
+    questionRemoved: 'Question removed',
     backToFindings: 'Back to findings',
     riskArea: 'Risk area:',
     namedId: (name: string, id: string): string => `${name} (${id})`,

@@ -5,6 +5,9 @@ import { HOME_COPY } from '@/lib/home/copy';
 import { AREA_LINE_REFUSED_TEXT } from '@/lib/data/areaLineRefusal';
 import { AREA_FINDING_SOURCE, LINE_STATUS_WORD, areaLineText } from '@/lib/documents/copy';
 import { TERM_FINDING, TERM_RAISE_A_FINDING } from '@/lib/vocabulary/terms';
+import { FINDING_NOTE } from '@/lib/decision/copy';
+import { README_TEXT } from '@/lib/export/readme';
+import VOCABULARY from '@/data/vocabulary.json';
 
 /**
  * The words of the findings release (Task 8, the copy pass; design §7 "Copy"; owner rulings F4 and F12). Each sentence is
@@ -17,11 +20,11 @@ describe('the refusals of area findings say what did not happen, why, and what t
     expect(F.failures.earlierFindingOpen).toBe('Close or accept the earlier finding in this area first.');
   });
   it('cannot_withdraw_area, area_lines_stale, area_already_open and area_needs_new_save', () => {
-    expect(F.failures.cannotWithdrawArea).toBe('A finding for a risk area cannot be withdrawn. Close it with a mitigation or by accepting the risk.');
+    expect(F.failures.cannotWithdrawArea).toBe('A finding for a risk area cannot be withdrawn. If a decision was wrong, change it, then close the finding.');
     expect(F.failures.areaLinesStale).toBe('Not closed. A decision in this risk area changed after the page loaded. Reload the page to see it.');
     expect(F.failures.areaAlreadyOpen).toBe('Not reopened. This risk area already has an open finding. Use that one instead.');
     expect(F.failures.areaNeedsNewSave).toBe('Not closed. This finding was reopened, so save a decision on one of its questions again, then close it.');
-    expect(F.fields.areaNeedsNewSave).toBe('Save a decision on one of its questions again first.');
+    expect(F.fields.areaNeedsNewSave).toBe('Save a decision on one of this finding\'s questions again first.');
   });
   it('a save whose area line the database refuses names the decision, never an "answer"', () => {
     expect(AREA_LINE_REFUSED_TEXT).toBe('Your decision was not saved because its finding could not be recorded. Write to MAK-AI and give the reference shown with this message.');
@@ -51,6 +54,29 @@ describe('an area finding\'s labels and lines', () => {
   });
 });
 
+describe('review round 1 (task-8-review.md Minors 1, 5, 6, 8; Important 1)', () => {
+  it('a refused control names the finding, which may have no risk area (Minor 1)', () => {
+    expect(F.areas.formRefused.not_offered).toBe('This finding does not offer it. Choose one of its controls instead.');
+  });
+  it('design §6.6 and T6-R5 keep "(area retired)" and "Question removed"', () => {
+    expect(F.finding.areaRetired('Labeling Bias')).toBe('Labeling Bias (area retired)');
+    expect(F.finding.questionRemoved).toBe('Question removed');
+  });
+  it('the README names the separate findingLines list (Minor 6)', () => {
+    expect(README_TEXT).toContain('finding, the questions each area finding lists (findingLines), mitigation version,');
+  });
+  it('the empty line and the finding note are active and name their antecedent (Minor 8)', () => {
+    expect(F.list.emptyProject).toBe('No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.');
+    expect(FINDING_NOTE).toBe('If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in.');
+  });
+  it('T8-R7: the vocabulary retires "added" only for raising; adding a question to a finding is its own act', () => {
+    const raise = VOCABULARY.concepts.find((c) => c.id === 'raise-a-finding');
+    const added = raise?.retired.find((r) => r.text === 'added') as { lint: string; why?: string } | undefined;
+    expect(added?.lint).toBe('review');
+    expect(added?.why).toContain('adds this question to the');
+  });
+});
+
 describe('who checked the suggestions (owner ruling F4: the owner signs alone)', () => {
   it('both "checked by" labels keep design §7\'s "checked by the product owner" and never name experts (T8-R4)', () => {
     expect(SUGGESTIONS_COPY.card.reviewed('Product owner, MAK-AI', '2 Nov 2026')).toBe('Checked by the product owner on 2 Nov 2026.');
@@ -64,6 +90,6 @@ describe('the vocabulary\'s "raise" and "finding" cover area findings (F12, T8-R
     expect(TERM_FINDING.definition).toBe('A gap your team has noted for a question or a risk area, to deal with and close.');
   });
   it('a save of Partly or Not yet raises a finding for the question\'s risk area', () => {
-    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet raises a finding for the question\'s risk area. Members can raise one too.');
+    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet raises a risk area\'s finding when none is open. Members can raise one too.');
   });
 });

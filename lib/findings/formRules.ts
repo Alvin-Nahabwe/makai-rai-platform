@@ -44,6 +44,17 @@ export interface WriteFailure {
   nameInText?: string;
   /** True for a failure that Retry (same request id) may fix: no reply, a cut connection, a 5xx. */
   retry: boolean;
+  /** True when `text` is only the count of `fields` (a plain 422): a form with no typed field shows the fields' own sentences. */
+  fieldsOnly?: true;
+}
+
+/**
+ * What a form with nothing typed (route 11's close button) shows for a failure (task-8-review Minor 3): a plain 422's field
+ * sentences, which say why and what to do (`closingLines`, `closeShapeArea`, `closeShapeShortfall`), in place of the count line
+ * that says typed words are kept; every other failure's own text.
+ */
+export function closeFailureText(f: WriteFailure): string {
+  return f.fieldsOnly === true ? f.fields.map((x) => x.message).join(' ') : f.text;
 }
 
 const isClosed = (v: unknown): v is FindingClosedConflict =>
@@ -94,7 +105,7 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
   }
   if (status === 422 && body.fields !== undefined && body.fields.length > 0) {
     const fields = body.fields.map((f) => ({ field: f.field, message: fieldText(f.message) }));
-    return { ...base, fields, text: FINDINGS_COPY.failures.entry(fields.length) };
+    return { ...base, fields, text: FINDINGS_COPY.failures.entry(fields.length), fieldsOnly: true };
   }
   if (status === 404) return { ...base, text: FINDINGS_COPY.failures.outOfDate };
   if (status === 429) return { ...base, retry: true, text: FINDINGS_COPY.failures.tooMany(kept, again) };

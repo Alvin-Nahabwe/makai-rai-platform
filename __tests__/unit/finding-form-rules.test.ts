@@ -5,7 +5,7 @@ import {
   acceptedLabelSentence, acceptedSavedText, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
   type MitigationFormValue,
 } from '@/lib/findings/formRules';
-import { fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
+import { closeFailureText, fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 const rejected = (status: number, code: string, extra: Record<string, unknown> = {}): SendOutcome<unknown> =>
@@ -269,5 +269,21 @@ describe('the area finding refusals read their own sentences (Task 4 sfh M1)', (
   it('the shape messages of route 11 are texts of ours, so a field shows them', () => {
     expect(fieldText(FINDINGS_COPY.fields.closeShapeArea)).toBe(FINDINGS_COPY.fields.closeShapeArea);
     expect(fieldText(FINDINGS_COPY.fields.closeShapeShortfall)).toBe(FINDINGS_COPY.fields.closeShapeShortfall);
+  });
+});
+
+describe('route 11\'s field messages reach the person on the close form (task-8-review Minor 3)', () => {
+  const F = FINDINGS_COPY.fields;
+  const failed = (field: string, message: string) => writeFailure(rejected(422, 'validation', { fields: [{ field, message }] }), KEPT_IN_FORM);
+  it('a still-short line set, and each shape refusal, show their own sentence, never "What you typed is kept"', () => {
+    expect(closeFailureText(failed('lines', F.closingLines)!)).toBe(F.closingLines);
+    expect(closeFailureText(failed('decisionVersionId', F.closeShapeArea)!)).toBe(F.closeShapeArea);
+    expect(closeFailureText(failed('lines', F.closeShapeShortfall)!)).toBe(F.closeShapeShortfall);
+    expect(closeFailureText(failed('lines', F.closingLines)!)).not.toContain(KEPT_IN_FORM);
+  });
+  it('area_needs_new_save keeps its fuller sentence; a 409 keeps its own text', () => {
+    const needs = writeFailure(rejected(422, 'area_needs_new_save', { fields: [{ field: 'lines', message: F.areaNeedsNewSave }] }), KEPT_IN_FORM)!;
+    expect(closeFailureText(needs)).toBe(FINDINGS_COPY.failures.areaNeedsNewSave);
+    expect(closeFailureText(writeFailure(rejected(409, 'area_lines_stale'), KEPT_IN_FORM)!)).toBe(FINDINGS_COPY.failures.areaLinesStale);
   });
 });
