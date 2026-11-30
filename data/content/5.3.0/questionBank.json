@@ -2557,7 +2557,7 @@
               "gaps": [],
               "primaryArea": "PO-03",
               "tier": "good-practice",
-              "gapSentence": "Governance measures the setting needs not all in place.",
+              "gapSentence": "Needed governance measures not all in place.",
               "expectedPractice": "Your team has the governance measures its setting needs, usually data governance, an ethics review process, logging, version control and access control, and writes down how each works. A tick on national data protection laws means your team identified the law and holds what it requires. Outside reviews and a community board fit higher-risk systems.",
               "whyAsked": "Governance measures keep a system's use responsible after the build team moves on, and which ones fit depends on the risk and the setting.",
               "answerLabels": {
@@ -2821,7 +2821,7 @@
               ],
               "primaryArea": "PO-03",
               "tier": "must-have",
-              "gapSentence": "No complete record of the rules that apply and the approvals obtained under them.",
+              "gapSentence": "No complete set of approvals and registrations required by data protection and ethics rules.",
               "expectedPractice": "Your team identifies which data protection, research ethics and sector rules apply where your system is built and where it is used, for example the national data protection law and research ethics guidelines of each country involved. It obtains the approvals and registrations they require, and keeps a record of each with its reference and date.",
               "whyAsked": "Approvals are easy to lose track of when research moves into use, and a missing one can stop a deployment and expose the people whose data is used.",
               "answerLabels": {
