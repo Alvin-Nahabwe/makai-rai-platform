@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
+import { HOME_COPY } from '@/lib/home/copy';
+import { AREA_LINE_REFUSED_TEXT } from '@/lib/data/areaLineRefusal';
+import { AREA_FINDING_SOURCE, LINE_STATUS_WORD, areaLineText } from '@/lib/documents/copy';
+import { TERM_RAISE_A_FINDING } from '@/lib/vocabulary/terms';
+
+/**
+ * The words of the findings release (Task 8, the copy pass; design §7 "Copy"; owner rulings F4 and F12). Each sentence is
+ * pinned once here so a reword is a visible change; every other test reads the constants.
+ */
+const F = FINDINGS_COPY;
+
+describe('the refusals of area findings say what did not happen, why, and what to do (CONSOLIDATED §3 rule 3)', () => {
+  it('the design\'s earlier_finding_open sentence is kept as the design wrote it', () => {
+    expect(F.failures.earlierFindingOpen).toBe('Close or accept the earlier finding in this area first.');
+  });
+  it('cannot_withdraw_area, area_lines_stale, area_already_open and area_needs_new_save', () => {
+    expect(F.failures.cannotWithdrawArea).toBe('A finding for a risk area cannot be withdrawn. Close it with a mitigation or by accepting the risk.');
+    expect(F.failures.areaLinesStale).toBe('Not closed. A decision in this risk area changed after the page loaded. Reload the page to see it.');
+    expect(F.failures.areaAlreadyOpen).toBe('Not reopened. This risk area already has an open finding. Use that one instead.');
+    expect(F.failures.areaNeedsNewSave).toBe('Not closed. This finding was reopened, so save a decision on one of its questions again, then close it.');
+    expect(F.fields.areaNeedsNewSave).toBe('Save a decision on one of its questions again first.');
+  });
+  it('a save whose area line the database refuses names the decision, never an "answer"', () => {
+    expect(AREA_LINE_REFUSED_TEXT).toBe('Your decision was not saved because its finding could not be recorded. Write to MAK-AI and give the reference shown with this message.');
+  });
+});
+
+describe('an area finding\'s labels and lines', () => {
+  it('the source label counts its questions, as "From a decision" counts one', () => {
+    expect(F.labels.areaFinding(1)).toBe('From 1 question');
+    expect(F.labels.areaFinding(3)).toBe('From 3 questions');
+  });
+  it('the history\'s first line says the platform raised it on a save, never that a person raised it', () => {
+    expect(F.mitigation.openedBySave).toBe('Raised by the platform when this person saved a decision on one of its questions.');
+  });
+  it('documents print a line with its words first and its code after (rule 8)', () => {
+    expect(AREA_FINDING_SOURCE).toBe('Source: decisions on the questions listed below');
+    expect(areaLineText('Q-PP-01', 'No check yet.', 'Partly', LINE_STATUS_WORD.short, 'Must-have')).toBe('- No check yet. Question Q-PP-01: Partly. Must-have.');
+    expect(areaLineText('Q-PP-01', 'No check yet.', null, LINE_STATUS_WORD.withdrawn, 'Good practice')).toBe('- No check yet. Question Q-PP-01: Decision withdrawn. Good practice.');
+  });
+  it('Home says a person added to a finding; the count is of findings, so no number of questions is claimed (Task 5 re-review N2)', () => {
+    expect(HOME_COPY.sinceAddedToFindings('Ana', 1, 'Pre-processing')).toBe('Ana added to a finding in Pre-processing.');
+    expect(HOME_COPY.sinceAddedToFindings('Ana', 2, 'Pre-processing')).toBe('Ana added to 2 findings in Pre-processing.');
+  });
+});
+
+describe('who checked the suggestions (owner ruling F4: the owner signs alone)', () => {
+  it('both "checked by" labels name MAK-AI\'s product owner and never experts', () => {
+    expect(SUGGESTIONS_COPY.card.reviewed('Product owner, MAK-AI', '2 Nov 2026')).toBe('Checked by MAK-AI\'s product owner on 2 Nov 2026.');
+    expect(F.areas.ways(3)).toBe('Ways teams address this (3, checked by MAK-AI\'s product owner)');
+    for (const s of [SUGGESTIONS_COPY.card.reviewed('x', 'd'), F.areas.ways(1)]) expect(s).not.toMatch(/expert|verified/i);
+  });
+});
+
+describe('the vocabulary\'s "raise" follows the owner\'s area wording (F12)', () => {
+  it('a save of Partly or Not yet raises a finding for the question\'s risk area', () => {
+    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet raises a finding for the question\'s risk area. Members can raise one too.');
+  });
+});

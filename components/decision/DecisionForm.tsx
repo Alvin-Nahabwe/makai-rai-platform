@@ -123,8 +123,10 @@ export function neutralSavedLine(current: DecisionVersionView, viewerId: string)
 /**
  * What this save will do (R2; spec 9.3 item 6), as one sentence, then the version it becomes. The words are
  * DECISION_FORM_COPY.consequence's, each true of lib/data/findings.ts (that file's comment says how); "open" is the
- * question's open shortfall finding, the one a save acts on (`data.openFinding`, openShortfallForQuestion), never a team
- * finding. The version is one above the newer of the base the form holds and the version on the page: the same number as
+ * finding a save acts on (`data.openFinding`: the area finding holding the question's line, else its open earlier finding;
+ * lib/question/panel.ts), never a team finding. The area's name comes from `data.consequence` (F12): `area` and `none` with
+ * an area name take the owner's area wording; `earlier`, and content without area findings, the 15 November sentences.
+ * The version is one above the newer of the base the form holds and the version on the page: the same number as
  * the corner's mark after a refresh, and a stale base meets the conflict view before any save (review round 1).
  * `finding` is true when the sentence uses the word, so its definition goes beside it. `behind`: `data.current` is a version a
  * reply named that the page does not hold yet (lib/decision/form/newestVersion.ts), so `data.openFinding` is an older version's;
@@ -149,10 +151,11 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
   if (behind) return { text: version, finding: false, tips: [] };
   const label = answerLabel(data.runningQuestion, d.status);
   const open = data.openFinding !== null;
+  const area = data.consequence.kind === 'earlier' ? undefined : data.consequence.areaName;
   if (d.status === 'partly' || d.status === 'not_yet') {
-    return open ? { text: join(C.keepsOpen(label)), finding: true, tips: [] } : { text: join(C.raises(label)), finding: true, tips: [TERM_ACCEPTED_RISK] };
+    return open ? { text: join(C.keepsOpen(label, area)), finding: true, tips: [] } : { text: join(C.raises(label, area)), finding: true, tips: [TERM_ACCEPTED_RISK] };
   }
-  return { text: join(open ? C.closesNot(label) : C.raisesNone(label)), finding: open, tips: [] };
+  return { text: join(open ? C.closesNot(label, area) : C.raisesNone(label)), finding: open, tips: [] };
 }
 
 /**

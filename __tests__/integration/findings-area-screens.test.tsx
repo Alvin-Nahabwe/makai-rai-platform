@@ -15,6 +15,7 @@ import { STAGE_NAMES } from '@/lib/findings/labels';
 import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
+import { decode } from '@/__tests__/helpers/markup';
 import { addDecision, addFinding, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -105,7 +106,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     expect(pp03.match(/data-line=/g)).toHaveLength(2);
     const controls = runningContent().areas.get('PP-03')!.controls?.length ?? 0;
     expect(controls).toBeGreaterThan(0);
-    expect(pp03).toContain(A.ways(controls));
+    expect(decode(pp03)).toContain(A.ways(controls));
     // The question text is never repeated back as the finding's name (feedback line 5).
     expect(pp03).not.toContain(`>${q('Q-PP-04').text}<`);
   });
@@ -314,7 +315,7 @@ describe('S-15 for an area finding (design §7 sketch)', () => {
     await decide('Q-PP-04', 'done');
     const area = await areaFinding();
     const html = await findingPage(area.id, 'assessor');
-    expect(html).toContain(A.closeAreaNow);
+    expect(decode(html)).toContain(A.closeAreaNow);
     expect(html).toContain('data-close-lines="1"');
     expect(await findingPage(area.id, 'reviewer')).not.toContain('data-close-lines="1"');
   });

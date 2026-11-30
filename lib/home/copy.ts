@@ -33,7 +33,10 @@ export const HOME_COPY = Object.freeze({
   sinceDecisions: (who: string, n: number, stage: string) => (n === 1 ? `${who} saved 1 decision in ${stage}.` : `${who} saved ${n} decisions in ${stage}.`),
   /** The plan's singular; the plural is new (a group counts every finding that person raised in that stage that day). */
   sinceFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} raised a finding in ${stage}.` : `${who} raised ${n} findings in ${stage}.`),
-  /** Ruling T5-R1: a question added to an area finding that already existed. Placeholder words; Task 8 rewrites them. */
+  /**
+   * Ruling T5-R1: the area findings a person's saves added questions to, a new one included (its first question is added the
+   * same way). The count is of findings, so the sentence names no number of questions (Task 5 re-review N2; F12's "adds").
+   */
   sinceAddedToFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} added to a finding in ${stage}.` : `${who} added to ${n} findings in ${stage}.`),
   /** The plan's singular; the plural is new. */
   sinceSeals: (who: string, n: number, stage: string) => (n === 1 ? `${who} sealed a review of ${stage}.` : `${who} sealed ${n} reviews of ${stage}.`),

@@ -7,6 +7,7 @@ import { ControlCard } from '@/components/suggestions/ControlCard';
 import { parseResources } from '@/lib/content/resources';
 import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { TERM_MODEL_CARD } from '@/lib/vocabulary/terms';
+import { decode } from '@/__tests__/helpers/markup';
 
 const c = handBuiltContent('__tests__/fixtures/content/0.0.1-fixture');
 const card = (id: string, extra = {}) =>
@@ -18,7 +19,7 @@ describe('ControlCard', () => {
     expect(card('C-13')).toContain('Download notebook (.ipynb, 48 KB)');
     expect(card('C-13')).toContain('Notebook: how to apply this with a free tool to your own data');
     expect(card('C-13')).toContain(SUGGESTIONS_COPY.card.runsOn);
-    expect(card('C-13')).toContain(SUGGESTIONS_COPY.card.reviewed('Reviewer A', '31 Oct 2026'));
+    expect(decode(card('C-13'))).toContain(SUGGESTIONS_COPY.card.reviewed('Reviewer A', '31 Oct 2026'));
     expect(card('C-13')).toMatch(/Download the list of software it needs \(requirements\.txt\) \(\.txt, \d+ KB\)/);
     expect(card('C-21')).not.toMatch(/otebook/);
     expect(card('C-21')).not.toMatch(/coming soon/i);

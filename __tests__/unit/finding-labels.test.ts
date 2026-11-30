@@ -71,7 +71,7 @@ describe('area findings in the labels (findings release design §6.6, §6.9)', (
 
   it('an area finding is named by its area, with "(area retired)" when running content no longer holds it', () => {
     expect(areaFindingTitle(AREA)).toBe('Historical & Societal Bias');
-    expect(areaFindingTitle({ ...AREA, area: { ...AREA.area!, retired: true } })).toBe('Historical & Societal Bias (area retired)');
+    expect(areaFindingTitle({ ...AREA, area: { ...AREA.area!, retired: true } })).toBe('Historical & Societal Bias (no longer in the framework)');
   });
 
   it('an area finding read without its summary, or a source no reader knows, is a named error', () => {

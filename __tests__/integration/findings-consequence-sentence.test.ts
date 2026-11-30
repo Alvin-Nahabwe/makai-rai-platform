@@ -58,6 +58,25 @@ describe('the owner\'s consequence sentence against the raise rule (FR-FND-01, F
     );
   });
 
+  it('F12: a question in an area finding reads the owner\'s area wording, verbatim, with the area\'s name', () => {
+    const area = 'Historical & Societal Bias';
+    for (const status of ['Partly', 'Not yet']) {
+      expect(DECISION_FORM_COPY.consequence.raises(status, area)).toBe(
+        `Saving ‘${status}’ adds this question to the ‘${area}’ finding, unless its last finding was closed as an accepted risk at this level or a worse one and no version since was Done or Not applicable.`,
+      );
+      expect(DECISION_FORM_COPY.consequence.keepsOpen(status, area)).toBe(`Saving ‘${status}’ keeps this question in the open ‘${area}’ finding until your team closes it.`);
+    }
+    for (const status of ['Done', 'Not applicable']) {
+      expect(DECISION_FORM_COPY.consequence.closesNot(status, area)).toBe(`Saving ‘${status}’ does not close the ‘${area}’ finding by itself. Your team closes it on the finding's page.`);
+    }
+  });
+
+  it('F12: where the question\'s earlier finding is open, the 15 November sentences stay unchanged', () => {
+    expect(DECISION_FORM_COPY.consequence.keepsOpen('Partly')).toBe('Saving ‘Partly’ keeps a finding open for this question until your team closes it.');
+    expect(DECISION_FORM_COPY.consequence.closesNot('Done')).toBe('Saving ‘Done’ does not close the open finding by itself. Your team closes it on the finding\'s page.');
+    expect(DECISION_FORM_COPY.consequence.raisesNone('Done')).toBe('Saving ‘Done’ raises no finding.');
+  });
+
   it('FR-FND-01 FR-FND-05: accepted at Partly, then a Done version, then Partly: "no version since was Done" fails, so a finding is raised', async () => {
     const f = await save('partly'); const risk = await addAcceptedRisk(fx, f!.findingId, {});
     // Review B M-r3-2: the Done version is received strictly after the risk (decision_versions is append-only, so its time is

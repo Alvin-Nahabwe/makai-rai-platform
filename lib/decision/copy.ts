@@ -49,7 +49,7 @@ export const DELETED_USER = 'Deleted user';
  * but "Deleted user" alone, since a deleted account has left by definition.
  */
 export const formerMemberName = (name: string): string => (name === DELETED_USER ? name : `${name} (former member)`);
-export const FINDING_NOTE = 'If you choose Partly or Not yet, a finding is raised for this question (or stays open).';
+export const FINDING_NOTE = 'If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in its open one.';
 /**
  * The finding note on a question with its own labels (owner, 27 Nov 2026, M-2): today's sentence, then the two labels that
  * count as Partly and Not yet, so a pointer user can match the note to the cards before choosing. `null`: today's sentence.

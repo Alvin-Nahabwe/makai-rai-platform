@@ -1044,7 +1044,7 @@
       "group": "Findings and follow-up",
       "concept": "Raise a finding",
       "term": "raise",
-      "definition": "The platform raises a finding when a decision is saved as Partly or Not yet. Members can raise one too.",
+      "definition": "Saving Partly or Not yet raises a finding for the question's risk area. Members can raise one too.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [

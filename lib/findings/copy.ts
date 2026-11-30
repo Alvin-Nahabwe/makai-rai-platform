@@ -62,14 +62,16 @@ const FIELDS = Object.freeze({
   lookAgainNote: 'Write what you checked.',
   eventReason: 'Write a reason.',
   closingDecisionVersionId: 'Choose the decision version that closes this finding.',
-  /** Route 11 on an area finding (design §6.5): a line set that does not close it. Task 8 owns the words. */
-  closingLines: 'Choose the answers that close this finding.',
-  /** Route 11 on an area finding sent one decision version (sfh M2). Task 8 owns the words. */
-  closeShapeArea: 'This finding is closed by the answers in its area, not by one decision version. Reload the page.',
-  /** Route 11 on a per-question finding sent a set of answers (sfh M2). Task 8 owns the words. */
-  closeShapeShortfall: 'This finding is closed by one decision version, not by a set of answers. Reload the page.',
-  /** Route 11's 422 `area_needs_new_save` (PR-2, sfh H2): reopened after a close by decision, it waits for a new save. Task 8 owns the words. */
-  areaNeedsNewSave: 'This finding was reopened after a close by decision. Save one of its answers again, then close it.',
+  /** Route 11 on an area finding (design §6.5): a line set that does not close it. */
+  closingLines: 'Choose the decisions that close this finding.',
+  /**
+   * Route 11 sent the other finding kind's close (sfh M2): one decision version for an area finding, or a set of lines for a
+   * per-question one. A finding's kind never changes, so the person can only reload; the two stay apart for the code.
+   */
+  closeShapeArea: 'This finding could not be closed this way. Reload the page and try again.',
+  closeShapeShortfall: 'This finding could not be closed this way. Reload the page and try again.',
+  /** Route 11's 422 `area_needs_new_save` (PR-2, sfh H2): reopened after a close by decision, it waits for a new save. */
+  areaNeedsNewSave: 'Save a decision on one of its questions again first.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   notStorable: 'This contains a character that cannot be stored. Remove it and save again.',
 } as const);
@@ -120,8 +122,8 @@ export const FINDINGS_COPY = Object.freeze({
     raisedByTeam: 'Raised by the team',
     fromDecision: 'From a decision',
     fromDecisionWith: (status: string, countsAs: string | null = null): string => `From a decision: ${status}${countsAs === null ? '' : ` (counts as ${countsAs})`}`,
-    /** Design §6.9: an area finding's source label names it an area finding with its line count. Task 8 owns the words. */
-    areaFinding: (lines: number): string => `Area finding: ${lines} ${lines === 1 ? 'question' : 'questions'}`,
+    /** Design §6.9: an area finding's source label, with its line count, as `fromDecision` names one decision. */
+    areaFinding: (lines: number): string => `From ${lines} ${lines === 1 ? 'question' : 'questions'}`,
     overdue: 'Overdue',
     wasDue: (date: string): string => `: was due ${date}`,
     /** S-14's stage heading after the stage's name, which the heading marks as a defined term: ": 1 finding". */
@@ -160,14 +162,14 @@ export const FINDINGS_COPY = Object.freeze({
     cannotWithdrawShortfall: 'A finding raised from a decision cannot be withdrawn. Withdraw the decision instead.',
     /** 409 `earlier_finding_open` (design §6.5, re-review M-6): the server's message, the design's sentence. */
     earlierFindingOpen: 'Close or accept the earlier finding in this area first.',
-    /** 409 `cannot_withdraw_area` (design §6.5). Task 8 owns the words. */
-    cannotWithdrawArea: 'A finding for an area cannot be withdrawn. It closes when its answers are in place, or by a mitigation or an accepted risk.',
-    /** 409 `area_lines_stale` (PR-7). Task 8 owns the words. */
-    areaLinesStale: 'Someone changed an answer in this area first. Reload the page to see the answers now.',
-    /** 409 `area_already_open` (design §6.5, AC 11). Task 8 owns the words. */
-    areaAlreadyOpen: 'Another finding for this area is already open. Work on that one instead.',
-    /** 422 `area_needs_new_save` (PR-2, sfh H2): the form's line; the field carries `fields.areaNeedsNewSave`. Task 8 owns the words. */
-    areaNeedsNewSave: 'Not closed yet. Save one of this area\'s answers again, then close it.',
+    /** 409 `cannot_withdraw_area` (design §6.5): the two ways a person closes it. */
+    cannotWithdrawArea: 'A finding for a risk area cannot be withdrawn. Close it with a mitigation or by accepting the risk.',
+    /** 409 `area_lines_stale` (PR-7): only a close by decision sends lines. */
+    areaLinesStale: 'Not closed. A decision in this risk area changed after the page loaded. Reload the page to see it.',
+    /** 409 `area_already_open` (design §6.5, AC 11): only a reopen meets it. */
+    areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
+    /** 422 `area_needs_new_save` (PR-2, sfh H2): the form's line; the field carries `fields.areaNeedsNewSave`. */
+    areaNeedsNewSave: 'Not closed. This finding was reopened, so save a decision on one of its questions again, then close it.',
     /** Route 11's 409 `finding_has_open_work` (R11): the server's message and the page's failure line, the close box's sentence. */
     openWork: CLOSE_BLOCKED,
     entry: (n: number): string => problems('entry', n, TYPED_IS_KEPT),
@@ -182,7 +184,7 @@ export const FINDINGS_COPY = Object.freeze({
     backTo: 'Back to',
     filter: 'Filter by stage',
     allStages: 'All stages',
-    emptyProject: 'No findings yet. The platform raises a finding when a decision is saved as Partly or Not yet. Members can also raise one.',
+    emptyProject: 'No findings yet. When a decision is saved as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.',
     emptyStage: 'No findings in this stage.',
     decisionDone: 'Ready to close: the decision has changed',
     decisionWithdrawn: 'Ready to close: the decision was withdrawn',
@@ -221,20 +223,20 @@ export const FINDINGS_COPY = Object.freeze({
   }),
 
   /**
-   * S-14 and S-15 with area findings (design §7 sketches; Task 7). Placeholders: Task 8 owns the words (humanizer,
-   * content-humanizer, the 5.2.1 voice profile).
+   * S-14 and S-15 with area findings (design §7 sketches; Task 7). Worded in Task 8 (humanizer, content-humanizer, the 5.2.1
+   * voice profile); the sketch's own words are kept where the design gives them.
    */
   areas: Object.freeze({
     tierWord: Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const),
-    /** The sketch's "Ways teams address this (3, checked by the product owner)"; design §7 Copy: name who checked. */
-    ways: (n: number): string => `Ways teams address this (${n}, checked by the product owner)`,
+    /** The sketch's "Ways teams address this (3, checked by the product owner)"; design §7 Copy and F4: the owner checked, alone. */
+    ways: (n: number): string => `Ways teams address this (${n}, checked by MAK-AI's product owner)`,
     noControlCovers: 'No control covers this practice yet.',
     earlierFinding: 'Earlier finding:',
     raisedByTeam: 'Raised by the team',
     /** Round 2, N3 (ruling T7-R2): a team row's own state detail, now that team findings leave the stage's subgroups. */
     teamNoMitigation: 'No mitigation yet',
     earlierHistory: (n: number): string => `Closed earlier ${n === 1 ? 'finding' : 'findings'} (${n})`,
-    stageNotApplying: (stage: string): string => `${stage} does not apply to this project as described. These findings came from answers given before.`,
+    stageNotApplying: (stage: string): string => `${stage} does not apply to this project as it is now described. These findings come from earlier decisions.`,
     addMitigation: 'Add a mitigation',
     acceptRisk: 'Accept the risk',
     openFinding: 'Open the finding',
@@ -243,33 +245,33 @@ export const FINDINGS_COPY = Object.freeze({
     lines: 'What is missing',
     lineQuestion: 'Open the question',
     unticked: 'Not ticked yet:',
-    earlier: 'Earlier findings in this area',
+    earlier: 'Earlier findings in this risk area',
     useControl: 'Use this control',
-    closeAreaNow: 'Every answer in this area is now in place. Close the finding when your team agrees.',
-    removedLine: 'This question has been removed.',
+    closeAreaNow: 'None of this finding\'s questions falls short now. Close it when your team agrees.',
+    removedLine: 'This question is no longer in the framework.',
     /** Fix round 1, task M1: the S-14 lead line under the heading (the sketch's "Must-have first. Each area lists what is missing."). */
-    lead: 'Must-have first. Each area lists what is missing.',
+    lead: 'Must-have first. Each risk area lists what is missing.',
     /** Fix round 1, sfh C1: S-15's one line when the address asked for a form it will not open; the control id follows in <bdi>. */
-    controlRefusedStart: 'The form was not opened with control',
-    addRefusedStart: 'The form to add a mitigation was not opened.',
+    controlRefusedStart: 'The mitigation form did not open with control',
+    addRefusedStart: 'The mitigation form did not open.',
     formRefused: Object.freeze({
-      not_offered: 'It is not one of this area\'s controls now. Choose one from the list instead.',
+      not_offered: 'This risk area does not offer it. Choose one of its controls instead.',
       cannot_add: 'Your role cannot add a mitigation in this project.',
-      not_open: 'This finding is not open, so no mitigation can be added.',
-      malformed: 'The address does not name one control. Open the finding again from its page.',
+      not_open: 'You can add a mitigation only while the finding is open.',
+      malformed: 'The link must name one control. Choose a control from this page.',
     } as const),
     /** Fix round 1, sfh H1 and react M2: what the add form says after a draft on this device was restored. The control id follows in <bdi>. */
-    draftControlApplied: 'Your unsaved draft was restored, and its control is now the one you chose:',
-    draftControlDropped: 'Your unsaved draft named a control this finding no longer offers, so no control is chosen. It was:',
+    draftControlApplied: 'Your unsaved changes are back, now with the control you chose:',
+    draftControlDropped: 'Your unsaved changes are back without their control, which this finding no longer offers:',
   }),
 
   /** S-15, one finding. */
   finding: Object.freeze({
     untitled: 'Untitled finding',
     /** Design §6.6: an area finding named from an older content version because running content no longer holds its area. */
-    areaRetired: (name: string): string => `${name} (area retired)`,
-    /** Design §6.6: the heading of earlier findings and lines whose question running content no longer holds. Task 8 owns the words. */
-    questionRemoved: 'Question removed',
+    areaRetired: (name: string): string => `${name} (no longer in the framework)`,
+    /** Design §6.6: the heading of earlier findings and lines whose question running content no longer holds (documents' words). */
+    questionRemoved: 'Questions no longer in the framework',
     backToFindings: 'Back to findings',
     riskArea: 'Risk area:',
     namedId: (name: string, id: string): string => `${name} (${id})`,
@@ -329,8 +331,8 @@ export const FINDINGS_COPY = Object.freeze({
     changeNote: 'Why the date changed:',
     raisedFromDecision: (status: string): string => `Raised by the platform when the decision on this question was saved as ‘${status}’.`,
     raisedByTeam: 'Raised by the team.',
-    /** S-15 history's first line for an area finding (Task 5 review sfh H1): no person raises it; a save opened it. Task 8 owns the words. */
-    openedBySave: 'Opened when this person saved an answer.',
+    /** S-15 history's first line for an area finding (Task 5 review sfh H1): no person raises it; a save opened it. */
+    openedBySave: 'Raised by the platform when this person saved a decision on one of its questions.',
     reopened: 'Reopened',
     withdrawn: 'Withdrawn',
     added: 'Mitigation added',
@@ -343,10 +345,10 @@ export const FINDINGS_COPY = Object.freeze({
      */
     closedBecauseDecisionChanged: 'Closed because the decision changed.',
     closedBecauseDecisionWithdrawn: 'Closed because the decision was withdrawn.',
-    /** A stored control outside the finding's list, shown selected on its update form (ruling T4-R7). Task 8 owns the words. */
-    noLongerSuggested: (name: string | null): string => (name === null || name === '' ? 'No longer suggested' : `${name}, no longer suggested`),
-    /** An area finding closed by decision (design §6.5): its closure row names no decision version. Task 8 owns the words. */
-    closedByDecision: 'Closed by decision.',
+    /** A stored control outside the finding's list, shown selected on its update form (ruling T4-R7). */
+    noLongerSuggested: (name: string | null): string => (name === null || name === '' ? 'No longer offered' : `${name}, no longer offered`),
+    /** An area finding closed by decision (design §6.5): its closure row names no decision version. */
+    closedByDecision: 'Closed because its decisions changed.',
     /** R3: a close by the personal data question answered No. */
     closedBecauseNoLongerApplies: 'Closed because this question no longer applies: the team answered No to the personal data question.',
     /** R2: a closing record's history line: it closed the finding ("Finding closed by <name>."), or it did not. */

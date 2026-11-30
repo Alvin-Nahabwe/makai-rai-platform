@@ -12,7 +12,7 @@ import { databaseErrorParts } from '@/lib/data/pgErrors';
 
 /** The person's text, in the pattern of the other 500s that name a reference (lib/data/export.ts `integrity_failure`). */
 export const AREA_LINE_REFUSED_TEXT =
-  'Your answer was not saved because its finding could not be recorded. Write to MAK-AI and give the reference shown with this message.';
+  'Your decision was not saved because its finding could not be recorded. Write to MAK-AI and give the reference shown with this message.';
 
 export class AreaLineRefusedError extends AppError {
   constructor(readonly logCause: string, cause: unknown) {

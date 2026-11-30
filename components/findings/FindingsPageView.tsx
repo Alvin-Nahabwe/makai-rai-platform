@@ -97,7 +97,7 @@ function listTerms(d: FindingsPageData): TermListItem[] {
     ...d.lookAgain, ...d.closed, ...d.withdrawn,
   ];
   const used = new Set<string>(rows.map((r) => r.sourceStatus).filter((x): x is DecisionStatus => x !== null && x !== 'withdrawn'));
-  // "No findings yet. The platform raises a finding when a decision is saved as Partly or Not yet."
+  // The empty line (`emptyProject`) names Partly and Not yet, so both are marked as terms.
   if (d.empty) { used.add('partly'); used.add('not_yet'); }
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => ({ of: STATUS_TERMS[s], marked: true }));
   const accepted = d.lookAgain.length > 0 || rows.some((r) => r.state === 'closed_accepted_risk');

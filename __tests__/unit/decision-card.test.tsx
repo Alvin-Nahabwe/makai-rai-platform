@@ -274,6 +274,24 @@ describe('the consequence line: what this save will do, and its version (R2)', (
     }
   });
 
+  it('F12: the form reads the owner\'s area wording from the panel\'s consequence data, and the 15 November sentences for an open earlier finding', async () => {
+    const area = 'Historical & Societal Bias';
+    const inArea = { consequence: { kind: 'area', areaName: area } as const, openFinding: { findingId: 'fa' } };
+    const raisesInto = { consequence: { kind: 'none', areaName: area } as const };
+    const earlier = { consequence: { kind: 'earlier' } as const, openFinding: { findingId: 'fe' } };
+    const cases: Array<[string, Partial<QuestionPanelData>, string]> = [
+      ['partly', inArea, C.keepsOpen('Partly', area)], ['not_yet', inArea, C.keepsOpen('Not yet', area)],
+      ['done', inArea, C.closesNot('Done', area)], ['not_applicable', inArea, C.closesNot('Not applicable', area)],
+      ['partly', raisesInto, C.raises('Partly', area)], ['not_yet', raisesInto, C.raises('Not yet', area)],
+      ['done', raisesInto, C.raisesNone('Done')],
+      ['partly', earlier, C.keepsOpen('Partly')], ['done', earlier, C.closesNot('Done')],
+    ];
+    for (const [status, p, sentence] of cases) {
+      expect(await changed({ ...p, current: { ...V2, status: status as never } }), `${status} ${p.consequence?.kind}`).toBe(`${sentence} ${C.version(3)}`);
+    }
+    expect(C.raises('Partly', area)).toContain(`‘${area}’`);
+  });
+
   it('"finding" is defined beside its first use; a sentence without it has no definition', () => {
     const h = card({ current: V2 }, { open: 1 });
     expect(h).toMatch(/data-consequence[\s\S]*data-definition="finding"/);
