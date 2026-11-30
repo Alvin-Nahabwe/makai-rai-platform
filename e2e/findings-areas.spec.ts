@@ -202,13 +202,47 @@ test('the question page shows the tier word, links to the area finding, and its 
   await decide(p.id, 'Q-PP-01', 'partly');
   const area = await openArea(p.id, 'PP-01');
   const page = await as(browser, 'owner');
-  const url = `/orgs/${fx.org.slug}/projects/${p.id}/stages/pre-processing/questions/Q-PP-01`;
-  const res = await page.goto(url);
-  const html = (await res?.text()) ?? '';
+  const base = `/orgs/${fx.org.slug}/projects/${p.id}/stages/pre-processing/questions/Q-PP-01`;
+  // Every gap sentence of the stage: the page holds the stage's question list, so none of them may ride along.
+  const gaps = [...content().questions.values()].filter((q) => q.stage === 'pre-processing' && q.gapSentence !== undefined).map((q) => q.gapSentence as string);
+  expect(gaps.length).toBeGreaterThan(10);
   expect(gap('Q-PP-01').split(' ')).toHaveLength(15);
-  expect(html).not.toContain(gap('Q-PP-01'));
-  const rsc = await page.request.get(url, { headers: { RSC: '1' } });
-  expect(await rsc.text()).not.toContain(gap('Q-PP-01'));
+  const practice = content().questions.get('Q-PP-01')?.expectedPractice as string;
+  // The plain page and the "saved" arrival page (?saved= names the question just saved).
+  for (const url of [base, `${base}?saved=Q-PP-01`]) {
+    const res = await page.goto(url);
+    expect(res?.status(), url).toBe(200);
+    const html = (await res?.text()) ?? '';
+    // A string the page is known to carry is found in the same text, so the negative below is not vacuous.
+    expect(html, url).toContain(practice);
+    // The HTML escapes quotes and ampersands, so each sentence is looked for in both forms.
+    const escaped = (t: string) => t.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;');
+    for (const g of gaps) { expect(html, `${url}: ${g}`).not.toContain(g); expect(html, `${url}: ${g}`).not.toContain(escaped(g)); }
+    const rsc = await page.request.get(url, { headers: { RSC: '1' } });
+    expect(rsc.status(), `${url} RSC`).toBe(200);
+    expect(rsc.headers()['content-type'] ?? '', `${url} RSC`).toContain('text/x-component');
+    const flight = await rsc.text();
+    expect(flight, `${url} RSC`).toContain(practice);
+    for (const g of gaps) expect(flight, `${url} RSC: ${g}`).not.toContain(g);
+  }
+  await page.goto(base);
   await expect(page.locator('[data-tier="must-have"]').first()).toHaveText(A.tierWord['must-have']);
   await expect(page.locator(`a[href$="/findings/${area.id}"]`).first()).toBeVisible();
+});
+
+test('AC 12 (screen): the add form lists only the area\'s controls, and "Use this control" opens it with that control chosen', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'AC 12 project' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const ids = [...(content().areas.get('PP-03')?.controls ?? [])];
+  expect(ids.length).toBeGreaterThan(1);
+  const page = await as(browser, 'assessor');
+  await page.goto(s15(p.id, area.id));
+  const chosen = ids[1];
+  const name = content().controls.get(chosen)?.name as string;
+  await page.getByRole('link', { name: A.namedAction(A.useControl, name) }).click();
+  const select = page.locator('select[name="followsControl"]');
+  await expect(select).toHaveValue(chosen);
+  const offered = await select.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter((v) => v !== ''));
+  expect(offered).toEqual(ids);
 });
