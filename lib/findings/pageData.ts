@@ -211,6 +211,9 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
   }
 }
 
+/** Whose live lines S-14 and S-15 read: every area finding, and an earlier finding while open (its one line counts as short then). */
+const needsLines = (f: Pick<FindingView, 'source' | 'state'>): boolean => f.source === 'area' || (f.source === 'shortfall' && f.state === 'open');
+
 type ClosingInfo = { reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string } | { reason: 'area_in_place'; lines: AreaLineRef[] };
 
 function itemOf(
@@ -386,10 +389,12 @@ export async function loadFindingsPage(
   // Every finding a group can list, once: the three reads are separate, so a finding raised between them is still placed.
   const listed = [...new Map([...all, ...toClose, ...lookAgain].map((f) => [f.id, f])).values()];
   const running = runningContent();
-  const states = await findingLineStates(ctx, a.projectId, listed);
+  // Live lines of area findings and of open earlier findings only: a closed earlier finding counts no short line, so its rows are not read.
+  const states = await findingLineStates(ctx, a.projectId, listed.filter(needsLines));
   const placement = new Map(listed.map((f) => [f.id, placementOf(f, states.get(f.id) ?? [], running)]));
   const rank = new Map<string, FindingRank>([...placement].map(([id, p]) => [id, { team: p.kind === 'team', tier: p.tier, shortLines: p.shortLines, areaOrder: p.areaOrder }]));
-  const groups = groupFindings({ findings: all, toClose, lookAgain, rank });
+  // Design §7's order applies to content that uses area findings; under earlier content S-14 keeps UX-15's oldest-first order.
+  const groups = groupFindings({ findings: all, toClose, lookAgain, ...(usesAreaFindings(running) ? { rank } : {}) });
 
   const closing = new Map(toClose.map((f): [string, ClosingInfo] => [f.id, f.reason === 'area_in_place'
     ? { reason: f.reason, lines: f.lines } : { reason: f.reason, decisionVersionId: f.decisionVersionId }]));
@@ -540,7 +545,7 @@ export async function loadFindingPage(
   const closing = toClose !== null && isShortfallClosure(toClose) ? toClose : undefined;
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
-  const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, [detail]), earlierInArea(ctx, detail, running)]);
+  const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, needsLines(detail) ? [detail] : []), earlierInArea(ctx, detail, running)]);
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });

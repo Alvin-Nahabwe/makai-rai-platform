@@ -5,7 +5,7 @@ import type { SaveDecisionRequest } from '@/types/api';
 import type { Identity } from '@/lib/auth/identity';
 import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision } from '@/lib/data/decisions';
-import { acceptRisk, listFindings, questionFindingLink } from '@/lib/data/findings';
+import { acceptRisk, listFindings, questionFindingLink, reopenFinding } from '@/lib/data/findings';
 import { stageFollowUpCounts } from '@/lib/data/followup';
 import { stageView } from '@/lib/data/projects';
 import { changedSinceSeal, sealPreview } from '@/lib/data/reviews';
@@ -172,6 +172,35 @@ describe('S-14 placement (design §6.4, §6.6, §7)', () => {
     const s15 = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: area.id });
     expect(s15).toMatchObject({ title: 'Historical & Societal Bias', kind: 'area', closeArea: { lines: [{ questionId: 'Q-PP-04', decisionVersionId: current.id }] } });
   });
+
+  it('S-15 of an area finding carries its lines, tier, area name and the earlier findings placed in its area', async () => {
+    const [e] = await earlier('Q-PP-11');
+    await decide('Q-PP-05', 'not_yet');
+    const area = await areaFinding();
+    const s15 = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: area.id });
+    expect(s15).toMatchObject({ kind: 'area', tier: 'must-have', riskAreaName: 'Historical & Societal Bias', closeArea: null, closeBlocked: false });
+    expect(s15.lines.map((l) => [l.questionId, l.status, l.answer])).toEqual([['Q-PP-05', 'short', 'not_yet']]);
+    expect(s15.areaEarlier).toEqual([{ findingId: e.id, title: expect.any(String), state: 'open' }]);
+  });
+
+  it('under content without area findings, S-14 keeps oldest raised first and team findings in place', async () => {
+    await switchContent('0.0.1-fixture');
+    const team = await addFinding(fx, project.id, { stage, source: 'team' });
+    await decide('Q-PP-01', 'partly');
+    const shortfall = await testDb.finding.findFirstOrThrow({ where: { projectId: project.id, source: 'shortfall' } });
+    const page = await loadFindingsPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, stage: null, raise: null });
+    expect(page.stages[0].noMitigation.map((i) => i.id)).toEqual([team.id, shortfall.id]);
+    expect(page.areaHeadings).toEqual([]);
+  });
+});
+
+describe('the review page names a changed area finding by its area (design §6.9)', () => {
+  it('reviewFindingLabel gives the area name', async () => {
+    const { reviewFindingLabel } = await import('@/lib/findings/labels');
+    await decide('Q-PP-04', 'partly');
+    const view = (await listFindings(ctxFor(fx, 'viewer'), project.id, stage)).find((f) => f.source === 'area')!;
+    expect(reviewFindingLabel(view, new Map(), 'a finding')).toBe('Historical & Societal Bias');
+  });
 });
 
 describe('the question page link and the form\'s consequence data (design §7 "Question page", §6.9)', () => {
@@ -209,5 +238,16 @@ describe('changed since the seal (design §6.9)', () => {
     const changed = await changedSinceSeal(ctxFor(fx, 'viewer'), review.id);
     expect(changed?.changedQuestions).toContain('Q-PP-05');
     expect(changed?.changedFindings).toContain(area.id);
+  });
+
+  it('an area event after the seal (an acceptance) lists the area finding as changed', async () => {
+    await decide('Q-PP-04', 'partly');
+    const area = await areaFinding();
+    const review = await addStageReview(fx, project.id, { stage });
+    await sealStageReview(ctxFor(fx, 'reviewer'), actor('reviewer'), { requestId: randomUUID(), projectId: project.id, reviewId: review.id }, D);
+    await accept(area.id);
+    expect((await changedSinceSeal(ctxFor(fx, 'viewer'), review.id))?.changedFindings).toEqual([area.id]);
+    await reopenFinding(ctxFor(fx, 'owner'), actor('owner'), { requestId: randomUUID(), reason: 'Closed too early', eventCode: null, projectId: project.id, findingId: area.id }, D);
+    expect((await changedSinceSeal(ctxFor(fx, 'viewer'), review.id))?.changedFindings).toEqual([area.id]);
   });
 });
