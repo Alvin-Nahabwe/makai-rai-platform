@@ -10,6 +10,8 @@ import { VersionEvidenceList } from '@/components/evidence/VersionEvidenceList';
 import { FindingSuggestions, findingSuggestionCount } from '@/components/suggestions/FindingSuggestions';
 import { AreaCloseBox, AreaEarlier, AreaLines, UseControlLinks, usesControlLinks } from '@/components/findings/AreaFindingParts';
 import { historyOf } from '@/components/findings/findingHistory';
+import { FormRequestLine } from '@/components/findings/FormRequestLine';
+import type { FormRequest } from '@/lib/findings/formRequest';
 import { TierWord } from '@/components/findings/TierWord';
 import { controlOptions } from '@/lib/findings/formRules';
 import { SealMarker } from '@/components/review/SealMarker';
@@ -150,12 +152,13 @@ function findingTerms(d: FindingPageData): TermListItem[] {
 }
 
 /**
- * `useControl`: the control "Use this control" named in the address (`?control=`; design §7 S-15). The add form opens with it
- * chosen when it is one of this finding's controls and the person may add a mitigation; any other value is ignored.
+ * `request`: the opener in the address (`?control=` from "Use this control", `?add=1` from S-14's "Add a mitigation"; design §7
+ * S-15, fix round 1), worked out by `formRequestOf` in the page. A usable one opens the add form; a refused one is said in one
+ * status line in the mitigations section (sfh C1), never dropped.
  */
-export function FindingPageView({ data, useControl = null }: { data: FindingPageData; useControl?: string | null }): ReactElement {
+export function FindingPageView({ data, request = { kind: 'none' } }: { data: FindingPageData; request?: FormRequest }): ReactElement {
   const d = data;
-  const chosenControl = useControl !== null && d.canMitigate && d.controls.some((c) => c.id === useControl) ? useControl : null;
+  const opener = request.kind === 'add' ? request : null;
   const f = d.detail;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
   const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
@@ -182,7 +185,9 @@ export function FindingPageView({ data, useControl = null }: { data: FindingPage
         <ListLink href={`${base}/findings`} className="finding-back" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}>{markTerms(F.backToFindings, [TERM_FINDING])}</ListLink>
       </p>
       <header className="ui-page-header finding-header">
-        <h1 className="ui-page-header__title"><bdi>{d.title}</bdi></h1>
+        {/* Fix round 1, task M7: an earlier finding is headed by its gap sentence, as S-14's link reads, its question beneath. */}
+        <h1 className="ui-page-header__title"><bdi>{d.kind === 'earlier' && d.gapSentence !== null ? d.gapSentence : d.title}</bdi></h1>
+        {d.kind === 'earlier' && d.gapSentence !== null ? <p className="finding-header__question"><bdi>{d.title}</bdi></p> : null}
         <TermList idPrefix={TERMS_ID} items={findingTerms(d)} />
         <p><bdi className="status-label">{d.stateLabel}</bdi>{d.tier === null ? null : <>{SEP}<TierWord tier={d.tier} /></>}</p>
         {acceptedLine === null ? null : <p>{acceptedLine}</p>}
@@ -229,12 +234,14 @@ export function FindingPageView({ data, useControl = null }: { data: FindingPage
       {d.kind === 'area' ? ways : null}
       <section aria-labelledby={MITIGATIONS_HEADING} className="finding-section">
         <h2 id={MITIGATIONS_HEADING} tabIndex={-1}>{F.mitigations}</h2>
+        {request.kind === 'refused' ? <FormRequestLine control={request.control} reason={request.reason} /> : null}
         {d.mitigations.length === 0 ? (
           <p>{F.noMitigations}</p>
         ) : (
           <ul className="finding-cards">{d.mitigations.map((m) => <Mitigation key={m.current.mitigationId} d={d} m={m} controlName={controlName} />)}</ul>
         )}
-        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle key={chosenControl ?? ''} label={F.addMitigation} {...formProps(d)} base={null} initialControl={chosenControl} /> : null}
+        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle key={opener === null ? 'closed' : `open:${opener.control ?? ''}`} label={F.addMitigation} {...formProps(d)} base={null}
+          openOnArrival={opener !== null} initialControl={opener?.control ?? null} /> : null}
       </section>
       {d.kind === 'area' ? null : ways}
       <section aria-labelledby="f-close" className="finding-section">

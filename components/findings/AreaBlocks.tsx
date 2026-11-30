@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButton';
 import { TierWord } from '@/components/findings/TierWord';
+import { lineWords } from '@/components/findings/AreaFindingParts';
 import { ListLink } from '@/components/ui/ListLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { AreaHeading, FindingListItem, FindingsPageData, LineItem } from '@/lib/findings/pageData';
@@ -42,7 +43,7 @@ const findingHref = (d: FindingsPageData, id: string) => `/orgs/${d.orgSlug}/pro
 function Line({ l }: { l: LineItem }): ReactElement {
   return (
     <li className="finding-line" data-line={l.questionId}>
-      <span className="finding-line__gap">{l.removed || l.gapSentence === null ? A.removedLine : l.gapSentence}</span>
+      <span className="finding-line__gap">{lineWords(l)}</span>
       {l.answerWord === null ? null : <span className="finding-line__answer">{l.answerWord}</span>}
       {l.noControlCovers ? <span className="finding-line__note">{A.noControlCovers}</span> : null}
     </li>
@@ -62,7 +63,7 @@ function AreaFinding({ d, f, h, single, ways }: { d: FindingsPageData; f: Findin
     <div className="finding-area__finding">
       {single ? null : (
         <p className="finding-row__meta">
-          <bdi className="status-label">{f.stateLabel}</bdi>{S}<ListLink href={href} aria-label={A.namedAction(A.openFinding, f.title)}>{A.openFinding}</ListLink>
+          <bdi className="status-label">{f.stateLabel}</bdi>{S}<ListLink href={href} aria-label={A.namedAction(A.openFinding, `${f.title}, ${f.stateLabel}`)}>{A.openFinding}</ListLink>
         </p>
       )}
       {f.lines.length === 0 ? null : <ul className="finding-lines">{f.lines.map((l) => <Line key={l.questionId} l={l} />)}</ul>}
@@ -73,7 +74,7 @@ function AreaFinding({ d, f, h, single, ways }: { d: FindingsPageData; f: Findin
       {actions ? (
         <p className="finding-area__actions">
           {d.canMitigate ? (
-            <ListLink href={`${href}#f-mitigations`} className="ui-button ui-button--secondary ui-button--compact" aria-label={A.namedAction(A.addMitigation, f.title)}>{A.addMitigation}</ListLink>
+            <ListLink href={`${href}?add=1#f-mitigations`} className="ui-button ui-button--secondary ui-button--compact" aria-label={A.namedAction(A.addMitigation, f.title)}>{A.addMitigation}</ListLink>
           ) : null}
           {d.canAccept ? (
             <ListLink href={`${href}#f-close`} className="ui-button ui-button--secondary ui-button--compact" aria-label={A.namedAction(A.acceptRisk, f.title)}>{A.acceptRisk}</ListLink>
@@ -98,11 +99,13 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   // Closed history alone needs no controls line: it is shown only where something in the block is still open.
   const ways = h.controls.length === 0 || !b.items.some((i) => i.state === 'open') ? null : (
     <p className="finding-area__ways">
-      {waysFor === null ? A.ways(h.controls.length) : <ListLink href={`${findingHref(d, waysFor)}#f-ways`}>{A.ways(h.controls.length)}</ListLink>}
+      {waysFor === null ? A.ways(h.controls.length) : <ListLink href={`${findingHref(d, waysFor)}#f-ways`} aria-label={A.namedAction(A.ways(h.controls.length), h.name)}>{A.ways(h.controls.length)}</ListLink>}
     </p>
   );
   return (
-    <section className="finding-area" data-area={h.areaId ?? 'removed'} aria-labelledby={id}>
+    // Not a named region: a page lists many areas, and landmarks are for a few page-level regions (fix round 1, react M3;
+    // modern-web-guidance `accessibility`: "avoid labeling a <section>"). The heading carries the navigation.
+    <div className="finding-area" data-area={h.areaId ?? 'removed'}>
       <div className="finding-area__head">
         <Heading id={id} className="finding-area__name">{single === null ? name : <ListLink href={findingHref(d, single.id)}>{name}</ListLink>}</Heading>
         <TierWord tier={h.tier} />
@@ -117,7 +120,7 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
         </details>
       )}
       {areaFindings.length === 0 ? ways : null}
-    </section>
+    </div>
   );
 }
 

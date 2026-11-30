@@ -215,7 +215,7 @@ The system is nearly flat. `--shadow-surface` is `0 2px 8px rgb(26 31 54 / 0.08)
 
 ## Shapes
 
-`--radius-control` 6 px for buttons, fields and lists inside a card; `--radius-surface` 8 px for cards, plates, the saved mark and callouts; `--radius-pill` 999 px for the route row's stop rings and the legacy `.badge`. Borders are 1 px in `--color-border-container` for containers and in `--color-border-control` for controls. Marks and rings are drawn from borders or SVG strokes, so forced-colours mode keeps them (several sheets carry a `forced-colors` block).
+`--radius-control` 6 px for buttons, fields and lists inside a card; `--radius-surface` 8 px for cards, plates, the saved mark and callouts; `--radius-pill` 999 px for the route row's stop rings, the legacy `.badge` and the tier word (`components/findings/TierWord.tsx`: "Must-have" or "Good practice" in a 1 px bordered pill, ink text, no fill; must-have in the heavier weight and an ink border, so the two differ in shape and word, never colour). Borders are 1 px in `--color-border-container` for containers and in `--color-border-control` for controls. Marks and rings are drawn from borders or SVG strokes, so forced-colours mode keeps them (several sheets carry a `forced-colors` block).
 
 ## Status marks
 

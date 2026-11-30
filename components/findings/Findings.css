@@ -484,3 +484,25 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+
+/* Fix round 1: the S-14 lead line under the heading (task M1), S-15's opener refusal (sfh C1) and the add form's control notice
+   (sfh H1, react M2), an earlier finding's question under its heading (task M7). */
+.finding-lead {
+  margin: var(--space-1) 0 0;
+  max-inline-size: var(--measure-reading);
+  color: var(--color-ink-muted);
+}
+
+.finding-form-request,
+.finding-control-notice {
+  max-inline-size: var(--measure-reading);
+  margin-block: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-tint);
+  border-radius: var(--radius-surface);
+  color: var(--color-ink);
+}
+
+.finding-header__question {
+  color: var(--color-ink-muted);
+}

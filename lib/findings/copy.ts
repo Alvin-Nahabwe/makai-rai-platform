@@ -245,6 +245,20 @@ export const FINDINGS_COPY = Object.freeze({
     useControl: 'Use this control',
     closeAreaNow: 'Every answer in this area is now in place. Close the finding when your team agrees.',
     removedLine: 'This question has been removed.',
+    /** Fix round 1, task M1: the S-14 lead line under the heading (the sketch's "Must-have first. Each area lists what is missing."). */
+    lead: 'Must-have first. Each area lists what is missing.',
+    /** Fix round 1, sfh C1: S-15's one line when the address asked for a form it will not open; the control id follows in <bdi>. */
+    controlRefusedStart: 'The form was not opened with control',
+    addRefusedStart: 'The form to add a mitigation was not opened.',
+    formRefused: Object.freeze({
+      not_offered: 'It is not one of this area\'s controls now. Choose one from the list instead.',
+      cannot_add: 'Your role cannot add a mitigation in this project.',
+      not_open: 'This finding is not open, so no mitigation can be added.',
+      malformed: 'The address does not name one control. Open the finding again from its page.',
+    } as const),
+    /** Fix round 1, sfh H1 and react M2: what the add form says after a draft on this device was restored. The control id follows in <bdi>. */
+    draftControlApplied: 'Your unsaved draft was restored, and its control is now the one you chose:',
+    draftControlDropped: 'Your unsaved draft named a control this finding no longer offers, so no control is chosen. It was:',
   }),
 
   /** S-15, one finding. */

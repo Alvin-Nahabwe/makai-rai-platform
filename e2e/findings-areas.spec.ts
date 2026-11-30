@@ -246,3 +246,70 @@ test('AC 12 (screen): the add form lists only the area\'s controls, and "Use thi
   const offered = await select.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter((v) => v !== ''));
   expect(offered).toEqual(ids);
 });
+
+/** Presses Tab until the focused element's accessible name (aria-label, label or text) is `name` (at most 120 presses). */
+async function tabTo(page: Page, name: string): Promise<void> {
+  for (let i = 0; i < 120; i++) {
+    await page.keyboard.press('Tab');
+    const hit = await page.evaluate((n) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      const label = el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? '';
+      return label.trim() === n;
+    }, name);
+    if (hit) return;
+  }
+  throw new Error(`tabTo: no element named "${name}" within 120 Tab presses`);
+}
+/** Whether focus is inside the open add-mitigation form. */
+const focusInForm = (page: Page) => page.evaluate(() => document.activeElement?.closest('form.finding-form') !== null);
+
+test('keyboard (fix round 1, task ⚠️ 6): S-14 and S-15 main actions are reached by Tab, and focus lands on the opened form or the status line', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Keyboard project' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const name = areaName('PP-03').replace(/&amp;/g, '&');
+  const ids = [...(content().areas.get('PP-03')?.controls ?? [])];
+  const page = await as(browser, 'owner');
+  // S-14: "Add a mitigation" for the area opens S-15 with the add form open and focus in it.
+  await page.goto(s14(p.id));
+  await tabTo(page, A.namedAction(A.addMitigation, name));
+  await page.keyboard.press('Enter');
+  await page.waitForURL((u) => u.searchParams.get('add') === '1');
+  await expect.poll(() => focusInForm(page)).toBe(true);
+  // S-14: "Accept the risk" is reached the same way and lands on S-15's accept section.
+  await page.goto(s14(p.id));
+  await tabTo(page, A.namedAction(A.acceptRisk, name));
+  await page.keyboard.press('Enter');
+  await page.waitForURL((u) => u.hash === '#f-close');
+  // S-15: "Use this control" opens the form with that control chosen and focus in the form.
+  await page.goto(s15(p.id, area.id));
+  const chosen = ids[0];
+  await tabTo(page, A.namedAction(A.useControl, content().controls.get(chosen)?.name as string));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('select[name="followsControl"]')).toHaveValue(chosen);
+  await expect.poll(() => focusInForm(page)).toBe(true);
+  // A control the page will not use: the status line says which and why, and takes focus.
+  await page.goto(`${s15(p.id, area.id)}?control=C-99#f-mitigations`);
+  await expect(page.locator('#f-form-request')).toBeFocused();
+  await expect(page.locator('#f-form-request')).toContainText(A.formRefused.not_offered);
+  await expect(page.locator('#f-form-request bdi')).toHaveText('C-99');
+});
+
+test('sfh H1 in the browser: a draft on this device and "Use this control" give the chosen control, said, with focus in the form', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Draft project' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const ids = [...(content().areas.get('PP-03')?.controls ?? [])];
+  const page = await as(browser, 'owner');
+  await page.goto(`${s15(p.id, area.id)}?control=${ids[0]}#f-mitigations`);
+  await page.locator('textarea[name="what"]').fill('Words kept in the draft.');
+  // The draft is written on each change (UX-26); wait for it before leaving.
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('makrai.draft.v1:') && k.includes(':m:')))).toBe(true);
+  await page.goto(`${s15(p.id, area.id)}?control=${ids[1]}#f-mitigations`);
+  await expect(page.locator('select[name="followsControl"]')).toHaveValue(ids[1]);
+  await expect(page.locator('textarea[name="what"]')).toHaveValue('Words kept in the draft.');
+  await expect(page.locator('.finding-control-notice')).toContainText(A.draftControlApplied);
+  await expect(page.locator('.finding-control-notice bdi')).toHaveText(ids[1]);
+  await expect.poll(() => focusInForm(page)).toBe(true);
+});

@@ -47,6 +47,8 @@ export interface RaiseFormData {
  */
 export interface LineItem {
   questionId: string; gapSentence: string | null; tier: FindingTier | null; removed: boolean;
+  /** The question's text in running content, shown when a live question has no gap sentence (fix round 1, sfh M1); null when removed. */
+  questionText: string | null;
   answer: StoredDecisionStatus | null; status: LineState['status'];
   /** The current answer in the question's own words in running content (Task 7: S-14 and S-15 print it); null with no answer. */
   answerWord: string | null;
@@ -196,7 +198,8 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         if (l === undefined) throw new FindingIntegrityError(`findings page: line of ${questionId} on ${f.id} has no live status`);
         const q = running.questions.get(questionId);
         return {
-          questionId, gapSentence: q?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, answer: l.currentStatus, status: l.status,
+          questionId, gapSentence: q?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, questionText: q?.text ?? null,
+          answer: l.currentStatus, status: l.status,
           answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, q), noControlCovers: q?.noControlCovers === true, unticked: null,
         };
       });
@@ -451,8 +454,9 @@ export async function loadFindingsPage(
 
   const canRaise = can(ctx.role, 'finding:raise') && !project.archived;
   // G7 (design §7 S-14): findings never read applicability (recon §10); the page only says why a stage that does not apply holds some.
-  const applies = stagesThatApply(running, project.developmentStage);
-  const notApplying = STAGES.filter((st) => !applies.has(st) && listed.some((f) => f.stage === st));
+  const applies = stagesThatApply(running, project.developmentStage, a.projectId);
+  // Only findings that came from answers (fix round 1, task M2): a team finding is not "from answers given before".
+  const notApplying = STAGES.filter((st) => !applies.has(st) && listed.some((f) => f.stage === st && f.source !== 'team'));
   return {
     orgSlug: project.orgSlug, orgId: ctx.orgId, projectId: a.projectId, projectName: project.name, archived: project.archived,
     userId: identity.userId, stageFilter: a.stage, shown: a.shown ?? null, canRaise, canClose: can(ctx.role, 'mitigation:write') && !project.archived,
@@ -530,6 +534,8 @@ export interface FindingPageData {
   area: FindingListItem['area']; tier: FindingTier | null; lines: LineItem[];
   /** Design §6.5: an area finding's close box: the line set route 11 is sent, when it can be closed by decision now and the person may. */
   closeArea: { lines: AreaLineRef[] } | null;
+  /** Fix round 1, task M7: an earlier finding's gap sentence in running content, its S-15 heading (as S-14's link reads); null otherwise. */
+  gapSentence: string | null;
   /** Design §7 S-15: an area finding's earlier findings (placed in its area and stage by running content), each linking to its own page. */
   areaEarlier: Array<{ findingId: string; title: string; state: FindingState }>;
 }
@@ -575,9 +581,13 @@ function closeBlocked(detail: FindingDetailView, closureAvailable: boolean): boo
  * content's option order; other lines as they are. One read of the current versions' ticks; a current version the read does
  * not return is an integrity fault, refused rather than shown as "nothing ticked".
  */
-async function withUnticked(ctx: OrgContext, lines: readonly LineItem[], states: readonly LineState[], running: LoadedContent): Promise<LineItem[]> {
+async function withUnticked(
+  ctx: OrgContext, finding: { id: string; projectId: string }, lines: readonly LineItem[], states: readonly LineState[], running: LoadedContent,
+): Promise<LineItem[]> {
   const versionOf = new Map(states.map((l) => [l.questionId, l.currentVersionId]));
-  const checklist = lines.filter((l) => running.questions.get(l.questionId)?.type === 'checklist');
+  // Only a short line asks for ticks (fix round 1, sfh M2): a withdrawn, gate-no or removed line has none to list.
+  const asks = (l: LineItem) => l.status === 'short' && !l.removed && running.questions.get(l.questionId)?.type === 'checklist';
+  const checklist = lines.filter(asks);
   if (checklist.length === 0) return [...lines];
   const ids = checklist.map((l) => versionOf.get(l.questionId)).filter((v): v is string => v !== undefined);
   const ticked = await withOrg(ctx, async (tx) => new Map(
@@ -585,9 +595,12 @@ async function withUnticked(ctx: OrgContext, lines: readonly LineItem[], states:
   ));
   return lines.map((l) => {
     const q = running.questions.get(l.questionId);
-    if (q?.type !== 'checklist') return l;
-    const on = ticked.get(versionOf.get(l.questionId) ?? '');
-    if (on === undefined) throw new FindingIntegrityError(`findings page: line of ${l.questionId} has no current version to read its ticks from`);
+    if (!asks(l) || q === undefined) return l;
+    const versionId = versionOf.get(l.questionId);
+    const on = versionId === undefined ? undefined : ticked.get(versionId);
+    if (on === undefined) {
+      throw new FindingIntegrityError(`findings page: line of ${l.questionId} on finding ${finding.id} (project ${finding.projectId}) has no ticks to read: current version ${versionId ?? 'none'} was not returned`);
+    }
     return { ...l, unticked: (q.options ?? []).filter((o) => !on.includes(o)) };
   });
 }
@@ -618,8 +631,8 @@ export async function loadFindingPage(
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
   const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, detail.source === 'area' ? [detail] : []), earlierInArea(ctx, detail, running)]);
-  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, gapSentence: _gap, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
-  const lines = await withUnticked(ctx, placed.lines, states.get(detail.id) ?? [], running);
+  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
+  const lines = await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);

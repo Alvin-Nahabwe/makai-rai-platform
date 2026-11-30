@@ -18,7 +18,7 @@ import { mitigationDraftTarget } from '@/lib/findings/formRules';
  * leaves the page while it holds focus (and not because it was pressed to open the form), focus goes to the element whose
  * id is `leaveFocusTo`, the page's mitigations heading, so it never falls to the page body.
  */
-export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mitigation' | 'Update this mitigation'; leaveFocusTo?: string }): ReactElement | null {
+export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mitigation' | 'Update this mitigation'; leaveFocusTo?: string; openOnArrival?: boolean }): ReactElement | null {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<ReactNode>('');
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,11 +58,12 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
       mitigationDraftTarget({ userId: p.userId, orgId: p.orgId, projectId: p.projectId, findingId: p.findingId, mitigationId: p.base?.mitigationId ?? null }),
       new Date(),
     );
-    // After the first paint, so server and client markup agree; a draft on this device opens the form (UX-26), and so does
-    // "Use this control" (design §7 S-15), with focus moved into it.
-    if (draft) queueMicrotask(() => setOpen(true));
-    else if (p.initialControl != null) queueMicrotask(() => { pressed.current = true; setOpen(true); });
-  }, [p.userId, p.orgId, p.projectId, p.findingId, p.base?.mitigationId, p.initialControl]);
+    // After the first paint, so server and client markup agree; a draft on this device opens the form (UX-26), and so does an
+    // opener in the address ("Use this control", S-14's "Add a mitigation"; design §7 S-15), which also moves focus into the
+    // form, whether or not a draft was restored (fix round 1, sfh H1).
+    if (p.openOnArrival === true) queueMicrotask(() => { pressed.current = true; setOpen(true); });
+    else if (draft) queueMicrotask(() => setOpen(true));
+  }, [p.userId, p.orgId, p.projectId, p.findingId, p.base?.mitigationId, p.openOnArrival]);
   if (p.base?.status === 'cancelled') return null;
   return (
     <div ref={box}>

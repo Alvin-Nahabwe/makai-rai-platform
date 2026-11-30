@@ -55,4 +55,13 @@ describe('/dev/ui-kit page', () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(metadata.robots).toEqual({ index: false });
   });
+
+  it('findings release Task 7 (fix round 1, task M10): the kit shows the tier word in both variants', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('MAKRAI_TEST_SEAMS', '1');
+    const html = renderToStaticMarkup(await UiKitPage());
+    const kit = html.slice(html.indexOf('data-kit-section="tier-word"'));
+    expect(kit).toContain('data-tier="must-have"');
+    expect(kit).toContain('data-tier="good-practice"');
+  });
 });

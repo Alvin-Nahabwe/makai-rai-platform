@@ -397,3 +397,25 @@ export function controlOptions(
   const name = names.find((c) => c.id === chosen)?.name ?? null;
   return [...controls, { id: chosen, name: FINDINGS_COPY.mitigation.noLongerSuggested(name) }];
 }
+
+/** What the add form says about its control after a draft was restored (`addFormControl`). */
+export type AddFormNotice = { kind: 'applied' | 'dropped'; control: string };
+
+/**
+ * The add form's control after a draft on this device was restored (findings release Task 7, fix round 1: sfh H1, react M2).
+ * "Use this control" wins over the draft's control and is said (`applied`), so the form never shows another control than the
+ * one the person just chose. Without it, a draft's control the finding no longer offers becomes no control and is said
+ * (`dropped`): the add form offers only the finding's list, and the server refuses another. Update forms keep `controlOptions`.
+ */
+export function addFormControl(
+  value: MitigationFormValue, initialControl: string | null, controls: ReadonlyArray<{ id: string }>,
+): { value: MitigationFormValue; notice: AddFormNotice | null } {
+  if (initialControl !== null) {
+    return value.followsControl === initialControl
+      ? { value, notice: null }
+      : { value: { ...value, followsControl: initialControl }, notice: { kind: 'applied', control: initialControl } };
+  }
+  const chosen = value.followsControl;
+  if (chosen === null || controls.some((c) => c.id === chosen)) return { value, notice: null };
+  return { value: { ...value, followsControl: null }, notice: { kind: 'dropped', control: chosen } };
+}

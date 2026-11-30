@@ -15,8 +15,8 @@ import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/dra
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
-  controlOptions, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
-  type ConflictChoice, type MitigationFormValue,
+  addFormControl, controlOptions, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
+  type AddFormNotice, type ConflictChoice, type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { formatDay, formatTime } from '@/lib/format/dates';
 import type { FieldError, MitigationStatus } from '@/types/record';
@@ -28,9 +28,9 @@ const MF = FINDINGS_COPY.mitigationForm;
 export type MitigationFormProps = {
   orgSlug: string; projectId: string; findingId: string; base: MitigationVersionView | null;
   owners: UserRef[]; controls: ReadonlyArray<{ id: string; name: string }>; userId: string; orgId: string;
-  /** Every control of the running content, to name a chosen control outside `controls` (`controlOptions`). */
+  /** Every control of the running content, to name an update form's stored control outside `controls` (`controlOptions`). */
   controlNames?: ReadonlyArray<{ id: string; name: string }>;
-  /** "Use this control" (design §7 S-15): a new mitigation's form opens with this control chosen. */
+  /** "Use this control" (design §7 S-15): a new mitigation's form opens with this control chosen, over a restored draft's. */
   initialControl?: string | null;
   /** Called after a save, so the toggle that holds the form can close it. */
   onSaved?: (text: ReactNode) => void;
@@ -135,6 +135,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const [linkRefusals, setLinkRefusals] = useState(0);
   const [notUploaded, setNotUploaded] = useState<string[]>([]);
   const [cannotKeep, setCannotKeep] = useState(false);
+  const [controlNotice, setControlNotice] = useState<AddFormNotice | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [evidenceKey, setEvidenceKey] = useState(0);
@@ -167,12 +168,14 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     if (store.current === null) { setCannotKeep(true); restored.current = true; return; }
     const r = restoreMitigationDraft(store.current, key, new Date(), p.base);
     if (r.kind === 'restored') {
-      setValue(r.value); setDirty(true); setNotUploaded(r.value.uploading);
+      // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said (fix round 1).
+      const added = p.base === null ? addFormControl(r.value, p.initialControl ?? null, p.controls) : { value: r.value, notice: null };
+      setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
       if (r.conflict !== null) setConflict(r.conflict);
     }
     restored.current = true;
-  }, [key, p.base]);
+  }, [key, p.base, p.initialControl, p.controls]);
 
   // Every change is written (UX-26). A refused write is said in words.
   useEffect(() => {
@@ -333,8 +336,14 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         render={(a) => <textarea {...a} className={textareaClass(err('what'))} name="what" rows={3} value={value.what} onChange={(e) => change({ what: e.target.value })} />}
         after={<p className="ui-count">{characterCount(charCount(value.what), TEXT_MAX)}</p>} />
       <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
-        placeholder={MF.noControl} options={controlOptions(p.controls, value.followsControl, p.controlNames ?? []).map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
-        onChange={(e) => change({ followsControl: e.target.value === '' ? null : e.target.value })} />
+        placeholder={MF.noControl}
+        options={(p.base === null ? p.controls : controlOptions(p.controls, value.followsControl, p.controlNames ?? [])).map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
+        onChange={(e) => { setControlNotice(null); change({ followsControl: e.target.value === '' ? null : e.target.value }); }} />
+      {controlNotice === null ? null : (
+        <p role="status" className="finding-control-notice">
+          {controlNotice.kind === 'applied' ? FINDINGS_COPY.areas.draftControlApplied : FINDINGS_COPY.areas.draftControlDropped} <bdi>{controlNotice.control}</bdi>
+        </p>
+      )}
       {value.status === 'done' ? (
         <fieldset id={id('closureNote')} aria-describedby={closureError ? id('closure-error') : undefined}>
           <legend>{MF.evidenceLegend}</legend>

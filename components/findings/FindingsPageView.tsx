@@ -12,7 +12,7 @@ import { Definition, Term } from '@/components/ui/Definition';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
 import { TERM_ACCEPTED_RISK, TERM_FINDING, TERM_MITIGATION } from '@/lib/vocabulary/terms';
-import type { FindingListItem, FindingsPageData } from '@/lib/findings/pageData';
+import type { FindingListItem, FindingsPageData, StageGroupData } from '@/lib/findings/pageData';
 import { STAGES, type DecisionStatus, type Stage } from '@/types/record';
 import '@/components/ui/pageHeaderStyles';
 import './Findings.css';
@@ -40,16 +40,35 @@ const listUrl = (d: FindingsPageData, extra: Record<string, string>): string => 
  * One list of at most one page of items, with its "Show more" (UX-40). Under content that uses area findings the items stand under
  * their area headings (design §7; AreaBlocks.tsx) at `level`; otherwise one plain list, as before.
  */
-function FindingList({ d, items, level, groupId }: { d: FindingsPageData; items: readonly FindingListItem[]; level: 3 | 4; groupId: string }): ReactElement {
+function FindingList({ d, items, level, groupId, plain = false }: {
+  d: FindingsPageData; items: readonly FindingListItem[]; level: 3 | 4; groupId: string; plain?: boolean;
+}): ReactElement {
   const page = pageOf(items, d.shown, LIST_PAGE_SIZE);
   const row = (f: FindingListItem) => <FindingItem key={f.id} d={d} f={f} />;
   return (
     <>
-      {d.usesAreas
+      {d.usesAreas && !plain
         ? <AreaBlocks d={d} items={page.items} level={level} groupId={groupId} row={row} />
         : <ul className="finding-list">{page.items.map(row)}</ul>}
       {page.hasMore ? <ShowMoreLink href={listUrl(d, { shown: String(page.nextShown) })} label={L.showMore} /> : null}
     </>
+  );
+}
+
+/** Design §7 S-14 (G7): the stage does not apply to the project as described; its findings came from answers given before. */
+function NotApplying({ stage }: { stage: Stage }): ReactElement {
+  return <p className="finding-not-applying">{FINDINGS_COPY.areas.stageNotApplying(STAGE_NAMES[stage])}</p>;
+}
+
+/** A stage's team findings, once, after its subgroups (design §7: "Team findings close each stage's list"; fix round 1, task M9). */
+function StageTeam({ d, g }: { d: FindingsPageData; g: StageGroupData }): ReactElement | null {
+  const team = [...g.noMitigation, ...g.overdue, ...g.other].filter((f) => f.kind === 'team');
+  if (team.length === 0) return null;
+  return (
+    <div className="finding-team">
+      <h3 className="finding-team__heading">{FINDINGS_COPY.areas.raisedByTeam}</h3>
+      <FindingList d={d} items={team} level={4} groupId={`g-${g.stage}-team`} plain />
+    </div>
   );
 }
 
@@ -99,6 +118,8 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
         <div>
           <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}`} className="finding-back">{L.backTo} <bdi>{d.projectName}</bdi></ListLink>
           <h1 className="ui-page-header__title" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}><Term of={TERM_FINDING}>{FINDINGS_COPY.titles.findings}</Term></h1>
+          {/* Fix round 1, task M1: the sketch's lead line, under content that uses area findings. */}
+          {d.usesAreas ? <p className="finding-lead">{FINDINGS_COPY.areas.lead}</p> : null}
         </div>
         <TermList idPrefix={TERMS_ID} items={listTerms(d)} />
       </div>
@@ -117,8 +138,9 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       ) : !hasAny ? (
         <p className="finding-empty">{L.emptyStage}</p>
       ) : null}
-      {/* Design §7 S-14 (G7): one line for each stage that does not apply to the project as described but holds findings. */}
-      {d.notApplying.map((st) => <p key={st} className="finding-not-applying">{FINDINGS_COPY.areas.stageNotApplying(STAGE_NAMES[st])}</p>)}
+      {/* Design §7 S-14 (G7): the not-applying line stands with its stage (fix round 1, task M5); here only for a stage whose
+          findings are all in the cross-stage groups, so it has no section of its own. */}
+      {d.notApplying.filter((st) => !d.stages.some((g) => g.stage === st)).map((st) => <NotApplying key={st} stage={st} />)}
       <Group id="g-done" heading={L.decisionDone} d={d} items={d.decisionDone} />
       <Group id="g-withdrawn-decision" heading={L.decisionWithdrawn} d={d} items={d.decisionWithdrawn} />
       <Group id="g-gate-no" heading={L.gateNo} d={d} items={d.gateNo} />
@@ -127,13 +149,18 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
           {/* The group's heading holds the page's first use of the stage's name: its meaning follows it (D1). */}
           <h2 id={`g-${g.stage}`}><Term of={STAGE_TERMS[g.stage]}>{g.name}</Term>{FINDINGS_COPY.labels.stageCountRest(g.count)}</h2>
           <Definition of={STAGE_TERMS[g.stage]} as="p" />
-          {([[L.noMitigation, g.noMitigation], [L.overdue, g.overdue], [L.open, g.other]] as const).map(([name, items]) =>
-            items.length === 0 ? null : (
+          {d.notApplying.includes(g.stage) ? <NotApplying stage={g.stage} /> : null}
+          {([[L.noMitigation, g.noMitigation], [L.overdue, g.overdue], [L.open, g.other]] as const).map(([name, all]) => {
+            // With area findings, team findings leave the subgroups and close the stage's list once (fix round 1, task M9).
+            const items = d.usesAreas ? all.filter((f) => f.kind !== 'team') : all;
+            return items.length === 0 ? null : (
               <section key={name} aria-label={L.groupLabel(g.name, name)} className="finding-subgroup">
                 <h3>{name}</h3>
                 <FindingList d={d} items={items} level={4} groupId={`g-${g.stage}-${name === L.noMitigation ? 'none' : name === L.overdue ? 'overdue' : 'open'}`} />
               </section>
-            ))}
+            );
+          })}
+          {d.usesAreas ? <StageTeam d={d} g={g} /> : null}
         </section>
       ))}
       <Group id="g-look-again" heading={L.lookAgain} d={d} items={d.lookAgain} />

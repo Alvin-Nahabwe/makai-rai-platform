@@ -8,6 +8,7 @@ import { loadFindingPage, type FindingPageData } from '@/lib/findings/pageData';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import { FindingPageView } from '@/components/findings/FindingPageView';
+import { formRequestOf } from '@/lib/findings/formRequest';
 import RememberProject from '@/components/layout/RememberProject';
 
 type Params = Promise<{ slug: string; id: string; findingId: string }>;
@@ -45,11 +46,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function FindingPage({ params, searchParams }: { params: Params; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { slug, id, findingId } = await params;
   const data = await load(slug, id, findingId);
-  // "Use this control" (design §7 S-15): the view opens the add form with it only when it is one of this finding's controls.
-  const control = (await searchParams)?.control;
+  // The add form's opener in the address (design §7 S-15; fix round 1): "Use this control" and S-14's "Add a mitigation". A
+  // request the page will not honour comes back refused with its reason, and the view says so (sfh C1).
+  const sp = (await searchParams) ?? {};
+  const request = formRequestOf({ control: sp.control, add: sp.add },
+    { controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open' });
   return (
     <>
-      <FindingPageView data={data} useControl={typeof control === 'string' ? control : null} />
+      <FindingPageView data={data} request={request} />
       <RememberProject userId={data.viewer.userId} orgSlug={slug} projectId={data.projectId} />
     </>
   );

@@ -95,7 +95,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     await decide('Q-PP-04', 'partly');
     await decide('Q-PP-05', 'not_yet');
     const html = await list();
-    const pp03 = block(html, `data-area="PP-03"`);
+    const pp03 = block(html, `data-area=\"PP-03\"`, 'div');
     expect(pp03).toContain(areaName('PP-03'));
     expect(pp03).toContain(A.tierWord['must-have']);
     expect(pp03).toContain(FINDINGS_COPY.labels.open);
@@ -128,7 +128,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
   it('an area holding only earlier findings shows its heading with the earlier finding and its own actions, and no area-level buttons (§6.4)', async () => {
     const e = await earlier('Q-PP-01');
     const html = await list();
-    const pp01 = block(html, 'data-area="PP-01"');
+    const pp01 = block(html, 'data-area=\"PP-01\"', 'div');
     expect(pp01).toContain(areaName('PP-01'));
     expect(pp01).toContain(A.earlierFinding);
     expect(pp01).toContain(`/findings/${e.id}`);
@@ -140,7 +140,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     const e = await earlier('Q-PP-10');
     await addMitigationVersion(fx, e.id, { status: 'done', owner: 'assessor', dueDate: '2026-12-01' });
     const html = await list();
-    const pp02 = block(html, 'data-area="PP-02"');
+    const pp02 = block(html, 'data-area=\"PP-02\"', 'div');
     const history = block(pp02, 'data-earlier-history', 'details');
     expect(history).toContain(`/findings/${e.id}`);
     expect(history).not.toMatch(/<details[^>]*\sopen/);
@@ -148,17 +148,17 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
 
   it('area-level actions: Add a mitigation for a role with mitigation:write, Accept the risk for one with risk:accept; none for a reviewer or in an archived project', async () => {
     await decide('Q-PP-05', 'partly');
-    const owner = block(await list('owner'), 'data-area="PP-03"');
+    const owner = block(await list('owner'), 'data-area=\"PP-03\"', 'div');
     expect(owner).toContain(A.addMitigation);
     expect(owner).toContain(A.acceptRisk);
-    const assessor = block(await list('assessor'), 'data-area="PP-03"');
+    const assessor = block(await list('assessor'), 'data-area=\"PP-03\"', 'div');
     expect(assessor).toContain(A.addMitigation);
     expect(assessor).not.toContain(A.acceptRisk);
-    const reviewer = block(await list('reviewer'), 'data-area="PP-03"');
+    const reviewer = block(await list('reviewer'), 'data-area=\"PP-03\"', 'div');
     expect(reviewer).not.toContain(A.addMitigation);
     expect(reviewer).not.toContain(A.acceptRisk);
     await testDb.project.update({ where: { id: project.id }, data: { archivedAt: new Date() } });
-    const archived = block(await list('owner'), 'data-area="PP-03"');
+    const archived = block(await list('owner'), 'data-area=\"PP-03\"', 'div');
     expect(archived).not.toContain(A.addMitigation);
     expect(archived).not.toContain(A.acceptRisk);
   });
@@ -183,7 +183,47 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     const html = await list();
     expect(html).toContain(A.stageNotApplying(STAGE_NAMES['in-processing']));
     expect(html).not.toContain(A.stageNotApplying(STAGE_NAMES['pre-processing']));
-    expect(html.indexOf(A.stageNotApplying(STAGE_NAMES['in-processing']))).toBeLessThan(html.indexOf('id="g-in-processing"'));
+    // Fix round 1, task M5: the line stands with the stage it explains, under its heading, once.
+    expect(html.indexOf(A.stageNotApplying(STAGE_NAMES['in-processing']))).toBeGreaterThan(html.indexOf('id="g-in-processing"'));
+    expect(html.split(A.stageNotApplying(STAGE_NAMES['in-processing']))).toHaveLength(2);
+  });
+
+  it('fix round 1, task M2: a not-applying stage holding only a team finding has no not-applying line', async () => {
+    await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: project.id, developmentStage: 'concept' } });
+    await addFinding(fx, project.id, { stage: 'in-processing', source: 'team', riskArea: 'IP-01' });
+    expect(await list()).not.toContain(A.stageNotApplying(STAGE_NAMES['in-processing']));
+  });
+
+  it('fix round 1, task M1: the lead line stands under the heading when the content uses area findings', async () => {
+    await decide('Q-PP-05', 'partly');
+    const html = await list();
+    expect(html.indexOf(A.lead)).toBeGreaterThan(html.indexOf('<h1'));
+  });
+
+  it('fix round 1, task M9: "Raised by the team" heads a stage\'s team findings once, after its subgroups', async () => {
+    await decide('Q-PP-05', 'partly');
+    await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });
+    const planned = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });
+    await addMitigationVersion(fx, planned.id, { status: 'planned', owner: 'assessor', dueDate: '2099-01-01' });
+    const html = await list();
+    const pre = block(html, 'aria-labelledby="g-pre-processing"');
+    // One heading (the rows' own source label also reads "Raised by the team"), after the area blocks.
+    expect(pre.match(/class="finding-team__heading">/g)).toHaveLength(1);
+    expect(pre.indexOf('finding-team__heading')).toBeGreaterThan(pre.lastIndexOf('data-area='));
+    expect(pre).toContain(`/findings/${planned.id}`);
+  });
+
+  it('fix round 1, task M4: S-14\'s "Add a mitigation" opens the form on S-15', async () => {
+    await decide('Q-PP-05', 'partly');
+    const area = await areaFinding();
+    expect(block(await list(), 'data-area="PP-03"', 'div')).toContain(`/findings/${area.id}?add=1#f-mitigations`);
+  });
+
+  it('fix round 1, react M3: an area block is not a named region; its heading stays', async () => {
+    await decide('Q-PP-05', 'partly');
+    const pp03 = block(await list(), 'data-area="PP-03"', 'div');
+    expect(pp03.slice(0, pp03.indexOf('>'))).not.toContain('aria-labelledby');
+    expect(pp03).toMatch(/<h[34] id="[^"]+" class="finding-area__name">/);
   });
 
   it('under content without area findings the page shows no area heading (0.0.1-fixture renders as before)', async () => {
@@ -215,6 +255,24 @@ describe('S-15 for an area finding (design §7 sketch)', () => {
     expect(lines).toContain(A.unticked);
     expect(lines).toContain('Labeling bias');
     expect(lines).not.toContain('>Historical bias<');
+  });
+
+  it('fix round 1, sfh M2: a checklist line in place lists no unticked options', async () => {
+    await decide('Q-PP-17', 'partly', { options: ['Historical bias'] });
+    await decide('Q-PP-16', 'partly');
+    await decide('Q-PP-17', 'done', { options: ['Historical bias'] });
+    const area = await areaFinding('PP-02');
+    const lines = block(await findingPage(area.id), 'aria-labelledby="f-lines"');
+    const q17 = block(lines, 'data-line="Q-PP-17"', 'li');
+    expect(q17).toContain('data-line="Q-PP-17"');
+    expect(q17).not.toContain(A.unticked);
+  });
+
+  it('fix round 1, task M7: an earlier finding\'s S-15 heading is its gap sentence, as S-14\'s link reads', async () => {
+    const e = await earlier('Q-PP-01');
+    const html = await findingPage(e.id);
+    expect(html).toContain(`<bdi>${q('Q-PP-01').gapSentence}</bdi></h1>`);
+    expect(block(await list(), 'data-area="PP-01"', 'div')).toContain(q('Q-PP-01').gapSentence);
   });
 
   it('a line no control covers says so instead of offering the area\'s controls (G4)', async () => {

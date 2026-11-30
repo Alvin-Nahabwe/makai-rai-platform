@@ -4,7 +4,7 @@ import { TierWord } from '@/components/findings/TierWord';
 import { ListLink } from '@/components/ui/ListLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { findingStateLabel } from '@/lib/findings/labels';
-import type { FindingPageData } from '@/lib/findings/pageData';
+import type { FindingPageData, LineItem } from '@/lib/findings/pageData';
 
 /**
  * S-15's parts for an area finding (design §7 sketch; Task 7), split from FindingPageView so that file keeps its size (design
@@ -27,6 +27,13 @@ export function AreaCloseBox({ d }: { d: FindingPageData }): ReactElement | null
   );
 }
 
+/**
+ * A line's words (fix round 1, sfh M1): its gap sentence; for a live question with none (content without gap sentences), its
+ * question text; "removed" only for a question running content no longer holds.
+ */
+export const lineWords = (l: Pick<LineItem, 'removed' | 'gapSentence' | 'questionText' | 'questionId'>): string =>
+  l.removed ? A.removedLine : l.gapSentence ?? l.questionText ?? l.questionId;
+
 export function AreaLines({ d }: { d: FindingPageData }): ReactElement | null {
   if (d.kind !== 'area') return null;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}/stages/${d.detail.stage}/questions`;
@@ -36,11 +43,11 @@ export function AreaLines({ d }: { d: FindingPageData }): ReactElement | null {
       <ul className="finding-lines finding-lines--page">
         {d.lines.map((l) => (
           <li key={l.questionId} className="finding-line" data-line={l.questionId}>
-            <p className="finding-line__gap">{l.removed || l.gapSentence === null ? A.removedLine : l.gapSentence}</p>
+            <p className="finding-line__gap">{lineWords(l)}</p>
             <p className="finding-row__meta">
               {l.answerWord === null ? null : <><span className="status-label">{l.answerWord}</span>{S}</>}
               {l.tier === null ? null : <><TierWord tier={l.tier} />{S}</>}
-              {l.removed ? l.questionId : <ListLink href={`${base}/${l.questionId}`}>{A.lineQuestion}</ListLink>}
+              {l.removed ? l.questionId : <ListLink href={`${base}/${l.questionId}`} aria-label={A.namedAction(A.lineQuestion, lineWords(l))}>{A.lineQuestion}</ListLink>}
             </p>
             {l.unticked === null || l.unticked.length === 0 ? null : (
               <div className="finding-line__unticked">
