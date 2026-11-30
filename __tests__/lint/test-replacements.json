@@ -3804,7 +3804,7 @@
     "kind": "structure",
     "changed": "__tests__/integration/v060-rls.test.ts::(module)",
     "replacedBy": "__tests__/integration/v060-rls.test.ts::NFR-SEC-01: for each tenant table, org A reads 0 rows of org B, and cannot insert a row carrying B where it may insert",
-    "property": "Every tenant table has a row builder, so the isolation case reaches each table pg_catalog lists. The findings release adds the tenant table finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql), so the module gains its builder, an area-finding builder it depends on, the two ids they need (decisionQuestion, areaFinding) and the inserts in buildOrg.",
+    "property": "Every tenant table has a row builder, so the isolation case reaches each table pg_catalog lists. The findings release adds the tenant table finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql), so the module gains its builder, the area-finding and Partly-decision builders it depends on (finding_lines_check_refs refuses a line citing any other status), the three ids they need (areaFinding, lineQuestion, lineDecision) and the inserts in buildOrg.",
     "proof": "The named case enumerates the orgId tables from pg_catalog and fails when one has no builder; with the new builder it reads 0 of B's finding_lines rows from A and its insert of B's line from A's session is refused by row-level security. No existing builder, insert or case changed."
   },
   {
@@ -3812,8 +3812,8 @@
     "kind": "structure",
     "changed": "__tests__/integration/authz-db-policies.test.ts::(module)",
     "replacedBy": "__tests__/integration/authz-db-policies.test.ts::FR-AUTHZ-03: for each tenant table, organisation A reads none of organisation B's rows",
-    "property": "seedEveryTenantTable writes a row in every table that holds organisation rows, so the per-table cases are not vacuous. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is a new tenant and append-only table, so the seed adds an area finding and one line on the seed's Q-PP-02 decision.",
-    "proof": "The named case and the append-only refusal case both assert each table holds a row before probing it; both pass with finding_lines seeded in each organisation. The eight added lines are inserts only; no existing line changed."
+    "property": "seedEveryTenantTable writes a row in every table that holds organisation rows, so the per-table cases are not vacuous. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is a new tenant and append-only table, so the seed adds a Partly decision (Q-PP-03), an area finding and one line on that decision.",
+    "proof": "The named case and the append-only refusal case both assert each table holds a row before probing it; both pass with finding_lines seeded in each organisation. The added lines are inserts only; no existing line changed."
   },
   {
     "task": "findings release, task 2",
@@ -3821,7 +3821,7 @@
     "changed": "__tests__/integration/prj-archive.test.ts::FR-PRJ-03: projectHasRecords covers every table that references projects",
     "replacedBy": "__tests__/integration/prj-archive.test.ts::FR-PRJ-03: projectHasRecords covers every table that references projects",
     "property": "Every table with a foreign key to projects has a ROW builder and is in TABLES_WITH_RECORDS (lib/data/projects.ts). finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) references projects, so the case gains its ROW builder; the list gains the table.",
-    "proof": "The same case: it reads the referencing tables from pg_constraint and fails on one without a builder (it did, before the builder). The builder also writes an area finding and a decision version, which a line needs, so the per-table projectHasRecords check is not specific to finding_lines; the catalogue comparison is what pins it."
+    "proof": "The same case: it reads the referencing tables from pg_constraint and fails on one without a ROW builder (it did, before the builder). The builder also writes an area finding and a decision version, which a line needs, so this case's per-table projectHasRecords check would pass with finding_lines missing from TABLES_WITH_RECORDS. What pins the list is the new case 'FR-PRJ-03: TABLES_WITH_RECORDS names exactly the tables that reference projects, project_metadata aside' in the same file, which reads the list from lib/data/projects.ts and compares it with pg_constraint; it fails when finding_lines is removed from the list."
   },
   {
     "task": "findings release, task 2",
@@ -3846,5 +3846,13 @@
     "replacedBy": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 28 orgId-bearing tables, so T1 cannot pass vacuously",
     "property": "The hand-kept list of orgId-bearing tables forces whoever adds one to touch it. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is the 28th, so the list gains it, the title says 28 and the comment names the migration.",
     "proof": "The renamed case compares the orgId tables pg_catalog lists with the hand list; it failed listing finding_lines before and passes with it."
+  },
+  {
+    "task": "findings release, task 2 (review fix round 1)",
+    "kind": "rule",
+    "changed": "__tests__/lint/migration-expand-only.test.ts::NFR-REL-07: no new CHECK constraint on a table v0.5.0 writes except the allow-list",
+    "replacedBy": "__tests__/lint/migration-expand-only.test.ts::NFR-REL-07: no new CHECK constraint on a table v0.5.0 writes, or a finding table the findings release changes, except the allow-list",
+    "property": "No migration adds a CHECK a running image's rows or writes could fail, except an allow-listed one. The rule now also covers findings and finding_lines (FINDINGS_RELEASE_WRITTEN), which the running v0.12.0 image writes and the findings release changes; before, a stricter CHECK on either passed unseen (review db L5). findings_area_check takes an ALLOWED entry: it binds only source 'area', which no v0.12.0 row or write has.",
+    "proof": "The renamed case runs addedChecks over V050_WRITTEN plus findings and finding_lines and filters the allow-list; without the findings_area_check entry it failed naming that constraint, and with it it passes. Every V050_WRITTEN table is still checked as before."
   }
 ]

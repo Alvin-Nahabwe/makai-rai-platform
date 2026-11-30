@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHash, randomUUID } from 'node:crypto';
 import { Client } from 'pg';
-import type { OrgContext } from '../../lib/data/tenant';
-import { withOrg } from '../../lib/data/tenant';
-import { projectHasRecords } from '../../lib/data/projects';
 import { resetDb } from '../helpers/db';
 
 /**
@@ -26,8 +23,6 @@ let app: Client;
 type Org = { org: string; user: string; project: string; otherProject: string };
 let A: Org;
 let B: Org;
-
-const ctx = (orgId: string) => ({ orgId, role: 'owner' }) as OrgContext;
 
 /** Runs `sql` as makrai_app in organisation `orgId` and commits, or rolls back and rethrows. */
 async function asApp<T = Record<string, unknown>>(orgId: string, sql: string, params: unknown[] = []): Promise<T[]> {
@@ -133,41 +128,76 @@ describe('area findings in findings (design §6.1)', () => {
   });
 });
 
+/**
+ * Every refusal of finding_lines_check_refs() carries that constraint name, a SQLSTATE and its own message (review
+ * sfh L3): a not-found parent is 23503, a parent of the wrong shape 23514.
+ */
+const refusal = (code: '23503' | '23514', message: RegExp) =>
+  expect.objectContaining({ code, constraint: 'finding_lines_check_refs', message: expect.stringMatching(message) });
+
+/** Runs `sql` as makrai_app with app.current_org_id set to `setting` (null: never set), and rolls back. */
+async function asAppWithOrgSetting(setting: string | null, sql: string, params: unknown[]): Promise<void> {
+  await app.query('BEGIN');
+  try {
+    if (setting !== null) await app.query(`SELECT set_config('app.current_org_id', $1, true)`, [setting]);
+    await app.query(sql, params);
+  } finally {
+    await app.query('ROLLBACK');
+  }
+}
+
 describe('finding_lines integrity (finding_lines_check_refs)', () => {
   it('refuses a line whose finding is a shortfall', async () => {
     const dv = await decision(A, { questionId: 'Q-PP-10' });
     const shortfall = await finding(A, { source: 'shortfall', questionId: 'Q-PP-10', decisionVersionId: dv, riskArea: null });
-    await expect(line(A, { areaFindingId: shortfall, questionId: 'Q-PP-10', decisionVersionId: dv })).rejects.toThrow(/is not an area finding/);
+    await expect(line(A, { areaFindingId: shortfall, questionId: 'Q-PP-10', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23514', /^finding_lines: finding .* is not an area finding$/));
   });
 
   it('refuses a line whose area finding is of another project', async () => {
     const dv = await decision(A, { questionId: 'Q-PP-11' });
     const af = await finding(A, { project: A.otherProject });
-    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-11', decisionVersionId: dv })).rejects.toThrow(/area finding .* is of another project or stage/);
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-11', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23514', /^finding_lines: area finding .* is of another project or stage$/));
   });
 
   it('refuses a line whose area finding is of another stage', async () => {
     const dv = await decision(A, { questionId: 'Q-PP-12' });
     const af = await finding(A, { stage: 'in-processing' });
-    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-12', decisionVersionId: dv })).rejects.toThrow(/area finding .* is of another project or stage/);
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-12', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23514', /^finding_lines: area finding .* is of another project or stage$/));
   });
 
   it('refuses a line whose decision version is of another question', async () => {
     const dv = await decision(A, { questionId: 'Q-PP-13' });
     const af = await finding(A);
-    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-14', decisionVersionId: dv })).rejects.toThrow(/decision version .* is of another project, stage or question/);
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-14', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23514', /^finding_lines: decision version .* is of another project, stage or question$/));
   });
 
   it('refuses a line whose decision version is of another project', async () => {
     const dv = await decision(A, { project: A.otherProject, questionId: 'Q-PP-15' });
     const af = await finding(A);
-    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-15', decisionVersionId: dv })).rejects.toThrow(/decision version .* is of another project, stage or question/);
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-15', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23514', /^finding_lines: decision version .* is of another project, stage or question$/));
   });
 
   it('refuses a line whose decision version is of another stage', async () => {
     const dv = await decision(A, { stage: 'in-processing', questionId: 'Q-PP-16' });
     const af = await finding(A);
-    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-16', decisionVersionId: dv })).rejects.toThrow(/decision version .* is of another project, stage or question/);
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-16', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23514', /^finding_lines: decision version .* is of another project, stage or question$/));
+  });
+
+  it('refuses a line whose decision version is not a Partly or Not yet save, and accepts a Not yet save', async () => {
+    const af = await finding(A);
+    for (const status of ['done', 'not_applicable', 'withdrawn']) {
+      const dv = await decision(A, { questionId: `Q-PP-S-${status}`, status });
+      await expect(line(A, { areaFindingId: af, questionId: `Q-PP-S-${status}`, decisionVersionId: dv }), status)
+        .rejects.toEqual(refusal('23514', /^finding_lines: decision version .* is not a Partly or Not yet save$/));
+    }
+    const notYet = await decision(A, { questionId: 'Q-PP-S-not_yet', status: 'not_yet' });
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-S-not_yet', decisionVersionId: notYet })).resolves.toBeDefined();
   });
 
   it('refuses a second line for the same question in one area finding', async () => {
@@ -177,17 +207,101 @@ describe('finding_lines integrity (finding_lines_check_refs)', () => {
     await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-17', decisionVersionId: dv })).rejects.toThrow(/finding_lines_orgId_areaFindingId_questionId_key/);
   });
 
-  it('refuses, by the composite foreign key, a line of one organisation pointing at another organisation\'s area finding, even as the owner role', async () => {
+  it('refuses, as the owner role, a line pointing at another organisation\'s area finding (not found in the line\'s organisation)', async () => {
     const dvA = await decision(A, { questionId: 'Q-PP-18' });
     const afB = await finding(B);
     await expect(owner.query(LINE_SQL, [randomUUID(), A.org, A.project, 'pre-processing', afB, 'Q-PP-18', dvA]))
-      .rejects.toThrow(/finding_lines_orgId_areaFindingId_fkey/);
+      .rejects.toEqual(refusal('23503', /^finding_lines: area finding .* not found$/));
+  });
+
+  it('refuses, as the owner role, a line pointing at another organisation\'s decision version', async () => {
+    const afA = await finding(A);
+    const dvB = await decision(B, { questionId: 'Q-PP-21' });
+    await expect(owner.query(LINE_SQL, [randomUUID(), A.org, A.project, 'pre-processing', afA, 'Q-PP-21', dvB]))
+      .rejects.toEqual(refusal('23503', /^finding_lines: decision version .* not found$/));
+  });
+
+  it('refuses a makrai_app line with its own area finding and another organisation\'s decision version', async () => {
+    const afA = await finding(A);
+    const dvB = await decision(B, { questionId: 'Q-PP-22' });
+    await expect(line(A, { areaFindingId: afA, questionId: 'Q-PP-22', decisionVersionId: dvB }))
+      .rejects.toEqual(refusal('23503', /^finding_lines: decision version .* not found$/));
+  });
+
+  it('refuses a makrai_app line whose area finding or decision version does not exist', async () => {
+    const dv = await decision(A, { questionId: 'Q-PP-23' });
+    const af = await finding(A);
+    await expect(line(A, { areaFindingId: randomUUID(), questionId: 'Q-PP-23', decisionVersionId: dv }))
+      .rejects.toEqual(refusal('23503', /^finding_lines: area finding .* not found$/));
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-23', decisionVersionId: randomUUID() }))
+      .rejects.toEqual(refusal('23503', /^finding_lines: decision version .* not found$/));
   });
 
   it('refuses, by row-level security, a makrai_app insert carrying another organisation', async () => {
     const dvB = await decision(B, { questionId: 'Q-PP-19' });
     const afB = await finding(B);
     await expect(line(B, { areaFindingId: afB, questionId: 'Q-PP-19', decisionVersionId: dvB }, A.org)).rejects.toThrow(/row-level security/);
+  });
+
+  it('refuses, by row-level security, a makrai_app insert with app.current_org_id unset or empty', async () => {
+    const dv = await decision(A, { questionId: 'Q-PP-24' });
+    const af = await finding(A);
+    const params = [randomUUID(), A.org, A.project, 'pre-processing', af, 'Q-PP-24', dv];
+    await expect(asAppWithOrgSetting(null, LINE_SQL, params)).rejects.toThrow(/row-level security/);
+    await expect(asAppWithOrgSetting('', LINE_SQL, params)).rejects.toThrow(/row-level security/);
+  });
+
+  /**
+   * Review Important 1 (race.cjs): a parent that is not yet committed when the trigger reads, and committed by the
+   * end-of-statement foreign-key check, must not pass the trigger's checks. Session 1 holds an uncommitted shortfall
+   * finding (or a decision version of another question). Session 3 holds an uncommitted valid line with id I, so
+   * session 2's insert of line I on session 1's parent passes its BEFORE trigger and then waits on the primary key.
+   * Session 1 commits and session 3 rolls back; session 2's statement then ends, and its foreign-key check sees the
+   * now-committed parent. Before the fix that line was inserted on a shortfall finding; the trigger must refuse it
+   * (not found) before the wait, so the outcome does not depend on timing.
+   */
+  it('refuses a line on a parent another session has not yet committed, even when that session commits before the line\'s statement ends', async () => {
+    const s1 = new Client({ connectionString: process.env.APP_DATABASE_URL, options: '' });
+    const s2 = new Client({ connectionString: process.env.APP_DATABASE_URL, options: '' });
+    const s3 = new Client({ connectionString: process.env.APP_DATABASE_URL, options: '' });
+    await Promise.all([s1.connect(), s2.connect(), s3.connect()]);
+    try {
+      const dv = await decision(A, { questionId: 'Q-PP-25' });
+      const af = await finding(A);
+      const begin = async (c: Client) => { await c.query('BEGIN'); await c.query(`SELECT set_config('app.current_org_id', $1, true)`, [A.org]); };
+      const cases: { label: string; parent: () => Promise<{ areaFindingId: string; decisionVersionId: string }>; message: RegExp }[] = [
+        { label: 'shortfall finding', message: /^finding_lines: area finding .* not found$/, parent: async () => {
+          const x = randomUUID();
+          await s1.query(AREA_FINDING_SQL, [x, A.org, A.project, 'pre-processing', 'shortfall', 'Q-PP-25', dv, null, null, null, A.user, randomUUID(), hex64(x)]);
+          return { areaFindingId: x, decisionVersionId: dv };
+        } },
+        { label: 'decision version of another question', message: /^finding_lines: decision version .* not found$/, parent: async () => {
+          const y = randomUUID();
+          await s1.query(`INSERT INTO decision_versions (id, "orgId", "projectId", stage, "questionId", "contentVersionId", "versionNumber", status, "enteredById", "enteredByRole", "requestId", "requestDigest")
+            VALUES ($1, $2, $3, 'pre-processing', 'Q-PP-OTHER', $4, 1, 'partly', $5, 'owner', $6, $7)`, [y, A.org, A.project, FV, A.user, randomUUID(), hex64(y)]);
+          return { areaFindingId: af, decisionVersionId: y };
+        } },
+      ];
+      for (const c of cases) {
+        const lineId = randomUUID();
+        await begin(s1);
+        const ids = await c.parent();
+        await begin(s3);
+        await s3.query(LINE_SQL, [lineId, A.org, A.project, 'pre-processing', af, 'Q-PP-25', dv]);   // holds id I, uncommitted
+        await begin(s2);
+        const pending = s2.query(LINE_SQL, [lineId, A.org, A.project, 'pre-processing', ids.areaFindingId, 'Q-PP-25', ids.decisionVersionId])
+          .then(() => ({ inserted: true }), (e: unknown) => e);
+        await new Promise((r) => setTimeout(r, 300));
+        await s1.query('COMMIT');
+        await s3.query('ROLLBACK');
+        const outcome = await pending;
+        await s2.query('ROLLBACK');
+        expect(outcome, c.label).toEqual(refusal('23503', c.message));
+      }
+    } finally {
+      await Promise.allSettled([s1.query('ROLLBACK'), s2.query('ROLLBACK'), s3.query('ROLLBACK')]);
+      await Promise.all([s1.end(), s2.end(), s3.end()]);
+    }
   });
 });
 
@@ -230,9 +344,16 @@ describe('finding_lines tenancy and append-only rules (design §3)', () => {
     ]);
     const [fn] = (await owner.query(`SELECT prosecdef FROM pg_proc WHERE proname = 'finding_lines_check_refs'`)).rows;
     expect(fn).toEqual({ prosecdef: false });   // SECURITY INVOKER: it reads under the writer's RLS
-  });
-
-  it('a project with a line is a project with records (TABLES_WITH_RECORDS)', async () => {
-    expect(await withOrg(ctx(A.org), (tx) => projectHasRecords(tx, A.project))).toBe(true);
+    // The three composite foreign keys, RESTRICT on delete and update. The trigger refuses a missing parent first, so
+    // no insert reaches them; they are what holds if the trigger were ever dropped.
+    const fks = (await owner.query(`SELECT conname AS name, confrelid::regclass::text AS parent, confdeltype AS del, confupdtype AS upd,
+        (SELECT array_agg(a.attname::text ORDER BY k.ord) FROM unnest(conkey) WITH ORDINALITY k(attnum, ord)
+          JOIN pg_attribute a ON a.attrelid = conrelid AND a.attnum = k.attnum) AS cols
+      FROM pg_constraint WHERE conrelid = 'finding_lines'::regclass AND contype = 'f' ORDER BY 1`)).rows;
+    expect(fks).toEqual([
+      { name: 'finding_lines_orgId_areaFindingId_fkey', parent: 'findings', del: 'r', upd: 'r', cols: ['orgId', 'areaFindingId'] },
+      { name: 'finding_lines_orgId_decisionVersionId_fkey', parent: 'decision_versions', del: 'r', upd: 'r', cols: ['orgId', 'decisionVersionId'] },
+      { name: 'finding_lines_orgId_projectId_fkey', parent: 'projects', del: 'r', upd: 'r', cols: ['orgId', 'projectId'] },
+    ]);
   });
 });

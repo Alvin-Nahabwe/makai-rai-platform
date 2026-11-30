@@ -235,6 +235,21 @@ describe('delete only when empty (route 24 DELETE)', () => {
     expect(await withOrg(ctxFor(fx, 'owner'), (tx) => projectHasRecords(tx, empty.id))).toBe(false);
     expect((await del(fx, 'owner', empty.id)).status).toBe(200);
   });
+
+  it('FR-PRJ-03: TABLES_WITH_RECORDS names exactly the tables that reference projects, project_metadata aside', async () => {
+    // The ROW loop above cannot tell a table missing from the list when its row also writes a listed table (a
+    // finding_lines row needs a finding and a decision version), so the list itself is compared with the catalogue. It is
+    // read from the source, as __tests__/lint/no-frozen-table-reads.test.ts reads it, because the module does not export it.
+    const { readFileSync } = await import('node:fs');
+    const list = /const TABLES_WITH_RECORDS = \[([^\]]*)\]/.exec(readFileSync('lib/data/projects.ts', 'utf8'));
+    expect(list).not.toBeNull();
+    const listed = [...list![1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+    const referencing = (await testDb.$queryRawUnsafe<{ t: string }[]>(
+      `SELECT DISTINCT conrelid::regclass::text AS t FROM pg_constraint WHERE contype = 'f' AND confrelid = 'projects'::regclass ORDER BY 1`))
+      .map((x) => x.t).filter((t) => t !== 'project_metadata');
+    expect(listed).toEqual(referencing);
+    expect(listed).toContain('finding_lines');
+  });
 });
 
 describe('the write lists', () => {

@@ -4,16 +4,25 @@
 -- findings and never reads finding_lines, so every one of its writes still succeeds. Nothing is written to any row.
 -- The tenant-table pattern is 20261030000300_v060_03_tenant's (policy, FORCE RLS, ENABLE ALWAYS triggers, grants).
 
+-- v0.12.0 keeps serving while this runs. A lock this file cannot get within 5 seconds fails the deploy, which can be
+-- retried, instead of queueing every findings read and write behind a waiting ACCESS EXCLUSIVE request. Prisma runs
+-- the file's statements one transaction each on one session, so this SET holds for every statement below.
+SET lock_timeout = '5s';
+
 -- ---------------------------------------------------------------------------------------
 -- findings: the wider source CHECK (allow-listed in __tests__/lint/migration-expand-only.test.ts; every existing row
--- and v0.12.0 write meets it), and the shape of an area finding. Both are in one statement, so no moment exists
--- without a source CHECK. findings_area_check binds only source 'area', which no existing row has.
+-- and v0.12.0 write meets it), and the shape of an area finding (allow-listed too: it binds only source 'area', which
+-- no existing row has). The DROP and the two ADDs are one statement, so no moment exists without a source CHECK. Both
+-- are added NOT VALID, so the statement holds its ACCESS EXCLUSIVE lock without scanning the table; a NOT VALID CHECK
+-- still binds every new write. The VALIDATEs then scan under SHARE UPDATE EXCLUSIVE, which blocks no read or write.
 ALTER TABLE "findings"
   DROP CONSTRAINT "findings_source_check",
-  ADD CONSTRAINT "findings_source_check" CHECK ("source" IN ('shortfall', 'team', 'area')),
+  ADD CONSTRAINT "findings_source_check" CHECK ("source" IN ('shortfall', 'team', 'area')) NOT VALID,
   ADD CONSTRAINT "findings_area_check"
     CHECK ("source" <> 'area' OR ("riskArea" IS NOT NULL AND "questionId" IS NULL AND "decisionVersionId" IS NULL
-      AND "title" IS NULL AND "description" IS NULL));
+      AND "title" IS NULL AND "description" IS NULL)) NOT VALID;
+ALTER TABLE "findings" VALIDATE CONSTRAINT "findings_source_check";
+ALTER TABLE "findings" VALIDATE CONSTRAINT "findings_area_check";
 
 -- ---------------------------------------------------------------------------------------
 -- finding_lines: one row per question on an area finding. decisionVersionId is the Partly or Not yet save that put
@@ -42,11 +51,15 @@ CREATE INDEX "finding_lines_orgId_projectId_stage_idx" ON "finding_lines"("orgId
 CREATE INDEX "finding_lines_orgId_decisionVersionId_idx" ON "finding_lines"("orgId", "decisionVersionId");
 
 -- Integrity behind RLS (design §6.1): the area finding is an area finding of the line's project and stage, and the
--- decision version is of the line's project, stage and question. SECURITY INVOKER: it reads under the writer's RLS,
--- so it neither sees nor discloses another organisation's rows. A parent it cannot see is left to the two checks
--- that refuse it after this trigger: the org_isolation WITH CHECK (another organisation's row: PostgreSQL applies it
--- after BEFORE ROW triggers) and the composite foreign key (a missing row). Every parent is append-only, so what this
--- checks at insert cannot change afterwards.
+-- decision version is a Partly or Not yet save of the line's project, stage and question. SECURITY INVOKER: it reads
+-- under the writer's RLS, so it neither sees nor discloses another organisation's rows. A parent it cannot find is
+-- refused here, with one exception: a makrai_app line carrying an organisation other than the session's, which the
+-- org_isolation WITH CHECK refuses after this trigger (PostgreSQL applies it after BEFORE ROW triggers), so that case
+-- keeps its row-level security error. Refusing every other not-found parent here, rather than leaving it to the
+-- composite foreign key, matters: under READ COMMITTED the foreign-key check runs at the end of the statement on a
+-- later snapshot, so a parent committed in between (a shortfall finding, or a version of another question) would pass
+-- the key without ever being checked. Every parent is append-only (erasure nulls only text columns this does not
+-- read), so what this checks at insert cannot change afterwards. Each refusal names this function as its constraint.
 CREATE FUNCTION finding_lines_check_refs() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -55,24 +68,43 @@ AS $$
 DECLARE
   f record;
   d record;
+  rls_refuses boolean := row_security_active('public.finding_lines')
+    AND NEW."orgId" IS DISTINCT FROM NULLIF(current_setting('app.current_org_id', true), '');
 BEGIN
   SELECT x."source", x."projectId", x."stage" INTO f FROM public."findings" x
     WHERE x."orgId" = NEW."orgId" AND x."id" = NEW."areaFindingId";
-  IF FOUND THEN
-    IF f."source" <> 'area' THEN
-      RAISE EXCEPTION 'finding_lines: finding % is not an area finding', NEW."areaFindingId"
-        USING ERRCODE = 'check_violation';
+  IF NOT FOUND THEN
+    IF NOT rls_refuses THEN
+      RAISE EXCEPTION 'finding_lines: area finding % not found', NEW."areaFindingId"
+        USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'finding_lines_check_refs';
     END IF;
-    IF f."projectId" <> NEW."projectId" OR f."stage" <> NEW."stage" THEN
+  ELSE
+    IF f."source" IS DISTINCT FROM 'area' THEN
+      RAISE EXCEPTION 'finding_lines: finding % is not an area finding', NEW."areaFindingId"
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'finding_lines_check_refs';
+    END IF;
+    IF f."projectId" IS DISTINCT FROM NEW."projectId" OR f."stage" IS DISTINCT FROM NEW."stage" THEN
       RAISE EXCEPTION 'finding_lines: area finding % is of another project or stage', NEW."areaFindingId"
-        USING ERRCODE = 'check_violation';
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'finding_lines_check_refs';
     END IF;
   END IF;
-  SELECT x."projectId", x."stage", x."questionId" INTO d FROM public."decision_versions" x
+  SELECT x."projectId", x."stage", x."questionId", x."status" INTO d FROM public."decision_versions" x
     WHERE x."orgId" = NEW."orgId" AND x."id" = NEW."decisionVersionId";
-  IF FOUND AND (d."projectId" <> NEW."projectId" OR d."stage" <> NEW."stage" OR d."questionId" <> NEW."questionId") THEN
-    RAISE EXCEPTION 'finding_lines: decision version % is of another project, stage or question', NEW."decisionVersionId"
-      USING ERRCODE = 'check_violation';
+  IF NOT FOUND THEN
+    IF NOT rls_refuses THEN
+      RAISE EXCEPTION 'finding_lines: decision version % not found', NEW."decisionVersionId"
+        USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'finding_lines_check_refs';
+    END IF;
+  ELSE
+    IF d."projectId" IS DISTINCT FROM NEW."projectId" OR d."stage" IS DISTINCT FROM NEW."stage"
+       OR d."questionId" IS DISTINCT FROM NEW."questionId" THEN
+      RAISE EXCEPTION 'finding_lines: decision version % is of another project, stage or question', NEW."decisionVersionId"
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'finding_lines_check_refs';
+    END IF;
+    IF d."status" IS NULL OR d."status" NOT IN ('partly', 'not_yet') THEN
+      RAISE EXCEPTION 'finding_lines: decision version % is not a Partly or Not yet save', NEW."decisionVersionId"
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'finding_lines_check_refs';
+    END IF;
   END IF;
   RETURN NEW;
 END

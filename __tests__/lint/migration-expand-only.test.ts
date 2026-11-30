@@ -22,6 +22,11 @@ const V060_FIRST = '20261030';
 /** Tables the v0.5.0 application writes (W:`lib/data`, `app/api`). */
 const V050_WRITTEN = ['users', 'consent_records', 'organizations', 'memberships', 'invitations', 'projects',
   'project_metadata', 'assessments', 'remediation_items', 'evidence', 'evidence_blobs'];
+/**
+ * Tables the running v0.12.0 image writes that the findings release changes (design §3): a CHECK added to either must be
+ * one every v0.12.0 row and write meets, so the CHECK rule below covers them too.
+ */
+const FINDINGS_RELEASE_WRITTEN = ['findings', 'finding_lines'];
 
 /** The reading of NFR-REL-07 recorded in the contract (Data model, "NFR-REL-07 against 9.5"; owner question 6). */
 const T03 = '20261030000300_v060_03_tenant';
@@ -41,6 +46,7 @@ const ALLOWED = [
   { table: 'organizations', constraint: 'organizations_legalName_chk', file: V061, why: 'on a new nullable column: no old write sets it, and NULL passes' },
   // Findings release (content 5.3.0), design §3: v0.12.0 writes only 'shortfall' and 'team', which the wider CHECK keeps.
   { table: 'findings', constraint: 'findings_source_check', file: FINDINGS_AREA, why: "replaced by a wider CHECK (adds 'area') every v0.12.0 row and write meets" },
+  { table: 'findings', constraint: 'findings_area_check', file: FINDINGS_AREA, why: "binds only source 'area', which no v0.12.0 row or write has" },
 ];
 const isAllowed = (f: { file: string; table?: string; name: string }) =>
   ALLOWED.some((a) => a.constraint === f.name && a.table === f.table && a.file === f.file);
@@ -159,8 +165,8 @@ describe('NFR-REL-07 migration lint (expand only)', () => {
     expect(addedNotNullWithoutDefault(v060MigrationSql(), V050_WRITTEN)).toEqual([]);
   });
 
-  it('NFR-REL-07: no new CHECK constraint on a table v0.5.0 writes except the allow-list', () => {
-    expect(addedChecks(v060MigrationSql(), V050_WRITTEN).filter((c) => !isAllowed(c))).toEqual([]);
+  it('NFR-REL-07: no new CHECK constraint on a table v0.5.0 writes, or a finding table the findings release changes, except the allow-list', () => {
+    expect(addedChecks(v060MigrationSql(), [...V050_WRITTEN, ...FINDINGS_RELEASE_WRITTEN]).filter((c) => !isAllowed(c))).toEqual([]);
   });
 
   it('NFR-REL-07: the lint sees the v0.6.0 files (not vacuous)', () => {
