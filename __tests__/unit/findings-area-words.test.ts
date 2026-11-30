@@ -29,9 +29,13 @@ describe('the refusals of area findings say what did not happen, why, and what t
 });
 
 describe('an area finding\'s labels and lines', () => {
-  it('the source label counts its questions, as "From a decision" counts one', () => {
-    expect(F.labels.areaFinding(1)).toBe('From 1 question');
-    expect(F.labels.areaFinding(3)).toBe('From 3 questions');
+  it('the source label is the design\'s "Area finding" with its question count (design §6.9)', () => {
+    expect(F.labels.areaFinding(1)).toBe('Area finding: 1 question');
+    expect(F.labels.areaFinding(3)).toBe('Area finding: 3 questions');
+  });
+  it('a close by decision refused because a line still falls short says so in the page\'s own word, "missing"', () => {
+    expect(F.fields.closingLines).toBe('Not closed. One of this finding\'s questions still has something missing.');
+    expect(F.areas.closeAreaNow).toBe('Nothing in this finding is missing now. Close it when your team agrees.');
   });
   it('the history\'s first line says the platform raised it on a save, never that a person raised it', () => {
     expect(F.mitigation.openedBySave).toBe('Raised by the platform when this person saved a decision on one of its questions.');
@@ -39,7 +43,7 @@ describe('an area finding\'s labels and lines', () => {
   it('documents print a line with its words first and its code after (rule 8)', () => {
     expect(AREA_FINDING_SOURCE).toBe('Source: decisions on the questions listed below');
     expect(areaLineText('Q-PP-01', 'No check yet.', 'Partly', LINE_STATUS_WORD.short, 'Must-have')).toBe('- No check yet. Question Q-PP-01: Partly. Must-have.');
-    expect(areaLineText('Q-PP-01', 'No check yet.', null, LINE_STATUS_WORD.withdrawn, 'Good practice')).toBe('- No check yet. Question Q-PP-01: Decision withdrawn. Good practice.');
+    expect(areaLineText('Q-PP-01', 'No check yet.', null, LINE_STATUS_WORD.withdrawn, 'Good practice')).toBe('- No check yet. Question Q-PP-01: Withdrawn. Good practice.');
   });
   it('Home says a person added to a finding; the count is of findings, so no number of questions is claimed (Task 5 re-review N2)', () => {
     expect(HOME_COPY.sinceAddedToFindings('Ana', 1, 'Pre-processing')).toBe('Ana added to a finding in Pre-processing.');

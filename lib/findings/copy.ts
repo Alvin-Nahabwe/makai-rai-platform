@@ -62,8 +62,8 @@ const FIELDS = Object.freeze({
   lookAgainNote: 'Write what you checked.',
   eventReason: 'Write a reason.',
   closingDecisionVersionId: 'Choose the decision version that closes this finding.',
-  /** Route 11 on an area finding (design §6.5): a line set that does not close it. */
-  closingLines: 'Choose the decisions that close this finding.',
+  /** Route 11 on an area finding (design §6.5): the 422 on `lines` when a current line set still holds a line that falls short. */
+  closingLines: 'Not closed. One of this finding\'s questions still has something missing.',
   /**
    * Route 11 sent the other finding kind's close (sfh M2): one decision version for an area finding, or a set of lines for a
    * per-question one. A finding's kind never changes, so the person can only reload; the two stay apart for the code.
@@ -122,8 +122,8 @@ export const FINDINGS_COPY = Object.freeze({
     raisedByTeam: 'Raised by the team',
     fromDecision: 'From a decision',
     fromDecisionWith: (status: string, countsAs: string | null = null): string => `From a decision: ${status}${countsAs === null ? '' : ` (counts as ${countsAs})`}`,
-    /** Design §6.9: an area finding's source label, with its line count, as `fromDecision` names one decision. */
-    areaFinding: (lines: number): string => `From ${lines} ${lines === 1 ? 'question' : 'questions'}`,
+    /** Design §6.9: an area finding's source label is "Area finding" with its line count (the design's words). */
+    areaFinding: (lines: number): string => `Area finding: ${lines} ${lines === 1 ? 'question' : 'questions'}`,
     overdue: 'Overdue',
     wasDue: (date: string): string => `: was due ${date}`,
     /** S-14's stage heading after the stage's name, which the heading marks as a defined term: ": 1 finding". */
@@ -247,7 +247,7 @@ export const FINDINGS_COPY = Object.freeze({
     unticked: 'Not ticked yet:',
     earlier: 'Earlier findings in this risk area',
     useControl: 'Use this control',
-    closeAreaNow: 'None of this finding\'s questions falls short now. Close it when your team agrees.',
+    closeAreaNow: 'Nothing in this finding is missing now. Close it when your team agrees.',
     removedLine: 'This question is no longer in the framework.',
     /** Fix round 1, task M1: the S-14 lead line under the heading (the sketch's "Must-have first. Each area lists what is missing."). */
     lead: 'Must-have first. Each risk area lists what is missing.',

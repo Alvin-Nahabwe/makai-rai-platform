@@ -143,7 +143,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     expect(field(model, 'MC-25')).toContain('Metric Selection Bias (IP-04)');
   });
 
-  it('review I-6: closingCause gives an area closure the label "closed by decision" in a sealed plan', async () => {
+  it('review I-6: closingCause gives an area closure the line "Closed because its decisions changed." in a sealed plan', async () => {
     const plan = await preview('mitigation_plan');
     const closed = field(plan, 'MP-05');
     expect(closed).toContain('Techno-solutionist Bias (PP-01)');
@@ -204,10 +204,10 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     await addDecision(fx, p, { stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: cv, scopeAnswer: 'no' });
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
-    expect(plan).toContain(`- ${gap('Q-PP-06')} Question Q-PP-06: Decision withdrawn. Good practice.`);
+    expect(plan).toContain(`- ${gap('Q-PP-06')} Question Q-PP-06: Withdrawn. Good practice.`);
     expect(plan).toContain(`- ${gap('Q-PP-13')} Question Q-PP-13: In place. Must-have.`);
     expect(plan).toContain(`- ${gap('Q-PP-05')} Question Q-PP-05: Not yet. Must-have.`);
-    expect(plan).toContain(`- ${gap('Q-PP-14')} Question Q-PP-14: Decision withdrawn. Good practice.`);
+    expect(plan).toContain(`- ${gap('Q-PP-14')} Question Q-PP-14: Withdrawn. Good practice.`);
     const pp06 = await areaOf('PP-06');
     const screen = (await findingLineStates(ctxFor(fx, 'admin'), p, [{ id: pp06.id, source: 'area', questionId: null, decisionVersionId: null }])).get(pp06.id);
     expect(screen?.map((l) => [l.questionId, l.status])).toEqual([['Q-PP-13', 'in_place'], ['Q-PP-14', 'withdrawn']]);
@@ -245,7 +245,7 @@ describe('documents, fix round 1 (rulings T6-R2, T6-R3; reviews sfh M1-M3, task 
       .rejects.toThrow(FindingIntegrityError);
   });
 
-  it('T6-R5: a team finding whose area the seal\'s content no longer holds is named from the newest content holding it, "(area retired)"; issuing is not blocked', async () => {
+  it('T6-R5: a team finding whose area the seal\'s content no longer holds is named from the newest content holding it, "(no longer in the framework)"; issuing is not blocked', async () => {
     await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'PP-07' });
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     // The seal's own content (0.0.3-fixture) stops holding PP-07, as a later release that retires the area would leave it; 0.0.2-fixture still does.

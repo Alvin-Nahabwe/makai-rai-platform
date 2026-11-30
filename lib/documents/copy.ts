@@ -123,7 +123,7 @@ export const NO_RISK_AREA_GROUP = 'Raised by the team, no risk area';
  * earlier finding as the working report lists it under its area (the S-14 sketch's words).
  */
 export const AREA_FINDING_SOURCE = 'Source: decisions on the questions listed below';
-export const LINE_STATUS_WORD = Object.freeze({ short: 'Not in place', in_place: 'In place', withdrawn: 'Decision withdrawn' } as const);
+export const LINE_STATUS_WORD = Object.freeze({ short: 'Not in place', in_place: 'In place', withdrawn: 'Withdrawn' } as const);
 export const TIER_WORD = Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const);
 export const areaLineText = (questionId: string, gap: string, answer: string | null, status: string, tier: string): string =>
   `- ${gap} Question ${questionId}: ${answer ?? status}. ${tier}.`;
