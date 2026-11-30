@@ -27,7 +27,7 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
   stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, ...over,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({

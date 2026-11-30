@@ -503,6 +503,11 @@
   color: var(--color-ink);
 }
 
+.finding-form-request bdi,
+.finding-control-notice bdi {
+  white-space: nowrap;
+}
+
 .finding-header__question {
   color: var(--color-ink-muted);
 }

@@ -14,6 +14,10 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
   const closeReason = f.state === 'open' && f.decisionVersionId !== null && f.closeReason !== 'area_in_place' ? f.closeReason : null;
   const earlier = d.usesAreas && f.kind === 'earlier';
   const teamArea = d.usesAreas && f.kind === 'team' && f.area !== null && f.area.name !== null ? f.area.name : null;
+  // Round 2, N3 (ruling T7-R2): under area content team findings leave the stage's subgroups, so the row says what the
+  // subgroup heading said: overdue, or no mitigation yet ("Overdue" is the one red word, spec 7.1).
+  const teamDetail = d.usesAreas && f.kind === 'team' && f.state === 'open'
+    ? (f.overdueMitigations > 0 ? 'overdue' : f.hasNoMitigation ? 'none' : null) : null;
   // An earlier finding reads as the line it stands for (design §7 sketch): its gap sentence, not its question repeated back.
   const name = earlier && f.gapSentence !== null ? f.gapSentence : f.title;
   const title = <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${f.id}`} className="finding-row__title"><bdi>{name}</bdi></ListLink>;
@@ -28,6 +32,8 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
       )}
       <p className="finding-row__meta">
         {f.sourceLabel}{FINDINGS_COPY.separator}<bdi className="status-label">{f.stateLabel}</bdi>
+        {teamDetail === 'overdue' ? <>{FINDINGS_COPY.separator}<span className="finding-overdue">{FINDINGS_COPY.labels.overdue}</span></> : null}
+        {teamDetail === 'none' ? <>{FINDINGS_COPY.separator}{FINDINGS_COPY.areas.teamNoMitigation}</> : null}
       </p>
       {d.canClose && closeReason !== null && f.decisionVersionId !== null ? (
         <CloseByDecisionButton

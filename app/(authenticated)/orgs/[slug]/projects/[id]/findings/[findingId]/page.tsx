@@ -34,7 +34,8 @@ const load = cache(async (slug: string, id: string, findingId: string): Promise<
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug, id, findingId } = await params;
   const data = await orNotFound(load(slug, id, findingId));
-  return { title: pageTitle(data.title, data.projectName) };
+  // Round 2, N2: the tab names what the heading names (an earlier finding by its gap sentence).
+  return { title: pageTitle(data.kind === 'earlier' && data.gapSentence !== null ? data.gapSentence : data.title, data.projectName) };
 }
 
 /**

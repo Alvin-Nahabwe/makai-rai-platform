@@ -21,6 +21,7 @@ import { mitigationDraftTarget } from '@/lib/findings/formRules';
 export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mitigation' | 'Update this mitigation'; leaveFocusTo?: string; openOnArrival?: boolean }): ReactElement | null {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<ReactNode>('');
+  const [formKey, setFormKey] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
@@ -61,14 +62,16 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
     // After the first paint, so server and client markup agree; a draft on this device opens the form (UX-26), and so does an
     // opener in the address ("Use this control", S-14's "Add a mitigation"; design §7 S-15), which also moves focus into the
     // form, whether or not a draft was restored (fix round 1, sfh H1).
-    if (p.openOnArrival === true) queueMicrotask(() => { pressed.current = true; setOpen(true); });
+    // A new opener (another "Use this control") mounts a fresh form, so its control is the one asked for (round 2: the toggle
+    // keeps its place across a refresh, so its saved line stays).
+    if (p.openOnArrival === true) queueMicrotask(() => { pressed.current = true; setFormKey((k) => k + 1); setOpen(true); });
     else if (draft) queueMicrotask(() => setOpen(true));
-  }, [p.userId, p.orgId, p.projectId, p.findingId, p.base?.mitigationId, p.openOnArrival]);
+  }, [p.userId, p.orgId, p.projectId, p.findingId, p.base?.mitigationId, p.openOnArrival, p.initialControl]);
   if (p.base?.status === 'cancelled') return null;
   return (
     <div ref={box}>
       {open ? (
-        <MitigationForm {...p} onSaved={(t) => { setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
+        <MitigationForm key={formKey} {...p} onSaved={(t) => { setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
       ) : (
         <Button variant="secondary" ref={triggerRef} onClick={() => { pressed.current = true; setOpen(true); }}>{p.label}</Button>
       )}

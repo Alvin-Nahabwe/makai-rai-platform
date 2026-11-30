@@ -213,6 +213,18 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     expect(pre).toContain(`/findings/${planned.id}`);
   });
 
+  it('round 2 N3: under area content a team row still says it is overdue, or has no mitigation yet', async () => {
+    await decide('Q-PP-05', 'partly');
+    const none = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });
+    const late = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });
+    await addMitigationVersion(fx, late.id, { status: 'planned', owner: 'assessor', dueDate: '2020-01-01' });
+    const team = block(await list(), 'class="finding-team"', 'div');
+    const row = (id: string) => block(team, `/findings/${id}"`, 'li');
+    expect(row(none.id)).toContain(A.teamNoMitigation);
+    expect(row(late.id)).toContain(FINDINGS_COPY.labels.overdue);
+    expect(row(late.id)).not.toContain(A.teamNoMitigation);
+  });
+
   it('fix round 1, task M4: S-14\'s "Add a mitigation" opens the form on S-15', async () => {
     await decide('Q-PP-05', 'partly');
     const area = await areaFinding();

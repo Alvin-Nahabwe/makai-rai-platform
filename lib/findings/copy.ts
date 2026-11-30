@@ -231,6 +231,8 @@ export const FINDINGS_COPY = Object.freeze({
     noControlCovers: 'No control covers this practice yet.',
     earlierFinding: 'Earlier finding:',
     raisedByTeam: 'Raised by the team',
+    /** Round 2, N3 (ruling T7-R2): a team row's own state detail, now that team findings leave the stage's subgroups. */
+    teamNoMitigation: 'No mitigation yet',
     earlierHistory: (n: number): string => `Closed earlier ${n === 1 ? 'finding' : 'findings'} (${n})`,
     stageNotApplying: (stage: string): string => `${stage} does not apply to this project as described. These findings came from answers given before.`,
     addMitigation: 'Add a mitigation',

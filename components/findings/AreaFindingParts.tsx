@@ -89,7 +89,7 @@ export function AreaEarlier({ d }: { d: FindingPageData }): ReactElement | null 
       <ul className="finding-list">
         {d.areaEarlier.map((e) => (
           <li key={e.findingId} className="finding-row">
-            <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${e.findingId}`} className="finding-row__title"><bdi>{e.title}</bdi></ListLink>
+            <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${e.findingId}`} className="finding-row__title"><bdi>{e.gapSentence ?? e.title}</bdi></ListLink>
             <p className="finding-row__meta"><bdi className="status-label">{findingStateLabel(e.state, null)}</bdi></p>
           </li>
         ))}

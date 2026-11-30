@@ -67,6 +67,8 @@ export interface FindingListItem {
   decisionVersionId: string | null; closeReason: 'decision_done' | 'decision_withdrawn' | 'gate_no' | 'area_in_place' | null;
   closeLines: AreaLineRef[] | null;
   openMitigations: number; overdueMitigations: number; raisedAt: string;
+  /** Round 2, N3: no mitigation at all, as S-14's "no mitigation yet" subgroup reads it (`FindingView.hasNoMitigation`). */
+  hasNoMitigation: boolean;
   /** Design §6.1: an area finding, an earlier (shortfall) finding, or a team finding. */
   kind: 'area' | 'earlier' | 'team';
   /**
@@ -260,7 +262,7 @@ function itemOf(
     sourceLabel: findingSourceLabel(f, version === undefined ? null : { versionNumber: version.versionNumber, status: version.status, question: ownQuestionOf(f.questionId, version) }),
     sourceStatus: f.source === 'shortfall' && version !== undefined ? version.status : null,
     stateLabel: closedByRecord ? FINDINGS_COPY.labels.closed : findingStateLabel(f.state, accepted),
-    openMitigations: f.openMitigations, overdueMitigations: f.overdueMitigations, raisedAt: f.raisedAt,
+    openMitigations: f.openMitigations, overdueMitigations: f.overdueMitigations, raisedAt: f.raisedAt, hasNoMitigation: f.hasNoMitigation,
     ...placed,
   };
 }
@@ -537,7 +539,7 @@ export interface FindingPageData {
   /** Fix round 1, task M7: an earlier finding's gap sentence in running content, its S-15 heading (as S-14's link reads); null otherwise. */
   gapSentence: string | null;
   /** Design §7 S-15: an area finding's earlier findings (placed in its area and stage by running content), each linking to its own page. */
-  areaEarlier: Array<{ findingId: string; title: string; state: FindingState }>;
+  areaEarlier: Array<{ findingId: string; title: string; state: FindingState; gapSentence: string | null }>;
 }
 
 /**
@@ -560,6 +562,8 @@ async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running
     return placed.map(({ finding: f, state }) => ({
       findingId: f.id, state,
       title: titleOf({ ...f, source: 'shortfall' }, f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId)),
+      // Round 2, N2: the words that head its own page (as S-14's link reads).
+      gapSentence: running.questions.get(f.questionId as string)?.gapSentence ?? null,
     }));
   });
 }

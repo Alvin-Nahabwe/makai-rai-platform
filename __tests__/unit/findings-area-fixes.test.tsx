@@ -52,7 +52,9 @@ describe('sfh C1: the opener in the address is never dropped without a word', ()
     expect(formRequestOf({ control: 'C-03' }, { ...ok, open: false })).toEqual({ kind: 'refused', control: 'C-03', reason: 'not_open' });
     expect(formRequestOf({ control: ['C-03', 'C-04'] }, ok)).toEqual({ kind: 'refused', control: 'C-03, C-04', reason: 'malformed' });
     expect(formRequestOf({ control: '' }, ok)).toEqual({ kind: 'refused', control: '', reason: 'malformed' });
-    expect(formRequestOf({ add: 'yes' }, ok)).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
+    // Round 2, N4: any `add` value opens the form as `add=1` does; only a control can be malformed.
+    expect(formRequestOf({ add: 'yes' }, ok)).toEqual({ kind: 'add', control: null });
+    expect(formRequestOf({ add: ['1', '1'] }, ok)).toEqual({ kind: 'add', control: null });
     expect(formRequestOf({ add: '1' }, { ...ok, open: false })).toEqual({ kind: 'refused', control: null, reason: 'not_open' });
   });
 
@@ -102,6 +104,19 @@ describe('sfh M1: a line with no gap sentence', () => {
 describe('task M6: repeated links carry their line in their name', () => {
   it('"Open the question" names its line', () => {
     expect(page(finding())).toContain(`aria-label="${esc(A.namedAction(A.lineQuestion, 'No bias check of the data yet.'))}"`);
+  });
+});
+
+describe('round 2 N2: S-15\'s earlier findings are linked by the words that head their own page', () => {
+  it('the gap sentence when there is one, else the question', () => {
+    const html = page(finding({ areaEarlier: [
+      { findingId: 'e1', title: 'Do you have a written data policy?', gapSentence: 'No written data policy yet.', state: 'open' },
+      { findingId: 'e2', title: 'Is consent recorded?', gapSentence: null, state: 'open' },
+    ] }));
+    const earlier = html.slice(html.indexOf('aria-labelledby="f-earlier"'));
+    expect(earlier).toContain('<bdi>No written data policy yet.</bdi>');
+    expect(earlier).not.toContain('Do you have a written data policy?');
+    expect(earlier).toContain('<bdi>Is consent recorded?</bdi>');
   });
 });
 

@@ -234,13 +234,14 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       {d.kind === 'area' ? ways : null}
       <section aria-labelledby={MITIGATIONS_HEADING} className="finding-section">
         <h2 id={MITIGATIONS_HEADING} tabIndex={-1}>{F.mitigations}</h2>
-        {request.kind === 'refused' ? <FormRequestLine control={request.control} reason={request.reason} /> : null}
+        <FormRequestLine refusal={request.kind === 'refused' ? { control: request.control, reason: request.reason } : null}
+          opener={request.kind === 'none' ? null : `${request.kind}:${request.control ?? ''}`} />
         {d.mitigations.length === 0 ? (
           <p>{F.noMitigations}</p>
         ) : (
           <ul className="finding-cards">{d.mitigations.map((m) => <Mitigation key={m.current.mitigationId} d={d} m={m} controlName={controlName} />)}</ul>
         )}
-        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle key={opener === null ? 'closed' : `open:${opener.control ?? ''}`} label={F.addMitigation} {...formProps(d)} base={null}
+        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle label={F.addMitigation} {...formProps(d)} base={null}
           openOnArrival={opener !== null} initialControl={opener?.control ?? null} /> : null}
       </section>
       {d.kind === 'area' ? null : ways}

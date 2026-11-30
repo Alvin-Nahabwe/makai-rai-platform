@@ -167,6 +167,12 @@ test('AC 6: with an open earlier finding in the area, accepting the risk on the 
   await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText(FINDINGS_COPY.failures.earlierFindingOpen);
   expect(await testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(0);
+  // Round 2, N2: the area finding links its earlier finding by the gap sentence, and that page's heading and tab say the same.
+  const earlierLink = page.locator('section[aria-labelledby="f-earlier"] a').first();
+  await expect(earlierLink).toHaveText(gap('Q-PP-01'));
+  await earlierLink.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(gap('Q-PP-01'));
+  await expect(page).toHaveTitle(new RegExp(gap('Q-PP-01').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
 test('AC 9: a concept-stage project shows only pre-processing as applying; a stage that does not apply but holds answers keeps its next link and says why its findings are there', async ({ browser }) => {
@@ -261,27 +267,33 @@ async function tabTo(page: Page, name: string): Promise<void> {
   }
   throw new Error(`tabTo: no element named "${name}" within 120 Tab presses`);
 }
-/** Whether focus is inside the open add-mitigation form. */
-const focusInForm = (page: Page) => page.evaluate(() => document.activeElement?.closest('form.finding-form') !== null);
+/** Whether focus is inside the open add-mitigation form: false when nothing (or the body) has focus. */
+const focusInForm = (page: Page) => page.evaluate(() => {
+  const a = document.activeElement;
+  return a !== null && a !== document.body && a.closest('form.finding-form') !== null;
+});
+/** Counts the requests a page sends that are not plain reads (a POST, PUT, PATCH or DELETE): an opener must send none. */
+function writes(page: Page): () => number {
+  let n = 0;
+  page.on('request', (r) => { if (r.method() !== 'GET' && r.method() !== 'HEAD' && !r.url().includes('/_next/')) n++; });
+  return () => n;
+}
 
-test('keyboard (fix round 1, task ⚠️ 6): S-14 and S-15 main actions are reached by Tab, and focus lands on the opened form or the status line', async ({ browser }) => {
+test('keyboard (fix round 1, task ⚠️ 6; round 2 item 5): S-14 and S-15 main actions are reached by Tab, focus lands on the opened form or the status line, and no opener sends a request', async ({ browser }) => {
   const p = await addProject(fx, { name: 'Keyboard project' });
   await decide(p.id, 'Q-PP-05', 'partly');
   const area = await openArea(p.id, 'PP-03');
-  const name = areaName('PP-03').replace(/&amp;/g, '&');
+  const name = areaName('PP-03');
   const ids = [...(content().areas.get('PP-03')?.controls ?? [])];
   const page = await as(browser, 'owner');
-  // S-14: "Add a mitigation" for the area opens S-15 with the add form open and focus in it.
+  const sent = writes(page);
+  // S-14: "Add a mitigation" for the area opens S-15 with the add form open and focus in it; arriving sends nothing.
   await page.goto(s14(p.id));
   await tabTo(page, A.namedAction(A.addMitigation, name));
   await page.keyboard.press('Enter');
-  await page.waitForURL((u) => u.searchParams.get('add') === '1');
+  await page.waitForURL((u) => u.pathname.endsWith(area.id) && u.hash === '#f-mitigations');
   await expect.poll(() => focusInForm(page)).toBe(true);
-  // S-14: "Accept the risk" is reached the same way and lands on S-15's accept section.
-  await page.goto(s14(p.id));
-  await tabTo(page, A.namedAction(A.acceptRisk, name));
-  await page.keyboard.press('Enter');
-  await page.waitForURL((u) => u.hash === '#f-close');
+  expect(sent()).toBe(0);
   // S-15: "Use this control" opens the form with that control chosen and focus in the form.
   await page.goto(s15(p.id, area.id));
   const chosen = ids[0];
@@ -294,6 +306,48 @@ test('keyboard (fix round 1, task ⚠️ 6): S-14 and S-15 main actions are reac
   await expect(page.locator('#f-form-request')).toBeFocused();
   await expect(page.locator('#f-form-request')).toContainText(A.formRefused.not_offered);
   await expect(page.locator('#f-form-request bdi')).toHaveText('C-99');
+  expect(sent()).toBe(0);
+  // S-14: "Accept the risk" is reached by Tab, lands on S-15's accept form, and the risk is accepted from the keyboard.
+  await page.goto(s14(p.id));
+  await tabTo(page, A.namedAction(A.acceptRisk, name));
+  await page.keyboard.press('Enter');
+  await page.waitForURL((u) => u.hash === '#f-close');
+  await tabTo(page, FINDINGS_COPY.acceptRisk.acceptedBy);
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
+  await tabTo(page, FINDINGS_COPY.acceptRisk.reason);
+  await page.keyboard.type('Accepted from the keyboard.');
+  await tabTo(page, FINDINGS_COPY.acceptRisk.submit);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(1);
+});
+
+test('round 2 N1: after an opener has opened the form, a save that closes the finding shows no refusal and takes no focus to one', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Opener then close' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const page = await as(browser, 'owner');
+  await page.goto(`${s15(p.id, area.id)}?add=1#f-mitigations`);
+  await expect.poll(() => focusInForm(page)).toBe(true);
+  await expect.poll(() => new URL(page.url()).search).toBe('');
+  const form = page.getByRole('region', { name: FINDINGS_COPY.finding.mitigations }).locator('form');
+  await form.getByRole('radio', { name: 'Done', exact: true }).check();
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.assignedLabel).selectOption({ index: 1 });
+  await form.getByLabel('Day').fill('1');
+  await form.getByLabel('Month').fill('12');
+  await form.getByLabel('Year').fill('2026');
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.what).fill('Checked the data against the people it serves.');
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.noArtefact).check();
+  await form.getByLabel(FINDINGS_COPY.mitigationForm.noArtefactWhy).fill('The check was done in a meeting.');
+  await form.getByRole('button', { name: FINDINGS_COPY.mitigationForm.save }).click();
+  await expect.poll(async () => (await testDb.mitigationVersion.count({ where: { findingId: area.id } }))).toBe(1);
+  // The save's refresh has rendered the closed finding (the state line), so a refusal would be on the page by now.
+  await expect(page.locator('.finding-header')).toContainText(FINDINGS_COPY.labels.closedByMitigation);
+  await expect(form).toHaveCount(0);
+  await expect(page.locator('#f-form-request')).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('f-form-request');
+  // The cause: the opener is taken out of the address once honoured (the hash kept), so the refresh has none to refuse.
+  expect(new URL(page.url()).search).toBe('');
+  expect(new URL(page.url()).hash).toBe('#f-mitigations');
 });
 
 test('sfh H1 in the browser: a draft on this device and "Use this control" give the chosen control, said, with focus in the form', async ({ browser }) => {
