@@ -141,7 +141,7 @@
       "controlId": "C-10",
       "file": "/notebooks/C-10_privacy-anonymization.ipynb",
       "requirementsFile": "/notebooks/requirements.txt",
-      "sha256": "b074253dfb3f6947d9905d1551721352e7eda0ed325d43e0b916e44975d249ef",
+      "sha256": "45765e2d601ae6dacfd5fc57a16d6e005315c3b48d449bcaca3886df1fdb3812",
       "bytes": 37340,
       "review": {
         "reviewer": "Product owner, MAK-AI",
