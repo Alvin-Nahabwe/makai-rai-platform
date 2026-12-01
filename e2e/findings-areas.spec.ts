@@ -311,7 +311,8 @@ test('keyboard (fix round 1, task ⚠️ 6; round 2 item 5): S-14 and S-15 main 
   await page.goto(s14(p.id));
   await tabTo(page, A.namedAction(A.acceptRisk, name));
   await page.keyboard.press('Enter');
-  await page.waitForURL((u) => u.hash === '#f-close');
+  // The link goes to #f-close; the page takes the hash out once it has honoured it (R3-1), so the path is what is waited on.
+  await page.waitForURL((u) => u.pathname.endsWith(area.id));
   // Round 3: focus lands on the accept form's first field, not only the address's hash.
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
   await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
@@ -405,4 +406,29 @@ test('round 3 R2-1: a second "Use this control" while the form is open moves foc
   await saveDone(page);
   await expect(page.locator('.finding-header')).toContainText(FINDINGS_COPY.labels.closedByMitigation);
   await expect(page.locator('#f-mitigations')).toBeFocused();
+});
+
+test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen leaves focus on "Reopened.", and the address drops the hash', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Accept then reopen' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const page = await as(browser, 'owner');
+  // S-14's "Accept the risk" lands here: focus starts in the accept form.
+  await page.goto(`${s15(p.id, area.id)}#f-close`);
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
+  // Once honoured, the hash leaves the address, so a later render cannot act on it again.
+  await expect.poll(() => new URL(page.url()).hash).toBe('');
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.reason).fill('Accepted, then reopened.');
+  await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
+  await expect.poll(() => testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(1);
+  const ACT = FINDINGS_COPY.actions;
+  await page.getByRole('button', { name: ACT.reopenTrigger }).click();
+  await page.getByLabel(ACT.reason).fill('The budget came through.');
+  await page.getByRole('button', { name: ACT.reopenSubmit }).click();
+  const reopened = page.getByRole('status').filter({ hasText: ACT.reopenedDone });
+  await expect(reopened).toBeVisible();
+  // The finding is open again, so the accept form is back; focus stays on the outcome, not in that form (R3-1).
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
+  await expect(reopened).toBeFocused();
 });
