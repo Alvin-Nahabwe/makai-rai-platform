@@ -835,6 +835,7 @@
               "primaryArea": "PP-02",
               "tier": "good-practice",
               "gapSentence": "No full check that the data is still recent enough for its use.",
+              "noControlCovers": true,
               "expectedPractice": "Your team records the period the data covers and checks whether conditions have changed since, for example new policies, seasons, outbreaks, prices or devices. It writes down whether the data still fits the period your system will be used in.",
               "whyAsked": "Data describes the time it was collected, so a model built on old data may serve a situation that no longer exists.",
               "answerLabels": {
@@ -911,6 +912,7 @@
               "primaryArea": "PP-02",
               "tier": "good-practice",
               "gapSentence": "No full check that the data has enough examples of each rare case.",
+              "noControlCovers": true,
               "expectedPractice": "Your team lists the rare cases and conditions your system will meet in use and checks how many of each are in the data. It writes down which are too few to learn from and how it handled them, for example by collecting more, grouping them or stating them as a limit.",
               "whyAsked": "Rare cases, such as a severe illness or an unusual pest, often have the most at stake, and a model that has seen too few of them handles them badly.",
               "answerLabels": {
@@ -949,6 +951,7 @@
               "primaryArea": "PP-07",
               "tier": "good-practice",
               "gapSentence": "No full review of the data and its labels by domain experts.",
+              "noControlCovers": true,
               "expectedPractice": "People who know the field the data comes from, such as clinicians, agronomists or teachers, have reviewed a sample of the data and its labels. They looked for errors and for meaning lost in recording, and your team wrote down what they found and what it changed.",
               "whyAsked": "Domain experts notice errors that checks by code miss, such as a diagnosis code used differently at one clinic, and their review is often the cheapest way to find them.",
               "answerLabels": {
@@ -1002,7 +1005,8 @@
               ],
               "primaryArea": "IP-03",
               "tier": "good-practice",
-              "gapSentence": "No full, written account of why this type of model fits the problem.",
+              "gapSentence": "No complete written account of why this type of model fits the problem.",
+              "noControlCovers": true,
               "expectedPractice": "Your team writes down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also notes what it gave up by choosing it.",
               "whyAsked": "A model chosen by habit may be harder to explain and keep running than the problem needs, and a written choice shows later users what it was built to do.",
               "answerLabels": {
@@ -1041,6 +1045,7 @@
               "primaryArea": "IP-02",
               "tier": "good-practice",
               "gapSentence": "No full check that the training, validation and test sets come from one population.",
+              "noControlCovers": true,
               "expectedPractice": "Your team splits its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checks that the sets come from the same population, and writes down how the test set differs from the setting of use.",
               "whyAsked": "When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until your model is in use.",
               "answerLabels": {
@@ -1342,6 +1347,7 @@
               "primaryArea": "IP-03",
               "tier": "good-practice",
               "gapSentence": "No full comparison of the model with a simple baseline.",
+              "noControlCovers": true,
               "expectedPractice": "Your team compares its model, on the same test data, with one or more simple baselines, such as always predicting the most common class, the current rule or a logistic regression, and writes down whether the gain justifies the extra complexity.",
               "whyAsked": "A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything.",
               "answerLabels": {
@@ -1379,7 +1385,6 @@
               "primaryArea": "IP-03",
               "tier": "good-practice",
               "gapSentence": "No full check of whether the model relies on shortcuts in the data.",
-              "noControlCovers": true,
               "expectedPractice": "Your team looks for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checks whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and writes down what it found.",
               "whyAsked": "A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it.",
               "answerLabels": {
@@ -1468,6 +1473,7 @@
               "primaryArea": "IP-03",
               "tier": "good-practice",
               "gapSentence": "No full check that the model is the simplest one that performs well enough.",
+              "noControlCovers": true,
               "expectedPractice": "Your team sets what acceptable performance means for this use, then chooses the simplest model that reaches it. It weighs how far the people affected, and those who act on the outputs, need to follow each decision, and writes down the choice and what it traded.",
               "whyAsked": "Simpler models are easier to explain, check and keep running, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it.",
               "answerLabels": {
@@ -1679,6 +1685,7 @@
               "primaryArea": "IP-04",
               "tier": "good-practice",
               "gapSentence": "Evaluation methods the model needs not all used.",
+              "noControlCovers": true,
               "expectedPractice": "Your team uses the evaluation methods its model and data need to give stable and realistic estimates, and writes down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis, and calibration and AUC-ROC where the model gives probabilities. Your team explains each unticked method as not relevant.",
               "whyAsked": "One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak.",
               "answerLabels": {
@@ -1789,7 +1796,7 @@
               ],
               "primaryArea": "IP-01",
               "tier": "must-have",
-              "gapSentence": "No finished assessment of whether the model's errors harm some groups more.",
+              "gapSentence": "No finished assessment of whether the model's errors harm some groups more than others.",
               "expectedPractice": "Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it.",
               "whyAsked": "The same error rate can mean very different harm for different groups, and knowing who bears the errors shows where safeguards are needed.",
               "answerLabels": {
@@ -2217,6 +2224,7 @@
               "primaryArea": "PO-04",
               "tier": "good-practice",
               "gapSentence": "No full check that users understand each output, its confidence and its limits.",
+              "noControlCovers": true,
               "expectedPractice": "Your system shows users each output with how confident it is and its main limits, in words they understand, and your team checks that users read them correctly. In proportion to the risk, an output about a person shows the user the main reasons for it. Telling stakeholders the limits in general is a separate question (Q-PO-15).",
               "whyAsked": "An output that users misread is as harmful as a wrong one, and seeing the confidence and the reasons lets a user decide when to question the system.",
               "answerLabels": {
@@ -2329,6 +2337,7 @@
               "primaryArea": "PO-01",
               "tier": "good-practice",
               "gapSentence": "No complete thresholds for flagging the system for review or stopping it.",
+              "noControlCovers": true,
               "expectedPractice": "Your team sets its own thresholds at which your system is flagged for review or stopped. It writes down how that happens, automatically or by a person in a set role, and how decisions are made while the system is stopped.",
               "whyAsked": "A system that keeps running after it has degraded can harm many people before anyone acts. A set threshold makes the decision quick and clear.",
               "answerLabels": {
@@ -2558,6 +2567,7 @@
               "primaryArea": "PO-03",
               "tier": "good-practice",
               "gapSentence": "Needed governance measures not all in place.",
+              "noControlCovers": true,
               "expectedPractice": "Your team has the governance measures its setting needs, usually data governance, an ethics review process, logging, version control and access control, and writes down how each works. A tick on national data protection laws means your team identified the law and holds what it requires. Outside reviews and a community board fit higher-risk systems.",
               "whyAsked": "Governance measures keep a system's use responsible after the build team moves on, and which ones fit depends on the risk and the setting.",
               "answerLabels": {
@@ -2672,6 +2682,7 @@
               "primaryArea": "PO-02",
               "tier": "good-practice",
               "gapSentence": "No full, tested handling that flags unusual inputs for a person.",
+              "noControlCovers": true,
               "expectedPractice": "Your system detects inputs unlike those it was built on, for example by checking value ranges or the model's confidence. It then handles them safely: it flags them, asks a person to decide or falls back to the earlier practice. Your team tests this and writes down how it works.",
               "whyAsked": "Every system meets inputs it was not built for, and a safe one flags them for a person to decide.",
               "answerLabels": {
@@ -2710,6 +2721,7 @@
               "primaryArea": "PO-04",
               "tier": "good-practice",
               "gapSentence": "No written statement of intended use and limits for everyone relying on the system.",
+              "noControlCovers": true,
               "expectedPractice": "Your team tells the people who decide on, run or rely on your system what it is for, where it may not be used and its main limits. It does so in writing and in their language, and keeps a record of who was told, by role. How each output is shown to users is a separate question (Q-PO-07).",
               "whyAsked": "Limits that only the build team knows protect nobody, so decision-makers and partners need them in writing before they rely on the system.",
               "answerLabels": {
@@ -2781,9 +2793,10 @@
                 "PO-02",
                 "PO-04"
               ],
-              "primaryArea": "PO-02",
+              "primaryArea": "PO-04",
               "tier": "good-practice",
               "gapSentence": "No full check of how the system changes the work of its users.",
+              "noControlCovers": true,
               "expectedPractice": "Your team looks at how your system changes the work of the people who use it, such as extra steps, time and responsibilities, and tries it in the real workflow. It writes down the problems found and what it changed.",
               "whyAsked": "A system that adds work or confusion gets used badly or not at all, and staff may start to rely on it in ways nobody planned.",
               "answerLabels": {
@@ -2822,6 +2835,7 @@
               "primaryArea": "PO-03",
               "tier": "must-have",
               "gapSentence": "No complete set of approvals and registrations required by data protection and ethics rules.",
+              "noControlCovers": true,
               "expectedPractice": "Your team identifies which data protection, research ethics and sector rules apply where your system is built and where it is used, for example the national data protection law and research ethics guidelines of each country involved. It obtains the approvals and registrations they require, and keeps a record of each with its reference and date.",
               "whyAsked": "Approvals are easy to lose track of when research moves into use, and a missing one can stop a deployment and expose the people whose data is used.",
               "answerLabels": {
@@ -2857,9 +2871,10 @@
                 "PO-01",
                 "PO-03"
               ],
-              "primaryArea": "PO-01",
+              "primaryArea": "PO-03",
               "tier": "good-practice",
               "gapSentence": "No full, scheduled review of whether the system works well and is still needed.",
+              "noControlCovers": true,
               "expectedPractice": "Your team reviews your system on a set schedule, in proportion to the risk, looking at performance, results by group, user feedback and whether it is still needed. It records the decisions and acts on them.",
               "whyAsked": "Monitoring watches the numbers, but only a review on a set date asks whether the system should still be used as it is.",
               "answerLabels": {
@@ -2898,6 +2913,7 @@
               "primaryArea": "PO-04",
               "tier": "must-have",
               "gapSentence": "No full check of who might be unable to reach or use the system.",
+              "noControlCovers": true,
               "expectedPractice": "Your team checks whether people with less access can reach and use your system, such as those with older phones, poor connectivity, low literacy or another language. It writes down any gap in access and what it does about it.",
               "whyAsked": "A service delivered through an AI system can leave out the people who most need it, and checking access shows who is left behind.",
               "answerLabels": {

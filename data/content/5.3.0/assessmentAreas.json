@@ -64,7 +64,6 @@
       "mitigated": "Data completeness audits, representativeness analysis, and augmentation strategies.",
       "controls": [
         "C-03",
-        "C-04",
         "C-05"
       ],
       "references": [
@@ -87,7 +86,6 @@
       "exposed": "Model predictions systematically disadvantage the same groups that historical practices disadvantaged.",
       "mitigated": "Contextual bias analysis, protected group identification, and bias-aware data preprocessing.",
       "controls": [
-        "C-03",
         "C-04",
         "C-06"
       ],
@@ -136,7 +134,8 @@
       "controls": [
         "C-03",
         "C-05",
-        "C-08"
+        "C-08",
+        "C-19"
       ],
       "references": [
         {
@@ -373,7 +372,8 @@
       "controls": [
         "C-21",
         "C-22",
-        "C-23"
+        "C-23",
+        "C-14"
       ],
       "references": [
         {
@@ -395,9 +395,7 @@
       "exposed": "Harmful automated decisions are made without human intervention or correction.",
       "mitigated": "Human-in-the-loop design, domain expert review protocols, and override mechanisms.",
       "controls": [
-        "C-21",
-        "C-24",
-        "C-25"
+        "C-24"
       ],
       "references": [
         {
@@ -444,7 +442,6 @@
       "mitigated": "User training programs, accessible documentation, contextual help systems, and literacy assessments.",
       "controls": [
         "C-24",
-        "C-25",
         "C-27"
       ],
       "references": [
