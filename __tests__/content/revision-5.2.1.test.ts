@@ -4,7 +4,7 @@
  * `{ row, id, file, field, from, to, decision, final }`. A field may be a path inside the holder (`answerLabels.done`); `from`
  * is the 5.1.0 value, or null where 5.1.0 has none; `to`/`final` null removes the field (the reason prompt of a question that
  * gets answer prompts). The owner signed all seven batches (`data/content/5.2.1/signoffs.json`, 28 Nov 2026: "Sign all seven
- * (Recommended)") and 5.2.1 is the running version.
+ * (Recommended)"); it ran until 5.3.0 was signed and switched on (1 Dec 2026).
  *
  * From 5.2.1 the approved proposal gives each question's `practiceSameAs` (D-426, ruling P90). The committed proposal says
  * 'approved' since the owner signed, so the content check reads it as committed.
@@ -189,11 +189,11 @@ describe('content 5.2.1, the draft for the owner', () => {
     for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-11-28T09:53:00+03:00']);
   });
 
-  // Ruling T9-R5 (30 Nov 2026): the list begins with 5.0.0 to 5.2.1 in that order; a later draft may follow (5.3.0 is listed
-  // unsigned while 5.2.1 still runs).
-  it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.2.1 runs', () => {
+  // Ruling T9-R5 (30 Nov 2026): the list begins with 5.0.0 to 5.2.1 in that order; a later version follows (5.3.0, which runs
+  // since 1 Dec 2026; revision-5.3.0.test.ts pins the whole list).
+  it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.3.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.2.1');
+    expect(index.running).toBe('5.3.0');
     expect(index.versions.slice(0, 4)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
   });
 

@@ -318,6 +318,8 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
     version: 'the content version number', id: 'module and question ids', type: 'the question type code (likert-5, gate, checklist)',
     gaps: 'gap ids', questionId: 'the id a condition names', value: 'the answer value a condition tests (yes)',
     area: 'risk-area ids in optionGapMap', role: 'the mapping role code (primary, supporting, supplementary)',
+    primaryArea: 'the risk-area id of a question\'s area finding (5.3.0)', tier: 'the tier code (must-have, good-practice; 5.3.0)',
+    noControlCovers: 'a flag, true or absent: no control covers the question (5.3.0)',
   },
   'reasonCodes.json': { code: 'the reason code id (na_…, ny_…)', status: 'the status code it belongs to (not_applicable, not_yet)' },
   'assessmentAreas.json': {
@@ -325,7 +327,13 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
     color: 'a colour value', icon: 'an icon name', stage: 'the stage key (pre-processing, …)', controls: 'control ids an area links',
     doi: 'a DOI', url: 'a link', type: 'the control or resource kind code (procedural, framework, tool, …)',
   },
-  'projectConfig.json': { version: 'a version number', principlesSourceUrl: 'a link' },
+  'projectConfig.json': {
+    version: 'a version number', principlesSourceUrl: 'a link',
+    controlSuggestionsApproved: 'a flag, true or absent: the control suggestions are switched on (5.3.0)',
+    // stageApplicability (the G7 table, 5.3.0): each project lifecycle stage lists the stage keys that apply to it.
+    concept: 'stage keys (pre-processing, ...) in stageApplicability', development: 'stage keys in stageApplicability',
+    testing: 'stage keys in stageApplicability', deployed: 'stage keys in stageApplicability', retired: 'stage keys in stageApplicability',
+  },
 };
 
 /**
@@ -334,18 +342,18 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
  * reasonMustSay (code and status are signed too, and excluded above as codes). Only the message uses it.
  */
 const SIGNED_KEYS: SignedKeys = {
-  'questionBank.json': ['text', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'helpText', 'example', 'answerLabels', 'answerPrompts'],
+  'questionBank.json': ['text', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'helpText', 'example', 'answerLabels', 'answerPrompts', 'gapSentence'],
   'documentHelp.json': '*',
   'reasonCodes.json': ['code', 'status', 'label', 'useWhen', 'reasonMustSay'],
 };
 /** Signed keys that no 5.1.0 question carries: allowed to be absent, scanned and signed when they appear. */
-const SIGNED_KEYS_MAY_BE_ABSENT = ['helpText', 'example', 'reasonPrompt', 'answerLabels', 'answerPrompts', 'practiceSameAs'];
+const SIGNED_KEYS_MAY_BE_ABSENT = ['helpText', 'example', 'reasonPrompt', 'answerLabels', 'answerPrompts', 'practiceSameAs', 'gapSentence'];
 /**
  * The strings scope (2) reads, per running version. Tolerance 0: content changes only by a new, signed content
  * version, and that change is the moment to record its count here; a field that vanishes or a key newly excluded
  * then shows as a different number, never as a quiet pass.
  */
-const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.2.1': 1637 };
+const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.3.0': 1770 };
 
 /** Today's counts (13 Nov 2026), as floors: a scope that reads fewer strings has lost a file or a field. */
 const COPY_STRINGS_FLOOR = 206;

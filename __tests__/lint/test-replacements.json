@@ -3950,5 +3950,13 @@
     "replacedBy": "__tests__/unit/mitigation-draft.test.tsx::UX-26 NFR-PRIV-06 (SO-1): the form builds its key with the helper the test pins, not an inline object",
     "property": "Every mitigation draft key is built with mitigationDraftTarget, never an inline object: at least two calls (the form and its toggle) and no `kind: 'mitigation'` literal in the source that builds them.",
     "proof": "The toggle moved from components/findings/MitigationForm.tsx to components/findings/MitigationFormToggle.tsx (design §10, no component past its size), taking one of the two calls with it; the test now reads both files, so the same property holds over the same code and a third inline key in either file still fails it."
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/content/revision-5.1.0.test.ts::index.json runs 5.1.0 and still lists 5.0.0",
+    "replacedBy": "__tests__/content/revision-5.1.0.test.ts::index.json still lists 5.0.0 and 5.1.0, and 5.3.0 runs",
+    "property": "data/content/index.json lists 5.0.0 and 5.1.0 first. The case pinned 5.2.1 as the running version (entry above, skills redo Task 10); content 5.3.0 now runs (its registration, findings release Task 12, owner 1 Dec 2026: \"Sign all eight (Recommended)\"), so the same case pins 5.3.0 running and still lists the two older versions.",
+    "proof": "In revision-5.1.0.test.ts: index.json still lists 5.0.0 and 5.1.0, and 5.3.0 runs (running is 5.3.0, versions begin 5.0.0, 5.1.0, 5.2.0); the same pin is held in revision-5.2.0.test.ts, revision-5.2.1.test.ts, revision-5.3.0.test.ts and content-bundle.test.ts.",
+    "task": "findings release Task 12"
   }
 ]

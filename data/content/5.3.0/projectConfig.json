@@ -28,5 +28,6 @@
       "in-processing",
       "post-processing"
     ]
-  }
+  },
+  "controlSuggestionsApproved": true
 }

@@ -15,7 +15,8 @@ import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../h
  * (`fv_5_2_0`, the registry row its migration inserted) shows the 5.2.1 label on the question page, raises no "good
  * practice changed" marker where the 5.2.1 question lists 5.2.0 in `practiceSameAs`, and keeps 5.2.0's words in its
  * history. It reads the real content bundle (data/content), not the fixture one, because the switch under test is the
- * real `running` in data/content/index.json.
+ * real `running` in data/content/index.json. Since 1 Dec 2026 5.3.0 runs; it keeps 5.2.1's words and lists 5.2.0 in
+ * `practiceSameAs`, so the same answer still shows the 5.2.1 label and no marker (the page's running version is 5.3.0).
  */
 vi.unmock('@/lib/content/root');
 
@@ -40,7 +41,7 @@ const identity = (role: OrgRole): Identity => ({
   userId: fx.members[role].userId, email: fx.members[role].email, name: fx.members[role].name, platformRole: 'assessor', mustChangePassword: false,
 });
 
-describe('content 5.2.1 running, an answer saved under 5.2.0', () => {
+describe('content 5.2.1 words running (5.3.0 keeps them), an answer saved under 5.2.0', () => {
   it.each(CASES)('$questionId: shows the 5.2.1 label, no "good practice changed" marker, and 5.2.0\'s words in its history', async ({ stage, questionId, label }) => {
     const before = loadContent('5.2.0').questions.get(questionId)!;
     const after = loadContent('5.2.1').questions.get(questionId)!;
@@ -52,7 +53,7 @@ describe('content 5.2.1 running, an answer saved under 5.2.0', () => {
     await addDecision(fx, project.id, { stage, questionId, contentVersionId: 'fv_5_2_0', status: 'done' });
     const page = await loadQuestionPanel(ctxFor(fx, 'assessor'), identity('assessor'), { projectId: project.id, stage, questionId });
 
-    expect(page.contentSemver).toBe('5.2.1');
+    expect(page.contentSemver).toBe('5.3.0');
     expect(page.current?.content.semver).toBe('5.2.0');
     // The page names the answer with the running question's label (ReadingDecision and the decision card read runningQuestion).
     expect(page.current?.status).toBe('done');
