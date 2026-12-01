@@ -802,6 +802,16 @@ jobs:
         # An empty E2E_DB_CONTAINER here (the filter matched no container) makes the spec throw, not skip, so this step
         # cannot go green without stopping the database; --fail-on-flaky-tests keeps `retries: 2` from hiding a flake.
 
+      # Findings release: e2e/findings-areas.spec.ts drives area findings, so its server must run 0.0.3-fixture
+      # (playwright.config.ts serves __tests__/fixtures/content/running-0.0.3 when E2E_CONTENT=areas). Under the suite's
+      # content it skips, so it runs here, in a command of its own, once. --no-deps reuses the fixture the "Build e2e
+      # fixture" step left (the content project publishes all three fixture versions, 0.0.3-fixture included); the spec
+      # builds its own organisation and signs its own users in. It follows the outage test, which must come straight after
+      # the suite. Shard 4 runs no other extra command; its time is not yet measured in CI (see the D-422 note below).
+      - name: Run the area findings spec (E2E_CONTENT=areas)
+        if: matrix.shard == 4
+        run: E2E_CONTENT=areas npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 e2e/findings-areas.spec.ts
+
       # The working report's focus tests (SC 2.4.11) in Firefox (playwright.config.ts, the `firefox-focus` project): Firefox
       # scrolls to a focused control by its own rule, which Chromium does not share. One shard only, as the idle sign-out
       # and nginx runs are on shard 2. The install follows the Chromium step above: OS packages as root under a bounded

@@ -178,6 +178,22 @@ describe('playwright.config.ts as it loads', () => {
     expect(outage).not.toHaveProperty('continue-on-error');
   });
 
+  it('findings release: CI runs the area findings spec in a command of its own with E2E_CONTENT=areas, once, after the outage test', async () => {
+    const { load } = await import('js-yaml');
+    interface Step { name?: string; run?: string; if?: unknown; 'continue-on-error'?: unknown }
+    const steps = (load(readFileSync('.github/workflows/ci.yml', 'utf8')) as { jobs: Record<string, { steps: Step[] }> }).jobs['test-e2e'].steps;
+    const outage = steps.findIndex((s) => s.name === 'Run the database outage test');
+    const areas = steps.findIndex((s) => s.name === 'Run the area findings spec (E2E_CONTENT=areas)');
+    // The spec skips under the suite's content (e2e/findings-areas.spec.ts), so only this command runs it.
+    expect(areas).toBeGreaterThan(outage);
+    expect(outage).toBeGreaterThan(0);
+    const step = steps[areas];
+    expect(step.run?.trim()).toBe('E2E_CONTENT=areas npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 e2e/findings-areas.spec.ts');
+    expect(step.if).toBe('matrix.shard == 4');
+    expect(step).not.toHaveProperty('continue-on-error');
+    expect(readFileSync('e2e/findings-areas.spec.ts', 'utf8')).toContain("test.skip(!AREAS, 'needs E2E_CONTENT=areas");
+  });
+
   it('FR-CNT-01 G-17: the live server serves the fixture bundle, and a content project publishes its registry rows before the sign-ins', async () => {
     const config = await loadConfig({ E2E_PORT: '3104' });
     const env = (config.webServer as { env: Record<string, string> }).env;
