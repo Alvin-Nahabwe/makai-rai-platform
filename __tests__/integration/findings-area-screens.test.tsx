@@ -13,6 +13,7 @@ import { FindingPageView } from '@/components/findings/FindingPageView';
 import { MitigationForm } from '@/components/findings/MitigationForm';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { formRequestOf } from '@/lib/findings/formRequest';
+import { areaControlsShown } from '@/lib/findings/lines';
 import { STAGE_NAMES } from '@/lib/findings/labels';
 import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
@@ -68,7 +69,9 @@ const list = async (role: OrgRole = 'owner') => renderToStaticMarkup(
 const findingPage = async (findingId: string, role: OrgRole = 'owner', sp: { control?: string; add?: string } = {}) => {
   const data = await loadFindingPage(ctxFor(fx, role), identityOf(role), { projectId: project.id, findingId });
   // As the route does (app/.../findings/[findingId]/page.tsx): the address's opener against the page's own list.
-  const request = formRequestOf(sp, { controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open' });
+  const request = formRequestOf(sp, {
+    controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open', noneCovered: data.kind === 'area' && !areaControlsShown(data.lines),
+  });
   return renderToStaticMarkup(<FindingPageView data={data} request={request} />);
 };
 /** The add form as S-15 opens it (`formProps` in FindingPageView), as static markup: no effect runs, so no draft is read. */
@@ -399,13 +402,14 @@ describe('T9-R3: an area\'s controls only while an open line is a practice some 
     expect(decode(html)).toContain(FINDINGS_COPY.mitigation.noLongerSuggested(runningContent().controls.get('C-01')!.name));
   });
 
-  it('the mitigation form: "Use this control" arriving for an area control while every open line is flagged is refused as not offered, in the existing words', async () => {
+  it('the mitigation form: "Use this control" arriving for an area control while every open line is flagged is refused with the words that point to writing one (owner, 1 Dec 2026)', async () => {
     await decide('Q-PP-02', 'partly');
     const area = await areaFinding('PP-01');
     const line = block(await findingPage(area.id, 'owner', { control: 'C-01' }), 'id="f-form-request"', 'p');
     expect(decode(line)).toContain(A.controlRefusedStart);
     expect(line).toContain('<bdi>C-01</bdi>');
-    expect(decode(line)).toContain(A.formRefused.not_offered);
+    expect(decode(line)).toContain(A.formRefused.none_covered);
+    expect(decode(line)).not.toContain(A.formRefused.not_offered);
   });
 
   it('the mitigation form: with a covered open line beside the flagged one, the area\'s controls are offered and "Use this control" opens the form', async () => {

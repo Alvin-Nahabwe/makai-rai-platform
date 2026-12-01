@@ -477,12 +477,12 @@ test('T9-R3: an area finding whose open lines no control covers shows no control
   await expect(page.locator('#f-ways')).toHaveCount(0);
   await expect(page.getByRole('link', { name: new RegExp(`^${A.useControl}`) })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page, 'S-15 with only a line no control covers, at 375 px');
-  // The owner's answer of 1 Dec 2026 ("Hide them in the form too"): "Use this control" for one of the area's controls is refused
-  // as a control the finding does not offer, and the add form has no control picker: the team writes its own mitigation.
+  // The owner's answers of 1 Dec 2026 ("Hide them in the form too"; "Point to writing one"): "Use this control" for one of the
+  // area's controls is refused in words that point to writing one, and the add form has no control picker.
   const pp01 = [...(content().areas.get('PP-01')?.controls ?? [])];
   await page.goto(`${s15(p.id, area.id)}?control=${pp01[0]}#f-mitigations`);
   await expect(page.locator('#f-form-request')).toBeFocused();
-  await expect(page.locator('#f-form-request')).toContainText(A.formRefused.not_offered);
+  await expect(page.locator('#f-form-request')).toContainText(A.formRefused.none_covered);
   await expect(page.locator('#f-form-request bdi')).toHaveText(pp01[0]);
   // The accept-risk form shares the class, so the add form is looked for inside the mitigations section.
   const mitigations = page.locator('section[aria-labelledby="f-mitigations"]');

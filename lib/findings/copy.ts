@@ -261,6 +261,7 @@ export const FINDINGS_COPY = Object.freeze({
     addRefusedStart: 'The mitigation form did not open.',
     formRefused: Object.freeze({
       not_offered: 'This finding does not offer it. Choose one of its controls instead.',
+      none_covered: 'This finding does not offer it. No control covers its open lines, so describe your own mitigation.',
       cannot_add: 'Your role cannot add a mitigation in this project.',
       not_open: 'You can add a mitigation only while the finding is open.',
       malformed: 'The link must name one control. Choose a control from this page.',

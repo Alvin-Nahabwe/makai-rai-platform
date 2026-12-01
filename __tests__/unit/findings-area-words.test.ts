@@ -58,6 +58,9 @@ describe('review round 1 (task-8-review.md Minors 1, 5, 6, 8; Important 1)', () 
   it('a refused control names the finding, which may have no risk area (Minor 1)', () => {
     expect(F.areas.formRefused.not_offered).toBe('This finding does not offer it. Choose one of its controls instead.');
   });
+  it('a refused control on an area finding whose open lines no control covers points to writing one (the owner, 1 Dec 2026)', () => {
+    expect(F.areas.formRefused.none_covered).toBe('This finding does not offer it. No control covers its open lines, so describe your own mitigation.');
+  });
   it('design §6.6 and T6-R5 keep "(area retired)" and "Question removed"', () => {
     expect(F.finding.areaRetired('Labeling Bias')).toBe('Labeling Bias (area retired)');
     expect(F.finding.questionRemoved).toBe('Question removed');
