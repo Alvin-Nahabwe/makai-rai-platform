@@ -432,3 +432,22 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
   await expect(reopened).toBeFocused();
 });
+
+test('T9-R3: an area finding whose open lines no control covers shows no controls on S-15 or S-14, and gains them with a covered line', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'No control covers' });
+  await decide(p.id, 'Q-PP-02', 'partly');   // 0.0.3-fixture: Q-PP-02 carries noControlCovers; its primary area is PP-01
+  const area = await openArea(p.id, 'PP-01');
+  const page = await as(browser, 'owner', 375);
+  await page.goto(s15(p.id, area.id));
+  await expect(page.locator('[data-line="Q-PP-02"]')).toContainText(A.noControlCovers);
+  await expect(page.locator('#f-ways')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: new RegExp(`^${A.useControl}`) })).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page, 'S-15 with only a line no control covers, at 375 px');
+  await page.goto(s14(p.id));
+  await expect(page.locator('[data-area="PP-01"] .finding-area__ways')).toHaveCount(0);
+  await decide(p.id, 'Q-PP-07', 'partly');
+  await page.goto(s15(p.id, area.id));
+  await expect(page.locator('#f-ways')).toHaveCount(1);
+  await page.goto(s14(p.id));
+  await expect(page.locator('[data-area="PP-01"] .finding-area__ways a')).toHaveAttribute('href', `${s15(p.id, area.id)}#f-ways`);
+});

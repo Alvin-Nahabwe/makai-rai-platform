@@ -28,6 +28,7 @@ import {
 } from '@/lib/vocabulary/terms';
 import type { DecisionStatus } from '@/types/record';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { areaControlsShown } from '@/lib/findings/lines';
 import type { FindingPageData, MitigationOnPage } from '@/lib/findings/pageData';
 import type { ClosureCause } from '@/lib/findings/closure';
 import '@/components/ui/pageHeaderStyles';
@@ -163,8 +164,10 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const f = d.detail;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
   const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
-  // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question).
-  const waysArea = f.riskArea !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: f.riskArea }) > 0 ? f.riskArea : null;
+  // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question), and on an
+  // area finding only while an open line is a practice some control covers (ruling T9-R3, design §5).
+  const waysArea = f.riskArea !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: f.riskArea }) > 0
+    && (d.kind !== 'area' || areaControlsShown(d.lines)) ? f.riskArea : null;
   const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';
   const closing = d.closeByDecision;
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null

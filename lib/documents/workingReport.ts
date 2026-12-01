@@ -9,7 +9,7 @@ import {
 } from '@/lib/content/suggestions';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaControlsShown, areaTier } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import {
   earlierFindingArea, findingTitle, notApplicableReasonLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
@@ -149,6 +149,11 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
           const own = stage.lines.filter((l) => l.areaFindingId === f.id);
           for (const l of own) countQuestion(f.riskArea, l.questionId);
           const short = own.filter((l) => l.status === 'short');
+          // Ruling T9-R3 (design §5): a line no control covers is not shown the area's controls, so a line's item lists them only
+          // when its own practice is covered; an item for a finding with no short line left lists none.
+          const covered = (l: { questionId: string; status: 'short' | 'in_place' | 'withdrawn' }) => areaControlsShown([{
+            status: l.status, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true, removed: !content.questions.has(l.questionId),
+          }]);
           for (const l of short) {
             const decision = stage.decisions.get(l.questionId);
             const saved = decision === undefined ? undefined : ownQuestion(decision);
@@ -161,14 +166,14 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
-                title: lineTitle, alsoAreas: [], controls: controlsOf(f.riskArea),
+                title: lineTitle, alsoAreas: [], controls: covered(l) ? controlsOf(f.riskArea) : [],
               },
             });
           }
           if (short.length === 0) {
             open.push({
               areaId: f.riskArea, order,
-              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: controlsOf(f.riskArea) },
+              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [] },
             });
           }
           continue;

@@ -336,6 +336,56 @@ describe('S-15 for an area finding (design §7 sketch)', () => {
   });
 });
 
+describe('T9-R3: an area\'s controls only while an open line is a practice some control covers (design §5)', () => {
+  // 0.0.3-fixture: Q-PP-02 carries noControlCovers; Q-PP-07 and Q-PP-01 do not; all three have primary area PP-01 (C-01, C-02, C-20).
+  const pp01Controls = () => runningContent().areas.get('PP-01')!.controls?.length ?? 0;
+  const ways = (html: string) => block(html, 'aria-labelledby="f-ways"');
+
+  it('S-15: every open line flagged hides the controls section and "Use this control"; the line still says no control covers it', async () => {
+    await decide('Q-PP-02', 'partly');
+    const html = await findingPage((await areaFinding('PP-01')).id);
+    expect(ways(html)).toBe('');
+    expect(html).not.toContain('id="f-ways"');
+    expect(html).not.toContain(A.useControl);
+    expect(block(html, 'aria-labelledby="f-lines"')).toContain(A.noControlCovers);
+  });
+
+  it('S-15: one unflagged open line beside a flagged one shows the controls once, with "Use this control"', async () => {
+    await decide('Q-PP-02', 'partly');
+    await decide('Q-PP-07', 'partly');
+    const html = await findingPage((await areaFinding('PP-01')).id);
+    expect(html.match(/id="f-ways"/g)).toHaveLength(1);
+    expect(ways(html)).toContain(A.useControl);
+  });
+
+  it('S-15: when the only unflagged line is in place, the flagged open line hides the controls', async () => {
+    await decide('Q-PP-07', 'partly');
+    await decide('Q-PP-02', 'partly');
+    await decide('Q-PP-07', 'done');
+    const html = await findingPage((await areaFinding('PP-01')).id);
+    expect(html).not.toContain('id="f-ways"');
+    expect(html).not.toContain(A.useControl);
+  });
+
+  it('S-14: the area block names no controls when every open line is flagged, and names them once an unflagged line is open', async () => {
+    await decide('Q-PP-02', 'partly');
+    expect(pp01Controls()).toBeGreaterThan(0);
+    const before = decode(block(await list(), 'data-area="PP-01"', 'div'));
+    expect(before).toContain(A.noControlCovers);
+    expect(before).not.toContain(A.ways(pp01Controls()));
+    await decide('Q-PP-07', 'partly');
+    expect(decode(block(await list(), 'data-area="PP-01"', 'div'))).toContain(A.ways(pp01Controls()));
+  });
+
+  it('S-14: beside an open earlier finding, the block still names the controls, without a link to the area finding\'s hidden section', async () => {
+    await earlier('Q-PP-01');
+    await decide('Q-PP-02', 'partly');
+    const pp01 = block(await list(), 'data-area="PP-01"', 'div');
+    expect(decode(pp01)).toContain(A.ways(pp01Controls()));
+    expect(pp01).not.toContain('#f-ways');
+  });
+});
+
 describe('the question page (design §7 Question page, §3 budgets, AC 13)', () => {
   const panel = async (questionId: string, role: OrgRole = 'owner') => {
     const { loadQuestionPanel } = await import('@/lib/question/panel');

@@ -333,3 +333,48 @@ describe('the working report with area findings (design §7 "Working report")', 
     expect(s.riskAccepted.find((a) => a.reason === 'Population checks are out of budget')!.title).toContain('Population Bias');
   });
 });
+
+describe('T9-R3: documents show an area\'s controls only while an open line is a practice some control covers (design §5)', () => {
+  // 0.0.3-fixture: Q-PP-02 carries noControlCovers; Q-PP-07 does not; both have primary area PP-01 (C-01, C-02, C-20). The
+  // beforeEach closed PP-01's first area finding by decision, so these saves open a second one.
+  const pp01 = () => loadContent('0.0.3-fixture').areas.get('PP-01')!;
+  const mp04 = async () => {
+    const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
+    const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
+    return field(plan, 'MP-04');
+  };
+  const report = async () => {
+    const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
+    return buildWorkingReportSummary(record, loadContent('0.0.3-fixture'));
+  };
+
+  it('MP-04 (sealed): an area finding whose open lines are all flagged is not listed; with an unflagged open line it lists the area\'s controls', async () => {
+    await decide('pre-processing', 'Q-PP-02', 'partly');
+    const hidden = await mp04();
+    expect(hidden).not.toContain('(PP-01)');
+    expect(hidden).toContain('Controls: ');   // the other open findings are still listed
+    await decide('pre-processing', 'Q-PP-07', 'partly');
+    const shown = await mp04();
+    expect(shown).toContain(`Risk area: ${pp01().name} (PP-01)`);
+    expect(shown).toContain(`${pp01().controls![0]} `);
+  });
+
+  it('working report: a flagged short line carries no controls; an unflagged one carries the area\'s', async () => {
+    await decide('pre-processing', 'Q-PP-02', 'partly');
+    let group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');
+    expect(group?.items.map((i) => [i.questionId, i.controls.length])).toEqual([['Q-PP-02', 0]]);
+    await decide('pre-processing', 'Q-PP-07', 'partly');
+    group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');
+    const controls = new Map(group?.items.map((i) => [i.questionId, i.controls.map((c) => c.id)]));
+    expect(controls.get('Q-PP-02')).toEqual([]);
+    expect(controls.get('Q-PP-07')).toEqual(pp01().controls);
+  });
+
+  it('working report: an open area finding with no short line left lists no controls', async () => {
+    await decide('pre-processing', 'Q-PP-07', 'partly');
+    await decide('pre-processing', 'Q-PP-07', 'done');
+    const items = (await report()).nextSteps.flatMap((g) => g.items).filter((i) => i.stage === 'pre-processing' && i.title.includes('(PP-01)'));
+    expect(items).toHaveLength(1);
+    expect(items[0].controls).toEqual([]);
+  });
+});

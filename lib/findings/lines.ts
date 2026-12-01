@@ -120,6 +120,18 @@ export function areaFindingName(
 }
 
 /**
+ * Whether an area finding shows its area's controls (ruling T9-R3; design §5: a line flagged `noControlCovers` "is not shown the
+ * area's controls"): only while at least one open ("short") line is a practice some control covers. A finding whose open lines
+ * are all flagged, or that has no open line left, shows none. A line whose question the content no longer holds (`removed`)
+ * counts as withdrawn (T4-R6), so it does not count here. S-14, S-15, the working report and MP-04 all read this.
+ */
+export function areaControlsShown(
+  lines: ReadonlyArray<{ status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed?: boolean }>,
+): boolean {
+  return lines.some((l) => l.status === 'short' && !l.noControlCovers && l.removed !== true);
+}
+
+/**
  * An area's controls on S-14's heading (design §6.4, §7; Task 5 review sfh M4), in the area's order: none for an area `content`
  * no longer holds (retired, design §6.6: its controls are not offered either, `controlChoice`); a control the area lists but
  * `content` lacks is a content fault the content check refuses ("lists …, which is not a control"), so it is refused here

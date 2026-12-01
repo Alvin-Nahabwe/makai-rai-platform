@@ -12,7 +12,7 @@ import { listedContents, loadContent, runningContent } from '@/lib/content/loade
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup } from '@/lib/content/suggestions';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaControlsShown, areaTier, placeEarlierFinding } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
 import { isOverdue } from '@/lib/followup/overdue';
@@ -1109,10 +1109,16 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   if (c === null) return part({ text: CONTROLS_AFTER_APPROVAL, stageKeys: [stageKey(s)] });
   const sources: RowRef[] = [];
   const layout = layoutOf(s, snap);
+  // Ruling T9-R3 (design §5): an area finding is listed only while one of its open lines, as this stage holds them, is a practice
+  // some control covers in the content the controls come from; one whose open lines are all flagged `noControlCovers` (or that has
+  // none open) has no controls to suggest, so it is not listed, as a finding with no area and no question is not.
+  const covered = (findingId: string) => areaControlsShown(s.lines.filter((l) => l.areaFindingId === findingId).map((l) => ({
+    status: l.status, noControlCovers: c.questions.get(l.questionId)?.noControlCovers === true, removed: !c.questions.has(l.questionId),
+  })));
   const listed = ({ finding }: SealedFinding) => {
     if (finding.state !== 'open') return false;
     switch (finding.source) {
-      case 'area': return true;
+      case 'area': return covered(finding.id);
       case 'team': case 'shortfall': return finding.riskArea !== null || finding.questionId !== null;
       default: return unknownFindingSource(finding.source, 'mappedControls');
     }

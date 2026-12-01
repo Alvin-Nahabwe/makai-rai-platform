@@ -4,6 +4,7 @@ import { TierWord } from '@/components/findings/TierWord';
 import { lineWords } from '@/components/findings/AreaFindingParts';
 import { ListLink } from '@/components/ui/ListLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { areaControlsShown } from '@/lib/findings/lines';
 import type { AreaHeading, FindingListItem, FindingsPageData, LineItem } from '@/lib/findings/pageData';
 import '@/components/ui/buttonStyles';
 
@@ -94,10 +95,12 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   const folded = b.items.filter((i) => i.kind === 'earlier' && i.folded);
   const single = areaFindings.length === 1 ? areaFindings[0] : null;
   const name = <bdi>{h.retired ? FINDINGS_COPY.finding.areaRetired(h.name) : h.name}</bdi>;
-  // The controls line: a link to the open area finding's controls where there is one in this block, else the words alone.
-  const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId) ? h.areaFindingId : null;
-  // Closed history alone needs no controls line: it is shown only where something in the block is still open.
-  const ways = h.controls.length === 0 || !b.items.some((i) => i.state === 'open') ? null : (
+  // The controls line: a link to the open area finding's controls where there is one in this block and S-15 shows them, else the
+  // words alone. An area finding shows them only while an open line is a practice some control covers (ruling T9-R3, design §5).
+  const shows = (i: FindingListItem) => i.kind !== 'area' || areaControlsShown(i.lines);
+  const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId && shows(f)) ? h.areaFindingId : null;
+  // Closed history alone needs no controls line: it is shown only where something in the block is still open and shows them.
+  const ways = h.controls.length === 0 || !b.items.some((i) => i.state === 'open' && shows(i)) ? null : (
     <p className="finding-area__ways">
       {waysFor === null ? A.ways(h.controls.length) : <ListLink href={`${findingHref(d, waysFor)}#f-ways`} aria-label={A.namedAction(A.ways(h.controls.length), h.name)}>{A.ways(h.controls.length)}</ListLink>}
     </p>
