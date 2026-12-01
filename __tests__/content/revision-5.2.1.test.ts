@@ -179,7 +179,7 @@ describe('content 5.2.1, the draft for the owner', () => {
     const now = questionsOf(read(NEW, 'questionBank.json'));
     expect(now.map((q) => q.id)).toEqual(was.map((q) => q.id));
     now.forEach((q, i) => {
-      for (const k of ['gaps', 'optionGapMap', 'options', 'type', 'principle', 'conditionOn']) expect(q[k], `${q.id} ${k}`).toEqual(was[i][k]);
+      for (const k of ['gaps', 'optionGapMap', 'options', 'type', 'principle', 'condition']) expect(q[k], `${q.id} ${k}`).toEqual(was[i][k]);
     });
     const areas = (dir: string) => { const a = read(dir, 'assessmentAreas.json'); return { ...a, meta: { ...a.meta, version: undefined } }; };
     expect(areas(NEW)).toEqual(areas(OLD));
