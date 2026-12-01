@@ -251,7 +251,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       {d.kind === 'area' ? null : ways}
       <section aria-labelledby="f-close" className="finding-section">
         <h2 id="f-close">{F.otherWays}</h2>
-        {d.canAccept && f.state === 'open' ? <FocusAcceptOnArrival /> : null}
+        <FocusAcceptOnArrival acceptFormShown={d.canAccept && f.state === 'open'} />
         <FindingActions
           orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} findingTitle={d.title}
           closed={closed} withdrawn={f.state === 'withdrawn'} canReopen={d.canReopen} canWithdraw={d.canWithdraw}

@@ -7,8 +7,11 @@ import { useEffect } from 'react';
  * moves to the accept form's first field, so a keyboard or screen-reader user starts in the form and not at the top of the
  * page. Any other arrival leaves focus alone.
  *
- * Once honoured, the hash leaves the address (Task 13a, R3-1): this component mounts again whenever the finding turns open
- * (after a reopen), and with `#f-close` still in the address it would take focus from the "Reopened." status line.
+ * An arrival is acted on once (R3-1): a finding that turns open later, after a reopen, is not an arrival, and focus then
+ * belongs to the "Reopened." status line. Two things keep it to once. The component is always mounted, whatever the
+ * finding's state, so it keeps its place through the page's refreshes and its effect runs once per page visit; it reads
+ * `acceptFormShown` on that run only. And the hash leaves the address, whether or not there was a form to focus, so a
+ * component mounted later would have nothing to act on.
  *
  * The hash is taken out with `history.replaceState(null, ...)`, which Next's router follows (it patches the method and sets
  * its own copy of the address from the one passed in). `router.replace` cannot do it after a full page load at the hash:
@@ -20,14 +23,16 @@ import { useEffect } from 'react';
  * The call waits one task. On a full page load this effect runs before the router's own effect has patched the method, and
  * a call made then would change the address bar but not the router's copy, which the next refresh writes back.
  */
-export function FocusAcceptOnArrival(): null {
+export function FocusAcceptOnArrival({ acceptFormShown }: { acceptFormShown: boolean }): null {
   useEffect(() => {
     if (window.location.hash !== '#f-close') return;
-    document.querySelector<HTMLElement>('[aria-labelledby="f-close"] form select, [aria-labelledby="f-close"] form input, [aria-labelledby="f-close"] form textarea')?.focus();
+    if (acceptFormShown) {
+      document.querySelector<HTMLElement>('[aria-labelledby="f-close"] form select, [aria-labelledby="f-close"] form input, [aria-labelledby="f-close"] form textarea')?.focus();
+    }
     const timer = window.setTimeout(() => {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- the arrival only: a form that shows later takes no focus
   return null;
 }

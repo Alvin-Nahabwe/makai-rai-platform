@@ -437,6 +437,36 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   expect(new URL(page.url()).hash).toBe('');
 });
 
+test('round 3 R3-1: arriving at #f-close on a finding already closed by acceptance takes no focus, and a reopen leaves focus on "Reopened."', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Closed, then reopened' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const page = await as(browser, 'owner');
+  await page.goto(s15(p.id, area.id));
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
+  await page.getByLabel(FINDINGS_COPY.acceptRisk.reason).fill('Accepted before the link was opened.');
+  await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
+  await expect.poll(() => testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(1);
+  // A kept or pasted link to #f-close, opened once the finding is closed: a full page load, from another page (from S-15
+  // itself the browser would only move to the fragment).
+  await page.goto(s14(p.id));
+  await page.goto(`${s15(p.id, area.id)}#f-close`);
+  const ACT = FINDINGS_COPY.actions;
+  await expect(page.getByRole('button', { name: ACT.reopenTrigger })).toBeVisible();
+  // There is no accept form to start in, so nothing takes focus; the hash still leaves the address on this arrival.
+  await expect.poll(() => new URL(page.url()).hash).toBe('');
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.getByRole('button', { name: ACT.reopenTrigger }).click();
+  await page.getByLabel(ACT.reason).fill('The budget came through.');
+  await page.getByRole('button', { name: ACT.reopenSubmit }).click();
+  const reopened = page.getByRole('status').filter({ hasText: ACT.reopenedDone });
+  await expect(reopened).toBeVisible();
+  // The accept form is back, and the arrival is long over: focus stays on the outcome.
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
+  await expect(reopened).toBeFocused();
+  expect(new URL(page.url()).hash).toBe('');
+});
+
 test('T9-R3: an area finding whose open lines no control covers shows no controls on S-15 or S-14, and gains them with a covered line', async ({ browser }) => {
   const p = await addProject(fx, { name: 'No control covers' });
   await decide(p.id, 'Q-PP-02', 'partly');   // 0.0.3-fixture: Q-PP-02 carries noControlCovers; its primary area is PP-01
