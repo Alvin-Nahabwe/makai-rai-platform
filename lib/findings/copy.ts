@@ -166,6 +166,11 @@ export const FINDINGS_COPY = Object.freeze({
     cannotWithdrawArea: 'A finding for a risk area cannot be withdrawn. If a decision was wrong, change it, then close the finding.',
     /** 409 `area_lines_stale` (PR-7): only a close by decision sends lines. */
     areaLinesStale: 'Not closed. A decision in this risk area changed after the page loaded. Reload the page to see it.',
+    /**
+     * Route 11's 422 on `decisionVersionId` for a per-question finding (Task 13a item 3): the close button sends the version the page
+     * offered, so a refusal means the decision changed after the page loaded. The owner's wording, 1 Dec 2026.
+     */
+    decisionStale: 'Not closed. The decision on this question changed after the page loaded. Reload the page to see it.',
     /** 409 `area_already_open` (design §6.5, AC 11): only a reopen meets it. */
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
     /** 422 `area_needs_new_save` (PR-2, sfh H2): the form's line; the field carries `fields.areaNeedsNewSave`. */

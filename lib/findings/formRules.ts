@@ -51,10 +51,15 @@ export interface WriteFailure {
 /**
  * What a form with nothing typed (route 11's close button) shows for a failure (task-8-review Minor 3): a plain 422's field
  * sentences, which say why and what to do (`closingLines`, `closeShapeArea`, `closeShapeShortfall`), in place of the count line
- * that says typed words are kept; every other failure's own text.
+ * that says typed words are kept, and for a per-question close overtaken by a newer decision `failures.decisionStale`; every other
+ * failure's own text.
  */
 export function closeFailureText(f: WriteFailure): string {
-  return f.fieldsOnly === true ? f.fields.map((x) => x.message).join(' ') : f.text;
+  if (f.fieldsOnly !== true) return f.text;
+  // A per-question close refused on its version (lib/data/findings.ts:719-721) was overtaken by a newer decision: the button only
+  // ever sends the version the page offered, so "Choose the decision version" would ask for a choice it does not give (Task 13a item 3).
+  return f.fields.map((x) => (x.field === 'decisionVersionId' && x.message === FINDINGS_COPY.fields.closingDecisionVersionId
+    ? FINDINGS_COPY.failures.decisionStale : x.message)).join(' ');
 }
 
 const isClosed = (v: unknown): v is FindingClosedConflict =>
