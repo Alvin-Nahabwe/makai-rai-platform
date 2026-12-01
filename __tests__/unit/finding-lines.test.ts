@@ -114,32 +114,49 @@ describe('placeEarlierFinding (design §6.6)', () => {
   });
 });
 
+/** An area finding's live lines: one open line some control covers (ruling T9-R3 leaves the area's controls offered). */
+const covered = [{ status: 'short' as const, noControlCovers: false }];
+
 describe('controlChoice: the controls a mitigation may follow (design §7 "Mitigation form", ruling T4-R2)', () => {
   const all = [...v3.controls.keys()];
   const ids = (c: ReadonlyArray<{ id: string }>) => c.map((x) => x.id);
 
   it('an area finding: the controls of its risk area', () => {
-    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3))).toEqual(['C-03', 'C-04', 'C-06']);
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, covered))).toEqual(['C-03', 'C-04', 'C-06']);
   });
 
   it('an earlier finding: the controls of the area its question is placed in, or all when it has no placed area', () => {
-    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-04' }, v3))).toEqual(['C-03', 'C-04', 'C-06']);
-    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-09' }, withQuestion(v3, 'Q-PP-09', null)))).toEqual(all);
+    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-04' }, v3, []))).toEqual(['C-03', 'C-04', 'C-06']);
+    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-09' }, withQuestion(v3, 'Q-PP-09', null), []))).toEqual(all);
   });
 
   it('a team finding: the controls of its risk area, or all when it has none', () => {
-    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v3))).toEqual(['C-01', 'C-02', 'C-20']);
-    expect(ids(controlChoice({ source: 'team', riskArea: null, questionId: null }, v3))).toEqual(all);
+    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v3, []))).toEqual(['C-01', 'C-02', 'C-20']);
+    expect(ids(controlChoice({ source: 'team', riskArea: null, questionId: null }, v3, []))).toEqual(all);
   });
 
   it('T4-R5: all controls for content without area findings, and for an area the content no longer holds', () => {
-    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v1))).toEqual([...v1.controls.keys()]);
-    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v1))).toEqual([...v1.controls.keys()]);
-    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-99', questionId: null }, v3))).toEqual(all);
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v1, covered))).toEqual([...v1.controls.keys()]);
+    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v1, []))).toEqual([...v1.controls.keys()]);
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-99', questionId: null }, v3, covered))).toEqual(all);
+  });
+
+  it('T9-R3 (owner, 1 Dec 2026, "Hide them in the form too"): an area finding offers none of its area\'s controls while no open line is a practice some control covers', () => {
+    const flagged = { status: 'short' as const, noControlCovers: true };
+    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged])).toEqual([]);
+    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged, { status: 'in_place', noControlCovers: false }])).toEqual([]);
+    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [])).toEqual([]);
+    expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged, ...covered]))).toEqual(['C-03', 'C-04', 'C-06']);
+  });
+
+  it('T9-R3 reads an area finding\'s lines only: an earlier or team finding offers its area\'s controls whatever lines are passed', () => {
+    const flagged = [{ status: 'short' as const, noControlCovers: true }];
+    expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-04' }, v3, flagged))).toEqual(['C-03', 'C-04', 'C-06']);
+    expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v3, flagged))).toEqual(['C-01', 'C-02', 'C-20']);
   });
 
   it('names each control as the content does, in the content\'s order', () => {
-    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3)[0]).toEqual({ id: 'C-03', name: v3.controls.get('C-03')?.name });
+    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, covered)[0]).toEqual({ id: 'C-03', name: v3.controls.get('C-03')?.name });
   });
 });
 
@@ -157,7 +174,7 @@ describe('areaFindingName (design §6.6)', () => {
 
 describe('controlChoice names every source (Task 5 review Important 1)', () => {
   it('refuses a source it does not know instead of treating it as a team or area finding', () => {
-    expect(() => controlChoice({ source: 'other' as never, riskArea: 'PP-03', questionId: null }, v3)).toThrow(UnknownFindingSourceError);
+    expect(() => controlChoice({ source: 'other' as never, riskArea: 'PP-03', questionId: null }, v3, covered)).toThrow(UnknownFindingSourceError);
   });
 });
 

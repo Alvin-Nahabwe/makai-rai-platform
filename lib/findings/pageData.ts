@@ -689,7 +689,7 @@ export async function loadFindingPage(
       closedFinding: recordClosedFinding(m.current.findingSeq, othersThan(m.mitigationId)),
     })),
     ownerCannotAct: detail.mitigations.filter((m) => cannot.has(m.mitigationId)).map((m) => m.mitigationId),
-    owners, members, controls: controlChoice(detail, content),
+    owners, members, controls: controlChoice(detail, content, lines),
     controlNames: [...content.controls.values()].map((c) => ({ id: c.id, name: c.name })),
     // An area finding's area by its own name (named from an older content version when retired, design §6.6).
     riskAreaName: detail.source === 'area' ? areaFindingTitle(detail) : detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,

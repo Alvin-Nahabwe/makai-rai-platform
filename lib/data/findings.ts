@@ -332,12 +332,22 @@ async function mitigationViewById(tx: TenantTx, id: string): Promise<MitigationV
  * kept unchanged (`stored`), so a pilot mitigation stays editable, even one following a control running content no longer
  * holds (ruling T4-R7; the form shows it labelled as no longer suggested).
  */
-function controlAllowed(f: FindingRow, control: string, stored: string | null): boolean {
+async function controlAllowed(tx: TenantTx, projectId: string, f: FindingRow, control: string, stored: string | null): Promise<boolean> {
   // Ruling T4-R7: the stored value is kept unchanged on update, even when running content no longer holds it.
   if (control === stored) return true;
   const content = runningContent();
   if (!content.controls.has(control)) return false;
-  return controlChoice({ source: parseFindingSource(f.source), riskArea: f.riskArea, questionId: f.questionId }, content).some((c) => c.id === control);
+  const source = parseFindingSource(f.source);
+  // Ruling T9-R3: an area finding's live lines, read under the area key the write holds, with each question's
+  // noControlCovers from the same content (as S-15 reads them, `lib/findings/pageData.ts`). Other findings have no lines read here.
+  let lines: Array<{ status: LineState['status']; removed: boolean; noControlCovers: boolean }> = [];
+  if (source === 'area') {
+    const states = (await lineStates(tx, projectId, [{ ...f, source }])).get(f.id);
+    // lineStates keys every finding it is given; a missing entry is a fault, not "no lines".
+    if (states === undefined) throw new FindingIntegrityError(`findings: no live lines read for area finding ${f.id}`);
+    lines = states.map((l) => ({ status: l.status, removed: l.removed, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true }));
+  }
+  return controlChoice({ source, riskArea: f.riskArea, questionId: f.questionId }, content, lines).some((c) => c.id === control);
 }
 
 type MitigationWrite = {
@@ -386,7 +396,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         }
         const errors: FieldError[] = [];
         if (!(await mayOwnMitigation(tx, req.ownerUserId))) errors.push({ field: 'ownerUserId', message: FINDING_MESSAGES.ownerUserId });
-        if (req.followsControl !== null && !controlAllowed(record.finding, req.followsControl, current?.followsControl ?? null)) {
+        if (req.followsControl !== null && !(await controlAllowed(tx, w.projectId, record.finding, req.followsControl, current?.followsControl ?? null))) {
           errors.push({ field: 'followsControl', message: FINDING_MESSAGES.followsControl });
         }
         if (current !== null && w.update?.changeNote === null && req.dueDate > day(current.dueDate)) {

@@ -477,11 +477,29 @@ test('T9-R3: an area finding whose open lines no control covers shows no control
   await expect(page.locator('#f-ways')).toHaveCount(0);
   await expect(page.getByRole('link', { name: new RegExp(`^${A.useControl}`) })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page, 'S-15 with only a line no control covers, at 375 px');
+  // The owner's answer of 1 Dec 2026 ("Hide them in the form too"): "Use this control" for one of the area's controls is refused
+  // as a control the finding does not offer, and the add form has no control picker: the team writes its own mitigation.
+  const pp01 = [...(content().areas.get('PP-01')?.controls ?? [])];
+  await page.goto(`${s15(p.id, area.id)}?control=${pp01[0]}#f-mitigations`);
+  await expect(page.locator('#f-form-request')).toBeFocused();
+  await expect(page.locator('#f-form-request')).toContainText(A.formRefused.not_offered);
+  await expect(page.locator('#f-form-request bdi')).toHaveText(pp01[0]);
+  // The accept-risk form shares the class, so the add form is looked for inside the mitigations section.
+  const mitigations = page.locator('section[aria-labelledby="f-mitigations"]');
+  await expect(mitigations.locator('form')).toHaveCount(0);
+  await mitigations.getByRole('button', { name: A.addMitigation, exact: true }).click();
+  await expect(mitigations.locator('textarea[name="what"]')).toBeVisible();
+  await expect(page.locator('select[name="followsControl"]')).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page, 'S-15 add form with no control offered, at 375 px');
   await page.goto(s14(p.id));
   await expect(page.locator('[data-area="PP-01"] .finding-area__ways')).toHaveCount(0);
   await decide(p.id, 'Q-PP-07', 'partly');
   await page.goto(s15(p.id, area.id));
   await expect(page.locator('#f-ways')).toHaveCount(1);
+  // With a covered open line the area's controls are offered again, and "Use this control" opens the form with the control chosen.
+  await page.goto(`${s15(p.id, area.id)}?control=${pp01[0]}#f-mitigations`);
+  await expect(page.locator('select[name="followsControl"]')).toHaveValue(pp01[0]);
+  await page.goto(s15(p.id, area.id));
   await page.goto(s14(p.id));
   await expect(page.locator('[data-area="PP-01"] .finding-area__ways a')).toHaveAttribute('href', `${s15(p.id, area.id)}#f-ways`);
 });

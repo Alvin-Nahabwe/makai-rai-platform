@@ -10,7 +10,9 @@ import { acceptRisk } from '@/lib/data/findings';
 import { loadFindingPage, loadFindingsPage } from '@/lib/findings/pageData';
 import { FindingsPageView } from '@/components/findings/FindingsPageView';
 import { FindingPageView } from '@/components/findings/FindingPageView';
+import { MitigationForm } from '@/components/findings/MitigationForm';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { formRequestOf } from '@/lib/findings/formRequest';
 import { STAGE_NAMES } from '@/lib/findings/labels';
 import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
@@ -63,8 +65,16 @@ const areaFinding = (area = 'PP-03') => testDb.finding.findFirstOrThrow({ where:
 const list = async (role: OrgRole = 'owner') => renderToStaticMarkup(
   <FindingsPageView data={await loadFindingsPage(ctxFor(fx, role), identityOf(role), { projectId: project.id, stage: null, raise: null })} />,
 );
-const findingPage = async (findingId: string, role: OrgRole = 'owner') => renderToStaticMarkup(
-  <FindingPageView data={await loadFindingPage(ctxFor(fx, role), identityOf(role), { projectId: project.id, findingId })} />,
+const findingPage = async (findingId: string, role: OrgRole = 'owner', sp: { control?: string; add?: string } = {}) => {
+  const data = await loadFindingPage(ctxFor(fx, role), identityOf(role), { projectId: project.id, findingId });
+  // As the route does (app/.../findings/[findingId]/page.tsx): the address's opener against the page's own list.
+  const request = formRequestOf(sp, { controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open' });
+  return renderToStaticMarkup(<FindingPageView data={data} request={request} />);
+};
+/** The add form as S-15 opens it (`formProps` in FindingPageView), as static markup: no effect runs, so no draft is read. */
+const addForm = (d: Awaited<ReturnType<typeof loadFindingPage>>) => renderToStaticMarkup(
+  <MitigationForm orgSlug={d.orgSlug} projectId={d.projectId} findingId={d.detail.id} base={null} owners={d.owners} controls={d.controls}
+    controlNames={d.controlNames} userId={d.viewer.userId} orgId={d.orgId} />,
 );
 /** The markup of the one element whose opening tag carries `attr`, up to its matching close (for blocks with no nesting of the same tag). */
 function block(html: string, attr: string, tag = 'section'): string {
@@ -365,6 +375,47 @@ describe('T9-R3: an area\'s controls only while an open line is a practice some 
     const html = await findingPage((await areaFinding('PP-01')).id);
     expect(html).not.toContain('id="f-ways"');
     expect(html).not.toContain(A.useControl);
+  });
+
+  it('the mitigation form (owner, 1 Dec 2026, "Hide them in the form too"): every open line flagged offers no control and no control picker', async () => {
+    await decide('Q-PP-02', 'partly');
+    const area = await areaFinding('PP-01');
+    const data = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: area.id });
+    expect(data.controls).toEqual([]);
+    const html = addForm(data);
+    expect(html).toContain('name="what"');
+    expect(html).not.toContain('name="followsControl"');
+    expect(html).not.toContain(FINDINGS_COPY.mitigationForm.follows);
+  });
+
+  it('the mitigation form: a control chosen before the finding stopped offering any stays in view, named as no longer suggested, so it can be set back to none', async () => {
+    await decide('Q-PP-02', 'partly');
+    const d = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: (await areaFinding('PP-01')).id });
+    const html = renderToStaticMarkup(
+      <MitigationForm orgSlug={d.orgSlug} projectId={d.projectId} findingId={d.detail.id} base={null} owners={d.owners} controls={d.controls}
+        controlNames={d.controlNames} userId={d.viewer.userId} orgId={d.orgId} initialControl="C-01" />,
+    );
+    expect(html).toContain('name="followsControl"');
+    expect(decode(html)).toContain(FINDINGS_COPY.mitigation.noLongerSuggested(runningContent().controls.get('C-01')!.name));
+  });
+
+  it('the mitigation form: "Use this control" arriving for an area control while every open line is flagged is refused as not offered, in the existing words', async () => {
+    await decide('Q-PP-02', 'partly');
+    const area = await areaFinding('PP-01');
+    const line = block(await findingPage(area.id, 'owner', { control: 'C-01' }), 'id="f-form-request"', 'p');
+    expect(decode(line)).toContain(A.controlRefusedStart);
+    expect(line).toContain('<bdi>C-01</bdi>');
+    expect(decode(line)).toContain(A.formRefused.not_offered);
+  });
+
+  it('the mitigation form: with a covered open line beside the flagged one, the area\'s controls are offered and "Use this control" opens the form', async () => {
+    await decide('Q-PP-02', 'partly');
+    await decide('Q-PP-07', 'partly');
+    const area = await areaFinding('PP-01');
+    const data = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: area.id });
+    expect(data.controls.map((c) => c.id)).toEqual(runningContent().areas.get('PP-01')!.controls);
+    expect(addForm(data)).toContain('name="followsControl"');
+    expect(await findingPage(area.id, 'owner', { control: 'C-01' })).not.toContain(A.formRefused.not_offered);
   });
 
   it('S-14: the area block names no controls when every open line is flagged, and names them once an unflagged line is open', async () => {

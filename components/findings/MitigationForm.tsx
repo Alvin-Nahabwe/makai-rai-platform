@@ -285,6 +285,10 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   // The line about an unadded address is true only while the box holds it: once the link is sent or the box is cleared, it is not shown.
   const shown = linkUnadded ? errors : errors.filter((e) => e.message !== EVIDENCE_COPY.link.typedNotAdded);
   const err = (f: string) => shown.find((e) => e.field === f)?.message ?? null;
+  // The control picker's list (`controlOptions`): the finding's controls, plus the form's own chosen control when it is outside
+  // them, on an add form too, so a choice the finding stopped offering while the form was open (ruling T9-R3) stays visible and
+  // can be set back to none instead of being sent unseen.
+  const controlChoices = controlOptions(p.controls, value.followsControl, p.controlNames ?? []);
   // The unadded address is said at its box, inside the evidence group, by the evidence block: not a second time under the group.
   const closureError = err('closureNote') === EVIDENCE_COPY.link.typedNotAdded ? null : err('closureNote');
   const due = dueDateOf(value.due);
@@ -335,10 +339,14 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       <Field id={id('what')} label={MF.what} error={err('what')}
         render={(a) => <textarea {...a} className={textareaClass(err('what'))} name="what" rows={3} value={value.what} onChange={(e) => change({ what: e.target.value })} />}
         after={<p className="ui-count">{characterCount(charCount(value.what), TEXT_MAX)}</p>} />
-      <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
-        placeholder={MF.noControl}
-        options={(p.base === null ? p.controls : controlOptions(p.controls, value.followsControl, p.controlNames ?? [])).map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
-        onChange={(e) => { setControlNotice(null); change({ followsControl: e.target.value === '' ? null : e.target.value }); }} />
+      {/* No picker when there is no control to pick and none chosen: an area finding whose open lines no control covers offers
+          none (ruling T9-R3, the owner's answer of 1 Dec 2026), and the team writes its own mitigation. */}
+      {controlChoices.length === 0 ? null : (
+        <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
+          placeholder={MF.noControl}
+          options={controlChoices.map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
+          onChange={(e) => { setControlNotice(null); change({ followsControl: e.target.value === '' ? null : e.target.value }); }} />
+      )}
       {controlNotice === null ? null : (
         <p role="status" className="finding-control-notice">
           {controlNotice.kind === 'applied' ? FINDINGS_COPY.areas.draftControlApplied : FINDINGS_COPY.areas.draftControlDropped} <bdi>{controlNotice.control}</bdi>

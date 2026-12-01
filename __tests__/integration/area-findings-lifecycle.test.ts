@@ -483,6 +483,37 @@ describe('the mitigation form\'s control choice on an area finding (design §7, 
     await expect(update('C-02')).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
     expect((await update('C-01')).value).toMatchObject({ followsControl: 'C-01', status: 'in_progress', versionNumber: 2 });
   });
+
+  // T9-R3, the owner's answer of 1 Dec 2026 ("Hide them in the form too"): while no open line is a practice some control covers,
+  // the server accepts none of the area's controls, as the page offers none. 0.0.3-fixture: Q-PP-02 carries noControlCovers,
+  // Q-PP-07 does not; both have primary area PP-01 (C-01, C-02, C-20).
+  it('T9-R3: refuses each of the area\'s controls while every open line is flagged noControlCovers, and accepts them once a covered line is open', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-02', 'partly');
+    const area = await areaFinding(p.id, 'PP-01');
+    const before = await allRows();
+    for (const c of ['C-01', 'C-02', 'C-20']) {
+      await expect(addMit(p.id, area.id, 'planned', c)).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
+    }
+    expect(await allRows()).toEqual(before);
+    // A mitigation of the team's own, following no control, is still written.
+    expect((await addMit(p.id, area.id, 'planned')).value.followsControl).toBeNull();
+    await decide(p.id, 'Q-PP-07', 'partly');
+    expect((await addMit(p.id, area.id, 'planned', 'C-20')).value.followsControl).toBe('C-20');
+  });
+
+  it('T9-R3: an update keeps a stored control while the area\'s controls are withheld, and refuses a change to another', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-02', 'partly');
+    const area = await areaFinding(p.id, 'PP-01');
+    const stored = await addMitigationVersion(fx, area.id, { status: 'planned', owner: 'assessor', dueDate: '2026-12-01', followsControl: 'C-01' });
+    const update = (followsControl: string) => updateMitigation(ctxFor(fx, 'assessor'), actor('assessor'), {
+      ...mitigation('planned', followsControl), status: 'in_progress', baseVersionNumber: 1, changeNote: null,
+      projectId: p.id, findingId: area.id, mitigationId: stored.mitigationId,
+    } as never, D);
+    await expect(update('C-02')).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
+    expect((await update('C-01')).value).toMatchObject({ followsControl: 'C-01', versionNumber: 2 });
+  });
 });
 
 describe('the control choice for every kind of finding (design §7, ruling T4-R2)', () => {

@@ -78,15 +78,22 @@ export function placeEarlierFinding(questionId: string, content: LoadedContent):
  * (a team finding without one, an earlier finding whose question `content` no longer holds), when `content` no longer holds
  * the area (retired, §6.6), or when `content` does not use area findings (ruling T4-R5). The server check and the page's
  * select list both read this, so they match; a stored value outside it is the update's own exception, not part of the list.
+ * `lines`: an area finding's live lines (read for an area finding only): none of its area's controls while `areaControlsShown`
+ * is false for them (ruling T9-R3).
  */
 export function controlChoice(
-  finding: { source: FindingSource; riskArea: string | null; questionId: string | null }, content: LoadedContent,
+  finding: { source: FindingSource; riskArea: string | null; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
 ): Array<{ id: string; name: string }> {
   const all = [...content.controls.values()].map((c) => ({ id: c.id, name: c.name }));
   if (!usesAreaFindings(content)) return all;
   let areaId: string | null = null;
   switch (finding.source) {
-    case 'area': areaId = finding.riskArea; break;
+    case 'area':
+      // Ruling T9-R3 and the owner's answer of 1 Dec 2026 ("Hide them in the form too"): while S-15 hides the area's controls
+      // (`areaControlsShown`), the form offers none of them and the server accepts none; the team writes its own mitigation.
+      if (!areaControlsShown(lines)) return [];
+      areaId = finding.riskArea;
+      break;
     case 'team': areaId = finding.riskArea; break;
     case 'shortfall':
       if (finding.questionId !== null) {
@@ -119,15 +126,16 @@ export function areaFindingName(
   return { name: then.name, retired: true };
 }
 
+/** What `areaControlsShown` reads of an area finding's live line. */
+export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed?: boolean };
+
 /**
  * Whether an area finding shows its area's controls (ruling T9-R3; design §5: a line flagged `noControlCovers` "is not shown the
  * area's controls"): only while at least one open ("short") line is a practice some control covers. A finding whose open lines
  * are all flagged, or that has no open line left, shows none. A line whose question the content no longer holds (`removed`)
  * counts as withdrawn (T4-R6), so it does not count here. S-14, S-15, the working report and MP-04 all read this.
  */
-export function areaControlsShown(
-  lines: ReadonlyArray<{ status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed?: boolean }>,
-): boolean {
+export function areaControlsShown(lines: readonly ShownLine[]): boolean {
   return lines.some((l) => l.status === 'short' && !l.noControlCovers && l.removed !== true);
 }
 
