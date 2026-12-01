@@ -27,7 +27,7 @@ const NEW = 'data/content/5.3.0';
 const PROPOSAL_FILE = 'docs/content/question-set-5.3.0/proposal.json';
 const GATE = 'Q-PP-GATE-SENSITIVE';
 /** The fields a question's words are made of; 5.3.0 changes none of them. */
-const WORDS = ['text', 'expectedPractice', 'whyAsked', 'helpText', 'example', 'reasonPrompt', 'answerLabels', 'answerPrompts', 'evidenceExamples', 'options', 'type', 'principle', 'conditionOn'] as const;
+const WORDS = ['text', 'expectedPractice', 'whyAsked', 'helpText', 'example', 'reasonPrompt', 'answerLabels', 'answerPrompts', 'evidenceExamples', 'options', 'type', 'principle', 'condition'] as const;
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the files are read as plain JSON
 const read = (dir: string, file: string): Json => JSON.parse(readFileSync(join(dir, file), 'utf8'));

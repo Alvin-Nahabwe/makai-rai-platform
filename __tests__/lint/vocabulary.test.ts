@@ -300,6 +300,22 @@ describe('the vocabulary lint, on fixtures', () => {
     expect(() => contentStrings({ 'documentHelp.json': { data_card: 3 } }, 'fixture', CONTENT_EXCLUSIONS, SIGNED_KEYS)).toThrow(/documentHelp\.json:data_card/);
   });
 
+  it('content: a boolean is skipped only under a key excluded for its file; under any other key it is refused, naming its path', () => {
+    // Skipped: noControlCovers is excluded for questionBank.json, controlSuggestionsApproved for projectConfig.json.
+    const flagged = {
+      'questionBank.json': { stages: { s: { modules: [{ id: 'm', title: 'T', questions: [{ id: 'q', text: 'Q?', noControlCovers: true }] }] } } },
+      'projectConfig.json': { projectName: 'P', controlSuggestionsApproved: true },
+    };
+    expect(contentStrings(flagged, 'fixture', CONTENT_EXCLUSIONS, SIGNED_KEYS).map((u) => u.where)).toEqual([
+      'fixture/questionBank.json:stages.s.modules[0].title', 'fixture/questionBank.json:stages.s.modules[0].questions[0].text',
+      'fixture/projectConfig.json:projectName',
+    ]);
+    // Scanned, so refused: a key with no exclusion, and an excluded key of another file (noControlCovers is not excluded for projectConfig.json).
+    expect(() => contentStrings({ 'questionBank.json': { stages: { s: { modules: [{ id: 'm', questions: [{ id: 'q', newFlag: false }] }] } } } }, 'fixture', CONTENT_EXCLUSIONS, SIGNED_KEYS))
+      .toThrow(/questionBank\.json:stages\.s\.modules\[0\]\.questions\[0\]\.newFlag is false/);
+    expect(() => contentStrings({ 'projectConfig.json': { noControlCovers: true } }, 'fixture', CONTENT_EXCLUSIONS, SIGNED_KEYS)).toThrow(/projectConfig\.json:noControlCovers is true/);
+  });
+
   it('field maps: a field map without a fields list, or a label or section that is not text, throws', () => {
     expect(() => fieldMapTexts('f.json', '{}')).toThrow(/f\.json/);
     expect(() => fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 1 }] }))).toThrow(/fields\[0\]\.section/);

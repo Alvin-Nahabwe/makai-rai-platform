@@ -269,9 +269,9 @@ export function readBundle(dir: string): Record<string, unknown> {
 
 /**
  * Every string value in `bundle` except the text of an excluded key. An array item takes the key of its array. A value
- * that is not a string, an array or an object (a number, a boolean, null) throws, naming its path, unless it is a boolean
- * under an excluded key (5.3.0's two flags, `noControlCovers` and `controlSuggestionsApproved`): a new one should be looked at,
- * not skipped.
+ * that is not a string, an array or an object (a number, a boolean, null) throws, naming its path, with one exception: a
+ * boolean whose own key is excluded for its file is skipped (5.3.0's two flags, `noControlCovers` and
+ * `controlSuggestionsApproved`). A boolean under any other key still throws: a new one should be looked at, not skipped.
  */
 export function contentStrings(bundle: Record<string, unknown>, dir: string, excluded: ContentExclusions, signed: SignedKeys): ContentUnit[] {
   const out: ContentUnit[] = [];
@@ -285,8 +285,8 @@ export function contentStrings(bundle: Record<string, unknown>, dir: string, exc
         v.forEach((x, i) => walk(x, `${path}[${i}]`, key));
       } else if (v !== null && typeof v === 'object') {
         for (const [k, x] of Object.entries(v)) {
-          // An exclusion covers a key's text only (a string or a list of strings), or a flag (a boolean) the key is excluded
-          // for by name; objects under the same key are read, and a boolean under a key not excluded still throws below.
+          // A key the file's exclusions name is skipped when its value is a string, a boolean or a list of strings. An object
+          // or a list holding anything else under that key is still read, and a boolean under any other key throws below.
           const isText = typeof x === 'string' || typeof x === 'boolean' || (Array.isArray(x) && x.every((y) => typeof y === 'string'));
           if (!(Object.hasOwn(skip, k) && isText)) walk(x, path ? `${path}.${k}` : k, k);
         }
