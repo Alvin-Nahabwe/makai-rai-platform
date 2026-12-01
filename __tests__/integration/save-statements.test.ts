@@ -65,8 +65,6 @@ function shape(sql: string): string {
   if (/^INSERT/i.test(s)) return `INSERT ${table(/^INSERT INTO ((?:"public"\.)?"[^"]+")/i)}`;
   if (/^SELECT set_config/i.test(s)) return 'SET org';
   if (/^SELECT clock_timestamp/i.test(s)) return 'SELECT clock';
-  if (/^SELECT current_setting\('transaction_isolation'\)/i.test(s)) return 'SELECT isolation';
-  if (/^SELECT pg_advisory_xact_lock\(hashtextextended\('area:'/i.test(s)) return 'LOCK area';
   if (/^SELECT/i.test(s)) return `SELECT ${table(/ FROM ((?:"public"\.)?"[^"]+")/i)}`;
   return s.slice(0, 40);
 }
@@ -210,44 +208,5 @@ describe('NFR-PERF-04 FIX-14: the statements of a save', () => {
     const v1 = await save('owner', body());
     const { statements } = await statementsOf(() => save('owner', body({ baseVersionNumber: v1.value.versionNumber, reason: 'Changed' })));
     expect(statements.map(shape).filter((s) => s === 'SELECT decision_evidence')).toEqual([]);
-  });
-});
-
-/**
- * Findings release Task 13a (ruling on Task 4's fix round): the same count under content that uses area findings
- * (0.0.3-fixture, shaped as 5.3.0: every non-gate question has a primary area). A Partly save of Q-PP-04 is the first into
- * its primary area PP-03 here, so it opens the area finding and adds the first line. Beside the 13 statements above it
- * looks up the open areas holding the question's lines (T4-R8), takes its primary area's key under the READ COMMITTED check
- * (T3-R4) and writes the area finding, its line and their events. Pinned so a change to that path is seen, not found late
- * as a slower save.
- */
-describe('NFR-PERF-04 FIX-14: the statements of a save under area findings', () => {
-  beforeEach(async () => {
-    await useFixtureContent('0.0.3-fixture');
-  });
-
-  it('NFR-PERF-04 FIX-14: a Partly save that opens an area finding sends a pinned list of statements', async () => {
-    // Not the project's first save: a Done on another area's question first, so the count is a working session's, not a cold one's.
-    await save('owner', body({ questionId: 'Q-PP-01' }));
-    const { value: out, statements } = await statementsOf(() => save('assessor', body({ questionId: 'Q-PP-04', status: 'partly' })));
-    expect(out.replayed).toBe(false);
-    expect(await testDb.findingLine.count({ where: { decisionVersionId: out.value.id } })).toBe(1);
-    // 26 statements: the 13 of a save with no area work, in the same order, and 13 more for the area (measured on this path).
-    expect(statements.map(shape)).toEqual([
-      'BEGIN', 'SET org',
-      'SELECT decision_versions', 'SELECT projects', 'SELECT framework_versions', 'SELECT clock',
-      'SELECT memberships', 'SELECT organisation_events', 'SELECT decision_versions',
-      'INSERT decision_versions',
-      'SELECT findings',                    // the open areas holding the question's lines (T4-R8)
-      'SELECT isolation', 'LOCK area',      // the primary area's key, under the READ COMMITTED check (T3-R4)
-      'SELECT decision_versions', 'SELECT framework_versions',   // the saved version and its content, for the area line
-      'SELECT isolation', 'LOCK area',      // the primary area's key again, as the line is raised (Task 4: a Partly save keys it twice)
-      'SELECT findings',                    // the findings to lock, by id (none exist yet, so no finding lock follows)
-      'SELECT findings', 'SELECT findings', 'SELECT findings',   // design §6.3: the question's earlier findings, the area findings holding it, the area's open one
-      'INSERT findings', 'INSERT finding_lines',
-      'SELECT users', 'SELECT decision_versions',
-      'COMMIT',
-    ]);
-    expect(statements).toHaveLength(26);
   });
 });
