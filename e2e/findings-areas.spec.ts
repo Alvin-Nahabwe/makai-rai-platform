@@ -416,8 +416,10 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   // S-14's "Accept the risk" lands here: focus starts in the accept form.
   await page.goto(`${s15(p.id, area.id)}#f-close`);
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
-  // Once honoured, the hash leaves the address, so a later render cannot act on it again.
+  // Once honoured, the hash leaves the address, so a later render cannot act on it again. This is a full page load at the
+  // hash, the case Next's router put the hash back for (see FocusAcceptOnArrival). Taking it out leaves focus in the form.
   await expect.poll(() => new URL(page.url()).hash).toBe('');
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
   await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
   await page.getByLabel(FINDINGS_COPY.acceptRisk.reason).fill('Accepted, then reopened.');
   await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
@@ -431,6 +433,8 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   // The finding is open again, so the accept form is back; focus stays on the outcome, not in that form (R3-1).
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
   await expect(reopened).toBeFocused();
+  // Neither refresh (after the accept, after the reopen) brought the hash back.
+  expect(new URL(page.url()).hash).toBe('');
 });
 
 test('T9-R3: an area finding whose open lines no control covers shows no controls on S-15 or S-14, and gains them with a covered line', async ({ browser }) => {
