@@ -63,7 +63,7 @@ describe('review round 1 (task-8-review.md Minors 1, 5, 6, 8; Important 1)', () 
     expect(F.finding.questionRemoved).toBe('Question removed');
   });
   it('the README names the separate findingLines list (Minor 6)', () => {
-    expect(README_TEXT).toContain('finding, the questions each area finding lists (findingLines), mitigation version,');
+    expect(README_TEXT).toContain('finding, area finding line (findingLines), mitigation version,');
   });
   it('the empty line and the finding note are active and name their antecedent (Minor 8)', () => {
     expect(F.list.emptyProject).toBe('No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.');
