@@ -2072,7 +2072,8 @@ re-publish 5.1.0 by hand while the content migration stays applied.
 marks the earlier content versions (3.0.0, 3.0.1, 4.0.0, 5.0.0, 5.1.0 and 5.2.0) as no longer
 published, where they are published, and adds content 5.2.1 as the published one (`fv_5_2_1`). It
 is one statement (`WITH "deprecated" AS (UPDATE ...) INSERT ...`), so it applies all or nothing;
-earlier content migrations were two statements, and Prisma sends each statement on its own. It adds
+earlier content migrations were two statements, and Prisma sends each statement of such a plain file
+on its own (a file that holds a function body goes as one query instead: 9.9). It adds
 or drops no table or column, and it is the only migration in the release (`git diff --stat v0.11.0
 005d6ed5 -- prisma` lists that one file). Nothing in `decision_versions` changes. So 9.5's reasoning
 about a schema that an older image can read holds, as it did for 9.6 and 9.7. What v0.11.0 cannot
@@ -2191,6 +2192,249 @@ and exited 0, and the migrator then applied the migration with only `fv_5_2_1` p
 only once the cause is cleared, or the next migrator run fails the same way. The steps around it
 (the return of the checkout and `.env` to v0.11.0, the fresh backup, and setting them forward
 again) were not run anywhere, in the rehearsal or on the host.
+
+### 9.9 v0.13.0: content 5.3.0, area findings and a rollback to v0.12.0
+
+**What v0.13.0 changes in the database.** Two migrations, applied in this order by one migrator
+run:
+
+- `20261130100000_findings_area_lines` lets `findings.source` be `area` (the source CHECK is
+  replaced by a wider one, and `findings_area_check` gives an area finding its shape) and adds the
+  append-only tenant table `finding_lines`, with its policy, triggers, check function and grants.
+  It is expand only: v0.12.0 writes only `shortfall` and `team` findings and never reads
+  `finding_lines`, so every v0.12.0 write still succeeds. No existing row is written.
+- `20261201100000_content_5_3_0` marks 3.0.0 to 5.2.1 as no longer published, where they are,
+  and publishes 5.3.0 (`fv_5_3_0`). It is one statement, as 5.2.1's is (9.8).
+
+**Each file applies all or nothing, for a different reason.** Observed with Prisma 7.10.1: a plain
+file goes one statement at a time, each committed on its own; 9.8's two-statement history is that
+case. A file with a function body or a `DO` block goes as one query, and PostgreSQL runs one query
+as one transaction. (A semicolon inside a dollar-quoted body would explain the same results; the
+tests do not separate the two, and Prisma's source was not read.) The schema file holds a function
+body, so it is one transaction. The content file
+is one statement. Both were checked on the build machine on 2 December 2026 with v0.13.0's
+candidate images (built from f57be116) and the production Postgres pin, with every statement logged
+by the server (`log_statement=all` on the test databases only):
+
+- Schema file, failure forced at `CREATE FUNCTION` (after the `ALTER`, both `VALIDATE`s,
+  `CREATE TABLE` and the indexes), at the `GRANT` (the second-to-last statement), and by a lock
+  timeout at the `ALTER` and at `CREATE TABLE`'s foreign key: the server log holds the whole file as
+  one statement, and each time nothing was left. The source CHECK was the old one and still
+  validated, there was no `findings_area_check`, no `finding_lines`, no index and no function, and
+  5.2.1 was still published. Only the unfinished `_prisma_migrations` row remained.
+- Content file, with a stray `fv_5_3_0` row put in by hand: the migrator stopped with P3018
+  (23505), and 5.2.1 stayed the only published version.
+- For contrast, v0.12.0's own two-statement `20261125090000_content_5_2_0` and eee4d792's
+  two-statement 5.2.1 file, with the INSERT made to fail: the UPDATE committed first, and no
+  version was published at all.
+
+So in this release:
+
+- **If the schema file fails** (at any statement, a lock timeout included), nothing of either file
+  is applied: the content file never runs. 5.2.1 stays published, v0.12.0 keeps serving and saving,
+  and no cleanup by hand is needed.
+- **If the content file fails,** the schema file stays applied, so the database has the new schema
+  with 5.2.1 still published. v0.12.0 serving that state is inferred, not served: in W1 below it
+  served on the new schema and refused only for content.
+- Either way the next migrator run stops with P3009 until the failed migration is marked rolled
+  back (the steps at the end of this section).
+
+This is no general rule for later releases. A plain file with several statements is not all or
+nothing; content migrations keep the one-statement form. Check the behaviour again after a Prisma
+upgrade before relying on it.
+
+**The lock.** The schema file takes ACCESS EXCLUSIVE on `findings` at its first `ALTER` and, being
+one transaction, holds it to the end of the file. In the rehearsal that was 26.2 ms, on a copy
+with 186 findings (`findings` 336 kB); production's size was not measured. If the file has to wait
+for another lock, every read and write of `findings` waits with it, up to `lock_timeout` (5 s) for
+each lock it waits on: with a lock held on `decision_versions` by another session, a plain read of
+`findings` waited 3.9 to 4.2 s, then the file failed with 55P03 and left nothing. Up to three such
+waits (`findings`, `projects`, `decision_versions`), about 15 s in the worst case, is inferred, not
+measured. Run 8.3 step 4 when nobody is working. A VALIDATE cannot time out on its own and leave
+the two CHECKs NOT VALID: it runs in the same transaction, which already holds the lock.
+
+**There are two windows, as in 9.8.** Both were rehearsed on 2 December 2026 on the build machine,
+on local images (v0.12.0 from its tag, the candidate from f57be116), on a copy shaped like the
+pilot: `scripts/load/seed-perf-fixture.ts` (3 projects, 1,005 decision versions, 180 findings, 27
+`/1` seals) plus a project with six earlier findings, two mitigations, an accepted risk, a sealed
+pre-processing stage and an issued mitigation plan.
+
+- **W1, from the migration to the first save under 5.3.0.** v0.12.0 runs content 5.2.1, which is
+  no longer published, so it refuses saving, withdrawing and sealing with 503
+  `content_not_published` and writes no row. In the rehearsal the withdrawal and the seal answered
+  503; the save showed "Not saved. Something went wrong on our side. Your text is still here.
+  Select Retry." and changed no row. The project page, the sealed stage, its question pages, the
+  working report and the reviews answered 500; the findings page, an in-processing question and a
+  history page answered 200; the working report's download answered 503; the `/1` mitigation
+  plan's PDF answered 200; 9.4's count printed `0`. The migrator took 1.54 s and the swap 5.84 s,
+  and a health probe through the rehearsal's proxy never saw a non-200 (production's nginx was not
+  in the rehearsal).
+- **W2, from the first save under 5.3.0** (a row in `decision_versions` on `fv_5_3_0`; a Partly or
+  Not yet answer then also adds a `finding_lines` row, and may open an area finding). On top of W1,
+  the pages that hold 5.3.0 answers fail (four page lines named `unknown_content_version`, the rest
+  `content_not_published`), and v0.12.0 misreads area findings: the findings page lists each one
+  as "Untitled finding", "From a decision · Open", and counts it, and an area finding's page answers
+  200 with the heading "Untitled finding". The `/1` and `/2` PDFs answered 200; 9.4's count printed
+  `0`. Area findings, lines and `/2` seals cannot be removed except by a restore.
+
+**The rule: fix forward with a v0.13.x.** An application rollback to v0.12.0 (9.2) is an emergency
+stop only, with the effects above. A restore to BACKUP (9.3) is the only clean return. Before the
+first 5.3.0 save it loses no 5.3.0 answer, but it loses every other write since BACKUP; after it,
+it also loses every 5.3.0 answer, area finding, line, `/2` seal and document. It is the owner's
+decision, taken in the session. In the rehearsal: 9.2 back to v0.12.0, a fresh backup, then
+backup-restore.md section 4 with BACKUP. The restore took 1.45 s, from a `pg_dump -Fc` file rendered
+as SQL (the host's gpg and gzip format was not used). v0.12.0's migrator printed "No pending
+migrations to apply.". The row listing equalled the one taken just before BACKUP, 5.2.1 was
+published, and neither `fv_5_3_0` nor `finding_lines` existed. A save under v0.12.0 then answered 201.
+**Going forward again** after either window printed "No pending migrations", and the rows and lines
+were unchanged.
+
+Pause the hourly synthetic journey and its check while v0.12.0 serves, as 9.8 says.
+
+**Postgres moves too.** v0.13.0's compose file pins `postgres:16-alpine@sha256:f2f98726…` where
+v0.12.0's pins `0cefaabd…` (register D-438), so 8.3 step 6 applies. Every rehearsed state ran on
+`f2f98726`, under both releases: v0.12.0's file was overridden to it. v0.13.0's release notes
+recreate Postgres after the pull and before the migrator, so that the migrator, the swap and every
+rollback state then match what was rehearsed. With Postgres stopped, `/api/health` answered 503, and
+after the restart 200, with `nextjs` still at 0 restarts (rehearsal audit; a stop and start, not a
+recreate).
+
+The recreate itself was rehearsed on 2 December 2026 on the build machine, offline (register D-438;
+the findings release workspace's `task-14-rehearsal-report.md`, "D-438 recreate"). v0.12.0 ran on
+`0cefaabd` (PostgreSQL 16.15) over the pilot-shaped copy above. With v0.13.0's compose file in place,
+`$C up -d --no-deps --wait --wait-timeout 120 postgres` recreated the container in 10.9 s, the wait
+for its health check included, on the same volume: `f2f98726` (16.16), `healthy restarts=0`, and
+the log said "Skipping initialization". A probe of `/api/health` every 0.25 s saw only 200, the row
+listing was unchanged, and a save under v0.12.0 answered 201. The migrator and the swap then ran
+on the recreated volume, and a 5.3.0 save opened an area finding. Not rehearsed: the host's volume,
+journald, nginx and size, and the pull of `f2f98726` on the host.
+
+In a rollback, 9.2's compare of the two tags' `docker/` shows the `postgres` block changed. The
+choice is yours. Leaving Postgres on `f2f98726` is what was rehearsed: v0.12.0 served on it in both
+windows and after the restore. Returning it to `0cefaabd` is this line, run on the v0.12.0
+checkout; it stops the database for a few seconds:
+
+```bash
+$C up -d --no-deps --wait --wait-timeout 120 postgres
+```
+
+Not run on the host. The D-438 rehearsal ran it after an emergency stop to v0.12.0, on the
+recreated volume with the 5.3.0 schema and rows: `0cefaabd` (16.15) came up healthy in 10.8 s,
+`/api/health` answered 200 and the row listing was unchanged.
+
+**The restore test's seal files.** v0.13.0 changes `lib/integrity/canonical.mjs`,
+`lib/integrity/sealCheck.mjs` and `lib/findings/state.mjs`. `ops/host/seal-check.mjs` and
+`makrai-restore-test.sh` are unchanged. The nightly restore test runs the installed copies
+(ops/host/README.md, "Seal check in the restore test"). The rehearsal ran the check as that
+script's step 6 does:
+
+| Database | Installed files | Result |
+|---|---|---|
+| after the migration, with `/1` and `/2` seals | v0.13.0's | every seal valid, exit 0 |
+| the same | v0.12.0's | one `mismatched` (the `/2` seal, `first_difference=format`), exit 1 |
+| after a restore to BACKUP | v0.12.0's | every seal valid, exit 0 |
+| the same | v0.13.0's | psql: relation `finding_lines` does not exist |
+
+The rehearsal's harness had no `pipefail`, so the last case printed fewer seals and exited 0;
+`makrai-restore-test.sh` runs with `set -Eeuo pipefail` and compares the `seals=` count with the
+table, so on the host it would fail loudly (read from the script, not run on the host). Hence:
+
+- Install v0.13.0's files in the same session as a migrator run that succeeded, outside 00:00 to
+  01:10 UTC, so that the next 01:00 run checks a migrated backup with them. Each hash is the
+  file's at the release; v0.13.0's notes check them against the merge commit first.
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings
+install -m 0600 /srv/makrai/app/ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
+install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
+printf '%s  %s\n' \
+  4d9fc98f1d4d0b731e04f5b5faada2a48263527e298775d182230af82f0c4202 /root/makrai-stage/seal-check.mjs \
+  e4983ed1e8d28b98987a7dfeea8625a85e4212fc37384e528f58ee9673a77f96 /root/makrai-stage/canonical.mjs \
+  84785ab6750020f596c789f1b6368328ed9025669669089bbe8396863fa32a7b /root/makrai-stage/sealCheck.mjs \
+  f5ab10c2a8558db41b9d6472240a4a15ae3ff9e64344fd00c5c14887d80edc5b /root/makrai-stage/state.mjs \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
+  && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+  && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs
+```
+
+Not run, in the rehearsal or on the host. It prints four lines ending `OK`. If any line ends
+`FAILED`, nothing is installed. The next morning, this line shows the two counts equal and
+`mismatched=0`, and the log's last line ends `Restore test PASSED`:
+`grep -oE 'seals=[0-9]+ valid=[0-9]+ mismatched=[0-9]+' /srv/makrai/restore-test.log | tail -n 1`.
+
+- After an application-only rollback (9.2), keep v0.13.0's files: the database stays migrated and
+  may hold `/2` seals, which v0.12.0's files fail.
+- After a restore to BACKUP (9.3), put v0.12.0's files back in the same session (the checkout is
+  then on v0.12.0):
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
+install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
+printf '%s  %s\n' \
+  d75fb0126f7205227057d97411bf833c7d3e88cbcf9fe1dc65980c71a9e3750c /root/makrai-stage/canonical.mjs \
+  a0eea00e334286ffc5abab28a86e3bcf49991a6b47c7be3e7293e5e2ef00a030 /root/makrai-stage/sealCheck.mjs \
+  fb9c3a7ca5ee3cec781162417f32b765ef21ffc132463468e1d496353f40e3a0 /root/makrai-stage/state.mjs \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+  && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs
+```
+
+Not run, in the rehearsal or on the host. It prints three lines ending `OK`. The hashes are those
+of the three files at the tag v0.12.0 (179682bd).
+
+**Content retention.** Every content version that a `/2` seal names, or that a sealed line's raising
+decision version was saved under, stays listed in `data/content/index.json` in every later
+release (controller ruling T6-R4). v0.13.0 lists 5.0.0, 5.1.0, 5.2.0, 5.2.1 and 5.3.0. A release
+that drops one makes the documents of those seals fail to render.
+`__tests__/content/content-retention.test.ts` fails if `index.json` drops one of these five or a
+version's files are gone (register D-454); a release that adds a content version appends it there. In the rehearsal the `/1`
+mitigation plan naming 5.2.1 was byte-identical under v0.13.0, and a data card issued under v0.13.0
+from that `/1` seal rendered.
+
+**A failed migration.** If the migrator fails in 8.3 step 4, the swap does not run when the two
+are chained as the release notes give them, and v0.12.0 keeps serving. First put the checkout and
+`.env` back to v0.12.0 with the first three commands of 9.2, as 9.8 says for v0.12.0. Then read
+which file failed, and what it left, as the owner role (`PGU`, set at the top of section 8):
+
+```bash
+FAILED=$($C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc 'SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NULL AND rolled_back_at IS NULL')
+printf '%s\n' "$FAILED"
+$C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT semver FROM framework_versions WHERE status = 'published'"
+$C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename = 'finding_lines'"
+```
+
+Not run on the host. The three queries ran on the build machine against a database migrated to
+v0.13.0, where they printed nothing, `5.3.0` and `1`. Expect one migration name, then `5.2.1`, then
+`0` if the name is `20261130100000_findings_area_lines` (nothing applied) or `1` if it is
+`20261201100000_content_5_3_0` (the new schema with 5.2.1 published). Anything else: stop and say
+so in the session. Find and clear the cause in the session (a lock timeout's cause is gone once
+the lock holder is). People keep saving under v0.12.0 meanwhile, so BACKUP no longer holds their
+work.
+
+Once the cause is cleared, set the checkout and `.env` forward again with 8.3 steps 1 and 2. Mark
+the failed migration rolled back with the v0.13.0 migrator image that `.env` now names, in the same
+shell, so that `FAILED` still holds the name:
+
+```bash
+$C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back "$FAILED"
+```
+
+Not run on the host. It prints "Migration", the name, and "marked as rolled back.". In the
+rehearsal the same command, with the name written out, ran against copies of the pilot-shaped
+database, once for each file. After the cause was cleared, it printed that line and exited 0, and
+the next migrator run printed "All migrations have been successfully applied." with only `fv_5_3_0`
+published. Then take a fresh backup with 8.2's block for a release that adds a migration, as 9.8
+says, and run 8.3 steps 4 and 5 again. The return of the checkout and `.env`, the `FAILED` read
+on a real failure, the fresh backup and setting them forward again were not run, in the
+rehearsal or on the host.
 
 ---
 

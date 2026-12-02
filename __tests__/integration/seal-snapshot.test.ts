@@ -120,7 +120,7 @@ describe('the seal reads (lib/seal/reads.ts, lib/seal/manifest.ts, lib/seal/ids.
     expect(plan.ids.acceptedRisks).toEqual([ar2.id]);
     expect(plan.ids.findingEvents).toEqual([ev.id]);
     expect(ar1.id).not.toBe(ar2.id);
-    expect(plan.questions.find((q) => q.question === 'Q-PP-13')).toEqual({ question: 'Q-PP-13', derivedFrom: null });   // no gate answer: it applies
+    expect(plan.questions.find((q) => q.question === 'Q-PP-13')).toEqual({ question: 'Q-PP-13', derivedFrom: null, version: null });   // no gate answer: it applies
     expect(plan.questions.map((q) => q.question)).toEqual([...plan.questions.map((q) => q.question)].sort());
   });
 

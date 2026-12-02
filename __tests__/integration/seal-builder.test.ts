@@ -72,7 +72,7 @@ describe('sealStageReview (lib/data/seals.ts)', () => {
     expect(out.replayed).toBe(false);
     const row = await testDb.seal.findUniqueOrThrow({ where: { id: out.value.id } });
     expect(row.fingerprint).toBe(createHash('sha256').update(row.manifest).digest('hex'));
-    expect(row.format).toBe('makrai.seal/1');
+    expect(row.format).toBe('makrai.seal/2');
     const m = JSON.parse(Buffer.from(row.manifest).toString('utf8'));
     expect(m.decisions.filter((d: { id?: string }) => d.id).map((d: { id: string }) => d.id).sort()).toEqual(ids.sort());
     expect(entry(m, 'Q-PP-01').evidence[0].sha256).toBe(ev.sha256);

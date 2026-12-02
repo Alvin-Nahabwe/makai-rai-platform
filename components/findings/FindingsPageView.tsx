@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
-import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButton';
+import { AreaBlocks } from '@/components/findings/AreaBlocks';
+import { FindingItem } from '@/components/findings/FindingRow';
 import { RaiseFindingForm } from '@/components/findings/RaiseFindingForm';
 import { ListLink } from '@/components/ui/ListLink';
 import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
@@ -11,7 +12,7 @@ import { Definition, Term } from '@/components/ui/Definition';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
 import { TERM_ACCEPTED_RISK, TERM_FINDING, TERM_MITIGATION } from '@/lib/vocabulary/terms';
-import type { FindingListItem, FindingsPageData } from '@/lib/findings/pageData';
+import type { FindingListItem, FindingsPageData, StageGroupData } from '@/lib/findings/pageData';
 import { STAGES, type DecisionStatus, type Stage } from '@/types/record';
 import '@/components/ui/pageHeaderStyles';
 import './Findings.css';
@@ -35,32 +36,39 @@ const listUrl = (d: FindingsPageData, extra: Record<string, string>): string => 
   return `/orgs/${d.orgSlug}/projects/${d.projectId}/findings${text === '' ? '' : `?${text}`}`;
 };
 
-function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem }): ReactElement {
-  const closeReason = f.state === 'open' && f.decisionVersionId !== null ? f.closeReason : null;
+/**
+ * One list of at most one page of items, with its "Show more" (UX-40). Under content that uses area findings the items stand under
+ * their area headings (design §7; AreaBlocks.tsx) at `level`; otherwise one plain list, as before.
+ */
+function FindingList({ d, items, level, groupId, plain = false }: {
+  d: FindingsPageData; items: readonly FindingListItem[]; level: 3 | 4; groupId: string; plain?: boolean;
+}): ReactElement {
+  const page = pageOf(items, d.shown, LIST_PAGE_SIZE);
+  const row = (f: FindingListItem) => <FindingItem key={f.id} d={d} f={f} />;
   return (
-    <li className="finding-row">
-      <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${f.id}`} className="finding-row__title"><bdi>{f.title}</bdi></ListLink>
-      <p className="finding-row__meta">
-        {f.sourceLabel}{FINDINGS_COPY.separator}<bdi className="status-label">{f.stateLabel}</bdi>
-      </p>
-      {d.canClose && closeReason !== null && f.decisionVersionId !== null ? (
-        <CloseByDecisionButton
-          orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} decisionVersionId={f.decisionVersionId}
-          reason={closeReason} findingTitle={f.title}
-        />
-      ) : null}
-    </li>
+    <>
+      {d.usesAreas && !plain
+        ? <AreaBlocks d={d} items={page.items} level={level} groupId={groupId} row={row} />
+        : <ul className="finding-list">{page.items.map(row)}</ul>}
+      {page.hasMore ? <ShowMoreLink href={listUrl(d, { shown: String(page.nextShown) })} label={L.showMore} /> : null}
+    </>
   );
 }
 
-/** One list of at most one page of items, with its "Show more" (UX-40). */
-function FindingList({ d, items }: { d: FindingsPageData; items: readonly FindingListItem[] }): ReactElement {
-  const page = pageOf(items, d.shown, LIST_PAGE_SIZE);
+/** Design §7 S-14 (G7): the stage does not apply to the project as described; its findings came from answers given before. */
+function NotApplying({ stage }: { stage: Stage }): ReactElement {
+  return <p className="finding-not-applying">{FINDINGS_COPY.areas.stageNotApplying(STAGE_NAMES[stage])}</p>;
+}
+
+/** A stage's team findings, once, after its subgroups (design §7: "Team findings close each stage's list"; fix round 1, task M9). */
+function StageTeam({ d, g }: { d: FindingsPageData; g: StageGroupData }): ReactElement | null {
+  const team = [...g.noMitigation, ...g.overdue, ...g.other].filter((f) => f.kind === 'team');
+  if (team.length === 0) return null;
   return (
-    <>
-      <ul className="finding-list">{page.items.map((f) => <FindingItem key={f.id} d={d} f={f} />)}</ul>
-      {page.hasMore ? <ShowMoreLink href={listUrl(d, { shown: String(page.nextShown) })} label={L.showMore} /> : null}
-    </>
+    <div className="finding-team">
+      <h3 className="finding-team__heading">{FINDINGS_COPY.areas.raisedByTeam}</h3>
+      <FindingList d={d} items={team} level={4} groupId={`g-${g.stage}-team`} plain />
+    </div>
   );
 }
 
@@ -69,7 +77,7 @@ function Group({ id, heading, d, items }: { id: string; heading: string; d: Find
   return (
     <section aria-labelledby={id} className="finding-group">
       <h2 id={id}>{heading}</h2>
-      <FindingList d={d} items={items} />
+      <FindingList d={d} items={items} level={3} groupId={id} />
     </section>
   );
 }
@@ -89,7 +97,7 @@ function listTerms(d: FindingsPageData): TermListItem[] {
     ...d.lookAgain, ...d.closed, ...d.withdrawn,
   ];
   const used = new Set<string>(rows.map((r) => r.sourceStatus).filter((x): x is DecisionStatus => x !== null && x !== 'withdrawn'));
-  // "No findings yet. The platform raises a finding when a decision is saved as Partly or Not yet."
+  // The empty line (`emptyProject`) names Partly and Not yet, so both are marked as terms.
   if (d.empty) { used.add('partly'); used.add('not_yet'); }
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => ({ of: STATUS_TERMS[s], marked: true }));
   const accepted = d.lookAgain.length > 0 || rows.some((r) => r.state === 'closed_accepted_risk');
@@ -110,6 +118,8 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
         <div>
           <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}`} className="finding-back">{L.backTo} <bdi>{d.projectName}</bdi></ListLink>
           <h1 className="ui-page-header__title" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}><Term of={TERM_FINDING}>{FINDINGS_COPY.titles.findings}</Term></h1>
+          {/* Fix round 1, task M1: the sketch's lead line, under content that uses area findings. */}
+          {d.usesAreas ? <p className="finding-lead">{FINDINGS_COPY.areas.lead}</p> : null}
         </div>
         <TermList idPrefix={TERMS_ID} items={listTerms(d)} />
       </div>
@@ -128,6 +138,9 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       ) : !hasAny ? (
         <p className="finding-empty">{L.emptyStage}</p>
       ) : null}
+      {/* Design §7 S-14 (G7): the not-applying line stands with its stage (fix round 1, task M5); here only for a stage whose
+          findings are all in the cross-stage groups, so it has no section of its own. */}
+      {d.notApplying.filter((st) => !d.stages.some((g) => g.stage === st)).map((st) => <NotApplying key={st} stage={st} />)}
       <Group id="g-done" heading={L.decisionDone} d={d} items={d.decisionDone} />
       <Group id="g-withdrawn-decision" heading={L.decisionWithdrawn} d={d} items={d.decisionWithdrawn} />
       <Group id="g-gate-no" heading={L.gateNo} d={d} items={d.gateNo} />
@@ -136,13 +149,18 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
           {/* The group's heading holds the page's first use of the stage's name: its meaning follows it (D1). */}
           <h2 id={`g-${g.stage}`}><Term of={STAGE_TERMS[g.stage]}>{g.name}</Term>{FINDINGS_COPY.labels.stageCountRest(g.count)}</h2>
           <Definition of={STAGE_TERMS[g.stage]} as="p" />
-          {([[L.noMitigation, g.noMitigation], [L.overdue, g.overdue], [L.open, g.other]] as const).map(([name, items]) =>
-            items.length === 0 ? null : (
+          {d.notApplying.includes(g.stage) ? <NotApplying stage={g.stage} /> : null}
+          {([[L.noMitigation, g.noMitigation], [L.overdue, g.overdue], [L.open, g.other]] as const).map(([name, all]) => {
+            // With area findings, team findings leave the subgroups and close the stage's list once (fix round 1, task M9).
+            const items = d.usesAreas ? all.filter((f) => f.kind !== 'team') : all;
+            return items.length === 0 ? null : (
               <section key={name} aria-label={L.groupLabel(g.name, name)} className="finding-subgroup">
                 <h3>{name}</h3>
-                <FindingList d={d} items={items} />
+                <FindingList d={d} items={items} level={4} groupId={`g-${g.stage}-${name === L.noMitigation ? 'none' : name === L.overdue ? 'overdue' : 'open'}`} />
               </section>
-            ))}
+            );
+          })}
+          {d.usesAreas ? <StageTeam d={d} g={g} /> : null}
         </section>
       ))}
       <Group id="g-look-again" heading={L.lookAgain} d={d} items={d.lookAgain} />

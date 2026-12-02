@@ -675,3 +675,64 @@ describe('sign-off payload keys added by per-question wording (D2)', () => {
     expect(() => signOffHash(stage)).not.toThrow();
   });
 });
+
+describe('sign-off payload keys added by the findings release (content 5.3.0)', () => {
+  const real = (v: string) => buildLoadedContent(v, (f) => readFileSync(join('data', 'content', v, f)));
+  const fixture = (v: string) => buildLoadedContent(v, (f) => readFileSync(join(FIXTURES, v, f)));
+  const STAGE_BATCHES = ['pre-processing', 'in-processing', 'post-processing'] as const;
+
+  it('the committed hashes of 5.0.0 to 5.2.1 are unchanged: every batch recomputes to its latest record', () => {
+    for (const v of ['5.0.0', '5.1.0', '5.2.0', '5.2.1']) {
+      const c = real(v);
+      const records = json(join('data', 'content', v, 'signoffs.json')).records as Json[];
+      for (const batch of BATCHES) {
+        const latest = records.filter((r) => r.batch === batch).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
+        expect(latest, `${v} ${batch}`).toBeDefined();
+        expect(signOffHash(signOffPayload(c, batch)), `${v} ${batch}`).toBe(latest!.sha256);
+      }
+    }
+  });
+
+  it('a question without the fields hashes with none of the four keys', () => {
+    for (const batch of STAGE_BATCHES) {
+      const p = signOffPayload(fixture('0.0.1-fixture'), batch) as { questions: Json[] };
+      for (const q of p.questions) for (const k of ['primaryArea', 'tier', 'gapSentence', 'noControlCovers']) expect(Object.hasOwn(q, k), `${q.id} ${k}`).toBe(false);
+    }
+  });
+
+  it('a question with the fields puts primaryArea, tier and gapSentence in the payload, and noControlCovers only where it is set', () => {
+    const c = fixture('0.0.3-fixture');
+    const all = STAGE_BATCHES.flatMap((b) => (signOffPayload(c, b) as { questions: Json[] }).questions);
+    const gate = all.find((q) => q.id === 'Q-PP-GATE-SENSITIVE')!;
+    expect(Object.hasOwn(gate, 'primaryArea')).toBe(false);
+    for (const q of all.filter((x) => x.id !== 'Q-PP-GATE-SENSITIVE')) {
+      const loaded = c.questions.get(q.id)!;
+      expect(q.primaryArea, q.id).toBe(loaded.primaryArea);
+      expect(q.tier, q.id).toBe(loaded.tier);
+      expect(q.gapSentence, q.id).toBe(loaded.gapSentence);
+      expect(Object.hasOwn(q, 'noControlCovers'), q.id).toBe(loaded.noControlCovers === true);
+    }
+    expect(all.filter((q) => q.noControlCovers === true)).toHaveLength(1);
+  });
+
+  it('a changed gapSentence changes its stage batch hash', () => {
+    const dir = copyFixture('0.0.3-fixture');
+    const before = signOffHash(signOffPayload(buildLoadedContent('0.0.3-fixture', (f) => readFileSync(join(dir, f))), 'pre-processing'));
+    editQuestion(dir, 'Q-PP-01', (q) => ({ ...q, gapSentence: 'A different gap sentence.' }));
+    const after = signOffHash(signOffPayload(buildLoadedContent('0.0.3-fixture', (f) => readFileSync(join(dir, f))), 'pre-processing'));
+    expect(after).not.toBe(before);
+  });
+
+  it('the risk-mapping payload carries each area\'s name (D-417), and a renamed area changes its hash', () => {
+    const c = fixture('0.0.3-fixture');
+    const p = signOffPayload(c, 'risk-mapping') as { areas: Array<{ id: string; name: string }> };
+    expect(p.areas).toHaveLength(21);
+    for (const a of p.areas) expect(a.name, a.id).toBe(c.areas.get(a.id)!.name);
+    const dir = copyFixture('0.0.3-fixture');
+    const areasFile = json(join(dir, 'assessmentAreas.json'));
+    areasFile.areas[0].name = `${areasFile.areas[0].name} (renamed)`;
+    write(join(dir, 'assessmentAreas.json'), areasFile);
+    const renamed = buildLoadedContent('0.0.3-fixture', (f) => readFileSync(join(dir, f)));
+    expect(signOffHash(signOffPayload(renamed, 'risk-mapping'))).not.toBe(signOffHash(signOffPayload(c, 'risk-mapping')));
+  });
+});

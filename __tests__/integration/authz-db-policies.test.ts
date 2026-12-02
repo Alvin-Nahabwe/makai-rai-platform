@@ -115,6 +115,13 @@ async function seedEveryTenantTable(fx: OrgFixture): Promise<void> {
   await addMitigationVersion(fx, ids.findingId, { mitigationId: ids.mitigationId, status: 'in_progress', owner: 'assessor', dueDate: '2026-12-01', evidenceIds: [ids.evidenceId] });
   await addFindingEvent(fx, ids.findingId, { kind: 'reopened' });
   await addAcceptedRisk(fx, ids.findingId, {});
+  // finding_lines (findings release design §6.1): an area finding and one line on a Partly save.
+  const { id: lineDecisionId } = await addDecision(fx, ids.id, { stage: 'pre-processing', questionId: 'Q-PP-03', contentVersionId, status: 'partly' });
+  const [{ id: areaFindingId }] = await testDb.$queryRawUnsafe<{ id: string }[]>(
+    `INSERT INTO findings (id, "orgId", "projectId", stage, source, "riskArea", "raisedById", "requestId", "requestDigest")
+     VALUES (gen_random_uuid()::text, $1, $2, 'pre-processing', 'area', 'PP-A1', $3, gen_random_uuid(), 'probe') RETURNING id`, fx.org.id, ids.id, fx.members.owner.userId);
+  await testDb.$executeRawUnsafe(`INSERT INTO finding_lines (id, "orgId", "projectId", stage, "areaFindingId", "questionId", "decisionVersionId")
+    VALUES (gen_random_uuid()::text, $1, $2, 'pre-processing', $3, 'Q-PP-03', $4)`, fx.org.id, ids.id, areaFindingId, lineDecisionId);
   const [org, owner] = [fx.org.id, fx.members.owner.userId];
   const run = (sql: string, ...params: unknown[]) => testDb.$executeRawUnsafe(sql, ...params);
   await run(`INSERT INTO project_metadata (id, "projectId", "orgId", "updatedAt") VALUES (gen_random_uuid()::text, $1, $2, now())`, ids.id, org);

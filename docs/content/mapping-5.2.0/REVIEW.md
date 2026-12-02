@@ -1,6 +1,6 @@
 # Review: the risk mapping for content 5.2.0
 
-For the domain experts who approve the risk mapping, and for the product owner. Drafted on 20 November 2026 from content 5.1.0 at commit f4d3c186.
+For the product owner, who signs the risk mapping (F4: "You alone, no experts"). Drafted on 20 November 2026 from content 5.1.0 at commit f4d3c186.
 
 **This is a draft.** Nothing in it is approved. Content 5.1.0 stays the running version, and no 5.2.0 files exist. Every row below is a proposal: you accept it, edit it or decline it.
 
@@ -8,7 +8,7 @@ For the domain experts who approve the risk mapping, and for the product owner. 
 
 ## Why you are asked
 
-The owner's rule for content is "I draft, experts approve". The question page and the working report can suggest controls ("Ways teams address this"), but they stay hidden until you sign a `risk-mapping` record. Until then the working report shows risk areas only: "Areas now, controls later".
+The owner's rule for content was "I draft, experts approve"; for 5.3.0 the owner's decision F4 replaces it: the owner signs alone ("You alone, no experts"). The question page and the working report can suggest controls ("Ways teams address this"), but they stay hidden until you sign a `risk-mapping` record. Until then the working report shows risk areas only: "Areas now, controls later".
 
 The design names three links that are wrong today: Q-IP-21 → IP-06, Q-PO-13 → PO-05 and Q-PO-22 → PO-03. A reviewer's sample of 22 questions found the suggested controls wrong or partly wrong for about half (audit evidence `B-content.md` §4). A wrong suggestion on the report is worse than none, because the report is what teams share.
 
@@ -331,7 +331,7 @@ Carry these into the release that ships this mapping. None of them is done here.
      "retired": ["pre-processing", "in-processing", "post-processing"]
    }
    ```
-   It gains `"controlSuggestionsApproved": true` only after the experts' `risk-mapping` record is in `data/content/5.2.0/signoffs.json`. With the switch on, the content check requires that record as well as the seven usual ones (`lib/content/validate.ts:597-598`).
+   It gains `"controlSuggestionsApproved": true` only after the owner's `risk-mapping` record is in `data/content/5.2.0/signoffs.json`. With the switch on, the content check requires that record as well as the seven usual ones (`lib/content/validate.ts:597-598`).
 2. **`questionBank.json` and `assessmentAreas.json`** take `meta.version: "5.2.0"`, which the content check requires (`lib/content/validate.ts:366`).
 3. **The ten notebooks** in `notebooks/technical/*.ipynb` are regenerated with `npx tsx notebooks/tools/write-linked-content.ts`. If C-10's new name is accepted, check that its notebook (`C-10_privacy-anonymization.ipynb`) picks it up.
 4. **The registry migration** comes from `scripts/content/release-version.ts`.
@@ -339,7 +339,7 @@ Carry these into the release that ships this mapping. None of them is done here.
 6. **Saved answers.** Every answer saved against 5.1.0 will read as differing once 5.2.0 runs, because the comparison includes the content version (`components/decision/DecisionForm.tsx:150-155`).
 7. **The pair check has to change first.** For each question, the content check compares its (risk area, control) pairs with the pairs of the 4.0.0 question it came from, and fails on any difference (QC-02, `lib/content/validate.ts:494-500`). On the first draft, a run on a scratch copy of 5.1.0 with the mapping applied (`validateContentVersion`, baseline `data`, the 5.1.0 question-set proposal) gave 40 problems, all of them QC-02 lines, starting with Q-PP-24 and Q-PP-07; the unchanged 5.1.0 gives none. This revision was counted with the same pair comparison in Python, not with the validator: 41 questions, the same 40 plus Q-PP-05. Because the unchanged 5.1.0 passes QC-02, every question whose pairs change from 5.1.0 fails it. The 5.0.0 sitting met the same rule and deferred mapping changes because of it (`docs/content/question-set-5.0.0/SITTING-1.md:422-424`). 5.2.0 needs the rule amended, for example to compare against the signed `risk-mapping` record instead. QC-02 is a requirement, so the amendment is the owner's decision.
 8. **A question-set proposal for 5.2.0.** The content tests look for `docs/content/question-set-<version>/proposal.json` (`__tests__/unit/content-bundle.test.ts:32`, `__tests__/unit/content-release.test.ts:229`). Without one, a version is checked as the 4.0.0 set kept whole (`validate.ts:443-447`), which 5.1.0's cuts and merges already break: run without its proposal, 5.1.0 gives 47 problems, starting with "question Q-PP-24: not a 4.0.0 question, and no approved proposal adds it". 5.2.0 needs that file, carrying 5.1.0's approved actions, or a change to the check. This pack's `proposal.json` is in `mapping-5.2.0/` and none of those tests reads it.
-9. **What the signature covers** (deferred, controller's ruling). The area names that the control card shows under "Also helps with" are not in the `risk-mapping` record. The experts and the 5.2.0 release should decide whether the record signs area names too. The same question applies to the area's stage ("Usually applied in"), the notebook and template links, and the checklist `role` (found while drafting this pack).
+9. **What the signature covers** (deferred, controller's ruling). The area names that the control card shows under "Also helps with" are not in the `risk-mapping` record. The owner and the 5.2.0 release should decide whether the record signs area names too (settled in the findings release, D-417: the risk-mapping payload signs area names, `lib/content/signoffs.ts`). The same question applies to the area's stage ("Usually applied in"), the notebook and template links, and the checklist `role` (found while drafting this pack).
 10. **A new control** for any practice under "What no control covers" changes the count of 28 that the content check requires (`validate.ts:32`), and needs its own text approved. A practice under "Covered only by a control's links" needs only a change to that control's description, which keeps the count.
 11. **Earlier deferrals this pack settles if accepted:** CG-19 (Q-PP-24 → PP-01 for C-20), and the areas that Q-IP-08 and Q-PO-14 took on only through the 5.0.0 merge rule (`SITTING-1.md:422-424`).
 

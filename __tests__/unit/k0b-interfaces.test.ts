@@ -20,7 +20,7 @@ describe('K0b interfaces', () => {
     const src = readFileSync('lib/security-logger.ts', 'utf8');
     for (const e of ['DECISION_SAVED','DECISION_WITHDRAWN','FINDING_RAISED','FINDING_CLOSED','RISK_ACCEPTED','SEAL_CREATED',
       'SEAL_CHECK_FAILED','DOCUMENT_ISSUED','DOCUMENT_WITHDRAWN','DOCUMENT_INTEGRITY_FAILURE','EXPORT_MADE','ACCOUNT_DELETED',
-      'REMINDER_RUN','PASSWORD_RESET_REQUESTED','PASSWORD_RESET_COMPLETED','SIGN_IN_ALERT']) expect(src).toContain(`'${e}'`);
+      'REMINDER_RUN','PASSWORD_RESET_REQUESTED','PASSWORD_RESET_COMPLETED','SIGN_IN_ALERT','FINDING_LINE_ADDED']) expect(src).toContain(`'${e}'`);
   });
 
   it('NFR-OBS-01: every event name that existed before v0.6.0 is still in SecurityEvent', () => {

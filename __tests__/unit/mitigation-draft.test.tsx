@@ -146,7 +146,8 @@ describe('names in sentences (SFH-3, I-2, M-4)', () => {
 describe('B6 and the status line (UX-26, NFR-PRIV-06, UX-30)', () => {
   it('UX-26 NFR-PRIV-06 (SO-1): the form builds its key with the helper the test pins, not an inline object', () => {
     expect(mitigationDraftKey({ userId: 'u1', orgId: 'o1', projectId: 'p1', findingId: 'f1', mitigationId: null })).toBe('makrai.draft.v1:u1:o1:p1:m:f1:new');
-    const source = readFileSync('components/findings/MitigationForm.tsx', 'utf8');
+    // The form and its toggle (split into MitigationFormToggle.tsx, findings release Task 7) each build a key.
+    const source = ['components/findings/MitigationForm.tsx', 'components/findings/MitigationFormToggle.tsx'].map((f) => readFileSync(f, 'utf8')).join('\n');
     expect(source).not.toMatch(/kind: 'mitigation'/);
     expect(source.match(/mitigationDraftTarget\(/g)?.length).toBeGreaterThanOrEqual(2);
   });

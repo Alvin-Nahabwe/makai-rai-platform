@@ -8,8 +8,8 @@ import type {
   MitigationVersionView, PreviewDocumentRequest, TypedFieldValue, UserRef, WithdrawDocumentRequest,
 } from '@/types/api';
 import type { FieldMap } from '@/types/documents';
-import type { SealManifestV1 } from '@/types/seal';
-import type { LoadedContent } from '@/types/content';
+import type { SealManifest } from '@/types/seal';
+import type { AnswerKey, LoadedContent } from '@/types/content';
 import { AppError, ConflictError, ErasedError, NotImplementedError, ValidationFailed } from '@/lib/http/errors';
 import { FINDING_MESSAGES, NOT_STORABLE, textLength } from '@/lib/findings/validate';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
@@ -24,16 +24,18 @@ import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
 import { loadContent, questionsInStage, runningContent } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
+import { answerLabel } from '@/lib/question/answerWords';
+import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
-import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { FORMAT_V2, SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import {
   DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
 } from '@/lib/documents/copy';
 import { readStageRows, stagePlan } from '@/lib/seal/manifest';
 import { currentOrg } from '@/lib/seal/reads';
 import type {
-  DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageSeal,
+  DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageSeal,
 } from '@/lib/documents/resolve';
 
 // ─── The snapshot (NFR-INT-10) ───────────────────────────────────────────────────────────────────
@@ -82,7 +84,7 @@ type StageOrigin =
 
 /** The rows one manifest names, as stored (nothing saved after the manifest was made is read: the ids come from the manifest). */
 interface RawStage {
-  stage: Stage; origin: StageOrigin; manifest: SealManifestV1; derived: Map<string, string>;
+  stage: Stage; origin: StageOrigin; manifest: SealManifest; derived: Map<string, string>;
   decisions: DecisionRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
 }
 
@@ -108,7 +110,7 @@ function sealIntegrityFailure(sealId: string, kind: 'mismatch' | 'fingerprint_mi
 }
 
 /** A seal whose stored bytes vouch for it (fingerprint, a readable manifest that names this seal), else null (NFR-INT-05). */
-function trusted(seal: SealRow, chosen: boolean): SealManifestV1 | null {
+function trusted(seal: SealRow, chosen: boolean): SealManifest | null {
   const gate = trustedManifest({ sealId: seal.id, manifestBytes: seal.manifest, fingerprint: seal.fingerprint });
   if (gate.kind === 'trusted') return gate.manifest;
   sealIntegrityFailure(seal.id, gate.kind, seal.stageReview.stage as Stage, chosen);
@@ -116,7 +118,7 @@ function trusted(seal: SealRow, chosen: boolean): SealManifestV1 | null {
 }
 
 /** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code (anti-goal 2). */
-async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, manifest: SealManifestV1): Promise<RawStage> {
+async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, manifest: SealManifest): Promise<RawStage> {
   const ids = manifestIds(manifest);
   const decisionIds = manifest.decisions.flatMap((d) => ('id' in d ? [d.id] : []));
   const [decisions, findings, events, mitigations, risks] = [
@@ -238,7 +240,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     const findings: SealedFinding[] = r.findings
       .sort((x, y) => x.raisedAt.getTime() - y.raisedAt.getTime() || x.id.localeCompare(y.id))
       .map((f: FindingRow) => {
-        const listed = r.manifest.findings.find((m) => m.id === f.id) as SealManifestV1['findings'][number];
+        const listed = r.manifest.findings.find((m) => m.id === f.id) as SealManifest['findings'][number];
         const mitigationIds = new Set(listed.mitigations.map((m) => m.versionId));
         const mitigations = r.mitigations.filter((m: MitigationRow) => mitigationIds.has(m.id)).map((m): MitigationVersionView => {
           const e = erasedMitigations.get(m.id);
@@ -270,7 +272,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         const state = stateOf.get(f.id) as FindingView['state'];
         const open = mitigations.filter((m) => m.status === 'planned' || m.status === 'in_progress');
         const view: FindingView = {
-          id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingView['source'], questionId: f.questionId,
+          id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source), questionId: f.questionId,
           decisionVersionId: f.decisionVersionId, riskArea: f.riskArea, title: f.title, description: f.description,
           raisedBy: person(f.id, f.raisedById), raisedAt: f.raisedAt.toISOString(), state,
           openMitigations: open.length, hasNoMitigation: open.length === 0,
@@ -308,7 +310,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         preparedFor = null;
         break;
     }
-    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, findings };
+    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, findings, lines: sealedLines(r, decisions, contents) };
   }
 
   return {
@@ -320,6 +322,28 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
       accepted_risks: await erasureDates(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
     },
   };
+}
+
+/**
+ * Each line of a `/2` manifest as the seal holds it (design §6.8; rulings PR-3, T6-R1, T6-R4): its status at sealing and the content
+ * its raising version was saved under are the manifest's own, checked against the named rows by the seal check, so they are read here,
+ * never derived again and never read from a row (review sfh M2: a changed row is the seal check's to report, before anything renders).
+ * The answer is the label of its question's current version at sealing, in the words of the content that version was saved under, when
+ * that version is the question's sealed entry (a withdrawal or a version the gate left out has none). `/1` holds no line.
+ */
+function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>, contents: ReadonlyMap<string, LoadedContent>): SealedLine[] {
+  if (r.manifest.format !== FORMAT_V2) return [];
+  return r.manifest.lines.map((l): SealedLine => {
+    const d = decisions.get(l.questionId);
+    const entry = d !== undefined && d.row.id === l.current.id ? d : undefined;
+    const own = entry === undefined ? undefined : contents.get(entry.row.contentVersionId)?.questions.get(entry.row.questionId);
+    const status = entry?.row.status;
+    return {
+      id: l.id, areaFindingId: l.areaFindingId, questionId: l.questionId, raisingVersionId: l.decisionVersionId,
+      raisingSemver: l.raisingContent.semver, status: l.status,
+      answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey),
+    };
+  });
 }
 
 /** The project's name, description and metadata (contract G068's text forms) and the organisation's name; a project not in the organisation is `NotFoundError`. */
@@ -361,7 +385,7 @@ export async function readDocumentSnapshot(
   if (chosenManifest === null) throw new ValidationFailed([{ field: 'sealId', message: MSG_SEAL_CHECK_FAILED }]);
   const reviewStage = chosenRow.stageReview.stage as Stage;
 
-  const sealed = new Map<Stage, { row: SealRow; manifest: SealManifestV1 }>([[reviewStage, { row: chosenRow, manifest: chosenManifest }]]);
+  const sealed = new Map<Stage, { row: SealRow; manifest: SealManifest }>([[reviewStage, { row: chosenRow, manifest: chosenManifest }]]);
   for (const stage of STAGES) {
     if (stage === reviewStage) continue;
     const row = await tx.seal.findFirst({
@@ -405,7 +429,7 @@ const intCol = (r: Row, k: string): number => {
 
 /**
  * The stage rows with every version of each question whose current version the running content does not hold in that stage
- * removed (conflict 23): the planner refuses such a question (`stagePlan`, R-45), and a draft must not answer 500 for it. The
+ * removed, and every line of that question (conflict 23; findings release design §6.8): the planner refuses such a question (`stagePlan`, R-45), and a draft must not answer 500 for it. The
  * predicate is the planner's own: the highest `versionNumber` of each (stage, question), and the content's questions of that
  * stage, so a question moved to another stage is cut as well as one removed. `orphans` holds each cut current version's id, a
  * withdrawal included, for the caller to log; `omittedAnswers` counts those that are not withdrawals, the answers the report
@@ -438,7 +462,13 @@ export function liveDecisionRows(rows: SealSourceRows, content: LoadedContent): 
     if (r.status !== 'withdrawn') omittedAnswers += 1;
   }
   if (cut.size === 0) return { rows, orphans: [], omittedAnswers: 0 };
-  return { rows: { ...rows, decision_versions: rows.decision_versions.filter((r) => !cut.has(key(r))) }, orphans: orphans.sort(), omittedAnswers };
+  // A line of a cut question goes with its versions: its raising version is one of them (findings release design §6.8).
+  return {
+    rows: {
+      ...rows, decision_versions: rows.decision_versions.filter((r) => !cut.has(key(r))), finding_lines: rows.finding_lines.filter((r) => !cut.has(key(r))),
+    },
+    orphans: orphans.sort(), omittedAnswers,
+  };
 }
 
 /** What the working report is built from: every stage as its rows are now, read in one snapshot (ADR 0023). Nothing here is stored. */
@@ -484,8 +514,16 @@ function warnOncePerProcess(event: 'DRAFT_ORPHAN_DECISION' | 'DRAFT_CONTENT_VERS
  * finding from this, so a question a release removed never makes the draft throw and its finding is never dropped.
  */
 async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotStage>, content: LoadedContent): Promise<Map<string, string | null>> {
-  const wanted = [...stages].flatMap((s) => s.findings.map((sf) => sf.finding))
-    .filter((f) => f.source === 'shortfall' && f.title === null && f.questionId !== null && !content.questions.has(f.questionId));
+  // Only an earlier (shortfall) finding is named by its question's words; a team finding has a title, and an area finding is named
+  // by its area (its line on a removed question leaves the draft with that question, `liveDecisionRows`; design §6.6, §6.8).
+  const wanted = [...stages].flatMap((s) => s.findings.map((sf) => sf.finding)).filter((f) => {
+    switch (f.source) {
+      case 'shortfall': return f.title === null && f.questionId !== null && !content.questions.has(f.questionId);
+      case 'team': return false;
+      case 'area': return false;
+      default: return unknownFindingSource(f.source, 'recordedQuestionWordsOf');
+    }
+  });
   const out = new Map<string, string | null>();
   if (wanted.length === 0) return out;
   const versionIds = [...new Set(wanted.flatMap((f) => (f.decisionVersionId === null ? [] : [f.decisionVersionId])))];

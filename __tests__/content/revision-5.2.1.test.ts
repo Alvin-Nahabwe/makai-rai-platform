@@ -4,7 +4,7 @@
  * `{ row, id, file, field, from, to, decision, final }`. A field may be a path inside the holder (`answerLabels.done`); `from`
  * is the 5.1.0 value, or null where 5.1.0 has none; `to`/`final` null removes the field (the reason prompt of a question that
  * gets answer prompts). The owner signed all seven batches (`data/content/5.2.1/signoffs.json`, 28 Nov 2026: "Sign all seven
- * (Recommended)") and 5.2.1 is the running version.
+ * (Recommended)"); it ran until 5.3.0 was signed and switched on (1 Dec 2026).
  *
  * From 5.2.1 the approved proposal gives each question's `practiceSameAs` (D-426, ruling P90). The committed proposal says
  * 'approved' since the owner signed, so the content check reads it as committed.
@@ -179,7 +179,7 @@ describe('content 5.2.1, the draft for the owner', () => {
     const now = questionsOf(read(NEW, 'questionBank.json'));
     expect(now.map((q) => q.id)).toEqual(was.map((q) => q.id));
     now.forEach((q, i) => {
-      for (const k of ['gaps', 'optionGapMap', 'options', 'type', 'principle', 'conditionOn']) expect(q[k], `${q.id} ${k}`).toEqual(was[i][k]);
+      for (const k of ['gaps', 'optionGapMap', 'options', 'type', 'principle', 'condition']) expect(q[k], `${q.id} ${k}`).toEqual(was[i][k]);
     });
     const areas = (dir: string) => { const a = read(dir, 'assessmentAreas.json'); return { ...a, meta: { ...a.meta, version: undefined } }; };
     expect(areas(NEW)).toEqual(areas(OLD));
@@ -189,10 +189,12 @@ describe('content 5.2.1, the draft for the owner', () => {
     for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-11-28T09:53:00+03:00']);
   });
 
-  it('index.json lists 5.0.0 to 5.2.1, and 5.2.1 runs', () => {
+  // Ruling T9-R5 (30 Nov 2026): the list begins with 5.0.0 to 5.2.1 in that order; a later version follows (5.3.0, which runs
+  // since 1 Dec 2026; revision-5.3.0.test.ts pins the whole list).
+  it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.3.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.2.1');
-    expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
+    expect(index.running).toBe('5.3.0');
+    expect(index.versions.slice(0, 4)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
   });
 
   it("the proposal is 5.1.0's approved set, status approved, changed only in the stems it rewords and the practiceSameAs it gives", () => {

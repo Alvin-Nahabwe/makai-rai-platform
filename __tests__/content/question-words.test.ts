@@ -72,12 +72,44 @@ describe('questionWords and medianQuestionWords', () => {
   // Q-IP-14 1 ("Allow your stem (+1 word) (Recommended)", 94 of 93); Q-PO-11 1 ("Allow your stem (+1 word) (Recommended)", 120 of 119);
   // Q-PO-15 5 ("Allow your stem (+5 words) (Recommended)", 131 of 126).
   const ALLOWED = new Map([['Q-PO-06', 1], ['Q-PP-24', 2], ['Q-IP-14', 1], ['Q-PO-11', 1], ['Q-PO-15', 5]]);
+  // Ruling T9-R6 (30 Nov 2026): a version after 5.2.1 keeps a question's allowance only where every text the count reads is
+  // identical to 5.2.1's; a changed text gets no allowance.
+  const MEASURED = ['text', 'expectedPractice', 'whyAsked', 'answerPrompts', 'reasonPrompt'] as const;
+  type Measured = Partial<Record<(typeof MEASURED)[number], unknown>>;
+  const sameMeasuredTexts = (a: Measured | undefined, b: Measured | undefined): boolean =>
+    a !== undefined && b !== undefined && MEASURED.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  type Loaded = { questions: ReadonlyMap<string, Measured> };
+  const tooLong = (v: string, c: Loaded, was: Loaded, v521: Loaded, versions: readonly string[]): string[] => {
+    const later = versions.indexOf(v) > versions.indexOf('5.2.1') && versions.includes('5.2.1');
+    const allowance = (id: string): number =>
+      v === '5.2.1' || (later && sameMeasuredTexts(c.questions.get(id), v521.questions.get(id))) ? (ALLOWED.get(id) ?? 0) : 0;
+    return compareWithBase(c as never, was as never)
+      .filter((r) => r.longer && !(r.baseWords !== null && r.words - r.baseWords <= allowance(r.id)))
+      .map((r) => `${r.id} ${r.words} > ${r.baseWords}`);
+  };
   it("never longer: no question of a version whose questions carry answerPrompts is longer than its own 5.1.0 text (owner, 25 Nov 2026)", () => {
     const was = load('5.1.0');
+    const v521 = load('5.2.1');
     for (const v of index.versions) {
       const c = load(v);
       if (![...c.questions.values()].some((q) => q.answerPrompts !== undefined)) continue;
-      expect(compareWithBase(c, was).filter((r) => r.longer && !(v === '5.2.1' && r.baseWords !== null && r.words - r.baseWords <=(ALLOWED.get(r.id) ?? 0))).map((r) => `${r.id} ${r.words} > ${r.baseWords}`), v).toEqual([]);
+      expect(tooLong(v, c, was, v521, index.versions), v).toEqual([]);
     }
+  });
+
+  it("(T9-R6) a later version keeps an allowance for a text identical to 5.2.1's, and loses it for a changed or lengthened one", () => {
+    const was = load('5.1.0');
+    const v521 = load('5.2.1');
+    const versions = ['5.0.0', '5.1.0', '5.2.0', '5.2.1', '9.9.9'];
+    const withQ = (id: string, edit: (q: Measured) => Measured): Loaded =>
+      ({ questions: new Map([...v521.questions].map(([k, q]) => [k, k === id ? edit(q) : q])) });
+    // Identical texts: the five allowances hold, as in 5.2.1.
+    expect(tooLong('9.9.9', v521, was, v521, versions)).toEqual([]);
+    // A lengthened text loses its allowance.
+    expect(tooLong('9.9.9', withQ('Q-PO-15', (q) => ({ ...q, text: `${String(q.text)} again` })), was, v521, versions)).toEqual(['Q-PO-15 132 > 126']);
+    // A changed text of the same length loses it too.
+    expect(tooLong('9.9.9', withQ('Q-PO-06', (q) => ({ ...q, whyAsked: String(q.whyAsked).replace(/\S+$/, 'changed.') })), was, v521, versions)).toEqual(['Q-PO-06 100 > 99']);
+    // A version listed before 5.2.1 never had the allowances.
+    expect(tooLong('5.2.0', v521, was, v521, versions)).toHaveLength(5);
   });
 });

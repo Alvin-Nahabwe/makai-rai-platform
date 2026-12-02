@@ -44,6 +44,22 @@ export interface WriteFailure {
   nameInText?: string;
   /** True for a failure that Retry (same request id) may fix: no reply, a cut connection, a 5xx. */
   retry: boolean;
+  /** True when `text` is only the count of `fields` (a plain 422): a form with no typed field shows the fields' own sentences. */
+  fieldsOnly?: true;
+}
+
+/**
+ * What a form with nothing typed (route 11's close button) shows for a failure (task-8-review Minor 3): a plain 422's field
+ * sentences, which say why and what to do (`closingLines`, `closeShapeArea`, `closeShapeShortfall`), in place of the count line
+ * that says typed words are kept, and for a per-question close overtaken by a newer decision `failures.decisionStale`; every other
+ * failure's own text.
+ */
+export function closeFailureText(f: WriteFailure): string {
+  if (f.fieldsOnly !== true) return f.text;
+  // A per-question close refused on its version (closeByDecision's per-question branch in lib/data/findings.ts) was overtaken by a newer decision: the button only
+  // ever sends the version the page offered, so "Choose the decision version" would ask for a choice it does not give (Task 13a item 3).
+  return f.fields.map((x) => (x.field === 'decisionVersionId' && x.message === FINDINGS_COPY.fields.closingDecisionVersionId
+    ? FINDINGS_COPY.failures.decisionStale : x.message)).join(' ');
 }
 
 const isClosed = (v: unknown): v is FindingClosedConflict =>
@@ -84,10 +100,17 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'finding_withdrawn') return { ...base, text: FINDINGS_COPY.failures.withdrawn };
     if (body.code === 'cannot_withdraw_shortfall') return { ...base, text: FINDINGS_COPY.failures.cannotWithdrawShortfall };
     if (body.code === 'finding_has_open_work') return { ...base, text: FINDINGS_COPY.failures.openWork };
+    if (body.code === 'earlier_finding_open') return { ...base, text: FINDINGS_COPY.failures.earlierFindingOpen };
+    if (body.code === 'cannot_withdraw_area') return { ...base, text: FINDINGS_COPY.failures.cannotWithdrawArea };
+    if (body.code === 'area_lines_stale') return { ...base, text: FINDINGS_COPY.failures.areaLinesStale };
+    if (body.code === 'area_already_open') return { ...base, text: FINDINGS_COPY.failures.areaAlreadyOpen };
+  }
+  if (status === 422 && body.code === 'area_needs_new_save') {
+    return { ...base, fields: (body.fields ?? []).map((f) => ({ field: f.field, message: fieldText(f.message) })), text: FINDINGS_COPY.failures.areaNeedsNewSave };
   }
   if (status === 422 && body.fields !== undefined && body.fields.length > 0) {
     const fields = body.fields.map((f) => ({ field: f.field, message: fieldText(f.message) }));
-    return { ...base, fields, text: FINDINGS_COPY.failures.entry(fields.length) };
+    return { ...base, fields, text: FINDINGS_COPY.failures.entry(fields.length), fieldsOnly: true };
   }
   if (status === 404) return { ...base, text: FINDINGS_COPY.failures.outOfDate };
   if (status === 429) return { ...base, retry: true, text: FINDINGS_COPY.failures.tooMany(kept, again) };
@@ -375,4 +398,50 @@ export function writeMitigationDraft(store: DraftStore | null, key: DraftKey, s:
     baseVersionNumber: s.base?.versionNumber ?? null, value: { ...s.value, uploading: [...s.upload.uploading, ...s.upload.failed] },
     savedAt: s.now.toISOString(), savePressedAt: s.savePressedAt, retry: s.retry,
   });
+}
+
+/**
+ * The mitigation form's control list (design §7 Mitigation form; rulings T4-R2, T4-R7; Task 7): the finding's list, plus the form's
+ * chosen control when it is outside that list, labelled as no longer offered (named when running content still holds it, else
+ * by its id alone). The chosen control is the form's own value, so a stored version's and a restored draft's are both shown as
+ * what an unchanged save sends, and choosing "none" stays a real change. The server refuses a new one outside the list.
+ */
+export function controlOptions(
+  controls: ReadonlyArray<{ id: string; name: string }>, chosen: string | null, names: ReadonlyArray<{ id: string; name: string }>,
+): Array<{ id: string; name: string }> {
+  if (chosen === null || controls.some((c) => c.id === chosen)) return [...controls];
+  const name = names.find((c) => c.id === chosen)?.name ?? null;
+  return [...controls, { id: chosen, name: FINDINGS_COPY.mitigation.noLongerSuggested(name) }];
+}
+
+/**
+ * Whether the control picker is drawn (Task 13 sfh review M7): once a form has drawn it, it stays for the life of the form. An add
+ * form whose chosen control the finding stopped offering lists only that control; choosing none would otherwise unmount the select
+ * under focus, dropping focus to the page and leaving an error summary's link with no field. A form that never had a control to
+ * pick draws none (ruling T9-R3: the team writes its own mitigation).
+ */
+export function controlPickerKept(shown: boolean, choices: number): boolean {
+  return shown || choices > 0;
+}
+
+/** What the add form says about its control after a draft was restored (`addFormControl`). */
+export type AddFormNotice = { kind: 'applied' | 'dropped'; control: string };
+
+/**
+ * The add form's control after a draft on this device was restored (findings release Task 7, fix round 1: sfh H1, react M2).
+ * "Use this control" wins over the draft's control and is said (`applied`), so the form never shows another control than the
+ * one the person just chose. Without it, a draft's control the finding no longer offers becomes no control and is said
+ * (`dropped`): the add form offers only the finding's list, and the server refuses another. Update forms keep `controlOptions`.
+ */
+export function addFormControl(
+  value: MitigationFormValue, initialControl: string | null, controls: ReadonlyArray<{ id: string }>,
+): { value: MitigationFormValue; notice: AddFormNotice | null } {
+  if (initialControl !== null) {
+    return value.followsControl === initialControl
+      ? { value, notice: null }
+      : { value: { ...value, followsControl: initialControl }, notice: { kind: 'applied', control: initialControl } };
+  }
+  const chosen = value.followsControl;
+  if (chosen === null || controls.some((c) => c.id === chosen)) return { value, notice: null };
+  return { value: { ...value, followsControl: null }, notice: { kind: 'dropped', control: chosen } };
 }

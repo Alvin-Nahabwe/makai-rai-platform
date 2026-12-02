@@ -55,7 +55,7 @@ const PAGE: QuestionPanelData = {
   orgSlug: 'acme', projectId: 'p1', projectArchived: false, stage: 'pre-processing', question: EARLIER, runningQuestion: RUNNING,
   position: { index: 1, total: 24, previousId: 'Q-PP-00', nextId: 'Q-PP-02' }, current: V1, historyCount: 1, seals: [], reasonCodes: [],
   members: [{ userId: 'u-j', name: 'Joseph K.' }], viewer: ME, canWrite: true, canRaiseFinding: true, lastOwnSaveDate: '2026-10-12',
-  openFinding: null, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
+  openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const fields = (data: QuestionPanelData, ownVersion = false): string => decode(textOf(renderToStaticMarkup(
   <DecisionFields data={data} value={draftFromCurrent(data, null)} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen onOpenWhoWhen={() => {}} ownVersion={ownVersion} />,

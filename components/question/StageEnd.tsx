@@ -15,7 +15,8 @@ import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { STAGE_TITLE, type StageRow } from '@/lib/question/stageList';
 import { nextStageThatApplies } from '@/lib/project/applicability';
 import type { SealStepState } from '@/lib/review/sealStep';
-import type { WorkingReportSummary } from '@/lib/documents/workingReport';
+import { firstControlsAt, groupKey, type ReportControl, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
 import type { Stage, UtcInstant } from '@/types/record';
@@ -69,7 +70,17 @@ export function StageEnd(p: StageEndProps): ReactElement {
   const nextLink = next === null ? null : marked(p.canWrite ? E.start(STAGE_TITLE[next]) : E.view(STAGE_TITLE[next]), STAGE_TITLE[next], stageTerm(next));
   // First uses on this screen, in reading order, each defined beside it: a risk area at the heading of the items that have none,
   // a control at the first "Suggested controls", the working report at the "more" line when there is one and else at the action.
-  const firstControls = p.summary.controlsShown ? groups.flatMap((g) => g.items).find((i) => i.controls.length > 0)?.findingId ?? null : null;
+  const firstControls = p.summary.controlsShown ? firstControlsAt(groups) : null;
+  // `ofArea`: the area's own list, after its items, in a block under its own heading (the owner, 2 Dec 2026, "Match both").
+  const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => (
+    <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
+      {ofArea ? <h4 className="stage-end__ways">{FINDINGS_COPY.finding.ways}</h4> : null}
+      {key === firstControls
+        ? <p><Term of={TERM_CONTROL}>{WORKING_REPORT_PAGE.controls}</Term>{tip(TERM_CONTROL)}</p>
+        : <p>{WORKING_REPORT_PAGE.controls}</p>}
+      <ul role="list">{controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>
+    </div>
+  );
   const reportInMore = more > 0;
   const reportLabel = reportInMore ? null : marked(E.openReport, 'working report', TERM_WORKING_REPORT);
   return (
@@ -98,21 +109,21 @@ export function StageEnd(p: StageEndProps): ReactElement {
             </h3>
             <ul className="stage-end__items" role="list">
               {g.items.map((i) => (
-                <li key={i.findingId} className="stage-end__item" data-open-item>
-                  {i.questionId === null || !p.hasQuestion(i.stage, i.questionId)
-                    ? i.title
-                    : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
-                  {p.summary.controlsShown && i.controls.length > 0 ? (
-                    <div className="stage-end__controls">
-                      {i.findingId === firstControls
-                        ? <p><Term of={TERM_CONTROL}>{WORKING_REPORT_PAGE.controls}</Term>{tip(TERM_CONTROL)}</p>
-                        : <p>{WORKING_REPORT_PAGE.controls}</p>}
-                      <ul role="list">{i.controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>
-                    </div>
-                  ) : null}
+                <li key={i.itemId} className="stage-end__item" data-open-item>
+                  {/* An item with no question of its own (an area finding with no short line, design §7; a team finding about no
+                      question) links to its finding's page; one on a question running content holds, to the question. */}
+                  {i.questionId === null
+                    ? <ListLink href={`${base}/findings/${i.findingId}`}>{i.title}</ListLink>
+                    : !p.hasQuestion(i.stage, i.questionId)
+                      ? i.title
+                      : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
+                  {i.noControlCovers ? <p className="stage-end__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
+                  {p.summary.controlsShown && i.controls.length > 0 ? controlList(i.itemId, i.controls) : null}
                 </li>
               ))}
             </ul>
+            {/* As page 1: with area findings, the area's controls once, after its items (the owner, 2 Dec 2026, "Once per area"). */}
+            {p.summary.controlsShown && g.controls.length > 0 ? controlList(groupKey(g), g.controls, true) : null}
           </div>
         ))}
         {reportInMore ? <p className="stage-end__more"><Term of={TERM_WORKING_REPORT}>{E.more(more)}</Term>{tip(TERM_WORKING_REPORT)}</p> : null}

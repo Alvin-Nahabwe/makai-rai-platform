@@ -15,7 +15,8 @@ import { lookupUserNames } from '@/lib/data/identity';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
-import { onShortfallSaved } from '@/lib/data/findings';
+import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
+import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { loadContent } from '@/lib/content/loader';
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
 import { M11, REQUEST_MESSAGES } from '@/lib/decision/copy';
@@ -286,7 +287,7 @@ export async function saveDecision(
 ): Promise<WriteOutcome<DecisionVersionView>> {
   assertCan(ctx, 'decision:write');
   // The finding the attempt's onShortfallSaved returned; read only when the outcome is a write, not a replay.
-  let finding: { findingId: string } | null = null;
+  let finding: RaisedFinding | null = null;
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
     write: async (tx) => {
@@ -322,6 +323,8 @@ export async function saveDecision(
       // The row as the insert returned it (the received time and salt the database set included), with the evidence
       // just attached: what reading it back would give, without the read.
       const row = toRow({ ...created, evidence: a.evidenceIds.map((evidenceId) => ({ evidenceId })) });
+      // Ruling T4-R8: the area keys of this question's lines (or a gate's dependents' lines), after the insert, before any finding lock.
+      await lockAreasForDecisionSave(tx, a.projectId, a.stage, a.questionId, a.status, loadContent(content.semver));
       finding = await onShortfallSaved(tx, ctx, {
         id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
       }, { requestId: a.requestId, digest });
@@ -331,14 +334,27 @@ export async function saveDecision(
   if (!outcome.replayed) {
     logVersion('DECISION_SAVED', ctx, actor, outcome.value);
     // Assigned inside the write callback, which TypeScript's narrowing does not follow, so the type is restated.
-    const raised = finding as { findingId: string } | null;
-    if (raised !== null) {
-      logSecurityEvent('FINDING_RAISED', 'info', {
-        userId: actor.userId, details: { orgId: ctx.orgId, projectId: a.projectId, findingId: raised.findingId, source: 'shortfall' },
-      });
-    }
+    const raised = finding as RaisedFinding | null;
+    if (raised !== null) logRaised(ctx, actor, a.projectId, outcome.value.id, raised);
   }
   return outcome;
+}
+
+/**
+ * NFR-OBS-01 (design §6.3 step 4): `FINDING_RAISED` when the save raised a finding, a shortfall or a new area finding, and
+ * `FINDING_LINE_ADDED` when it added a line to an area finding; after the commit, never for a replay, ids only (NFR-PRIV-03).
+ */
+function logRaised(ctx: OrgContext, actor: Actor, projectId: string, versionId: string, raised: RaisedFinding): void {
+  if (raised.source === 'shortfall' || raised.createdArea) {
+    logSecurityEvent('FINDING_RAISED', 'info', {
+      userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: raised.findingId, source: raised.source },
+    });
+  }
+  if (raised.source === 'area') {
+    logSecurityEvent('FINDING_LINE_ADDED', 'info', {
+      userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: raised.findingId, lineId: raised.lineId, versionId },
+    });
+  }
 }
 
 /**
@@ -413,6 +429,8 @@ export async function withdrawDecision(
         },
         select: { id: true },
       });
+      // Ruling T4-R8: a withdrawal can turn a line short (or withdrawn), so it takes the area keys of the question's lines.
+      await lockAreasForDecisionSave(tx, a.projectId, current.stage as Stage, a.questionId, 'withdrawn', loadContent(content.semver));
       return viewById(tx, created.id);
     },
   });

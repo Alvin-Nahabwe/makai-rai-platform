@@ -73,7 +73,7 @@ export function FailureText({ text, name }: { text: string; name?: string }): Re
  */
 export function StatusLine({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement> }): ReactElement {
   const has = children !== undefined && children !== null && children !== false && children !== '';
-  return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1}>{has ? children : null}</div>;
+  return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1} className={ref === undefined ? undefined : 'finding-status-focusable'}>{has ? children : null}</div>;
 }
 
 /** The summary a failed Save shows and takes focus (WCAG 3.3.1; the forms guide: "Block and route focus"): one link per field. */
@@ -193,6 +193,12 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
   useEffect(() => {
     if (focusStatus > 0) statusLine.current?.focus();
   }, [focusStatus]);
+  // The refresh after the outcome commits the finding's new state, and with it content drawn above the line (after a reopen, the
+  // open finding's accept form). The line keeps focus but can end up off screen (Task 13 review I-1, WCAG 2.4.3), so once the new
+  // state has rendered, a focused line is brought back into view; the nearest edge, so a line already in view does not move.
+  useEffect(() => {
+    if (statusLine.current !== null && document.activeElement === statusLine.current) statusLine.current.scrollIntoView({ block: 'nearest' });
+  }, [p.closed, p.withdrawn]);
   const reopenTrigger = useRef<HTMLButtonElement>(null);
   const reasonBox = useRef<HTMLTextAreaElement>(null);
   const summaryTitle = useRef<HTMLHeadingElement>(null);

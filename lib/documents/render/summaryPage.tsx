@@ -3,7 +3,8 @@ import type { ReactElement } from 'react';
 import type { Stage } from '@/types/record';
 import { publicOrigin } from '@/lib/publicOrigin';
 import { CONTROLS_AFTER_APPROVAL, STAGE_TERMS, WORKING_REPORT_PAGE as W, WORKING_REPORT_TITLE } from '../copy';
-import type { OpenItem, WorkingReportSummary } from '../workingReport';
+import type { OpenItem, ReportControl, WorkingReportSummary } from '../workingReport';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { footerLinesOf, framedPage, newPrinter, pageHead, styles } from './frame';
 
 /**
@@ -20,6 +21,10 @@ const local = StyleSheet.create({
   item: { marginBottom: 7 },
   fact: { fontSize: 10, marginTop: 1 },
   control: { fontSize: 10, marginTop: 1, marginLeft: 10 },
+  // The owner, 2 Dec 2026 ("Match both"): an area's list, as on screen, is a block of its own under its own heading. Paper has no
+  // lighter surface than the page, so the block is set apart by its indent and a thin border.
+  areaControls: { marginLeft: 10, marginBottom: 7, paddingVertical: 5, paddingHorizontal: 8, borderWidth: 0.75, borderColor: '#999999', borderRadius: 3 },
+  ways: { fontSize: 11, marginBottom: 2 },
 });
 
 /** A suggested control on page 1: its words, and the absolute address of its notebook when it has one (G1: "linking to the notebook"). */
@@ -27,7 +32,9 @@ type ControlLine = { label: string; notebookUrl: string | null };
 
 type Block =
   | { kind: 'section' | 'group' | 'note' | 'line'; text: string }
-  | { kind: 'item'; label: string; facts: string[]; controls?: ControlLine[]; place: string };
+  | { kind: 'item'; label: string; facts: string[]; controls?: ControlLine[]; place: string }
+  /** The owner, 2 Dec 2026 ("Once per area"): an area's controls, once, after its items. */
+  | { kind: 'controls'; controls: ControlLine[] };
 
 const stageName = (st: Stage): string => STAGE_TERMS[st].term;
 const place = (st: Stage, questionId: string | null): string => W.placeOf(stageName(st), questionId);
@@ -38,6 +45,8 @@ function factsOf(i: OpenItem): string[] {
   if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${i.questionWhenAnswered ? W.questionWhenAnswered : W.question}: ${i.questionText}`);
   if (i.answer !== null) facts.push(`${W.answer}: ${i.answer}`);
   if (i.alsoAreas.length > 0) facts.push(`${W.alsoTouches}: ${i.alsoAreas.join(', ')}`);
+  // Design §5; the owner, 2 Dec 2026 ("Say it in documents too"): a line no control covers says so.
+  if (i.noControlCovers) facts.push(FINDINGS_COPY.areas.noControlCovers);
   return facts;
 }
 
@@ -45,8 +54,8 @@ function factsOf(i: OpenItem): string[] {
  * The notebook's address is the public origin plus the file's own path, the route the question page's control card links. `publicOrigin` refuses
  * when no origin is configured, and that refusal is not caught here: a link built from a guess would print as a dead address.
  */
-function controlLines(i: OpenItem): ControlLine[] {
-  return i.controls.map((c) => ({ label: `${c.name} (${c.id})`, notebookUrl: c.notebookHref === null ? null : new URL(c.notebookHref, publicOrigin()).toString() }));
+function controlLines(controls: readonly ReportControl[]): ControlLine[] {
+  return controls.map((c) => ({ label: `${c.name} (${c.id})`, notebookUrl: c.notebookHref === null ? null : new URL(c.notebookHref, publicOrigin()).toString() }));
 }
 
 function blocksOf(s: WorkingReportSummary): Block[] {
@@ -58,7 +67,8 @@ function blocksOf(s: WorkingReportSummary): Block[] {
   else if (!s.controlsShown) blocks.push({ kind: 'line', text: CONTROLS_AFTER_APPROVAL });
   for (const g of s.nextSteps) {
     blocks.push({ kind: 'group', text: g.areaName });
-    for (const i of g.items) blocks.push({ kind: 'item', label: i.title, facts: factsOf(i), controls: s.controlsShown ? controlLines(i) : [], place: place(i.stage, i.questionId) });
+    for (const i of g.items) blocks.push({ kind: 'item', label: i.title, facts: factsOf(i), controls: s.controlsShown ? controlLines(i.controls) : [], place: place(i.stage, i.questionId) });
+    if (s.controlsShown && g.controls.length > 0) blocks.push({ kind: 'controls', controls: controlLines(g.controls) });
   }
 
   if (s.riskAccepted.length > 0) {
@@ -100,6 +110,18 @@ export function summaryPage(s: WorkingReportSummary, meta: { organisationName: s
       case 'group': return <Text key={n} style={local.group}>{print(b.text)}</Text>;
       case 'note': return <Text key={n} style={styles.note}>{print(b.text)}</Text>;
       case 'line': return <Text key={n} style={styles.text}>{print(b.text)}</Text>;
+      case 'controls': return (
+        <View key={n} style={local.areaControls} wrap={false}>
+          <Text style={local.ways}>{print(FINDINGS_COPY.finding.ways)}</Text>
+          <Text style={local.fact}>{`${W.controls}:`}</Text>
+          {b.controls.map((c, k) => (
+            <Text key={`c${k}`} style={local.control}>
+              {print(c.label)}
+              {c.notebookUrl === null ? null : <>{', '}<Link src={c.notebookUrl}>{W.hasNotebook}</Link>{` (${c.notebookUrl})`}</>}
+            </Text>
+          ))}
+        </View>
+      );
       case 'item': return (
         <View key={n} style={local.item} wrap={false}>
           <Text style={styles.label}>{print(b.label)}</Text>
@@ -129,6 +151,10 @@ export function summaryPage(s: WorkingReportSummary, meta: { organisationName: s
           for (const c of b.controls) lines.push(c.label, ...(c.notebookUrl === null ? [] : [`${W.hasNotebook}: ${c.notebookUrl}`]));
         }
         if (b.place !== '') lines.push(b.place);
+        break;
+      case 'controls':
+        lines.push('', FINDINGS_COPY.finding.ways, `${W.controls}:`);
+        for (const c of b.controls) lines.push(c.label, ...(c.notebookUrl === null ? [] : [`${W.hasNotebook}: ${c.notebookUrl}`]));
         break;
     }
   }

@@ -25,7 +25,13 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# `prisma generate` sends no usage check to checkpoint.prisma.io (the owner's answer of 2 Dec 2026).
+# Guarded by __tests__/lint/telemetry-off.test.ts. The migrator stage inherits it.
+ENV CHECKPOINT_DISABLE=1
 RUN npx prisma generate
+# No anonymous telemetry from `next build` (the owner's answer of 2 Dec 2026).
+# Guarded by __tests__/lint/telemetry-off.test.ts.
+ENV NEXT_TELEMETRY_DISABLED=1
 # The build's output still reaches this build's log (`cat`), a failed build fails the step, and so does a
 # failed check. scripts/check-standalone.mjs (NFR-SEC-17) refuses an image whose build traced the whole
 # project, or put a test path, an .env* file or application source into .next/standalone. Alpine's `sh` is

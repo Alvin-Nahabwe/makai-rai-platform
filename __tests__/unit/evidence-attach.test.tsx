@@ -44,7 +44,7 @@ const PANEL_WITH_V2: QuestionPanelData = {
   runningQuestion: { id: 'Q-PP-01', type: 'likert-5', text: 't', principle: 'p', gaps: [], expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r', evidenceExamples: [], stage: 'pre-processing', moduleId: 'M1', moduleTitle: 'Problem Formulation', order: 0 },
   position: { index: 0, total: 24, previousId: null, nextId: 'Q-PP-02' }, current: V2, historyCount: 2, seals: [], reasonCodes: [],
   members: [], viewer: { userId: 'u-me', name: 'Amina N.', role: 'assessor' }, canWrite: true, canRaiseFinding: true,
-  lastOwnSaveDate: null, openFinding: null, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
+  lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const { DecisionForm } = await import('@/components/decision/DecisionForm');
 const renderForm = (over: Partial<QuestionPanelData> = {}) => {

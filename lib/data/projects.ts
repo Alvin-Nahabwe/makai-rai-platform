@@ -167,7 +167,8 @@ export async function unarchiveProject(ctx: OrgContext, actor: Actor, projectId:
  * `project_has_records` (FR-PRJ-03). The list is pinned to the catalogue by `__tests__/integration/prj-archive.test.ts`.
  */
 const TABLES_WITH_RECORDS = [
-  'assessments', 'decision_versions', 'document_draft_fields', 'evidence', 'findings', 'issued_documents', 'stage_reviews',
+  'assessments', 'decision_versions', 'document_draft_fields', 'evidence', 'finding_lines', 'findings', 'issued_documents',
+  'stage_reviews',
 ] as const;
 
 /**

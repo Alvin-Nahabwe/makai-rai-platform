@@ -18,6 +18,7 @@ export const APPEND_ONLY_TABLES: readonly string[] = Object.freeze([
   'decision_evidence',
   'mitigation_evidence',
   'findings',
+  'finding_lines',
   'finding_events',
   'mitigation_versions',
   'accepted_risks',

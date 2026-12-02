@@ -18,6 +18,8 @@ const CONTRACT_APPEND_ONLY = [
   'mitigation_evidence', 'findings', 'finding_events', 'mitigation_versions', 'accepted_risks', 'stage_reviews', 'seals',
   'issued_documents', 'issued_document_seals', 'issued_document_sources', 'document_events', 'reminder_log', 'tombstones',
   'request_receipts', 'evidence', 'evidence_blobs', 'consent_records', 'integrity_log',
+  // Findings release design §3 and §6.1 (`Claude outputs/2026-11-29-findings-release-design.md`): a new tenant table.
+  'finding_lines',
 ];
 
 let su: Client;
@@ -45,6 +47,8 @@ const SEED = `
   INSERT INTO decision_evidence ("orgId", "versionId", "evidenceId") VALUES ('ao_o', 'ao_d', 'ao_e');
   INSERT INTO findings (id, "orgId", "projectId", stage, source, "raisedById", "requestId", "requestDigest") VALUES ('ao_f', 'ao_o', 'ao_p', 'pre-processing', 'team', 'ao_u', gen_random_uuid(), 'd');
   INSERT INTO finding_events (id, "orgId", "findingId", kind, "byId", "requestId", "requestDigest") VALUES ('ao_fe', 'ao_o', 'ao_f', 'reopened', 'ao_u', gen_random_uuid(), 'd');
+  INSERT INTO findings (id, "orgId", "projectId", stage, source, "riskArea", "raisedById", "requestId", "requestDigest") VALUES ('ao_af', 'ao_o', 'ao_p', 'pre-processing', 'area', 'PP-A1', 'ao_u', gen_random_uuid(), 'd');
+  INSERT INTO finding_lines (id, "orgId", "projectId", stage, "areaFindingId", "questionId", "decisionVersionId") VALUES ('ao_fl', 'ao_o', 'ao_p', 'pre-processing', 'ao_af', 'Q-PP-01', 'ao_d');
   INSERT INTO mitigation_versions (id, "orgId", "findingId", "mitigationId", "versionNumber", "ownerUserId", "dueDate", status, kind, "enteredById", "enteredByRole", "requestId", "requestDigest")
     VALUES ('ao_m', 'ao_o', 'ao_f', 'ao_mid', 1, 'ao_u', '2026-11-10', 'planned', 'action', 'ao_u', 'owner', gen_random_uuid(), 'd');
   INSERT INTO mitigation_evidence ("orgId", "versionId", "evidenceId") VALUES ('ao_o', 'ao_m', 'ao_e');

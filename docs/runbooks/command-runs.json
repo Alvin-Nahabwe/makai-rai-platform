@@ -4,6 +4,26 @@
     "a5447974987154c4": {
       "status": "not-run",
       "reason": "deployment.md 9.8, recovery from a failed content 5.2.1 migration: not run on the host. The v0.12.0 rehearsal ran the same line on 005d6ed5 against its local stack (exit 0); that run's log is in the build machine's scratch space, not under docs/runbooks/runs/."
+    },
+    "deb32e7a22292b14": {
+      "status": "not-run",
+      "reason": "deployment.md 9.9, a rollback from v0.13.0 that returns Postgres to v0.12.0's digest 0cefaabd: not run on the host. The D-438 rehearsal of 2 December 2026 ran the same line on v0.12.0's compose file after an emergency stop, on a pilot-shaped copy migrated to v0.13.0 (healthy, /api/health 200, rows unchanged); that log is in the findings release workspace's task-14-rehearsal-report.md, not under docs/runbooks/runs/."
+    },
+    "2003d98be5947f11": {
+      "status": "not-run",
+      "reason": "deployment.md 9.9, installing v0.13.0's seal-check files for the nightly restore test: not run on the host or in the rehearsal. The rehearsal mounted the candidate's files into the seal check as makrai-restore-test.sh step 6 does, without this install."
+    },
+    "67ef781fd67e8cc6": {
+      "status": "not-run",
+      "reason": "deployment.md 9.9, putting v0.12.0's seal-check files back after a restore to BACKUP: not run on the host or in the rehearsal. The rehearsal mounted v0.12.0's files into the seal check after its restore, without this install."
+    },
+    "8cefe1397fc7c8ae": {
+      "status": "not-run",
+      "reason": "deployment.md 9.9, reading which v0.13.0 migration failed and what it left: not run on the host. Its three queries ran on the build machine against a throwaway database migrated to v0.13.0 (printed nothing, 5.3.0 and 1), not through compose and not after a failure."
+    },
+    "92a9881f439d08b6": {
+      "status": "not-run",
+      "reason": "deployment.md 9.9, marking a failed v0.13.0 migration rolled back: not run on the host. The v0.13.0 rehearsal ran prisma migrate resolve --rolled-back with each migration's name written out, against its own stack (exit 0); that log is in the build machine's scratch space, not under docs/runbooks/runs/."
     }
   }
 }

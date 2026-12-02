@@ -2,9 +2,10 @@ import { ValidationFailed } from '@/lib/http/errors';
 import { isRequestId } from '@/lib/data/idempotency';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { HTTP_COPY } from '@/lib/http/copy';
+import { AREA_LINES_MAX } from '@/lib/content/findingFields';
 import { OUTSIDE_ROLES, type CalendarDate, type Decider, type FieldError, type MitigationStatus, type OutsideRole } from '@/types/record';
 import type {
-  AcceptRiskRequest, AddMitigationRequest, CloseByDecisionRequest, FindingEventRequest, UpdateMitigationRequest,
+  AcceptRiskRequest, AddMitigationRequest, AreaLineRef, CloseByDecisionRequest, FindingEventRequest, UpdateMitigationRequest,
 } from '@/types/api';
 
 /**
@@ -45,6 +46,8 @@ export const FINDING_MESSAGES = Object.freeze({
   dueDate: F.dueDate,
   status: F.status,
   followsControl: F.followsControl,
+  followsControlNoneCovered: F.followsControlNoneCovered,
+  followsControlNoOpenLine: F.followsControlNoOpenLine,
   closureNote: F.closureNote,
   closureNoteNotDone: F.closureNoteNotDone,
   cancelReason: F.cancelReason,
@@ -60,6 +63,7 @@ export const FINDING_MESSAGES = Object.freeze({
   eventReason: F.eventReason,
   eventCode: 'eventCode must be null: no event codes exist yet.',
   decisionVersionId: F.closingDecisionVersionId,
+  lines: F.closingLines,
   cancelledFinal: F.cancelledFinal,
   tooLong: FINDINGS_COPY.tooLong,
   notStorable: F.notStorable,
@@ -229,10 +233,37 @@ export function parseFindingEvent(body: unknown): FindingEventRequest {
   return { requestId: b.requestId as string, reason: clean(b.reason as string), eventCode: null };
 }
 
+/** The most lines one area finding's close names (ruling PR-7), tied to content by `checkAreaLineCap` (lib/content/findingFields.ts). */
+export { AREA_LINES_MAX } from '@/lib/content/findingFields';
+
+/** An area finding's line set (design §6.5): 1 to `AREA_LINES_MAX` items, each exactly a question id and a decision version id, no question twice. */
+function areaLines(v: unknown): AreaLineRef[] | null {
+  if (!Array.isArray(v) || v.length === 0 || v.length > AREA_LINES_MAX) return null;
+  const out: AreaLineRef[] = [];
+  for (const item of v as unknown[]) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return null;
+    const { questionId, decisionVersionId } = item as Json;
+    if (!isId(questionId) || !isId(decisionVersionId)) return null;
+    out.push({ questionId, decisionVersionId });
+  }
+  return new Set(out.map((l) => l.questionId)).size === out.length ? out : null;
+}
+
+/**
+ * Route 11's body is exactly one of two shapes: `{ requestId, decisionVersionId }` for a shortfall (earlier) finding, or
+ * `{ requestId, lines }` for an area finding (findings release design §6.5, PR-7). A body carrying `lines` at all is read as
+ * the second shape, so one naming both is refused on `lines`; which shape a finding takes is the service's check.
+ */
 export function parseCloseByDecision(body: unknown): CloseByDecisionRequest {
   const b = asObject(body);
   const c = collector();
   c.check(isRequestId(b.requestId), 'requestId', FINDING_MESSAGES.requestId);
+  if (b.lines !== undefined) {
+    const lines = areaLines(b.lines);
+    c.check(lines !== null && b.decisionVersionId === undefined, 'lines', FINDING_MESSAGES.lines);
+    if (c.errors.length > 0) throw new ValidationFailed(c.errors);
+    return { requestId: b.requestId as string, lines: lines as AreaLineRef[] };
+  }
   c.check(isId(b.decisionVersionId), 'decisionVersionId', FINDING_MESSAGES.decisionVersionId);
   if (c.errors.length > 0) throw new ValidationFailed(c.errors);
   return { requestId: b.requestId as string, decisionVersionId: b.decisionVersionId as string };

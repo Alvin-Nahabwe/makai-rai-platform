@@ -1,6 +1,7 @@
+import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
 import { assertCan, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import { STAGES, type Actor, type CalendarDate, type FieldError, type FindingEventKind, type FindingSource, type MitigationStatus, type Stage, type WriteOutcome } from '@/types/record';
+import { STAGES, type Actor, type CalendarDate, type FieldError, type FindingEventKind, type MitigationStatus, type Stage, type WriteOutcome } from '@/types/record';
 import type { FindingView, RaiseTeamFindingRequest } from '@/types/api';
 import { ValidationFailed } from '@/lib/http/errors';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
@@ -101,7 +102,7 @@ async function teamFindingView(tx: TenantTx, findingId: string): Promise<Finding
   }
   const current = [...latest.values()];
   const state = deriveFindingState({
-    source: f.source as FindingSource,
+    source: parseFindingSource(f.source),
     events: events.map((e) => ({ kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
     currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq })),
     acceptedRisks: risks,
@@ -112,7 +113,7 @@ async function teamFindingView(tx: TenantTx, findingId: string): Promise<Finding
   // Accounts are scrubbed, never deleted (FR-EXP-03), so the person who just raised it has a row; ids only in the message (NFR-PRIV-03).
   if (raisedBy === undefined) throw new Error(`teamFindings: finding ${findingId} names user ${f.raisedById}, which has no account row`);
   return {
-    id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: f.source as FindingSource, questionId: f.questionId,
+    id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source), questionId: f.questionId,
     decisionVersionId: f.decisionVersionId, riskArea: f.riskArea, title: f.title, description: f.description,
     raisedBy, raisedAt: f.raisedAt.toISOString(), state, openMitigations: open.length, hasNoMitigation: open.length === 0,
     overdueMitigations: current.filter((m) => isOverdue({ status: m.status as MitigationStatus, dueDate: day(m.dueDate) }, state, today)).length,

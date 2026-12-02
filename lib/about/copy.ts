@@ -28,7 +28,7 @@ export const ABOUT_COPY = Object.freeze({
     /** The four terms in the order `followUp` uses them; the page prints each with the vocabulary's `Definition`. */
     terms: Object.freeze([TERM_FINDING, TERM_MITIGATION, TERM_STAGE_REVIEW, TERM_SEAL] as const),
     followUp:
-      'If a decision does not meet good practice, a finding is raised. Your team closes each finding in one of two ways: it fixes the problem (a mitigation), or it records that it accepts the risk. When your team is ready, it seals a stage review. The platform then makes documents from it for your ethics committee or funder. The platform does not test your model or calculate anything from your data.',
+      'If a decision does not meet good practice, the platform adds its question to a finding for its risk area. Your team closes each finding in one of two ways: it fixes the problem (a mitigation), or it records that it accepts the risk. When your team is ready, it seals a stage review. The platform then makes documents from it for your ethics committee or funder. The platform does not test your model or calculate anything from your data.',
     /** Holds "audit" and "certify": shown only inside the marker `not-an-approval-service` (AL-3). */
     notApproval:
       "The platform does not approve, audit or certify AI systems. Its documents are your team's own record, not an approval.",

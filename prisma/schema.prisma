@@ -121,6 +121,7 @@ model Project {
   evidence          Evidence[]
   decisionVersions  DecisionVersion[]
   findings          Finding[]
+  findingLines      FindingLine[]
   stageReviews      StageReview[]
   issuedDocuments   IssuedDocument[]
   draftFields       DocumentDraftFields[]
@@ -631,6 +632,7 @@ model DecisionVersion {
 
   evidence           DecisionEvidence[]
   findings           Finding[]
+  findingLines       FindingLine[]
   closingMitigations MitigationVersion[]
 
   @@unique([orgId, id])
@@ -659,7 +661,8 @@ model Finding {
   projectId          String
   project            Project          @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   stage              String
-  /// FindingSource; a shortfall names its question and decision version (findings_shortfall_check).
+  /// FindingSource; a shortfall names its question and decision version (findings_shortfall_check); an area finding
+  /// names its riskArea and no question, decision version, title or description (findings_area_check).
   source             String
   questionId         String?
   decisionVersionId  String?
@@ -677,12 +680,37 @@ model Finding {
   events             FindingEvent[]
   mitigationVersions MitigationVersion[]
   acceptedRisks      AcceptedRisk[]
+  /// The questions on an area finding (source 'area'); empty for every other source.
+  lines              FindingLine[]
 
   @@unique([orgId, id])
   @@unique([orgId, requestId])
   @@index([orgId, projectId, stage])
   @@index([orgId, decisionVersionId])
   @@map("findings")
+}
+
+/// One question on an area finding (findings release design §6.1). Append-only, tenant-scoped; the BEFORE INSERT
+/// trigger finding_lines_check_refs() refuses a line whose area finding is not source 'area' of the same project and
+/// stage, or whose decision version is not of the same project, stage and question. linkedAt is the database clock.
+model FindingLine {
+  id                String          @id @default(uuid())
+  orgId             String
+  projectId         String
+  project           Project         @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  stage             String
+  areaFindingId     String
+  areaFinding       Finding         @relation(fields: [orgId, areaFindingId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  questionId        String
+  /// The Partly or Not yet save that put the question on the line.
+  decisionVersionId String
+  decisionVersion   DecisionVersion @relation(fields: [orgId, decisionVersionId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  linkedAt          DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@unique([orgId, areaFindingId, questionId])
+  @@index([orgId, projectId, stage])
+  @@index([orgId, decisionVersionId])
+  @@map("finding_lines")
 }
 
 /**
@@ -823,7 +851,7 @@ model Seal {
   stageReviewId    String
   stageReview      StageReview      @relation(fields: [orgId, stageReviewId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   sealNumber       Int
-  /// 'makrai.seal/1'.
+  /// 'makrai.seal/1' (seals made before the findings release) or 'makrai.seal/2'.
   format           String
   contentVersionId String
   contentVersion   FrameworkVersion @relation(fields: [contentVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)

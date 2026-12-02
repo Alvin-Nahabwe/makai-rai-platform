@@ -1,7 +1,7 @@
 /**
  * Content 5.2.0 (per-question wording) is 5.1.0 plus the changes in `docs/content/question-set-5.2.0/changes.json`, with
  * `meta.version` 5.2.0. The owner signed all seven batches (`data/content/5.2.0/signoffs.json`, 25 Nov 2026); it ran until
- * 5.2.1 was signed and switched on (28 Nov 2026).
+ * 5.2.1 was signed and switched on (28 Nov 2026); 5.2.1 ran until 5.3.0 was signed and switched on (1 Dec 2026).
  *
  * `changes.json` is the single source, in the row format of 5.1.0's: `{ row, id, file, field, from, to, decision, final }`.
  * A field may be a path inside the holder (`answerLabels.done`); `from` is the 5.1.0 value, or null where 5.1.0 has none;
@@ -127,10 +127,10 @@ describe('content 5.2.0, the draft for the owner', () => {
     expect(problems).toEqual([]);
   });
 
-  it('index.json still lists 5.0.0, 5.1.0 and 5.2.0, and 5.2.1 runs', () => {
+  it('index.json still lists 5.0.0, 5.1.0 and 5.2.0, and 5.3.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.2.1');
-    // A later draft is listed after them (5.2.1, Task 7); revision-5.2.1.test.ts pins the whole list.
+    expect(index.running).toBe('5.3.0');
+    // Later versions are listed after them; revision-5.3.0.test.ts pins the whole list.
     expect(index.versions.slice(0, 3)).toEqual(['5.0.0', '5.1.0', '5.2.0']);
   });
 

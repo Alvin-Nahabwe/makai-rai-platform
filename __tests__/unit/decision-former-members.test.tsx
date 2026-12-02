@@ -55,7 +55,7 @@ const PANEL: QuestionPanelData = {
   orgSlug: 'acme', projectId: 'p1', projectArchived: false, stage: 'pre-processing', question: Q, runningQuestion: Q,
   position: { index: 0, total: 24, previousId: null, nextId: null }, current: V1, historyCount: 1, seals: [], reasonCodes: [],
   members: [{ userId: 'u-a', name: 'Amani O.' }], viewer: { userId: 'u-me', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',
   formerDeciders: [{ userId: 'u-gone', name: 'Deleted user' }],
 };
 

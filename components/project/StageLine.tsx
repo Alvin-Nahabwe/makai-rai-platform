@@ -292,7 +292,8 @@ function Progress(p: StageLineProps): ReactElement | null {
           <progress className="stage-line__bar" max={Math.max(recordable, 1)} value={recorded} aria-labelledby={wordsId} aria-valuetext={name} />
         </div>
       )}
-      {first !== undefined && p.applies ? (
+      {/* D-418 (design §7 Project page): a stage that does not apply but holds answers keeps its next-question link; only a hidden one has none. */}
+      {first !== undefined && !hidden ? (
         <p className="stage-line__next-row">
           <ListLink className="stage-line__next-link" href={first.href}>{P.overview.nextQuestion(at + 1, p.canRecord)}</ListLink>
         </p>

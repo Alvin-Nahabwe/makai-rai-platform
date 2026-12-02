@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { questionsInStage } from '@/lib/content/loader';
-import type { AnswerKey, DocumentHelpFile, LoadedContent, ReasonCodeEntry } from '@/types/content';
+import type { AnswerKey, DocumentHelpFile, FindingTier, LoadedContent, ReasonCodeEntry } from '@/types/content';
 import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
 
 /**
@@ -20,6 +20,7 @@ export type SignOffPayload =
       batch: Stage;
       questions: Array<{ id: string; text: string; expectedPractice: string; whyAsked: string; reasonPrompt?: string;
         answerLabels?: Record<AnswerKey, string>; answerPrompts?: Record<AnswerKey, string>;
+        primaryArea?: string; tier?: FindingTier; gapSentence?: string; noControlCovers?: boolean;
         evidenceExamples: string[]; helpText: string | null; example: string | null }>;
     }
   | { batch: 'help-and-reason-codes'; documentHelp: DocumentHelpFile; reasonCodes: ReasonCodeEntry[] }
@@ -27,7 +28,7 @@ export type SignOffPayload =
   | {
       batch: 'risk-mapping';
       questions: Array<{ id: string; gaps: string[]; optionAreas: Record<string, string[]> | null }>;
-      areas: Array<{ id: string; controls: Array<{ id: string; name: string; type: string; description: string;
+      areas: Array<{ id: string; name: string; controls: Array<{ id: string; name: string; type: string; description: string;
         resources: Array<{ title: string; url: string; type: string | null }> }> }>;
     };
 
@@ -42,9 +43,9 @@ const QUESTION_SET = 'question-set:';
  */
 export const SIGN_OFF_BATCHES: readonly SignOffBatch[] = [...STAGES, 'help-and-reason-codes', ...STAGES.map((s) => `${QUESTION_SET}${s}` as const)];
 /**
- * Batches that only a version with the control switch on (`controlSuggestionsApproved`) needs signed: the experts'
- * approval of the question -> risk area -> control mapping (G6). Kept apart from `SIGN_OFF_BATCHES` so a version
- * without the switch is complete with the seven; the requirement lives in `validateContentVersion`.
+ * Batches that only a version with the control switch on (`controlSuggestionsApproved`) or with area findings needs signed: the owner's
+ * sign-off of the question -> risk area -> control mapping (G6). Kept apart from `SIGN_OFF_BATCHES` so a version
+ * without either is complete with the seven; the requirement lives in `validateContentVersion`.
  */
 export const CONDITIONAL_SIGN_OFF_BATCHES: readonly SignOffBatch[] = ['risk-mapping'];
 const isStage = (v: string): v is Stage => (STAGES as readonly string[]).includes(v);
@@ -75,7 +76,8 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       // Each area's controls with every field the question page and the report show, so a control's text changed after the
       // sign-off leaves this batch unsigned (anti-goal 3).
       areas: [...c.areas.values()].map((a) => ({
-        id: a.id,
+        // D-417: the name the control card shows under "Also helps with" is signed too, so a renamed area leaves this batch unsigned.
+        id: a.id, name: a.name,
         controls: (a.controls ?? []).map((id) => {
           const k = c.controls.get(id);
           if (k === undefined) throw new Error(`signOffPayload: area ${a.id} lists control ${id}, which the content does not define`);
@@ -103,6 +105,11 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
           ...(q.reasonPrompt !== undefined && { reasonPrompt: q.reasonPrompt }),
           ...(q.answerLabels !== undefined && { answerLabels: { ...q.answerLabels } }),
           ...(q.answerPrompts !== undefined && { answerPrompts: { ...q.answerPrompts } }),
+          // Findings release: the same pattern, so 5.0.0 to 5.2.1 hash as committed; a bank that carries a field hashes it as it is.
+          ...(q.primaryArea !== undefined && { primaryArea: q.primaryArea }),
+          ...(q.tier !== undefined && { tier: q.tier }),
+          ...(q.gapSentence !== undefined && { gapSentence: q.gapSentence }),
+          ...(q.noControlCovers !== undefined && { noControlCovers: q.noControlCovers }),
           evidenceExamples: [...q.evidenceExamples], helpText: q.helpText ?? null, example: q.example ?? null,
         };
       }),

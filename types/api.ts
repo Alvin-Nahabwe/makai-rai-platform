@@ -66,7 +66,15 @@ export interface FindingView {
   openMitigations: number; hasNoMitigation: boolean;
   /** Gap G058: current mitigations planned or in progress whose due date is earlier than the caller's today. */
   overdueMitigations: number;
+  /**
+   * Set for `source = 'area'` only (findings release design §6.6, §6.9): the area's name (from running content, else from the
+   * content version of the first line's decision version, `retired`) and the line questions in the order they were added. A
+   * reader of an area finding without it is a defect (`areaOf` in lib/findings/labels.ts throws).
+   */
+  area?: AreaFindingSummary;
 }
+/** An area finding's name and line questions (findings release design §6.6); lines carry no person. */
+export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[] }
 export interface FindingDetailView extends FindingView {
   mitigations: Array<{ mitigationId: string; current: MitigationVersionView; versions: number }>;
   acceptedRisk: AcceptedRiskView | null;
@@ -91,7 +99,13 @@ export interface AcceptRiskRequest {
   lookAgainOn: CalendarDate | null; lookAgainNote: string | null;
 }
 export interface FindingEventRequest { requestId: string; reason: string; eventCode: string | null }
-export interface CloseByDecisionRequest { requestId: string; decisionVersionId: string }
+/** One line of an area finding as the person saw it: its question and that question's current decision version (route 11, PR-7). */
+export interface AreaLineRef { questionId: string; decisionVersionId: string }
+/**
+ * Route 11's body: for a shortfall (earlier) finding, the decision version that closes it; for an area finding (findings
+ * release design §6.5), the line set the person saw, each line with its question's current version (at most 66, PR-7).
+ */
+export type CloseByDecisionRequest = { requestId: string; decisionVersionId: string } | { requestId: string; lines: AreaLineRef[] };
 
 export interface StageReviewView {
   id: string; projectId: string; stage: Stage; numberInStage: number; name: string;

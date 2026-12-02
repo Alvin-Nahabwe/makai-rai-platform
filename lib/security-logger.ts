@@ -35,6 +35,8 @@ export type SecurityEvent =
   | 'DECISION_SAVED'
   | 'DECISION_WITHDRAWN'
   | 'FINDING_RAISED'
+  // Findings release (design §6.3 step 4): a line added to an area finding. Ids only.
+  | 'FINDING_LINE_ADDED'
   | 'FINDING_CLOSED'
   | 'RISK_ACCEPTED'
   | 'SEAL_CREATED'

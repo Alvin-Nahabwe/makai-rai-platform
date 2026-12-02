@@ -8,23 +8,44 @@ import type { DecisionVersionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { decisionHistory } from '@/lib/data/decisions';
-import { openShortfallForQuestion } from '@/lib/data/findings';
+import { areaFindingNameIn, earlierFindingClosable, questionFindingLink } from '@/lib/data/findings';
+import { primaryAreaName } from '@/lib/findings/lines';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { userRefs } from '@/lib/data/views';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { notApplicablePrints, type NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 
+/**
+ * A question as S-12 carries it: without its gap sentence (design §3 budgets, AC 13). The panel passes whole question objects
+ * to the client decision form, so the gap sentence (findings pages only) is stripped here, explicitly, and never reaches the
+ * question page's payload.
+ */
+export type PanelQuestion = Omit<LoadedQuestion, 'gapSentence'>;
+const withoutGapSentence = ({ gapSentence: _gap, ...q }: LoadedQuestion): PanelQuestion => q;
+
 /** What S-12 (the question panel) shows, loaded once for the page (FR-DEC-01, FR-CNT-02, UX-08). */
 export interface QuestionPanelData {
   orgSlug: string; projectId: string; projectArchived: boolean; stage: Stage;
-  question: LoadedQuestion;                 // wording of the version the current decision was answered against (FR-CNT-07)
-  runningQuestion: LoadedQuestion;          // wording in the running content (FR-CNT-08 marker)
+  question: PanelQuestion;                  // wording of the version the current decision was answered against (FR-CNT-07)
+  runningQuestion: PanelQuestion;           // wording in the running content (FR-CNT-08 marker)
   position: { index: number; total: number; previousId: string | null; nextId: string | null };
   current: DecisionVersionView | null; historyCount: number;
   seals: SealRef[]; reasonCodes: ReasonCodeEntry[];
   members: Array<{ userId: string; name: string }>; viewer: { userId: string; name: string; role: OrgRole };
   canWrite: boolean; canRaiseFinding: boolean; lastOwnSaveDate: DeclaredDate | null;
+  /**
+   * The question's open finding, the one S-12 links to (design §7 "Question page"): the open area finding holding its line
+   * (`closable` never set: whether an area link says it can be closed now is not settled, Task 5 report), else its open earlier
+   * finding (`closable` as before, R4).
+   */
   openFinding: { findingId: string; closable?: true } | null; gateAnswer: ScopeAnswer | null; contentSemver: string;
+  /**
+   * The decision form's consequence data (design §6.9, §7 Copy): `area` when the question has a line in an open area finding, with
+   * that finding's area name (its own `riskArea`, T3-R3); `earlier` when its open earlier finding stands for it (the 15 November
+   * sentences); `none` otherwise, with the area a Partly or Not yet save would add it to (its primary area in running content),
+   * absent while running content does not use area findings. Never the gap sentence (Task 7's budget).
+   */
+  consequence: { kind: 'area' | 'earlier' | 'none'; areaName?: string };
   orgId: string;                            // the draft key's organisation (UX-26; gap G041)
   /**
    * The members who decided an earlier version of this question and have since left the organisation, by account id and the
@@ -84,10 +105,24 @@ export async function loadQuestionPanel(
     return { project, memberships, lastOwn, gate, names };
   });
 
-  const [history, openFinding] = await Promise.all([
+  // The link, its closability and the consequence data come from one transaction, so they cannot disagree (Task 5 review ts M3).
+  const [history, link] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
-    openShortfallForQuestion(ctx, p.projectId, p.questionId),
+    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> => {
+      const found = await questionFindingLink(tx, p.projectId, p.questionId);
+      if (found === null) return null;
+      if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
+      const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
+      // T8-R3: the owner's F12 sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
+      return { kind: 'area', findingId: found.findingId, areaName: name.name };
+    }),
   ]);
+  const openFinding: QuestionPanelData['openFinding'] = link === null ? null
+    : link.kind === 'earlier' && link.closable ? { findingId: link.findingId, closable: true } : { findingId: link.findingId };
+  // A primary area content lacks is refused, never read as "no area" (sfh M5).
+  const primary = primaryAreaName(p.questionId, running);
+  const consequence: QuestionPanelData['consequence'] = link?.kind === 'area' ? { kind: 'area', areaName: link.areaName }
+    : link?.kind === 'earlier' ? { kind: 'earlier' } : primary === undefined ? { kind: 'none' } : { kind: 'none', areaName: primary };
   const current = history[0] ?? null;
   const seals = current === null ? [] : (await sealsIncludingRows(ctx, [current.id])).get(current.id) ?? [];
 
@@ -103,7 +138,7 @@ export async function loadQuestionPanel(
 
   return {
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
-    question: answeredAgainst ?? runningQuestion, runningQuestion,
+    question: withoutGapSentence(answeredAgainst ?? runningQuestion), runningQuestion: withoutGapSentence(runningQuestion),
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
     current, historyCount: history.length, seals, reasonCodes: [...running.reasonCodes],
     members: read.memberships
@@ -115,7 +150,7 @@ export async function loadQuestionPanel(
     canRaiseFinding: can(ctx.role, 'finding:raise') && !archived,
     lastOwnSaveDate: read.lastOwn === null ? null : declaredDateOf(read.lastOwn.declaredOn, read.lastOwn.declaredPrecision as DeclaredPrecision | null),
     // Fix 2 (lead's ruling): nobody can close a finding in an archived project, so S-12 does not say it can now be closed.
-    openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId },
+    openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId }, consequence,
     gateAnswer, contentSemver: running.semver, orgId: ctx.orgId,
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),
     ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),

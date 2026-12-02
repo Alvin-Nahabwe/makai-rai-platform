@@ -30,7 +30,8 @@ export type Decider = { kind: 'member'; userId: string } | { kind: 'outside_role
 export type ReasonCode = `na_${string}` | `ny_${string}`;
 
 export type EvidenceKind = 'file' | 'link';
-export type FindingSource = 'shortfall' | 'team';
+/** 'area': an area finding (findings release design §6.1), its questions in finding_lines. */
+export type FindingSource = 'shortfall' | 'team' | 'area';
 export type FindingState = 'open' | 'closed_mitigation' | 'closed_accepted_risk' | 'withdrawn';
 export type FindingEventKind = 'reopened' | 'withdrawn';
 export type MitigationStatus = 'planned' | 'in_progress' | 'done' | 'cancelled';

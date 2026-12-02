@@ -32,9 +32,9 @@ const ROWS = [row('Q-PP-01', 'done'), row('Q-PP-02', 'done'), row('Q-PP-03', 'no
 const MARKS: Record<string, StatusMarkKind> = { 'Q-PP-01': 'done', 'Q-PP-02': 'done', 'Q-PP-03': 'no_decision' };
 
 const item = (n: number, stage: Stage, controls: OpenItem['controls'] = []): OpenItem => ({
-  findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  itemId: `f${n}`, findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false,
 });
-const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, items });
+const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, tier: null, controls: [], items });
 const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportSummary => ({
   takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [],
 });
@@ -132,6 +132,47 @@ describe('StageEnd (design G3)', () => {
     expect(h).not.toContain('more.');
   });
 
+  it('with area findings (the owner, 2 Dec 2026, "Once per area"): the area\'s controls once, after its items; a flagged item says no control covers it', async () => {
+    const { FINDINGS_COPY } = await import('@/lib/findings/copy');
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const g: AreaGroup = { ...group('Bias (PP-01)', [{ ...item(1, 'pre-processing'), noControlCovers: true }, item(2, 'pre-processing')]), controls };
+    const h = render({ summary: summary([g], true) });
+    expect(h.split('data-control').length - 1).toBe(1);
+    expect(h.indexOf('data-control')).toBeGreaterThan(h.indexOf('Open item 2'));
+    expect(h.split(FINDINGS_COPY.areas.noControlCovers).length - 1).toBe(1);
+    // Page 1 hiding controls hides the area's list too.
+    expect(render({ summary: summary([g], false) })).not.toContain('data-control');
+  });
+
+  // Task 13 re-review m2: with area findings the area's list is the screen's first "Suggested controls", so it carries the term's
+  // definition, once; a later area's list does not.
+  it('with area findings: the first area\'s list defines "control" beside it, once', () => {
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const tips = (h: string, id: string): number => (h.match(new RegExp(`data-definition="${id}"`, 'g')) ?? []).length;
+    const a: AreaGroup = { ...group('Bias (PP-01)', [item(1, 'pre-processing'), item(2, 'pre-processing')]), controls };
+    const b: AreaGroup = { ...group('Fairness (PP-02)', [item(3, 'pre-processing')]), controls };
+    const h = render({ summary: summary([a, b], true) });
+    expect(tips(h, 'control')).toBe(1);
+    expect(h).toMatch(new RegExp(`<span data-term="control">${WORKING_REPORT_PAGE.controls}</span><span class="ui-term-tip">`));
+    expect(h.indexOf('data-term="control"')).toBeGreaterThan(h.indexOf('Open item 2'));
+    expect(h.indexOf('data-term="control"')).toBeLessThan(h.indexOf('Open item 3'));
+  });
+
+  // The owner, 2 Dec 2026 ("Match both"): as on the working report, the area's list opens with its own heading, "Ways teams
+  // address this", inside its block; an item's own list has none.
+  it('with area findings: the area\'s list has its own heading, "Ways teams address this", inside its block', async () => {
+    const { FINDINGS_COPY } = await import('@/lib/findings/copy');
+    const WAYS = FINDINGS_COPY.finding.ways;
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const a: AreaGroup = { ...group('Bias (PP-01)', [item(1, 'pre-processing'), item(2, 'pre-processing')]), controls };
+    const h = render({ summary: summary([a], true) });
+    expect(h.split(`<h4 class="stage-end__ways">${WAYS}</h4>`).length - 1).toBe(1);
+    expect(h).toContain(`<div class="stage-end__controls stage-end__controls--area"><h4 class="stage-end__ways">${WAYS}</h4>`);
+    expect(h.indexOf(WAYS)).toBeGreaterThan(h.indexOf('Open item 2'));
+    const own = render({ summary: summary([group('Bias (PP-01)', [item(1, 'pre-processing', controls)])], true) });
+    expect(own).not.toContain(WAYS);
+  });
+
   it('controls show only when page 1 shows them (controlsShown), each item with its own', () => {
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const s = (shown: boolean) => summary([group('Bias (PP-01)', [item(1, 'pre-processing', shown ? controls : [])])], shown);
@@ -164,7 +205,7 @@ describe('StageEnd (design G3)', () => {
   });
 
   it('anti-goal 4: an open item whose question is no longer in the framework is text, not a link (it would open the not-found page)', () => {
-    const gone = (n: number, areaId: string | null): AreaGroup => ({ areaId, areaName: areaId ?? REMOVED_QUESTION_GROUP, items: [item(n, 'pre-processing')] });
+    const gone = (n: number, areaId: string | null): AreaGroup => ({ areaId, areaName: areaId ?? REMOVED_QUESTION_GROUP, tier: null, controls: [], items: [item(n, 'pre-processing')] });
     const known = (stage: Stage, questionId: string): boolean => stage === 'pre-processing' && questionId === 'Q-1';
     const h = render({
       summary: summary([gone(2, null), gone(3, 'Bias (PP-01)'), group('Consent (PP-02)', [item(1, 'pre-processing')])]),
@@ -177,6 +218,12 @@ describe('StageEnd (design G3)', () => {
     expect(h).not.toContain('questions/Q-2');
     expect(h).not.toContain('questions/Q-3');
     expect(h).toContain(REMOVED_QUESTION_GROUP);
+  });
+
+  it('design §7 (Task 7): an item with no question of its own (an area finding with no short line) links to its finding\'s page', () => {
+    const area: OpenItem = { ...item(5, 'pre-processing'), itemId: 'fa', findingId: 'fa', questionId: null, title: 'Historical & Societal Bias' };
+    const h = render({ summary: summary([group('Historical & Societal Bias (PP-03)', [area])]) });
+    expect(h).toMatch(/<a [^>]*href="\/orgs\/acme\/projects\/p1\/findings\/fa"[^>]*>Historical &amp; Societal Bias<\/a>/);
   });
 
   it('a question that exists only in another stage is not linked either (the question page answers not-found for a stage that is not its own)', () => {
@@ -203,7 +250,7 @@ describe('StageEnd (design G3)', () => {
     });
 
     it('"risk area": the heading of the items the team raised with no risk area is marked, and its tip is in that heading', () => {
-      const h = render({ summary: summary([{ areaId: null, areaName: NO_RISK_AREA_GROUP, items: [item(1, 'pre-processing')] }]) });
+      const h = render({ summary: summary([{ areaId: null, areaName: NO_RISK_AREA_GROUP, tier: null, controls: [], items: [item(1, 'pre-processing')] }]) });
       expect(tips(h, 'risk-area')).toBe(1);
       expect(h).toMatch(new RegExp(`<h3><span data-term="risk-area">${NO_RISK_AREA_GROUP}</span><span class="ui-term-tip">.*?</span></h3>`));
       // A named area is the framework's own name, not the term.

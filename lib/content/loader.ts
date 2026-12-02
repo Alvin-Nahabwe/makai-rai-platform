@@ -257,6 +257,22 @@ export function loadContent(semver: ContentSemver): LoadedContent {
   return loadListed(semver, readIndex());
 }
 
+/**
+ * Every content version this deployment lists, newest first (major, minor and patch compared as numbers, then the text): what a sealed
+ * document reads to name an area its seal's content no longer holds (findings release ruling T6-R5). Each is loaded as `loadContent`
+ * loads it.
+ */
+export function listedContents(): LoadedContent[] {
+  const index = readIndex();
+  const parts = (v: string) => (/^(\d+)\.(\d+)\.(\d+)/.exec(v) ?? []).slice(1, 4).map(Number);
+  const newestFirst = [...index.versions].sort((a, b) => {
+    const [x, y] = [parts(a), parts(b)];
+    for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return (y[i] ?? 0) - (x[i] ?? 0);
+    return a < b ? 1 : a > b ? -1 : 0;
+  });
+  return newestFirst.map((v) => loadListed(v as ContentSemver, index));
+}
+
 /** The version `index.json` names as running; the file is read once per call, every save runs this. */
 export function runningContent(): LoadedContent {
   const index = readIndex();

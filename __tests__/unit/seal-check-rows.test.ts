@@ -16,7 +16,8 @@ import type { FindingEventKind, MitigationStatus } from '@/types/record';
  * (G-17); no content is loaded, the content rows are the fixture's `framework_versions` rows.
  */
 type Row = Record<string, unknown>;
-type Rows = Record<SealSourceTable, Row[]>;
+/** `/1` rows: a `/1` plan never reads `finding_lines` (the findings release's `/2` does), so these carry none. */
+type Rows = Record<Exclude<SealSourceTable, 'finding_lines'>, Row[]> & { finding_lines?: Row[] };
 
 const SALT = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
 const SALT_HEX = '\\x000102030405060708090a0b0c0d0e0f';
@@ -127,7 +128,7 @@ PLAN.ids.evidence.sort();
 const TIMESTAMP_COLUMNS = new Set(['receivedAt', 'at', 'raisedAt', 'openedAt', 'sealedAt', 'publishedAt', 'createdAt', 'uploadedAt']);
 
 function mapRows(rows: Rows, f: (table: SealSourceTable, row: Row) => Row | null): Rows {
-  return Object.fromEntries(SEAL_SOURCE_TABLES.map((t) => [t, rows[t].flatMap((r) => { const x = f(t, r); return x ? [x] : []; })])) as Rows;
+  return Object.fromEntries(SEAL_SOURCE_TABLES.flatMap((t) => { const list = rows[t]; return list === undefined ? [] : [[t, list.flatMap((r) => { const x = f(t, r); return x ? [x] : []; })]]; })) as Rows;
 }
 const sourceRows = (rows: Rows) => rows as unknown as SealSourceRows;
 
@@ -231,7 +232,7 @@ describe('lib/integrity/sealCheck.mjs: rows to manifest', () => {
   });
 
   it('NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1', () => {
-    expect([...SEAL_SOURCE_TABLES]).toEqual(['seals', 'stage_reviews', 'framework_versions', 'decision_versions', 'decision_evidence', 'evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks']);
+    expect([...SEAL_SOURCE_TABLES]).toEqual(['seals', 'stage_reviews', 'framework_versions', 'decision_versions', 'decision_evidence', 'evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines']);
     expect(Object.keys(SEAL_SOURCE_SQL).sort()).toEqual([...SEAL_SOURCE_TABLES, 'tombstones'].sort());
     for (const [table, sql] of Object.entries(SEAL_SOURCE_SQL)) {
       expect(sql).toMatch(/^SELECT row_to_json\(t\) AS r FROM \w+ t WHERE /);

@@ -1,4 +1,4 @@
-import type { AcceptedRiskView, FindingView } from '@/types/api';
+import type { AcceptedRiskView, AreaFindingSummary, FindingView } from '@/types/api';
 import type { CalendarDate, FindingState, Stage, StoredDecisionStatus } from '@/types/record';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
 import { answerLabel } from '@/lib/question/answerWords';
@@ -7,6 +7,8 @@ import type { ContentQuestion } from '@/types/content';
 import { formatDay } from '@/lib/format/dates';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
+import { unknownFindingSource } from '@/lib/findings/source';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 
 /**
  * The labels of the findings screens (SRS 7.5.6 line 2529 to 2532, 7.5.8), built from the words of `FINDINGS_COPY`
@@ -53,14 +55,36 @@ export function decisionStatusWord(status: StoredDecisionStatus | null, question
   return answerLabel(question ?? {}, status);
 }
 
-/** C#414: "From a decision: <status>" (or "From a decision" when the version is not known, G-a9) or "Raised by the team". */
+export { UnknownFindingSourceError, unknownFindingSource } from '@/lib/findings/source';
+
+/** An area finding's summary (`FindingView.area`, set by the findings service for `source = 'area'`); a view without it is a defect. */
+export function areaOf(f: Pick<FindingView, 'area'> & { id?: string }): AreaFindingSummary {
+  if (f.area === undefined) throw new FindingIntegrityError(`labels: area finding ${f.id ?? '(no id)'} was read without its area summary`);
+  return f.area;
+}
+
+/** An area finding's name (design §6.6): its area's name, with "(area retired)" when running content no longer holds the area. */
+export function areaFindingTitle(f: Pick<FindingView, 'area'> & { id?: string }): string {
+  const a = areaOf(f);
+  return a.retired ? FINDINGS_COPY.finding.areaRetired(a.name) : a.name;
+}
+
+/**
+ * C#414: "From a decision: <status>" (or "From a decision" when the version is not known, G-a9), "Raised by the team", or for an
+ * area finding "Area finding" with its line count (design §6.9).
+ */
 export function findingSourceLabel(
-  f: Pick<FindingView, 'source' | 'questionId'>,
+  f: Pick<FindingView, 'source' | 'questionId' | 'area'> & { id?: string },
   version: { versionNumber: number; status: StoredDecisionStatus | null; question?: Pick<ContentQuestion, 'answerLabels'> } | null,
 ): string {
-  if (f.source === 'team') return FINDINGS_COPY.labels.raisedByTeam;
-  if (version === null) return FINDINGS_COPY.labels.fromDecision;
-  return FINDINGS_COPY.labels.fromDecisionWith(decisionStatusWord(version.status, version.question), countsAsWord(version.status, version.question ?? {}));
+  switch (f.source) {
+    case 'team': return FINDINGS_COPY.labels.raisedByTeam;
+    case 'area': return FINDINGS_COPY.labels.areaFinding(areaOf(f).questionIds.length);
+    case 'shortfall':
+      if (version === null) return FINDINGS_COPY.labels.fromDecision;
+      return FINDINGS_COPY.labels.fromDecisionWith(decisionStatusWord(version.status, version.question), countsAsWord(version.status, version.question ?? {}));
+    default: return unknownFindingSource(f.source, 'findingSourceLabel');
+  }
 }
 
 /**
@@ -92,4 +116,22 @@ const PLATFORM_CANCEL_REASONS: ReadonlySet<string> = new Set(Object.values(STORE
 /** A mitigation's stored cancel reason as the finding page shows it: one an acceptance wrote, in LD-25's words; any other as stored. */
 export function cancelReasonText(stored: string): string {
   return PLATFORM_CANCEL_REASONS.has(stored) ? FINDINGS_COPY.mitigation.riskAcceptedCancel : stored;
+}
+
+/**
+ * A changed finding's name on the stage review page (C4 CR-5; C#3; design §6.9): its title, else its question's words in running
+ * content (`questionText`) or the question id, else the review's word for a finding (`erased`); an area finding its area's name.
+ */
+export function reviewFindingLabel(
+  f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area'>, questionText: ReadonlyMap<string, string>, erased: string,
+): string {
+  switch (f.source) {
+    case 'team': case 'shortfall': {
+      // As before this release: a title first (a team finding's; erased to null, its question's words), else the word for a finding.
+      if (f.title !== null) return f.title;
+      return f.questionId === null ? erased : questionText.get(f.questionId) ?? f.questionId;
+    }
+    case 'area': return areaFindingTitle(f);
+    default: return unknownFindingSource(f.source, 'reviewFindingLabel');
+  }
 }

@@ -92,8 +92,9 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
     // silently stopped checking either new policy's predicate. v0.6.0 steps 2 and 3
     // (migrations 20261030000200_v060_02_identity: organization_agreements;
     // 20261030000300_v060_03_tenant: 18 tables) add one org_isolation each: 28
-    // (00-contract.md revocation table, round 12, R12-6).
-    expect(policies).toHaveLength(28);
+    // (00-contract.md revocation table, round 12, R12-6). The findings release adds finding_lines
+    // (20261130100000_findings_area_lines; design §6.1): 29.
+    expect(policies).toHaveLength(29);
     const guc = `NULLIF(current_setting('app.current_org_id'::text, true), ''::text)`;
     for (const p of policies) {
       const column = p.tablename === 'organizations' ? 'id' : '"orgId"';
@@ -105,7 +106,7 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
     }
   });
 
-  it('NFR-SEC-01: protects exactly the 27 orgId-bearing tables, so T1 cannot pass vacuously', async () => {
+  it('NFR-SEC-01: protects exactly the 28 orgId-bearing tables, so T1 cannot pass vacuously', async () => {
     const rows = await testDb.$queryRaw<{ relname: string }[]>`
       SELECT c.relname
       FROM pg_class c
@@ -120,7 +121,8 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
     // snapshot on purpose (see the class comment above this describe block),
     // not something to make dynamic: its whole job is to force whoever adds
     // the next orgId-bearing table to touch this line consciously. The v0.6.0
-    // tables (steps 2 and 3, 00-contract.md revocation table, R12-6) make 27.
+    // tables (steps 2 and 3, 00-contract.md revocation table, R12-6) make 27; the findings release's
+    // finding_lines (20261130100000_findings_area_lines) makes 28.
     expect(rows.map((r) => r.relname)).toEqual([
       'accepted_risks',
       'assessments',
@@ -131,6 +133,7 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
       'evidence',
       'evidence_blobs',
       'finding_events',
+      'finding_lines',
       'findings',
       'invitations',
       'issued_document_seals',

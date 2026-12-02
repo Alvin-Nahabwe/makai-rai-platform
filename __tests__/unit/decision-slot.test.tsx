@@ -39,7 +39,7 @@ const PANEL: QuestionPanelData = {
   question: q('Q-PP-04'), runningQuestion: q('Q-PP-04'), position: { index: 3, total: inStage.length, previousId: 'Q-PP-03', nextId: 'Q-PP-05' },
   current: null, historyCount: 0, seals: [],
   reasonCodes: [], members: [], viewer: { userId: 'u1', name: 'Amina N.', role: 'assessor' },
-  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, gateAnswer: null,
+  canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null,
   contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const render = async (data: QuestionPanelData, stage = stageFixture({ openFindings: { 'Q-PP-04': 2 } })) =>

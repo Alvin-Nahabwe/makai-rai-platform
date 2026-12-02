@@ -26,6 +26,8 @@ const V060_MODELS = [
   'IssuedDocumentSource', 'DocumentEvent', 'DocumentDraftFields', 'ReminderLog', 'Tombstone',
   // changed
   'User', 'ConsentRecord', 'Invitation', 'Project', 'Evidence',
+  // created by the findings release (20261130100000_findings_area_lines; design §6.1)
+  'FindingLine',
 ];
 
 /** SRS 5.8, lines 1326-1337: the "Where" column. */

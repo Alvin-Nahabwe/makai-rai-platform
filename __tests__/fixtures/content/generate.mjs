@@ -123,7 +123,9 @@ const write = (file, value) => {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 };
 
-write(join(here, 'index.json'), { running: VERSIONS[0], versions: VERSIONS });
+// 0.0.3-fixture is not written here: derive-0.0.3.mjs makes it from the committed 0.0.2-fixture, which carries edits this script no longer
+// reproduces (the per-question wording of D8). The index still lists it.
+write(join(here, 'index.json'), { running: VERSIONS[0], versions: [...VERSIONS, '0.0.3-fixture'] });
 for (const semver of VERSIONS) {
   const dir = join(here, semver);
   write(join(dir, 'assessmentAreas.json'), areas(semver));

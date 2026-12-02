@@ -74,7 +74,9 @@ export function lastSavedInSql(projectId: string, userId: string): Prisma.Sql {
 
 /**
  * The organisation's saved changes after `since` (spec 9.1's "Since your last saved change" and the Viewer's last 14 days):
- * decision versions entered (a withdrawal included), findings raised and seals made, grouped by day, person, kind,
+ * decision versions entered (a withdrawal included), team and earlier findings raised, area findings added to (every line, its
+ * first included, by the person who entered the line's decision version: no person raises an area finding, rulings T5-R1,
+ * T5-R2) and seals made, grouped by day, person, kind,
  * project and stage, newest first, at most `limitGroups` groups, with `more` when there are others. `excludeUserId` leaves
  * that person's own changes out (the reader's); `null` leaves nobody out. Archived projects never supply a change (T9.4).
  * Names come from `userRefs` inside the same transaction, for the ids of this organisation's rows only (T9.3), so a
@@ -114,7 +116,11 @@ export function changesSinceSql(opts: { since: Date; excludeUserId: string | nul
       FROM "decision_versions" v WHERE v."receivedAt" > ${since}::timestamptz
       UNION ALL
       SELECT f."orgId", f."projectId", f."stage", f."raisedById", 'finding', f."id", f."raisedAt"
-      FROM "findings" f WHERE f."raisedAt" > ${since}::timestamptz
+      FROM "findings" f WHERE f."raisedAt" > ${since}::timestamptz AND f."source" <> 'area'
+      UNION ALL
+      SELECT l."orgId", l."projectId", l."stage", v."enteredById", 'added_to_finding', l."areaFindingId", l."linkedAt"
+      FROM "finding_lines" l JOIN "decision_versions" v ON v."orgId" = l."orgId" AND v."id" = l."decisionVersionId"
+      WHERE l."linkedAt" > ${since}::timestamptz
       UNION ALL
       SELECT s."orgId", r."projectId", r."stage", s."sealedById", 'seal', s."id", s."sealedAt"
       FROM "seals" s JOIN "stage_reviews" r ON r."orgId" = s."orgId" AND r."id" = s."stageReviewId"

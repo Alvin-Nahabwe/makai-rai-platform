@@ -76,7 +76,7 @@ const PANEL: QuestionPanelData = {
   question: QUESTION, runningQuestion: QUESTION, position: { index: 0, total: 24, previousId: null, nextId: 'Q-PP-02' },
   current: CURRENT, historyCount: 2, seals: [SEAL],
   reasonCodes: [], members: [{ userId: 'u1', name: 'Amina N.' }], viewer: { userId: 'u1', name: 'Amina N.', role: 'viewer' },
-  canWrite: false, canRaiseFinding: false, lastOwnSaveDate: null, openFinding: { findingId: 'f1' }, gateAnswer: null,
+  canWrite: false, canRaiseFinding: false, lastOwnSaveDate: null, openFinding: { findingId: 'f1' }, consequence: { kind: 'earlier' }, gateAnswer: null,
   contentSemver: '0.0.1-fixture', orgId: 'o1',
 };
 const VIEWER = PANEL;

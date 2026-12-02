@@ -20,6 +20,7 @@ import { SavedMark } from '@/components/ui/SavedMark';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StatusMark } from '@/components/ui/StatusMark';
+import { TierWord } from '@/components/findings/TierWord';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { Stepper } from '@/components/ui/Stepper';
 import { TabNav } from '@/components/ui/TabNav';
@@ -99,6 +100,15 @@ export default async function UiKitPage(): Promise<ReactElement> {
       <KitSection id="icons" title="Icons">
         <StateTable caption="Each icon at 20 px beside its name" rows={iconNames.map((name) => [name, <span key={name} data-icon={name}><Icon name={name} /> {name}</span>])} />
         <StateTable caption="Sizes" rows={([16, 18, 20, 24] as const).map((size) => [`${size} px`, <span key={size}><Icon name="info" size={size} /> Information</span>])} />
+      </KitSection>
+
+      {/* Findings release Task 7: the tier word (design §7), both variants; the page follows the theme, so light and dark are checked here. */}
+      <KitSection id="tier-word" title="Tier word">
+        <StateTable caption="Both tiers" rows={[
+          ['must-have', <TierWord key="m" tier="must-have" />],
+          ['good-practice', <TierWord key="g" tier="good-practice" />],
+          ['on a line', <span key="l">Q-PP-01 · Problem Formulation <TierWord tier="must-have" /></span>],
+        ]} />
       </KitSection>
 
       <KitSection id="status-marks" title="Status marks">

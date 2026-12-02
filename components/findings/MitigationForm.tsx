@@ -15,8 +15,8 @@ import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/dra
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
-  mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
-  type ConflictChoice, type MitigationFormValue,
+  addFormControl, controlOptions, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
+  type AddFormNotice, type ConflictChoice, type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { formatDay, formatTime } from '@/lib/format/dates';
 import type { FieldError, MitigationStatus } from '@/types/record';
@@ -28,6 +28,10 @@ const MF = FINDINGS_COPY.mitigationForm;
 export type MitigationFormProps = {
   orgSlug: string; projectId: string; findingId: string; base: MitigationVersionView | null;
   owners: UserRef[]; controls: ReadonlyArray<{ id: string; name: string }>; userId: string; orgId: string;
+  /** Every control of the running content, to name an update form's stored control outside `controls` (`controlOptions`). */
+  controlNames?: ReadonlyArray<{ id: string; name: string }>;
+  /** "Use this control" (design §7 S-15): a new mitigation's form opens with this control chosen, over a restored draft's. */
+  initialControl?: string | null;
   /** Called after a save, so the toggle that holds the form can close it. */
   onSaved?: (text: ReactNode) => void;
   onClose?: () => void;
@@ -114,7 +118,12 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const router = useRouter();
   const idBase = `mit-${useId().replace(/:/g, '')}`;
   const [base, setBase] = useState<MitigationVersionView | null>(p.base);   // moves to the newer version when "Edit mine first" is chosen
-  const [value, setValue] = useState<MitigationFormValue>(() => emptyMitigationValue(p.base));
+  const [value, setValue] = useState<MitigationFormValue>(() => {
+    const v = emptyMitigationValue(p.base);
+    return p.base === null && p.initialControl != null ? { ...v, followsControl: p.initialControl } : v;
+  });
+  // sfh review M7: once drawn, the control picker stays (`controlPickerKept`); set during render below, from the list it shows.
+  const [pickerShown, setPickerShown] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<ReactNode>('');
@@ -128,6 +137,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const [linkRefusals, setLinkRefusals] = useState(0);
   const [notUploaded, setNotUploaded] = useState<string[]>([]);
   const [cannotKeep, setCannotKeep] = useState(false);
+  const [controlNotice, setControlNotice] = useState<AddFormNotice | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [evidenceKey, setEvidenceKey] = useState(0);
@@ -160,12 +170,14 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     if (store.current === null) { setCannotKeep(true); restored.current = true; return; }
     const r = restoreMitigationDraft(store.current, key, new Date(), p.base);
     if (r.kind === 'restored') {
-      setValue(r.value); setDirty(true); setNotUploaded(r.value.uploading);
+      // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said (fix round 1).
+      const added = p.base === null ? addFormControl(r.value, p.initialControl ?? null, p.controls) : { value: r.value, notice: null };
+      setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
       if (r.conflict !== null) setConflict(r.conflict);
     }
     restored.current = true;
-  }, [key, p.base]);
+  }, [key, p.base, p.initialControl, p.controls]);
 
   // Every change is written (UX-26). A refused write is said in words.
   useEffect(() => {
@@ -275,6 +287,12 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   // The line about an unadded address is true only while the box holds it: once the link is sent or the box is cleared, it is not shown.
   const shown = linkUnadded ? errors : errors.filter((e) => e.message !== EVIDENCE_COPY.link.typedNotAdded);
   const err = (f: string) => shown.find((e) => e.field === f)?.message ?? null;
+  // The control picker's list (`controlOptions`): the finding's controls, plus the form's own chosen control when it is outside
+  // them, on an add form too, so a choice the finding stopped offering while the form was open (ruling T9-R3) stays visible and
+  // can be set back to none instead of being sent unseen.
+  const controlChoices = controlOptions(p.controls, value.followsControl, p.controlNames ?? []);
+  const picker = controlPickerKept(pickerShown, controlChoices.length);
+  if (picker !== pickerShown) setPickerShown(picker);
   // The unadded address is said at its box, inside the evidence group, by the evidence block: not a second time under the group.
   const closureError = err('closureNote') === EVIDENCE_COPY.link.typedNotAdded ? null : err('closureNote');
   const due = dueDateOf(value.due);
@@ -325,9 +343,19 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       <Field id={id('what')} label={MF.what} error={err('what')}
         render={(a) => <textarea {...a} className={textareaClass(err('what'))} name="what" rows={3} value={value.what} onChange={(e) => change({ what: e.target.value })} />}
         after={<p className="ui-count">{characterCount(charCount(value.what), TEXT_MAX)}</p>} />
-      <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
-        placeholder={MF.noControl} options={p.controls.map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
-        onChange={(e) => change({ followsControl: e.target.value === '' ? null : e.target.value })} />
+      {/* No picker when there is no control to pick and none chosen: an area finding whose open lines no control covers offers
+          none (ruling T9-R3, the owner's answer of 1 Dec 2026), and the team writes its own mitigation. Once drawn it stays (M7). */}
+      {!picker ? null : (
+        <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
+          placeholder={MF.noControl}
+          options={controlChoices.map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
+          onChange={(e) => { setControlNotice(null); change({ followsControl: e.target.value === '' ? null : e.target.value }); }} />
+      )}
+      {controlNotice === null ? null : (
+        <p role="status" className="finding-control-notice">
+          {controlNotice.kind === 'applied' ? FINDINGS_COPY.areas.draftControlApplied : FINDINGS_COPY.areas.draftControlDropped} <bdi>{controlNotice.control}</bdi>
+        </p>
+      )}
       {value.status === 'done' ? (
         <fieldset id={id('closureNote')} aria-describedby={closureError ? id('closure-error') : undefined}>
           <legend>{MF.evidenceLegend}</legend>
@@ -374,70 +402,5 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       )}
       <StatusLine>{status}</StatusLine>
     </form>
-  );
-}
-
-/**
- * The button that opens the form ("Add a mitigation" or "Update this mitigation") and keeps the saved line after the form
- * closes. A draft in this browser opens the form at once, so nothing typed is lost. Used by `FindingPageView`.
- * The form replaces the button, so a press puts focus on the form's first field, the chosen status (ruling X-4: focus
- * is never left on the page body); Close, and a save, put it back on the button (B1, ruling L5-4). A save can also remove
- * the button: Done closes the finding and Cancelled ends the card, and the refresh then renders no toggle. When the button
- * leaves the page while it holds focus (and not because it was pressed to open the form), focus goes to the element whose
- * id is `leaveFocusTo`, the page's mitigations heading, so it never falls to the page body.
- */
-export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mitigation' | 'Update this mitigation'; leaveFocusTo?: string }): ReactElement | null {
-  const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState<ReactNode>('');
-  const trigger = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const pressed = useRef(false);
-  const leaveFocusTo = p.leaveFocusTo;
-  // The ref's cleanup runs while the button is still in the document, so `document.activeElement` still says whether it
-  // held focus. The move waits for the end of that commit (a microtask, not a timer): only a button that really left the
-  // document, with focus fallen to the body, moves it. Strict Mode's extra cleanup in development leaves the button in
-  // place, and a person who has already moved on keeps their focus.
-  const triggerRef = useCallback((el: HTMLButtonElement | null) => {
-    trigger.current = el;
-    if (el === null) return undefined;
-    return () => {
-      if (trigger.current === el) trigger.current = null;
-      if (pressed.current || leaveFocusTo === undefined || document.activeElement !== el) return;
-      queueMicrotask(() => {
-        const now = document.activeElement;
-        if (!el.isConnected && (now === null || now === document.body)) document.getElementById(leaveFocusTo)?.focus();
-      });
-    };
-  }, [leaveFocusTo]);
-  // A save answers outside any event, so React may render the button after the next frame: focus goes to it in an
-  // effect, once it is there (B1, ruling L5-4). A frame callback found no button on a production build, two runs in three.
-  const [savedCount, setSavedCount] = useState(0);
-  useEffect(() => {
-    if (savedCount > 0) trigger.current?.focus();
-  }, [savedCount]);
-  useEffect(() => {
-    if (!open || !pressed.current) return;
-    pressed.current = false;
-    const form = box.current;
-    (form?.querySelector<HTMLElement>('input[type="radio"]:checked') ?? form?.querySelector<HTMLElement>('input, select, textarea'))?.focus();
-  }, [open]);
-  useEffect(() => {
-    const draft = openDraftStore()?.read(
-      mitigationDraftTarget({ userId: p.userId, orgId: p.orgId, projectId: p.projectId, findingId: p.findingId, mitigationId: p.base?.mitigationId ?? null }),
-      new Date(),
-    );
-    // After the first paint, so server and client markup agree; a draft on this device opens the form (UX-26).
-    if (draft) queueMicrotask(() => setOpen(true));
-  }, [p.userId, p.orgId, p.projectId, p.findingId, p.base?.mitigationId]);
-  if (p.base?.status === 'cancelled') return null;
-  return (
-    <div ref={box}>
-      {open ? (
-        <MitigationForm {...p} onSaved={(t) => { setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
-      ) : (
-        <Button variant="secondary" ref={triggerRef} onClick={() => { pressed.current = true; setOpen(true); }}>{p.label}</Button>
-      )}
-      <StatusLine>{saved}</StatusLine>
-    </div>
   );
 }

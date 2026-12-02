@@ -1,0 +1,33 @@
+{
+  "projectName": "MAK-AI RAI Platform",
+  "version": "1.0.0",
+  "institution": "Makerere University",
+  "description": "A structured assessment for evaluating AI systems across the development lifecycle against established responsible AI principles.",
+  "principlesSource": "UNESCO Recommendation on the Ethics of Artificial Intelligence",
+  "principlesSourceUrl": "https://www.unesco.org/en/artificial-intelligence/recommendation-ethics",
+  "stageApplicability": {
+    "concept": [
+      "pre-processing"
+    ],
+    "development": [
+      "pre-processing",
+      "in-processing"
+    ],
+    "testing": [
+      "pre-processing",
+      "in-processing",
+      "post-processing"
+    ],
+    "deployed": [
+      "pre-processing",
+      "in-processing",
+      "post-processing"
+    ],
+    "retired": [
+      "pre-processing",
+      "in-processing",
+      "post-processing"
+    ]
+  },
+  "controlSuggestionsApproved": true
+}

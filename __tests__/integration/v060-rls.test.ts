@@ -46,6 +46,8 @@ const NEW_TABLES = Object.keys(CONTRACT_APP_GRANTS);
 type Ids = {
   org: string; user: string; project: string; assessment: string; remediation: string; evidence: string;
   decision: string; finding: string; mitigationVersion: string; stageReview: string; seal: string; document: string;
+  /** A Partly decision version, its question, and an area finding of `project` in its stage (design §6.1), for finding_lines. */
+  lineDecision: string; lineQuestion: string; areaFinding: string;
 };
 type Builder = (ids: Ids, orgId: string) => [string, unknown[]];
 
@@ -74,6 +76,14 @@ const BUILDERS: Record<string, Builder> = {
   decision_evidence: (i, o) => [`INSERT INTO decision_evidence ("orgId", "versionId", "evidenceId") VALUES ($1, $2, $3)`, [o, i.decision, i.evidence]],
   findings: (i, o) => [`INSERT INTO findings (id, "orgId", "projectId", stage, source, title, "raisedById", "requestId", "requestDigest")
     VALUES ($1, $2, $3, 'pre-processing', 'team', 't', $4, $5, $6)`, [randomUUID(), o, i.project, i.user, ...req()]],
+  // An area finding (design §6.1): no question, decision version, title or description.
+  area_finding: (i, o) => [`INSERT INTO findings (id, "orgId", "projectId", stage, source, "riskArea", "raisedById", "requestId", "requestDigest")
+    VALUES ($1, $2, $3, 'pre-processing', 'area', 'PP-A1', $4, $5, $6)`, [randomUUID(), o, i.project, i.user, ...req()]],
+  // The Partly save a line cites (finding_lines_check_refs refuses any other status).
+  line_decision: (i, o) => [`INSERT INTO decision_versions (id, "orgId", "projectId", stage, "questionId", "contentVersionId", "versionNumber", status, reason, "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES ($1, $2, $3, 'pre-processing', $4, $5, 1, 'partly', 'r', $6, 'owner', $7, $8)`, [randomUUID(), o, i.project, i.lineQuestion, FV, i.user, ...req()]],
+  finding_lines: (i, o) => [`INSERT INTO finding_lines (id, "orgId", "projectId", stage, "areaFindingId", "questionId", "decisionVersionId")
+    VALUES ($1, $2, $3, 'pre-processing', $4, $5, $6)`, [randomUUID(), o, i.project, i.areaFinding, i.lineQuestion, i.lineDecision]],
   finding_events: (i, o) => [`INSERT INTO finding_events (id, "orgId", "findingId", kind, reason, "byId", "requestId", "requestDigest")
     VALUES ($1, $2, $3, 'reopened', 'r', $4, $5, $6)`, [randomUUID(), o, i.finding, i.user, ...req()]],
   mitigation_versions: (i, o) => [`INSERT INTO mitigation_versions (id, "orgId", "findingId", "mitigationId", "versionNumber", what, "ownerUserId", "dueDate", status, kind, "enteredById", "enteredByRole", "requestId", "requestDigest")
@@ -135,6 +145,10 @@ async function buildOrg(label: string): Promise<Ids> {
   await insert('decision_versions', 'decision');
   await insert('decision_evidence');
   await insert('findings', 'finding');
+  await insert('area_finding', 'areaFinding');
+  ids.lineQuestion = `Q-L-${randomUUID().slice(0, 6)}`;
+  await insert('line_decision', 'lineDecision');
+  await insert('finding_lines');
   await insert('finding_events');
   await insert('mitigation_versions', 'mitigationVersion');
   await insert('mitigation_evidence');

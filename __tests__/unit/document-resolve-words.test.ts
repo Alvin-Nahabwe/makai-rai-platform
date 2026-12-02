@@ -45,7 +45,7 @@ function sealedStage(stage: Stage, n: number, decisions: Map<string, SealedDecis
       kind: 'sealed', sealId: `seal-${stage}`, sealNumber: n, reviewId: `review-${stage}`, reviewName: `${stage} review 1`,
       fingerprint: 'c0ffee00'.repeat(8), sealedAt: '2026-11-01T09:30:15.000Z', sealedBy: user('Sealer S.'), sealedByRole: role, enteredByPeople: 2,
     },
-    preparedFor: null, manifest: {} as never, decisions, derived: new Map(), findings: [],
+    preparedFor: null, manifest: {} as never, decisions, derived: new Map(), lines: [], findings: [],
   };
 }
 

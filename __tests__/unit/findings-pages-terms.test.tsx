@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FindingsPageView } from '@/components/findings/FindingsPageView';
-import { FindingPageView } from '@/components/findings/FindingPageView';
+import { FindingPageView, withStoredControl } from '@/components/findings/FindingPageView';
+import { MitigationForm } from '@/components/findings/MitigationForm';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import type { MitigationVersionView } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -25,13 +26,13 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
-  stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', ...over,
+  stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, coverage: 'covered', ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, userId: 'u', stageFilter: null,
-  canRaise: true, canClose: true, shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [],
+  canRaise: true, canClose: true, canMitigate: true, canAccept: true, usesAreas: false, notApplying: [], shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
   stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] }],
   lookAgain: [], closed: [], withdrawn: [],
   raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, prefill: null },
@@ -103,6 +104,7 @@ const mitigation = (over: Partial<MitigationVersionView> = {}): MitigationVersio
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
+  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered',
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'team', questionId: null, decisionVersionId: null, riskArea: null,
     title: 'Labels are inconsistent', description: null, raisedBy: user, raisedAt: '2026-11-15T07:00:00.000Z', state: 'open',
@@ -110,7 +112,7 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   },
   title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, stateLabel: FINDINGS_COPY.labels.open, questionText: null,
   version: null, contentSemver: '0.0.1-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
-  owners: [user], members: [user], controls: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
+  owners: [user], members: [user], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
   canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, ...over,
 });
 const findingPage = (d: FindingPageData) => renderToStaticMarkup(<FindingPageView data={d} />);
@@ -202,5 +204,43 @@ describe('F7: the cancel reason an acceptance writes', () => {
     expect(card(STORED_CANCEL_REASONS.riskAccepted)).toContain(shown);
     expect(card('Budget moved to Q2')).toContain(`${FINDINGS_COPY.mitigation.cancelReason} <bdi>Budget moved to Q2</bdi>`);
     expect(FINDINGS_COPY.mitigation.riskAcceptedCancel).toBe('The risk was accepted, so this work was cancelled.');
+  });
+});
+
+describe('the update form keeps a stored control outside the finding\'s list (ruling T4-R2)', () => {
+  const c = (id: string) => ({ id, name: `Control ${id}` });
+  it('adds the stored control to the update form\'s list; leaves the list alone otherwise', () => {
+    const d = finding({ controls: [c('C-03'), c('C-04')], controlNames: [c('C-01'), c('C-03'), c('C-04')] });
+    expect(withStoredControl(d, 'C-01').map((x) => x.id)).toEqual(['C-03', 'C-04', 'C-01']);
+    expect(withStoredControl(d, 'C-03')).toEqual([c('C-03'), c('C-04')]);
+    expect(withStoredControl(d, null)).toEqual([c('C-03'), c('C-04')]);
+  });
+
+  it('labels a stored control outside the list as no longer suggested, named when the content still holds it, by its id when it does not (T4-R7)', () => {
+    const d = finding({ controls: [c('C-03')], controlNames: [c('C-01'), c('C-03')] });
+    expect(withStoredControl(d, 'C-01')).toEqual([c('C-03'), { id: 'C-01', name: FINDINGS_COPY.mitigation.noLongerSuggested('Control C-01') }]);
+    expect(withStoredControl(d, 'C-RETIRED')).toEqual([c('C-03'), { id: 'C-RETIRED', name: FINDINGS_COPY.mitigation.noLongerSuggested(null) }]);
+  });
+});
+
+describe('the mitigation form names a chosen control outside the finding\'s list (Task 7; rulings T4-R2, T4-R7)', () => {
+  const c = (id: string) => ({ id, name: `Control ${id}` });
+  const form = (followsControl: string | null) => renderToStaticMarkup(
+    <MitigationForm orgSlug="o" projectId="p" findingId="f1" base={followsControl === null ? null : mitigation({ followsControl })} owners={[user]}
+      controls={[c('C-03')]} controlNames={[c('C-01'), c('C-03')]} userId="u1" orgId="org" />,
+  );
+  it('the form\'s own value, from a stored version or a restored draft, outside the list is offered and labelled no longer suggested', () => {
+    expect(form('C-01')).toContain(`>${FINDINGS_COPY.finding.namedId(FINDINGS_COPY.mitigation.noLongerSuggested('Control C-01'), 'C-01')}</option>`);
+    expect(form('C-03')).not.toContain(FINDINGS_COPY.mitigation.noLongerSuggested('Control C-03'));
+    expect(form(null)).not.toContain('C-01');
+  });
+});
+
+describe('S-15 history of an area finding (Task 5 review sfh H1)', () => {
+  it('does not say the team raised it: its first line names who opened it by saving an answer', () => {
+    const out = findingPage(finding({ kind: 'area', title: 'Historical & Societal Bias', sourceLabel: FINDINGS_COPY.labels.areaFinding(1) },
+      { source: 'area', title: null, riskArea: 'PP-03', area: { name: 'Historical & Societal Bias', retired: false, questionIds: ['Q-PP-04'] } }));
+    expect(out).not.toContain(FINDINGS_COPY.mitigation.raisedByTeam);
+    expect(out).toContain(FINDINGS_COPY.mitigation.openedBySave);
   });
 });

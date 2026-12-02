@@ -1,6 +1,7 @@
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisions } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
+import { areaOf, unknownFindingSource } from '@/lib/findings/labels';
 import { changedSinceSeal, listStageReviews } from '@/lib/data/reviews';
 import { stageFollowUpCounts } from '@/lib/data/followup';
 import { eatDate } from '@/lib/followup/overdue';
@@ -52,7 +53,17 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   const newest = reviews.reduce<(typeof reviews)[number] | null>((a, r) => (a === null || r.numberInStage > a.numberInStage ? r : a), null);
   const changed = newest === null ? null : await changedSinceSeal(ctx, newest.id);
   const open = new Map<string, number>();
-  for (const f of findings) if (f.state === 'open' && f.questionId !== null) open.set(f.questionId, (open.get(f.questionId) ?? 0) + 1);
+  // Each open finding flags the questions it holds (review C-1, design §6.1): an earlier or team finding its question, an area
+  // finding every question on its lines (a question on lines of two open area findings, T3-R3, counts in both).
+  const bump = (questionId: string) => open.set(questionId, (open.get(questionId) ?? 0) + 1);
+  for (const f of findings) {
+    if (f.state !== 'open') continue;
+    switch (f.source) {
+      case 'area': for (const q of areaOf(f).questionIds) bump(q); break;
+      case 'shortfall': case 'team': if (f.questionId !== null) bump(f.questionId); break;
+      default: unknownFindingSource(f.source, 'loadStagePage');
+    }
+  }
   const rows = buildStageRows({
     questions: questionsInStage(running, stage), current, gate, openFindingsByQuestion: open,
     changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running),

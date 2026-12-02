@@ -38,10 +38,10 @@ describe('content bundle structure', () => {
       else expect(check(status === null ? null : proposal), ver).toEqual([]);
     }
   });
-  it('index.json lists 5.0.0, 5.1.0, 5.2.0 and 5.2.1, and 5.2.1 is running', () => {
-    // A later draft is listed after them; __tests__/content/revision-5.2.1.test.ts pins the whole list.
-    expect(idx.versions.slice(0, 4)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
-    expect(v).toBe('5.2.1');
+  it('index.json lists 5.0.0, 5.1.0, 5.2.0, 5.2.1 and 5.3.0, and 5.3.0 is running', () => {
+    // A later draft may be listed after them; __tests__/content/revision-5.3.0.test.ts pins the whole list.
+    expect(idx.versions.slice(0, 5)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0']);
+    expect(v).toBe('5.3.0');
   });
   it('the running version has a committed proposal that says approved (a draft can be listed, never run)', () => {
     expect(proposalStatus(`docs/content/question-set-${v}/proposal.json`)).toBe('approved');

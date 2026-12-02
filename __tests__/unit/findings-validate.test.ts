@@ -115,3 +115,27 @@ describe('lib/findings/messages.ts and lib/findings/validate.ts', () => {
     expect(one(() => parseCloseByDecision({ requestId: R, decisionVersionId: 'v\uD800' }))).toEqual([{ field: 'decisionVersionId', message: FINDINGS_COPY.fields.closingDecisionVersionId }]);
   });
 });
+
+describe('parseCloseByDecision: the area finding\'s line set (findings release design §6.5, PR-7)', () => {
+  const line = (n: number) => ({ questionId: `Q-PP-${n}`, decisionVersionId: `v-${n}` });
+
+  it('accepts { requestId, lines } with 1 to 66 lines and keeps only the two fields of each', () => {
+    expect(parseCloseByDecision({ requestId: R, lines: [{ ...line(1), extra: 1 }] })).toEqual({ requestId: R, lines: [line(1)] });
+    const max = Array.from({ length: 66 }, (_, i) => line(i));
+    expect(parseCloseByDecision({ requestId: R, lines: max })).toEqual({ requestId: R, lines: max });
+  });
+
+  it('refuses on lines: an empty set, more than 66, a repeated question, an item that is not an object or has a bad id', () => {
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: [] }))).toEqual(['lines']);
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: Array.from({ length: 67 }, (_, i) => line(i)) }))).toEqual(['lines']);
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: [line(1), { ...line(1), decisionVersionId: 'v-other' }] }))).toEqual(['lines']);
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: ['Q-PP-01'] }))).toEqual(['lines']);
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: [{ questionId: 'Q-PP-01', decisionVersionId: '' }] }))).toEqual(['lines']);
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: [{ questionId: 'Q\u0000', decisionVersionId: 'v' }] }))).toEqual(['lines']);
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, lines: 'Q-PP-01' }))).toEqual(['lines']);
+  });
+
+  it('refuses a body naming both a decision version and lines', () => {
+    expect(fieldsOf(() => parseCloseByDecision({ requestId: R, decisionVersionId: 'v2', lines: [line(1)] }))).toEqual(['lines']);
+  });
+});

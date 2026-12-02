@@ -240,7 +240,8 @@ export async function addFindingEvent(fx: OrgFixture, findingId: string, e: { ki
 }
 
 export async function addMitigationVersion(fx: OrgFixture, findingId: string,
-  m: { mitigationId?: string; status: MitigationStatus; kind?: MitigationKind; owner: OrgRole; dueDate: CalendarDate; by?: OrgRole; evidenceIds?: string[] }):
+  m: { mitigationId?: string; status: MitigationStatus; kind?: MitigationKind; owner: OrgRole; dueDate: CalendarDate; by?: OrgRole; evidenceIds?: string[];
+    followsControl?: string | null }):
   Promise<{ id: string; mitigationId: string; versionNumber: number; findingSeq: number }> {
   const mitigationId = m.mitigationId ?? randomUUID();
   const versionNumber = (await testDb.mitigationVersion.count({ where: { orgId: fx.org.id, mitigationId } })) + 1;
@@ -250,7 +251,7 @@ export async function addMitigationVersion(fx: OrgFixture, findingId: string,
   const row = await testDb.mitigationVersion.create({ data: {
     orgId: fx.org.id, findingId, mitigationId, versionNumber, baseVersionNumber: versionNumber > 1 ? versionNumber - 1 : null,
     what: fx.text('what', n), ownerUserId: fx.members[m.owner].userId, dueDate: new Date(`${m.dueDate}T00:00:00Z`), status: m.status,
-    kind: m.kind ?? 'action', closureNote: m.status === 'done' ? fx.text('closureNote', n) : null,
+    kind: m.kind ?? 'action', followsControl: m.followsControl ?? null, closureNote: m.status === 'done' ? fx.text('closureNote', n) : null,
     cancelReason: m.status === 'cancelled' ? fx.text('cancelReason', n) : null,
     enteredById: entering.userId, enteredByRole: entering.role, findingSeq, ...request(),
   } });

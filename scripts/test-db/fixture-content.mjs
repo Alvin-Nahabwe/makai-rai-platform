@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Publishes the two fixture content versions into the database a live test server uses.
+// Publishes the three fixture content versions into the database a live test server uses.
 //
 //   MAKRAI_TEST_SEAMS=1 DATABASE_URL=postgresql://...@localhost:<port>/makrai_test \
 //     node scripts/test-db/fixture-content.mjs
 //
 // A live server (`next dev`, `next start` under Playwright) cannot use vitest's mock or `useFixtureContent`,
 // so it serves the fixture bundle through the content seam (lib/content/root.ts) and needs the matching
-// `framework_versions` rows, or a save answers 503 content_not_published (K-2). This upserts exactly two rows,
-// ids `fv_fixture_0_0_1` and `fv_fixture_0_0_2`, with the hash of their files, published; it changes nothing
+// `framework_versions` rows, or a save answers 503 content_not_published (K-2). This upserts exactly three rows,
+// ids `fv_fixture_0_0_1`, `fv_fixture_0_0_2` and `fv_fixture_0_0_3`, with the hash of their files, published; it changes nothing
 // else, and running it twice changes nothing more.
 //
 // It writes to a database, so it refuses (exit 1, naming the reason, before it opens a connection) unless
@@ -26,6 +26,7 @@ const FIXTURE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '
 const ROWS = [
   { id: 'fv_fixture_0_0_1', semver: '0.0.1-fixture' },
   { id: 'fv_fixture_0_0_2', semver: '0.0.2-fixture' },
+  { id: 'fv_fixture_0_0_3', semver: '0.0.3-fixture' },
 ];
 const PUBLISHED_AT = '2026-10-30T00:00:00Z';
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);

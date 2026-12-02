@@ -1,0 +1,2948 @@
+{
+  "meta": {
+    "version": "5.3.0"
+  },
+  "stages": {
+    "pre-processing": {
+      "modules": [
+        {
+          "id": "pre-problem",
+          "title": "Problem Formulation",
+          "description": "Assess how the problem was defined and whether AI is the appropriate solution.",
+          "momentsOfBias": [
+            "Techno-solutionist bias",
+            "Data availability/scarcity",
+            "Historical bias",
+            "Population bias"
+          ],
+          "questions": [
+            {
+              "id": "Q-PP-01",
+              "text": "Have you checked whether AI is the best approach, compared with simpler options such as a statistical model, a set of rules or a manual process?",
+              "type": "likert-5",
+              "principle": "Proportionality & Do Not Harm",
+              "gaps": [
+                "PP-01"
+              ],
+              "primaryArea": "PP-01",
+              "tier": "must-have",
+              "gapSentence": "No full, written comparison of AI with simpler options.",
+              "expectedPractice": "Before building, your team compares the AI approach with at least one simpler method and one option that needs no computer, for the same problem. The comparison covers expected performance, cost, the skills and infrastructure each needs to keep running, and the risks to the people affected. Your team writes down its choice and why.",
+              "whyAsked": "An AI model that a rule or a manual process could match still costs money, energy and upkeep, and its errors fall on the people it serves.",
+              "evidenceExamples": [
+                "an alternatives analysis (C-01), filled in",
+                "the protocol section with the comparison",
+                "minutes of the meeting where you made the choice"
+              ],
+              "answerLabels": {
+                "done": "Yes, we compared the options",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet compared",
+                "not_applicable": "No comparison of options applies"
+              },
+              "answerPrompts": {
+                "done": "Name the options you compared, what decided the choice and where the full comparison is kept. This text is your team's record and prints in no document.",
+                "partly": "Name the options compared so far and those still to compare. This is your team's record and prints in no document.",
+                "not_yet": "Say when you will compare the options and who will do it, by role.",
+                "not_applicable": "Explain why your project has no simpler option to weigh against AI. Few projects choose this answer."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-02",
+              "text": "Have you defined the problem your system will solve, with its objectives and success measures?",
+              "type": "likert-5",
+              "principle": "Proportionality & Do Not Harm",
+              "gaps": [
+                "PP-01"
+              ],
+              "primaryArea": "PP-01",
+              "tier": "must-have",
+              "gapSentence": "No complete, written problem statement that says what success looks like.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team has a written problem statement that names who has the problem, what decision or task your system will support, and what success looks like. It states success in terms you can check later: the measure, the target you set, and what would count as not good enough.",
+              "whyAsked": "Without a written problem statement, nobody can tell later whether your system helped, and the work drifts towards whatever the data happens to allow.",
+              "evidenceExamples": [
+                "the problem statement in the protocol or concept note",
+                "a one-page project brief with objectives and success measures",
+                "minutes of the meeting where you agreed the objectives"
+              ],
+              "answerLabels": {
+                "done": "Yes, we defined the problem",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet defined",
+                "not_applicable": "No problem statement applies"
+              },
+              "answerPrompts": {
+                "done": "State the problem, who it affects and the success measures you set, facts first, then where the full statement is kept. This prints in the data card and the model card.",
+                "partly": "State the problem as far as you have defined it, facts first, and what is still missing. This prints in the data card and the model card.",
+                "not_yet": "Say what you know of the problem so far and when you will write the statement. This prints in the data card and the model card.",
+                "not_applicable": "Explain why your project needs no defined problem or success measures."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-03",
+              "text": "Have you listed the groups your system affects, directly or indirectly?",
+              "type": "likert-5",
+              "principle": "Multi-stakeholder Collaboration",
+              "gaps": [
+                "PP-04"
+              ],
+              "primaryArea": "PP-04",
+              "tier": "good-practice",
+              "gapSentence": "No complete list of the groups the system affects and the effect on each.",
+              "expectedPractice": "Your team has a list of the groups your system affects: the people who use its outputs, the people the outputs are about, the people whose data trains it, and others who carry its costs or benefits. For each group, the list says how your system affects it.",
+              "whyAsked": "Groups left off the stakeholder list are the ones whose harms nobody plans for, and the later questions on groups, consent and consultation all build on it.",
+              "evidenceExamples": [
+                "a stakeholder list or map in the protocol",
+                "a stakeholder impact map (C-07), filled in",
+                "notes from a meeting where you reviewed the list"
+              ],
+              "answerLabels": {
+                "done": "Yes, we listed the groups affected",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet listed",
+                "not_applicable": "No list of those affected applies"
+              },
+              "answerPrompts": {
+                "done": "Name each group by role or category, never as individuals, starting with the people who use the outputs, and how each is affected. Say where the list is kept; this prints in the model card.",
+                "partly": "Name the groups listed so far by role or category, never as individuals, starting with the people who use the outputs. Say which are still missing; this prints in the model card.",
+                "not_yet": "Name the people who will use the outputs, by role, and say when you will list the other groups. This prints in the model card.",
+                "not_applicable": "Explain why your system affects no group of people that needs listing."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-04",
+              "text": "Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-03",
+                "PP-04"
+              ],
+              "primaryArea": "PP-03",
+              "tier": "must-have",
+              "gapSentence": "No finished assessment of how the system could affect protected or vulnerable groups.",
+              "expectedPractice": "Your team has named the groups who could be harmed or left out where your system will be used, including groups marginalised locally. For each, it has written down how your system could affect it and what you will check or change because of it.",
+              "whyAsked": "Harms from AI systems fall most often on groups already disadvantaged and least present in the data, and which groups those are depends on the setting.",
+              "evidenceExamples": [
+                "the section on effects by group in the protocol or impact assessment (C-02)",
+                "notes from a consultation with group representatives",
+                "a written analysis of effects by group"
+              ],
+              "answerLabels": {
+                "done": "Yes, we assessed the effects",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet assessed",
+                "not_applicable": "No assessment of group effects applies"
+              },
+              "answerPrompts": {
+                "done": "Name the groups you considered, the main effect on each, what you decided about the largest risk and where this is written down. Describe groups, never individuals, and upload no records about them.",
+                "partly": "Name the groups assessed so far, the main effect on each, and the groups still to assess. Describe groups, never individuals, and upload no records about them.",
+                "not_yet": "Say which groups you expect to assess and when. Describe groups, never individuals.",
+                "not_applicable": "Explain why your system's effects could not differ between groups of people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-05",
+              "text": "Have you assessed how your system could affect human rights?",
+              "type": "likert-5",
+              "principle": "Proportionality & Do Not Harm",
+              "gaps": [
+                "PP-03",
+                "PP-04",
+                "PP-01"
+              ],
+              "primaryArea": "PP-01",
+              "tier": "good-practice",
+              "gapSentence": "No finished rights assessment in proportion to the system's risk.",
+              "expectedPractice": "In proportion to the risk, your team has assessed how your system could affect people's rights, such as privacy, fair treatment, access to services and the chance to challenge a decision. For a low-stakes tool this can be a short written note; for a system that decides about people, it is a fuller assessment.",
+              "whyAsked": "Some harms fall on everyone your system touches, such as a lost chance to appeal or a withheld service; this question asks about those rights, and a separate question asks about particular groups.",
+              "evidenceExamples": [
+                "the rights assessment, or its section of the impact assessment (C-02)",
+                "an ethics committee's comments on rights",
+                "the decision note on changes made"
+              ],
+              "answerLabels": {
+                "done": "Yes, we assessed it",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet assessed",
+                "not_applicable": "No assessment of rights applies"
+              },
+              "answerPrompts": {
+                "done": "Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low.",
+                "partly": "Say which rights you have looked at so far, what you found and which are still to assess.",
+                "not_yet": "Say when you will assess the rights at stake and who will do it, by role.",
+                "not_applicable": "Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-24",
+              "text": "Have you checked which perspectives the problem needs (disciplines, lived experience, gender, language and culture of the people affected) and brought in the ones your team lacks?",
+              "type": "likert-5",
+              "principle": "Multi-stakeholder Collaboration",
+              "gaps": [
+                "PP-03",
+                "PP-04",
+                "PP-01"
+              ],
+              "primaryArea": "PP-01",
+              "tier": "good-practice",
+              "gapSentence": "No complete list of the perspectives the team lacks and who fills each.",
+              "expectedPractice": "Your team lists the perspectives the problem needs and compares them with the people it has. It fills the gaps it finds, for example with a domain adviser, a community representative or a reviewer from another discipline. The list says who fills each gap, by role, and how they take part.",
+              "whyAsked": "A team whose members share one background misses the same things, so it needs to know which perspectives are missing and bring them in, for example through multi-stakeholder consultation.",
+              "evidenceExamples": [
+                "the perspectives list",
+                "terms of reference for an advisory group",
+                "notes from a review by an outside adviser"
+              ],
+              "answerLabels": {
+                "done": "Yes, we checked and filled any gaps",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of perspectives applies"
+              },
+              "answerPrompts": {
+                "done": "Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details.",
+                "partly": "Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details.",
+                "not_yet": "Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone.",
+                "not_applicable": "Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-07",
+              "text": "Have you estimated the energy use and carbon cost of your system?",
+              "type": "likert-5",
+              "principle": "Sustainability",
+              "gaps": [
+                "PO-05",
+                "PP-01"
+              ],
+              "primaryArea": "PP-01",
+              "tier": "good-practice",
+              "gapSentence": "No finished estimate of the system's energy use and carbon cost.",
+              "expectedPractice": "Before building, your team estimates the computing needed to train and run your system, and the energy it uses, then weighs that cost against the expected benefit. An estimate can come from hardware hours times the device's power draw, or from a tool such as CodeCarbon. Your team writes down the estimate and its choice.",
+              "whyAsked": "Large models use energy and money that small projects cannot spare and unreliable grids cannot supply, and an early estimate leaves time to choose a lighter method.",
+              "evidenceExamples": [
+                "the estimate in the protocol or impact assessment (C-02)",
+                "a CodeCarbon summary file",
+                "a note comparing the energy use of two candidate methods"
+              ],
+              "answerLabels": {
+                "done": "Yes, we estimated the energy use",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet estimated",
+                "not_applicable": "No energy estimate applies"
+              },
+              "answerPrompts": {
+                "done": "Give your estimate of computing hours and energy, how you made it and what you chose because of it. This prints in the model card.",
+                "partly": "Give the part of the estimate you have, how you made it and what is still to estimate. This prints in the model card.",
+                "not_yet": "Say when you will estimate computing hours and energy, and how. This prints in the model card.",
+                "not_applicable": "Explain why your project needs no estimate of computing or energy."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pre-data",
+          "title": "Data Collection & Preparation",
+          "description": "Assess the quality, representativeness, and ethical handling of your data.",
+          "momentsOfBias": [
+            "Data availability/scarcity",
+            "Historical bias",
+            "Labeling bias",
+            "Sampling/generalization bias",
+            "Survey bias",
+            "Survivorship bias"
+          ],
+          "questions": [
+            {
+              "id": "Q-PP-08",
+              "text": "Have you written down where your data comes from, how it was collected and why you chose it?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PO-07",
+                "PP-05"
+              ],
+              "primaryArea": "PP-05",
+              "tier": "good-practice",
+              "gapSentence": "No complete record of how the data was sourced, collected and chosen.",
+              "expectedPractice": "For each data source, your team has written down where the data came from, who collected it, how and when, and why it was chosen for this problem. The record is kept with the data, for example as a datasheet, so that someone outside your team could judge whether the data fits the use.",
+              "whyAsked": "Without a record of how the data was gathered, nobody can judge whether it fits a use, repeat the work or see the limits of the data.",
+              "evidenceExamples": [
+                "a datasheet for the dataset (C-19)",
+                "an issued data card from this platform",
+                "the data collection section of the protocol",
+                "a link to the data-access agreement"
+              ],
+              "answerLabels": {
+                "done": "Yes, we recorded the data sources",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet recorded",
+                "not_applicable": "No data source applies"
+              },
+              "answerPrompts": {
+                "done": "Say why the data was gathered, then its sources, methods, period and setting, facts first; this prints in the data card. Attach or link the datasheet, which the model card reads, never the data.",
+                "partly": "Say why and how the data was gathered for the sources recorded so far, and which are still missing; this prints in the data card. Never upload the data itself.",
+                "not_yet": "Say why the data is being gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself.",
+                "not_applicable": "Explain why your project uses no data that needs a record of where it came from."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-09",
+              "text": "Have you checked whether your data represents the people your system will serve?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-04",
+                "PP-05",
+                "PP-02"
+              ],
+              "primaryArea": "PP-04",
+              "tier": "must-have",
+              "gapSentence": "No full comparison of the training data with the people the system serves.",
+              "expectedPractice": "Your team compares the make-up of its data with the people your system will serve, group by group, for example by sex, age group, district, language, or rural and urban. It uses a source such as census or clinic figures, and writes down which groups are under-represented and what it does about them.",
+              "whyAsked": "Your model learns the population in its data, not the one it will serve, so thin groups get worse results that nobody notices unless someone compares.",
+              "evidenceExamples": [
+                "the summary file from the data distribution notebook (C-05)",
+                "a table comparing the data and the population by group",
+                "the representativeness section of the protocol"
+              ],
+              "answerLabels": {
+                "done": "Yes, we checked who the data represents",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of representation applies"
+              },
+              "answerPrompts": {
+                "done": "Give the make-up of the data by group and place, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card.",
+                "partly": "Give the make-up of the data for the groups checked so far, in counts, never records, and the groups still to check. This prints in the model card and the data card.",
+                "not_yet": "Say which groups you already expect the data to under-represent, and when you will compare it with population figures. This prints in the model card and the data card.",
+                "not_applicable": "Explain why your data need not match any population, for example because it describes machines, not people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-11",
+              "text": "Have you checked whether any input could stand in for a sensitive attribute, as village can for ethnicity, and decided what to do about it?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-03"
+              ],
+              "primaryArea": "PP-03",
+              "tier": "must-have",
+              "gapSentence": "No full check and decision on inputs that could stand in for sensitive attributes.",
+              "expectedPractice": "Your team checks which inputs could stand in for a sensitive attribute in its setting, such as village for ethnicity or phone type for income. Where it has the data, it tests how strongly they are linked. It writes down what it decides for each: keep, remove or monitor.",
+              "whyAsked": "Removing a sensitive attribute does not stop your model using it when another variable, such as place, language or name, carries the same information.",
+              "evidenceExamples": [
+                "the output of a check on links between variables",
+                "a decision note listing possible stand-in variables and choices",
+                "the feature list with notes"
+              ],
+              "answerLabels": {
+                "done": "Yes, we checked for stand-in inputs",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check for stand-in inputs applies"
+              },
+              "answerPrompts": {
+                "done": "Say whether your model uses or predicts a sensitive attribute, then the inputs you checked, how you tested them and what you decided. This prints in the model card; record no one's attributes.",
+                "partly": "Say whether your model uses or predicts a sensitive attribute, the inputs checked so far and those still to check. This prints in the model card; record no one's attributes.",
+                "not_yet": "Say whether your model uses or predicts a sensitive attribute, and when you will check its inputs. This prints in the model card.",
+                "not_applicable": "Explain why no input in your setting could carry a sensitive attribute."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-12",
+              "text": "Have you checked that the labels in your data are correct and consistent?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-07"
+              ],
+              "primaryArea": "PP-07",
+              "tier": "good-practice",
+              "gapSentence": "No full check that the data's labels are correct and consistent.",
+              "expectedPractice": "Your team writes labelling guidelines, has a share of items labelled twice, measures how often the labellers agree, and resolves or records the disagreements. Where labels come from routine records, it checks a sample against the source. Your team sets and writes down the share and the agreement it accepts.",
+              "whyAsked": "Your model is no better than its labels, and when one site or language is labelled differently, the errors fall on the people from it.",
+              "evidenceExamples": [
+                "the labelling guidelines",
+                "the agreement summary from the data bias notebook (C-04)",
+                "a note on how disagreements were resolved"
+              ],
+              "answerLabels": {
+                "done": "Yes, we checked the labels",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No label check applies"
+              },
+              "answerPrompts": {
+                "done": "Say how labels were assigned and by whom, by role, facts first; this prints in the data card. Attach the agreement results, which the data card also prints.",
+                "partly": "Say how labels were assigned, by role, and which checks are still to do; this prints in the data card. Attach any agreement results you have.",
+                "not_yet": "Say how labels were assigned, by role, and when you will check them. This prints in the data card.",
+                "not_applicable": "Explain why your data carries no labels, for example because your model learns without them."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-GATE-SENSITIVE",
+              "text": "Does your data contain information that could identify a person, or other sensitive personal information?",
+              "type": "gate",
+              "principle": "Transparency & Explainability",
+              "gaps": [],
+              "expectedPractice": "Your team checks every field and file it will hold, including free text, images and audio, for anything that could identify a person directly or in combination with other data, and records the answer.",
+              "whyAsked": "Personal data brings duties of consent and protection, and data can identify a person through a combination, such as a village, an age and a rare condition.",
+              "reasonPrompt": "Say which data you checked, field by field or file by file, and what you found. Describe the kinds of data, and never copy personal data here. Your answer prints in the data card's fields on consent and personal data, and in the model card's field on sensitive attributes. If you answer Not sure, say what you still need to check.",
+              "evidenceExamples": [
+                "a data inventory saying for each field whether it can identify a person",
+                "the data protection section of the protocol"
+              ],
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-13",
+              "text": "Have you obtained informed consent to collect and use your data?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PP-06"
+              ],
+              "primaryArea": "PP-06",
+              "tier": "must-have",
+              "gapSentence": "No consent or recorded waiver that covers every planned use of the data.",
+              "condition": {
+                "questionId": "Q-PP-GATE-SENSITIVE",
+                "value": "yes"
+              },
+              "expectedPractice": "The people whose data your team uses were told, in a language and form they understand, what it is for and that it may be used to build an AI system. They were also told who will use it, how long it is kept and how to withdraw, and they agreed to the uses now planned. Where others collected the data, or an ethics committee waived consent, your team holds the record of that.",
+              "whyAsked": "Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data.",
+              "evidenceExamples": [
+                "blank consent form and information sheet",
+                "the ethics approval letter, or the waiver, or its reference",
+                "the consent clause of a data-access agreement"
+              ],
+              "answerLabels": {
+                "done": "Yes, we obtained consent",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet obtained",
+                "not_applicable": "No consent step applies"
+              },
+              "answerPrompts": {
+                "done": "Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones.",
+                "partly": "Say which uses and groups your consent covers so far and which it does not; this prints in the data card. Attach the blank form, never signed ones.",
+                "not_yet": "Say how and when you will seek consent or a waiver. This prints in the data card.",
+                "not_applicable": "Explain why your data needs neither consent nor a waiver."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-14",
+              "text": "Have you removed or replaced the details in your data that could identify a person, by anonymisation or pseudonymisation?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "PP-06"
+              ],
+              "primaryArea": "PP-06",
+              "tier": "must-have",
+              "gapSentence": "No complete removal of details in the data that could identify a person.",
+              "condition": {
+                "questionId": "Q-PP-GATE-SENSITIVE",
+                "value": "yes"
+              },
+              "expectedPractice": "Before analysis, your team removes or replaces direct identifiers and coarsens details that could identify a person in combination, such as exact dates, small villages or rare conditions. It checks the result for people who could still be singled out. Any key that links codes to people is kept apart from the data, open only to set roles.",
+              "whyAsked": "Removing names is not enough when a few details together point to one person, and if the data leaks or is shared, the people in it should not be recognisable.",
+              "evidenceExamples": [
+                "the anonymisation steps in the data management plan",
+                "the summary file from the anonymisation notebook (C-10)",
+                "a report of a check for people who could be singled out"
+              ],
+              "answerLabels": {
+                "done": "Yes, we removed the identifying details",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet removed or replaced",
+                "not_applicable": "No anonymisation step applies"
+              },
+              "answerPrompts": {
+                "done": "Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself.",
+                "partly": "Say which identifiers you have removed or replaced so far and which remain; this prints in the data card. Never give a linking key itself.",
+                "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
+                "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-16",
+              "text": "Which listed data quality checks have you run?",
+              "type": "checklist",
+              "options": [
+                "Missing data analysis",
+                "Outlier detection",
+                "Duplicate detection",
+                "Class imbalance analysis",
+                "Correlation matrix analysis",
+                "Distribution analysis across subgroups",
+                "Data lineage/provenance tracking",
+                "Temporal consistency checks"
+              ],
+              "optionGapMap": {
+                "Missing data analysis": [
+                  {
+                    "area": "PP-02",
+                    "role": "primary"
+                  }
+                ],
+                "Outlier detection": [
+                  {
+                    "area": "IP-07",
+                    "role": "supporting"
+                  }
+                ],
+                "Duplicate detection": [
+                  {
+                    "area": "IP-07",
+                    "role": "supporting"
+                  }
+                ],
+                "Class imbalance analysis": [
+                  {
+                    "area": "PP-02",
+                    "role": "supporting"
+                  },
+                  {
+                    "area": "PP-05",
+                    "role": "supporting"
+                  }
+                ],
+                "Correlation matrix analysis": [
+                  {
+                    "area": "PP-03",
+                    "role": "supplementary"
+                  }
+                ],
+                "Distribution analysis across subgroups": [
+                  {
+                    "area": "PP-04",
+                    "role": "primary"
+                  },
+                  {
+                    "area": "PP-05",
+                    "role": "supporting"
+                  }
+                ],
+                "Data lineage/provenance tracking": [
+                  {
+                    "area": "PO-07",
+                    "role": "primary"
+                  }
+                ],
+                "Temporal consistency checks": [
+                  {
+                    "area": "IP-07",
+                    "role": "supporting"
+                  }
+                ]
+              },
+              "principle": "Proportionality & Do Not Harm",
+              "gaps": [],
+              "primaryArea": "PP-02",
+              "tier": "good-practice",
+              "gapSentence": "Needed data quality checks not all run.",
+              "expectedPractice": "Before training a model, your team runs the quality checks its data needs and writes down what each found. For most tabular data that means all eight checks listed. For images, text or audio, the reason says which checks do not fit and what was done instead.",
+              "whyAsked": "Quality problems found after training are far harder to trace, and the most common are records missing for some places or periods.",
+              "evidenceExamples": [
+                "the summary file from the data quality notebook (C-03)",
+                "a data-quality report"
+              ],
+              "answerLabels": {
+                "done": "Every check our data needs",
+                "partly": "Some of the checks our data needs",
+                "not_yet": "No checks run yet",
+                "not_applicable": "No check of data quality applies"
+              },
+              "answerPrompts": {
+                "done": "Tick the checks you ran, and say why any check you left out does not fit your data. Your ticks and this text print in the data card.",
+                "partly": "Tick the checks you ran, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card.",
+                "not_yet": "Say which checks your data needs and when you will run them. This prints in the data card.",
+                "not_applicable": "Explain why your project uses no data that these checks could apply to."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-17",
+              "text": "Which listed bias types have you assessed your data for?",
+              "type": "checklist",
+              "options": [
+                "Historical bias",
+                "Population bias",
+                "Sampling/generalization bias",
+                "Labeling bias",
+                "Survey bias",
+                "Survivorship bias",
+                "Measurement bias",
+                "Exclusion bias"
+              ],
+              "optionGapMap": {
+                "Historical bias": [
+                  {
+                    "area": "PP-03",
+                    "role": "primary"
+                  }
+                ],
+                "Population bias": [
+                  {
+                    "area": "PP-04",
+                    "role": "primary"
+                  }
+                ],
+                "Sampling/generalization bias": [
+                  {
+                    "area": "PP-05",
+                    "role": "primary"
+                  }
+                ],
+                "Labeling bias": [
+                  {
+                    "area": "PP-07",
+                    "role": "primary"
+                  }
+                ],
+                "Survey bias": [
+                  {
+                    "area": "PP-05",
+                    "role": "supplementary"
+                  }
+                ],
+                "Survivorship bias": [
+                  {
+                    "area": "PP-05",
+                    "role": "supporting"
+                  }
+                ],
+                "Measurement bias": [
+                  {
+                    "area": "PP-02",
+                    "role": "supporting"
+                  }
+                ],
+                "Exclusion bias": [
+                  {
+                    "area": "PP-04",
+                    "role": "supporting"
+                  }
+                ]
+              },
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [],
+              "primaryArea": "PP-03",
+              "tier": "good-practice",
+              "gapSentence": "Bias types that fit the data not all checked.",
+              "expectedPractice": "Your team checks its data for each type of bias that fits how the data was made, and writes down what it found. Most projects need checks for historical, population, sampling, measurement and exclusion bias, for labelling bias where people assigned labels, and for survey and survivorship bias where those apply. The reason says why each unticked type does not fit.",
+              "whyAsked": "Each type of bias enters data in its own way, so each needs its own check.",
+              "evidenceExamples": [
+                "the bias assessment notes",
+                "the summary file from the data bias notebook (C-04)",
+                "a data-quality report with a section on bias"
+              ],
+              "answerLabels": {
+                "done": "Every type that fits our data",
+                "partly": "Some of the types that fit",
+                "not_yet": "No types checked yet",
+                "not_applicable": "No bias check applies"
+              },
+              "answerPrompts": {
+                "done": "Tick the types you checked, and say why any type you left out does not fit your data. Your ticks and this text print in the data card.",
+                "partly": "Tick the types you checked, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card.",
+                "not_yet": "Say which types of bias fit your data and when you will check them. This prints in the data card.",
+                "not_applicable": "Explain why your project uses no data that could carry these biases."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-18",
+              "text": "Have you checked whether the way your data was collected could leave some people out?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-05",
+                "PP-02"
+              ],
+              "primaryArea": "PP-05",
+              "tier": "must-have",
+              "gapSentence": "No complete account of who the data collection could have left out.",
+              "expectedPractice": "Your team describes how people or records came into the data and who could be missing, such as people without phones, those who do not attend clinics, or areas without coverage. It writes down how it measured or corrected for that.",
+              "whyAsked": "Data gathered only from people who are easy to reach leaves out the rest, so your model works least well for those already hardest to serve.",
+              "evidenceExamples": [
+                "the sampling section of the protocol",
+                "a comparison of who is in the data with who was eligible",
+                "a note on corrections made"
+              ],
+              "answerLabels": {
+                "done": "Yes, we checked who is left out",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of who is left out applies"
+              },
+              "answerPrompts": {
+                "done": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card.",
+                "partly": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to check. This prints in the data card.",
+                "not_yet": "Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card.",
+                "not_applicable": "Explain why no one eligible could be missing from your data."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-19",
+              "text": "Have you checked whether past patterns in your data reflect discrimination or systemic inequity?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-03"
+              ],
+              "primaryArea": "PP-03",
+              "tier": "must-have",
+              "gapSentence": "No full check of whether past decisions in the data treated some groups unfairly.",
+              "expectedPractice": "Your team looks at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It writes down what it found and whether it changed the labels, the features or the use of your model because of it.",
+              "whyAsked": "A model trained on past decisions learns to repeat them, including unfair ones, and records of who received a service often show access, not need.",
+              "evidenceExamples": [
+                "a written analysis of past patterns by group",
+                "notes from a review with domain experts",
+                "the decision note on changes made"
+              ],
+              "answerLabels": {
+                "done": "Yes, we checked past decisions",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of past decisions applies"
+              },
+              "answerPrompts": {
+                "done": "Say which past decisions you examined, what you found and what you changed, facts first. This prints in the data card.",
+                "partly": "Say which past decisions you have examined so far, what you found and what is still to examine. This prints in the data card.",
+                "not_yet": "Say which past decisions in your data you will examine, and when. This prints in the data card.",
+                "not_applicable": "Explain why your data records no past decisions about people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ]
+            },
+            {
+              "id": "Q-PP-20",
+              "text": "Have you checked whether your data is recent enough for the time your system will be used?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "PP-02",
+                "PO-01"
+              ],
+              "primaryArea": "PP-02",
+              "tier": "good-practice",
+              "gapSentence": "No full check that the data is still recent enough for its use.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team records the period the data covers and checks whether conditions have changed since, for example new policies, seasons, outbreaks, prices or devices. It writes down whether the data still fits the period your system will be used in.",
+              "whyAsked": "Data describes the time it was collected, so a model built on old data may serve a situation that no longer exists.",
+              "answerLabels": {
+                "done": "Yes, we checked the data's age",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of the data's age applies"
+              },
+              "answerPrompts": {
+                "done": "Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card.",
+                "partly": "Give the period the data covers and the changes checked so far, and say what is left to check. This prints in the data card.",
+                "not_yet": "Give the period the data covers, and say when you will check what has changed since. This prints in the data card.",
+                "not_applicable": "Explain why the age of your data cannot affect your system."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the data description with dates",
+                "a note on changes since collection",
+                "a comparison of older and recent data"
+              ]
+            },
+            {
+              "id": "Q-PP-21",
+              "text": "Have you set rules for who can use your data, how it is shared and how long it is kept?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PP-06",
+                "PO-03"
+              ],
+              "primaryArea": "PP-06",
+              "tier": "must-have",
+              "gapSentence": "No complete written rules for using, sharing and keeping the data.",
+              "expectedPractice": "Your team writes down who may use the data and how, the conditions for sharing it with partners, and where it is stored. It also sets how long the data is kept, how it is deleted and who decides, by role. In proportion to the risk, this can be a section of the data management plan.",
+              "whyAsked": "Data that nobody governs drifts into copies on laptops and shared drives, outside the protections the people in it were promised and the project's agreements.",
+              "answerLabels": {
+                "done": "Yes, we set the rules",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet set",
+                "not_applicable": "No governance of the data applies"
+              },
+              "answerPrompts": {
+                "done": "Say who can use the data, where it is stored and the sharing conditions, facts first, naming people by role, never by name. This prints in the data card.",
+                "partly": "Say which rules are set so far, naming people by role, never by name, and which are still missing. This prints in the data card.",
+                "not_yet": "Say who holds the data now, by role, never by name, and when you will set the rules. This prints in the data card.",
+                "not_applicable": "Explain why your project holds no data that needs rules on use, sharing or keeping."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the data management plan",
+                "a data-sharing or data-access agreement",
+                "the storage and access settings, described or linked"
+              ]
+            },
+            {
+              "id": "Q-PP-22",
+              "text": "Have you checked whether your data has enough examples of rare cases and conditions?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-02",
+                "PP-04"
+              ],
+              "primaryArea": "PP-02",
+              "tier": "good-practice",
+              "gapSentence": "No full check that the data has enough examples of each rare case.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team lists the rare cases and conditions your system will meet in use and checks how many of each are in the data. It writes down which are too few to learn from and how it handled them, for example by collecting more, grouping them or stating them as a limit.",
+              "whyAsked": "Rare cases, such as a severe illness or an unusual pest, often have the most at stake, and a model that has seen too few of them handles them badly.",
+              "answerLabels": {
+                "done": "Yes, we counted the rare cases",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet counted",
+                "not_applicable": "No check of rare cases applies"
+              },
+              "answerPrompts": {
+                "done": "Name the rare cases you checked, how many of each the data holds and what you did about those too few to learn from. This prints in the data card and the model card.",
+                "partly": "Name the rare cases checked so far and how many of each the data holds, and those still to check. This prints in the data card and the model card.",
+                "not_yet": "Name the rare cases you expect your system to meet, and when you will count them. This prints in the data card and the model card.",
+                "not_applicable": "Explain why your system will meet no rare case that matters."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a count of rare cases in the data",
+                "the summary file from a data profiling notebook",
+                "a note on the cases stated as limits"
+              ]
+            },
+            {
+              "id": "Q-PP-23",
+              "text": "Have domain experts reviewed the quality and relevance of your data?",
+              "type": "likert-5",
+              "principle": "Multi-stakeholder Collaboration",
+              "gaps": [
+                "PP-07",
+                "PP-02"
+              ],
+              "primaryArea": "PP-07",
+              "tier": "good-practice",
+              "gapSentence": "No full review of the data and its labels by domain experts.",
+              "noControlCovers": true,
+              "expectedPractice": "People who know the field the data comes from, such as clinicians, agronomists or teachers, have reviewed a sample of the data and its labels. They looked for errors and for meaning lost in recording, and your team wrote down what they found and what it changed.",
+              "whyAsked": "Domain experts notice errors that checks by code miss, such as a diagnosis code used differently at one clinic, and their review is often the cheapest way to find them.",
+              "answerLabels": {
+                "done": "Yes, we had experts review it",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet reviewed",
+                "not_applicable": "No expert review applies"
+              },
+              "answerPrompts": {
+                "done": "Say who reviewed the data, by role, what they looked at, what they found and what you changed. This prints in the data card.",
+                "partly": "Say who has reviewed which part of the data so far, by role, and what is still to review. This prints in the data card.",
+                "not_yet": "Say which experts, by role, you will ask to review the data, and when. This prints in the data card.",
+                "not_applicable": "Explain why your data needs no review by people who know the field it comes from."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "notes from the expert review",
+                "a list of corrections made after the review",
+                "terms of reference for the reviewers"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "in-processing": {
+      "modules": [
+        {
+          "id": "in-model-dev",
+          "title": "Model Development & Training",
+          "description": "Assess how the model was selected, designed, and trained.",
+          "momentsOfBias": [
+            "Algorithmic bias",
+            "Aggregation bias",
+            "Confirmation bias"
+          ],
+          "questions": [
+            {
+              "id": "Q-IP-01",
+              "text": "Have you written down why you chose this type of model for your problem and your data?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "IP-03",
+                "IP-04"
+              ],
+              "primaryArea": "IP-03",
+              "tier": "good-practice",
+              "gapSentence": "No complete written account of why this type of model fits the problem.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team writes down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also notes what it gave up by choosing it.",
+              "whyAsked": "A model chosen by habit may be harder to explain and keep running than the problem needs, and a written choice shows later users what it was built to do.",
+              "answerLabels": {
+                "done": "Yes, we wrote down the choice",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet written down",
+                "not_applicable": "No choice of model type applies"
+              },
+              "answerPrompts": {
+                "done": "Name the model type, the alternatives you considered and why you chose it, in a few factual lines. This prints in the model card.",
+                "partly": "Name the model type and the alternatives considered so far, and what is still to write down. This prints in the model card.",
+                "not_yet": "Name the model type you expect to use and when you will write down the choice. This prints in the model card.",
+                "not_applicable": "Explain why your project has no type of model to choose."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the model choice note",
+                "the methods section of the protocol",
+                "a comparison table of candidate models"
+              ]
+            },
+            {
+              "id": "Q-IP-02",
+              "text": "Have you checked that your training, validation and test sets come from the same population?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PP-05",
+                "IP-02"
+              ],
+              "primaryArea": "IP-02",
+              "tier": "good-practice",
+              "gapSentence": "No full check that the training, validation and test sets come from one population.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team splits its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checks that the sets come from the same population, and writes down how the test set differs from the setting of use.",
+              "whyAsked": "When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until your model is in use.",
+              "answerLabels": {
+                "done": "Yes, we checked the splits",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of the data splits applies"
+              },
+              "answerPrompts": {
+                "done": "Say how you split the data and checked the splits, facts first, then how the test data differs from where your model will be used. This prints in the model card.",
+                "partly": "Say how you split the data, what you have checked so far and what is still to check. This prints in the model card.",
+                "not_yet": "Say how you plan to split the data and when you will check the splits. This prints in the model card.",
+                "not_applicable": "Explain why your model needs no separate training, validation and test sets."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the data split code or its description",
+                "a table comparing the sets by group and source",
+                "the evaluation section of the protocol"
+              ]
+            },
+            {
+              "id": "Q-IP-03",
+              "text": "Have you measured the different kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "IP-04"
+              ],
+              "primaryArea": "IP-04",
+              "tier": "good-practice",
+              "gapSentence": "No complete account of the kinds of error the model makes.",
+              "noControlCovers": true,
+              "expectedPractice": "On held-out test data, your team reports the confusion matrix and the measures that matter for its use, such as precision, recall, specificity and F1. It writes down which kind of error costs the people affected more, and so which measure it watches most.",
+              "whyAsked": "Accuracy alone can hide a model that misses most of the cases that matter, and which error is worse, a missed case or a false alarm, depends on the use.",
+              "answerLabels": {
+                "done": "Yes, we measured the errors",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet measured",
+                "not_applicable": "No measure of errors applies"
+              },
+              "answerPrompts": {
+                "done": "Name the measures you report, why you chose them and the error that costs most. Give numbers, not judgements; attach the results file, which the model card lists, and type the numbers into the card.",
+                "partly": "Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists.",
+                "not_yet": "Name the measures you will report, the error you expect to cost most, and when you will measure them.",
+                "not_applicable": "Explain why your model makes no predictions whose errors can be measured."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the evaluation report with the confusion matrix",
+                "the summary file from the evaluation notebook",
+                "a link to the metrics in the repository"
+              ]
+            },
+            {
+              "id": "Q-IP-04",
+              "text": "Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "IP-01",
+                "IP-02",
+                "IP-04"
+              ],
+              "primaryArea": "IP-01",
+              "tier": "must-have",
+              "gapSentence": "No complete performance results for each group that matters.",
+              "expectedPractice": "Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. It names any group too small for a reliable estimate, and does not leave it out.",
+              "whyAsked": "A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors.",
+              "answerLabels": {
+                "done": "Yes, we measured results by group",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet measured by group",
+                "not_applicable": "No measure by group applies"
+              },
+              "answerPrompts": {
+                "done": "Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "partly": "Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "not_yet": "Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "not_applicable": "Explain why your model's data and outputs involve no groups of people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the summary file from the disaggregated performance notebook (C-14)",
+                "a per-group metrics table with group sizes"
+              ]
+            },
+            {
+              "id": "Q-IP-06",
+              "text": "Which fairness measures have you computed?",
+              "type": "checklist",
+              "options": [
+                "Statistical Parity",
+                "Conditional Statistical Parity",
+                "Predictive Parity",
+                "False Positive Error Rate Balance",
+                "False Negative Error Rate Balance",
+                "Overall Accuracy Equality",
+                "Treatment Equality",
+                "Conditional Use Accuracy Equality",
+                "Test Fairness / Well-Calibration"
+              ],
+              "optionGapMap": {
+                "Statistical Parity": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ],
+                "Conditional Statistical Parity": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  },
+                  {
+                    "area": "IP-02",
+                    "role": "primary"
+                  }
+                ],
+                "Predictive Parity": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ],
+                "False Positive Error Rate Balance": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ],
+                "False Negative Error Rate Balance": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ],
+                "Overall Accuracy Equality": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ],
+                "Treatment Equality": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ],
+                "Conditional Use Accuracy Equality": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  },
+                  {
+                    "area": "IP-02",
+                    "role": "supporting"
+                  }
+                ],
+                "Test Fairness / Well-Calibration": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  }
+                ]
+              },
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "IP-01"
+              ],
+              "primaryArea": "IP-01",
+              "tier": "must-have",
+              "gapSentence": "Fairness measures that fit the model's use not all computed.",
+              "expectedPractice": "Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out.",
+              "whyAsked": "Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and your team says why.",
+              "answerLabels": {
+                "done": "Every measure that fits our use",
+                "partly": "Some of the measures that fit",
+                "not_yet": "No measures computed yet",
+                "not_applicable": "No fairness measure applies"
+              },
+              "answerPrompts": {
+                "done": "Tick the measures you computed, say why they fit, and give the threshold you set for each and the groups compared. Explain each unticked measure; your ticks and this text print in the model card.",
+                "partly": "Tick the measures computed so far, with the threshold for each and the groups compared, and name those still to compute. Your ticks and this text print in the model card.",
+                "not_yet": "Write that no fairness measure is computed yet, then name the measures you expect to fit your use and when you will compute them. This prints in the model card.",
+                "not_applicable": "Explain why fairness between groups of people does not arise for your model."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the summary file from the subgroup fairness notebook (C-13)",
+                "a fairness report with the measures by group",
+                "the decision note on which measures fit"
+              ]
+            },
+            {
+              "id": "Q-IP-07",
+              "text": "Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "IP-03"
+              ],
+              "primaryArea": "IP-03",
+              "tier": "good-practice",
+              "gapSentence": "No full explanation of what drives the model's predictions.",
+              "expectedPractice": "Your team uses at least one explanation method that fits its model, such as feature importance, SHAP or LIME. It checks with people who know the field whether the main drivers of predictions make sense, and writes down what it found, including any driver that should not matter.",
+              "whyAsked": "Explanations show whether a model relies on what it should, and a driver that makes no sense to a domain expert is often the first sign of a data problem.",
+              "answerLabels": {
+                "done": "Yes, we used an explanation method",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet applied",
+                "not_applicable": "No explanation method applies"
+              },
+              "answerPrompts": {
+                "done": "Name the method and main drivers, whether a domain expert, by role, reviewed them, what they concluded and where this is kept.",
+                "partly": "Name the method used so far and the drivers it showed, and what is still to do, such as the expert review.",
+                "not_yet": "Name the method you plan to use and when, and who will review the drivers, by role.",
+                "not_applicable": "Explain why your model needs no explanation of how it decides."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the summary file from the explainability analysis notebook (C-18)",
+                "an explanation report with its plots",
+                "notes from the expert review of the drivers"
+              ]
+            },
+            {
+              "id": "Q-IP-08",
+              "text": "Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "IP-05"
+              ],
+              "primaryArea": "IP-05",
+              "tier": "good-practice",
+              "gapSentence": "No full test of the model on noisy, incomplete or unusual inputs.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team tests the model on inputs that differ from its training data in the ways expected in use, for example added noise, missing or wrong values, rare cases, lower image or sound quality, and other dialects, devices or sites. It uses methods such as perturbation tests, held-out sites or the Adversarial Robustness Toolbox, and writes down how much performance changed and what it did.",
+              "whyAsked": "Field data is noisier than the data a model is built on, so a model never tested on worse inputs can lose much of its accuracy in use without warning.",
+              "answerLabels": {
+                "done": "Yes, we tested other inputs",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet tested",
+                "not_applicable": "No test on other inputs applies"
+              },
+              "answerPrompts": {
+                "done": "Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card.",
+                "partly": "Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.",
+                "not_yet": "Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card.",
+                "not_applicable": "Explain why your model needs no testing on data that differs from its training data."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the summary file from the perturbation part of the explainability analysis notebook (C-18)",
+                "a robustness test report",
+                "results on a held-out site or device"
+              ]
+            },
+            {
+              "id": "Q-IP-16",
+              "text": "Have you compared your model with a simple baseline, such as always predicting the most common class?",
+              "type": "likert-5",
+              "principle": "Proportionality & Do Not Harm",
+              "gaps": [
+                "PP-01",
+                "IP-03"
+              ],
+              "primaryArea": "IP-03",
+              "tier": "good-practice",
+              "gapSentence": "No full comparison of the model with a simple baseline.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team compares its model, on the same test data, with one or more simple baselines, such as always predicting the most common class, the current rule or a logistic regression, and writes down whether the gain justifies the extra complexity.",
+              "whyAsked": "A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything.",
+              "answerLabels": {
+                "done": "Yes, we compared it with a baseline",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet compared",
+                "not_applicable": "No comparison with a baseline applies"
+              },
+              "answerPrompts": {
+                "done": "Name the baseline, both results, what you decided and where the comparison is kept.",
+                "partly": "Name the baselines compared so far, with both results, and those still to run.",
+                "not_yet": "Name the baseline you will use, and when you will run the comparison.",
+                "not_applicable": "Explain why your team trains no model to compare with a baseline."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the evaluation report with the baseline results",
+                "the summary file from the evaluation notebook"
+              ]
+            },
+            {
+              "id": "Q-IP-17",
+              "text": "Have you checked whether your model relies on shortcuts in the data that will not hold in use?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "IP-03",
+                "IP-05"
+              ],
+              "primaryArea": "IP-03",
+              "tier": "good-practice",
+              "gapSentence": "No full check of whether the model relies on shortcuts in the data.",
+              "expectedPractice": "Your team looks for features that only happen to go with the outcome in its data, such as the source site, a watermark or the time of recording. It checks whether the model relies on them, using explanations, tests on data from other sources or removing the suspect feature, and writes down what it found.",
+              "whyAsked": "A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it.",
+              "answerLabels": {
+                "done": "Yes, we checked for shortcuts",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check for shortcuts applies"
+              },
+              "answerPrompts": {
+                "done": "Name the suspect features, how you checked them, what you found and changed, and where this is kept.",
+                "partly": "Name the features checked so far, how you checked them, what you found and those still to check.",
+                "not_yet": "Name the features you suspect, and when you will check them.",
+                "not_applicable": "Explain why your model does not learn from data, for example because it is a fixed set of rules."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "an explanation report showing the main drivers",
+                "results on data from another site",
+                "a note on the features removed and why"
+              ]
+            },
+            {
+              "id": "Q-IP-18",
+              "text": "Have you checked whether your model's confidence matches how often it is right?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "IP-04"
+              ],
+              "primaryArea": "IP-04",
+              "tier": "good-practice",
+              "gapSentence": "No full check that the model's confidence matches how often it is right.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team checks whether the model's stated confidence matches how often it is right, for example with a calibration plot on test data, and corrects it if needed. It writes down how users should treat low-confidence outputs.",
+              "whyAsked": "Users act on a model's stated confidence, so a model that is confident and wrong is more dangerous than one that says it is unsure.",
+              "answerLabels": {
+                "done": "Yes, we checked its confidence",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of confidence applies"
+              },
+              "answerPrompts": {
+                "done": "Say how you checked calibration, what you found, how you handle low-confidence outputs and where this is kept.",
+                "partly": "Say which calibration checks you have run so far, what you found and what is still to check.",
+                "not_yet": "Say how and when you will check calibration, and how you handle low-confidence outputs until then.",
+                "not_applicable": "Explain why your model gives no confidence or probability that users act on."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a calibration plot or table",
+                "the summary file from the evaluation notebook",
+                "the rule for handling outputs with low confidence"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "in-eval-fairness",
+          "title": "Evaluation, Fairness & Documentation",
+          "description": "Assess model evaluation rigor, fairness analysis, and documentation practices.",
+          "momentsOfBias": [
+            "Evaluation bias",
+            "Aggregation bias",
+            "Automation bias"
+          ],
+          "questions": [
+            {
+              "id": "Q-IP-09",
+              "text": "Have you chosen the simplest model that performs well enough?",
+              "type": "likert-5",
+              "principle": "Proportionality & Do Not Harm",
+              "gaps": [
+                "IP-03",
+                "PP-01"
+              ],
+              "primaryArea": "IP-03",
+              "tier": "good-practice",
+              "gapSentence": "No full check that the model is the simplest one that performs well enough.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team sets what acceptable performance means for this use, then chooses the simplest model that reaches it. It weighs how far the people affected, and those who act on the outputs, need to follow each decision, and writes down the choice and what it traded.",
+              "whyAsked": "Simpler models are easier to explain, check and keep running, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it.",
+              "answerLabels": {
+                "done": "Yes, we chose the simplest that works",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet chosen",
+                "not_applicable": "No search for a simpler model applies"
+              },
+              "answerPrompts": {
+                "done": "Give the performance you set as acceptable, the simpler models you tried, why you chose yours and where this is recorded.",
+                "partly": "Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide.",
+                "not_yet": "Say what performance would be acceptable for this use, and when you will compare simpler models.",
+                "not_applicable": "Explain why your project has no choice between simpler and more complex models."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the model choice note, stating the acceptable performance",
+                "a comparison table of simpler and more complex models"
+              ]
+            },
+            {
+              "id": "Q-IP-10",
+              "text": "Have you recorded everything needed to train the same model again, including its settings, random seeds, code and software versions?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "IP-06"
+              ],
+              "primaryArea": "IP-06",
+              "tier": "good-practice",
+              "gapSentence": "No complete record of what is needed to train the same model again.",
+              "expectedPractice": "Your team records what is needed to re-run training and get the same model, and keeps it with the model: the code and data versions, the preprocessing steps, the settings including hyperparameters and random seeds, and the software versions.",
+              "whyAsked": "Small changes in settings or software can change how a model behaves, so without these records nobody, including your team a year later, can repeat or check a result.",
+              "answerLabels": {
+                "done": "Yes, we recorded how to retrain it",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet recorded",
+                "not_applicable": "No record for retraining applies"
+              },
+              "answerPrompts": {
+                "done": "Say where the training records are kept and what they include. Say whether someone has re-run training from them.",
+                "partly": "Say what the training records include so far, where they are kept and what is still missing.",
+                "not_yet": "Say what you will record, where you will keep it, and when.",
+                "not_applicable": "Explain why no one will need to train your model again."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a link to the configuration files in the repository",
+                "an experiment-tracking record, for example from MLflow",
+                "the environment file listing package versions"
+              ]
+            },
+            {
+              "id": "Q-IP-11",
+              "text": "Have you checked that no records are lost or changed as you move and process your data?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "IP-07"
+              ],
+              "primaryArea": "IP-07",
+              "tier": "good-practice",
+              "gapSentence": "No full check for lost, duplicated or changed records at each processing step.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team has checks at each step of its data pipeline that catch lost, duplicated or changed records, for example row counts, value ranges, units, date formats and the character encoding of local languages. It writes down what the checks found.",
+              "whyAsked": "Errors made while data is moved and transformed are silent and can bias your model, and checks at each step catch them where they are cheap to fix.",
+              "answerLabels": {
+                "done": "Yes, we checked each step",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of the data pipeline applies"
+              },
+              "answerPrompts": {
+                "done": "Name each check and its step, what it found, how you fixed that and where this is kept.",
+                "partly": "Name the checks running so far and at which steps, and the steps still without one.",
+                "not_yet": "Name the steps where you will add checks, and when.",
+                "not_applicable": "Explain why your data is never moved or changed before training."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the validation rules or test code",
+                "a pipeline log showing the checks",
+                "a note on the errors found and fixed"
+              ]
+            },
+            {
+              "id": "Q-IP-12",
+              "text": "Have you written or updated a model card for your model?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PO-07",
+                "IP-06"
+              ],
+              "primaryArea": "IP-06",
+              "tier": "good-practice",
+              "gapSentence": "No complete model card that matches the current model.",
+              "expectedPractice": "Your team has a model card for the current version of the model and updates it when the model changes. It covers the intended use, the data, performance overall and by group, the limits and the conditions for use. A model card issued by this platform counts.",
+              "whyAsked": "A model card tells those who deploy or rely on a model what it can and cannot do, and without one its limits are lost when the team moves on.",
+              "answerLabels": {
+                "done": "Yes, we keep a model card",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet written",
+                "not_applicable": "No model card applies"
+              },
+              "answerPrompts": {
+                "done": "Say which version of your model the card describes and where it is kept. Attach or link it; the model card lists it.",
+                "partly": "Say which parts of the card are written, which are missing and where the draft is kept.",
+                "not_yet": "Say when you will write the card and who will keep it up to date, by role.",
+                "not_applicable": "Explain why your model needs no model card."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the model card (C-17)",
+                "an issued model card from this platform",
+                "a link to the model card in the repository"
+              ]
+            },
+            {
+              "id": "Q-IP-13",
+              "text": "Which other evaluation methods have you used?",
+              "type": "checklist",
+              "options": [
+                "Cross-validation (k-fold)",
+                "Bootstrapping",
+                "Nested cross-validation",
+                "Learning curves analysis",
+                "Calibration analysis",
+                "Error analysis by subgroup",
+                "Sensitivity/perturbation analysis",
+                "AUC-ROC curve analysis"
+              ],
+              "optionGapMap": {
+                "Cross-validation (k-fold)": [
+                  {
+                    "area": "IP-04",
+                    "role": "primary"
+                  }
+                ],
+                "Bootstrapping": [
+                  {
+                    "area": "IP-04",
+                    "role": "supporting"
+                  }
+                ],
+                "Nested cross-validation": [
+                  {
+                    "area": "IP-04",
+                    "role": "supplementary"
+                  }
+                ],
+                "Learning curves analysis": [
+                  {
+                    "area": "IP-05",
+                    "role": "primary"
+                  }
+                ],
+                "Calibration analysis": [
+                  {
+                    "area": "IP-04",
+                    "role": "supporting"
+                  }
+                ],
+                "Error analysis by subgroup": [
+                  {
+                    "area": "IP-01",
+                    "role": "supporting"
+                  },
+                  {
+                    "area": "IP-02",
+                    "role": "primary"
+                  }
+                ],
+                "Sensitivity/perturbation analysis": [
+                  {
+                    "area": "IP-05",
+                    "role": "primary"
+                  }
+                ],
+                "AUC-ROC curve analysis": [
+                  {
+                    "area": "IP-04",
+                    "role": "supporting"
+                  }
+                ]
+              },
+              "principle": "Reproducibility & Accountability",
+              "gaps": [],
+              "primaryArea": "IP-04",
+              "tier": "good-practice",
+              "gapSentence": "Evaluation methods the model needs not all used.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team uses the evaluation methods its model and data need to give stable and realistic estimates, and writes down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis, and calibration and AUC-ROC where the model gives probabilities. Your team explains each unticked method as not relevant.",
+              "whyAsked": "One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak.",
+              "answerLabels": {
+                "done": "Every method our model needs",
+                "partly": "Some of the methods our model needs",
+                "not_yet": "No methods applied yet",
+                "not_applicable": "No other evaluation method applies"
+              },
+              "answerPrompts": {
+                "done": "Tick the methods you used, give the main result of each and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card.",
+                "partly": "Tick the methods used so far with the main result of each, and say whether each unticked one does not fit or is still to do. This text and your AUC-ROC tick print in the model card.",
+                "not_yet": "Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card.",
+                "not_applicable": "Explain why your team does not train or evaluate a model of its own."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the evaluation report",
+                "the summary file from the evaluation notebook"
+              ]
+            },
+            {
+              "id": "Q-IP-14",
+              "text": "Have you checked whether pooling data across populations hides important differences between them?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "IP-02"
+              ],
+              "primaryArea": "IP-02",
+              "tier": "must-have",
+              "gapSentence": "No full check of whether pooling the data hides differences between populations.",
+              "expectedPractice": "Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or separate handling is needed.",
+              "whyAsked": "Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone.",
+              "answerLabels": {
+                "done": "Yes, we compared the subpopulations",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet compared",
+                "not_applicable": "No check of pooled data applies"
+              },
+              "answerPrompts": {
+                "done": "Name the subpopulations compared, what you found and decided, and where this is recorded.",
+                "partly": "Name the subpopulations compared so far, what you found and those still to compare.",
+                "not_yet": "Name the subpopulations you pooled, and when you will compare them.",
+                "not_applicable": "Explain why your data comes from one population, with nothing pooled."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a table of results by subpopulation",
+                "a note on the decision to pool or to separate"
+              ]
+            },
+            {
+              "id": "Q-IP-15",
+              "text": "Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "IP-01",
+                "IP-04"
+              ],
+              "primaryArea": "IP-01",
+              "tier": "must-have",
+              "gapSentence": "No full comparison of results by group before and after tuning.",
+              "expectedPractice": "Your team checks whether its tuning choices, such as the decision threshold, class weights and the measure it optimises, make results worse for some groups. It compares results by group before and after tuning, and writes down the changes it made.",
+              "whyAsked": "Tuning for the best overall result often favours the largest group, and a threshold chosen on the whole population can leave a smaller group with far more missed cases.",
+              "answerLabels": {
+                "done": "Yes, we checked tuning by group",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of tuning by group applies"
+              },
+              "answerPrompts": {
+                "done": "Say which tuning choices you checked and what changed by group, facts first, then what you changed. This prints in the model card.",
+                "partly": "Say which tuning choices you have checked so far, what changed by group and which are still to check. This prints in the model card.",
+                "not_yet": "Name the tuning choices you will check by group, and when. This prints in the model card.",
+                "not_applicable": "Explain why your model has no settings that you tune."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "results by group before and after tuning",
+                "the summary file from the bias mitigation notebook (C-15)",
+                "the tuning configuration with notes"
+              ]
+            },
+            {
+              "id": "Q-IP-19",
+              "text": "Have you assessed whether your model's errors harm some groups more than others?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "IP-01",
+                "IP-02"
+              ],
+              "primaryArea": "IP-01",
+              "tier": "must-have",
+              "gapSentence": "No finished assessment of whether the model's errors harm some groups more than others.",
+              "expectedPractice": "Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it.",
+              "whyAsked": "The same error rate can mean very different harm for different groups, and knowing who bears the errors shows where safeguards are needed.",
+              "answerLabels": {
+                "done": "Yes, we assessed who bears the errors",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet assessed",
+                "not_applicable": "No assessment of harm by group applies"
+              },
+              "answerPrompts": {
+                "done": "Describe the consequences of each kind of error, then the groups that bear more of them. Give rates, never records about people; this prints in the model card.",
+                "partly": "Describe the consequences and groups assessed so far, and what is still to assess. Give rates, never records about people; this prints in the model card.",
+                "not_yet": "Describe the kinds of error your model can make, and when you will compare them across groups. This prints in the model card.",
+                "not_applicable": "Explain why your model's errors cannot fall on people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a table of error rates by group",
+                "a written note on the consequences of each kind of error",
+                "the summary file from the disaggregated performance notebook (C-14)"
+              ]
+            },
+            {
+              "id": "Q-IP-20",
+              "text": "Have you written down your model's known limits, the errors it makes and when it should not be used?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PO-07",
+                "IP-03"
+              ],
+              "primaryArea": "IP-03",
+              "tier": "good-practice",
+              "gapSentence": "No complete record of the model's limits, errors and when not to use it.",
+              "expectedPractice": "Your team writes down where the model is known to perform poorly or was not tested: populations, places, devices, languages and time periods. It also records the kinds of errors it makes and the situations where it must not be used. It writes for the people who will deploy or rely on the model, and keeps the text with the model.",
+              "whyAsked": "People who deploy a model later often use it outside its setting, and written limits stop a model built in one district or language being used untested in another.",
+              "answerLabels": {
+                "done": "Yes, we wrote down its limits",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet written down",
+                "not_applicable": "No record of limits applies"
+              },
+              "answerPrompts": {
+                "done": "Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses.",
+                "partly": "Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses.",
+                "not_yet": "Write any limit you already know, and when you will write the rest. This prints in the model card, under known limitations and out-of-scope uses.",
+                "not_applicable": "Explain why your model's limits need not be written down."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the model card or its limitations section",
+                "a test report showing the cases where the model goes wrong"
+              ]
+            },
+            {
+              "id": "Q-IP-21",
+              "text": "Have you used version control for your code, data processing and trained models?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "IP-06"
+              ],
+              "primaryArea": "IP-06",
+              "tier": "good-practice",
+              "gapSentence": "No complete history of changes to the code, data processing and trained models.",
+              "expectedPractice": "Your team keeps its code, data processing and trained models under version control, for example Git for code and DVC or MLflow for data and models. Each model in use can then be traced to the code and data that made it.",
+              "whyAsked": "Without versions nobody can tell which code and data produced the model in use, and when something goes wrong that link is what lets your team find the cause.",
+              "answerLabels": {
+                "done": "Yes, we use version control",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet under version control",
+                "not_applicable": "No version control applies"
+              },
+              "answerPrompts": {
+                "done": "Say what you keep under version control, where and with which tools. Give the current model's version.",
+                "partly": "Say what is under version control so far, with which tools, and what is not yet.",
+                "not_yet": "Say when your code, data processing and models will be under version control, and with which tools.",
+                "not_applicable": "Explain why your project has no code, data or model that changes over time."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a link to the repository",
+                "the model registry entry",
+                "the data version record"
+              ]
+            },
+            {
+              "id": "Q-IP-22",
+              "text": "Have you checked whether someone could trick or manipulate your model?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "IP-05",
+                "IP-07"
+              ],
+              "primaryArea": "IP-05",
+              "tier": "good-practice",
+              "gapSentence": "No full check of how someone could trick or manipulate the model.",
+              "expectedPractice": "In proportion to the risk of misuse, your team considers how someone could trick or manipulate the model, such as with altered images, reworded text or fake inputs. It tests the most likely ways, for example with the Adversarial Robustness Toolbox or by hand, and writes down the results and the safeguards it chose.",
+              "whyAsked": "A model whose outputs bring a benefit or a penalty invites people to game it, and small changes to an input can flip a prediction.",
+              "answerLabels": {
+                "done": "Yes, we checked",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check for manipulation applies"
+              },
+              "answerPrompts": {
+                "done": "Name the kinds of manipulation you considered, how you tested them, what you found, your safeguards and where this is kept.",
+                "partly": "Name the kinds of manipulation tested so far and what you found, and those still to test.",
+                "not_yet": "Name the kinds of manipulation you think most likely, and when you will test them.",
+                "not_applicable": "Explain why no one gains from tricking your model."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "an adversarial test report",
+                "the summary file from the explainability analysis notebook (C-18)",
+                "a note on the safeguards chosen"
+              ]
+            },
+            {
+              "id": "Q-IP-24",
+              "text": "Have you tested your model on data from a later time than its training data?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "IP-05",
+                "PO-01"
+              ],
+              "primaryArea": "IP-05",
+              "tier": "good-practice",
+              "gapSentence": "No full test of the model on data from a later time.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team tests the model on data from a later period than its training data, or keeps the most recent data aside for testing. It writes down how performance changed over time and what that means for how long the model can be used.",
+              "whyAsked": "Seasons, policies and behaviour change, and your model's results can slip as they do. A test on later data shows how fast.",
+              "answerLabels": {
+                "done": "Yes, we tested on later data",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet tested",
+                "not_applicable": "No test on later data applies"
+              },
+              "answerPrompts": {
+                "done": "Give the training and test periods, how results changed, what you concluded about retraining and where this is kept.",
+                "partly": "Give the periods tested so far, how the results changed and what is still to test.",
+                "not_yet": "Say which later period you will test on, and when.",
+                "not_applicable": "Explain why your model will not be used on data from after its training period."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "results by time period",
+                "the evaluation report with a split by time"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "post-processing": {
+      "modules": [
+        {
+          "id": "post-deploy-monitor",
+          "title": "Deployment & Monitoring",
+          "description": "Assess deployment plans, monitoring capabilities, and operational safeguards.",
+          "momentsOfBias": [
+            "Deployment bias",
+            "Automation bias",
+            "Feedback loop bias"
+          ],
+          "questions": [
+            {
+              "id": "Q-PO-01",
+              "text": "Once your system is in use, do you regularly check whether its performance or its input data have changed?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "PO-01"
+              ],
+              "primaryArea": "PO-01",
+              "tier": "good-practice",
+              "gapSentence": "No full, scheduled check of whether the system's performance or input data have changed.",
+              "expectedPractice": "Once your system is in use, a named person checks on a set schedule whether its inputs and its performance have moved away from what it was tested on. Your team writes down the checks, their thresholds and who acts when a threshold is crossed.",
+              "whyAsked": "Data changes with seasons, new clinics, new phones and new policies. A system nobody watches gets worse unnoticed, often until it harms the people it serves.",
+              "answerLabels": {
+                "done": "Yes, we check on a set schedule",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked in use",
+                "not_applicable": "It will never be used outside the study"
+              },
+              "answerPrompts": {
+                "done": "Say what is checked, how often, the thresholds and who acts, by role. This prints in the model card.",
+                "partly": "Say which checks are set so far, with their thresholds and who acts, by role, and what is still missing. This prints in the model card.",
+                "not_yet": "If your system is not in use yet, say when it will be, then what you will check, the thresholds, who will act, by role, and when the checks start. This prints in the model card.",
+                "not_applicable": "Explain why your system will stay within the study."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the monitoring plan",
+                "a link to the dashboard or check script",
+                "the summary from the monitoring and drift detection notebook (C-21), used to set thresholds"
+              ]
+            },
+            {
+              "id": "Q-PO-02",
+              "text": "Have you set triggers for retraining your model, and written down the steps?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "PO-01"
+              ],
+              "primaryArea": "PO-01",
+              "tier": "good-practice",
+              "gapSentence": "No complete written triggers and steps for retraining the model.",
+              "expectedPractice": "Your team writes down what triggers retraining, such as a monitored measure crossing a threshold it set, a change in the people your system serves or a set date. It also writes down the steps to retrain and check the new model, and who decides, by role.",
+              "whyAsked": "Without agreed triggers and written steps, a model keeps running after it stops working well, or is retrained and put in use without checks.",
+              "answerLabels": {
+                "done": "Yes, we set triggers and steps",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet set",
+                "not_applicable": "No retraining of the model ever applies"
+              },
+              "answerPrompts": {
+                "done": "Name the triggers and the thresholds you set, then the steps and who decides, by role. This prints in the model card.",
+                "partly": "Name the triggers and steps set so far, who decides, by role, and what is still to set. This prints in the model card.",
+                "not_yet": "If your system is not in use yet, say when it will be, then name the triggers you expect to use and when you will write down the steps. This prints in the model card.",
+                "not_applicable": "Explain why your system needs no plan for retraining its model."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the retraining procedure",
+                "the monitoring plan with its thresholds",
+                "the record of a past retraining"
+              ]
+            },
+            {
+              "id": "Q-PO-03",
+              "text": "Can a person review and overrule your system's outputs before they are acted on?",
+              "type": "likert-5",
+              "principle": "Awareness & Literacy",
+              "gaps": [
+                "PO-02"
+              ],
+              "primaryArea": "PO-02",
+              "tier": "good-practice",
+              "gapSentence": "No complete, written way to review and overrule outputs before anyone acts on them.",
+              "expectedPractice": "People who use your system can review each output before anyone acts on it, or a sample in proportion to the risk, and can override it. Your team writes down how to override, who may do it, by role, and how overrides are recorded, and follows these steps.",
+              "whyAsked": "A person who can check and override your system catches errors before they harm someone, but only if the way to override is clear and people use it.",
+              "answerLabels": {
+                "done": "Yes, we can review and overrule outputs",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet able to overrule",
+                "not_applicable": "No review by a person applies"
+              },
+              "answerPrompts": {
+                "done": "Say who reviews outputs, by role, when, and how they override them. Say how often overrides happen and where they are recorded.",
+                "partly": "Say who reviews outputs so far, by role, how they override them, and what is still missing.",
+                "not_yet": "Say who will review outputs, by role, and when the way to override will be in place.",
+                "not_applicable": "Explain why your system's outputs need no review by a person."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the workflow showing the review step",
+                "a log or summary of overrides",
+                "the user guide section on overriding"
+              ]
+            },
+            {
+              "id": "Q-PO-04",
+              "text": "Have you written down who is responsible for each part of your system's outcomes?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "PO-03"
+              ],
+              "primaryArea": "PO-03",
+              "tier": "good-practice",
+              "gapSentence": "No complete record of who is responsible for each part of the system's outcomes.",
+              "expectedPractice": "Your team writes down who is responsible, by role and organisation, for each part of your system's outcomes, including deciding to deploy it, monitoring it, responding to harm, fixing errors and deciding to stop it. The people in those roles have agreed.",
+              "whyAsked": "When several organisations share a system, harms can go unaddressed because each thinks another is responsible. Named roles make clear who acts.",
+              "answerLabels": {
+                "done": "Yes, we wrote down who is responsible",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet written down",
+                "not_applicable": "No record of responsibilities applies"
+              },
+              "answerPrompts": {
+                "done": "List who holds each responsibility, by role and organisation, never by name. Say how they agreed and where it is written down.",
+                "partly": "List the responsibilities assigned so far, by role and organisation, never by name, and those still open.",
+                "not_yet": "Say who will agree the roles, by role, and when.",
+                "not_applicable": "Explain why no one needs to be responsible for your system's outcomes."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a governance and accountability matrix (C-26)",
+                "a memorandum of understanding naming the roles",
+                "minutes of the meeting where the roles were agreed"
+              ]
+            },
+            {
+              "id": "Q-PO-05",
+              "text": "Do you have a written plan for when your system causes or may cause harm?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "PO-03",
+                "PO-02"
+              ],
+              "primaryArea": "PO-03",
+              "tier": "good-practice",
+              "gapSentence": "No complete written plan for when the system causes or may cause harm.",
+              "expectedPractice": "Your team has a written plan for when your system causes or may cause harm. It says how a problem is reported, who is alerted, by role, and how the system is paused or limited. It also says how the people affected are told and helped, and how the cause is found and fixed.",
+              "whyAsked": "Harm from a system in use needs a fast response that planning in the moment cannot give, and a written plan shows the people affected that you take problems seriously.",
+              "answerLabels": {
+                "done": "Yes, we have a written plan",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet written",
+                "not_applicable": "No plan for responding to harm applies"
+              },
+              "answerPrompts": {
+                "done": "Describe how harm is reported and what happens next, naming roles, not people. Say where the plan is kept and whether you have used or rehearsed it.",
+                "partly": "Describe the parts of the plan written so far, naming roles, not people, and what is still missing.",
+                "not_yet": "Say who will write the plan, by role, and when.",
+                "not_applicable": "Explain why your system will never be used where it could affect people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the incident response plan",
+                "the record of an exercise or a real incident",
+                "the contact route shown to users"
+              ]
+            },
+            {
+              "id": "Q-PO-06",
+              "text": "Have you trained the people who use your system, or given them guidance?",
+              "type": "likert-5",
+              "principle": "Awareness & Literacy",
+              "gaps": [
+                "PO-04"
+              ],
+              "primaryArea": "PO-04",
+              "tier": "good-practice",
+              "gapSentence": "No complete training or guidance for the people who use the system.",
+              "expectedPractice": "Your team trains or guides the people who use your system's outputs, in a language and form that suits them. It covers what the outputs mean, how far to trust them, when not to rely on them and how to report a problem.",
+              "whyAsked": "Users who do not understand a system either trust it too much or ignore it, and short, practical training is often the cheapest safeguard.",
+              "answerLabels": {
+                "done": "Yes, we trained the users",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet trained",
+                "not_applicable": "No training of users applies"
+              },
+              "answerPrompts": {
+                "done": "Say who was trained, by role, how, in which languages, where it is recorded and how you checked it worked.",
+                "partly": "Say who has been trained so far, by role, how, and who still needs training.",
+                "not_yet": "Say who you will train, by role, and when.",
+                "not_applicable": "Explain why the people who use your system's outputs need no training or guidance."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the training materials or user guide",
+                "a record of the training sessions, by role and number",
+                "feedback from trained users"
+              ]
+            },
+            {
+              "id": "Q-PO-07",
+              "text": "Can your users understand each output, how confident it is and its limits?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PO-04",
+                "PO-02"
+              ],
+              "primaryArea": "PO-04",
+              "tier": "good-practice",
+              "gapSentence": "No full check that users understand each output, its confidence and its limits.",
+              "noControlCovers": true,
+              "expectedPractice": "Your system shows users each output with how confident it is and its main limits, in words they understand, and your team checks that users read them correctly. In proportion to the risk, an output about a person shows the user the main reasons for it. Telling stakeholders the limits in general is a separate question (Q-PO-15).",
+              "whyAsked": "An output that users misread is as harmful as a wrong one, and seeing the confidence and the reasons lets a user decide when to question the system.",
+              "answerLabels": {
+                "done": "Yes, we made outputs clear to users",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet clear to users",
+                "not_applicable": "No output shown to users applies"
+              },
+              "answerPrompts": {
+                "done": "Describe what users see with each output and how you checked they read it correctly. Say whether outputs about a person show the main reasons, and where this is recorded.",
+                "partly": "Describe what users see with each output so far, and what is still missing or unchecked.",
+                "not_yet": "Say what users will see with each output, and when you will check that they read it correctly.",
+                "not_applicable": "Explain why no user sees your system's outputs."
+              },
+              "practiceSameAs": [
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "screenshots of the output screen",
+                "results of testing with users",
+                "the user guide section on reading outputs"
+              ]
+            },
+            {
+              "id": "Q-PO-16",
+              "text": "Have you introduced your system in stages, for example at one site first, before using it everywhere?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "PO-01"
+              ],
+              "primaryArea": "PO-01",
+              "tier": "must-have",
+              "gapSentence": "No full, staged introduction with a set result to meet before wider use.",
+              "expectedPractice": "Your team introduces the system in stages, for example at one site or with one group first, and compares outcomes with the existing practice before expanding. It writes down the measures and the result needed to go further.",
+              "whyAsked": "Problems that testing missed show up in real use, and starting small limits who is affected while they are found.",
+              "answerLabels": {
+                "done": "Yes, we introduced it in stages",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet introduced in stages",
+                "not_applicable": "No introduction in stages applies"
+              },
+              "answerPrompts": {
+                "done": "Describe the stages, sites by type, what you compared, the result needed to expand, whether it was reached and where it is recorded.",
+                "partly": "Describe the stages so far, the sites by type and what you compared, and what is still to come.",
+                "not_yet": "Describe the stages you plan, and the result you will need before expanding.",
+                "not_applicable": "Explain why your system does not need to be introduced in stages."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the rollout plan",
+                "results from the first site",
+                "the decision note to expand or to stop"
+              ]
+            },
+            {
+              "id": "Q-PO-17",
+              "text": "Once your system is in use, do you check results for each group as well as overall accuracy?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PO-01",
+                "IP-01"
+              ],
+              "primaryArea": "PO-01",
+              "tier": "must-have",
+              "gapSentence": "No full check of results for each group while the system is in use.",
+              "expectedPractice": "Once your system is in use, a person in a set role checks on a schedule whether results for each group that matters stay within your team's thresholds. Your team writes down the groups, the measures, the checks and who acts when a threshold is crossed.",
+              "whyAsked": "Fairness can get worse in use even when overall accuracy holds, because the people served change, and only results per group show it.",
+              "answerLabels": {
+                "done": "Yes, we check results by group",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked by group",
+                "not_applicable": "No monitoring by group ever applies"
+              },
+              "answerPrompts": {
+                "done": "Say which groups and measures are checked, how often, the thresholds, who acts, by role, and where this is written down.",
+                "partly": "Say which groups and measures are checked so far, with their thresholds, and what is still missing.",
+                "not_yet": "If your system is not in use yet, say when it will be. Say which groups and measures you will check, and when.",
+                "not_applicable": "Explain why your system's inputs and outputs involve no groups of people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the monitoring plan with its group measures",
+                "a link to the monitoring dashboard",
+                "a monitoring report by group"
+              ]
+            },
+            {
+              "id": "Q-PO-18",
+              "text": "Have you set thresholds at which your system is flagged for review or stopped?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "PO-01",
+                "PO-02"
+              ],
+              "primaryArea": "PO-01",
+              "tier": "good-practice",
+              "gapSentence": "No complete thresholds for flagging the system for review or stopping it.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team sets its own thresholds at which your system is flagged for review or stopped. It writes down how that happens, automatically or by a person in a set role, and how decisions are made while the system is stopped.",
+              "whyAsked": "A system that keeps running after it has degraded can harm many people before anyone acts. A set threshold makes the decision quick and clear.",
+              "answerLabels": {
+                "done": "Yes, we set the thresholds",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet set",
+                "not_applicable": "No flag or stop threshold applies"
+              },
+              "answerPrompts": {
+                "done": "Give each threshold, what happens when it is crossed and how decisions are made while your system is stopped. Say where this is kept.",
+                "partly": "Give the thresholds set so far and what happens when each is crossed, and what is still to set.",
+                "not_yet": "Say which measures you will set thresholds on, and when.",
+                "not_applicable": "Explain why your system will never run where a drop in performance could affect people."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the monitoring plan with the stop thresholds",
+                "the fallback procedure",
+                "the alert settings, described or linked"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "post-govern-engage",
+          "title": "Governance & Community Engagement",
+          "description": "Assess accountability structures, user engagement, and ongoing governance practices.",
+          "momentsOfBias": [
+            "Emergent bias",
+            "Feedback loop bias",
+            "Exclusion bias"
+          ],
+          "questions": [
+            {
+              "id": "Q-PO-08",
+              "text": "Can users and the people affected report problems to you?",
+              "type": "likert-5",
+              "principle": "Multi-stakeholder Collaboration",
+              "gaps": [
+                "PO-06"
+              ],
+              "primaryArea": "PO-06",
+              "tier": "good-practice",
+              "gapSentence": "No complete channel for users and the people affected to report problems.",
+              "expectedPractice": "Users and the people affected have a way to report problems or concerns that suits them, such as a phone line, SMS or a community meeting. A person in a set role receives the reports, and your team records what it did about them.",
+              "whyAsked": "People affected by a system often see its problems first, and a channel they can use, with visible action on what they say, keeps the system accountable.",
+              "answerLabels": {
+                "done": "Yes, we set up a way to report",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet set up",
+                "not_applicable": "No channel for feedback applies"
+              },
+              "answerPrompts": {
+                "done": "Name the channels, who receives reports, by role, the number received and where actions are recorded. Upload nothing that identifies people.",
+                "partly": "Name the channels open so far, who receives reports, by role, and what is still missing. Upload nothing that identifies people.",
+                "not_yet": "Say which channels you will set up, who will receive reports, by role, and when.",
+                "not_applicable": "Explain why no one needs a way to report problems with your system."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "a description of the feedback channels",
+                "a summary of the reports received and the actions taken",
+                "the notice telling people how to give feedback"
+              ]
+            },
+            {
+              "id": "Q-PO-09",
+              "text": "Can people challenge a decision made with your system's help?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PO-06"
+              ],
+              "primaryArea": "PO-06",
+              "tier": "good-practice",
+              "gapSentence": "No complete way for the people affected to challenge a decision the system supports.",
+              "expectedPractice": "When your system supports a decision, the people it affects are told they can ask for a review, and have a simple way to do so. A person in a set role reviews the case, and your team records the requests and their outcomes.",
+              "whyAsked": "A person who cannot challenge a decision about them has no remedy for an error, and review by a person catches what the system got wrong.",
+              "answerLabels": {
+                "done": "Yes, we offer a review on request",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet offered",
+                "not_applicable": "No review of decisions applies"
+              },
+              "answerPrompts": {
+                "done": "Describe how people learn they can ask for a review, how they ask and who reviews, by role. Give counts of requests and outcomes, never personal details, and where they are recorded.",
+                "partly": "Describe the parts in place so far, who reviews, by role, and what is still missing. Give numbers, never personal details.",
+                "not_yet": "Say how people will be able to ask for a review, who will review, by role, and when.",
+                "not_applicable": "Explain why your system supports no decision about a person."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the review procedure",
+                "the notice to the people affected",
+                "a summary of requests and outcomes"
+              ]
+            },
+            {
+              "id": "Q-PO-10",
+              "text": "Have you written documentation that someone else could run your system from?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PO-07"
+              ],
+              "primaryArea": "PO-07",
+              "tier": "good-practice",
+              "gapSentence": "No complete documentation that someone else could run the system from.",
+              "expectedPractice": "Your team writes documentation that someone else could run your system from. It covers what the system does, its parts and data flows, and how to install and update it. It also names the infrastructure it needs, for example power, connectivity and devices, its other dependencies and its known limits.",
+              "whyAsked": "When the person who built a system leaves, the documentation keeps it running safely. Systems in low-resource settings often stop because a dependency was never written down.",
+              "answerLabels": {
+                "done": "Yes, we wrote the documentation",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet written",
+                "not_applicable": "No documentation of the system applies"
+              },
+              "answerPrompts": {
+                "done": "Say what the documentation covers and where it is kept. Say whether someone outside the build team has used it.",
+                "partly": "Say what the documentation covers so far, where it is kept and what is still to write.",
+                "not_yet": "Say who will write the documentation, by role, and when.",
+                "not_applicable": "Explain why no one will need documentation to run your system."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the codebook and deployment document (C-28)",
+                "a link to the documentation in the repository"
+              ]
+            },
+            {
+              "id": "Q-PO-11",
+              "text": "Which of these governance measures do you have in place?",
+              "type": "checklist",
+              "options": [
+                "Data governance committee",
+                "Ethics review board/process",
+                "Audit trail/logging",
+                "Version control for models and data",
+                "Access control policies",
+                "Compliance with national data protection laws",
+                "Regular third-party audits",
+                "Community advisory board"
+              ],
+              "optionGapMap": {
+                "Data governance committee": [
+                  {
+                    "area": "PP-06",
+                    "role": "primary"
+                  },
+                  {
+                    "area": "PO-03",
+                    "role": "supporting"
+                  }
+                ],
+                "Ethics review board/process": [
+                  {
+                    "area": "PO-03",
+                    "role": "primary"
+                  }
+                ],
+                "Audit trail/logging": [
+                  {
+                    "area": "IP-07",
+                    "role": "primary"
+                  },
+                  {
+                    "area": "PO-03",
+                    "role": "supporting"
+                  }
+                ],
+                "Version control for models and data": [
+                  {
+                    "area": "IP-06",
+                    "role": "primary"
+                  },
+                  {
+                    "area": "PO-07",
+                    "role": "supporting"
+                  }
+                ],
+                "Access control policies": [
+                  {
+                    "area": "PP-06",
+                    "role": "primary"
+                  }
+                ],
+                "Compliance with national data protection laws": [
+                  {
+                    "area": "PP-06",
+                    "role": "primary"
+                  }
+                ],
+                "Regular third-party audits": [
+                  {
+                    "area": "PO-03",
+                    "role": "supporting"
+                  }
+                ],
+                "Community advisory board": [
+                  {
+                    "area": "PO-06",
+                    "role": "primary"
+                  }
+                ]
+              },
+              "principle": "Reproducibility & Accountability",
+              "gaps": [],
+              "primaryArea": "PO-03",
+              "tier": "good-practice",
+              "gapSentence": "Needed governance measures not all in place.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team has the governance measures its setting needs, usually data governance, an ethics review process, logging, version control and access control, and writes down how each works. A tick on national data protection laws means your team identified the law and holds what it requires. Outside reviews and a community board fit higher-risk systems.",
+              "whyAsked": "Governance measures keep a system's use responsible after the build team moves on, and which ones fit depends on the risk and the setting.",
+              "answerLabels": {
+                "done": "Every measure our setting needs",
+                "partly": "Some of the measures our setting needs",
+                "not_yet": "No measures in place yet",
+                "not_applicable": "No governance measure applies"
+              },
+              "answerPrompts": {
+                "done": "Tick the measures in place and say how each works, naming bodies and roles, not people, and where it is written down. Say why each unticked one does not fit.",
+                "partly": "Tick the measures in place so far and say how each works, naming bodies and roles, not people. Say whether each unticked one does not fit or is still to do.",
+                "not_yet": "Name the measures your setting needs, and when you will put them in place.",
+                "not_applicable": "Explain why your system needs none of these governance measures."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the terms of reference of the governance or ethics body",
+                "the access control policy",
+                "approval letters or registrations, with their references"
+              ]
+            },
+            {
+              "id": "Q-PO-12",
+              "text": "Have you compared your system's results across places, languages and kinds of user?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "IP-02",
+                "PO-01"
+              ],
+              "primaryArea": "PO-01",
+              "tier": "must-have",
+              "gapSentence": "No full comparison of results across places, languages and kinds of user.",
+              "expectedPractice": "Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does about it.",
+              "whyAsked": "A system tested in one place or language often works worse in another, and users there carry the cost unless someone checks.",
+              "answerLabels": {
+                "done": "Yes, we compared the settings",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet compared",
+                "not_applicable": "No comparison of settings applies"
+              },
+              "answerPrompts": {
+                "done": "Name the settings compared, your findings, any change or stated limit, and where it is recorded.",
+                "partly": "Name the settings compared so far, what you found and which are still to compare.",
+                "not_yet": "Name the settings you will compare, and when.",
+                "not_applicable": "Explain why your system's results need no comparison across places, languages or kinds of user."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "results by setting",
+                "notes from field testing at different sites",
+                "results of testing with users in each language"
+              ]
+            },
+            {
+              "id": "Q-PO-13",
+              "text": "Have you planned when and how your system will be retired or replaced?",
+              "type": "likert-5",
+              "principle": "Sustainability",
+              "gaps": [
+                "PO-03",
+                "PO-05"
+              ],
+              "primaryArea": "PO-03",
+              "tier": "good-practice",
+              "gapSentence": "No complete written plan for when and how the system will be retired.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team writes down when your system should be retired or replaced, for example when the need ends, a better method exists or upkeep costs too much. It also writes down how: who decides, how users and data are handled, and what replaces it. The plan counts the computing and energy the system uses while running, estimated from hardware hours and power draw.",
+              "whyAsked": "Systems left running after their purpose ends keep using money and energy and drift without oversight. Planning the end at the start means someone decides when to stop.",
+              "answerLabels": {
+                "done": "Yes, we planned its retirement",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet planned",
+                "not_applicable": "No plan for retirement applies"
+              },
+              "answerPrompts": {
+                "done": "Say what would trigger retirement, who decides, by role, and where the plan is kept. Estimate the computing and energy your system uses while running.",
+                "partly": "Say which parts of the plan are set so far and which are missing. Give any estimate of the computing and energy your system uses.",
+                "not_yet": "Say who will plan the retirement, by role, and when.",
+                "not_applicable": "Explain why your system needs no plan for when and how it is retired."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the retirement section of the deployment plan",
+                "the running cost estimate, with energy"
+              ]
+            },
+            {
+              "id": "Q-PO-14",
+              "text": "Does your system handle unusual inputs safely, for example by flagging them for a person instead of giving a confident answer?",
+              "type": "likert-5",
+              "principle": "Safety & Security",
+              "gaps": [
+                "PO-02",
+                "PO-01"
+              ],
+              "primaryArea": "PO-02",
+              "tier": "good-practice",
+              "gapSentence": "No full, tested handling that flags unusual inputs for a person.",
+              "noControlCovers": true,
+              "expectedPractice": "Your system detects inputs unlike those it was built on, for example by checking value ranges or the model's confidence. It then handles them safely: it flags them, asks a person to decide or falls back to the earlier practice. Your team tests this and writes down how it works.",
+              "whyAsked": "Every system meets inputs it was not built for, and a safe one flags them for a person to decide.",
+              "answerLabels": {
+                "done": "Yes, we handle unusual inputs safely",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet handled",
+                "not_applicable": "No handling of unusual inputs applies"
+              },
+              "answerPrompts": {
+                "done": "Describe how unusual inputs are detected and what your system does then. Say how you tested it and where this is written down.",
+                "partly": "Describe what is in place so far for unusual inputs, and what is still to build or test.",
+                "not_yet": "Say how you plan to detect unusual inputs, and when.",
+                "not_applicable": "Explain why your system needs no way to handle unusual inputs."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the design note on handling unusual inputs",
+                "test results with unusual inputs",
+                "the fallback procedure"
+              ]
+            },
+            {
+              "id": "Q-PO-15",
+              "text": "Have you told the people who decide on, run or rely on your system its intended use and limits?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PO-04",
+                "PO-07"
+              ],
+              "primaryArea": "PO-04",
+              "tier": "good-practice",
+              "gapSentence": "No written statement of intended use and limits for everyone relying on the system.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team tells the people who decide on, run or rely on your system what it is for, where it may not be used and its main limits. It does so in writing and in their language, and keeps a record of who was told, by role. How each output is shown to users is a separate question (Q-PO-07).",
+              "whyAsked": "Limits that only the build team knows protect nobody, so decision-makers and partners need them in writing before they rely on the system.",
+              "answerLabels": {
+                "done": "Yes, we shared its use and limits",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet shared",
+                "not_applicable": "No briefing on use and limits applies"
+              },
+              "answerPrompts": {
+                "done": "Say who was told, by role or organisation, what and how. This prints in the model card, so state the intended use and the main limits first.",
+                "partly": "Say who has been told so far and who has not, by role or organisation. This prints in the model card, so state the intended use and main limits first.",
+                "not_yet": "Say who you will tell, by role or organisation, and when. This prints in the model card, so state the intended use and main limits first.",
+                "not_applicable": "Explain why no one needs to be told your system's intended use and limits."
+              },
+              "practiceSameAs": [
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the briefing note to partners",
+                "the model card or its limitations section",
+                "minutes of the handover meeting"
+              ]
+            },
+            {
+              "id": "Q-PO-20",
+              "text": "Have you involved representatives of the communities affected in designing and evaluating your system?",
+              "type": "likert-5",
+              "principle": "Multi-stakeholder Collaboration",
+              "gaps": [
+                "PO-06"
+              ],
+              "primaryArea": "PO-06",
+              "tier": "good-practice",
+              "gapSentence": "No full involvement of affected communities in designing and evaluating the system.",
+              "expectedPractice": "Representatives of the communities affected take part in designing and evaluating your system, for example through a community advisory group or review sessions. Your team records their input and writes down what it changed because of it. Participants are described by role or group.",
+              "whyAsked": "Communities know what will work and what will harm them in ways a project team cannot, and their review is an outside check on your team's blind spots.",
+              "answerLabels": {
+                "done": "Yes, we involved the communities",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet involved",
+                "not_applicable": "No involvement of communities applies"
+              },
+              "answerPrompts": {
+                "done": "Describe who took part, by group or role, how and when, what their input changed and where it is recorded. Do not upload lists of participants.",
+                "partly": "Describe who has taken part so far, by group or role, and who you still need to involve. Do not upload lists of participants.",
+                "not_yet": "Say which communities you will involve, how and when.",
+                "not_applicable": "Explain why your system affects no community."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "notes from community review sessions",
+                "the terms of reference of a community advisory group",
+                "a note of the changes made after their input"
+              ]
+            },
+            {
+              "id": "Q-PO-21",
+              "text": "Have you checked how your system changes the work of its users?",
+              "type": "likert-5",
+              "principle": "Awareness & Literacy",
+              "gaps": [
+                "PO-02",
+                "PO-04"
+              ],
+              "primaryArea": "PO-04",
+              "tier": "good-practice",
+              "gapSentence": "No full check of how the system changes the work of its users.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team looks at how your system changes the work of the people who use it, such as extra steps, time and responsibilities, and tries it in the real workflow. It writes down the problems found and what it changed.",
+              "whyAsked": "A system that adds work or confusion gets used badly or not at all, and staff may start to rely on it in ways nobody planned.",
+              "answerLabels": {
+                "done": "Yes, we checked the effect on work",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of the workflow applies"
+              },
+              "answerPrompts": {
+                "done": "Describe workflow changes you found, how you found them and what you changed, naming staff by role. Say where this is recorded.",
+                "partly": "Describe the changes found so far, naming staff by role, and what is still to check.",
+                "not_yet": "Say how and when you will try your system in the real workflow.",
+                "not_applicable": "Explain why no one uses your system as part of their work."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "notes from a trial in the workflow",
+                "feedback from users, by role",
+                "the updated workflow description"
+              ]
+            },
+            {
+              "id": "Q-PO-22",
+              "text": "Have you identified the data protection and ethics rules that apply and obtained the approvals and registrations they require?",
+              "type": "likert-5",
+              "principle": "Transparency & Explainability",
+              "gaps": [
+                "PP-06",
+                "PO-03"
+              ],
+              "primaryArea": "PO-03",
+              "tier": "must-have",
+              "gapSentence": "No complete set of approvals and registrations required by data protection and ethics rules.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team identifies which data protection, research ethics and sector rules apply where your system is built and where it is used, for example the national data protection law and research ethics guidelines of each country involved. It obtains the approvals and registrations they require, and keeps a record of each with its reference and date.",
+              "whyAsked": "Approvals are easy to lose track of when research moves into use, and a missing one can stop a deployment and expose the people whose data is used.",
+              "answerLabels": {
+                "done": "Yes, we hold the approvals needed",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet obtained",
+                "not_applicable": "No data or ethics rule applies"
+              },
+              "answerPrompts": {
+                "done": "List each rule you identified and the approval or registration you hold for it: body, reference, date and where it is kept. The platform records your statement and makes no judgement of it.",
+                "partly": "List the approvals you hold, with body, reference and date, and those you are still waiting for. The platform records your statement and makes no judgement of it.",
+                "not_yet": "Say when you will identify the rules that apply, or what is blocking it.",
+                "not_applicable": "Explain why your system falls under no data protection, research ethics or sector rule."
+              },
+              "practiceSameAs": [
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "approval letters",
+                "registration documents",
+                "a data protection impact assessment",
+                "a note from the institution's data protection officer"
+              ]
+            },
+            {
+              "id": "Q-PO-23",
+              "text": "Do you regularly review whether your system works well and is still needed?",
+              "type": "likert-5",
+              "principle": "Reproducibility & Accountability",
+              "gaps": [
+                "PO-01",
+                "PO-03"
+              ],
+              "primaryArea": "PO-03",
+              "tier": "good-practice",
+              "gapSentence": "No full, scheduled review of whether the system works well and is still needed.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team reviews your system on a set schedule, in proportion to the risk, looking at performance, results by group, user feedback and whether it is still needed. It records the decisions and acts on them.",
+              "whyAsked": "Monitoring watches the numbers, but only a review on a set date asks whether the system should still be used as it is.",
+              "answerLabels": {
+                "done": "Yes, we review it on a schedule",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet reviewed",
+                "not_applicable": "No regular review applies"
+              },
+              "answerPrompts": {
+                "done": "Say how often you review, who takes part, by role, and the last review's date and decision. Say where the minutes are kept.",
+                "partly": "Say which reviews are set so far, who takes part, by role, and what is still to set.",
+                "not_yet": "Say how often you will review your system, and when the first review is.",
+                "not_applicable": "Explain why your system needs no review on a set schedule."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "the review schedule",
+                "minutes of the last review",
+                "the decision record of a review"
+              ]
+            },
+            {
+              "id": "Q-PO-24",
+              "text": "Have you checked who might be unable to reach or use your system?",
+              "type": "likert-5",
+              "principle": "Fairness & Non-discrimination",
+              "gaps": [
+                "PO-04",
+                "PP-04"
+              ],
+              "primaryArea": "PO-04",
+              "tier": "must-have",
+              "gapSentence": "No full check of who might be unable to reach or use the system.",
+              "noControlCovers": true,
+              "expectedPractice": "Your team checks whether people with less access can reach and use your system, such as those with older phones, poor connectivity, low literacy or another language. It writes down any gap in access and what it does about it.",
+              "whyAsked": "A service delivered through an AI system can leave out the people who most need it, and checking access shows who is left behind.",
+              "answerLabels": {
+                "done": "Yes, we checked access",
+                "partly": "Partly, some of it in place",
+                "not_yet": "Not yet checked",
+                "not_applicable": "No check of access applies"
+              },
+              "answerPrompts": {
+                "done": "Name the groups checked, what you found, what you changed and where it is recorded.",
+                "partly": "Name the groups checked so far and what you found, and those still to check.",
+                "not_yet": "Name the groups whose access you will check, and when.",
+                "not_applicable": "Explain why your system needs no check of who can reach or use it."
+              },
+              "practiceSameAs": [
+                "5.0.0",
+                "5.1.0",
+                "5.2.0",
+                "5.2.1"
+              ],
+              "evidenceExamples": [
+                "results of testing on basic phones or offline",
+                "notes from users with limited access",
+                "a note on the changes made"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

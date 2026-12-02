@@ -8,6 +8,7 @@ import { loadFindingPage, type FindingPageData } from '@/lib/findings/pageData';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import { FindingPageView } from '@/components/findings/FindingPageView';
+import { formRequestOf } from '@/lib/findings/formRequest';
 import RememberProject from '@/components/layout/RememberProject';
 
 type Params = Promise<{ slug: string; id: string; findingId: string }>;
@@ -33,7 +34,8 @@ const load = cache(async (slug: string, id: string, findingId: string): Promise<
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug, id, findingId } = await params;
   const data = await orNotFound(load(slug, id, findingId));
-  return { title: pageTitle(data.title, data.projectName) };
+  // Round 2, N2: the tab names what the heading names (an earlier finding by its gap sentence).
+  return { title: pageTitle(data.kind === 'earlier' && data.gapSentence !== null ? data.gapSentence : data.title, data.projectName) };
 }
 
 /**
@@ -42,12 +44,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * `findingDetail` asks for the route's own project. A role that cannot act gets the page with the action absent or its M-26 line
  * (owner question B21). `params` is a Promise (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/page.md).
  */
-export default async function FindingPage({ params }: { params: Params }) {
+export default async function FindingPage({ params, searchParams }: { params: Params; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { slug, id, findingId } = await params;
   const data = await load(slug, id, findingId);
+  // The add form's opener in the address (design §7 S-15; fix round 1): "Use this control" and S-14's "Add a mitigation". A
+  // request the page will not honour comes back refused with its reason, and the view says so (sfh C1).
+  const sp = (await searchParams) ?? {};
+  const request = formRequestOf({ control: sp.control, add: sp.add },
+    {
+      controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open',
+      // Ruling T9-R3 and the owner's answers of 2 Dec 2026: a finding whose lines leave no control to offer says why.
+      coverage: data.controlCoverage,
+    });
   return (
     <>
-      <FindingPageView data={data} />
+      <FindingPageView data={data} request={request} />
       <RememberProject userId={data.viewer.userId} orgSlug={slug} projectId={data.projectId} />
     </>
   );

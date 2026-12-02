@@ -25,6 +25,7 @@ import { neighbourOf } from '@/components/question/neighbour';
 import { SealNote } from '@/components/review/SealNote';
 import { FocusOnArrival } from '@/components/decision/FocusOnArrival';
 import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
+import { TierWord } from '@/components/findings/TierWord';
 import { SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
 import { isReworded } from '@/lib/question/reworded';
 import { DECISION_COPY } from '@/lib/decision/copy';
@@ -134,7 +135,8 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
             <HeadingFocusCue headingId="question-heading" />
             {/* The saved line, when shown, takes the focus on arrival; the heading does not also. The cue stays: the skip link needs it. */}
             {arrival ? null : <FocusOnArrival targetId="question-heading" />}
-            <p className="question-frame__code">{DECISION_COPY.titles.question(question.id, question.moduleTitle)}</p>
+            {/* Design §7 Question page (feedback line 5): the practice's tier as a word on the code line, server markup only. */}
+            <p className="question-frame__code">{DECISION_COPY.titles.question(question.id, question.moduleTitle)}{data.runningQuestion.tier === undefined ? null : <>{' '}<TierWord tier={data.runningQuestion.tier} /></>}</p>
             {/* A state the reader must notice (spec 9.7; design fix S5-N6): the switched-off mark and the sentence in ink, semibold. */}
             {doesNotApply ? <p data-does-not-apply className="question-frame__does-not-apply"><MarkShape kind="does_not_apply" size={16} />{Q.doesNotApply}</p> : null}
             {/* FR-CNT-07: the disclosure holds the wording the current decision was answered against. */}

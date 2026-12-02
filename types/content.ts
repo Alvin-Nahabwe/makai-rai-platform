@@ -5,6 +5,8 @@ export type ContentSemver = string;
 /** 'likert-5' stays the type name of a practice question in 5.0.0 ("type unchanged", SRS line 3908). */
 export type QuestionType = 'likert-5' | 'checklist' | 'gate';
 export interface OptionMapping { area: string; role?: 'primary' | 'supporting' | 'supplementary' }
+/** From 5.3.0 (design section 5, F3): whether a practice must be in place or is good to have. */
+export type FindingTier = 'must-have' | 'good-practice';
 
 /**
  * The four stored answer statuses a question's own labels and prompts are keyed by (per-question wording, content 5.2.0), in
@@ -38,6 +40,17 @@ export interface ContentQuestion {
   answerLabels?: Readonly<Record<AnswerKey, string>>;
   /** From 5.2.0, on every non-gate question: what to write in the reason box for each status. */
   answerPrompts?: Readonly<Record<AnswerKey, string>>;
+  /**
+   * From 5.3.0, on every non-gate question (design section 5; all or none, ruling PR-1): the one risk area of the question's own stage that
+   * a line from this question is raised under. It is also one of the areas the question maps to.
+   */
+  primaryArea?: string;
+  /** From 5.3.0, with `primaryArea`: must-have or good-practice (F3). */
+  tier?: FindingTier;
+  /** From 5.3.0, with `primaryArea`: what is missing, one sentence of at most 15 words (F5). */
+  gapSentence?: string;
+  /** From 5.3.0, question level only (ruling PR-5): `true` where no control covers the practice; the line says so and shows no controls. */
+  noControlCovers?: boolean;
   /** Earlier content versions whose `expectedPractice` for this question the owner confirmed is the same practice. */
   practiceSameAs?: readonly string[];
   evidenceExamples: readonly string[];

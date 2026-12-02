@@ -5,7 +5,7 @@ import {
   acceptedLabelSentence, acceptedSavedText, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
   type MitigationFormValue,
 } from '@/lib/findings/formRules';
-import { fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
+import { closeFailureText, fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, controlOptions, controlPickerKept, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 const rejected = (status: number, code: string, extra: Record<string, unknown> = {}): SendOutcome<unknown> =>
@@ -249,5 +249,65 @@ describe('one copy of the field messages (plan 1A Task 18, part 18a)', () => {
       'Not saved. The server had a problem. Select Withdraw finding again.');
     // The mitigation form has a Retry button and keeps "Select Retry.".
     expect(writeFailure(rejected(500, 'internal_error'), '')?.text).toBe('Not saved. The server had a problem. Select Retry.');
+  });
+});
+
+describe('the area finding refusals read their own sentences (Task 4 sfh M1)', () => {
+  it('maps earlier_finding_open, cannot_withdraw_area, area_lines_stale, area_already_open and area_needs_new_save', () => {
+    const F = FINDINGS_COPY.failures;
+    expect(writeFailure(rejected(409, 'earlier_finding_open'), KEPT_IN_FORM)?.text).toBe(F.earlierFindingOpen);
+    expect(writeFailure(rejected(409, 'cannot_withdraw_area'), KEPT_IN_FORM)?.text).toBe(F.cannotWithdrawArea);
+    expect(writeFailure(rejected(409, 'area_lines_stale'), KEPT_IN_FORM)?.text).toBe(F.areaLinesStale);
+    expect(writeFailure(rejected(409, 'area_already_open'), KEPT_IN_FORM)?.text).toBe(F.areaAlreadyOpen);
+    expect(writeFailure(rejected(422, 'area_needs_new_save', { fields: [{ field: 'lines', message: FINDINGS_COPY.fields.areaNeedsNewSave }] }), KEPT_IN_FORM))
+      .toMatchObject({ text: F.areaNeedsNewSave, fields: [{ field: 'lines', message: FINDINGS_COPY.fields.areaNeedsNewSave }] });
+    for (const t of [F.earlierFindingOpen, F.cannotWithdrawArea, F.areaLinesStale, F.areaAlreadyOpen, F.areaNeedsNewSave]) {
+      expect(t).not.toBe(F.refused(KEPT_IN_FORM));
+    }
+  });
+
+  it('the shape messages of route 11 are texts of ours, so a field shows them', () => {
+    expect(fieldText(FINDINGS_COPY.fields.closeShapeArea)).toBe(FINDINGS_COPY.fields.closeShapeArea);
+    expect(fieldText(FINDINGS_COPY.fields.closeShapeShortfall)).toBe(FINDINGS_COPY.fields.closeShapeShortfall);
+  });
+});
+
+describe('route 11\'s field messages reach the person on the close form (task-8-review Minor 3)', () => {
+  const F = FINDINGS_COPY.fields;
+  const failed = (field: string, message: string) => writeFailure(rejected(422, 'validation', { fields: [{ field, message }] }), KEPT_IN_FORM);
+  it('a still-short line set, and each shape refusal, show their own sentence, never "What you typed is kept"', () => {
+    expect(closeFailureText(failed('lines', F.closingLines)!)).toBe(F.closingLines);
+    expect(closeFailureText(failed('decisionVersionId', F.closeShapeArea)!)).toBe(F.closeShapeArea);
+    expect(closeFailureText(failed('lines', F.closeShapeShortfall)!)).toBe(F.closeShapeShortfall);
+    expect(closeFailureText(failed('lines', F.closingLines)!)).not.toContain(KEPT_IN_FORM);
+  });
+  it('area_needs_new_save keeps its fuller sentence; a 409 keeps its own text', () => {
+    const needs = writeFailure(rejected(422, 'area_needs_new_save', { fields: [{ field: 'lines', message: F.areaNeedsNewSave }] }), KEPT_IN_FORM)!;
+    expect(closeFailureText(needs)).toBe(FINDINGS_COPY.failures.areaNeedsNewSave);
+    expect(closeFailureText(writeFailure(rejected(409, 'area_lines_stale'), KEPT_IN_FORM)!)).toBe(FINDINGS_COPY.failures.areaLinesStale);
+  });
+  it('Task 13a item 3: a per-question close the decision overtook says so, in the owner\'s words, not "Choose the decision version"', () => {
+    // Route 11's 422 on decisionVersionId (closeByDecision's per-question branch in lib/data/findings.ts): the button sent the version the page offered, so the
+    // only way it is refused is a decision that changed after the page loaded. The owner's wording, 1 Dec 2026.
+    const stale = closeFailureText(failed('decisionVersionId', F.closingDecisionVersionId)!);
+    expect(stale).toBe('Not closed. The decision on this question changed after the page loaded. Reload the page to see it.');
+    expect(stale).toBe(FINDINGS_COPY.failures.decisionStale);
+    // The area finding's shape refusal on the same field keeps its own sentence.
+    expect(closeFailureText(failed('decisionVersionId', F.closeShapeArea)!)).toBe(F.closeShapeArea);
+  });
+});
+
+describe('the control picker stays once shown (Task 13 sfh review M7)', () => {
+  it('a picker shown once stays while the form is open, even when its list empties (a chosen control no longer offered, set to none)', () => {
+    // An add form after a refresh: the chosen control is listed only as the form's own value; choosing none empties the list.
+    const chosen = controlOptions([], 'C-01', [{ id: 'C-01', name: 'Alternatives Analysis' }]);
+    const none = controlOptions([], null, [{ id: 'C-01', name: 'Alternatives Analysis' }]);
+    expect(chosen).toHaveLength(1);
+    expect(none).toHaveLength(0);
+    expect(controlPickerKept(controlPickerKept(false, chosen.length), none.length)).toBe(true);
+  });
+
+  it('a form that never had a control to pick shows no picker', () => {
+    expect(controlPickerKept(false, 0)).toBe(false);
   });
 });

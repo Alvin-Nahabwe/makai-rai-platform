@@ -140,11 +140,14 @@ export const DECISION_FORM_COPY = Object.freeze({
      * is withheld only when the version the risk was accepted on was Partly or Not yet ("at this level or a worse one"),
      * no Done or Not applicable version lies between it and this one, and this status is not worse; a withdrawal has no
      * level, so a risk accepted on one never withholds a finding (__tests__/integration/findings-consequence-sentence.test.ts).
+     * With `area` (the owner's ruling F12, 30 Nov 2026, "Area wording (Recommended)"; design §7 Copy): the owner's area wording,
+     * exact, with the area's name, for a question whose save acts on an area finding. Without it: the 15 November sentences,
+     * unchanged, which stay true where the question's earlier finding is open. Both sets are pinned by that test.
      */
-    raises: (status: string): string => `Saving \u2018${status}\u2019 raises a finding for this question, unless its last finding was closed as an accepted risk at this level or a worse one and no version since was Done or Not applicable.`,
-    keepsOpen: (status: string): string => `Saving \u2018${status}\u2019 keeps a finding open for this question until your team closes it.`,
+    raises: (status: string, area?: string): string => `Saving \u2018${status}\u2019 ${area === undefined ? 'raises a finding for this question' : `adds this question to the \u2018${area}\u2019 finding`}, unless its last finding was closed as an accepted risk at this level or a worse one and no version since was Done or Not applicable.`,
+    keepsOpen: (status: string, area?: string): string => `Saving \u2018${status}\u2019 ${area === undefined ? 'keeps a finding open for this question' : `keeps this question in the open \u2018${area}\u2019 finding`} until your team closes it.`,
     raisesNone: (status: string): string => `Saving \u2018${status}\u2019 raises no finding.`,
-    closesNot: (status: string): string => `Saving \u2018${status}\u2019 does not close the open finding by itself. Your team closes it on the finding's page.`,
+    closesNot: (status: string, area?: string): string => `Saving \u2018${status}\u2019 does not close ${area === undefined ? 'the open' : `the \u2018${area}\u2019`} finding by itself. Your team closes it on the finding's page.`,
     scope: Object.freeze({
       yes: 'Saving \u2018Yes\u2019 means the questions about consent and anonymisation apply to this project.',
       no: 'Saving \u2018No\u2019 means the questions about consent and anonymisation do not apply to this project.',

@@ -34,7 +34,7 @@ describe('lib/decision/copy.ts', () => {
     ]);
     // plan line 926: the help sentences are the vocabulary's own definitions, character for character
     expect(STATUS_OPTIONS.map((o) => o.help)).toEqual([TERM_DONE, TERM_PARTLY, TERM_NOT_YET, TERM_NOT_APPLICABLE].map((t) => t.definition));
-    expect(FINDING_NOTE).toBe('If you choose Partly or Not yet, a finding is raised for this question (or stays open).');
+    expect(FINDING_NOTE).toBe('If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in.');
   });
 
   it("TERM_STATUS's definition names the four statuses, then says each question names them in its own words (owner, 27 Nov 2026, Step E)", () => {
@@ -43,7 +43,7 @@ describe('lib/decision/copy.ts', () => {
 
   it('the finding note names the question\'s own Partly and Not yet labels after the shared words (owner, 27 Nov 2026, M-2)', () => {
     expect(findingNote({ partly: 'Some of the measures our setting needs', notYet: 'None yet' })).toBe(
-      'If you choose Partly or Not yet, a finding is raised for this question (or stays open). This question names them ‘Some of the measures our setting needs’ and ‘None yet’.');
+      'If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in. This question names them ‘Some of the measures our setting needs’ and ‘None yet’.');
     // A question with no labels of its own: today's sentence alone.
     expect(findingNote(null)).toBe(FINDING_NOTE);
   });
