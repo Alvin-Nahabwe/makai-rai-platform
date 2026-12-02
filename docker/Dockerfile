@@ -25,6 +25,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# `prisma generate` sends no usage check to checkpoint.prisma.io (the owner's answer of 2 Dec 2026).
+# Guarded by __tests__/lint/telemetry-off.test.ts. The migrator stage inherits it.
+ENV CHECKPOINT_DISABLE=1
 RUN npx prisma generate
 # No anonymous telemetry from `next build` (the owner's answer of 2 Dec 2026).
 # Guarded by __tests__/lint/telemetry-off.test.ts.
