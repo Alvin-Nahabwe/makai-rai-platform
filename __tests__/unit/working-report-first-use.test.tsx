@@ -134,4 +134,19 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     expect(count(own, 'report-group__controls')).toBe(0);
     expect(count(own, 'class="report-item__controls"')).toBe(1);
   });
+
+  // Ruling on the scoped check's r6-3 (the owner, 2 Dec 2026: "Stronger treatment"): the area's list opens with its own small
+  // heading in the screens' words, "Ways teams address this", inside the group's block; an item's own list has none.
+  it('on screen: the area\'s list has its own heading, "Ways teams address this", inside its block; an item\'s own list has none', () => {
+    const WAYS = FINDINGS_COPY.finding.ways;
+    const h = render(summary([byArea([item(1), item(2)]), { ...byArea([item(3)]), areaId: 'PP-02', areaName: 'Fairness (PP-02)' }], true));
+    expect(count(h, `<h5 class="report-group__ways">${WAYS}</h5>`)).toBe(2);
+    expect(h).toMatch(new RegExp(`<div class="report-item__controls report-group__controls"><h5 class="report-group__ways">${WAYS}</h5>`));
+    // The term "control" keeps its first use on the list's label, after the heading.
+    expect(tips(h, 'control')).toBe(1);
+    expect(h.indexOf(WAYS)).toBeLessThan(h.indexOf('data-term="control"'));
+    const own = render(summary([group('PP-01', 'Bias (PP-01)', [item(1, controls)])], true));
+    expect(count(own, WAYS)).toBe(0);
+  });
 });
+

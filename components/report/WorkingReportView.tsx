@@ -72,11 +72,14 @@ const titleOf = (ref: ReportPageRef): string => {
 
 /**
  * `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. `ofGroup`:
- * the area's own list, after its items, set apart from the last of them (Task 13 re-review m4).
+ * the area's own list, after its items, set apart from the last of them (Task 13 re-review m4) as a block of its own with a
+ * heading (the owner, 2 Dec 2026, "Stronger treatment").
  */
 function Controls({ controls, define, ofGroup = false }: { controls: readonly ReportControl[]; define: boolean; ofGroup?: boolean }): ReactElement {
   return (
     <div className={ofGroup ? 'report-item__controls report-group__controls' : 'report-item__controls'}>
+      {/* The owner, 2 Dec 2026 ("Stronger treatment"): the area's list opens with its own heading, in the screens' words. */}
+      {ofGroup ? <h5 className="report-group__ways">{FINDINGS_COPY.finding.ways}</h5> : null}
       <p className="report-item__fact">{define ? <><Term of={TERM_CONTROL}>{W.controls}</Term>{tip(TERM_CONTROL)}</> : W.controls}</p>
       <ul>
         {controls.map((c) => (
