@@ -80,7 +80,7 @@ const save = (role: OrgRole, b: SaveDecisionRequest) => saveDecision(ctxFor(fx, 
  * (0.0.3-fixture, shaped as 5.3.0: every non-gate question has a primary area). A Partly save of Q-PP-04 is the first into
  * its primary area PP-03 here, so it opens the area finding and adds the first line. Beside the 13 statements above it
  * looks up the open areas holding the question's lines (T4-R8), takes its primary area's key under the READ COMMITTED check
- * (T3-R4) and writes the area finding, its line and their events. Pinned so a change to that path is seen, not found late
+ * (T3-R4) and writes the area finding and its line. Pinned so a change to that path is seen, not found late
  * as a slower save.
  */
 describe('NFR-PERF-04 FIX-14: the statements of a save under area findings', () => {
