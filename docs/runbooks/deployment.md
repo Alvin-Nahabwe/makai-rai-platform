@@ -2489,8 +2489,8 @@ Prisma as one argument; `-y`, `--yes`, no argument and an unknown tool each exit
 `npx stand-in:` line. Not exercised in an image: `db pull` and `migrate resolve --applied`, which
 take the same path as the commands that were. Not run on the host.
 
-**If the scan after the tag still names the npm directory,** do not deploy. 8.1's rule holds: the
-owner reads which image and which advisory, and decides. A later change to the base image keeps the
+**If the scan after the tag fails,** for the npm directory or for anything else, do not deploy. For
+this release the scan is a stop: say so in the session, and do not run the host steps. A later change to the base image keeps the
 deletions: `__tests__/lint/no-npm-in-images.test.ts` fails if either stage stops removing the three
 paths, if the stand-in leaves the migrator, or if `deps` or `builder` start deleting npm.
 
