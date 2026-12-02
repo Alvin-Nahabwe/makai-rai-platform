@@ -59,8 +59,20 @@ RUN npm run build > /tmp/build.log 2>&1; status=$?; cat /tmp/build.log; test "$s
 # `--target` still produces the serving image, not this one. In compose it sits
 # behind the `tools` profile, so `up` never starts it -- see
 # docker/docker-compose.prod.yml.
+#
+# `npx` here is a stand-in, not npm's. The npm CLI in the base image carries
+# cross-spawn 7.0.6 (CVE-2026-137199, register row D-456), so this stage deletes
+# npm, its two bin links and npx. Every operator command is written
+# `migrator npx prisma ...`, and the CMD below is too, so docker/npx-standin.sh is
+# installed under the name `npx`. It runs one tool from /app/node_modules/.bin,
+# passes the arguments through unchanged, and refuses (exit 127) a missing tool,
+# any flag (-y, --yes) and anything that is not a bare tool name; it never
+# downloads. The rm comes first: it would delete the stand-in otherwise.
+# __tests__/lint/no-npm-in-images.test.ts holds this.
 FROM builder AS migrator
 WORKDIR /app
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+COPY --chmod=0755 docker/npx-standin.sh /usr/local/bin/npx
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 # --- Runner stage (production) ---
@@ -86,6 +98,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+
+# The serving image runs `node server.js` and its healthcheck is a `node -e fetch(...)`, so it needs no npm.
+# The base image's npm carries cross-spawn 7.0.6 (CVE-2026-137199, register row D-456); delete it, its two bin
+# links and npx while still root. __tests__/lint/no-npm-in-images.test.ts holds this.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 USER nextjs
 
