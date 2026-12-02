@@ -14,8 +14,8 @@
 #
 # What it never does: download or install anything, touch the network, take flags of its own
 # (-y, --yes, -p and the rest of npx's options), or run anything outside /app/node_modules/.bin.
-# A missing tool, a flag, a path in place of a tool name, or no argument at all exits 127 with
-# one line on stderr that starts `npx stand-in:`.
+# A missing tool, a name that is not an executable file, a flag, a path in place of a tool name, or no
+# argument at all exits 127 with one line on stderr that starts `npx stand-in:`.
 set -eu
 
 bin=/app/node_modules/.bin
@@ -38,8 +38,9 @@ case $tool in
     ;;
 esac
 
-if [ ! -x "$bin/$tool" ]; then
-  echo "npx stand-in: '$tool' is not installed in $bin, and this stand-in never downloads it." >&2
+# A regular executable file only: `-x` alone is also true for a directory, and the name may be empty, `.` or `..`.
+if [ -z "$tool" ] || [ ! -f "$bin/$tool" ] || [ ! -x "$bin/$tool" ]; then
+  echo "npx stand-in: '$tool' is not an installed tool in $bin, and this stand-in never downloads it." >&2
   exit 127
 fi
 

@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { afterAll, describe, it, expect } from 'vitest';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -49,11 +50,12 @@ describe('neither production image carries the npm CLI', () => {
     expect(removalOf(lines, NPM_PATHS), `${stage} has a RUN rm -rf line naming ${NPM_PATHS.join(', ')}`).toBeGreaterThanOrEqual(0);
   });
 
-  it.each(['deps', 'builder'])('%s keeps npm', (stage) => {
+  it.each(['deps', 'builder'])('%s keeps npm, and nothing in it removes or replaces the npm paths', (stage) => {
     const lines = stageLines(dockerfile, stage);
     expect(lines.length, `the Dockerfile has a ${stage} stage`).toBeGreaterThan(0);
+    // Any instruction that names one of the paths could remove npm (RUN rm/mv/ln) or replace npx (COPY, ADD, RUN cp).
     for (const p of NPM_PATHS) {
-      expect(lines.filter((l) => /^RUN\s.*\brm\b/.test(l) && l.includes(p)), `${stage} must not remove ${p}`).toEqual([]);
+      expect(lines.filter((l) => l.includes(p)), `${stage} must not name ${p} in any instruction`).toEqual([]);
     }
   });
 
@@ -95,6 +97,49 @@ describe.skipIf(!hasSh)('the migrator\'s npx stand-in (docker/npx-standin.sh), r
     return { status: r.status, stderr: r.stderr, stdout: r.stdout };
   }
 
+  // Inside the image `.bin` exists, so a directory or a plain file there must be refused as well. Here a copy of the
+  // script has its `bin=` line pointed at a throwaway directory holding one runnable tool, one non-executable file
+  // and one directory.
+  const fake = mkdtempSync(join(tmpdir(), 'npx-standin-'));
+  const fakeBin = join(fake, 'bin');
+  mkdirSync(fakeBin);
+  mkdirSync(join(fakeBin, 'adir'));
+  writeFileSync(join(fakeBin, 'hello'), '#!/bin/sh\nfor a in "$@"; do printf "[%s]" "$a"; done\n');
+  chmodSync(join(fakeBin, 'hello'), 0o755);
+  writeFileSync(join(fakeBin, 'plain'), '#!/bin/sh\necho ran\n');
+  chmodSync(join(fakeBin, 'plain'), 0o644);
+  const original = read(STANDIN_PATH);
+  const patched = original.replace(/^bin=.*$/m, `bin=${fakeBin}`);
+  writeFileSync(join(fake, 'npx'), patched);
+  afterAll(() => rmSync(fake, { recursive: true, force: true }));
+
+  function runPatched(args: string[]) {
+    const r = spawnSync('sh', [join(fake, 'npx'), ...args], { cwd: REPO_ROOT, encoding: 'utf8' });
+    return { status: r.status, stderr: r.stderr, stdout: r.stdout };
+  }
+
+  it('the test copy really points at the throwaway directory', () => {
+    expect(patched).not.toBe(original);
+    expect(patched).toContain(`bin=${fakeBin}`);
+  });
+
+  it('runs an executable file from the directory with each argument intact, spaces included', () => {
+    const r = runPatched(['hello', 'x y', '', '$HOME', '*']);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe('[x y][][$HOME][*]');
+  });
+
+  it.each([['an empty name', ''], ['.', '.'], ['..', '..'], ['a directory', 'adir'], ['a file without the execute bit', 'plain']])(
+    '%s as the tool is refused with exit 127 and one npx stand-in line, not the shell\'s 126',
+    (_label, name) => {
+      const r = runPatched([name]);
+      expect(r.status).toBe(127);
+      expect(r.stderr.startsWith('npx stand-in:')).toBe(true);
+      expect(r.stderr.trimEnd().split('\n')).toHaveLength(1);
+      expect(r.stdout).toBe('');
+    },
+  );
+
   it('a tool that is not in node_modules/.bin exits 127 and names it', () => {
     const r = runStandin(['prisma', '--version']);
     expect(r.status).toBe(127);
@@ -108,6 +153,7 @@ describe.skipIf(!hasSh)('the migrator\'s npx stand-in (docker/npx-standin.sh), r
     expect(r.status).toBe(127);
     expect(r.stderr.startsWith('npx stand-in:')).toBe(true);
     expect(r.stderr).toContain(flag);
+    expect(r.stdout).toBe('');
   });
 
   it('a path in place of a tool name exits 127, so nothing outside node_modules/.bin can run', () => {
@@ -121,6 +167,7 @@ describe.skipIf(!hasSh)('the migrator\'s npx stand-in (docker/npx-standin.sh), r
     const r = runStandin([]);
     expect(r.status).toBe(127);
     expect(r.stderr.startsWith('npx stand-in:')).toBe(true);
+    expect(r.stdout).toBe('');
   });
 
   it('hands its arguments to the tool as they came, quoted', () => {

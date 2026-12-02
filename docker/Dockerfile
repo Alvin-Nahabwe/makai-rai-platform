@@ -53,7 +53,8 @@ RUN npm run build > /tmp/build.log 2>&1; status=$?; cat /tmp/build.log; test "$s
 # Rather than fatten the long-lived serving image with a CLI it must never need
 # while serving, the migration tooling gets its own short-lived image. `builder`
 # already carries full node_modules, the schema, the migrations and a generated
-# client, so this stage adds only a default command.
+# client, so this stage deletes npm, installs the npx stand-in described below,
+# and adds a default command.
 #
 # Deliberately placed BEFORE `runner` so that a plain `docker build` with no
 # `--target` still produces the serving image, not this one. In compose it sits
