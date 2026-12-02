@@ -32,9 +32,9 @@ const ROWS = [row('Q-PP-01', 'done'), row('Q-PP-02', 'done'), row('Q-PP-03', 'no
 const MARKS: Record<string, StatusMarkKind> = { 'Q-PP-01': 'done', 'Q-PP-02': 'done', 'Q-PP-03': 'no_decision' };
 
 const item = (n: number, stage: Stage, controls: OpenItem['controls'] = []): OpenItem => ({
-  itemId: `f${n}`, findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls,
+  itemId: `f${n}`, findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false,
 });
-const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, tier: null, items });
+const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, tier: null, controls: [], items });
 const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportSummary => ({
   takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [],
 });
@@ -164,7 +164,7 @@ describe('StageEnd (design G3)', () => {
   });
 
   it('anti-goal 4: an open item whose question is no longer in the framework is text, not a link (it would open the not-found page)', () => {
-    const gone = (n: number, areaId: string | null): AreaGroup => ({ areaId, areaName: areaId ?? REMOVED_QUESTION_GROUP, tier: null, items: [item(n, 'pre-processing')] });
+    const gone = (n: number, areaId: string | null): AreaGroup => ({ areaId, areaName: areaId ?? REMOVED_QUESTION_GROUP, tier: null, controls: [], items: [item(n, 'pre-processing')] });
     const known = (stage: Stage, questionId: string): boolean => stage === 'pre-processing' && questionId === 'Q-1';
     const h = render({
       summary: summary([gone(2, null), gone(3, 'Bias (PP-01)'), group('Consent (PP-02)', [item(1, 'pre-processing')])]),
@@ -209,7 +209,7 @@ describe('StageEnd (design G3)', () => {
     });
 
     it('"risk area": the heading of the items the team raised with no risk area is marked, and its tip is in that heading', () => {
-      const h = render({ summary: summary([{ areaId: null, areaName: NO_RISK_AREA_GROUP, tier: null, items: [item(1, 'pre-processing')] }]) });
+      const h = render({ summary: summary([{ areaId: null, areaName: NO_RISK_AREA_GROUP, tier: null, controls: [], items: [item(1, 'pre-processing')] }]) });
       expect(tips(h, 'risk-area')).toBe(1);
       expect(h).toMatch(new RegExp(`<h3><span data-term="risk-area">${NO_RISK_AREA_GROUP}</span><span class="ui-term-tip">.*?</span></h3>`));
       // A named area is the framework's own name, not the term.

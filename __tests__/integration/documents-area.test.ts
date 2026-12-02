@@ -21,6 +21,8 @@ import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 import { GATE_DERIVED_NA } from '@/lib/documents/copy';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
+
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
@@ -33,6 +35,9 @@ import { sealFixture } from '../helpers/sealFixture';
 let fx: OrgFixture;
 let p: string;
 const D = 'd'.repeat(64);
+const NO_CONTROL_COVERS = FINDINGS_COPY.areas.noControlCovers;
+/** The fixture switch, by a name the hooks lint does not read as a React hook (a plain async test helper). */
+const switchContent = useFixtureContent;
 const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
 const gap = (q: string) => (loadContent('0.0.3-fixture').questions.get(q)?.gapSentence as string);
 
@@ -348,26 +353,59 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     return buildWorkingReportSummary(record, loadContent('0.0.3-fixture'));
   };
 
-  it('MP-04 (sealed): an area finding whose open lines are all flagged is not listed; with an unflagged open line it lists the area\'s controls', async () => {
+  /** A flagged earlier finding: Q-PP-02 saved Not yet under 0.0.1-fixture (a shortfall finding), placed in PP-01 by 0.0.3-fixture. */
+  const flaggedEarlier = async () => {
+    await switchContent('0.0.1-fixture');
+    await decide('pre-processing', 'Q-PP-02', 'not_yet');
+    await switchContent('0.0.3-fixture');
+  };
+  /** MP-04's block for one finding: from its title line to the next blank line. */
+  const blockOf = (text: string, title: string) => {
+    const at = text.indexOf(title);
+    expect(at, title).toBeGreaterThanOrEqual(0);
+    const end = text.indexOf('\n\n', at);
+    return text.slice(at, end === -1 ? undefined : end);
+  };
+
+  it('MP-04 (sealed; the owner, 2 Dec 2026, "Say it in documents too"): an area finding whose open lines are all flagged is listed with the design\'s sentence in place of controls; with an unflagged open line it lists the area\'s controls', async () => {
     await decide('pre-processing', 'Q-PP-02', 'partly');
-    const hidden = await mp04();
-    expect(hidden).not.toContain('(PP-01)');
-    expect(hidden).toContain('Controls: ');   // the other open findings are still listed
+    const flagged = await mp04();
+    expect(flagged).toContain(`Risk area: ${pp01().name} (PP-01)`);
+    const own = blockOf(flagged, `Risk area: ${pp01().name} (PP-01)`);
+    expect(own).toContain(NO_CONTROL_COVERS);
+    expect(own).not.toContain('Controls: ');
+    expect(flagged).toContain('Controls: ');   // the other open findings still list theirs
     await decide('pre-processing', 'Q-PP-07', 'partly');
     const shown = await mp04();
     expect(shown).toContain(`Risk area: ${pp01().name} (PP-01)`);
     expect(shown).toContain(`${pp01().controls![0]} `);
+    expect(shown).not.toContain(NO_CONTROL_COVERS);
   });
 
-  it('working report: a flagged short line carries no controls; an unflagged one carries the area\'s', async () => {
+  it('MP-04 (sealed; the owner, 2 Dec 2026, "Treat them the same"): an earlier finding on a flagged question says the design\'s sentence in place of controls', async () => {
+    await flaggedEarlier();
+    const text = await mp04();
+    expect(text).toContain(NO_CONTROL_COVERS);
+  });
+
+  it('working report (the owner, 2 Dec 2026, "Once per area"; "Say it in documents too"): an area\'s controls are listed once, on its group; a flagged line\'s item says the design\'s sentence', async () => {
     await decide('pre-processing', 'Q-PP-02', 'partly');
     let group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');
-    expect(group?.items.map((i) => [i.questionId, i.controls.length])).toEqual([['Q-PP-02', 0]]);
+    expect(group?.controls).toEqual([]);
+    expect(group?.items.map((i) => [i.questionId, i.controls.length, i.noControlCovers])).toEqual([['Q-PP-02', 0, true]]);
     await decide('pre-processing', 'Q-PP-07', 'partly');
     group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');
-    const controls = new Map(group?.items.map((i) => [i.questionId, i.controls.map((c) => c.id)]));
-    expect(controls.get('Q-PP-02')).toEqual([]);
-    expect(controls.get('Q-PP-07')).toEqual(pp01().controls);
+    expect(group?.controls.map((c) => c.id)).toEqual(pp01().controls);
+    expect(group?.items.map((i) => [i.questionId, i.controls.length, i.noControlCovers])).toEqual([['Q-PP-02', 0, true], ['Q-PP-07', 0, false]]);
+    // Every area group lists its controls once: no item under an area carries them.
+    expect((await report()).nextSteps.filter((g) => g.areaId !== null).flatMap((g) => g.items).every((i) => i.controls.length === 0)).toBe(true);
+  });
+
+  it('working report (the owner, 2 Dec 2026): an earlier finding on a flagged question says the design\'s sentence, and alone gives its area no controls', async () => {
+    await flaggedEarlier();
+    const group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');
+    expect(group?.items.map((i) => [i.questionId, i.noControlCovers])).toEqual([['Q-PP-02', true]]);
+    expect(group?.controls).toEqual([]);
   });
 
   it('working report: an open area finding with no short line left lists no controls', async () => {
@@ -376,5 +414,7 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     const items = (await report()).nextSteps.flatMap((g) => g.items).filter((i) => i.stage === 'pre-processing' && i.title.includes('(PP-01)'));
     expect(items).toHaveLength(1);
     expect(items[0].controls).toEqual([]);
+    expect(items[0].noControlCovers).toBe(false);
+    expect((await report()).nextSteps.find((g) => g.areaId === 'PP-01')?.controls).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ import { listedContents, loadContent, runningContent } from '@/lib/content/loade
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup } from '@/lib/content/suggestions';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaControlsShown, areaTier, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlCoverage, placeEarlierFinding, type ControlCoverage } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
 import { isOverdue } from '@/lib/followup/overdue';
@@ -1102,6 +1102,11 @@ function controlsContent(snap: DocumentSnapshot): LoadedContent | null {
  * (SRS 10.3.4), or in a draft from the running content once its mapping is approved. A finding with a risk area lists that area's controls. One without, but on a question (every finding raised from a
  * decision, FR-FND-01), lists its question's risk areas and the controls they reach: the set its question page suggests, every
  * control once (FR-SUG-01; workshop walk 2, N3). A finding with neither is not listed.
+ *
+ * Ruling T9-R3 and the owner's answers of 2 Dec 2026 (`controlCoverage`, read in the content the controls come from): a finding
+ * whose open lines no control covers (an area finding whose open lines are all flagged `noControlCovers`, an earlier finding on a
+ * flagged question) is listed with "No control covers this practice yet." in place of its controls ("Say it in documents too");
+ * an area finding with no open line left has nothing to suggest and is not listed.
  */
 function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const s = snap.chosen;
@@ -1109,16 +1114,20 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   if (c === null) return part({ text: CONTROLS_AFTER_APPROVAL, stageKeys: [stageKey(s)] });
   const sources: RowRef[] = [];
   const layout = layoutOf(s, snap);
-  // Ruling T9-R3 (design §5): an area finding is listed only while one of its open lines, as this stage holds them, is a practice
-  // some control covers in the content the controls come from; one whose open lines are all flagged `noControlCovers` (or that has
-  // none open) has no controls to suggest, so it is not listed, as a finding with no area and no question is not.
-  const covered = (findingId: string) => areaControlsShown(s.lines.filter((l) => l.areaFindingId === findingId).map((l) => ({
-    status: l.status, noControlCovers: c.questions.get(l.questionId)?.noControlCovers === true, removed: !c.questions.has(l.questionId),
-  })));
+  const coverageOf = (finding: SealedFinding['finding']): ControlCoverage => {
+    if (finding.source !== 'area') return controlCoverage(finding, c, []);
+    const own = s.lines.filter((l) => l.areaFindingId === finding.id);
+    // A `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its first
+    // line: an area finding with none is a fault, never "no open line" (Task 13 sfh review M2). A `/1` seal holds no line.
+    if (own.length === 0 && s.manifest.format === 'makrai.seal/2') throw new FindingIntegrityError(`MP-04: area finding ${finding.id} has no line in the record`);
+    return controlCoverage(finding, c, own.map((l) => ({
+      status: l.status, noControlCovers: c.questions.get(l.questionId)?.noControlCovers === true, removed: !c.questions.has(l.questionId),
+    })));
+  };
   const listed = ({ finding }: SealedFinding) => {
     if (finding.state !== 'open') return false;
     switch (finding.source) {
-      case 'area': return covered(finding.id);
+      case 'area': return coverageOf(finding) !== 'no_open_line';
       case 'team': case 'shortfall': return finding.riskArea !== null || finding.questionId !== null;
       default: return unknownFindingSource(finding.source, 'mappedControls');
     }
@@ -1131,13 +1140,14 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     const listOf = (xs: string[]) => (xs.length === 0 ? NONE : xs.join('; '));
     // An earlier finding in the area layout lists the controls of the area it is placed in (design §7 "Mitigation form"; sfh M3).
     const area = earlierFindingArea(finding, layout) ?? finding.riskArea;
+    const controlsLine = (text: string) => (coverageOf(finding) === 'none_covered' ? FINDINGS_COPY.areas.noControlCovers : text);
     if (area !== null) {
-      return [findingTitle(finding, s, snap), riskAreaLine(finding, area, s, snap, layout), `Controls: ${listOf(names(controlsForArea(c, area)))}`];
+      return [findingTitle(finding, s, snap), riskAreaLine(finding, area, s, snap, layout), controlsLine(`Controls: ${listOf(names(controlsForArea(c, area)))}`)];
     }
     const q = finding.questionId as string;
     const { first, rest } = controlsForQuestion(c, q, []);
     const areas = questionAreaIds(c, q).map((a) => areaText(snap, a));
-    return [findingTitle(finding, s, snap), `Risk areas of question ${q}: ${listOf(areas)}`, `Controls: ${listOf(names([...first, ...rest]))}`];
+    return [findingTitle(finding, s, snap), `Risk areas of question ${q}: ${listOf(areas)}`, controlsLine(`Controls: ${listOf(names([...first, ...rest]))}`)];
   });
   const text = blocks.length === 0 ? NONE : blocks.map((b, i) => [`${i + 1}. ${b[0]}`, ...b.slice(1)].join('\n')).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(s)] });

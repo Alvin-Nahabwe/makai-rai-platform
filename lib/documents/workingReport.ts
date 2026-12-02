@@ -9,7 +9,7 @@ import {
 } from '@/lib/content/suggestions';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaControlsShown, areaTier } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlCoverage } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import {
   earlierFindingArea, findingTitle, notApplicableReasonLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
@@ -32,10 +32,21 @@ export type OpenItem = {
   questionWhenAnswered: boolean;
   /** The item's other risk areas, as "words (code)". The item is listed once, under its heading area. */
   alsoAreas: string[];
+  /** Without area findings, the controls of the item's heading area its question reaches; with them, none: its group lists them once. */
   controls: ReportControl[];
+  /**
+   * Design §5 and the owner's answers of 2 Dec 2026 ("Say it in documents too"; "Treat them the same"): the item is a line, or an
+   * earlier finding, whose practice no control covers, so it says "No control covers this practice yet." in place of controls.
+   */
+  noControlCovers: boolean;
 };
-/** `tier`: with content that uses area findings, the area's tier over the questions its items list (design §6.5); otherwise null. */
-export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; items: OpenItem[] };
+/**
+ * `tier`: with content that uses area findings, the area's tier over the questions its items list (design §6.5); otherwise null.
+ * `controls`: with content that uses area findings, the area's controls, listed once under its name as S-14 and S-15 show them
+ * (the owner, 2 Dec 2026, "Once per area"), and only while one of its items shows them (`controlCoverage`, ruling T9-R3); empty
+ * otherwise, the items then carrying their own.
+ */
+export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; controls: ReportControl[]; items: OpenItem[] };
 export type WorkingReportSummary = {
   takenAt: UtcInstant;
   controlsShown: boolean;
@@ -111,7 +122,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const questionTextOf = (f: SealedFinding['finding'], saved: LoadedQuestion | undefined): string | null =>
     f.questionId === null ? null : saved?.text ?? content.questions.get(f.questionId)?.text ?? r.recordedQuestionWords.get(f.id) ?? null;
 
-  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
+  // `covers`: the item shows its area's controls (`controlCoverage`), so its group lists them.
+  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string]; covers: boolean };
   const open: Placed[] = [];
   // Design §7 "Working report": with content that uses area findings, items sit under their area (an area finding's short lines, its
   // earlier findings by their question's primary area), read as gap sentences, and areas go must-have first.
@@ -149,9 +161,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
           const own = stage.lines.filter((l) => l.areaFindingId === f.id);
           for (const l of own) countQuestion(f.riskArea, l.questionId);
           const short = own.filter((l) => l.status === 'short');
-          // Ruling T9-R3 (design §5): a line no control covers is not shown the area's controls, so a line's item lists them only
-          // when its own practice is covered; an item for a finding with no short line left lists none.
-          const covered = (l: { questionId: string; status: 'short' | 'in_place' | 'withdrawn' }) => areaControlsShown([{
+          // Ruling T9-R3 (design §5): a line no control covers is not shown the area's controls; its item says so instead (the
+          // owner, 2 Dec 2026). A line's coverage is that of the line alone; an item for a finding with no short line left shows none.
+          const coverageOf = (l: { questionId: string; status: 'short' | 'in_place' | 'withdrawn' }) => controlCoverage(f, content, [{
             status: l.status, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true, removed: !content.questions.has(l.questionId),
           }]);
           for (const l of short) {
@@ -161,19 +173,21 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             // The gap sentence; content without one shows the line's question instead, never the area's name again (review sfh M4).
             const lineTitle = content.questions.get(l.questionId)?.gapSentence ?? content.questions.get(l.questionId)?.text ?? saved?.text;
             if (lineTitle === undefined) throw new FindingIntegrityError(`workingReport: line ${l.id} of ${l.questionId}: no content words it`);
+            const coverage = coverageOf(l);
             open.push({
-              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
+              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id], covers: coverage === 'covered',
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
-                title: lineTitle, alsoAreas: [], controls: covered(l) ? controlsOf(f.riskArea) : [],
+                title: lineTitle, alsoAreas: [], controls: !areas && coverage === 'covered' ? controlsOf(f.riskArea) : [],
+                noControlCovers: coverage === 'none_covered',
               },
             });
           }
           if (short.length === 0) {
             open.push({
-              areaId: f.riskArea, order,
-              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [] },
+              areaId: f.riskArea, order, covers: false,
+              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [], noControlCovers: false },
             });
           }
           continue;
@@ -207,10 +221,12 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
         accepted.push({ order, row: { findingId: f.id, title, reason, areaName: areaId === null ? null : areaWords(areaId) } });
         continue;
       }
+      // An earlier finding is one line of its question (the owner, 2 Dec 2026, "Treat them the same"); a team finding shows its controls.
+      const coverage = controlCoverage(f, content, []);
       let controls: ReportControl[] = [];
-      if (controlsShown && areaId !== null) {
+      // Without area findings an item lists its own heading area's controls; with them its group lists the area's once (below).
+      if (controlsShown && areaId !== null && !areas) {
         if (f.riskArea !== null) controls = reportControls(controlsForArea(content, f.riskArea)[0]);
-        else if (placed !== null) controls = controlsOf(areaId);
         else {
           const { first, rest } = controlsForQuestion(content, f.questionId as string, ticked);
           controls = reportControls([...first, ...rest].find((g) => g.area.id === areaId));
@@ -225,8 +241,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
         itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
+        noControlCovers: coverage === 'none_covered',
       };
-      open.push({ item, areaId, order });
+      open.push({ item, areaId, order, covers: coverage === 'covered' });
     }
   }
   const byOrder = (a: { order: [number, number, string, string] }, b: { order: [number, number, string, string] }): number =>
@@ -236,16 +253,21 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
 
   // Groups: one per heading area, plus two with no area (a team finding with none; a finding on a question the framework no longer has).
   const groups = new Map<string, AreaGroup>();
-  for (const { item, areaId } of open) {
+  const covering = new Set<string>();
+  for (const { item, areaId, covers } of open) {
     const removed = areaId === null && item.questionId !== null;
     const key = areaId ?? (removed ? '\0removed' : '\0none');
     let g = groups.get(key);
     if (g === undefined) {
-      g = { areaId, areaName: areaId !== null ? areaWords(areaId) : removed ? REMOVED_QUESTION_GROUP : NO_RISK_AREA_GROUP, tier: null, items: [] };
+      g = { areaId, areaName: areaId !== null ? areaWords(areaId) : removed ? REMOVED_QUESTION_GROUP : NO_RISK_AREA_GROUP, tier: null, controls: [], items: [] };
       groups.set(key, g);
     }
     g.items.push(item);
+    if (covers && areaId !== null) covering.add(areaId);
   }
+  // With area findings, an area's controls are listed once, on its group (the owner, 2 Dec 2026, "Once per area"), while one of
+  // its items shows them.
+  if (areas) for (const g of groups.values()) if (g.areaId !== null && covering.has(g.areaId)) g.controls = controlsOf(g.areaId);
   const areaOrder = [...content.areas.keys()];
   const rank = (g: AreaGroup): number => (g.areaId === null ? Number.MAX_SAFE_INTEGER : areaOrder.includes(g.areaId) ? areaOrder.indexOf(g.areaId) : areaOrder.length);
   for (const g of groups.values()) {
@@ -286,6 +308,23 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
 
   return { takenAt: r.takenAt, controlsShown, omittedAnswers: r.omittedAnswers, omittedByStage: r.omittedByStage, nextSteps, riskAccepted: accepted.map((a) => a.row), inPlace, doesNotApply };
 }
+
+/**
+ * Where page 1 (and the end screen, over its own groups) first lists controls, in reading order: an item's own list (content
+ * without area findings) or a group's list after its items (with them). The key is the item's id, or `group:` and the group's
+ * key; null when nothing lists controls. That place defines the term at its first use.
+ */
+export function firstControlsAt(groups: readonly AreaGroup[]): string | null {
+  for (const g of groups) {
+    const item = g.items.find((i) => i.controls.length > 0);
+    if (item !== undefined) return item.itemId;
+    if (g.controls.length > 0) return groupKey(g);
+  }
+  return null;
+}
+
+/** A group's key on screen: its area, or its name for the two groups with no area. */
+export const groupKey = (g: Pick<AreaGroup, 'areaId' | 'areaName'>): string => `group:${g.areaId ?? g.areaName}`;
 
 // ─── The parts of the report, in order ────────────────────────────────────────────────────────────
 

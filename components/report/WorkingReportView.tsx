@@ -10,7 +10,8 @@ import { API_COPY } from '@/lib/http/api/copy';
 import type { ReportRefusal } from '@/lib/http/exportRefusal';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
-import { workingReportPages, type OpenItem, type ReportPageRef, type WorkingReportPart, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { firstControlsAt, groupKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPart, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
@@ -69,6 +70,22 @@ const titleOf = (ref: ReportPageRef): string => {
   return ref.documentType === 'mitigation_plan' ? C.planTitle(name, stageName(ref.reviewStage)) : name;
 };
 
+/** `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. */
+function Controls({ controls, define }: { controls: readonly ReportControl[]; define: boolean }): ReactElement {
+  return (
+    <div className="report-item__controls">
+      <p className="report-item__fact">{define ? <><Term of={TERM_CONTROL}>{W.controls}</Term>{tip(TERM_CONTROL)}</> : W.controls}</p>
+      <ul>
+        {controls.map((c) => (
+          <li key={c.id} data-control>
+            {c.notebookHref === null ? `${c.name} (${c.id})` : <><a href={c.notebookHref}>{`${c.name} (${c.id})`}</a> <span className="report-muted">{W.hasNotebook}</span></>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** `defineControls`: this item holds the page's first "Suggested controls", the first use of the term when page 1 shows controls. */
 function Item({ item, defineControls }: { item: OpenItem; defineControls: boolean }): ReactElement {
   return (
@@ -77,18 +94,9 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
       {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{item.questionWhenAnswered ? W.questionWhenAnswered : W.question}: {item.questionText}</p> : null}
       {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
-      {item.controls.length > 0 ? (
-        <div className="report-item__controls">
-          <p className="report-item__fact">{defineControls ? <><Term of={TERM_CONTROL}>{W.controls}</Term>{tip(TERM_CONTROL)}</> : W.controls}</p>
-          <ul>
-            {item.controls.map((c) => (
-              <li key={c.id} data-control>
-                {c.notebookHref === null ? `${c.name} (${c.id})` : <><a href={c.notebookHref}>{`${c.name} (${c.id})`}</a> <span className="report-muted">{W.hasNotebook}</span></>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {/* Design §5; the owner, 2 Dec 2026 ("Say it in documents too"): a line no control covers says so. */}
+      {item.noControlCovers ? <p className="report-item__fact">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
+      {item.controls.length > 0 ? <Controls controls={item.controls} define={defineControls} /> : null}
       <p className="report-item__place">{C.placeOf(stageName(item.stage), item.questionId)}</p>
     </li>
   );
@@ -97,7 +105,7 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
 /** Page 1 on screen: the same blocks, in the same order, as the PDF's page 1 (lib/documents/render/summaryPage.tsx). */
 export function Summary({ summary: s, headingId }: { summary: WorkingReportSummary; headingId: string }): ReactElement {
   const byStage = <T extends { stage: Stage }>(rows: readonly T[]) => groupRuns(rows, (r) => r.stage);
-  const firstControls = s.controlsShown ? s.nextSteps.flatMap((g) => g.items).find((i) => i.controls.length > 0)?.itemId ?? null : null;
+  const firstControls = s.controlsShown ? firstControlsAt(s.nextSteps) : null;
   return (
     <section id="report-summary" className="report-section" aria-labelledby={headingId}>
       <h2 id={headingId}>{W.title}</h2>
@@ -109,6 +117,8 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
         <div key={g.areaId ?? g.areaName} className="report-group">
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
           <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
+          {/* The owner, 2 Dec 2026 ("Once per area"): with area findings, the area's controls once, after its items, as S-14 lists them. */}
+          {g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} /> : null}
         </div>
       ))}
 
