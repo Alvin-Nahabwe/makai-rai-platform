@@ -2206,10 +2206,12 @@ run:
 - `20261201100000_content_5_3_0` marks 3.0.0 to 5.2.1 as no longer published, where they are,
   and publishes 5.3.0 (`fv_5_3_0`). It is one statement, as 5.2.1's is (9.8).
 
-**Each file applies all or nothing, for a different reason.** Prisma 7.10.1 sends a plain file one
-statement at a time, each committed on its own; 9.8's two-statement history is that case. It sends
-a file that holds a function body (or a `DO` block) as one query, and PostgreSQL runs one query as
-one transaction. The schema file holds a function body, so it is one transaction. The content file
+**Each file applies all or nothing, for a different reason.** Observed with Prisma 7.10.1: a plain
+file goes one statement at a time, each committed on its own; 9.8's two-statement history is that
+case. A file with a function body or a `DO` block goes as one query, and PostgreSQL runs one query
+as one transaction. (A semicolon inside a dollar-quoted body would explain the same results; the
+tests do not separate the two, and Prisma's source was not read.) The schema file holds a function
+body, so it is one transaction. The content file
 is one statement. Both were checked on the build machine on 2 December 2026 with v0.13.0's
 candidate images (built from f57be116) and the production Postgres pin, with every statement logged
 by the server (`log_statement=all` on the test databases only):
@@ -2291,11 +2293,21 @@ Pause the hourly synthetic journey and its check while v0.12.0 serves, as 9.8 sa
 
 **Postgres moves too.** v0.13.0's compose file pins `postgres:16-alpine@sha256:f2f98726…` where
 v0.12.0's pins `0cefaabd…` (register D-438), so 8.3 step 6 applies. Every rehearsed state ran on
-`f2f98726`, under both releases: v0.12.0's file was overridden to it. A recreate from `0cefaabd` onto
-a live volume was not rehearsed. v0.13.0's release notes therefore recreate Postgres after the pull
-and before the migrator, so that the migrator, the swap and every rollback state then match what
-was rehearsed. With Postgres stopped, `/api/health` answered 503, and after the restart 200, with
-`nextjs` still at 0 restarts (rehearsal audit; a stop and start, not a recreate).
+`f2f98726`, under both releases: v0.12.0's file was overridden to it. v0.13.0's release notes
+recreate Postgres after the pull and before the migrator, so that the migrator, the swap and every
+rollback state then match what was rehearsed. With Postgres stopped, `/api/health` answered 503, and
+after the restart 200, with `nextjs` still at 0 restarts (rehearsal audit; a stop and start, not a
+recreate).
+
+The recreate itself was rehearsed on 2 December 2026 on the build machine, offline (register D-438;
+the findings release workspace's `task-14-rehearsal-report.md`, "D-438 recreate"). v0.12.0 ran on
+`0cefaabd` (PostgreSQL 16.15) over the pilot-shaped copy above. With v0.13.0's compose file in place,
+`$C up -d --no-deps --wait --wait-timeout 120 postgres` recreated the container in 10.9 s, the wait
+for its health check included, on the same volume: `f2f98726` (16.16), `healthy restarts=0`, and
+the log said "Skipping initialization". A probe of `/api/health` every 0.25 s saw only 200, the row
+listing was unchanged, and a save under v0.12.0 answered 201. The migrator and the swap then ran
+on the recreated volume, and a 5.3.0 save opened an area finding. Not rehearsed: the host's volume,
+journald, nginx and size, and the pull of `f2f98726` on the host.
 
 In a rollback, 9.2's compare of the two tags' `docker/` shows the `postgres` block changed. The
 choice is yours. Leaving Postgres on `f2f98726` is what was rehearsed: v0.12.0 served on it in both
@@ -2306,7 +2318,9 @@ checkout; it stops the database for a few seconds:
 $C up -d --no-deps --wait --wait-timeout 120 postgres
 ```
 
-Not run, in the rehearsal or on the host.
+Not run on the host. The D-438 rehearsal ran it after an emergency stop to v0.12.0, on the
+recreated volume with the 5.3.0 schema and rows: `0cefaabd` (16.15) came up healthy in 10.8 s,
+`/api/health` answered 200 and the row listing was unchanged.
 
 **The restore test's seal files.** v0.13.0 changes `lib/integrity/canonical.mjs`,
 `lib/integrity/sealCheck.mjs` and `lib/findings/state.mjs`. `ops/host/seal-check.mjs` and
@@ -2379,7 +2393,9 @@ of the three files at the tag v0.12.0 (179682bd).
 **Content retention.** Every content version that a `/2` seal names, or that a sealed line's raising
 decision version was saved under, stays listed in `data/content/index.json` in every later
 release (controller ruling T6-R4). v0.13.0 lists 5.0.0, 5.1.0, 5.2.0, 5.2.1 and 5.3.0. A release
-that drops one makes the documents of those seals fail to render. In the rehearsal the `/1`
+that drops one makes the documents of those seals fail to render.
+`__tests__/content/content-retention.test.ts` fails if `index.json` drops one of these five or a
+version's files are gone (register D-454); a release that adds a content version appends it there. In the rehearsal the `/1`
 mitigation plan naming 5.2.1 was byte-identical under v0.13.0, and a data card issued under v0.13.0
 from that `/1` seal rendered.
 

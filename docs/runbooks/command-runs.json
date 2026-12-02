@@ -7,7 +7,7 @@
     },
     "deb32e7a22292b14": {
       "status": "not-run",
-      "reason": "deployment.md 9.9, a rollback from v0.13.0 that returns Postgres to v0.12.0's digest 0cefaabd: not run on the host or in the rehearsal, which ran both releases on f2f98726 throughout."
+      "reason": "deployment.md 9.9, a rollback from v0.13.0 that returns Postgres to v0.12.0's digest 0cefaabd: not run on the host. The D-438 rehearsal of 2 December 2026 ran the same line on v0.12.0's compose file after an emergency stop, on a pilot-shaped copy migrated to v0.13.0 (healthy, /api/health 200, rows unchanged); that log is in the findings release workspace's task-14-rehearsal-report.md, not under docs/runbooks/runs/."
     },
     "2003d98be5947f11": {
       "status": "not-run",
