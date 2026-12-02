@@ -118,7 +118,7 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
           <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
           {/* The owner, 2 Dec 2026 ("Once per area"): with area findings, the area's controls once, after its items, as S-14 lists them. */}
-          {g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} /> : null}
+          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} /> : null}
         </div>
       ))}
 

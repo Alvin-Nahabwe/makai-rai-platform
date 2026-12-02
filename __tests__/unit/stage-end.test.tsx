@@ -144,6 +144,20 @@ describe('StageEnd (design G3)', () => {
     expect(render({ summary: summary([g], false) })).not.toContain('data-control');
   });
 
+  // Task 13 re-review m2: with area findings the area's list is the screen's first "Suggested controls", so it carries the term's
+  // definition, once; a later area's list does not.
+  it('with area findings: the first area\'s list defines "control" beside it, once', () => {
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const tips = (h: string, id: string): number => (h.match(new RegExp(`data-definition="${id}"`, 'g')) ?? []).length;
+    const a: AreaGroup = { ...group('Bias (PP-01)', [item(1, 'pre-processing'), item(2, 'pre-processing')]), controls };
+    const b: AreaGroup = { ...group('Fairness (PP-02)', [item(3, 'pre-processing')]), controls };
+    const h = render({ summary: summary([a, b], true) });
+    expect(tips(h, 'control')).toBe(1);
+    expect(h).toMatch(new RegExp(`<span data-term="control">${WORKING_REPORT_PAGE.controls}</span><span class="ui-term-tip">`));
+    expect(h.indexOf('data-term="control"')).toBeGreaterThan(h.indexOf('Open item 2'));
+    expect(h.indexOf('data-term="control"')).toBeLessThan(h.indexOf('Open item 3'));
+  });
+
   it('controls show only when page 1 shows them (controlsShown), each item with its own', () => {
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const s = (shown: boolean) => summary([group('Bias (PP-01)', [item(1, 'pre-processing', shown ? controls : [])])], shown);

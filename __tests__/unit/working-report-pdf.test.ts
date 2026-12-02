@@ -282,4 +282,28 @@ describe('page 1, "Where this project stands"', () => {
     const offPrinted = squash(pdfPageRuns(offPdf).flat().join(' '));
     for (const c of controls) expect(offPrinted).not.toContain(`${c.name} (${c.id})`);
   });
+
+  // Task 13 re-review m2: with area findings (the owner, 2 Dec 2026, "Once per area") page 1 draws the area's controls once, as a
+  // block of their own after the items, and that block links the notebook of each control that has one, as the item's list does.
+  it('with area findings, page 1 draws the area\'s controls once after its items, and links the notebooks there', async () => {
+    const approved = contentWith({ controlSuggestionsApproved: true });
+    const on = buildWorkingReportSummary(fullRecord(approved), approved);
+    const controls = on.nextSteps.flatMap((g) => g.items.flatMap((i) => i.controls)).filter((c, k, all) => all.findIndex((d) => d.id === c.id) === k);
+    const withBook = controls.filter((c) => c.notebookHref !== null);
+    expect(withBook.length, 'the fixture has a control with a released notebook').toBeGreaterThan(0);
+    // The summary an area content version builds: the group carries the area's controls, its items none.
+    const [first] = on.nextSteps;
+    const items = first.items.slice(0, 2).map((i) => ({ ...i, controls: [] }));
+    const byArea = { ...on, nextSteps: [{ ...first, items, controls }] };
+    const shown = summaryPage(byArea, { organisationName: 'Org', projectName: 'Project' });
+    const pdf = (await renderWorkingReportPdf([shown], 'Working report')).pdf;
+    const printed = squash(pdfPageRuns(pdf).flat().join(' '));
+    for (const c of controls) expect(printed.split(`${c.name} (${c.id})`).length - 1, c.id).toBe(1);
+    expect(printed.indexOf(`${controls[0].name} (${controls[0].id})`)).toBeGreaterThan(printed.indexOf(squash(items[items.length - 1].title)));
+    const link = (href: string): string => new URL(href, publicOrigin()).toString();
+    const annotations = [...pdf.toString('latin1').matchAll(/\/URI \(([^)]*)\)/g)].map((m) => m[1]);
+    for (const c of withBook) expect(annotations, `${c.id} links its notebook from the area's list`).toContain(link(c.notebookHref as string));
+    expect(annotations).toHaveLength(withBook.length);
+  });
 });
+
