@@ -193,6 +193,12 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
   useEffect(() => {
     if (focusStatus > 0) statusLine.current?.focus();
   }, [focusStatus]);
+  // The refresh after the outcome commits the finding's new state, and with it content drawn above the line (after a reopen, the
+  // open finding's accept form). The line keeps focus but can end up off screen (Task 13 review I-1, WCAG 2.4.3), so once the new
+  // state has rendered, a focused line is brought back into view; the nearest edge, so a line already in view does not move.
+  useEffect(() => {
+    if (statusLine.current !== null && document.activeElement === statusLine.current) statusLine.current.scrollIntoView({ block: 'nearest' });
+  }, [p.closed, p.withdrawn]);
   const reopenTrigger = useRef<HTMLButtonElement>(null);
   const reasonBox = useRef<HTMLTextAreaElement>(null);
   const summaryTitle = useRef<HTMLHeadingElement>(null);

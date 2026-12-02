@@ -78,7 +78,7 @@ function AreaFinding({ d, f, h, single, ways }: { d: FindingsPageData; f: Findin
             <ListLink href={`${href}?add=1#f-mitigations`} className="ui-button ui-button--secondary ui-button--compact" aria-label={A.namedAction(A.addMitigation, f.title)}>{A.addMitigation}</ListLink>
           ) : null}
           {d.canAccept ? (
-            <ListLink href={`${href}#f-close`} className="ui-button ui-button--secondary ui-button--compact" aria-label={A.namedAction(A.acceptRisk, f.title)}>{A.acceptRisk}</ListLink>
+            <ListLink href={`${href}?accept=1#f-close`} className="ui-button ui-button--secondary ui-button--compact" aria-label={A.namedAction(A.acceptRisk, f.title)}>{A.acceptRisk}</ListLink>
           ) : null}
         </p>
       ) : null}

@@ -76,6 +76,8 @@ async function decide(projectId: string, questionId: string, status: 'partly' | 
 const openArea = (projectId: string, area: string) => testDb.finding.findFirstOrThrow({ where: { projectId, source: 'area', riskArea: area }, orderBy: { raisedAt: 'desc' } });
 const s14 = (projectId: string) => `/orgs/${fx.org.slug}/projects/${projectId}/findings`;
 const s15 = (projectId: string, id: string) => `${s14(projectId)}/${id}`;
+/** S-14's "Accept the risk" link (ruling T13-R2): the accept opener in the query, the section in the hash. */
+const acceptAt = (projectId: string, id: string) => `${s15(projectId, id)}?accept=1#f-close`;
 
 test.beforeAll(async ({ browser }) => {
   if (!AREAS) return;
@@ -311,8 +313,8 @@ test('keyboard (fix round 1, task ⚠️ 6; round 2 item 5): S-14 and S-15 main 
   await page.goto(s14(p.id));
   await tabTo(page, A.namedAction(A.acceptRisk, name));
   await page.keyboard.press('Enter');
-  // The link goes to #f-close; the page takes the hash out once it has honoured it (R3-1), so the path is what is waited on.
-  await page.waitForURL((u) => u.pathname.endsWith(area.id));
+  // The link goes to ?accept=1#f-close; the page takes both out once it has honoured them (R3-1, T13-R2), so the path is waited on.
+  await page.waitForURL((u) => u.pathname.endsWith(area.id) && u.search === '' && u.hash === '');
   // Round 3: focus lands on the accept form's first field, not only the address's hash.
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
   await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
@@ -414,7 +416,7 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   const area = await openArea(p.id, 'PP-03');
   const page = await as(browser, 'owner');
   // S-14's "Accept the risk" lands here: focus starts in the accept form.
-  await page.goto(`${s15(p.id, area.id)}#f-close`);
+  await page.goto(acceptAt(p.id, area.id));
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
   // Once honoured, the hash leaves the address, so a later render cannot act on it again. This is a full page load at the
   // hash, the case Next's router put the hash back for (see FocusAcceptOnArrival). Taking it out leaves focus in the form.
@@ -433,6 +435,8 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   // The finding is open again, so the accept form is back; focus stays on the outcome, not in that form (R3-1).
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
   await expect(reopened).toBeFocused();
+  // Task 13 fix wave, I-1: the refresh draws the accept form above the line, and the line is still on screen (WCAG 2.4.3).
+  await expect(reopened).toBeInViewport({ ratio: 1 });
   // Neither refresh (after the accept, after the reopen) brought the hash back.
   expect(new URL(page.url()).hash).toBe('');
 });
@@ -450,7 +454,7 @@ test('round 3 R3-1: arriving at #f-close on a finding already closed by acceptan
   // A kept or pasted link to #f-close, opened once the finding is closed: a full page load, from another page (from S-15
   // itself the browser would only move to the fragment).
   await page.goto(s14(p.id));
-  await page.goto(`${s15(p.id, area.id)}#f-close`);
+  await page.goto(acceptAt(p.id, area.id));
   const ACT = FINDINGS_COPY.actions;
   await expect(page.getByRole('button', { name: ACT.reopenTrigger })).toBeVisible();
   // There is no accept form to start in, so nothing takes focus; the hash still leaves the address on this arrival.
@@ -464,7 +468,71 @@ test('round 3 R3-1: arriving at #f-close on a finding already closed by acceptan
   // The accept form is back, and the arrival is long over: focus stays on the outcome.
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
   await expect(reopened).toBeFocused();
+  await expect(reopened).toBeInViewport({ ratio: 1 });
   expect(new URL(page.url()).hash).toBe('');
+});
+
+// Task 13 fix wave, I-1 (screen and react reviews; 13b's A1): the refresh after a reopen draws the open finding's accept form
+// above the status line, which held focus off screen. At both widths, by mouse and by keyboard, "Reopened." keeps focus and
+// stays wholly in view.
+for (const [width, via] of [[1280, 'mouse'], [1280, 'keyboard'], [375, 'mouse'], [375, 'keyboard']] as const) {
+  test(`I-1: after a reopen by ${via} at ${width} px, the focused "Reopened." is in view`, async ({ browser }) => {
+    const p = await addProject(fx, { name: `Reopen in view ${width} ${via}` });
+    await decide(p.id, 'Q-PP-05', 'partly');
+    const area = await openArea(p.id, 'PP-03');
+    const page = await as(browser, 'owner', width);
+    await page.goto(s15(p.id, area.id));
+    await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
+    await page.getByLabel(FINDINGS_COPY.acceptRisk.reason).fill('Accepted, then reopened.');
+    await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
+    await expect.poll(() => testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(1);
+    const ACT = FINDINGS_COPY.actions;
+    const trigger = page.getByRole('button', { name: ACT.reopenTrigger });
+    const submit = page.getByRole('button', { name: ACT.reopenSubmit });
+    if (via === 'mouse') {
+      await trigger.click();
+      await page.getByLabel(ACT.reason).fill('The budget came through.');
+      await submit.click();
+    } else {
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByLabel(ACT.reason)).toBeFocused();
+      await page.keyboard.type('The budget came through.');
+      await submit.focus();
+      await page.keyboard.press('Enter');
+    }
+    const reopened = page.getByRole('status').filter({ hasText: ACT.reopenedDone });
+    await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
+    await expect(reopened).toBeFocused();
+    await expect(reopened).toBeInViewport({ ratio: 1 });
+  });
+}
+
+// Ruling T13-R2 (react review M-2, reproduced on the production build): a full load at S-14's accept link, then a return to the
+// same finding by client navigation within the route cache's stale time. Next kept the first load's address, hash included, as the
+// cached address of the bare path and pushed `#f-close` again, so the arrival fired twice. The return must not put the hash back in
+// the address or move focus into the accept form.
+test('T13-R2: after a full load at S-14\'s accept link, going back to S-14 and opening the finding again takes no focus and leaves no hash', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Return after f-close' });
+  await decide(p.id, 'Q-PP-05', 'partly');
+  const area = await openArea(p.id, 'PP-03');
+  const page = await as(browser, 'owner');
+  // S-14's own link, opened as a full page load (a new tab, or a kept link).
+  await page.goto(s14(p.id));
+  const link = await page.locator('[data-area="PP-03"]').getByRole('link', { name: A.namedAction(A.acceptRisk, areaName('PP-03')) }).getAttribute('href');
+  await page.goto(link as string);
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
+  await expect.poll(() => new URL(page.url()).hash).toBe('');
+  expect(new URL(page.url()).search).toBe('');
+  await page.getByRole('link', { name: FINDINGS_COPY.finding.backToFindings }).click();
+  await page.waitForURL((u) => u.pathname === s14(p.id));
+  await page.locator('[data-area="PP-03"] .finding-area__name a').click();
+  await page.waitForURL((u) => u.pathname === s15(p.id, area.id));
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
+  // Give a late effect or scroll the time it would take to act, then read the address and the focus.
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).hash).toBe('');
+  await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).not.toBeFocused();
 });
 
 test('T9-R3: an area finding whose open lines no control covers shows no controls on S-15 or S-14, and gains them with a covered line', async ({ browser }) => {
