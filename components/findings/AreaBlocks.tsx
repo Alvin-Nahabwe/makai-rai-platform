@@ -98,7 +98,10 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   // words alone. A finding shows them only while `controlCoverage` says so: an area finding while an open line is a practice some
   // control covers, an earlier finding while its question is (ruling T9-R3, design §5; the owner, 2 Dec 2026).
   const shows = (i: FindingListItem) => i.coverage === 'covered';
-  const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId && shows(f)) ? h.areaFindingId : null;
+  // Else to the first open earlier finding in this block that shows them (screen review M-6; the owner, 2 Dec 2026, "Yes, show
+  // them"): its S-15 lists its placed area's controls, so the words always lead to the controls they count.
+  const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId && shows(f))
+    ? h.areaFindingId : earlier.find((i) => i.state === 'open' && shows(i))?.id ?? null;
   // Closed history alone needs no controls line: it is shown only where something in the block is still open and shows them.
   const ways = h.controls.length === 0 || !b.items.some((i) => i.state === 'open' && shows(i)) ? null : (
     <p className="finding-area__ways">

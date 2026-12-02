@@ -64,7 +64,7 @@ export function AreaLines({ d }: { d: FindingPageData }): ReactElement | null {
 }
 
 /** The area's controls, each with "Use this control" for a person who may add a mitigation (it opens the form with the control chosen). */
-export const usesControlLinks = (d: FindingPageData): boolean => d.kind === 'area' && d.canMitigate && d.detail.state === 'open' && d.controls.length > 0;
+export const usesControlLinks = (d: FindingPageData): boolean => d.kind !== 'team' && d.canMitigate && d.detail.state === 'open' && d.controls.length > 0;
 
 export function UseControlLinks({ d }: { d: FindingPageData }): ReactElement | null {
   if (!usesControlLinks(d)) return null;

@@ -459,12 +459,39 @@ describe('T9-R3: an area\'s controls only while an open line is a practice some 
     expect(line).not.toContain(A.formRefused.none_covered);
   });
 
-  it('S-14: beside an open earlier finding, the block still names the controls, without a link to the area finding\'s hidden section', async () => {
-    await earlier('Q-PP-01');
+  it('S-14: beside an open earlier finding, the block names the controls and links them to the earlier finding\'s, not the area finding\'s hidden section (T13 M-6, owner 2 Dec)', async () => {
+    const e = await earlier('Q-PP-01');
     await decide('Q-PP-02', 'partly');
+    const area = await areaFinding('PP-01');
     const pp01 = block(await list(), 'data-area="PP-01"', 'div');
     expect(decode(pp01)).toContain(A.ways(pp01Controls()));
-    expect(pp01).not.toContain('#f-ways');
+    expect(pp01).toContain(`/findings/${e.id}#f-ways`);
+    expect(pp01).not.toContain(`/findings/${area.id}#f-ways`);
+  });
+
+  it('the owner, 2 Dec 2026 ("Yes, show them"): an unflagged earlier finding\'s S-15 shows its placed area\'s controls with "Use this control", before the mitigations, and S-14 links there', async () => {
+    const e = await earlier('Q-PP-01');               // placed in PP-01 (C-01, C-02, C-20); Q-PP-01 is not flagged
+    const html = await findingPage(e.id);
+    const ways = block(html, 'aria-labelledby="f-ways"');
+    expect(ways).not.toBe('');
+    for (const c of runningContent().areas.get('PP-01')!.controls ?? []) expect(ways).toContain(`?control=${c}#f-mitigations`);
+    expect(html.indexOf('id="f-ways"')).toBeLessThan(html.indexOf('aria-labelledby="f-mitigations"'));
+    // The form, the opener and the server read the same list: "Use this control" opens the form with the control chosen.
+    const data = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: e.id });
+    expect(data.controls.map((c) => c.id)).toEqual(runningContent().areas.get('PP-01')!.controls);
+    expect(await findingPage(e.id, 'owner', { control: 'C-01' })).not.toContain('id="f-form-request"');
+    expect(block(await list(), 'data-area="PP-01"', 'div')).toContain(`/findings/${e.id}#f-ways`);
+  });
+
+  it('a closed earlier finding\'s S-15 lists its area\'s controls by name, without "Use this control"', async () => {
+    const e = await earlier('Q-PP-01');
+    await acceptRisk(ctxFor(fx, 'owner'), actor('owner'), {
+      requestId: randomUUID(), mode: 'accept', acceptedBy: { kind: 'outside_role', role: 'ethics_committee' }, reason: 'Out of budget.', lookAgainOn: null, lookAgainNote: null,
+      projectId: project.id, findingId: e.id,
+    }, D);
+    const ways = block(await findingPage(e.id), 'aria-labelledby="f-ways"');
+    expect(ways).not.toBe('');
+    expect(ways).not.toContain(A.useControl);
   });
 });
 

@@ -166,14 +166,18 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question), and only
   // while the finding shows them: on an area finding while an open line is a practice some control covers, on an earlier finding
   // while its question is (ruling T9-R3, design §5; the owner, 2 Dec 2026, "Treat them the same").
-  const waysArea = f.riskArea !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: f.riskArea }) > 0
-    && d.controlCoverage === 'covered' ? f.riskArea : null;
+  // An earlier finding's area is the one S-14 places it in (its question's primary area in running content, design §6.6): the
+  // owner, 2 Dec 2026 ("Yes, show them"); its row keeps no risk area of its own, and none is written to it (append-only).
+  const areaOfFinding = d.kind === 'earlier' ? d.area?.id ?? null : f.riskArea;
+  const waysArea = areaOfFinding !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: areaOfFinding }) > 0
+    && d.controlCoverage === 'covered' ? areaOfFinding : null;
   const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';
   const closing = d.closeByDecision;
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
     ? <>{F.acceptedHeaderStart}<bdi>{acceptedByName(f.acceptedRisk.acceptedBy)}</bdi>{F.acceptedHeaderOn(formatDay(f.acceptedRisk.receivedAt))}{f.acceptedRisk.lookAgainOn === null ? '' : F.checkAgainOn(formatDay(f.acceptedRisk.lookAgainOn))}</>
     : null;
-  // The area's controls: before the mitigations on an area finding, with "Use this control" (design §7 S-15), after them otherwise.
+  // The area's controls: before the mitigations on an area or earlier finding, with "Use this control" (design §7 S-15; the
+  // owner, 2 Dec 2026, for an earlier finding), after them on a team finding.
   const ways = waysArea === null ? null : (
     <section aria-labelledby="f-ways" className="finding-section">
       <h2 id="f-ways">{F.ways}</h2>
@@ -237,7 +241,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
           <CloseByDecisionButton orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} decisionVersionId={closing.decisionVersionId} reason={closing.reason} findingTitle={d.title} />
         </section>
       )}
-      {d.kind === 'area' ? ways : null}
+      {d.kind === 'team' ? null : ways}
       <section aria-labelledby={MITIGATIONS_HEADING} className="finding-section">
         <h2 id={MITIGATIONS_HEADING} tabIndex={-1}>{F.mitigations}</h2>
         <FormRequestLine refusal={request.kind === 'refused' ? { control: request.control, reason: request.reason } : null}
@@ -250,7 +254,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         {d.canMitigate && f.state === 'open' ? <MitigationFormToggle label={F.addMitigation} {...formProps(d)} base={null}
           openOnArrival={opener !== null} initialControl={opener?.control ?? null} /> : null}
       </section>
-      {d.kind === 'area' ? null : ways}
+      {d.kind === 'team' ? ways : null}
       <section aria-labelledby="f-close" className="finding-section">
         <h2 id="f-close">{F.otherWays}</h2>
         <FocusAcceptOnArrival acceptFormShown={d.canAccept && f.state === 'open'} />
