@@ -515,3 +515,9 @@
 .finding-header__question {
   color: var(--color-ink-muted);
 }
+
+/* Task 13 re-review m1: a status line that takes focus is scrolled to the nearest edge (FindingActions); it stops clear of the
+   viewport's bottom edge, with its focus ring whole and a gap under it, rather than flush with the edge. */
+.finding-status-focusable {
+  scroll-margin-block-end: calc(var(--space-6) + var(--focus-width) + var(--focus-offset));
+}

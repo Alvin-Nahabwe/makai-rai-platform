@@ -73,7 +73,7 @@ export function FailureText({ text, name }: { text: string; name?: string }): Re
  */
 export function StatusLine({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement> }): ReactElement {
   const has = children !== undefined && children !== null && children !== false && children !== '';
-  return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1}>{has ? children : null}</div>;
+  return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1} className={ref === undefined ? undefined : 'finding-status-focusable'}>{has ? children : null}</div>;
 }
 
 /** The summary a failed Save shows and takes focus (WCAG 3.3.1; the forms guide: "Block and route focus"): one link per field. */

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Browser, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import type { OrgRole } from '@prisma/client';
 import { testDb } from '../__tests__/helpers/db';
 import { addDecision, addFinding, addProject, buildOrg, ctxFor, type OrgFixture } from '../__tests__/helpers/recordFixture';
@@ -76,6 +76,17 @@ async function decide(projectId: string, questionId: string, status: 'partly' | 
 const openArea = (projectId: string, area: string) => testDb.finding.findFirstOrThrow({ where: { projectId, source: 'area', riskArea: area }, orderBy: { raisedAt: 'desc' } });
 const s14 = (projectId: string) => `/orgs/${fx.org.slug}/projects/${projectId}/findings`;
 const s15 = (projectId: string, id: string) => `${s14(projectId)}/${id}`;
+/**
+ * Task 13 re-review m1: a focused outcome scrolled into view stops clear of the viewport's bottom edge, with its focus ring whole
+ * and a visible gap under it (at least --space-6, 24 px), not flush with the edge. Polled: at 375 px the document scrolls smoothly.
+ */
+const ROOM_BELOW = 24;
+async function expectRoomBelow(page: Page, line: Locator): Promise<void> {
+  await expect.poll(async () => {
+    const box = await line.boundingBox();
+    return box === null ? -1 : (page.viewportSize()?.height ?? 0) - (box.y + box.height);
+  }, { message: 'the gap under the focused line, in px' }).toBeGreaterThanOrEqual(ROOM_BELOW);
+}
 /** S-14's "Accept the risk" link (ruling T13-R2): the accept opener in the query, the section in the hash. */
 const acceptAt = (projectId: string, id: string) => `${s15(projectId, id)}?accept=1#f-close`;
 
@@ -437,6 +448,7 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   await expect(reopened).toBeFocused();
   // Task 13 fix wave, I-1: the refresh draws the accept form above the line, and the line is still on screen (WCAG 2.4.3).
   await expect(reopened).toBeInViewport({ ratio: 1 });
+  await expectRoomBelow(page, reopened);
   // Neither refresh (after the accept, after the reopen) brought the hash back.
   expect(new URL(page.url()).hash).toBe('');
 });
@@ -469,6 +481,7 @@ test('round 3 R3-1: arriving at #f-close on a finding already closed by acceptan
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
   await expect(reopened).toBeFocused();
   await expect(reopened).toBeInViewport({ ratio: 1 });
+  await expectRoomBelow(page, reopened);
   expect(new URL(page.url()).hash).toBe('');
 });
 
@@ -505,6 +518,7 @@ for (const [width, via] of [[1280, 'mouse'], [1280, 'keyboard'], [375, 'mouse'],
     await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
     await expect(reopened).toBeFocused();
     await expect(reopened).toBeInViewport({ ratio: 1 });
+    await expectRoomBelow(page, reopened);
   });
 }
 
