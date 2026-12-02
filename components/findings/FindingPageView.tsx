@@ -123,6 +123,20 @@ const CAUSE_TEXT: Record<ClosureCause, string> = {
   closed_by_decision: M.closedByDecision,
 };
 
+/**
+ * The area whose controls S-15's Ways section lists, or null for no section. The section exists only for a risk area that has
+ * controls (S-12 does the same for its gate question), and only while the finding shows them: on an area finding while an open
+ * line is a practice some control covers, on an earlier finding while its question is (ruling T9-R3, design §5; the owner,
+ * 2 Dec 2026, "Treat them the same"). An earlier finding's area is the one S-14 places it in (its question's primary area in
+ * running content, design §6.6): the owner, 2 Dec 2026 ("Yes, show them"); its row keeps no risk area of its own, and none is
+ * written to it (append-only).
+ */
+function waysAreaOf(d: FindingPageData): string | null {
+  const areaOfFinding = d.kind === 'earlier' ? d.area?.id ?? null : d.detail.riskArea;
+  return areaOfFinding !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: areaOfFinding }) > 0
+    && d.controlCoverage === 'covered' ? areaOfFinding : null;
+}
+
 /** The prefix of the ids of the definitions under the heading. */
 const TERMS_ID = 'finding-term';
 
@@ -136,6 +150,8 @@ const TERMS_ID = 'finding-term';
  */
 function findingTerms(d: FindingPageData): TermListItem[] {
   const f = d.detail;
+  // The risk area: on the line under the heading when the finding has one; for an earlier finding, in its Ways section's line.
+  const namesArea = f.riskArea !== null || (d.kind === 'earlier' && waysAreaOf(d) !== null);
   const accepted = f.state === 'closed_accepted_risk' || (d.canAccept && f.state === 'open');
   const used = new Set<string>([f.source === 'shortfall' ? d.version?.status : null, d.closeByDecision?.status].filter((x): x is DecisionStatus => x !== null && x !== undefined && x !== 'withdrawn'));
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => STATUS_TERMS[s]);
@@ -147,7 +163,7 @@ function findingTerms(d: FindingPageData): TermListItem[] {
   return [
     { of: TERM_FINDING, marked: false },
     ...[...(accepted ? [TERM_ACCEPTED_RISK] : []), ...(closedByGate ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION] : []), ...statuses,
-      STAGE_TERMS[f.stage], ...(f.riskArea === null ? [] : [TERM_RISK_AREA]), ...(f.seals.length === 0 ? [] : [TERM_SEAL]),
+      STAGE_TERMS[f.stage], ...(namesArea ? [TERM_RISK_AREA] : []), ...(f.seals.length === 0 ? [] : [TERM_SEAL]),
       ...(gateBox ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_DOES_NOT_APPLY] : []), TERM_MITIGATION].map((of) => ({ of, marked: true })),
   ];
 }
@@ -163,14 +179,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const f = d.detail;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
   const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
-  // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question), and only
-  // while the finding shows them: on an area finding while an open line is a practice some control covers, on an earlier finding
-  // while its question is (ruling T9-R3, design §5; the owner, 2 Dec 2026, "Treat them the same").
-  // An earlier finding's area is the one S-14 places it in (its question's primary area in running content, design §6.6): the
-  // owner, 2 Dec 2026 ("Yes, show them"); its row keeps no risk area of its own, and none is written to it (append-only).
-  const areaOfFinding = d.kind === 'earlier' ? d.area?.id ?? null : f.riskArea;
-  const waysArea = areaOfFinding !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: areaOfFinding }) > 0
-    && d.controlCoverage === 'covered' ? areaOfFinding : null;
+  const waysArea = waysAreaOf(d);
   const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';
   const closing = d.closeByDecision;
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
@@ -181,6 +190,9 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const ways = waysArea === null ? null : (
     <section aria-labelledby="f-ways" className="finding-section">
       <h2 id="f-ways">{F.ways}</h2>
+      {/* Task 13 re-review m5: the area these controls belong to, which an earlier finding's page names nowhere else; in the words of
+          an area finding's header line ("Risk area: <name> (<id>)"). */}
+      {d.kind === 'earlier' && d.area !== null ? <p>{F.riskArea} <bdi>{named(d.area.id, d.area.name)}</bdi></p> : null}
       <UseControlLinks d={d} />
       <FindingSuggestions contentSemver={d.contentSemver} riskArea={waysArea} names={!usesControlLinks(d)} />
     </section>

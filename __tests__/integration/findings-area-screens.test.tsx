@@ -483,6 +483,21 @@ describe('T9-R3: an area\'s controls only while an open line is a practice some 
     expect(block(await list(), 'data-area="PP-01"', 'div')).toContain(`/findings/${e.id}#f-ways`);
   });
 
+  // Task 13 re-review m5: on an area finding's page the area is the title and the header's "Risk area:" line; an earlier finding's
+  // page names it nowhere else, so its Ways section says which area these controls are, in the area finding's own words.
+  it('an unflagged earlier finding\'s Ways section names its placed area as an area finding\'s page does ("Risk area:")', async () => {
+    const e = await earlier('Q-PP-01');               // placed in PP-01
+    await decide('Q-PP-07', 'partly');                // an area finding in PP-01, for its page's words
+    const words = `${FINDINGS_COPY.finding.riskArea} <bdi>${FINDINGS_COPY.finding.namedId(areaName('PP-01'), 'PP-01')}</bdi>`;
+    expect(await findingPage((await areaFinding('PP-01')).id)).toContain(words);
+    const html = await findingPage(e.id);
+    const ways = block(html, 'aria-labelledby="f-ways"');
+    expect(ways).toContain(words);
+    expect(ways.indexOf(words)).toBeLessThan(ways.indexOf('?control='));
+    // "risk area" is a defined term: the page's term list defines it, as on an area finding's page.
+    expect(html).toContain('data-definition="risk-area"');
+  });
+
   it('a closed earlier finding\'s S-15 lists its area\'s controls by name, without "Use this control"', async () => {
     const e = await earlier('Q-PP-01');
     await acceptRisk(ctxFor(fx, 'owner'), actor('owner'), {
