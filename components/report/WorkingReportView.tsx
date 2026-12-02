@@ -70,10 +70,13 @@ const titleOf = (ref: ReportPageRef): string => {
   return ref.documentType === 'mitigation_plan' ? C.planTitle(name, stageName(ref.reviewStage)) : name;
 };
 
-/** `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. */
-function Controls({ controls, define }: { controls: readonly ReportControl[]; define: boolean }): ReactElement {
+/**
+ * `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. `ofGroup`:
+ * the area's own list, after its items, set apart from the last of them (Task 13 re-review m4).
+ */
+function Controls({ controls, define, ofGroup = false }: { controls: readonly ReportControl[]; define: boolean; ofGroup?: boolean }): ReactElement {
   return (
-    <div className="report-item__controls">
+    <div className={ofGroup ? 'report-item__controls report-group__controls' : 'report-item__controls'}>
       <p className="report-item__fact">{define ? <><Term of={TERM_CONTROL}>{W.controls}</Term>{tip(TERM_CONTROL)}</> : W.controls}</p>
       <ul>
         {controls.map((c) => (
@@ -118,7 +121,7 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
           <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
           {/* The owner, 2 Dec 2026 ("Once per area"): with area findings, the area's controls once, after its items, as S-14 lists them. */}
-          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} /> : null}
+          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} ofGroup /> : null}
         </div>
       ))}
 

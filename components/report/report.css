@@ -179,6 +179,14 @@
   padding-inline-start: var(--space-5);
 }
 
+/* Task 13 re-review m4 (pilot feedback line 5): an area's controls belong to the area, not to its last item, so the list after the
+   items takes the same rule that separates items, as S-14 sets its controls line apart. */
+.report-group__controls {
+  max-inline-size: var(--measure-reading);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-container);
+}
+
 .report-item__place {
   margin-block-start: var(--space-1);
   font-size: var(--font-size-small);

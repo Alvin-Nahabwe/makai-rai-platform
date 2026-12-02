@@ -124,4 +124,14 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     expect(count(h, 'data-control')).toBe(0);
     expect(h).toContain(CONTROLS_AFTER_APPROVAL.replace(/'/g, '&#x27;'));
   });
+
+  // Task 13 re-review m4 (pilot feedback line 5: controls "wrongly attached" to one question): the area's list is set apart from
+  // the last item, as S-14 sets its controls line apart; an item's own list (content without area findings) is not.
+  it('on screen: the area\'s list is marked as the group\'s, apart from its items; an item\'s own list is not', () => {
+    const area = render(summary([byArea([item(1), item(2)])], true));
+    expect(count(area, 'class="report-item__controls report-group__controls"')).toBe(1);
+    const own = render(summary([group('PP-01', 'Bias (PP-01)', [item(1, controls)])], true));
+    expect(count(own, 'report-group__controls')).toBe(0);
+    expect(count(own, 'class="report-item__controls"')).toBe(1);
+  });
 });
