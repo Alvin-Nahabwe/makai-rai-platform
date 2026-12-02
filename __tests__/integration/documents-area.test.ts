@@ -12,6 +12,10 @@ import { SOURCE_RESOLVERS, findingTitle, resolveFields, type DocumentSnapshot } 
 import type { FieldMapEntry, FieldSource } from '@/types/documents';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { summaryPage } from '@/lib/documents/render/summaryPage';
+import { renderWorkingReportPdf } from '@/lib/documents/render/workingReport';
+import { publicOrigin } from '@/lib/publicOrigin';
+import { pdfPageRuns } from '../helpers/pdfText';
 import { loadContent } from '@/lib/content/loader';
 import { UnknownFindingSourceError } from '@/lib/findings/source';
 import { FindingIntegrityError } from '@/lib/findings/lines';
@@ -426,6 +430,26 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     const group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');
     expect(group?.items.map((i) => [i.questionId, i.noControlCovers])).toEqual([['Q-PP-02', true]]);
     expect(group?.controls).toEqual([]);
+  });
+
+  // Task 13 re-review m2, on 0.0.3-fixture content (scoped check r6-2): the summary the builder makes for an area, drawn as the
+  // PDF's page 1, lists the area's controls once, after its items, and links the notebook of each control that has one.
+  it('working report PDF: an area\'s controls are drawn once after its items, with a link to each released notebook', async () => {
+    await decide('pre-processing', 'Q-PP-04', 'partly');
+    await decide('pre-processing', 'Q-PP-05', 'not_yet');
+    const summary = await report();
+    const group = summary.nextSteps.find((g) => g.areaId === 'PP-03')!;
+    expect(group.controls.map((c) => c.id)).toEqual(loadContent('0.0.3-fixture').areas.get('PP-03')!.controls);
+    expect(group.items.every((i) => i.controls.length === 0)).toBe(true);
+    const withBook = group.controls.filter((c) => c.notebookHref !== null);
+    expect(withBook.length, 'PP-03 holds a control with a released notebook').toBeGreaterThan(0);
+    const pdf = (await renderWorkingReportPdf([summaryPage({ ...summary, nextSteps: [group] }, { organisationName: 'Org', projectName: 'Project' })], 'Working report')).pdf;
+    const printed = pdfPageRuns(pdf).flat().join(' ').replace(/\s+/g, ' ');
+    for (const c of group.controls) expect(printed.split(`${c.name} (${c.id})`).length - 1, c.id).toBe(1);
+    const lastItem = group.items[group.items.length - 1].title.replace(/\s+/g, ' ');
+    expect(printed.indexOf(`${group.controls[0].name} (${group.controls[0].id})`)).toBeGreaterThan(printed.indexOf(lastItem));
+    const annotations = [...pdf.toString('latin1').matchAll(/\/URI \(([^)]*)\)/g)].map((m) => m[1]);
+    expect(annotations.sort()).toEqual(withBook.map((c) => new URL(c.notebookHref as string, publicOrigin()).toString()).sort());
   });
 
   it('working report: an open area finding with no short line left lists no controls', async () => {
