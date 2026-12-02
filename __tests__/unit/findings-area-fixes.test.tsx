@@ -50,8 +50,9 @@ describe('sfh C1: the opener in the address is never dropped without a word', ()
     expect(formRequestOf({ control: 'C-99' }, ok)).toEqual({ kind: 'refused', control: 'C-99', reason: 'not_offered' });
     expect(formRequestOf({ control: 'C-03' }, { ...ok, canMitigate: false })).toEqual({ kind: 'refused', control: 'C-03', reason: 'cannot_add' });
     expect(formRequestOf({ control: 'C-03' }, { ...ok, open: false })).toEqual({ kind: 'refused', control: 'C-03', reason: 'not_open' });
-    expect(formRequestOf({ control: ['C-03', 'C-04'] }, ok)).toEqual({ kind: 'refused', control: 'C-03, C-04', reason: 'malformed' });
-    expect(formRequestOf({ control: '' }, ok)).toEqual({ kind: 'refused', control: '', reason: 'malformed' });
+    // Ruling T13-R3: a value that is not one control id is refused as malformed and never echoed.
+    expect(formRequestOf({ control: ['C-03', 'C-04'] }, ok)).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
+    expect(formRequestOf({ control: '' }, ok)).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
     // Round 2, N4: any `add` value opens the form as `add=1` does; only a control can be malformed.
     expect(formRequestOf({ add: 'yes' }, ok)).toEqual({ kind: 'add', control: null });
     expect(formRequestOf({ add: ['1', '1'] }, ok)).toEqual({ kind: 'add', control: null });
@@ -66,6 +67,17 @@ describe('sfh C1: the opener in the address is never dropped without a word', ()
     expect(formRequestOf({ control: 'C-03' }, { ...none, canMitigate: false })).toEqual({ kind: 'refused', control: 'C-03', reason: 'cannot_add' });
     expect(formRequestOf({ control: 'C-03' }, { ...none, open: false })).toEqual({ kind: 'refused', control: 'C-03', reason: 'not_open' });
     expect(formRequestOf({ add: '1' }, none)).toEqual({ kind: 'add', control: null });
+  });
+
+  it('ruling T13-R3 (screen review M-9): the line echoes a control only when it reads ^C-\\d{1,3}$; any other value is malformed, unechoed', () => {
+    for (const bad of ['Call 0700 123 456 to unlock', 'C-1000', 'c-03', 'C-03 ', 'C-', 'C-0x1', '<b>C-01</b>']) {
+      expect(formRequestOf({ control: bad }, ok), bad).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
+    }
+    // An id of the right shape keeps its own refusal and is named: C-99 is not offered (as the keyboard e2e pins).
+    expect(formRequestOf({ control: 'C-99' }, ok)).toEqual({ kind: 'refused', control: 'C-99', reason: 'not_offered' });
+    expect(formRequestOf({ control: 'C-1' }, ok)).toEqual({ kind: 'refused', control: 'C-1', reason: 'not_offered' });
+    // The malformed check comes first: a closed finding still does not echo it.
+    expect(formRequestOf({ control: 'free text' }, { ...ok, open: false })).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
   });
 
   it('the owner\'s answer of 2 Dec 2026 ("Own sentence"): a finding with no open line refuses a control as no_open_line, not none_covered', () => {

@@ -17,14 +17,20 @@ export type FormRequest =
 
 type Param = string | string[] | undefined;
 
+/**
+ * Ruling T13-R3 (screen review M-9): the only `?control=` value the refusal line names back is one shaped like a control id. Any
+ * other value is refused as malformed and not echoed, so a hand-made link cannot put its own words in the page's status line.
+ */
+const CONTROL_ID = /^C-\d{1,3}$/;
+
 export function formRequestOf(
   q: { control?: Param; add?: Param },
   f: { controls: ReadonlyArray<{ id: string }>; canMitigate: boolean; open: boolean; coverage: ControlCoverage },
 ): FormRequest {
   const { control, add } = q;
   if (control === undefined && add === undefined) return { kind: 'none' };
-  // A repeated `control` (an array) or an empty one names no single control.
-  if (Array.isArray(control) || control === '') return { kind: 'refused', control: Array.isArray(control) ? control.join(', ') : control, reason: 'malformed' };
+  // A repeated `control` (an array), an empty one, or one not shaped like a control id names no single control (T13-R3: unechoed).
+  if (Array.isArray(control) || (control !== undefined && !CONTROL_ID.test(control))) return { kind: 'refused', control: null, reason: 'malformed' };
   // Any `add` value opens the form as `add=1` does (round 2, N4): only a control can be malformed.
   const id = control ?? null;
   if (!f.open) return { kind: 'refused', control: id, reason: 'not_open' };
