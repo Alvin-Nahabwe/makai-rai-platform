@@ -71,8 +71,10 @@ export function StageEnd(p: StageEndProps): ReactElement {
   // First uses on this screen, in reading order, each defined beside it: a risk area at the heading of the items that have none,
   // a control at the first "Suggested controls", the working report at the "more" line when there is one and else at the action.
   const firstControls = p.summary.controlsShown ? firstControlsAt(groups) : null;
-  const controlList = (key: string, controls: readonly ReportControl[]) => (
-    <div className="stage-end__controls">
+  // `ofArea`: the area's own list, after its items, in a block under its own heading (the owner, 2 Dec 2026, "Match both").
+  const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => (
+    <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
+      {ofArea ? <h4 className="stage-end__ways">{FINDINGS_COPY.finding.ways}</h4> : null}
       {key === firstControls
         ? <p><Term of={TERM_CONTROL}>{WORKING_REPORT_PAGE.controls}</Term>{tip(TERM_CONTROL)}</p>
         : <p>{WORKING_REPORT_PAGE.controls}</p>}
@@ -121,7 +123,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
               ))}
             </ul>
             {/* As page 1: with area findings, the area's controls once, after its items (the owner, 2 Dec 2026, "Once per area"). */}
-            {p.summary.controlsShown && g.controls.length > 0 ? controlList(groupKey(g), g.controls) : null}
+            {p.summary.controlsShown && g.controls.length > 0 ? controlList(groupKey(g), g.controls, true) : null}
           </div>
         ))}
         {reportInMore ? <p className="stage-end__more"><Term of={TERM_WORKING_REPORT}>{E.more(more)}</Term>{tip(TERM_WORKING_REPORT)}</p> : null}

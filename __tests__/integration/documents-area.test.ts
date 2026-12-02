@@ -446,6 +446,10 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     const pdf = (await renderWorkingReportPdf([summaryPage({ ...summary, nextSteps: [group] }, { organisationName: 'Org', projectName: 'Project' })], 'Working report')).pdf;
     const printed = pdfPageRuns(pdf).flat().join(' ').replace(/\s+/g, ' ');
     for (const c of group.controls) expect(printed.split(`${c.name} (${c.id})`).length - 1, c.id).toBe(1);
+    // The owner, 2 Dec 2026 ("Match both"): the drawn list opens with its own heading, once, before its first control.
+    expect(printed.split(FINDINGS_COPY.finding.ways).length - 1).toBe(1);
+    expect(printed.indexOf(FINDINGS_COPY.finding.ways)).toBeLessThan(printed.indexOf(`${group.controls[0].name} (${group.controls[0].id})`));
+    expect(printed.indexOf(FINDINGS_COPY.finding.ways)).toBeGreaterThan(printed.indexOf(group.items[group.items.length - 1].title.replace(/\s+/g, ' ')));
     const lastItem = group.items[group.items.length - 1].title.replace(/\s+/g, ' ');
     expect(printed.indexOf(`${group.controls[0].name} (${group.controls[0].id})`)).toBeGreaterThan(printed.indexOf(lastItem));
     const annotations = [...pdf.toString('latin1').matchAll(/\/URI \(([^)]*)\)/g)].map((m) => m[1]);

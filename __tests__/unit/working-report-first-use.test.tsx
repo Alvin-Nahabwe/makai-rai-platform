@@ -148,5 +148,18 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     const own = render(summary([group('PP-01', 'Bias (PP-01)', [item(1, controls)])], true));
     expect(count(own, WAYS)).toBe(0);
   });
+
+  // The owner, 2 Dec 2026 ("Match both"): the PDF's page 1 heads the area's list the same way, "Ways teams address this" on the
+  // line before its "Suggested controls:"; an item's own list has no such line.
+  it('in the PDF\'s text: the area\'s list opens with "Ways teams address this"; an item\'s own list does not', () => {
+    const WAYS = FINDINGS_COPY.finding.ways;
+    const meta = { organisationName: 'Org', projectName: 'Project' };
+    const { plainText } = summaryPage(summary([byArea([item(1), item(2)]), { ...byArea([item(3)]), areaId: 'PP-02', areaName: 'Fairness (PP-02)' }], true), meta);
+    expect(count(plainText, WAYS)).toBe(2);
+    expect(count(plainText, `${WAYS}\n${W.controls}:`)).toBe(2);
+    expect(plainText.indexOf(WAYS)).toBeGreaterThan(plainText.indexOf('Open item 2'));
+    const own = summaryPage(summary([group('PP-01', 'Bias (PP-01)', [item(1, controls)])], true), meta).plainText;
+    expect(count(own, WAYS)).toBe(0);
+  });
 });
 

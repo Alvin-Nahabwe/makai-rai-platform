@@ -21,6 +21,10 @@ const local = StyleSheet.create({
   item: { marginBottom: 7 },
   fact: { fontSize: 10, marginTop: 1 },
   control: { fontSize: 10, marginTop: 1, marginLeft: 10 },
+  // The owner, 2 Dec 2026 ("Match both"): an area's list, as on screen, is a block of its own under its own heading. Paper has no
+  // lighter surface than the page, so the block is set apart by its indent and a thin border.
+  areaControls: { marginLeft: 10, marginBottom: 7, paddingVertical: 5, paddingHorizontal: 8, borderWidth: 0.75, borderColor: '#999999', borderRadius: 3 },
+  ways: { fontSize: 11, marginBottom: 2 },
 });
 
 /** A suggested control on page 1: its words, and the absolute address of its notebook when it has one (G1: "linking to the notebook"). */
@@ -107,7 +111,8 @@ export function summaryPage(s: WorkingReportSummary, meta: { organisationName: s
       case 'note': return <Text key={n} style={styles.note}>{print(b.text)}</Text>;
       case 'line': return <Text key={n} style={styles.text}>{print(b.text)}</Text>;
       case 'controls': return (
-        <View key={n} style={local.item} wrap={false}>
+        <View key={n} style={local.areaControls} wrap={false}>
+          <Text style={local.ways}>{print(FINDINGS_COPY.finding.ways)}</Text>
           <Text style={local.fact}>{`${W.controls}:`}</Text>
           {b.controls.map((c, k) => (
             <Text key={`c${k}`} style={local.control}>
@@ -148,7 +153,7 @@ export function summaryPage(s: WorkingReportSummary, meta: { organisationName: s
         if (b.place !== '') lines.push(b.place);
         break;
       case 'controls':
-        lines.push('', `${W.controls}:`);
+        lines.push('', FINDINGS_COPY.finding.ways, `${W.controls}:`);
         for (const c of b.controls) lines.push(c.label, ...(c.notebookUrl === null ? [] : [`${W.hasNotebook}: ${c.notebookUrl}`]));
         break;
     }

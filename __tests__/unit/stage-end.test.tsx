@@ -158,6 +158,21 @@ describe('StageEnd (design G3)', () => {
     expect(h.indexOf('data-term="control"')).toBeLessThan(h.indexOf('Open item 3'));
   });
 
+  // The owner, 2 Dec 2026 ("Match both"): as on the working report, the area's list opens with its own heading, "Ways teams
+  // address this", inside its block; an item's own list has none.
+  it('with area findings: the area\'s list has its own heading, "Ways teams address this", inside its block', async () => {
+    const { FINDINGS_COPY } = await import('@/lib/findings/copy');
+    const WAYS = FINDINGS_COPY.finding.ways;
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const a: AreaGroup = { ...group('Bias (PP-01)', [item(1, 'pre-processing'), item(2, 'pre-processing')]), controls };
+    const h = render({ summary: summary([a], true) });
+    expect(h.split(`<h4 class="stage-end__ways">${WAYS}</h4>`).length - 1).toBe(1);
+    expect(h).toContain(`<div class="stage-end__controls stage-end__controls--area"><h4 class="stage-end__ways">${WAYS}</h4>`);
+    expect(h.indexOf(WAYS)).toBeGreaterThan(h.indexOf('Open item 2'));
+    const own = render({ summary: summary([group('Bias (PP-01)', [item(1, 'pre-processing', controls)])], true) });
+    expect(own).not.toContain(WAYS);
+  });
+
   it('controls show only when page 1 shows them (controlsShown), each item with its own', () => {
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const s = (shown: boolean) => summary([group('Bias (PP-01)', [item(1, 'pre-processing', shown ? controls : [])])], shown);
