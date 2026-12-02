@@ -401,6 +401,26 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     expect((await report()).nextSteps.filter((g) => g.areaId !== null).flatMap((g) => g.items).every((i) => i.controls.length === 0)).toBe(true);
   });
 
+  it('MP-04: an open area finding with no line is a fault in a sealed /2 record, but in a draft it is one whose questions running content dropped, left out as before', async () => {
+    await decide('pre-processing', 'Q-PP-07', 'partly');
+    // The beforeEach closed PP-01's first area finding; this save opened a second, the open one.
+    const pp01 = (await testDb.finding.findFirstOrThrow({ where: { projectId: p, source: 'area', riskArea: 'PP-01' }, orderBy: { raisedAt: 'desc' } })).id;
+    const entry = { fieldId: 'MP-04', label: 'MP-04', section: 'X', sources: [] } as unknown as FieldMapEntry;
+    const mapping = { kind: 'mapping' } as FieldSource;
+    // As readDraftRecord leaves a draft when running content no longer holds a line's question (lib/data/documents.ts: the cut).
+    const withoutLines = (snap: DocumentSnapshot): DocumentSnapshot => {
+      const chosen = { ...snap.chosen, lines: snap.chosen.lines.filter((l) => l.areaFindingId !== pp01) };
+      return { ...snap, chosen, stages: { ...snap.stages, [snap.reviewStage]: chosen } };
+    };
+    const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
+    const draft = withoutLines(draftSnapshot(record, 'mitigation_plan', 'pre-processing'));
+    expect(draft.chosen.manifest.format).toBe('makrai.seal/2');
+    const text = (SOURCE_RESOLVERS.mapping(mapping as never, draft, {}, entry, new Map()) as { text: string }).text;
+    expect(text).not.toContain('(PP-01)');
+    // The same record presented as sealed: a /2 seal holds every line of every sealed finding, so none is a fault.
+    expect(() => SOURCE_RESOLVERS.mapping(mapping as never, { ...draft, provenance: { kind: 'sealed' } }, {}, entry, new Map())).toThrow(FindingIntegrityError);
+  });
+
   it('working report (the owner, 2 Dec 2026): an earlier finding on a flagged question says the design\'s sentence, and alone gives its area no controls', async () => {
     await flaggedEarlier();
     const group = (await report()).nextSteps.find((g) => g.areaId === 'PP-01');

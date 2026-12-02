@@ -1117,9 +1117,12 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const coverageOf = (finding: SealedFinding['finding']): ControlCoverage => {
     if (finding.source !== 'area') return controlCoverage(finding, c, []);
     const own = s.lines.filter((l) => l.areaFindingId === finding.id);
-    // A `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its first
-    // line: an area finding with none is a fault, never "no open line" (Task 13 sfh review M2). A `/1` seal holds no line.
-    if (own.length === 0 && s.manifest.format === 'makrai.seal/2') throw new FindingIntegrityError(`MP-04: area finding ${finding.id} has no line in the record`);
+    // A sealed `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its
+    // first line: in a seal, an area finding with none is a fault, never "no open line" (Task 13 sfh review M2). A `/1` seal holds
+    // no line. A draft drops the lines of questions running content no longer holds (`readDraftRecord`), so there it is not one.
+    if (own.length === 0 && snap.provenance.kind === 'sealed' && s.manifest.format === 'makrai.seal/2') {
+      throw new FindingIntegrityError(`MP-04: area finding ${finding.id} has no line in the record`);
+    }
     return controlCoverage(finding, c, own.map((l) => ({
       status: l.status, noControlCovers: c.questions.get(l.questionId)?.noControlCovers === true, removed: !c.questions.has(l.questionId),
     })));
