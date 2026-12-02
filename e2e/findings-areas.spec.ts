@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import type { OrgRole } from '@prisma/client';
 import { testDb } from '../__tests__/helpers/db';
-import { addDecision, addFinding, addProject, buildOrg, ctxFor, type OrgFixture } from '../__tests__/helpers/recordFixture';
+import { addDecision, addFinding, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../__tests__/helpers/recordFixture';
 import { saveDecision } from '../lib/data/decisions';
 import { requestDigest } from '../lib/data/idempotency';
 import { loadContent } from '../lib/content/loader';
@@ -521,6 +521,39 @@ for (const [width, via] of [[1280, 'mouse'], [1280, 'keyboard'], [375, 'mouse'],
     await expectRoomBelow(page, reopened);
   });
 }
+
+// Task 13 re-review m3 (sfh review M7): an add form whose chosen control the finding stopped offering while it was open lists only
+// that control. Setting it to none must keep the picker drawn and focused (`controlPickerKept`, set during render in MitigationForm),
+// not unmount the select under focus. The finding stops offering controls when its one covered line closes, and another form's
+// save refreshes the page under the open add form.
+test('sfh M7: an add form whose chosen control is no longer offered keeps its picker, focused, when set to none', async ({ browser }) => {
+  const p = await addProject(fx, { name: 'Picker kept' });
+  await decide(p.id, 'Q-PP-02', 'partly');   // 0.0.3-fixture: carries noControlCovers; primary area PP-01
+  await decide(p.id, 'Q-PP-07', 'partly');   // PP-01, covered: the area's controls are offered
+  const area = await openArea(p.id, 'PP-01');
+  const other = await addMitigationVersion(fx, area.id, { status: 'planned', owner: 'owner', dueDate: '2027-03-20' });
+  const page = await as(browser, 'owner');
+  const [chosen] = content().areas.get('PP-01')?.controls ?? [];
+  await page.goto(`${s15(p.id, area.id)}?control=${chosen}#f-mitigations`);
+  const addPicker = page.locator('select[name="followsControl"]');
+  await expect(addPicker).toHaveValue(chosen);
+  const pickerId = await addPicker.getAttribute('id');
+  const picker = page.locator(`[id="${pickerId}"]`);
+  // The covered line closes: only the flagged line is open, so the finding offers no control now.
+  await decide(p.id, 'Q-PP-07', 'done');
+  const card = page.locator(`[data-mitigation-id="${other.mitigationId}"]`);
+  await card.getByRole('button', { name: FINDINGS_COPY.finding.updateMitigation }).click();
+  await card.getByRole('radio', { name: 'In progress' }).check();
+  await card.getByRole('button', { name: FINDINGS_COPY.mitigationForm.save }).click();
+  await expect.poll(() => testDb.mitigationVersion.count({ where: { mitigationId: other.mitigationId } })).toBe(2);
+  // After the refresh the add form's list is its own choice alone, shown as no longer offered.
+  await expect(picker.locator('option:checked')).toHaveText(FINDINGS_COPY.finding.namedId(FINDINGS_COPY.mitigation.noLongerSuggested(content().controls.get(chosen)?.name ?? null), chosen));
+  await picker.focus();
+  await picker.selectOption('');
+  await expect(picker).toBeVisible();
+  await expect(picker).toHaveValue('');
+  await expect(picker).toBeFocused();
+});
 
 // Ruling T13-R2 (react review M-2, reproduced on the production build): a full load at S-14's accept link, then a return to the
 // same finding by client navigation within the route cache's stale time. Next kept the first load's address, hash included, as the
