@@ -1345,7 +1345,7 @@ describe('image-scan.yml', () => {
     it('says why: a version match, no TLS code in the binary, and when to look again', () => {
       const [entry] = auditIgnoreFile(read(POSTGRES_IGNORE)).entries;
       expect(entry.statement).toMatch(/^Not affected\./);
-      expect(entry.statement).toMatch(/gosu 1\.19 \(go1\.24\.6\)/);
+      expect(entry.statement).toMatch(/gosu 1\.20 \(go1\.24\.6\)/);
       // The file wraps this line in source; the folded scalar joins the pieces with a space.
       expect(entry.statement).toMatch(/no\s+crypto\/tls/);
       expect(entry.statement).toMatch(/no TLS connections/);

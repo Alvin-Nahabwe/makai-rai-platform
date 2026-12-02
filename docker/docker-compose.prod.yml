@@ -132,10 +132,10 @@ services:
     # with `docker buildx imagetools inspect postgres:16-alpine`. Guarded by
     # __tests__/lint/compose-image-pins.test.ts.
     # When the pin moves, run `docker run --rm --entrypoint gosu <new reference>
-    # --version`. While it prints `1.19 (go1.24.6 ...)`, the CVE-2025-68121 entry
-    # in .github/trivy/postgres.trivyignore.yaml still describes this image;
-    # otherwise re-assess that entry, and delete it once the image scan stops
-    # reporting the CVE.
+    # --version`. While it prints `1.20 (go1.24.6 ...)` (re-assessed 2026-12-02),
+    # the CVE-2025-68121 entry in .github/trivy/postgres.trivyignore.yaml still
+    # describes this image; otherwise re-assess that entry, and delete it once
+    # the image scan stops reporting the CVE.
     image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     # RL 2.3 / 7.12: no email address in any log. A unique-violation is logged with a
     # `DETAIL:` line, `Key (email)=(someone@example.org) already exists.`, and `terse`
@@ -212,6 +212,9 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_NAME: ${ADMIN_NAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # No usage call to checkpoint.prisma.io when the Prisma CLI runs (the
+      # owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      CHECKPOINT_DISABLE: '1'
     depends_on:
       postgres:
         condition: service_healthy
