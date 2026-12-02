@@ -5,16 +5,22 @@
 -- The tenant-table pattern is 20261030000300_v060_03_tenant's (policy, FORCE RLS, ENABLE ALWAYS triggers, grants).
 
 -- v0.12.0 keeps serving while this runs. A lock this file cannot get within 5 seconds fails the deploy, which can be
--- retried, instead of queueing every findings read and write behind a waiting ACCESS EXCLUSIVE request. Prisma runs
--- the file's statements one transaction each on one session, so this SET holds for every statement below.
+-- retried, instead of queueing every findings read and write behind a waiting ACCESS EXCLUSIVE request. Prisma 7.10.1
+-- sends this file to PostgreSQL as one query, because it holds a function body, and PostgreSQL runs one query as one
+-- implicit transaction. So the file applies all or nothing, and this SET holds for every statement below. Rehearsed on
+-- 2 December 2026 with a failure forced at the function, at the grant and by a lock timeout: each left nothing applied.
 SET lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------------------
 -- findings: the wider source CHECK (allow-listed in __tests__/lint/migration-expand-only.test.ts; every existing row
 -- and v0.12.0 write meets it), and the shape of an area finding (allow-listed too: it binds only source 'area', which
--- no existing row has). The DROP and the two ADDs are one statement, so no moment exists without a source CHECK. Both
--- are added NOT VALID, so the statement holds its ACCESS EXCLUSIVE lock without scanning the table; a NOT VALID CHECK
--- still binds every new write. The VALIDATEs then scan under SHARE UPDATE EXCLUSIVE, which blocks no read or write.
+-- no existing row has). The DROP and the two ADDs are one statement, so no moment exists without a source CHECK. The
+-- ALTER takes ACCESS EXCLUSIVE on findings, and the file is one transaction, so that lock is held until the whole file
+-- commits or fails, and the VALIDATEs scan the table under it. Every findings read and write waits for that time: 26 ms
+-- at pilot size in the rehearsal. While the file waits for a lock on another table (the foreign keys below take one on
+-- projects and on decision_versions), findings reads and writes wait with it, up to lock_timeout for each such lock; a
+-- read of findings waited about 4 seconds in the rehearsal. Adding the CHECKs NOT VALID and validating them after no
+-- longer shortens the lock; each VALIDATE still checks every existing row.
 ALTER TABLE "findings"
   DROP CONSTRAINT "findings_source_check",
   ADD CONSTRAINT "findings_source_check" CHECK ("source" IN ('shortfall', 'team', 'area')) NOT VALID,
