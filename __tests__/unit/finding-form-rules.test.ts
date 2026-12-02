@@ -5,7 +5,7 @@ import {
   acceptedLabelSentence, acceptedSavedText, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
   type MitigationFormValue,
 } from '@/lib/findings/formRules';
-import { closeFailureText, fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
+import { closeFailureText, fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, controlOptions, controlPickerKept, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 const rejected = (status: number, code: string, extra: Record<string, unknown> = {}): SendOutcome<unknown> =>
@@ -287,12 +287,27 @@ describe('route 11\'s field messages reach the person on the close form (task-8-
     expect(closeFailureText(writeFailure(rejected(409, 'area_lines_stale'), KEPT_IN_FORM)!)).toBe(FINDINGS_COPY.failures.areaLinesStale);
   });
   it('Task 13a item 3: a per-question close the decision overtook says so, in the owner\'s words, not "Choose the decision version"', () => {
-    // Route 11's 422 on decisionVersionId (lib/data/findings.ts:719-721): the button sent the version the page offered, so the
+    // Route 11's 422 on decisionVersionId (closeByDecision's per-question branch in lib/data/findings.ts): the button sent the version the page offered, so the
     // only way it is refused is a decision that changed after the page loaded. The owner's wording, 1 Dec 2026.
     const stale = closeFailureText(failed('decisionVersionId', F.closingDecisionVersionId)!);
     expect(stale).toBe('Not closed. The decision on this question changed after the page loaded. Reload the page to see it.');
     expect(stale).toBe(FINDINGS_COPY.failures.decisionStale);
     // The area finding's shape refusal on the same field keeps its own sentence.
     expect(closeFailureText(failed('decisionVersionId', F.closeShapeArea)!)).toBe(F.closeShapeArea);
+  });
+});
+
+describe('the control picker stays once shown (Task 13 sfh review M7)', () => {
+  it('a picker shown once stays while the form is open, even when its list empties (a chosen control no longer offered, set to none)', () => {
+    // An add form after a refresh: the chosen control is listed only as the form's own value; choosing none empties the list.
+    const chosen = controlOptions([], 'C-01', [{ id: 'C-01', name: 'Alternatives Analysis' }]);
+    const none = controlOptions([], null, [{ id: 'C-01', name: 'Alternatives Analysis' }]);
+    expect(chosen).toHaveLength(1);
+    expect(none).toHaveLength(0);
+    expect(controlPickerKept(controlPickerKept(false, chosen.length), none.length)).toBe(true);
+  });
+
+  it('a form that never had a control to pick shows no picker', () => {
+    expect(controlPickerKept(false, 0)).toBe(false);
   });
 });

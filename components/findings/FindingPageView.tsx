@@ -55,7 +55,7 @@ const MITIGATIONS_HEADING = 'f-mitigations';
 
 /**
  * The update form's control list (rulings T4-R2, T4-R7): the finding's list, plus the mitigation's stored control when it is
- * outside that list, labelled as no longer suggested (named when running content still holds it, else shown by its id), so
+ * outside that list, labelled as no longer offered (named when running content still holds it, else shown by its id), so
  * the select shows the value an unchanged save sends, and choosing "none" is a real change.
  */
 export function withStoredControl(d: FindingPageData, stored: string | null): FindingPageData['controls'] {

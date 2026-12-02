@@ -15,7 +15,9 @@ const A = FINDINGS_COPY.areas;
  *   first render (`useState`), so it stays while the person works, and never appears later;
  * - any opener is then taken out of the address with `router.replace` (no scroll), so a later refresh (after a save that closes
  *   the finding) or a reload has no opener to refuse: Next's router keeps its own copy of the address, which
- *   `history.replaceState` alone does not change for `router.refresh()`.
+ *   `router.refresh()` writes back. `history.replaceState` changes that copy only when passed a state without Next's marker
+ *   (FocusAcceptOnArrival passes `null` for that reason); this line keeps `router.replace`. After a full page load at a hash,
+ *   Next can add the old hash back on this replace (FocusAcceptOnArrival's note; ruling T13-R1, a register row).
  */
 export function FormRequestLine({ refusal, opener }: { refusal: { control: string | null; reason: FormRefusal } | null; opener: string | null }): ReactElement | null {
   const router = useRouter();

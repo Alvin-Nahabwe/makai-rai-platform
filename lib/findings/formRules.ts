@@ -56,7 +56,7 @@ export interface WriteFailure {
  */
 export function closeFailureText(f: WriteFailure): string {
   if (f.fieldsOnly !== true) return f.text;
-  // A per-question close refused on its version (lib/data/findings.ts:719-721) was overtaken by a newer decision: the button only
+  // A per-question close refused on its version (closeByDecision's per-question branch in lib/data/findings.ts) was overtaken by a newer decision: the button only
   // ever sends the version the page offered, so "Choose the decision version" would ask for a choice it does not give (Task 13a item 3).
   return f.fields.map((x) => (x.field === 'decisionVersionId' && x.message === FINDINGS_COPY.fields.closingDecisionVersionId
     ? FINDINGS_COPY.failures.decisionStale : x.message)).join(' ');
@@ -402,7 +402,7 @@ export function writeMitigationDraft(store: DraftStore | null, key: DraftKey, s:
 
 /**
  * The mitigation form's control list (design §7 Mitigation form; rulings T4-R2, T4-R7; Task 7): the finding's list, plus the form's
- * chosen control when it is outside that list, labelled as no longer suggested (named when running content still holds it, else
+ * chosen control when it is outside that list, labelled as no longer offered (named when running content still holds it, else
  * by its id alone). The chosen control is the form's own value, so a stored version's and a restored draft's are both shown as
  * what an unchanged save sends, and choosing "none" stays a real change. The server refuses a new one outside the list.
  */
@@ -412,6 +412,16 @@ export function controlOptions(
   if (chosen === null || controls.some((c) => c.id === chosen)) return [...controls];
   const name = names.find((c) => c.id === chosen)?.name ?? null;
   return [...controls, { id: chosen, name: FINDINGS_COPY.mitigation.noLongerSuggested(name) }];
+}
+
+/**
+ * Whether the control picker is drawn (Task 13 sfh review M7): once a form has drawn it, it stays for the life of the form. An add
+ * form whose chosen control the finding stopped offering lists only that control; choosing none would otherwise unmount the select
+ * under focus, dropping focus to the page and leaving an error summary's link with no field. A form that never had a control to
+ * pick draws none (ruling T9-R3: the team writes its own mitigation).
+ */
+export function controlPickerKept(shown: boolean, choices: number): boolean {
+  return shown || choices > 0;
 }
 
 /** What the add form says about its control after a draft was restored (`addFormControl`). */

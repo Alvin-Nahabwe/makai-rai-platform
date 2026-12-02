@@ -15,7 +15,7 @@ import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/dra
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
-  addFormControl, controlOptions, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
+  addFormControl, controlOptions, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
   type AddFormNotice, type ConflictChoice, type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { formatDay, formatTime } from '@/lib/format/dates';
@@ -122,6 +122,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     const v = emptyMitigationValue(p.base);
     return p.base === null && p.initialControl != null ? { ...v, followsControl: p.initialControl } : v;
   });
+  // sfh review M7: once drawn, the control picker stays (`controlPickerKept`); set during render below, from the list it shows.
+  const [pickerShown, setPickerShown] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<ReactNode>('');
@@ -289,6 +291,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   // them, on an add form too, so a choice the finding stopped offering while the form was open (ruling T9-R3) stays visible and
   // can be set back to none instead of being sent unseen.
   const controlChoices = controlOptions(p.controls, value.followsControl, p.controlNames ?? []);
+  const picker = controlPickerKept(pickerShown, controlChoices.length);
+  if (picker !== pickerShown) setPickerShown(picker);
   // The unadded address is said at its box, inside the evidence group, by the evidence block: not a second time under the group.
   const closureError = err('closureNote') === EVIDENCE_COPY.link.typedNotAdded ? null : err('closureNote');
   const due = dueDateOf(value.due);
@@ -340,8 +344,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         render={(a) => <textarea {...a} className={textareaClass(err('what'))} name="what" rows={3} value={value.what} onChange={(e) => change({ what: e.target.value })} />}
         after={<p className="ui-count">{characterCount(charCount(value.what), TEXT_MAX)}</p>} />
       {/* No picker when there is no control to pick and none chosen: an area finding whose open lines no control covers offers
-          none (ruling T9-R3, the owner's answer of 1 Dec 2026), and the team writes its own mitigation. */}
-      {controlChoices.length === 0 ? null : (
+          none (ruling T9-R3, the owner's answer of 1 Dec 2026), and the team writes its own mitigation. Once drawn it stays (M7). */}
+      {!picker ? null : (
         <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
           placeholder={MF.noControl}
           options={controlChoices.map((c) => ({ value: c.id, label: FINDINGS_COPY.finding.namedId(c.name, c.id) }))}
