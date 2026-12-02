@@ -962,7 +962,9 @@ function lastClosedByDecision(r: FindingRecord): boolean {
   const closings = [
     ...r.risks.filter((x) => x.findingSeq < reopen).map((x) => ({ seq: x.findingSeq, byDecision: false })),
     ...r.versions.filter((m) => m.status === 'done' && m.findingSeq < reopen)
-      .map((m) => ({ seq: m.findingSeq, byDecision: m.kind === 'decision_changed' && m.closureDecisionVersionId === null })),
+      // An area close-by-decision always writes version 1 (closeByDecision); an update is version 2 or later and keeps the
+      // kind, so an edited decision closure is a closure by mitigation here (Task 14 security review L-2).
+      .map((m) => ({ seq: m.findingSeq, byDecision: m.kind === 'decision_changed' && m.closureDecisionVersionId === null && m.versionNumber === 1 })),
   ];
   const last = closings.reduce<{ seq: number; byDecision: boolean } | null>((x, y) => (x === null || y.seq > x.seq ? y : x), null);
   return last !== null && last.byDecision;

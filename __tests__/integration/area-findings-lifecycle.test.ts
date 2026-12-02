@@ -218,6 +218,25 @@ describe('close by decision on an area finding (design §6.5, route 11, PR-7)', 
     expect((await closeArea(p.id, area.id, lines)).value).toMatchObject({ kind: 'decision_changed', closureDecisionVersionId: null });
   });
 
+  // Task 14 security review L-2: an update keeps the mitigation's kind, so an edited decision closure (version 2 or later) must
+  // not read as an area close-by-decision; only the closure's own version 1 does.
+  it('L-2: after an edited decision closure closes a reopened area finding, the next reopen offers it at once', async () => {
+    const p = await addProject(fx);
+    const area = await closableArea(p.id);
+    const closure = (await closeArea(p.id, area.id, await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']))).value;
+    await reopen(p.id, area.id);
+    const edited = await updateMitigation(ctxFor(fx, 'assessor'), actor('assessor'), {
+      ...mitigation('done'), baseVersionNumber: 1, changeNote: 'Recorded the closure in full',
+      projectId: p.id, findingId: area.id, mitigationId: closure.mitigationId,
+    } as never, D);
+    expect(edited.value).toMatchObject({ kind: 'decision_changed', closureDecisionVersionId: null, versionNumber: 2 });
+    expect((await findingDetail(ctxFor(fx, 'assessor'), p.id, area.id)).state).toBe('closed_mitigation');
+    await reopen(p.id, area.id);
+    const lines = await currentLines(p.id, ['Q-PP-04', 'Q-PP-05']);
+    expect(await findingsToCloseByDecision(ctxFor(fx, 'assessor'), p.id)).toEqual([expect.objectContaining({ id: area.id, lines })]);
+    expect((await closeArea(p.id, area.id, lines)).value).toMatchObject({ kind: 'decision_changed', closureDecisionVersionId: null });
+  });
+
   it('refuses close by decision while area work is open (finding_has_open_work) and writes nothing', async () => {
     const p = await addProject(fx);
     const area = await closableArea(p.id);
