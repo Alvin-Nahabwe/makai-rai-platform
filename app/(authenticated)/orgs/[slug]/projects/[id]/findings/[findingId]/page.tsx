@@ -9,7 +9,6 @@ import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import { FindingPageView } from '@/components/findings/FindingPageView';
 import { formRequestOf } from '@/lib/findings/formRequest';
-import { areaControlsShown } from '@/lib/findings/lines';
 import RememberProject from '@/components/layout/RememberProject';
 
 type Params = Promise<{ slug: string; id: string; findingId: string }>;
@@ -54,8 +53,8 @@ export default async function FindingPage({ params, searchParams }: { params: Pa
   const request = formRequestOf({ control: sp.control, add: sp.add },
     {
       controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open',
-      // Ruling T9-R3: an area finding whose open lines no control covers offers no control; its refusal says so.
-      noneCovered: data.kind === 'area' && !areaControlsShown(data.lines),
+      // Ruling T9-R3 and the owner's answers of 2 Dec 2026: a finding whose lines leave no control to offer says why.
+      coverage: data.controlCoverage,
     });
   return (
     <>

@@ -78,20 +78,21 @@ export function placeEarlierFinding(questionId: string, content: LoadedContent):
  * (a team finding without one, an earlier finding whose question `content` no longer holds), when `content` no longer holds
  * the area (retired, §6.6), or when `content` does not use area findings (ruling T4-R5). The server check and the page's
  * select list both read this, so they match; a stored value outside it is the update's own exception, not part of the list.
- * `lines`: an area finding's live lines (read for an area finding only): none of its area's controls while `areaControlsShown`
- * is false for them (ruling T9-R3).
+ * `lines`: an area finding's live lines (read for an area finding only). None of the area's controls while `controlCoverage` is
+ * not `covered` (ruling T9-R3; for an earlier finding, the owner's answer of 2 Dec 2026).
  */
 export function controlChoice(
   finding: { source: FindingSource; riskArea: string | null; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
 ): Array<{ id: string; name: string }> {
   const all = [...content.controls.values()].map((c) => ({ id: c.id, name: c.name }));
   if (!usesAreaFindings(content)) return all;
+  // Ruling T9-R3 and the owner's answers of 1 Dec 2026 ("Hide them in the form too") and 2 Dec 2026 ("Treat them the same"):
+  // while S-15 hides the area's controls (`controlCoverage`), the form offers none of them and the server accepts none; the team
+  // writes its own mitigation.
+  if (controlCoverage(finding, content, lines) !== 'covered') return [];
   let areaId: string | null = null;
   switch (finding.source) {
     case 'area':
-      // Ruling T9-R3 and the owner's answer of 1 Dec 2026 ("Hide them in the form too"): while S-15 hides the area's controls
-      // (`areaControlsShown`), the form offers none of them and the server accepts none; the team writes its own mitigation.
-      if (!areaControlsShown(lines)) return [];
       areaId = finding.riskArea;
       break;
     case 'team': areaId = finding.riskArea; break;
@@ -126,17 +127,53 @@ export function areaFindingName(
   return { name: then.name, retired: true };
 }
 
-/** What `areaControlsShown` reads of an area finding's live line. */
-export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed?: boolean };
+/** What `areaControlsShown` reads of an area finding's live line. `removed`: running content no longer holds its question. */
+export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed: boolean };
 
 /**
- * Whether an area finding shows its area's controls (ruling T9-R3; design §5: a line flagged `noControlCovers` "is not shown the
- * area's controls"): only while at least one open ("short") line is a practice some control covers. A finding whose open lines
- * are all flagged, or that has no open line left, shows none. A line whose question the content no longer holds (`removed`)
- * counts as withdrawn (T4-R6), so it does not count here. S-14, S-15, the working report and MP-04 all read this.
+ * Whether a finding shows its area's controls, and why not (ruling T9-R3; design §5: a line flagged `noControlCovers` "is not
+ * shown the area's controls"; the owner's answers of 2 Dec 2026). `covered`: at least one open ("short") line is a practice some
+ * control covers. `none_covered`: lines are open and every one is flagged. `no_open_line`: none is open (every line in place or
+ * withdrawn, or none at all). A line whose question the content no longer holds (`removed`) counts as withdrawn (T4-R6).
  */
+export type ControlCoverage = 'covered' | 'none_covered' | 'no_open_line';
+
+export function lineCoverage(lines: readonly ShownLine[]): ControlCoverage {
+  const open = lines.filter((l) => l.status === 'short' && !l.removed);
+  if (open.length === 0) return 'no_open_line';
+  return open.some((l) => !l.noControlCovers) ? 'covered' : 'none_covered';
+}
+
+/** T9-R3's rule for an area finding's lines: S-14, S-15, the working report and MP-04 all read it, through `controlCoverage`. */
 export function areaControlsShown(lines: readonly ShownLine[]): boolean {
-  return lines.some((l) => l.status === 'short' && !l.noControlCovers && l.removed !== true);
+  return lineCoverage(lines) === 'covered';
+}
+
+/**
+ * The one line an earlier (shortfall) finding stands for (the owner, 2 Dec 2026, "Treat them the same"): its question, open, and
+ * flagged as `content` flags it. Open whatever the finding's state, as its controls showed before the answer; a question `content`
+ * no longer holds carries no flag, and the finding then offers every control (`controlChoice`).
+ */
+export function earlierFindingLine(questionId: string | null, content: LoadedContent): ShownLine {
+  const q = questionId === null ? undefined : content.questions.get(questionId);
+  return { status: 'short', noControlCovers: q?.noControlCovers === true, removed: false };
+}
+
+/**
+ * The one predicate every screen, document and the server read (ruling T9-R3, the owner's answers of 2 Dec 2026): an area
+ * finding by its live `lines`; an earlier finding as the one line of its question (`earlierFindingLine`), so a flagged question's
+ * earlier finding is treated as a flagged line is; a team finding always shows its area's controls. `content`: the content the
+ * flags are read from (running content on screens and in the server check; the sealed content in a sealed document).
+ */
+export function controlCoverage(
+  finding: { source: FindingSource; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
+): ControlCoverage {
+  switch (finding.source) {
+    case 'area': return lineCoverage(lines);
+    case 'shortfall': return lineCoverage([earlierFindingLine(finding.questionId, content)]);
+    case 'team': return 'covered';
+    default: return unknownFindingSource(finding.source, 'controlCoverage');
+  }
 }
 
 /**

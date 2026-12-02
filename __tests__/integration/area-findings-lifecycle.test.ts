@@ -493,13 +493,47 @@ describe('the mitigation form\'s control choice on an area finding (design §7, 
     const area = await areaFinding(p.id, 'PP-01');
     const before = await allRows();
     for (const c of ['C-01', 'C-02', 'C-20']) {
-      await expect(addMit(p.id, area.id, 'planned', c)).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
+      // The owner, 2 Dec 2026 ("match the server"): the server's refusal says why, in the words the page's refusal uses.
+      await expect(addMit(p.id, area.id, 'planned', c)).rejects.toMatchObject({
+        status: 422, extra: { fields: [{ field: 'followsControl', message: FINDINGS_COPY.fields.followsControlNoneCovered }] },
+      });
     }
     expect(await allRows()).toEqual(before);
     // A mitigation of the team's own, following no control, is still written.
     expect((await addMit(p.id, area.id, 'planned')).value.followsControl).toBeNull();
     await decide(p.id, 'Q-PP-07', 'partly');
     expect((await addMit(p.id, area.id, 'planned', 'C-20')).value.followsControl).toBe('C-20');
+  });
+
+  it('the owner, 2 Dec 2026: a control sent for an open area finding with no open line left is refused in the no-open-line words', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-07', 'partly');
+    await decide(p.id, 'Q-PP-07', 'done');
+    const area = await areaFinding(p.id, 'PP-01');
+    await expect(addMit(p.id, area.id, 'planned', 'C-01')).rejects.toMatchObject({
+      status: 422, extra: { fields: [{ field: 'followsControl', message: FINDINGS_COPY.fields.followsControlNoOpenLine }] },
+    });
+  });
+
+  it('the owner, 2 Dec 2026 ("Treat them the same"): an earlier finding on a question no control covers is offered and accepts none of its area\'s controls', async () => {
+    const p = await addProject(fx);
+    const earlier = await earlierOn(p.id, 'Q-PP-02');               // placed in PP-01; Q-PP-02 carries noControlCovers
+    await expect(addMit(p.id, earlier.id, 'planned', 'C-01')).rejects.toMatchObject({
+      status: 422, extra: { fields: [{ field: 'followsControl', message: FINDINGS_COPY.fields.followsControlNoneCovered }] },
+    });
+    expect((await addMit(p.id, earlier.id, 'planned')).value.followsControl).toBeNull();
+    const page = await loadFindingPage(ctxFor(fx, 'assessor'), { userId: fx.members.assessor.userId } as Identity, { projectId: p.id, findingId: earlier.id });
+    expect(page.controls).toEqual([]);
+    expect(page.controlCoverage).toBe('none_covered');
+  });
+
+  it('a control outside the finding\'s list, while it offers controls, keeps the existing words', async () => {
+    const p = await addProject(fx);
+    await decide(p.id, 'Q-PP-07', 'partly');
+    const area = await areaFinding(p.id, 'PP-01');
+    await expect(addMit(p.id, area.id, 'planned', 'C-03')).rejects.toMatchObject({
+      status: 422, extra: { fields: [{ field: 'followsControl', message: FINDINGS_COPY.fields.followsControl }] },
+    });
   });
 
   it('T9-R3: an update keeps a stored control while the area\'s controls are withheld, and refuses a change to another', async () => {

@@ -7,7 +7,9 @@
  * control (one of this finding's controls now).
  */
 
-export type FormRefusal = 'not_offered' | 'none_covered' | 'cannot_add' | 'not_open' | 'malformed';
+import type { ControlCoverage } from '@/lib/findings/lines';
+
+export type FormRefusal = 'not_offered' | 'none_covered' | 'no_open_line' | 'cannot_add' | 'not_open' | 'malformed';
 export type FormRequest =
   | { kind: 'none' }
   | { kind: 'add'; control: string | null }
@@ -17,7 +19,7 @@ type Param = string | string[] | undefined;
 
 export function formRequestOf(
   q: { control?: Param; add?: Param },
-  f: { controls: ReadonlyArray<{ id: string }>; canMitigate: boolean; open: boolean; noneCovered: boolean },
+  f: { controls: ReadonlyArray<{ id: string }>; canMitigate: boolean; open: boolean; coverage: ControlCoverage },
 ): FormRequest {
   const { control, add } = q;
   if (control === undefined && add === undefined) return { kind: 'none' };
@@ -27,8 +29,10 @@ export function formRequestOf(
   const id = control ?? null;
   if (!f.open) return { kind: 'refused', control: id, reason: 'not_open' };
   if (!f.canMitigate) return { kind: 'refused', control: id, reason: 'cannot_add' };
-  // `noneCovered`: an area finding whose open lines no control covers (`areaControlsShown` false), which offers no control at all;
-  // its refusal points to writing one (the owner's answer of 1 Dec 2026, "Point to writing one").
-  if (id !== null && !f.controls.some((c) => c.id === id)) return { kind: 'refused', control: id, reason: f.noneCovered ? 'none_covered' : 'not_offered' };
+  // `coverage` (`controlCoverage`): a finding whose open lines no control covers offers no control, and its refusal points to
+  // writing one (the owner, 1 Dec 2026, "Point to writing one"); one with no open line says so in its own words (2 Dec 2026).
+  if (id !== null && !f.controls.some((c) => c.id === id)) {
+    return { kind: 'refused', control: id, reason: f.coverage === 'covered' ? 'not_offered' : f.coverage };
+  }
   return { kind: 'add', control: id };
 }

@@ -38,6 +38,13 @@ const TYPED_IS_KEPT = 'What you typed is kept.';
  * in lib/data/teamFindings.ts), the forms' own checks (lib/findings/formRules.ts) and the allow-list `FIELD_TEXTS` that
  * `fieldText` shows a server message by. Every string here is a text a form may show.
  */
+/**
+ * The owner's refusals of a control a finding does not offer because of its lines (answers of 1 and 2 Dec 2026): S-15's line for
+ * a `?control=` it will not use and the server's 422 on `followsControl` say the same words ("Own sentence, and match the server").
+ */
+const NONE_COVERED = 'This finding does not offer it. No control covers its open lines, so describe your own mitigation.';
+const NO_OPEN_LINE = 'This finding does not offer it. None of its lines is still open.';
+
 const FIELDS = Object.freeze({
   title: 'Write a title.',
   description: 'Write a description.',
@@ -50,6 +57,10 @@ const FIELDS = Object.freeze({
   dueDate: 'Enter a due date.',
   status: 'Choose a status.',
   followsControl: 'Choose a control from the suggested controls, or none.',
+  /** The 422 on `followsControl` when the finding offers no control because every open line is flagged (lost race, sfh M4). */
+  followsControlNoneCovered: NONE_COVERED,
+  /** The 422 on `followsControl` when the finding offers no control because none of its lines is open. */
+  followsControlNoOpenLine: NO_OPEN_LINE,
   closureNote: 'Attach evidence that it is done, or say why there is none.',
   closureNoteNotDone: 'A closure note is only for a mitigation marked Done.',
   cancelReason: 'Say why it is cancelled.',
@@ -261,7 +272,8 @@ export const FINDINGS_COPY = Object.freeze({
     addRefusedStart: 'The mitigation form did not open.',
     formRefused: Object.freeze({
       not_offered: 'This finding does not offer it. Choose one of its controls instead.',
-      none_covered: 'This finding does not offer it. No control covers its open lines, so describe your own mitigation.',
+      none_covered: NONE_COVERED,
+      no_open_line: NO_OPEN_LINE,
       cannot_add: 'Your role cannot add a mitigation in this project.',
       not_open: 'You can add a mitigation only while the finding is open.',
       malformed: 'The link must name one control. Choose a control from this page.',

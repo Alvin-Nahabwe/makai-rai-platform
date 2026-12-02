@@ -27,7 +27,7 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
   stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, ...over,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, coverage: 'covered', ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
@@ -104,7 +104,7 @@ const mitigation = (over: Partial<MitigationVersionView> = {}): MitigationVersio
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
-  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null,
+  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered',
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'team', questionId: null, decisionVersionId: null, riskArea: null,
     title: 'Labels are inconsistent', description: null, raisedBy: user, raisedAt: '2026-11-15T07:00:00.000Z', state: 'open',

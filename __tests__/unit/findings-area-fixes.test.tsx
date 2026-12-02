@@ -42,7 +42,7 @@ const page = (d: FindingPageData, request: Parameters<typeof FindingPageView>[0]
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').replaceAll('"', '&quot;');
 
 describe('sfh C1: the opener in the address is never dropped without a word', () => {
-  const ok = { controls, canMitigate: true, open: true, noneCovered: false };
+  const ok = { controls, canMitigate: true, open: true, coverage: 'covered' as const };
   it('works out each refusal reason, a repeated parameter counting as malformed', () => {
     expect(formRequestOf({}, ok)).toEqual({ kind: 'none' });
     expect(formRequestOf({ control: 'C-03' }, ok)).toEqual({ kind: 'add', control: 'C-03' });
@@ -59,7 +59,7 @@ describe('sfh C1: the opener in the address is never dropped without a word', ()
   });
 
   it('the owner\'s answer of 1 Dec 2026 ("Point to writing one"): an area finding whose open lines no control covers refuses a control as none_covered; one that offers controls keeps not_offered', () => {
-    const none = { controls: [], canMitigate: true, open: true, noneCovered: true };
+    const none = { controls: [], canMitigate: true, open: true, coverage: 'none_covered' as const };
     expect(formRequestOf({ control: 'C-03' }, none)).toEqual({ kind: 'refused', control: 'C-03', reason: 'none_covered' });
     expect(formRequestOf({ control: 'C-99' }, ok)).toEqual({ kind: 'refused', control: 'C-99', reason: 'not_offered' });
     // The other refusals keep their own reasons, and "Add a mitigation" with no control still opens the form.
@@ -68,8 +68,14 @@ describe('sfh C1: the opener in the address is never dropped without a word', ()
     expect(formRequestOf({ add: '1' }, none)).toEqual({ kind: 'add', control: null });
   });
 
+  it('the owner\'s answer of 2 Dec 2026 ("Own sentence"): a finding with no open line refuses a control as no_open_line, not none_covered', () => {
+    const noLine = { controls: [], canMitigate: true, open: true, coverage: 'no_open_line' as const };
+    expect(formRequestOf({ control: 'C-03' }, noLine)).toEqual({ kind: 'refused', control: 'C-03', reason: 'no_open_line' });
+    expect(formRequestOf({ add: '1' }, noLine)).toEqual({ kind: 'add', control: null });
+  });
+
   it('shows one status line in the mitigations section naming the control, in <bdi>, and the reason, for each reason', () => {
-    for (const reason of ['not_offered', 'none_covered', 'cannot_add', 'not_open', 'malformed'] as const) {
+    for (const reason of ['not_offered', 'none_covered', 'no_open_line', 'cannot_add', 'not_open', 'malformed'] as const) {
       const html = page(finding(), { kind: 'refused', control: 'C-99<b>', reason });
       const section = html.slice(html.indexOf('aria-labelledby="f-mitigations"'));
       expect(section, reason).toContain(`id="f-form-request"`);

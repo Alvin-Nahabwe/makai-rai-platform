@@ -26,7 +26,7 @@ import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
-import { FindingIntegrityError, areaFindingName, controlChoice, lineStatus, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, lineStatus, placeEarlierFinding, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
@@ -330,24 +330,33 @@ async function mitigationViewById(tx: TenantTx, id: string): Promise<MitigationV
  * Whether a mitigation of the finding may follow `control` (design §7 "Mitigation form", AC 12, ruling T4-R2): one of
  * `controlChoice` over running content, the list the page offers; or, on an update, the mitigation's current stored value,
  * kept unchanged (`stored`), so a pilot mitigation stays editable, even one following a control running content no longer
- * holds (ruling T4-R7; the form shows it labelled as no longer suggested).
+ * holds (ruling T4-R7; the form shows it labelled as no longer offered). Null when it may; otherwise the field message, which
+ * names why when the finding offers no control because of its lines (`controlCoverage`; the owner, 2 Dec 2026, "match the
+ * server"), so a write that lost a race to a save hiding the controls says what S-15 would now say.
  */
-async function controlAllowed(tx: TenantTx, projectId: string, f: FindingRow, control: string, stored: string | null): Promise<boolean> {
+async function controlRefusal(tx: TenantTx, projectId: string, f: FindingRow, control: string, stored: string | null): Promise<string | null> {
   // Ruling T4-R7: the stored value is kept unchanged on update, even when running content no longer holds it.
-  if (control === stored) return true;
+  if (control === stored) return null;
   const content = runningContent();
-  if (!content.controls.has(control)) return false;
+  if (!content.controls.has(control)) return FINDING_MESSAGES.followsControl;
   const source = parseFindingSource(f.source);
   // Ruling T9-R3: an area finding's live lines, read under the area key the write holds, with each question's
   // noControlCovers from the same content (as S-15 reads them, `lib/findings/pageData.ts`). Other findings have no lines read here.
-  let lines: Array<{ status: LineState['status']; removed: boolean; noControlCovers: boolean }> = [];
+  let lines: ShownLine[] = [];
   if (source === 'area') {
     const states = (await lineStates(tx, projectId, [{ ...f, source }])).get(f.id);
-    // lineStates keys every finding it is given; a missing entry is a fault, not "no lines".
-    if (states === undefined) throw new FindingIntegrityError(`findings: no live lines read for area finding ${f.id}`);
+    // lineStates keys every finding it is given before it reads a row, and the raising write inserts an area finding with its
+    // first line: no entry, or an empty one, is a fault, never "no open line" (Task 13 sfh review M1).
+    if (states === undefined || states.length === 0) throw new FindingIntegrityError(`findings: area finding ${f.id} has no line`);
     lines = states.map((l) => ({ status: l.status, removed: l.removed, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true }));
   }
-  return controlChoice({ source, riskArea: f.riskArea, questionId: f.questionId }, content, lines).some((c) => c.id === control);
+  const finding = { source, riskArea: f.riskArea, questionId: f.questionId };
+  if (controlChoice(finding, content, lines).some((c) => c.id === control)) return null;
+  switch (controlCoverage(finding, content, lines)) {
+    case 'none_covered': return FINDING_MESSAGES.followsControlNoneCovered;
+    case 'no_open_line': return FINDING_MESSAGES.followsControlNoOpenLine;
+    case 'covered': return FINDING_MESSAGES.followsControl;
+  }
 }
 
 type MitigationWrite = {
@@ -396,9 +405,8 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         }
         const errors: FieldError[] = [];
         if (!(await mayOwnMitigation(tx, req.ownerUserId))) errors.push({ field: 'ownerUserId', message: FINDING_MESSAGES.ownerUserId });
-        if (req.followsControl !== null && !(await controlAllowed(tx, w.projectId, record.finding, req.followsControl, current?.followsControl ?? null))) {
-          errors.push({ field: 'followsControl', message: FINDING_MESSAGES.followsControl });
-        }
+        const refused = req.followsControl === null ? null : await controlRefusal(tx, w.projectId, record.finding, req.followsControl, current?.followsControl ?? null);
+        if (refused !== null) errors.push({ field: 'followsControl', message: refused });
         if (current !== null && w.update?.changeNote === null && req.dueDate > day(current.dueDate)) {
           errors.push({ field: 'changeNote', message: FINDING_MESSAGES.changeNote });
         }

@@ -46,6 +46,8 @@ export const FINDING_MESSAGES = Object.freeze({
   dueDate: F.dueDate,
   status: F.status,
   followsControl: F.followsControl,
+  followsControlNoneCovered: F.followsControlNoneCovered,
+  followsControlNoOpenLine: F.followsControlNoOpenLine,
   closureNote: F.closureNote,
   closureNoteNotDone: F.closureNoteNotDone,
   cancelReason: F.cancelReason,

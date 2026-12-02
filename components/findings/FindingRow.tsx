@@ -30,6 +30,8 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
           {teamArea === null ? null : <>{' '}<span className="finding-row__area">(<bdi>{teamArea}</bdi>)</span></>}
         </p>
       )}
+      {/* The owner, 2 Dec 2026 ("Treat them the same"): an earlier finding on a flagged question says so, as a flagged line does. */}
+      {earlier && f.coverage === 'none_covered' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
       <p className="finding-row__meta">
         {f.sourceLabel}{FINDINGS_COPY.separator}<bdi className="status-label">{f.stateLabel}</bdi>
         {teamDetail === 'overdue' ? <>{FINDINGS_COPY.separator}<span className="finding-overdue">{FINDINGS_COPY.labels.overdue}</span></> : null}

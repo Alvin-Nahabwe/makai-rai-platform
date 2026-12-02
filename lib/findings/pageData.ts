@@ -1,5 +1,5 @@
 import type { Identity } from '@/lib/auth/identity';
-import { FindingIntegrityError, areaControls, areaTier, controlChoice, placeEarlierFinding } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaControls, areaTier, controlChoice, controlCoverage, placeEarlierFinding, type ControlCoverage } from '@/lib/findings/lines';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
@@ -85,6 +85,11 @@ export interface FindingListItem {
   lines: LineItem[];
   /** How many lines are short now (an earlier finding: 1 while open and its question short). */
   shortLines: number;
+  /**
+   * Whether it shows its area's controls, and why not (`controlCoverage`: ruling T9-R3; the owner, 2 Dec 2026): an area finding by
+   * its lines, an earlier finding as the one line of its question, a team finding always.
+   */
+  coverage: ControlCoverage;
   /** Design §7 S-14: a closed earlier finding shows under its area as history, folded by default. */
   folded: boolean;
   /**
@@ -183,7 +188,7 @@ function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' |
 }
 
 /** Where a finding shows and sorts (design §6.5, §6.6, §7 S-14), from its view, its live lines and running content. */
-type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded' | 'gapSentence'> & { areaOrder: number };
+type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded' | 'gapSentence' | 'coverage'> & { areaOrder: number };
 
 function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent, lookAgain = false): Placement {
   const areas = usesAreaFindings(running);
@@ -211,6 +216,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         kind: 'area', area: { id: f.riskArea, name: summary.name, retired: summary.retired }, questionRemoved: false,
         tier: areas && held.length > 0 ? areaTier(held, running) : null, lines,
         shortLines: lines.filter((l) => l.status === 'short').length, folded: false, gapSentence: null, areaOrder: areaOrder(f.riskArea),
+        coverage: controlCoverage(f, running, lines),
       };
     }
     case 'shortfall': {
@@ -230,12 +236,14 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         // Closed history folds; an acceptance due to be looked at again asks for action, so it does not (review Minor 9).
         folded: !lookAgain && (f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk'), areaOrder: areaOrder(area?.id ?? null),
         gapSentence: areas && !removed ? running.questions.get(f.questionId)?.gapSentence ?? null : null,
+        coverage: controlCoverage(f, running, []),
       };
     }
     case 'team':
       return {
         kind: 'team', area: f.riskArea === null ? null : { id: f.riskArea, name: running.areas.get(f.riskArea)?.name ?? null, retired: !running.areas.has(f.riskArea) },
         questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, areaOrder: areaOrder(f.riskArea),
+        coverage: 'covered',
       };
     default: return unknownFindingSource(f.source, 'findings page placementOf');
   }
@@ -534,6 +542,8 @@ export interface FindingPageData {
   kind: FindingListItem['kind'];
   /** Design §6.5, §6.6, §7 S-15: as on S-14, where it shows, its tier and an area finding's lines. */
   area: FindingListItem['area']; tier: FindingTier | null; lines: LineItem[];
+  /** As on S-14 (`FindingListItem.coverage`): S-15's controls section, its form's control list and its `?control=` refusal all read it. */
+  controlCoverage: ControlCoverage;
   /** Design §6.5: an area finding's close box: the line set route 11 is sent, when it can be closed by decision now and the person may. */
   closeArea: { lines: AreaLineRef[] } | null;
   /** Fix round 1, task M7: an earlier finding's gap sentence in running content, its S-15 heading (as S-14's link reads); null otherwise. */
@@ -635,7 +645,7 @@ export async function loadFindingPage(
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
   const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, detail.source === 'area' ? [detail] : []), earlierInArea(ctx, detail, running)]);
-  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
+  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
   const lines = await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });
@@ -694,7 +704,7 @@ export async function loadFindingPage(
     // An area finding's area by its own name (named from an older content version when retired, design §6.6).
     riskAreaName: detail.source === 'area' ? areaFindingTitle(detail) : detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,
     closeBlocked: mayClose && closeBlocked(detail, closing !== undefined || areaClosing !== undefined),
-    ...placed, lines, areaEarlier,
+    ...placed, lines, areaEarlier, controlCoverage: coverage,
     closeArea: areaClosing === undefined || !mayClose ? null : { lines: areaClosing.lines },
     closeByDecision: closing === undefined || closingVersion === null || !mayClose ? null : {
       reason: closing.reason, decisionVersionId: closing.decisionVersionId, questionId: closingVersion.questionId,

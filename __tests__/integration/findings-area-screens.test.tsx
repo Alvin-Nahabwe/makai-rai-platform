@@ -13,7 +13,6 @@ import { FindingPageView } from '@/components/findings/FindingPageView';
 import { MitigationForm } from '@/components/findings/MitigationForm';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { formRequestOf } from '@/lib/findings/formRequest';
-import { areaControlsShown } from '@/lib/findings/lines';
 import { STAGE_NAMES } from '@/lib/findings/labels';
 import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
@@ -70,7 +69,7 @@ const findingPage = async (findingId: string, role: OrgRole = 'owner', sp: { con
   const data = await loadFindingPage(ctxFor(fx, role), identityOf(role), { projectId: project.id, findingId });
   // As the route does (app/.../findings/[findingId]/page.tsx): the address's opener against the page's own list.
   const request = formRequestOf(sp, {
-    controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open', noneCovered: data.kind === 'area' && !areaControlsShown(data.lines),
+    controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open', coverage: data.controlCoverage,
   });
   return renderToStaticMarkup(<FindingPageView data={data} request={request} />);
 };
@@ -430,6 +429,34 @@ describe('T9-R3: an area\'s controls only while an open line is a practice some 
     expect(before).not.toContain(A.ways(pp01Controls()));
     await decide('Q-PP-07', 'partly');
     expect(decode(block(await list(), 'data-area="PP-01"', 'div'))).toContain(A.ways(pp01Controls()));
+  });
+
+  it('the owner, 2 Dec 2026 ("Treat them the same"): an earlier finding on a flagged question: no controls on S-15 or in its form, the design\'s sentence, and "Use this control" refused in the none-covered words', async () => {
+    const f = await earlier('Q-PP-02');            // placed in PP-01; Q-PP-02 carries noControlCovers
+    const html = await findingPage(f.id);
+    expect(html).not.toContain('id="f-ways"');
+    expect(html).not.toContain(A.useControl);
+    expect(decode(html)).toContain(A.noControlCovers);
+    const data = await loadFindingPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, findingId: f.id });
+    expect(data.controls).toEqual([]);
+    expect(addForm(data)).not.toContain('name="followsControl"');
+    const line = block(await findingPage(f.id, 'owner', { control: 'C-01' }), 'id="f-form-request"', 'p');
+    expect(decode(line)).toContain(A.formRefused.none_covered);
+  });
+
+  it('the owner, 2 Dec 2026: S-14 names no controls beside an earlier finding on a flagged question, and its row says no control covers it', async () => {
+    await earlier('Q-PP-02');
+    const pp01 = decode(block(await list(), 'data-area="PP-01"', 'div'));
+    expect(pp01).not.toContain(A.ways(pp01Controls()));
+    expect(pp01).toContain(A.noControlCovers);
+  });
+
+  it('the owner, 2 Dec 2026 ("Own sentence"): "Use this control" on an open area finding with no open line left is refused in the no-open-line words', async () => {
+    await decide('Q-PP-07', 'partly');
+    await decide('Q-PP-07', 'done');
+    const line = decode(block(await findingPage((await areaFinding('PP-01')).id, 'owner', { control: 'C-01' }), 'id="f-form-request"', 'p'));
+    expect(line).toContain(A.formRefused.no_open_line);
+    expect(line).not.toContain(A.formRefused.none_covered);
   });
 
   it('S-14: beside an open earlier finding, the block still names the controls, without a link to the area finding\'s hidden section', async () => {

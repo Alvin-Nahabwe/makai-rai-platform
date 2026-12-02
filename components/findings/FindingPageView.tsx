@@ -28,7 +28,6 @@ import {
 } from '@/lib/vocabulary/terms';
 import type { DecisionStatus } from '@/types/record';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { areaControlsShown } from '@/lib/findings/lines';
 import type { FindingPageData, MitigationOnPage } from '@/lib/findings/pageData';
 import type { ClosureCause } from '@/lib/findings/closure';
 import '@/components/ui/pageHeaderStyles';
@@ -164,10 +163,11 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const f = d.detail;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
   const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
-  // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question), and on an
-  // area finding only while an open line is a practice some control covers (ruling T9-R3, design §5).
+  // The suggestions section exists only for a risk area that has controls (S-12 does the same for its gate question), and only
+  // while the finding shows them: on an area finding while an open line is a practice some control covers, on an earlier finding
+  // while its question is (ruling T9-R3, design §5; the owner, 2 Dec 2026, "Treat them the same").
   const waysArea = f.riskArea !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: f.riskArea }) > 0
-    && (d.kind !== 'area' || areaControlsShown(d.lines)) ? f.riskArea : null;
+    && d.controlCoverage === 'covered' ? f.riskArea : null;
   const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';
   const closing = d.closeByDecision;
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
@@ -192,6 +192,8 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         {/* Fix round 1, task M7: an earlier finding is headed by its gap sentence, as S-14's link reads, its question beneath. */}
         <h1 className="ui-page-header__title"><bdi>{d.kind === 'earlier' && d.gapSentence !== null ? d.gapSentence : d.title}</bdi></h1>
         {d.kind === 'earlier' && d.gapSentence !== null ? <p className="finding-header__question"><bdi>{d.title}</bdi></p> : null}
+        {/* The owner, 2 Dec 2026 ("Treat them the same"): an earlier finding stands for one line, so a flagged question says so, as its line would (design §5). */}
+        {d.kind === 'earlier' && d.controlCoverage === 'none_covered' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
         <TermList idPrefix={TERMS_ID} items={findingTerms(d)} />
         <p><bdi className="status-label">{d.stateLabel}</bdi>{d.tier === null ? null : <>{SEP}<TierWord tier={d.tier} /></>}</p>
         {acceptedLine === null ? null : <p>{acceptedLine}</p>}
