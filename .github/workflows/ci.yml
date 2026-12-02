@@ -277,6 +277,8 @@ jobs:
     env:
       # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
       CHECKPOINT_DISABLE: '1'
+      # No Next.js telemetry from `npm run build` (the owner's answer of 2 Dec 2026, "Turn it off in CI too"). Same guard.
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - name: Require every unit shard to have passed
         # The build and the other steps never run on red tests. The failure path of the
@@ -561,6 +563,8 @@ jobs:
     env:
       # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
       CHECKPOINT_DISABLE: '1'
+      # No Next.js telemetry from `npm run build` (the owner's answer of 2 Dec 2026, "Turn it off in CI too"). Same guard.
+      NEXT_TELEMETRY_DISABLED: '1'
       POSTGRES_USER: makrai
       POSTGRES_PASSWORD: makrai_dev_password
       POSTGRES_DB: makrai_test

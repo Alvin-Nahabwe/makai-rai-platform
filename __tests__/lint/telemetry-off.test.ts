@@ -16,6 +16,10 @@ import { load as loadYaml } from 'js-yaml';
  * Two more places run Prisma and so need the same switch (the owner's answer of 2 December 2026, "Turn those off too"): the
  * image's build stage, where `prisma generate` runs, and every CI workflow step that runs the Prisma CLI.
  *
+ * CI's own `next build` steps need `NEXT_TELEMETRY_DISABLED=1` too (the owner's answer of 2 December 2026, "Turn it off in CI
+ * too"). Next treats CI as an ephemeral machine and keeps its telemetry store in `.next/cache`; it does not turn telemetry off
+ * there (`node_modules/next/dist/telemetry/storage.js`).
+ *
  * The files are read as the neighbouring lint tests read them (`compose-image-pins.test.ts`): the compose file as YAML, the
  * Dockerfile line by line.
  */
@@ -102,6 +106,37 @@ describe('telemetry is off where production runs the tools that send it', () => 
           }
         }
         expect(offenders, 'Prisma steps without CHECKPOINT_DISABLE=1').toEqual([]);
+      });
+    }
+  });
+
+  describe('every CI workflow step that runs next build has NEXT_TELEMETRY_DISABLED=1 in its step, job or workflow env', () => {
+    type Step = { name?: string; run?: string; env?: Record<string, unknown> };
+    type Workflow = { env?: Record<string, unknown>; jobs?: Record<string, { env?: Record<string, unknown>; steps?: Step[] }> };
+    const files = readdirSync(join(REPO_ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f));
+    /** `npm run build` is `next build` (package.json's build script); either spelling in a step's `run` counts. */
+    const BUILD = /\b(npm run build|next build)\b/;
+
+    it('finds at least one next build step, so the walk below is not empty', () => {
+      const buildSteps = files.flatMap((f) => {
+        const wf = loadYaml(read(`.github/workflows/${f}`)) as Workflow;
+        return Object.values(wf.jobs ?? {}).flatMap((j) => (j.steps ?? []).filter((s) => BUILD.test(s.run ?? '')));
+      });
+      expect(buildSteps.length).toBeGreaterThan(0);
+    });
+
+    for (const f of files) {
+      it(`${f}`, () => {
+        const wf = loadYaml(read(`.github/workflows/${f}`)) as Workflow;
+        const offenders: string[] = [];
+        for (const [jobId, job] of Object.entries(wf.jobs ?? {})) {
+          for (const step of job.steps ?? []) {
+            if (!BUILD.test(step.run ?? '')) continue;
+            const value = String(step.env?.NEXT_TELEMETRY_DISABLED ?? job.env?.NEXT_TELEMETRY_DISABLED ?? wf.env?.NEXT_TELEMETRY_DISABLED ?? '');
+            if (value !== '1') offenders.push(`${jobId}: ${step.name ?? step.run}`);
+          }
+        }
+        expect(offenders, 'next build steps without NEXT_TELEMETRY_DISABLED=1').toEqual([]);
       });
     }
   });
