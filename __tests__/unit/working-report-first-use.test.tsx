@@ -4,6 +4,8 @@ import type { AreaGroup, OpenItem, WorkingReportSummary } from '@/lib/documents/
 import { CONTROLS_AFTER_APPROVAL, NO_RISK_AREA_GROUP, WORKING_REPORT_PAGE as W } from '@/lib/documents/copy';
 import type { Stage } from '@/types/record';
 import { Summary } from '@/components/report/WorkingReportView';
+import { summaryPage } from '@/lib/documents/render/summaryPage';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 /**
  * The working report page's page 1 on screen: the vocabulary's first-use rule for "risk area" and "control" (the controller's
@@ -84,5 +86,34 @@ describe('the working report page 1: the question line of an item (owner, 27 Nov
     });
     expect(html).toContain('<span class="report-code">Q-PP-13</span> Is consent recorded?</p><p class="report-item__fact">Does not apply: the team answered No to the personal data question</p></li>');
     expect(html).not.toContain(`${W.answer}:`);
+  });
+});
+
+describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "Once per area"; "Say it in documents too")', () => {
+  const NOTE = FINDINGS_COPY.areas.noControlCovers;
+  const byArea = (items: OpenItem[]): AreaGroup => ({ ...group('PP-01', 'Bias (PP-01)', items), controls });
+  const count = (h: string, s: string) => h.split(s).length - 1;
+
+  it('on screen: the area\'s controls are listed once, after its items, and that list is the first use of "control"', () => {
+    const h = render(summary([byArea([item(1), item(2)])], true));
+    expect(count(h, 'data-control')).toBe(1);
+    expect(count(h, W.controls)).toBe(1);
+    expect(tips(h, 'control')).toBe(1);
+    expect(h.indexOf('data-control')).toBeGreaterThan(h.indexOf('Open item 2'));
+  });
+
+  it('on screen: a flagged item says no control covers it; the others do not', () => {
+    const h = render(summary([byArea([{ ...item(1), noControlCovers: true }, item(2)])], true));
+    expect(count(h, NOTE)).toBe(1);
+    expect(h.indexOf(NOTE)).toBeLessThan(h.indexOf('Open item 2'));
+  });
+
+  it('in the PDF\'s text: the area\'s controls once, after its items; the flagged item\'s sentence under it', () => {
+    const { plainText } = summaryPage(summary([byArea([{ ...item(1), noControlCovers: true }, item(2)])], true), { organisationName: 'Org', projectName: 'Project' });
+    expect(count(plainText, `${W.controls}:`)).toBe(1);
+    expect(count(plainText, 'Check the sampling (C-1)')).toBe(1);
+    expect(plainText.indexOf(NOTE)).toBeGreaterThan(plainText.indexOf('Open item 1'));
+    expect(plainText.indexOf(NOTE)).toBeLessThan(plainText.indexOf('Open item 2'));
+    expect(plainText.indexOf(`${W.controls}:`)).toBeGreaterThan(plainText.indexOf('Open item 2'));
   });
 });

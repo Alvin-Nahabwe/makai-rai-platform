@@ -132,6 +132,18 @@ describe('StageEnd (design G3)', () => {
     expect(h).not.toContain('more.');
   });
 
+  it('with area findings (the owner, 2 Dec 2026, "Once per area"): the area\'s controls once, after its items; a flagged item says no control covers it', async () => {
+    const { FINDINGS_COPY } = await import('@/lib/findings/copy');
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const g: AreaGroup = { ...group('Bias (PP-01)', [{ ...item(1, 'pre-processing'), noControlCovers: true }, item(2, 'pre-processing')]), controls };
+    const h = render({ summary: summary([g], true) });
+    expect(h.split('data-control').length - 1).toBe(1);
+    expect(h.indexOf('data-control')).toBeGreaterThan(h.indexOf('Open item 2'));
+    expect(h.split(FINDINGS_COPY.areas.noControlCovers).length - 1).toBe(1);
+    // Page 1 hiding controls hides the area's list too.
+    expect(render({ summary: summary([g], false) })).not.toContain('data-control');
+  });
+
   it('controls show only when page 1 shows them (controlsShown), each item with its own', () => {
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const s = (shown: boolean) => summary([group('Bias (PP-01)', [item(1, 'pre-processing', shown ? controls : [])])], shown);
