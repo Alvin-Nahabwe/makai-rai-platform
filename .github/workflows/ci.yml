@@ -58,12 +58,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
-# The Prisma CLI sends a usage check to checkpoint.prisma.io unless this is set (the owner's answer of 2 Dec 2026).
-# Every job that runs `prisma generate` or `prisma migrate deploy` inherits it.
-# Guarded by __tests__/lint/telemetry-off.test.ts.
-env:
-  CHECKPOINT_DISABLE: '1'
-
 jobs:
   # The unit and integration tests, split by the matrix below (three shards; the total passed to
   # vitest is strategy.job-total, so changing the matrix cannot drop a slice of the tests) so the check meets NFR-MNT-02 (the verify
@@ -97,6 +91,8 @@ jobs:
     # dev/CI-only values, composing it would trade a small amount of
     # duplication for a less readable expression -- not a clear win.
     env:
+      # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      CHECKPOINT_DISABLE: '1'
       POSTGRES_USER: makrai
       POSTGRES_PASSWORD: makrai_dev_password
       POSTGRES_DB: makrai_test
@@ -278,6 +274,9 @@ jobs:
     # and the build. The value is left as it was, so a hang still fails.
     timeout-minutes: 45
 
+    env:
+      # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      CHECKPOINT_DISABLE: '1'
     steps:
       - name: Require every unit shard to have passed
         # The build and the other steps never run on red tests. The failure path of the
@@ -560,6 +559,8 @@ jobs:
     # the additional values this job's app process needs to actually boot
     # and serve requests, each cited against where it throws if unset.
     env:
+      # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      CHECKPOINT_DISABLE: '1'
       POSTGRES_USER: makrai
       POSTGRES_PASSWORD: makrai_dev_password
       POSTGRES_DB: makrai_test
