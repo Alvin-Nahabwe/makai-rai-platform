@@ -13,7 +13,6 @@ import Rail from '@/components/layout/Rail';
 import TopBar from '@/components/layout/TopBar';
 import { ReportProblemDialog } from '@/components/layout/ReportProblemDialog';
 import { Icon } from '@/components/ui/Icon';
-import { REPORT_TRIGGER_ID } from '@/lib/shell/reportFocus';
 import { SHELL_COPY } from '@/lib/shell/copy';
 import type { ShellData } from '@/lib/shell/types';
 
@@ -98,9 +97,10 @@ describe('the trigger and the dialog in the shell', () => {
     const button = /<button [^>]*class="shell-rail__report"[^>]*>.*?<\/button>/.exec(html)?.[0];
     expect(button).toBeDefined();
     expect(button).toContain('aria-haspopup="dialog"');
-    expect(button).toContain(`id="${REPORT_TRIGGER_ID}"`);
     expect(button).toContain(renderToStaticMarkup(<Icon name="mail" />));
     expect(button).toContain(`<span class="shell-rail__report-label">${R.trigger}</span>`);
+    // No ARIA on the hint beyond hiding it: the name is said once, and there is no description or live region.
+    expect(button).not.toMatch(/aria-describedby|aria-live|role="(status|alert|tooltip)"/);
     // The tooltip repeats the words for sight only: it is hidden from assistive technology, so the name is said once.
     expect(button).toContain(`<span class="shell-rail__report-tip" aria-hidden="true">${R.trigger}</span>`);
     expect(button!.split(R.trigger)).toHaveLength(3);

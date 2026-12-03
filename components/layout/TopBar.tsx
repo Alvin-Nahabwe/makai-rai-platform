@@ -9,7 +9,6 @@ import { ReportProblemDialog } from '@/components/layout/ReportProblemDialog';
 import { ShellPlace } from '@/components/layout/ShellPlace';
 import { MAKAI_LOGO } from '@/components/layout/logos';
 import { SHELL_COPY } from '@/lib/shell/copy';
-import { REPORT_TRIGGER_ID, reportFocusTarget } from '@/lib/shell/reportFocus';
 import { orgHref } from '@/lib/org-nav';
 import { railOrgSlug } from '@/lib/shell/nav';
 import { PRODUCT_NAME } from '@/lib/ui/title';
@@ -115,16 +114,13 @@ export default function TopBar({ shell, project, reportEmail, initialReportOpen 
     setReportOpen(true);
   };
 
-  // After the dialog closes, focus must not be left on <body>. The browser returns it to the invoker, but not when the invoker
-  // was never focused (desktop Safari does not focus a button on a mouse press) or is hidden (the trigger inside the closed
-  // panel, at phone width). Then it goes to the Menu button where that is on screen, and to the trigger from 1024 px, where
-  // the Menu button is hidden (lib/shell/reportFocus.ts).
+  // After the dialog closes the browser returns focus to its invoker. Where the invoker is hidden again (the trigger inside the
+  // closed Menu panel, at phone width) there is nowhere to return it, so it goes to the Menu button. Where the Menu button is the
+  // one on screen it has the focus already; from 1024 px the trigger is on screen and the browser returns focus to it.
   useEffect(() => {
     if (reportWasOpen.current && !reportOpen) {
       const active = document.activeElement;
-      if (active === null || active === document.body) {
-        reportFocusTarget(menuButtonRef.current, document.getElementById(REPORT_TRIGGER_ID))?.focus();
-      }
+      if (active === null || active === document.body) menuButtonRef.current?.focus();
     }
     reportWasOpen.current = reportOpen;
   }, [reportOpen]);

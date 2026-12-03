@@ -77,6 +77,43 @@ test.describe('Report a problem', () => {
     await expect(trigger(page)).toBeFocused();
   });
 
+  test('1280 px: the tooltip shows on keyboard focus, Escape hides it with focus unmoved, and no dialog opens (WCAG 1.4.13)', async ({ browser }) => {
+    const { page } = await openAt(browser, 1280, 800);
+    const tip = page.locator('.shell-rail__report-tip');
+    // Reach the trigger by keyboard, so it has focus-visible: from Sign out, one Tab.
+    await page.locator('.shell-rail__signout').focus();
+    await page.keyboard.press('Tab');
+    await expect(trigger(page)).toBeFocused();
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(R.trigger);
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(trigger(page)).toBeFocused();
+    await expect(page.getByRole('dialog', { name: R.title, includeHidden: true })).toHaveCount(0);
+    // Dismissed until the button has lost focus: leaving and coming back shows it again.
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(trigger(page)).toBeFocused();
+    await expect(tip).toBeVisible();
+  });
+
+  test('1280 px: the pointer can move from the button onto the tooltip, and Escape hides it with the pointer unmoved', async ({ browser }) => {
+    const { page } = await openAt(browser, 1280, 800);
+    const tip = page.locator('.shell-rail__report-tip');
+    await trigger(page).hover();
+    await expect(tip).toBeVisible();
+    const box = (await tip.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(page.getByRole('dialog', { name: R.title, includeHidden: true })).toHaveCount(0);
+    // Off the button and back: it works again.
+    await page.mouse.move(600, 400);
+    await trigger(page).hover();
+    await expect(tip).toBeVisible();
+  });
+
   test('1280 px: Cancel closes it the same way, with focus back on the trigger', async ({ browser }) => {
     const { page } = await openAt(browser, 1280, 800);
     await trigger(page).click();

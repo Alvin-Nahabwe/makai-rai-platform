@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { signOutMessage, type SignOutPhase } from '@/lib/client/signOutPress';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
+import { ReportTrigger } from '@/components/layout/ReportTrigger';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import { ShellPlace } from '@/components/layout/ShellPlace';
 import { MAKAI_LOGO } from '@/components/layout/logos';
@@ -17,7 +18,6 @@ import { currentOrgSlug, orgHref } from '@/lib/org-nav';
 import { clearLastProjects, readLastProject, subscribeLastProject } from '@/lib/client/lastProject';
 import { findingsHref, railItems, railOrgSlug, rememberOrgSlug, roleUnderName } from '@/lib/shell/nav';
 import { SHELL_COPY } from '@/lib/shell/copy';
-import { REPORT_TRIGGER_ID } from '@/lib/shell/reportFocus';
 import { PRODUCT_NAME } from '@/lib/ui/title';
 import type { RailItem, ShellData } from '@/lib/shell/types';
 import './shell.css';
@@ -164,15 +164,8 @@ export default function Rail({ shell, project, reportEmail, onReportProblem }: {
               {SHELL_COPY.signOut}
             </button>
           </SignOutWithDraftsGuard>
-          {/* An icon button, as the theme switch is: the words are its accessible name (a visually hidden span) and also a tooltip
-              on hover and keyboard focus (the aria-hidden copy, so a screen reader hears them once). Between Sign out and the switch. */}
-          {reportEmail != null ? (
-            <button type="button" id={REPORT_TRIGGER_ID} className="shell-rail__report" aria-haspopup="dialog" onClick={onReportProblem}>
-              <Icon name="mail" />
-              <span className="shell-rail__report-label">{SHELL_COPY.report.trigger}</span>
-              <span className="shell-rail__report-tip" aria-hidden="true">{SHELL_COPY.report.trigger}</span>
-            </button>
-          ) : null}
+          {/* An icon button, as the theme switch is, between Sign out and it (ReportTrigger.tsx). */}
+          {reportEmail != null ? <ReportTrigger onPress={onReportProblem} /> : null}
           <ThemeToggle />
         </div>
         {/* Always in the page, empty until a sign-out is refused (the same sentence as S-05's), so it is announced when it fills.

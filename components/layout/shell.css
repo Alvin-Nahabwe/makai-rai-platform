@@ -574,8 +574,10 @@
 }
 
 /* The tooltip: the same words, above the button and right-aligned to it (the rail is narrow and the button is not at its left
-   edge), shown on hover where there is one and on keyboard focus. It is hidden from assistive technology (the label span is the
-   name) and takes no pointer events, so it never blocks a press. It is drawn on the page surface, which is clear of the navy. */
+   edge), shown on hover where there is one and on keyboard focus. WCAG 1.4.13: it is inside the button and a strip below it (the
+   ::after) covers the gap, so the pointer can cross onto it without losing :hover; it stays while hover or focus does; Escape
+   hides it (data-tip-dismissed, set by ReportTrigger.tsx) until the button has lost both. It is hidden from assistive technology
+   (the label span is the name). It is drawn on the page surface, which is clear of the navy. */
 .shell-rail__report-tip {
   position: absolute;
   inset-block-end: calc(100% + var(--space-1));
@@ -589,8 +591,15 @@
   box-shadow: var(--shadow-surface);
   font-size: var(--font-size-small);
   white-space: nowrap;
-  pointer-events: none;
   visibility: hidden;
+}
+
+.shell-rail__report-tip::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: calc(var(--space-1) + 1px);
 }
 
 .shell-rail__report:focus-visible .shell-rail__report-tip {
@@ -601,6 +610,10 @@
   .shell-rail__report:hover .shell-rail__report-tip {
     visibility: visible;
   }
+}
+
+.shell-rail__report[data-tip-dismissed] .shell-rail__report-tip {
+  visibility: hidden;
 }
 
 .shell-rail__actions .shell-theme {
