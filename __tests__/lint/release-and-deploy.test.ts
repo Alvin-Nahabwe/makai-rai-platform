@@ -1098,7 +1098,8 @@ describe('image-scan.yml', () => {
     expect(step.run).toContain('"$TRIVY_IMAGE"');
     // The brief's flags, in its order and with nothing between them (`CRITICAL,HIGH` fails this).
     expect(step.run).toContain('--severity CRITICAL --ignore-unfixed --exit-code 1');
-    expect(step.run).toContain('--scanners "$SCANNERS"');
+    expect(step.run, 'the secret call, with its flags in this order').toContain('--scanners secret --severity HIGH,CRITICAL --exit-code 1');
+    expect(step.run, 'the vulnerability call takes its own list, not $SCANNERS whole').toMatch(/--scanners "\$\{?(?!SCANNERS\b)[A-Za-z_]+\}?"/);
     expect(step.run, 'the scan must not be turned into a pass').not.toMatch(/\|\|\s*true|--exit-code\s+0/);
     expect(text, 'no step may continue on error').not.toMatch(/continue-on-error/);
     // Every image is scanned and a failure is remembered, then the step exits non-zero.
@@ -1429,7 +1430,10 @@ describe('image-scan.yml', () => {
      * The stand-in `docker`. It records each call, fails for the references in FAKE_DOCKER_FAIL, and
      * otherwise gives the verdict Trivy gives for FAKE_FINDINGS[ref], the fixable CRITICALs found in that
      * image, under the flags and the ignore file the call carries: exit 1 for any finding the ignore file
-     * does not cover, when `--exit-code 1` is there. Its model of the ignore file is Trivy's documented
+     * does not cover, when `--exit-code 1` is there. A call whose `--scanners` is exactly `secret` reads
+     * FAKE_SECRETS[ref] instead (JSON like FAKE_FINDINGS, each `{ rule, severity }`), keeps the findings
+     * whose severity is in the call's comma-separated `--severity`, ignores any `--ignorefile`, and exits 1
+     * if any remain when `--exit-code 1` is there. Its model of the ignore file is Trivy's documented
      * one: an entry covers a finding with its id at one of its paths, and is dropped once its
      * `expired_at` is before now. What no stand-in can show is Trivy itself; the first scan is that proof.
      */
@@ -1440,6 +1444,11 @@ describe('image-scan.yml', () => {
       "fs.appendFileSync(process.env.FAKE_DOCKER_LOG, args.join(' ') + '\\n');",
       'const ref = args[args.length - 1];',
       "if ((process.env.FAKE_DOCKER_FAIL || '').split(' ').filter(Boolean).some((f) => ref.endsWith(f))) process.exit(1);",
+      "if (args[args.indexOf('--scanners') + 1] === 'secret') {",
+      "  const wanted = args[args.indexOf('--severity') + 1].split(',');",
+      "  const kept = (JSON.parse(process.env.FAKE_SECRETS || '{}')[ref] || []).filter((s) => wanted.includes(s.severity));",
+      "  process.exit(kept.length > 0 && args[args.indexOf('--exit-code') + 1] === '1' ? 1 : 0);",
+      '}',
       "const findings = JSON.parse(process.env.FAKE_FINDINGS || '{}')[ref] || [];",
       "const at = args.indexOf('--ignorefile');",
       'let entries = [];',
@@ -1473,8 +1482,14 @@ describe('image-scan.yml', () => {
     /** Runs the scan step with the stand-in `docker`. `failing` names references that fail outright. */
     function scanWith(
       failing: string[],
-      opts: { images?: string[]; findings?: Record<string, Finding[]>; now?: string } = {},
-    ): { status: number | null; calls: string[]; home: string } {
+      opts: {
+        images?: string[];
+        findings?: Record<string, Finding[]>;
+        now?: string;
+        scanners?: string;
+        secrets?: Record<string, { rule: string; severity: string }[]>;
+      } = {},
+    ): { status: number | null; stdout: string; calls: string[]; home: string } {
       const { scan } = load();
       const step = stepRunning(scan, /docker run/, 'runs Trivy');
       const dir = tempDir('loop');
@@ -1492,23 +1507,104 @@ describe('image-scan.yml', () => {
         {
           RUNNER_TEMP: temp,
           TRIVY_IMAGE: load().w.env.TRIVY_IMAGE,
-          SCANNERS: 'vuln',
+          SCANNERS: opts.scanners ?? 'vuln',
           // The step runs in the checked-out workspace, where the exception file is.
           GITHUB_WORKSPACE: REPO_ROOT,
           JS_YAML: join(REPO_ROOT, 'node_modules/js-yaml'),
           FAKE_DOCKER_LOG: log,
           FAKE_DOCKER_FAIL: failing.join(' '),
           FAKE_FINDINGS: JSON.stringify(opts.findings ?? {}),
+          FAKE_SECRETS: JSON.stringify(opts.secrets ?? {}),
           FAKE_NOW: opts.now ?? exemptDay(),
         },
         bin,
       );
       return {
         status: r.status,
+        stdout: r.out,
         calls: existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : [],
         home: dir,
       };
     }
+
+    describe('the secret check (D-344)', () => {
+      const HIGH = { rule: 'private-key', severity: 'HIGH' };
+      const CRIT = { rule: 'aws-access-key-id', severity: 'CRITICAL' };
+      const MED = { rule: 'slack-web-hook', severity: 'MEDIUM' };
+      const SECRET_FLAGS = '--scanners secret --severity HIGH,CRITICAL --exit-code 1 ';
+      const VULN_FLAGS = '--severity CRITICAL --ignore-unfixed --exit-code 1 ';
+      const isSecret = (c: string) => c.includes('--scanners secret ');
+      const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      it('with vuln alone (the daily scan), makes one call per image and no secret call', () => {
+        const r = scanWith([]);
+        expect(r.status).toBe(0);
+        expect(r.calls).toHaveLength(4);
+        expect(r.calls.filter(isSecret)).toHaveLength(0);
+      });
+
+      it('with vuln,secret, scans each image for vulnerabilities and then for secrets, with the exact flags', () => {
+        const r = scanWith([], { scanners: 'vuln,secret' });
+        expect(r.status).toBe(0);
+        expect(r.calls.map((c) => c.split(' ').pop())).toEqual([web, web, migrator, migrator, postgres, postgres, nginx, nginx]);
+        r.calls.forEach((c, i) => {
+          if (i % 2 === 0) {
+            expect(c).toContain('--scanners vuln ');
+            expect(c).toContain(VULN_FLAGS);
+          } else {
+            expect(c).toContain(SECRET_FLAGS);
+            expect(c, 'no ignore file, no unfixed filter, no allow file').not.toMatch(
+              /--ignorefile|trivyignore|--ignore-unfixed|--secret-config|--exit-code 0|--skip-/,
+            );
+          }
+        });
+        expect(
+          r.calls.filter((c) => c.includes('--ignorefile')).map((c) => c.split(' ').pop()),
+          'only the postgres vulnerability call',
+        ).toEqual([postgres]);
+      });
+
+      it('mounts the Docker config on both calls for the ghcr.io images and on none for the others', () => {
+        const r = scanWith([], { scanners: 'vuln,secret' });
+        const mount = `${r.home}/.docker/config.json:/root/.docker/config.json:ro`;
+        for (const c of r.calls) expect(c.includes(mount), c.split(' ').pop()).toBe(c.split(' ').pop()!.startsWith('ghcr.io/'));
+        expect(r.calls.filter((c) => c.includes('config.json'))).toHaveLength(4);
+      });
+
+      it('fails the run for a HIGH or CRITICAL secret in any one image, says which, and still scans the rest', () => {
+        for (const bad of [web, migrator, postgres, nginx])
+          for (const s of [HIGH, CRIT]) {
+            const r = scanWith([], { scanners: 'vuln,secret', secrets: { [bad]: [s] } });
+            expect(r.status, `${s.severity} secret in ${bad}`).not.toBe(0);
+            expect(r.calls).toHaveLength(8);
+            expect(r.stdout).toMatch(new RegExp(`::error::${escapeRe(bad)}.*HIGH or CRITICAL secret`));
+          }
+      });
+
+      it('lets a secret rated below HIGH pass, as the owner chose', () => {
+        expect(scanWith([], { scanners: 'vuln,secret', secrets: { [web]: [MED] } }).status).toBe(0);
+      });
+
+      it('gives the first call every scanner but secret, wherever secret stands in the input', () => {
+        const first = (s: string) => scanWith([], { scanners: s }).calls.find((c) => !isSecret(c))!;
+        expect(first('secret,vuln')).toContain('--scanners vuln ');
+        expect(first('misconfig,secret,license')).toContain('--scanners misconfig,license ');
+        expect(first('vuln,secret,misconfig,license')).toContain('--scanners vuln,misconfig,license ');
+      });
+
+      it('with secret alone, makes only the secret call', () => {
+        const r = scanWith([], { scanners: 'secret' });
+        expect(r.status).toBe(0);
+        expect(r.calls).toHaveLength(4);
+        expect(r.calls.every((c) => c.includes(SECRET_FLAGS))).toBe(true);
+      });
+
+      it('fails the run when a secret call cannot run, and scans the rest', () => {
+        const r = scanWith([nginx], { scanners: 'vuln,secret' });
+        expect(r.status).not.toBe(0);
+        expect(r.calls).toHaveLength(8);
+      });
+    });
 
     it('passes when every image is clean, and scans all four', () => {
       const r = scanWith([]);

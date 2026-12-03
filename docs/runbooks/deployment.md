@@ -812,8 +812,10 @@ gh workflow run image-scan.yml -R <owner>/<repo> -f scanners=vuln,secret
 ```
 
 It scans the two release images and the postgres and nginx images the compose file pins. It fails
-when an image has a CRITICAL advisory that has a fix, or a CRITICAL-rated secret, or could not be
-scanned (`.github/workflows/image-scan.yml`: `--severity CRITICAL --ignore-unfixed --exit-code 1`).
+on a CRITICAL advisory that has a fix (`--severity CRITICAL --ignore-unfixed --exit-code 1`), on a
+secret Trivy rates HIGH or CRITICAL (a second call, `--scanners secret --severity HIGH,CRITICAL
+--exit-code 1`, with no ignore or allow file), and on an image that could not be scanned
+(`.github/workflows/image-scan.yml`).
 A failed run stops the deploy until the owner has read which image and which advisory
 (`gh run view <run id> -R <owner>/<repo> --log-failed`) and has decided: move the pin or the
 dependency in a new release, or deploy with the finding. The decision and its reason go in the
