@@ -9,7 +9,7 @@ test.afterEach(closeOpenedContexts);
 
 /**
  * D-014, "Report a problem" in the signed-in shell, in a browser:
- *  - at 1280 px the rail's trigger opens a modal dialog with the help address and Cancel focused; Open email links to the
+ *  - at 1280 px the rail's icon button (named "Report a problem") opens a modal dialog with the help address and Cancel focused; Open email links to the
  *    help address with the page's address, without its query, in the body; Escape closes it and focus is back on the trigger;
  *  - at 375 px the trigger is inside the Menu panel (a popover) and the dialog must open and STAY open (showModal() closes an
  *    open popover; a dialog rendered inside the panel would go with it); Escape closes it and focus lands on the Menu button,
@@ -57,6 +57,11 @@ test.describe('Report a problem', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText(EMAIL);
     await expect(dialog.getByRole('button', { name: R.cancel, exact: true })).toBeFocused();
+    // The focus order is the dialog's reading order: Cancel, then Copy address, then Open email.
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: R.copy, exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('link', { name: R.open, exact: true })).toBeFocused();
 
     const href = await dialog.getByRole('link', { name: R.open, exact: true }).getAttribute('href');
     expect(href).not.toBeNull();

@@ -18,8 +18,9 @@ const noSubscription = () => () => undefined;
  * focuses the first focusable element), Copy address, and Open email, a link to a `mailto:` whose body opens with this page's
  * address without its query or fragment (lib/help/reportMailto.ts). Nothing is sent or stored by the platform.
  *
- * The page's origin is read after hydration (useSyncExternalStore with an empty server answer), so the server and the first
- * client render agree; the link has the origin by the time anyone can press it. The copy result is a polite status line that
+ * The page's origin is read with useSyncExternalStore, whose server answer is empty. The dialog mounts on a press, so it is
+ * rendered on the client only and takes the client's answer at once; the empty server answer is for the unit tests that render
+ * it on the server. The copy result is a polite status line that
  * is in the page from the start and empty until a press; it is emptied first on every press, so the same result twice is
  * announced twice. Where copying fails the address is selected, so the person's own copy is one keystroke.
  *

@@ -14,13 +14,14 @@ export const SHELL_COPY = Object.freeze({
   switchOrganisation: 'Switch organisation',
   theme: Object.freeze({ toDark: 'Switch to dark theme', toLight: 'Switch to light theme' }),
   /**
-   * "Report a problem" (D-014): the rail's trigger and the dialog it opens. The platform stores and sends nothing; the dialog
+   * "Report a problem" (D-014): the rail's icon button (these words are its name and its tooltip) and the dialog it opens, which
+   * carries the same words as its title (owner ruling, 3 Dec 2026). The platform stores and sends nothing; the dialog
    * shows the help address, with Copy address and a link that opens the person's own email program. `subject` is the fixed
    * subject of that email.
    */
   report: Object.freeze({
     trigger: 'Report a problem',
-    title: 'Report a problem or idea',
+    title: 'Report a problem',
     lead: 'Write to us at this address. Say what you were doing and what happened.',
     copy: 'Copy address',
     copied: 'Address copied.',

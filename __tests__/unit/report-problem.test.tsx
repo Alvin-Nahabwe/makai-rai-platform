@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const pathnameMock = vi.hoisted(() => vi.fn());
@@ -13,6 +12,8 @@ import AppShell from '@/components/layout/AppShell';
 import Rail from '@/components/layout/Rail';
 import TopBar from '@/components/layout/TopBar';
 import { ReportProblemDialog } from '@/components/layout/ReportProblemDialog';
+import { Icon } from '@/components/ui/Icon';
+import { REPORT_TRIGGER_ID } from '@/lib/shell/reportFocus';
 import { SHELL_COPY } from '@/lib/shell/copy';
 import type { ShellData } from '@/lib/shell/types';
 
@@ -61,24 +62,48 @@ describe('the trigger and the dialog in the shell', () => {
     expect(html).not.toContain('help@makrai.org');
   });
 
-  it('the dialog is the top bar\'s, written after the Menu panel and not inside it (showModal closes an open popover)', () => {
-    const source = readFileSync('components/layout/TopBar.tsx', 'utf8');
-    const panelEnd = source.indexOf('<Rail ');
-    const rail = source.slice(panelEnd, source.indexOf('\n', panelEnd));
-    expect(rail).toContain('onReportProblem={openReport}');
-    const afterRail = source.slice(panelEnd);
-    expect(afterRail.indexOf('</div>')).toBeGreaterThan(-1);
-    expect(afterRail.indexOf('</div>')).toBeLessThan(afterRail.indexOf('<ReportProblemDialog'));
-    expect(source.slice(0, panelEnd)).not.toContain('<ReportProblemDialog');
+  it('the dialog is the top bar\'s and is not a descendant of the Menu panel (showModal closes an open popover)', () => {
+    const html = withoutPreloads(renderToStaticMarkup(<TopBar shell={assessor} reportEmail="help@makrai.org" initialReportOpen />));
+    const dialog = html.indexOf('<dialog');
+    expect(dialog).toBeGreaterThan(-1);
+    const panel = html.indexOf('id="shell-menu"');
+    expect(panel).toBeGreaterThan(-1);
+    // Walk the markup from the panel's opening tag to its matching </div>: the dialog must come after that point.
+    let depth = 0;
+    let end = -1;
+    for (const m of html.slice(html.lastIndexOf('<div', panel)).matchAll(/<div\b|<\/div>/g)) {
+      depth += m[0] === '</div>' ? -1 : 1;
+      if (depth === 0) { end = html.lastIndexOf('<div', panel) + m.index + m[0].length; break; }
+    }
+    expect(end).toBeGreaterThan(panel);
+    expect(html.slice(panel, end)).toContain('shell-rail__report');
+    expect(html.slice(panel, end)).not.toContain('<dialog');
+    expect(dialog).toBeGreaterThanOrEqual(end);
   });
 
-  it('the trigger sits in the rail foot\'s action row, before Sign out', () => {
+  it('the trigger sits in the rail foot\'s action row between Sign out and the theme switch', () => {
     const html = withoutPreloads(renderToStaticMarkup(<Rail shell={assessor} reportEmail="help@makrai.org" />));
     const actions = html.indexOf('class="shell-rail__actions"');
+    const signOut = html.indexOf('class="shell-rail__signout"');
     const trigger = html.indexOf('class="shell-rail__report"');
+    const theme = html.indexOf('class="shell-theme"');
     expect(actions).toBeGreaterThan(-1);
-    expect(trigger).toBeGreaterThan(actions);
-    expect(trigger).toBeLessThan(html.indexOf('class="shell-rail__signout"'));
+    expect(signOut).toBeGreaterThan(actions);
+    expect(trigger).toBeGreaterThan(signOut);
+    expect(theme).toBeGreaterThan(trigger);
+  });
+
+  it('the trigger is an icon button: the mail icon, the words as a visually hidden label (its name) and a tooltip of the same words', () => {
+    const html = withoutPreloads(renderToStaticMarkup(<Rail shell={assessor} reportEmail="help@makrai.org" />));
+    const button = /<button [^>]*class="shell-rail__report"[^>]*>.*?<\/button>/.exec(html)?.[0];
+    expect(button).toBeDefined();
+    expect(button).toContain('aria-haspopup="dialog"');
+    expect(button).toContain(`id="${REPORT_TRIGGER_ID}"`);
+    expect(button).toContain(renderToStaticMarkup(<Icon name="mail" />));
+    expect(button).toContain(`<span class="shell-rail__report-label">${R.trigger}</span>`);
+    // The tooltip repeats the words for sight only: it is hidden from assistive technology, so the name is said once.
+    expect(button).toContain(`<span class="shell-rail__report-tip" aria-hidden="true">${R.trigger}</span>`);
+    expect(button!.split(R.trigger)).toHaveLength(3);
   });
 
   it('the Rail alone has no trigger without an address', () => {
@@ -125,6 +150,11 @@ describe('ReportProblemDialog', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(html).toContain(R.title);
     expect(html).toContain(R.lead);
+  });
+
+  it('the title is "Report a problem", the same words as the trigger (owner ruling, 3 Dec 2026)', () => {
+    expect(R.title).toBe('Report a problem');
+    expect(R.title).toBe(R.trigger);
   });
 
   it('Open email is a link to the help address with the fixed subject and the page in the body', () => {

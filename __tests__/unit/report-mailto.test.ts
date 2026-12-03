@@ -25,4 +25,11 @@ describe('reportMailto', () => {
     expect(afterQuery).not.toMatch(/[ #]/);
     expect(afterQuery.split('&')).toHaveLength(2);
   });
+
+  it('writes a percent sign in the address as %25, so a mail program does not read it as an escape', () => {
+    const link = reportMailto({ email: 'help%41@x.org', subject: 'Problem report', pageUrl: 'https://makrai.org/a' });
+    const address = link.slice('mailto:'.length, link.indexOf('?'));
+    expect(address).toBe('help%2541@x.org');
+    expect(decodeURIComponent(address)).toBe('help%41@x.org');
+  });
 });

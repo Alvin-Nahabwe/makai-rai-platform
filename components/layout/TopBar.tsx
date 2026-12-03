@@ -9,6 +9,7 @@ import { ReportProblemDialog } from '@/components/layout/ReportProblemDialog';
 import { ShellPlace } from '@/components/layout/ShellPlace';
 import { MAKAI_LOGO } from '@/components/layout/logos';
 import { SHELL_COPY } from '@/lib/shell/copy';
+import { REPORT_TRIGGER_ID, reportFocusTarget } from '@/lib/shell/reportFocus';
 import { orgHref } from '@/lib/org-nav';
 import { railOrgSlug } from '@/lib/shell/nav';
 import { PRODUCT_NAME } from '@/lib/ui/title';
@@ -46,7 +47,13 @@ function isPopoverOpen(panel: HTMLElement): boolean {
  * client navigation; closes it when the viewport reaches 1024 px. In a browser without popovers a click on the button
  * toggles a class the closed-state rule also reads. The `popover` property is never written: attributes only.
  */
-export default function TopBar({ shell, project, reportEmail }: { shell: ShellData; project?: ReactNode; reportEmail?: string | null }) {
+export default function TopBar({ shell, project, reportEmail, initialReportOpen = false }: {
+  shell: ShellData;
+  project?: ReactNode;
+  reportEmail?: string | null;
+  /** For tests of the markup: render with the "Report a problem" dialog already open (it is opened by a press otherwise). */
+  initialReportOpen?: boolean;
+}) {
   const pathname = usePathname();
   // The bar's logo links to the address's organisation, else the server's homeSlug. The rail's brand also remembers the
   // last of the person's organisations seen while it stayed mounted (Rail's lastSeen), so on a page with no slug in its
@@ -60,7 +67,7 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
   // No state in the server markup: the mount sync and every toggle set it (L2-44 amended).
   const [expanded, setExpanded] = useState<boolean | undefined>(undefined);
   // The "Report a problem" dialog (D-014). Rendered below, outside the panel; only when there is an address to show, and only while open.
-  const [reportOpen, setReportOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(initialReportOpen);
   const reportWasOpen = useRef(false);
 
   /** Places the panel's top edge at the bar's bottom edge (never above the viewport). */
@@ -108,13 +115,16 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
     setReportOpen(true);
   };
 
-  // After the dialog closes, focus must not be left on <body>: the browser returns it to the invoker, and if the invoker is
-  // hidden (the trigger inside the closed panel, at phone width) there is nowhere to return it, so it goes to the Menu button.
-  // Where the Menu button is the one on screen it has the focus already; from 1024 px it is hidden and the trigger has it.
+  // After the dialog closes, focus must not be left on <body>. The browser returns it to the invoker, but not when the invoker
+  // was never focused (desktop Safari does not focus a button on a mouse press) or is hidden (the trigger inside the closed
+  // panel, at phone width). Then it goes to the Menu button where that is on screen, and to the trigger from 1024 px, where
+  // the Menu button is hidden (lib/shell/reportFocus.ts).
   useEffect(() => {
     if (reportWasOpen.current && !reportOpen) {
       const active = document.activeElement;
-      if (active === null || active === document.body) menuButtonRef.current?.focus();
+      if (active === null || active === document.body) {
+        reportFocusTarget(menuButtonRef.current, document.getElementById(REPORT_TRIGGER_ID))?.focus();
+      }
     }
     reportWasOpen.current = reportOpen;
   }, [reportOpen]);
@@ -157,8 +167,8 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
         onBeforeToggle={onBeforeToggle} onToggle={(e) => setExpanded(e.newState === 'open')}>
         <Rail shell={shell} project={project} reportEmail={reportEmail} onReportProblem={openReport} />
       </div>
-      {/* Mounted only while open, so a page holds one <dialog> (the idle warning's) until this one is asked for, and the address is
-          not in every page's markup. Outside the panel: showModal() closes an open popover and a dialog inside would go with it. */}
+      {/* Mounted only while open, so a page holds one <dialog> (the idle warning's) until this one is asked for. (The address itself
+          is public, and reaches every signed-in page as a prop in the server's payload; only the dialog that shows it is on demand.) Outside the panel: showModal() closes an open popover and a dialog inside would go with it. */}
       {reportEmail != null && reportOpen ? <ReportProblemDialog open email={reportEmail} onClose={() => setReportOpen(false)} /> : null}
     </>
   );

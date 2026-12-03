@@ -6,8 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const pathnameMock = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ usePathname: () => pathnameMock() }));
 vi.mock('next-auth/react', () => ({ signOut: vi.fn() }));
-// These cases are about the navigation tree; AppShell would otherwise read the real help address and add the report dialog
-// after the panel (D-014: __tests__/unit/report-problem.test.tsx holds the cases for the trigger and the dialog).
+// These cases are about the navigation tree; AppShell would otherwise read the real help address and add the "Report a problem"
+// icon button to the rail's foot (D-014: __tests__/unit/report-problem.test.tsx holds the cases for the trigger and the dialog).
 vi.mock('@/lib/help/contact', () => ({ safeHelpEmail: () => null }));
 
 import AppShell from '@/components/layout/AppShell';

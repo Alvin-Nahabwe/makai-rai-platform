@@ -17,6 +17,7 @@ import { currentOrgSlug, orgHref } from '@/lib/org-nav';
 import { clearLastProjects, readLastProject, subscribeLastProject } from '@/lib/client/lastProject';
 import { findingsHref, railItems, railOrgSlug, rememberOrgSlug, roleUnderName } from '@/lib/shell/nav';
 import { SHELL_COPY } from '@/lib/shell/copy';
+import { REPORT_TRIGGER_ID } from '@/lib/shell/reportFocus';
 import { PRODUCT_NAME } from '@/lib/ui/title';
 import type { RailItem, ShellData } from '@/lib/shell/types';
 import './shell.css';
@@ -62,9 +63,9 @@ function Item({ item }: { item: RailItem }) {
  * platform's name under it, one link to Home, as the locked sketch draws it), the organisation switcher (not for the platform
  * administrator, L2-61), the items, the project block when a project is in context (the `@project` slot, owner ruling R4,
  * between the main items and the lower group), then the lower group (Members and Organisation) and a foot, both staying put
- * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, "Report a
- * problem" (when there is an address to write to, D-014), Sign out and the theme switch, so a person moving by
- * landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
+ * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, and one row of
+ * Sign out, "Report a problem" (an icon button, only when there is an address to write to, D-014) and the theme switch, so a
+ * person moving by landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
  * is in the action orange (the project block's "You are here" takes the on-shell accent token, see shell.css).
  *
  * Under the person's name it shows their role in the organisation whose page is open, or "MAK-AI administrator" outside any
@@ -157,18 +158,21 @@ export default function Rail({ shell, project, reportEmail, onReportProblem }: {
           {items.filter((i) => i.key === 'account').map((item) => <Item key={item.key} item={item} />)}
         </ul>
         <div className="shell-rail__actions">
-          {reportEmail != null ? (
-            <button type="button" className="shell-rail__report" aria-haspopup="dialog" onClick={onReportProblem}>
-              <Icon name="pencil" />
-              {SHELL_COPY.report.trigger}
-            </button>
-          ) : null}
           <SignOutWithDraftsGuard userId={shell.userId} onPhase={showSignOut}>
             <button type="button" className="shell-rail__signout" onClick={() => { void signOutFromRail(shell.userId, showSignOut, signOutPending); }}>
               <Icon name="log-out" />
               {SHELL_COPY.signOut}
             </button>
           </SignOutWithDraftsGuard>
+          {/* An icon button, as the theme switch is: the words are its accessible name (a visually hidden span) and also a tooltip
+              on hover and keyboard focus (the aria-hidden copy, so a screen reader hears them once). Between Sign out and the switch. */}
+          {reportEmail != null ? (
+            <button type="button" id={REPORT_TRIGGER_ID} className="shell-rail__report" aria-haspopup="dialog" onClick={onReportProblem}>
+              <Icon name="mail" />
+              <span className="shell-rail__report-label">{SHELL_COPY.report.trigger}</span>
+              <span className="shell-rail__report-tip" aria-hidden="true">{SHELL_COPY.report.trigger}</span>
+            </button>
+          ) : null}
           <ThemeToggle />
         </div>
         {/* Always in the page, empty until a sign-out is refused (the same sentence as S-05's), so it is announced when it fills.
