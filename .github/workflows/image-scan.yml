@@ -8,11 +8,13 @@ name: Image scan
 #
 # The run fails on any CRITICAL vulnerability that has a published fix, and a
 # failed run reports `/fail` to the dead-man check, so the 7-day critical patch
-# window starts the day a fix exists. Unfixed vulnerabilities are ignored on
-# purpose: there is nothing to patch to, and a gate that is red for weeks over
-# them gets switched off. The one other exception is a finding recorded as not
-# affected, with its evidence and scoped to one file, in
-# .github/trivy/postgres.trivyignore.yaml (see the scan step).
+# window starts the day a fix exists. A release scan that includes `secret`
+# (scanners=vuln,secret, as the deployment runbook asks) also fails on a secret
+# Trivy rates HIGH or CRITICAL in any image, with no exception for any image.
+# Unfixed vulnerabilities are ignored on purpose: there is nothing to patch to,
+# and a gate that is red for weeks over them gets switched off. The one other
+# exception is a finding recorded as not affected, with its evidence and scoped
+# to one file, in .github/trivy/postgres.trivyignore.yaml (see the scan step).
 #
 # The two compose digests are read from the compose file when the job runs and
 # never copied here, so the pins in docker/docker-compose.prod.yml stay the only
@@ -149,11 +151,30 @@ jobs:
       # the Go helper of the pinned postgres image, as not affected: a match on
       # the Go version, for TLS code the binary does not contain. It has no
       # expiry; it goes when the scan stops reporting the CVE (ruling T18-S2).
-      # The release images and nginx get no ignore file, and the
-      # flags that decide the exit code are the same for all four.
+      # The release images and nginx get no ignore file for vulnerabilities, and
+      # the flags that decide the exit code are the same for all four. No image
+      # gets one for secrets: when `secret` is in $SCANNERS it runs as a second
+      # call per image, after the vulnerability call and apart from it, with
+      # --severity HIGH,CRITICAL, no --ignorefile and no --ignore-unfixed (a
+      # secret has no fix to wait for). The first call gets every other scanner
+      # in $SCANNERS, and is skipped when `secret` is the only one.
       - name: Scan the images with Trivy
         run: |
           rc=0
+          first_scanners=""
+          with_secret=0
+          IFS=',' read -ra wanted <<< "$SCANNERS"
+          for s in "${wanted[@]}"; do
+            case "$s" in
+              secret) with_secret=1 ;;
+              "") ;;
+              *) first_scanners="${first_scanners:+$first_scanners,}$s" ;;
+            esac
+          done
+          if [ -z "$first_scanners" ] && [ "$with_secret" = 0 ]; then
+            echo "::error::no scanner named in '$SCANNERS'"
+            exit 1
+          fi
           while IFS= read -r ref; do
             echo "::group::${ref}"
             auth=()
@@ -165,11 +186,20 @@ jobs:
                 exception_mount=(--volume "$GITHUB_WORKSPACE/.github/trivy/postgres.trivyignore.yaml:/trivy/postgres.trivyignore.yaml:ro")
                 exception_flag=(--ignorefile /trivy/postgres.trivyignore.yaml) ;;
             esac
-            if ! docker run --rm "${auth[@]}" "${exception_mount[@]}" --volume trivy-cache:/root/.cache/trivy "$TRIVY_IMAGE" image \
-              --no-progress --image-src remote --scanners "$SCANNERS" "${exception_flag[@]}" \
-              --severity CRITICAL --ignore-unfixed --exit-code 1 "$ref"; then
-              echo "::error::$ref has a fixable CRITICAL vulnerability, or could not be scanned"
-              rc=1
+            if [ -n "$first_scanners" ]; then
+              if ! docker run --rm "${auth[@]}" "${exception_mount[@]}" --volume trivy-cache:/root/.cache/trivy "$TRIVY_IMAGE" image \
+                --no-progress --image-src remote --scanners "$first_scanners" "${exception_flag[@]}" \
+                --severity CRITICAL --ignore-unfixed --exit-code 1 "$ref"; then
+                echo "::error::$ref has a fixable CRITICAL vulnerability, or could not be scanned"
+                rc=1
+              fi
+            fi
+            if [ "$with_secret" = 1 ]; then
+              if ! docker run --rm "${auth[@]}" --volume trivy-cache:/root/.cache/trivy "$TRIVY_IMAGE" image \
+                --no-progress --image-src remote --scanners secret --severity HIGH,CRITICAL --exit-code 1 "$ref"; then
+                echo "::error::$ref has a HIGH or CRITICAL secret, or could not be scanned"
+                rc=1
+              fi
             fi
             echo "::endgroup::"
           done < "$RUNNER_TEMP/images.txt"
