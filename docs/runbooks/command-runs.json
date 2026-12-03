@@ -33,11 +33,11 @@
       "status": "not-run",
       "reason": "deployment.md 7.5, finding the full error by a reference or by the time and route of an APP_ERROR line: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
-    "c2adb6ab2c8f8a2e": {
+    "411c3be1b1e9c9fb": {
       "status": "not-run",
       "reason": "deployment.md 7.5 step 3 and ops/host/README.md Error watch (D-430), staging the library and the script, checking their sha256 and installing them (the hashes are the committed files', checked by the error-watch test): not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
-    "f7663b38a1ffba1c": {
+    "9c7e127c96275a86": {
       "status": "not-run",
       "reason": "deployment.md 7.5 step 4, the state directory, the log, the crontab line and one run by hand: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     }

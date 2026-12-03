@@ -15,7 +15,8 @@ import path from 'node:path';
  * THESE TESTS RUN THE SCRIPT, with `journalctl`, `curl` and the clock (`date +%s`) replaced by
  * stand-ins on PATH. They show what the script does with the answers it is given. They cannot
  * show that the real journal holds the tag it is told to read, or that healthchecks accepts the
- * body: the owner's step 6 in the runbook (7.5) does that on the host.
+ * body: step 4 of runbook 7.5 does that on the host (it prints a few lines of the tag, and runs the
+ * script once).
  */
 
 const HOST = path.resolve('ops/host');
@@ -50,9 +51,13 @@ type Opts = {
   realLib?: boolean;
   /** Text for a --file fixture; adds `--file <path>` to the arguments. */
   fileText?: string;
+  /** Commands replaced on PATH by a stand-in that runs this shell text. */
+  stubs?: Record<string, string>;
+  /** Run while another process holds the script's lock (the state file's name plus `.lock`). */
+  holdLock?: boolean;
 };
 
-type Box = { dir: string; state: string; run: (o?: Opts) => Run };
+type Box = { dir: string; state: string; lastError: string; run: (o?: Opts) => Run };
 
 function withBox<T>(fn: (b: Box) => T): T {
   const dir = mkdtempSync(path.join(tmpdir(), 'error-watch-'));
@@ -77,7 +82,9 @@ function withBox<T>(fn: (b: Box) => T): T {
     };
     // Only `date +%s` is replaced; every other use goes to the real date.
     stub('date', `if [ "$*" = "+%s" ]; then cat "$REC/now"; else exec /usr/bin/date "$@"; fi`);
-    // Serves the records whose time is in [--since, --until), as journalctl does for a window.
+    // Serves the records whose time is in [--since, --until], both ends inclusive, as journalctl
+    // does for a window ("on or older than"), and refuses a --since after --until as it does.
+    // Records have whole seconds, so `--until=@N.999999` takes everything up to second N.
     stub(
       'journalctl',
       `{ echo CALL; printf '%s\\n' "$@"; } >> "$REC/journalctl"
@@ -89,9 +96,11 @@ for a in "$@"; do
     --until=@*) until=\${a#--until=@} ;;
   esac
 done
+since=\${since%%.*} until=\${until%%.*}
+if [ "$since" -gt "$until" ]; then echo "--since= must be before --until=." >&2; exit 1; fi
 [ -f "$REC/records" ] || exit 0
 while IFS=$'\\t' read -r at line || [ -n "$at" ]; do
-  if [ "$at" -ge "$since" ] && [ "$at" -lt "$until" ]; then printf '%s\\n' "$line"; fi
+  if [ "$at" -ge "$since" ] && [ "$at" -le "$until" ]; then printf '%s\\n' "$line"; fi
 done < "$REC/records"`,
     );
     // Keeps what it was given: its argument vector, its stdin config and the body file named in
@@ -110,6 +119,7 @@ if [ -n "\${STUB_CURL_FAIL:-}" ]; then echo "curl: (22) stand-in failure" >&2; e
     const box: Box = {
       dir,
       state: path.join(stateDir, 'error-watch.until'),
+      lastError: path.join(stateDir, 'error-watch.until.last-error'),
       run: (o = {}) => {
         rmSync(rec, { recursive: true, force: true });
         mkdirSync(rec);
@@ -141,7 +151,13 @@ if [ -n "\${STUB_CURL_FAIL:-}" ]; then echo "curl: (22) stand-in failure" >&2; e
           writeFileSync(path.join(dir, 'fixture.log'), o.fileText);
           args.push('--file', path.join(dir, 'fixture.log'));
         }
-        const r = spawnSync('bash', [script, ...args], { env, encoding: 'utf8', timeout: 60_000, cwd: dir });
+        for (const [name, body] of Object.entries(o.stubs ?? {})) stub(name, body);
+        // Holding the lock: a parent takes it on fd 8, and the script (which inherits fd 8 and opens
+        // its own fd 9 on the same file) finds the file already locked.
+        const cmd = o.holdLock
+          ? ['-c', 'exec 8>"$1"; flock -n 8 || exit 99; shift; exec "$@"', 'bash', `${box.state}.lock`, 'bash', script, ...args]
+          : [script, ...args];
+        const r = spawnSync('bash', cmd, { env, encoding: 'utf8', timeout: 60_000, cwd: dir });
         const read = (f: string): string | null => (existsSync(path.join(rec, f)) ? readFileSync(path.join(rec, f), 'utf8') : null);
         const curl: Call[] = [];
         for (let i = 1; existsSync(path.join(rec, `curl-${i}.argv`)); i++) {
@@ -314,7 +330,8 @@ describe('makrai-error-watch.sh: the window', () => {
     expect(argv.join(' ')).toContain('-o cat');
     // No state file: the last 10 minutes.
     expect(argv).toContain(`--since=@${NOW - 600}`);
-    expect(argv).toContain(`--until=@${NOW}`);
+    // Inclusive in journalctl, so the last second of the window is the one before NOW.
+    expect(argv).toContain(`--until=@${NOW - 1}.999999`);
   });
 
   it('starts the second run where the first ended, and counts only the lines after it', () => {
@@ -333,15 +350,21 @@ describe('makrai-error-watch.sh: the window', () => {
 
       const second = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 900, records });
       expect(second.journalctl[0]).toContain(`--since=@${NOW}`);
-      expect(second.journalctl[0]).toContain(`--until=@${NOW + 900}`);
+      expect(second.journalctl[0]).toContain(`--until=@${NOW + 899}.999999`);
       expect(second.curl[0].body?.split('\n')[0]).toBe('2 APP_ERROR lines');
       expect(distinct(second.curl[0].body).sort()).toEqual(['1x kind=client route=/edge name=B digest=none', '1x kind=client route=/new name=C digest=none']);
       expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW + 900));
 
-      // A third run, with nothing new, is quiet: a plain success ping.
+      // A third run, with nothing new, is quiet but the last line is under an hour old: the check
+      // is held red (the 60-minute rule has its own tests below).
       const third = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 1800, records });
       expect(third.status, third.stderr).toBe(0);
-      expect(third.curl[0].config).toBe(`url = "${PING}"\n`);
+      expect(third.curl[0].body?.split('\n')[0]).toBe('0 new APP_ERROR lines');
+
+      // An hour after the second run's window, with nothing new: a plain success ping.
+      const fourth = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 900 + 3600, records });
+      expect(fourth.status, fourth.stderr).toBe(0);
+      expect(fourth.curl[0].config).toBe(`url = "${PING}"\n`);
     });
   });
 
@@ -354,6 +377,48 @@ describe('makrai-error-watch.sh: the window', () => {
       expect(readFileSync(b.state, 'utf8')).toBe('1799999000\n');
       expect(r.stdout).toContain('1 APP_ERROR line');
       expect(statSync(b.state).isFile()).toBe(true);
+    });
+  });
+});
+
+describe('makrai-error-watch.sh: a state time the clock has not reached', () => {
+  it.each([
+    ['ahead of the clock', NOW + 500],
+    ['equal to the clock', NOW],
+  ])('falls back to the last 10 minutes, says so on stderr and moves on when the saved time is %s', (_label, saved) => {
+    withBox((b) => {
+      writeFileSync(b.state, `${saved}\n`);
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'], lines: [SERVER] });
+      expect(r.status, r.stderr).toBe(1);
+      expect(r.journalctl).toHaveLength(1);
+      expect(r.journalctl[0]).toContain(`--since=@${NOW - 600}`);
+      expect(r.stderr).toMatch(/not before now/);
+      expect(r.stderr).toMatch(/last 10 minutes/);
+      expect(r.curl).toHaveLength(1);
+      // Delivered, so the window is healed: the next run starts at this run's end.
+      expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW));
+    });
+  });
+
+  it('says nothing about the clock when the saved time is before now', () => {
+    withBox((b) => {
+      writeFileSync(b.state, `${NOW - 100}\n`);
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'] });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stderr).toBe('');
+    });
+  });
+
+  it('counts a line stamped in the last second before now once, and a line stamped now in the next run only', () => {
+    withBox((b) => {
+      const records = [
+        { at: NOW - 1, line: 'APP_ERROR kind=client route=/last-second name=A digest=none' },
+        { at: NOW, line: 'APP_ERROR kind=client route=/next-run name=B digest=none' },
+      ];
+      const first = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW, records });
+      expect(distinct(first.curl[0].body)).toEqual(['1x kind=client route=/last-second name=A digest=none']);
+      const second = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 600, records });
+      expect(distinct(second.curl[0].body)).toEqual(['1x kind=client route=/next-run name=B digest=none']);
     });
   });
 });
@@ -389,6 +454,172 @@ describe('makrai-error-watch.sh: arguments and --file', () => {
   it('exits 3 when the fixture cannot be read', () => {
     const r = runOnce({ args: ['--file', '/nonexistent/fixture.log'] });
     expect(r.status).toBe(3);
+  });
+});
+
+describe('makrai-error-watch.sh: the check clears only after 60 minutes without errors', () => {
+  const ERR = [{ at: NOW - 60, line: CLIENT }];
+  const ping = (b: Box, now: number, records: { at: number; line: string }[] = []): Run => b.run({ args: ['--ping', '--state', '{STATE}'], now, records });
+  const isFail = (c: Call): boolean => c.config.includes(`${PING}/fail`);
+
+  it('keeps the check red with a quiet body for a clean run inside the hour, then sends the success ping once the hour has passed', () => {
+    withBox((b) => {
+      const first = ping(b, NOW, ERR);
+      expect(first.status, first.stderr).toBe(1);
+      expect(isFail(first.curl[0])).toBe(true);
+      // Recorded: the window end of the run that saw a line, one line, mode 600.
+      expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW}\n`);
+      expect(statSync(b.lastError).mode & 0o777).toBe(0o600);
+
+      const quiet = ping(b, NOW + 900);
+      expect(quiet.status, quiet.stderr).toBe(0);
+      expect(quiet.curl).toHaveLength(1);
+      expect(isFail(quiet.curl[0]), 'a clean run inside the hour sent the success ping').toBe(true);
+      const lines = (quiet.curl[0].body ?? '').split('\n');
+      expect(lines[0]).toBe('0 new APP_ERROR lines');
+      expect(quiet.curl[0].body).toContain('2027-01-15T08:00:00Z');
+      expect(quiet.curl[0].body).toMatch(/clears after 60 minutes without/);
+      // The window still moves on (the lines were counted), and the last-error time stays.
+      expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW + 900));
+      expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW}\n`);
+      expect(quiet.stdout).toContain('0 new APP_ERROR lines');
+
+      const clear = ping(b, NOW + 3600);
+      expect(clear.status, clear.stderr).toBe(0);
+      expect(clear.curl[0].config).toBe(`url = "${PING}"\n`);
+      expect(existsSync(b.lastError), 'the last-error file outlived the success ping').toBe(false);
+
+      // A single later error: one /fail, and no success ping in between.
+      const later = ping(b, NOW + 4500, [{ at: NOW + 4400, line: CLIENT }]);
+      expect(later.curl).toHaveLength(1);
+      expect(isFail(later.curl[0])).toBe(true);
+      expect(later.curl[0].body?.split('\n')[0]).toBe('1 APP_ERROR line');
+      expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW + 4500}\n`);
+    });
+  });
+
+  it('holds the check red up to the last second of the hour and clears it on the first second after', () => {
+    for (const [now, fail] of [[NOW + 3599, true], [NOW + 3600, false]] as const) {
+      withBox((b) => {
+        writeFileSync(b.state, `${NOW}\n`);
+        writeFileSync(b.lastError, `${NOW}\n`, { mode: 0o600 });
+        const r = ping(b, now);
+        expect(r.status, r.stderr).toBe(0);
+        expect(isFail(r.curl[0]), `at last error + ${now - NOW} s`).toBe(fail);
+      });
+    }
+  });
+
+  it('records the time with a new error inside the hour, so the hour restarts', () => {
+    withBox((b) => {
+      ping(b, NOW, ERR);
+      ping(b, NOW + 1800, [{ at: NOW + 1700, line: CLIENT }]);
+      expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW + 1800}\n`);
+      // 3600 s after the first error but only 1800 s after the second: still red.
+      const r = ping(b, NOW + 3600);
+      expect(isFail(r.curl[0])).toBe(true);
+    });
+  });
+
+  it('writes the last-error file only after a /fail ping was delivered, and never on a run without --ping', () => {
+    withBox((b) => {
+      const dry = b.run({ args: ['--state', '{STATE}'], records: ERR });
+      expect(dry.status, dry.stderr).toBe(1);
+      expect(existsSync(b.lastError)).toBe(false);
+      const failed = b.run({ args: ['--ping', '--state', '{STATE}'], records: ERR, curlFails: true });
+      expect(failed.status).toBe(3);
+      expect(existsSync(b.lastError)).toBe(false);
+      expect(readdirSync(path.dirname(b.state)).filter((f) => f.includes('.new.'))).toEqual([]);
+    });
+  });
+
+  it('keeps the last-error file when the success ping cannot be delivered, so the next run tries again', () => {
+    withBox((b) => {
+      writeFileSync(b.state, `${NOW}\n`);
+      writeFileSync(b.lastError, `${NOW - 4000}\n`, { mode: 0o600 });
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'], curlFails: true });
+      expect(r.status).toBe(3);
+      expect(existsSync(b.lastError)).toBe(true);
+    });
+  });
+
+  it('shows the quiet body on a run by hand without --ping, and changes neither file', () => {
+    withBox((b) => {
+      writeFileSync(b.state, `${NOW - 300}\n`);
+      writeFileSync(b.lastError, `${NOW - 300}\n`, { mode: 0o600 });
+      const r = b.run({ args: ['--state', '{STATE}'] });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.curl).toEqual([]);
+      expect(r.stdout).toContain('0 new APP_ERROR lines');
+      expect(readFileSync(b.state, 'utf8')).toBe(`${NOW - 300}\n`);
+      expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW - 300}\n`);
+    });
+  });
+
+  it('counts the hour from now when the recorded time is after the clock, and says so', () => {
+    withBox((b) => {
+      writeFileSync(b.state, `${NOW - 300}\n`);
+      writeFileSync(b.lastError, `${NOW + 5000}\n`, { mode: 0o600 });
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'] });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stderr).toMatch(/after now/);
+      expect(isFail(r.curl[0])).toBe(true);
+      expect(r.curl[0].body).toContain('2027-01-15T08:00:00Z');
+    });
+  });
+
+  it('refuses a last-error file that does not hold a time, and sends no ping', () => {
+    withBox((b) => {
+      writeFileSync(b.lastError, 'sometime\n', { mode: 0o600 });
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'] });
+      expect(r.status).toBe(3);
+      expect(r.curl).toEqual([]);
+      expect(r.stderr).toMatch(/last-error/);
+    });
+  });
+});
+
+describe('makrai-error-watch.sh: two runs at once, and a fixture that pings', () => {
+  it('exits without a ping, and says why, when another run holds the lock', () => {
+    withBox((b) => {
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'], lines: [SERVER], holdLock: true });
+      expect(r.status).toBe(3);
+      expect(r.curl, 'a second run pinged while the first held the lock').toEqual([]);
+      expect(r.journalctl).toEqual([]);
+      expect(r.stderr).toMatch(/another run is in progress/);
+      expect(existsSync(b.state)).toBe(false);
+    });
+  });
+
+  it('runs normally when nothing holds the lock, and again after a run that left its lock file behind', () => {
+    withBox((b) => {
+      expect(b.run({ args: ['--ping', '--state', '{STATE}'] }).status).toBe(0);
+      expect(existsSync(`${b.state}.lock`)).toBe(true);
+      expect(b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 600 }).status).toBe(0);
+    });
+  });
+
+  it('refuses --file together with --ping: a fixture must not decide the production check', () => {
+    const r = runOnce({ args: ['--ping'], fileText: 'nothing\n' });
+    expect(r.status).toBe(64);
+    expect(r.curl).toEqual([]);
+  });
+});
+
+describe('makrai-error-watch.sh: failures it did not expect', () => {
+  it('turns a stray exit status 1 into 3, so that 1 keeps meaning "errors found", and sends no ping', () => {
+    // `wc` fails with status 1 where the script has no handler of its own for it.
+    const r = runOnce({ args: ['--ping'], lines: [SERVER], stubs: { wc: 'exit 1' } });
+    expect(r.status).toBe(3);
+    expect(r.stderr).toMatch(/failed unexpectedly/);
+    expect(r.curl).toEqual([]);
+  });
+
+  it('removes its working directory and the body after a ping that could not be delivered', () => {
+    const r = runOnce({ args: ['--ping'], lines: [SERVER], curlFails: true });
+    expect(r.status).toBe(3);
+    expect(r.curl[0].body, 'the body was never written, so this proves nothing').not.toBeNull();
+    expect(r.leftovers).toEqual([]);
   });
 });
 

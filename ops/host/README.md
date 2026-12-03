@@ -798,15 +798,20 @@ rename turns every run into `/fail`.
 
 `makrai-error-watch.sh` counts the lines that start `APP_ERROR ` in the journal of the web container
 (`CONTAINER_TAG=makrai/docker-nextjs-1`), every 10 minutes, and pings the healthchecks check
-`makrai-errors`: a plain success ping when there are none, `/fail` with a short summary body when
-there are some. The line format, how to read the lines and how to find the full error behind one are
+`makrai-errors`: `/fail` with a short summary body when there are some, and a plain success ping once
+an hour has passed with none. The line format, how to read the lines and how to find the full error behind one are
 in [deployment.md 7.5](../../docs/runbooks/deployment.md); the owner's install steps are there too.
 
 - The window is the time since the previous run ended, kept in `/var/lib/makrai/error-watch.until`
   (without it, the last 10 minutes). The file moves only after a ping was delivered, and only on a
-  `--ping` run, so a look by hand without `--ping` cannot hide errors from cron.
+  `--ping` run, so a look by hand without `--ping` cannot hide errors from cron. One `--ping` run goes
+  at a time (a lock beside the state file); a second one exits 3 without pinging.
+- The check clears after 60 minutes without an error. `/api/client-error` is public, and healthchecks
+  emails every change between red and green, so a clean run less than an hour after the last line
+  sends `/fail` again, with a body that starts `0 new APP_ERROR lines`. The time of the last line is
+  in `/var/lib/makrai/error-watch.until.last-error`.
 - A journal that cannot be read, or an unreadable state file, sends no ping at all and exits 3. The
-  check then goes red by silence, which is the point: a success ping would be false.
+  check then goes red by silence. A success ping would be false.
 - The ping URL is `HC_ERRORS_PING_URL` in the server `.env`, read as text by `read_env`, and goes to
   curl on a config on stdin, with the body file (mode 600) named by a `data-binary` line. It is
   never in argv.
@@ -820,7 +825,7 @@ install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai
 install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
 printf '%s  %s\n' \
   9e63d2d9d55bc1a19a1a56bd3932ecdcdb7b20ddb356b4dca0bbcb92d46a3710 /root/makrai-stage/makrai-lib.sh \
-  323ac4620ff0f403c31ffcadf1be5723a1dd436a9161ae8d3b20bdc5089effa7 /root/makrai-stage/makrai-error-watch.sh \
+  26af0f4dd917b20b52845d536a525b587b6e62d6bb7a350dbdfbb6f7d99e5f4a /root/makrai-stage/makrai-error-watch.sh \
   | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
   && install -m 0755 /root/makrai-stage/makrai-error-watch.sh /usr/local/sbin/makrai-error-watch.sh

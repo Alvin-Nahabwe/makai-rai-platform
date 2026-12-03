@@ -104,6 +104,10 @@ readonly SITE=https://makrai.org
 readonly PG=docker-postgres-1
 readonly WEB=docker-nextjs-1
 readonly NIGHTLY='^makrai-[0-9]{8}-[0-9]{6}\.sql\.gz\.gpg$'
+# error-watch runs every 10 minutes, so its starts at :20, :30, :40 and :50 fall inside the gate's
+# hh:15 to hh:50 window, unlike the other jobs. The gate only sees a run that is already going when
+# it checks. A watch run that starts during a .env write can read a half-written file; the worst case
+# is one missed watch run (exit 3, no ping), and the next run covers the span, inside the check's grace.
 readonly JOBS_RE='[m]akrai-(backup|offsite-copy|restore-test|synthetic|reminders|auditlog|email-scan|prefix-export|error-watch)'
 readonly UPGRADE_RE='[b]in/unattended-upgrade( |$)|[a]pt\.systemd\.daily'
 readonly NODE_CHECK="const {Client}=require('pg');(async()=>{for(const n of ['APP_DATABASE_URL','IDENTITY_DATABASE_URL']){try{const c=new Client({connectionString:process.env[n],connectionTimeoutMillis:10000});await c.connect();const {rows:[r]}=await c.query('SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user');console.log(n,r.current_user,r.rolsuper,r.rolbypassrls);await c.end()}catch(e){console.log(n,'ERROR',String(e&&(e.code||e.name)).replace(/[^A-Za-z0-9_]/g,''))}}})()"

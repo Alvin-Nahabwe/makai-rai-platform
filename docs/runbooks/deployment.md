@@ -725,14 +725,17 @@ healthchecks emails the owner, when the count is not zero.
 
   Not run on the host. It prints the lines of the last hour, or nothing. The count is a signal
   and not a number of faults: one broken page that ten people open is ten lines.
-- **Finding the full error.** A line says where and what kind, and the reason is in the same
-  journal. Server lines carry no digest, so there are two ways in. First, search the journal for the reference a person reports:
-  ask whoever reports a failure for the support reference on the screen. On an error page the reference is the error's digest, and Next.js prints a
-  `digest: '1a2b3c4d'` line with the full error in the container's own output. In an answer to a
-  request that failed (a 500 or worse) the reference is 8 hexadecimal characters, and the
-  `REQUEST_FAILED` line carries the same `reference`. Second, when nobody has a reference, go by
-  the time and route of the `APP_ERROR` line: print the lines around it with their times and read
-  what the container logged next to it.
+- **Finding the full error.** An `APP_ERROR` line says where and what kind. Server lines carry no
+  digest, so there are two ways in. First, search the journal for the reference a person reports:
+  ask whoever reports a failure for the support reference on the screen. On an error page the reference is the error's digest,
+  and Next.js prints the error with that digest in the container's own output. In an answer to a
+  request that failed (a 500 or worse) the reference is 8 hexadecimal characters. Its
+  `REQUEST_FAILED` line carries the same `reference`, with the status and the code (and a cause
+  when the database was unavailable), and never the error message, by design: it tells you which
+  request failed and in what way, not why. Second, when nobody has a reference, go by the time and
+  route of the `APP_ERROR` line: print the lines around it with their times and read what the
+  container logged next to it. If a search for a digest finds nothing, the full error is not in the
+  journal, and the line's time, route and `name` are what there is.
 
   ```bash
   REF=1a2b3c4d
@@ -745,16 +748,24 @@ healthchecks emails the owner, when the count is not zero.
   report. A client line has no full error on the server when its digest is `none`: the error
   happened in the person's browser, and `name` and `route` are all the platform has.
 - **The check.** `makrai-errors` (Cron `*/10 * * * *`, UTC, grace 10 minutes), whose URL is
-  `HC_ERRORS_PING_URL` in the server `.env`. A run with no `APP_ERROR` line sends a success ping.
-  A run with some sends `/fail` with a body that starts `<n> APP_ERROR lines`, then up to 5 distinct
-  summaries with their counts (`2x kind=server route=... name=... digest=...`), so the alert email
-  says what failed before anyone logs in. A run that cannot read the journal, or whose ping does not
-  go through, sends nothing. The check then goes red by silence, 10 minutes after its slot.
+  `HC_ERRORS_PING_URL` in the server `.env`. A run with some `APP_ERROR` lines sends `/fail` with a
+  body that starts `<n> APP_ERROR lines`, then up to 5 distinct summaries with their counts
+  (`2x kind=server route=... name=... digest=...`), so the alert email says what failed before
+  anyone logs in. The check clears only after 60 minutes without a line. `/api/client-error` is
+  public, so one stray report every 20 minutes would otherwise turn the check red and green all
+  day, with an email each time. A run with no new line, less than an hour after the last one, sends
+  `/fail` again with a body that starts `0 new APP_ERROR lines` and says when the last line was
+  seen. The first run with no line an hour or more after the last one sends the success ping. The
+  time of the last line is kept in `/var/lib/makrai/error-watch.until.last-error`, and removed once
+  the success ping is delivered. A run that cannot read the journal, or whose ping does not go
+  through, sends nothing. The check then goes red by silence, 10 minutes after its slot.
 - **No gaps, no repeats.** Each run covers the time since the previous run ended, kept in
   `/var/lib/makrai/error-watch.until`. The file moves only after a ping was delivered, so a run that
   failed is covered by the next one, and a line is counted once. Running the script by hand
   without `--ping` shows the window and the summary and leaves the file alone. A hand run with
-  `--ping` counts as a run: it clears the lines it reports from the next cron run's view.
+  `--ping` counts as a run: it clears the lines it reports from the next cron run's view. Only one
+  `--ping` run goes at a time (a lock beside the state file): a run that finds another in progress
+  says so, pings nothing and exits 3, and the next run covers its span.
 - **The log.** `/var/log/makrai/error-watch.log`, mode 600. A run prints `error-watch window=` with
   both ends, then the summary, so `tail -n 8` shows the last run.
 
@@ -777,7 +788,7 @@ The owner's steps, as root on the host, once the release that carries the script
    install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
    printf '%s  %s\n' \
      9e63d2d9d55bc1a19a1a56bd3932ecdcdb7b20ddb356b4dca0bbcb92d46a3710 /root/makrai-stage/makrai-lib.sh \
-     323ac4620ff0f403c31ffcadf1be5723a1dd436a9161ae8d3b20bdc5089effa7 /root/makrai-stage/makrai-error-watch.sh \
+     26af0f4dd917b20b52845d536a525b587b6e62d6bb7a350dbdfbb6f7d99e5f4a /root/makrai-stage/makrai-error-watch.sh \
      | sha256sum -c --strict \
      && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
      && install -m 0755 /root/makrai-stage/makrai-error-watch.sh /usr/local/sbin/makrai-error-watch.sh
@@ -789,6 +800,7 @@ The owner's steps, as root on the host, once the release that carries the script
    hand, as the crontab will:
 
    ```bash
+   journalctl CONTAINER_TAG=makrai/docker-nextjs-1 -n 3 -o cat
    install -d -m 0700 /var/lib/makrai
    { [ -e /var/log/makrai/error-watch.log ] || install -m 0600 /dev/null /var/log/makrai/error-watch.log; }
    crontab -l | grep -qF makrai-error-watch.sh || { crontab -l; echo '*/10 * * * * /usr/local/sbin/makrai-error-watch.sh --ping >> /var/log/makrai/error-watch.log 2>&1'; } | crontab -
@@ -796,10 +808,14 @@ The owner's steps, as root on the host, once the release that carries the script
    tail -n 4 /var/log/makrai/error-watch.log
    ```
 
-   Not run on the host. It should print `rc=0` and a log ending `0 APP_ERROR lines`, and the
-   `makrai-errors` check should turn green. If it prints `rc=1`, the window held real errors: read
-   them (above), and the next run clears the check. If it prints `rc=3`, the log says why (the
-   journal, the state file or the ping) and nothing was pinged.
+   Not run on the host. The `journalctl` line must print three lines of the app's output. If it
+   prints nothing, the tag matches no container (a compose project rename does that), and the
+   watch would report no errors for good: stop and fix the tag in the script first. After that
+   the run should print `rc=0` and a log ending `0 APP_ERROR lines`, and the `makrai-errors`
+   check should turn green. If it prints `rc=1`, the window held real errors: read them (above).
+   The check stays red until a run an hour or more after the last line sends the success ping. If
+   it prints `rc=3`, the log says why (the journal, the state file, the lock or the ping) and
+   nothing was pinged.
 
 Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
 check in healthchecks. The script and the library function are inert until cron runs them.
