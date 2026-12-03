@@ -4,12 +4,14 @@ import { redactPathForLog } from '@/lib/redact-path';
  * The APP_ERROR line (D-430): one line per application error, which the host's error watcher counts.
  *
  *   APP_ERROR kind=server route=<routePath> type=<routeType> digest=none name=<name>
- *   APP_ERROR kind=client route=<masked path> name=<name> digest=<digest|none>
+ *   APP_ERROR kind=client route=<masked path> name=<name> digest=none
  *
- * The server line's digest field is always `none`. A server error's digest is the support reference the error
+ * The digest field is always `none`, on both lines. A server error's digest is the support reference the error
  * page shows the person (NFR-OBS-05), and Next prints it once, in its own log line; a second line holding it
  * would break the rule that one reference appears in one line (e2e/db-outage.spec.ts). The browser reporter
- * does not send the digest of a server error either (lib/client/reportClientError.ts, reportBoundaryError).
+ * sends no digest (lib/client/reportClientError.ts, reportBoundaryError), and the endpoint ignores one a sender
+ * supplies: a client line is an unauthenticated report, so a digest on it could only be a value the sender chose.
+ * A client line's `route` and `name` are likewise what the sender sent, after masking and the fixed alphabet.
  *
  * A line names where an error happened and what class it was, so an operator can tell a new fault from
  * an old one. It never holds an error message, a stack, an email, an id, an organisation slug, an
@@ -26,7 +28,6 @@ export const CLIENT_ERROR_PATH = '/api/client-error';
 export type ClientErrorKind = 'error' | 'unhandledrejection' | 'boundary';
 
 const NAME_SHAPE = /^[A-Za-z][A-Za-z0-9_.]{0,63}$/;
-const DIGEST_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
 const ROUTE_TYPES: readonly string[] = ['render', 'route', 'action', 'proxy'];
 const NOT_ROUTE_CHAR = /[^A-Za-z0-9/_[\].-]/g;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,10 +36,6 @@ const MAX_PATH = 200;
 
 function safeName(name: unknown): string {
   return typeof name === 'string' && NAME_SHAPE.test(name) ? name : 'Unknown';
-}
-
-function safeDigest(digest: unknown): string {
-  return typeof digest === 'string' && DIGEST_SHAPE.test(digest) ? digest : 'none';
 }
 
 /**
@@ -86,6 +83,6 @@ export function maskClientPath(pathname: string): string {
 }
 
 /** The line for a report the browser sent. The path is masked again here: the endpoint never trusts the sender to have. */
-export function clientErrorLine(input: { name: string; digest?: string; path: string }): string {
-  return `APP_ERROR kind=client route=${maskClientPath(input.path)} name=${safeName(input.name)} digest=${safeDigest(input.digest)}`;
+export function clientErrorLine(input: { name: string; path: string }): string {
+  return `APP_ERROR kind=client route=${maskClientPath(input.path)} name=${safeName(input.name)} digest=none`;
 }

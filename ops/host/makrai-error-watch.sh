@@ -9,31 +9,40 @@
 # with `APP_ERROR ` (lib/observability/appError.ts):
 #
 #   APP_ERROR kind=server route=<path> type=<render|route|action|proxy|unknown> digest=none name=<Name>
-#   APP_ERROR kind=client route=<masked path> name=<Name> digest=<digest|none>
+#   APP_ERROR kind=client route=<masked path> name=<Name> digest=none
 #
-# A server line always prints `digest=none`; only a client line can carry a digest. A line holds no
-# message, no stack, no address and no id of a person. This script reads the journal of the nextjs
-# container (CONTAINER_TAG=makrai/docker-nextjs-1), counts the lines that begin `APP_ERROR `, and
-# ignores everything else.
+# Both print `digest=none`. A line holds no message, no stack, no address and no id of a person. A
+# client line is an unauthenticated report (/api/client-error is public), so its route and name are
+# what the sender sent, after masking. This script reads the journal of the nextjs container
+# (CONTAINER_TAG=makrai/docker-nextjs-1), counts the lines that begin `APP_ERROR `, and ignores
+# everything else.
 #
-#   none        a success ping (the check's URL, no suffix), unless the check is being held red
-#               (below). Exit 0.
-#   some        a /fail ping whose body says what happened. Exit 1. The body's first line is
-#               "<n> APP_ERROR lines"; then up to 5 distinct "kind route name digest" summaries,
-#               most frequent first, each as "<count>x kind=... route=... name=... digest=...";
-#               then "(+<n> more distinct)" if there were more. The fields are read by key, so the
-#               server and client field orders do not matter, and the server-only type= is left
-#               out. Each value is cut at 200 characters and anything outside A-Za-z0-9 / _ . : [ ] -
-#               becomes "?", so a body never carries a character the app did not print.
+# ONLY SERVER LINES TURN THE CHECK RED. A `kind=server` line is a failure the app caused; a client
+# line is a report anyone can post. A line whose kind is not exactly `server` is counted with the
+# client lines. Every run sends a body whose first line states both counts, and then up to 5 distinct
+# summaries, server lines first, each as "<count>x kind=... route=... name=... digest=...", then
+# "(+<n> more distinct)" if there were more. The fields are read by key, so the server and client
+# field orders do not matter, and the server-only type= is left out. Each value is cut at 200
+# characters and anything outside A-Za-z0-9 / _ . : [ ] - becomes "?", so a body never carries a
+# character the app did not print.
 #
-# THE CHECK CLEARS AFTER 60 MINUTES WITHOUT ERRORS. healthchecks emails every change between up and
-# down, and /api/client-error is public: one stray browser report every 20 minutes would otherwise
-# flip the check, and the owner's inbox, all day. So a run that finds lines records its window end
-# in `<state>.last-error` (UNIX seconds), and a clean run whose window ends less than 3600 seconds
-# after that time sends /fail again, with a body that starts "0 new APP_ERROR lines", says when the
-# last line was seen and that the check clears after 60 minutes without errors. The success ping is
-# sent by the first clean run 3600 seconds or more after it, and only then is the file removed. The
-# file, like the state, is written only after a delivered --ping run.
+#   a server line   a /fail ping. Exit 1. First line "<s> APP_ERROR kind=server lines, <c> kind=client
+#                   lines" (a count of one says "line").
+#   none, and the check is not held red (below)
+#                   a success ping, with the same body ("0 APP_ERROR kind=server lines, <c>
+#                   kind=client lines"), so a client line shows in healthchecks' event log without
+#                   turning anything red. Exit 0.
+#
+# THE CHECK CLEARS AFTER 60 MINUTES WITHOUT SERVER ERRORS. healthchecks emails every change between
+# up and down, and while it is down, a /fail sends no new email: one server line every 20 minutes
+# would otherwise flip the check, and the owner's inbox, all day. So a run that finds a server line
+# records its window end in `<state>.last-error` (UNIX seconds), and a run with no server line whose
+# window ends less than 3600 seconds after that time sends /fail again, with a body that starts
+# "0 new APP_ERROR kind=server lines, <c> kind=client lines", says when the last server line was seen
+# and that the check clears after 60 minutes without one. A client line neither starts nor extends the
+# hold. The success ping is sent by the first run with no server line 3600 seconds or more after it,
+# and only then is the file removed. The file, like the state, is written only after a delivered
+# --ping run.
 #
 # THE WINDOW. Each run covers [previous end, now). The previous end is the time in the state file
 # (default /var/lib/makrai/error-watch.until, one line of UNIX seconds); with no state file, the last
@@ -59,9 +68,9 @@
 # exits 3; the next run covers the span, so the cost is one missed slot, inside the check's grace.
 #
 # EXIT STATUS
-#   0   counted, no new APP_ERROR line (and, with --ping, the ping was delivered: the success ping,
-#       or a /fail while the check is held red)
-#   1   counted, some APP_ERROR lines (and, with --ping, the /fail ping was delivered). Nothing
+#   0   counted, no kind=server line in the window, whatever the number of client lines (and, with
+#       --ping, the ping was delivered: the success ping, or a /fail while the check is held red)
+#   1   counted, some kind=server lines (and, with --ping, the /fail ping was delivered). Nothing
 #       else exits 1.
 #   3   failed: the journal, the state file, the lock or the ping could not be read, written,
 #       taken or delivered
@@ -120,7 +129,7 @@ LIBDIR=$HERE
 WORK=        # mode-700 directory holding the lines and the body
 STATE_NEW=   # the next state, written before the ping and moved into place after it
 LAST_NEW=    # the next last-error time, the same way
-FOUND=       # set when there were APP_ERROR lines
+FOUND=       # set when there were kind=server lines
 ERR_LINE=    # the line of the last command that failed outside a test, for the report below
 trap 'ERR_LINE=$LINENO' ERR
 
@@ -244,29 +253,32 @@ summarise() {
 
 source_lines | summarise >"$KEYS" || die "could not read the journal (journalctl or --file failed)"
 TOTAL=$(wc -l <"$KEYS")
+# Only an exact kind=server summary counts toward the alert; everything else is listed with the client lines.
+SERVER_TOTAL=$(grep -c '^kind=server ' "$KEYS" || true)
+CLIENT_TOTAL=$((TOTAL - SERVER_TOTAL))
 
-KEEP_RED=   # a clean window, but the last line is less than an hour old
-if [ "$TOTAL" -eq 0 ]; then
-  if [ -n "$LASTERR" ] && [ $((UNTIL - LASTERR)) -lt "$HOLD" ]; then
-    KEEP_RED=1
-    {
-      echo "0 new APP_ERROR lines"
-      echo "The last APP_ERROR line was seen in the window that ended $(iso "$LASTERR")."
-      echo "The check clears after $((HOLD / 60)) minutes without an APP_ERROR line."
-    } >"$BODY"
-  else
-    echo "0 APP_ERROR lines" >"$BODY"
+# "1 line", "0 lines", "2 lines".
+lines_word() { if [ "$1" -eq 1 ]; then echo line; else echo lines; fi; }
+
+KEEP_RED=   # no server line in the window, but the last one is less than an hour old
+if [ "$SERVER_TOTAL" -eq 0 ] && [ -n "$LASTERR" ] && [ $((UNTIL - LASTERR)) -lt "$HOLD" ]; then KEEP_RED=1; fi
+
+{
+  if [ -n "$KEEP_RED" ]; then NEW="new "; else NEW=; fi
+  echo "$SERVER_TOTAL ${NEW}APP_ERROR kind=server $(lines_word "$SERVER_TOTAL"), $CLIENT_TOTAL kind=client $(lines_word "$CLIENT_TOTAL")"
+  if [ -n "$KEEP_RED" ]; then
+    echo "The last APP_ERROR kind=server line was seen in the window that ended $(iso "$LASTERR")."
+    echo "The check clears after $((HOLD / 60)) minutes without an APP_ERROR kind=server line."
   fi
-else
-  # Distinct summaries with their counts, most frequent first, then by text.
-  LC_ALL=C sort -- "$KEYS" | uniq -c | LC_ALL=C sort -k1,1nr -k2 >"$SORTED"
-  DISTINCT=$(wc -l <"$SORTED")
-  {
-    if [ "$TOTAL" -eq 1 ]; then echo "1 APP_ERROR line"; else echo "$TOTAL APP_ERROR lines"; fi
-    head -n "$MAX_DISTINCT" -- "$SORTED" | awk '{ c = $1; $1 = ""; sub(/^ /, ""); print c "x " $0 }'
+  if [ "$TOTAL" -gt 0 ]; then
+    # Distinct summaries with their counts, server lines first, then most frequent, then by text.
+    LC_ALL=C sort -- "$KEYS" | uniq -c | LC_ALL=C awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "%d\t%09d\t%s\n", (index($0, "kind=server ") == 1 ? 0 : 1), c, $0 }' \
+      | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2nr -k3 >"$SORTED"
+    DISTINCT=$(wc -l <"$SORTED")
+    head -n "$MAX_DISTINCT" -- "$SORTED" | awk -F '\t' '{ print ($2 + 0) "x " $3 }'
     if [ "$DISTINCT" -gt "$MAX_DISTINCT" ]; then echo "(+$((DISTINCT - MAX_DISTINCT)) more distinct)"; fi
-  } >"$BODY"
-fi
+  fi
+} >"$BODY"
 
 if [ -n "$FILE" ]; then
   echo "error-watch file=$FILE"
@@ -276,13 +288,13 @@ fi
 cat -- "$BODY"
 
 if [ "$PING" = 1 ]; then
-  if [ "$TOTAL" -gt 0 ]; then
+  if [ "$SERVER_TOTAL" -gt 0 ]; then
     # Written before the ping like the state, so a directory that cannot be written is found first.
     LAST_NEW="${LAST_ERROR}.new.$$"
     printf '%s\n' "$UNTIL" >"$LAST_NEW" || die "cannot write the last-error file beside ${LAST_ERROR}"
   fi
-  if [ "$TOTAL" -eq 0 ] && [ -z "$KEEP_RED" ]; then
-    ping_ok HC_ERRORS_PING_URL || die "the success ping could not be sent"
+  if [ "$SERVER_TOTAL" -eq 0 ] && [ -z "$KEEP_RED" ]; then
+    ping_ok_body HC_ERRORS_PING_URL "$BODY" || die "the success ping could not be sent"
   else
     ping_fail_body HC_ERRORS_PING_URL "$BODY" || die "the failure ping could not be sent"
   fi
@@ -291,14 +303,14 @@ if [ "$PING" = 1 ]; then
   if [ -n "$LAST_NEW" ]; then
     mv -f -- "$LAST_NEW" "$LAST_ERROR" || die "could not write the last-error file ${LAST_ERROR}"
     LAST_NEW=
-  elif [ "$TOTAL" -eq 0 ] && [ -z "$KEEP_RED" ]; then
+  elif [ "$SERVER_TOTAL" -eq 0 ] && [ -z "$KEEP_RED" ]; then
     rm -f -- "$LAST_ERROR" || die "could not remove the last-error file ${LAST_ERROR}"
   fi
   mv -f -- "$STATE_NEW" "$STATE" || die "could not write the state file ${STATE}"
   STATE_NEW=
 fi
 
-if [ "$TOTAL" -gt 0 ]; then
+if [ "$SERVER_TOTAL" -gt 0 ]; then
   FOUND=1
   exit 1
 fi

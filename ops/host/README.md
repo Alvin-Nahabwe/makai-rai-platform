@@ -798,24 +798,30 @@ rename turns every run into `/fail`.
 
 `makrai-error-watch.sh` counts the lines that start `APP_ERROR ` in the journal of the web container
 (`CONTAINER_TAG=makrai/docker-nextjs-1`), every 10 minutes, and pings the healthchecks check
-`makrai-errors`: `/fail` with a short summary body when there are some, and a plain success ping once
-an hour has passed with none. The line format, how to read the lines and how to find the full error behind one are
+`makrai-errors`. Only `kind=server` lines turn the check red: a run with some sends `/fail`, and a run
+with none sends the success ping once an hour has passed since the last one. Every ping carries a body
+whose first line states both counts (`2 APP_ERROR kind=server lines, 3 kind=client lines`), then up to 5
+distinct summaries, server lines first; browser reports (`kind=client`) show there and never turn the
+check red. The line format, how to read the lines and how to find the full error behind one are
 in [deployment.md 7.5](../../docs/runbooks/deployment.md); the owner's install steps are there too.
+Exit status: 0 for no server line in the window (whatever the client lines), 1 for some server lines,
+3 for a failure (nothing pinged), 64 for bad arguments.
 
 - The window is the time since the previous run ended, kept in `/var/lib/makrai/error-watch.until`
   (without it, the last 10 minutes). The file moves only after a ping was delivered, and only on a
   `--ping` run, so a look by hand without `--ping` cannot hide errors from cron. One `--ping` run goes
   at a time (a lock beside the state file); a second one exits 3 without pinging.
-- The check clears after 60 minutes without an error. `/api/client-error` is public, and healthchecks
-  emails every change between red and green, so a clean run less than an hour after the last line
-  sends `/fail` again, with a body that starts `0 new APP_ERROR lines`. The time of the last line is
-  in `/var/lib/makrai/error-watch.until.last-error`.
+- The check clears after 60 minutes without a server error. healthchecks emails every change between
+  red and green, so a run with no server line less than an hour after the last one sends `/fail`
+  again, with a body that starts `0 new APP_ERROR kind=server lines`. A client line neither starts nor
+  extends that hour. The time of the last server line is in `/var/lib/makrai/error-watch.until.last-error`.
+  While the check is red, new errors send no email, so the body of each run is the place to look.
 - A journal that cannot be read, or an unreadable state file, sends no ping at all and exits 3. The
   check then goes red by silence. A success ping would be false.
 - The ping URL is `HC_ERRORS_PING_URL` in the server `.env`, read as text by `read_env`, and goes to
   curl on a config on stdin, with the body file (mode 600) named by a `data-binary` line. It is
   never in argv.
-- It needs `ping_fail_body`, which is new in `makrai-lib.sh`, so the library is reinstalled with it.
+- It needs `ping_fail_body` and `ping_ok_body`, which are new in `makrai-lib.sh`, so the library is reinstalled with them.
 - `crontab.root` carries the line. A host whose root crontab was installed before D-430 gets it with
   the runbook's one line, or with the next staged install of the file.
 
@@ -824,8 +830,8 @@ install -d -m 0700 /root/makrai-stage
 install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
 install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
 printf '%s  %s\n' \
-  9e63d2d9d55bc1a19a1a56bd3932ecdcdb7b20ddb356b4dca0bbcb92d46a3710 /root/makrai-stage/makrai-lib.sh \
-  26af0f4dd917b20b52845d536a525b587b6e62d6bb7a350dbdfbb6f7d99e5f4a /root/makrai-stage/makrai-error-watch.sh \
+  ec5c2b777e475cd8f676f377afce06212ef93b1fc5a82a16b61eab074000a884 /root/makrai-stage/makrai-lib.sh \
+  1690e70e02ea60cf15f54cf867175bea415f8f2143932185a8336c35509d06d6 /root/makrai-stage/makrai-error-watch.sh \
   | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
   && install -m 0755 /root/makrai-stage/makrai-error-watch.sh /usr/local/sbin/makrai-error-watch.sh
@@ -833,8 +839,8 @@ printf '%s  %s\n' \
 
 Not run on the host. It prints two lines ending `OK`; if either ends `FAILED`, nothing is installed. Each
 hash is the file's at the release that carries D-430; check them against the merged commit first. The
-remaining steps (the state directory, the log, the crontab line, the first run by hand) are in
-deployment.md 7.5, step 4.
+remaining steps (the tag check, then the state directory, the log, the crontab line and the first run
+by hand) are in deployment.md 7.5, steps 4 and 5.
 
 ## Hourly reminder job (v0.6.0)
 
@@ -1096,7 +1102,7 @@ what to expect and what to do otherwise.
 line other than `PRECHECK OK`, is a stop: report it and do not start Stage A. Two lines are `info` because
 the right value depends on the release; the agent compares them with these and treats any other as a stop:
 `checkout_tag=v0.5.1` (the tag that carries this script and that production runs) and
-`lib_sha256_prefix=9e63d2d9d55b` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
+`lib_sha256_prefix=ec5c2b777e47` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
 source). The other lines it reads against fixed values: `env_stat=600 regular file`,
 `env_owner_is_the_checkouts_owner=yes`, `synthetic_last_result=result=pass` with `synthetic_last_age_min`
 at most 70, `tz=UTC`, and `pg_settings` with `logging_collector=off` among the logging settings.

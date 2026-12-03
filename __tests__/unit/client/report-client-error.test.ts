@@ -60,12 +60,6 @@ describe('reportClientError', () => {
     }
   });
 
-  it('carries the digest of a boundary error', async () => {
-    reportClientError({ kind: 'boundary', error: Object.assign(new Error('x'), { digest: 'd1g3st_9' }), digest: 'd1g3st_9' });
-
-    expect(JSON.parse(await beacons[0][1].text())).toEqual({ kind: 'boundary', name: 'Error', digest: 'd1g3st_9', path: '/orgs/acme/dashboard' });
-  });
-
   it('names a thrown value that is not an error Unknown, and survives an error whose name getter throws', async () => {
     const hostile = Object.create(Error.prototype, { name: { get: () => { throw new Error('getter'); } } });
     reportClientError({ kind: 'error', error: 'a thrown string' });
@@ -84,16 +78,15 @@ describe('reportClientError', () => {
     expect(beacons).toHaveLength(1);
   });
 
-  it('sends the same class again when the kind, the digest or the path differs', () => {
+  it('sends the same class again when the kind or the path differs', () => {
     const error = new TypeError('boom');
     reportClientError({ kind: 'error', error });
     reportClientError({ kind: 'unhandledrejection', error });
-    reportClientError({ kind: 'boundary', error, digest: 'a' });
-    reportClientError({ kind: 'boundary', error, digest: 'b' });
+    reportClientError({ kind: 'boundary', error });
     vi.stubGlobal('location', { pathname: '/login' });
     reportClientError({ kind: 'error', error });
 
-    expect(beacons).toHaveLength(5);
+    expect(beacons).toHaveLength(4);
   });
 
   it('stops at 5 reports for one page load: seven distinct errors send five beacons', () => {
@@ -125,6 +118,23 @@ describe('reportClientError', () => {
 
     expect(refusing).toHaveBeenCalledTimes(1);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to fetch when sendBeacon throws, so the report is not lost', async () => {
+    const throwing = vi.fn(() => {
+      throw new Error('beacon');
+    });
+    const fetchSpy = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    stubBrowser({ sendBeacon: throwing, fetch: fetchSpy });
+
+    expect(() => reportClientError({ kind: 'error', error: new RangeError('x') })).not.toThrow();
+
+    expect(throwing).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(CLIENT_ERROR_PATH);
+    expect(init.keepalive).toBe(true);
+    expect(JSON.parse(await new Response(init.body).text())).toEqual({ kind: 'error', name: 'RangeError', path: '/orgs/acme/dashboard' });
   });
 
   it('sends nothing and throws nothing on the server, where there is no window', () => {
@@ -171,15 +181,25 @@ describe('listenForBrowserErrors (what ErrorReporter mounts)', () => {
     ]);
   });
 
-  it('reports a cross-origin "Script error." (no error object) as Unknown, and a rejection with a string reason as Unknown', async () => {
+  it('drops a window error whose error is not an object (a cross-origin "Script error.", a ResizeObserver notice, a thrown string): it names nothing and would keep the check red', () => {
     const target = new EventTarget();
     listenForBrowserErrors(target);
 
     target.dispatchEvent(event('error', { error: null, message: 'Script error.' }));
+    target.dispatchEvent(event('error', { error: undefined, message: 'ResizeObserver loop completed with undelivered notifications.' }));
+    target.dispatchEvent(event('error', { error: 'a thrown string', message: 'Uncaught a thrown string' }));
+
+    expect(beacons).toHaveLength(0);
+  });
+
+  it('still reports a rejection whose reason is not an error, as Unknown', async () => {
+    const target = new EventTarget();
+    listenForBrowserErrors(target);
+
     target.dispatchEvent(event('unhandledrejection', { reason: 'nope' }));
 
     const bodies = await Promise.all(beacons.map(([, b]) => b.text()));
-    expect(bodies.map((t) => JSON.parse(t).name)).toEqual(['Unknown', 'Unknown']);
+    expect(bodies.map((t) => JSON.parse(t).name)).toEqual(['Unknown']);
   });
 
   it('stops listening when the returned function is called, as on unmount', () => {

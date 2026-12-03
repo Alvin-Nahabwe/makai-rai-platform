@@ -7,16 +7,17 @@ import path from 'node:path';
 
 /**
  * `ops/host/makrai-error-watch.sh` (D-430) counts the `APP_ERROR` lines the web container
- * printed since the last run and pings the healthchecks check `makrai-errors`: a success ping
- * when there are none, `/fail` with a short summary body when there are some. The failure the
+ * printed since the last run and pings the healthchecks check `makrai-errors`. Only a `kind=server`
+ * line turns the check red (`/fail`, and the 60-minute hold); a `kind=client` line is listed in the
+ * body of the run, which is a success ping when no server line is in the window. The failure the
  * tests are really about is a watcher that goes quiet: a journal it could not read must never
  * look like "no errors", and a window must neither repeat a line nor skip one.
  *
  * THESE TESTS RUN THE SCRIPT, with `journalctl`, `curl` and the clock (`date +%s`) replaced by
  * stand-ins on PATH. They show what the script does with the answers it is given. They cannot
  * show that the real journal holds the tag it is told to read, or that healthchecks accepts the
- * body: step 4 of runbook 7.5 does that on the host (it prints a few lines of the tag, and runs the
- * script once).
+ * body: steps 4 and 5 of runbook 7.5 do that on the host (a probe that stops when the tag matches nothing,
+ * then one run of the script).
  */
 
 const HOST = path.resolve('ops/host');
@@ -24,7 +25,7 @@ const SCRIPT = 'makrai-error-watch.sh';
 const PING = 'https://hc.example.test/ping-sentinel-errors';
 const NOW = 1_800_000_000;
 
-const SERVER = 'APP_ERROR kind=server route=/orgs/[orgId]/projects type=render digest=1a2b3c name=TypeError';
+const SERVER = 'APP_ERROR kind=server route=/orgs/[slug]/projects type=render digest=none name=TypeError';
 const CLIENT = 'APP_ERROR kind=client route=/:x name=ChunkLoadError digest=none';
 
 type Call = { argv: string[]; config: string; body: string | null; bodyMode: string | null };
@@ -187,30 +188,63 @@ const runOnce = (o: Opts = {}): Run => withBox((b) => b.run(o));
 /** The summary lines of a body: everything after its first line that starts `<n>x `. */
 const distinct = (body: string | null): string[] => (body ?? '').split('\n').filter((l) => /^\d+x /.test(l));
 
+/** A ping to the success URL (no /fail suffix), with or without a body. */
+const isSuccess = (c: Call): boolean => c.config.startsWith(`url = "${PING}"\n`);
+const isFail = (c: Call): boolean => c.config.startsWith(`url = "${PING}/fail"\n`);
+const firstLine = (body: string | null): string => (body ?? '').split('\n')[0];
+
 describe('makrai-error-watch.sh: what it sends', () => {
-  it('sends a plain success ping, with no body, when the journal holds no APP_ERROR line', () => {
+  it('sends a success ping with a body, and no /fail, when the journal holds no APP_ERROR line', () => {
     const r = runOnce({
       args: ['--ping'],
       lines: ['{"event":"AUTH_LOGIN_FAILURE"}', 'GET /login 200', ' APP_ERROR kind=server indented', 'xAPP_ERROR kind=server prefixed', 'APP_ERROR'],
     });
     expect(r.status, r.stderr).toBe(0);
     expect(r.curl).toHaveLength(1);
-    expect(r.curl[0].config).toBe(`url = "${PING}"\n`);
-    expect(r.curl[0].body).toBeNull();
+    expect(r.curl[0].config).toMatch(new RegExp(`^url = "${PING}"\\ndata-binary = "@[^"]+"\\n$`));
+    expect(r.curl[0].body).toBe('0 APP_ERROR kind=server lines, 0 kind=client lines\n');
+    expect(r.curl[0].bodyMode).toBe('600');
   });
 
-  it('sends /fail with a body when there are lines: the count first, then each distinct summary with its count', () => {
+  it('sends /fail with a body when there are server lines: both counts first, then each distinct summary with its count, server lines first', () => {
     const r = runOnce({ args: ['--ping'], lines: [SERVER, 'GET /x 200', CLIENT, SERVER] });
     expect(r.status, r.stderr).toBe(1);
     expect(r.curl).toHaveLength(1);
     const { config, body } = r.curl[0];
     expect(config).toMatch(new RegExp(`^url = "${PING}/fail"\\ndata-binary = "@[^"]+"\\n$`));
-    const lines = (body ?? '').split('\n');
-    expect(lines[0]).toBe('3 APP_ERROR lines');
+    expect(firstLine(body)).toBe('2 APP_ERROR kind=server lines, 1 kind=client line');
     expect(distinct(body)).toEqual([
-      '2x kind=server route=/orgs/[orgId]/projects name=TypeError digest=1a2b3c',
+      '2x kind=server route=/orgs/[slug]/projects name=TypeError digest=none',
       '1x kind=client route=/:x name=ChunkLoadError digest=none',
     ]);
+  });
+
+  it('lists a server line before a client line that is more frequent', () => {
+    const r = runOnce({ args: ['--ping'], lines: [CLIENT, CLIENT, CLIENT, SERVER] });
+    expect(r.status, r.stderr).toBe(1);
+    expect(firstLine(r.curl[0].body)).toBe('1 APP_ERROR kind=server line, 3 kind=client lines');
+    expect(distinct(r.curl[0].body)).toEqual([
+      '1x kind=server route=/orgs/[slug]/projects name=TypeError digest=none',
+      '3x kind=client route=/:x name=ChunkLoadError digest=none',
+    ]);
+  });
+
+  it('never turns the check red for client lines alone: it sends the success ping, with the lines in the body, and exits 0', () => {
+    withBox((b) => {
+      const r = b.run({ args: ['--ping', '--state', '{STATE}'], lines: [CLIENT, CLIENT, 'APP_ERROR kind=client route=/b name=Other digest=none'] });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.curl).toHaveLength(1);
+      expect(isSuccess(r.curl[0]), 'client lines sent /fail').toBe(true);
+      expect(firstLine(r.curl[0].body)).toBe('0 APP_ERROR kind=server lines, 3 kind=client lines');
+      expect(distinct(r.curl[0].body)).toEqual([
+        '2x kind=client route=/:x name=ChunkLoadError digest=none',
+        '1x kind=client route=/b name=Other digest=none',
+      ]);
+      expect(r.stdout).toContain('0 APP_ERROR kind=server lines, 3 kind=client lines');
+      // A client line starts no hold, and the window moves on.
+      expect(existsSync(b.lastError), 'a client line started the 60-minute hold').toBe(false);
+      expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW));
+    });
   });
 
   it('reads the fields by key, so the server and client field orders both work and the server-only type= is left out', () => {
@@ -220,27 +254,34 @@ describe('makrai-error-watch.sh: what it sends', () => {
         'APP_ERROR kind=server route=/a type=render digest=none name=Boom',
         'APP_ERROR kind=server route=/a type=action digest=none name=Boom',
         'APP_ERROR kind=client route=/a name=Boom digest=none',
-        'APP_ERROR kind=client digest=zz9 route=/b name=Other',
+        'APP_ERROR kind=client digest=none route=/b name=Other',
       ],
     });
     expect(distinct(r.curl[0].body)).toEqual([
       '2x kind=server route=/a name=Boom digest=none',
       '1x kind=client route=/a name=Boom digest=none',
-      '1x kind=client route=/b name=Other digest=zz9',
+      '1x kind=client route=/b name=Other digest=none',
     ]);
   });
 
   it('names a missing field instead of dropping the line, and never passes a value outside the safe characters', () => {
     const r = runOnce({ args: ['--ping'], lines: ['APP_ERROR kind=client route=/x<script>"q name=N', 'APP_ERROR kind=server'] });
     const body = r.curl[0].body ?? '';
-    expect(body.split('\n')[0]).toBe('2 APP_ERROR lines');
+    expect(firstLine(body)).toBe('1 APP_ERROR kind=server line, 1 kind=client line');
     expect(body).not.toMatch(/[<>"]/);
-    expect(distinct(body).sort()).toEqual(['1x kind=client route=/x?script??q name=N digest=none', '1x kind=server route=? name=? digest=none'].sort());
+    expect(distinct(body)).toEqual(['1x kind=server route=? name=? digest=none', '1x kind=client route=/x?script??q name=N digest=none']);
   });
 
-  it('writes "1 APP_ERROR line" for one line', () => {
-    const r = runOnce({ args: ['--ping'], lines: [CLIENT] });
-    expect((r.curl[0].body ?? '').split('\n')[0]).toBe('1 APP_ERROR line');
+  it('counts a line whose kind is neither server nor client with the client lines: only an exact kind=server line turns the check red', () => {
+    const r = runOnce({ args: ['--ping'], lines: ['APP_ERROR kind=serverish route=/x name=N digest=none', 'APP_ERROR route=/y name=N'] });
+    expect(r.status, r.stderr).toBe(0);
+    expect(firstLine(r.curl[0].body)).toBe('0 APP_ERROR kind=server lines, 2 kind=client lines');
+    expect(isSuccess(r.curl[0])).toBe(true);
+  });
+
+  it('writes "1 APP_ERROR kind=server line, 0 kind=client lines" for one server line', () => {
+    const r = runOnce({ args: ['--ping'], lines: [SERVER] });
+    expect(firstLine(r.curl[0].body)).toBe('1 APP_ERROR kind=server line, 0 kind=client lines');
   });
 
   it('never lists more than 5 distinct lines in a body, and says how many it left out', () => {
@@ -248,7 +289,7 @@ describe('makrai-error-watch.sh: what it sends', () => {
     for (let i = 1; i <= 8; i++) many.push(`APP_ERROR kind=client route=/r${i} name=N digest=none`);
     const r = runOnce({ args: ['--ping'], lines: many });
     const body = r.curl[0].body ?? '';
-    expect(body.split('\n')[0]).toBe('9 APP_ERROR lines');
+    expect(firstLine(body)).toBe('0 APP_ERROR kind=server lines, 9 kind=client lines');
     expect(distinct(body)).toHaveLength(5);
     expect(distinct(body)[0]).toBe('2x kind=client route=/r1 name=N digest=none');
     expect(body).not.toContain('/r8');
@@ -256,9 +297,11 @@ describe('makrai-error-watch.sh: what it sends', () => {
   });
 
   it('keeps the body file mode 600, and removes it afterwards', () => {
-    const r = runOnce({ args: ['--ping'], lines: [SERVER] });
-    expect(r.curl[0].bodyMode).toBe('600');
-    expect(r.leftovers, 'the body file or its directory is still in TMPDIR').toEqual([]);
+    for (const lines of [[SERVER], [CLIENT], []]) {
+      const r = runOnce({ args: ['--ping'], lines });
+      expect(r.curl[0].bodyMode).toBe('600');
+      expect(r.leftovers, 'the body file or its directory is still in TMPDIR').toEqual([]);
+    }
   });
 });
 
@@ -279,7 +322,7 @@ describe('makrai-error-watch.sh: the ping URL is a secret', () => {
   it('is read from HC_ERRORS_PING_URL by the real read_env', () => {
     const r = runOnce({ args: ['--ping'], lines: [], realLib: true });
     expect(r.status, r.stderr).toBe(0);
-    expect(r.curl[0].config).toBe(`url = "${PING}"\n`);
+    expect(isSuccess(r.curl[0])).toBe(true);
   });
 });
 
@@ -337,34 +380,34 @@ describe('makrai-error-watch.sh: the window', () => {
   it('starts the second run where the first ended, and counts only the lines after it', () => {
     withBox((b) => {
       const records = [
-        { at: NOW - 300, line: 'APP_ERROR kind=client route=/old name=A digest=none' },
-        { at: NOW - 200, line: 'APP_ERROR kind=client route=/old name=A digest=none' },
+        { at: NOW - 300, line: 'APP_ERROR kind=server route=/old type=render digest=none name=A' },
+        { at: NOW - 200, line: 'APP_ERROR kind=server route=/old type=render digest=none name=A' },
         // Exactly at the first run's end: after it, so the second run counts it and the first does not.
-        { at: NOW, line: 'APP_ERROR kind=client route=/edge name=B digest=none' },
-        { at: NOW + 100, line: 'APP_ERROR kind=client route=/new name=C digest=none' },
+        { at: NOW, line: 'APP_ERROR kind=server route=/edge type=render digest=none name=B' },
+        { at: NOW + 100, line: 'APP_ERROR kind=server route=/new type=render digest=none name=C' },
       ];
       const first = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW, records });
-      expect(first.curl[0].body?.split('\n')[0]).toBe('2 APP_ERROR lines');
-      expect(distinct(first.curl[0].body)).toEqual(['2x kind=client route=/old name=A digest=none']);
+      expect(firstLine(first.curl[0].body)).toBe('2 APP_ERROR kind=server lines, 0 kind=client lines');
+      expect(distinct(first.curl[0].body)).toEqual(['2x kind=server route=/old name=A digest=none']);
       expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW));
 
       const second = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 900, records });
       expect(second.journalctl[0]).toContain(`--since=@${NOW}`);
       expect(second.journalctl[0]).toContain(`--until=@${NOW + 899}.999999`);
-      expect(second.curl[0].body?.split('\n')[0]).toBe('2 APP_ERROR lines');
-      expect(distinct(second.curl[0].body).sort()).toEqual(['1x kind=client route=/edge name=B digest=none', '1x kind=client route=/new name=C digest=none']);
+      expect(firstLine(second.curl[0].body)).toBe('2 APP_ERROR kind=server lines, 0 kind=client lines');
+      expect(distinct(second.curl[0].body).sort()).toEqual(['1x kind=server route=/edge name=B digest=none', '1x kind=server route=/new name=C digest=none']);
       expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW + 900));
 
       // A third run, with nothing new, is quiet but the last line is under an hour old: the check
       // is held red (the 60-minute rule has its own tests below).
       const third = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 1800, records });
       expect(third.status, third.stderr).toBe(0);
-      expect(third.curl[0].body?.split('\n')[0]).toBe('0 new APP_ERROR lines');
+      expect(firstLine(third.curl[0].body)).toBe('0 new APP_ERROR kind=server lines, 0 kind=client lines');
 
       // An hour after the second run's window, with nothing new: a plain success ping.
       const fourth = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 900 + 3600, records });
       expect(fourth.status, fourth.stderr).toBe(0);
-      expect(fourth.curl[0].config).toBe(`url = "${PING}"\n`);
+      expect(isSuccess(fourth.curl[0])).toBe(true);
     });
   });
 
@@ -375,7 +418,7 @@ describe('makrai-error-watch.sh: the window', () => {
       expect(r.curl).toEqual([]);
       expect(r.journalctl[0]).toContain('--since=@1799999000');
       expect(readFileSync(b.state, 'utf8')).toBe('1799999000\n');
-      expect(r.stdout).toContain('1 APP_ERROR line');
+      expect(r.stdout).toContain('1 APP_ERROR kind=server line, 0 kind=client lines');
       expect(statSync(b.state).isFile()).toBe(true);
     });
   });
@@ -412,13 +455,13 @@ describe('makrai-error-watch.sh: a state time the clock has not reached', () => 
   it('counts a line stamped in the last second before now once, and a line stamped now in the next run only', () => {
     withBox((b) => {
       const records = [
-        { at: NOW - 1, line: 'APP_ERROR kind=client route=/last-second name=A digest=none' },
-        { at: NOW, line: 'APP_ERROR kind=client route=/next-run name=B digest=none' },
+        { at: NOW - 1, line: 'APP_ERROR kind=server route=/last-second type=render digest=none name=A' },
+        { at: NOW, line: 'APP_ERROR kind=server route=/next-run type=render digest=none name=B' },
       ];
       const first = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW, records });
-      expect(distinct(first.curl[0].body)).toEqual(['1x kind=client route=/last-second name=A digest=none']);
+      expect(distinct(first.curl[0].body)).toEqual(['1x kind=server route=/last-second name=A digest=none']);
       const second = b.run({ args: ['--ping', '--state', '{STATE}'], now: NOW + 600, records });
-      expect(distinct(second.curl[0].body)).toEqual(['1x kind=client route=/next-run name=B digest=none']);
+      expect(distinct(second.curl[0].body)).toEqual(['1x kind=server route=/next-run name=B digest=none']);
     });
   });
 });
@@ -428,14 +471,19 @@ describe('makrai-error-watch.sh: arguments and --file', () => {
     const r = runOnce({ fileText: `${SERVER}\nnoise\n${CLIENT}\n${SERVER}\n` });
     expect(r.journalctl).toEqual([]);
     expect(r.status, r.stderr).toBe(1);
-    expect(r.stdout).toContain('3 APP_ERROR lines');
-    expect(r.stdout).toContain('2x kind=server route=/orgs/[orgId]/projects name=TypeError digest=1a2b3c');
+    expect(r.stdout).toContain('2 APP_ERROR kind=server lines, 1 kind=client line');
+    expect(r.stdout).toContain('2x kind=server route=/orgs/[slug]/projects name=TypeError digest=none');
+    expect(r.stdout).toContain('1x kind=client route=/:x name=ChunkLoadError digest=none');
   });
 
-  it('exits 0 for a fixture with no APP_ERROR line', () => {
-    const r = runOnce({ fileText: 'nothing to see\n' });
-    expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toContain('0 APP_ERROR lines');
+  it('exits 0 for a fixture with no APP_ERROR line, and for one with client lines only', () => {
+    const none = runOnce({ fileText: 'nothing to see\n' });
+    expect(none.status, none.stderr).toBe(0);
+    expect(none.stdout).toContain('0 APP_ERROR kind=server lines, 0 kind=client lines');
+    const clientOnly = runOnce({ fileText: `${CLIENT}\n${CLIENT}\n` });
+    expect(clientOnly.status, clientOnly.stderr).toBe(0);
+    expect(clientOnly.stdout).toContain('0 APP_ERROR kind=server lines, 2 kind=client lines');
+    expect(clientOnly.stdout).toContain('2x kind=client route=/:x name=ChunkLoadError digest=none');
   });
 
   it('refuses a fixture together with a state file: a fixture has no times to hold a window against', () => {
@@ -457,10 +505,9 @@ describe('makrai-error-watch.sh: arguments and --file', () => {
   });
 });
 
-describe('makrai-error-watch.sh: the check clears only after 60 minutes without errors', () => {
-  const ERR = [{ at: NOW - 60, line: CLIENT }];
+describe('makrai-error-watch.sh: the check clears only after 60 minutes without server errors', () => {
+  const ERR = [{ at: NOW - 60, line: SERVER }];
   const ping = (b: Box, now: number, records: { at: number; line: string }[] = []): Run => b.run({ args: ['--ping', '--state', '{STATE}'], now, records });
-  const isFail = (c: Call): boolean => c.config.includes(`${PING}/fail`);
 
   it('keeps the check red with a quiet body for a clean run inside the hour, then sends the success ping once the hour has passed', () => {
     withBox((b) => {
@@ -475,25 +522,26 @@ describe('makrai-error-watch.sh: the check clears only after 60 minutes without 
       expect(quiet.status, quiet.stderr).toBe(0);
       expect(quiet.curl).toHaveLength(1);
       expect(isFail(quiet.curl[0]), 'a clean run inside the hour sent the success ping').toBe(true);
-      const lines = (quiet.curl[0].body ?? '').split('\n');
-      expect(lines[0]).toBe('0 new APP_ERROR lines');
+      expect(firstLine(quiet.curl[0].body)).toBe('0 new APP_ERROR kind=server lines, 0 kind=client lines');
       expect(quiet.curl[0].body).toContain('2027-01-15T08:00:00Z');
+      expect(quiet.curl[0].body).toContain('without an APP_ERROR kind=server line');
       expect(quiet.curl[0].body).toMatch(/clears after 60 minutes without/);
       // The window still moves on (the lines were counted), and the last-error time stays.
       expect(readFileSync(b.state, 'utf8').trim()).toBe(String(NOW + 900));
       expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW}\n`);
-      expect(quiet.stdout).toContain('0 new APP_ERROR lines');
+      expect(quiet.stdout).toContain('0 new APP_ERROR kind=server lines, 0 kind=client lines');
 
       const clear = ping(b, NOW + 3600);
       expect(clear.status, clear.stderr).toBe(0);
-      expect(clear.curl[0].config).toBe(`url = "${PING}"\n`);
+      expect(isSuccess(clear.curl[0])).toBe(true);
+      expect(firstLine(clear.curl[0].body)).toBe('0 APP_ERROR kind=server lines, 0 kind=client lines');
       expect(existsSync(b.lastError), 'the last-error file outlived the success ping').toBe(false);
 
       // A single later error: one /fail, and no success ping in between.
-      const later = ping(b, NOW + 4500, [{ at: NOW + 4400, line: CLIENT }]);
+      const later = ping(b, NOW + 4500, [{ at: NOW + 4400, line: SERVER }]);
       expect(later.curl).toHaveLength(1);
       expect(isFail(later.curl[0])).toBe(true);
-      expect(later.curl[0].body?.split('\n')[0]).toBe('1 APP_ERROR line');
+      expect(firstLine(later.curl[0].body)).toBe('1 APP_ERROR kind=server line, 0 kind=client lines');
       expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW + 4500}\n`);
     });
   });
@@ -506,6 +554,7 @@ describe('makrai-error-watch.sh: the check clears only after 60 minutes without 
         const r = ping(b, now);
         expect(r.status, r.stderr).toBe(0);
         expect(isFail(r.curl[0]), `at last error + ${now - NOW} s`).toBe(fail);
+        expect(isSuccess(r.curl[0]), `at last error + ${now - NOW} s`).toBe(!fail);
       });
     }
   });
@@ -513,11 +562,28 @@ describe('makrai-error-watch.sh: the check clears only after 60 minutes without 
   it('records the time with a new error inside the hour, so the hour restarts', () => {
     withBox((b) => {
       ping(b, NOW, ERR);
-      ping(b, NOW + 1800, [{ at: NOW + 1700, line: CLIENT }]);
+      ping(b, NOW + 1800, [{ at: NOW + 1700, line: SERVER }]);
       expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW + 1800}\n`);
       // 3600 s after the first error but only 1800 s after the second: still red.
       const r = ping(b, NOW + 3600);
       expect(isFail(r.curl[0])).toBe(true);
+    });
+  });
+
+  it('never extends or starts the hold for a client line: during a hold the time stays, and the body lists the client line', () => {
+    withBox((b) => {
+      ping(b, NOW, ERR);
+      const during = ping(b, NOW + 1800, [{ at: NOW + 1700, line: CLIENT }]);
+      expect(during.status, during.stderr).toBe(0);
+      expect(isFail(during.curl[0]), 'the hold still holds').toBe(true);
+      expect(firstLine(during.curl[0].body)).toBe('0 new APP_ERROR kind=server lines, 1 kind=client line');
+      expect(distinct(during.curl[0].body)).toEqual(['1x kind=client route=/:x name=ChunkLoadError digest=none']);
+      expect(readFileSync(b.lastError, 'utf8'), 'a client line moved the last-error time').toBe(`${NOW}\n`);
+      // The hour counts from the last server line, not from the client line.
+      const clear = ping(b, NOW + 3600, [{ at: NOW + 3500, line: CLIENT }]);
+      expect(isSuccess(clear.curl[0])).toBe(true);
+      expect(firstLine(clear.curl[0].body)).toBe('0 APP_ERROR kind=server lines, 1 kind=client line');
+      expect(existsSync(b.lastError)).toBe(false);
     });
   });
 
@@ -550,7 +616,7 @@ describe('makrai-error-watch.sh: the check clears only after 60 minutes without 
       const r = b.run({ args: ['--state', '{STATE}'] });
       expect(r.status, r.stderr).toBe(0);
       expect(r.curl).toEqual([]);
-      expect(r.stdout).toContain('0 new APP_ERROR lines');
+      expect(r.stdout).toContain('0 new APP_ERROR kind=server lines, 0 kind=client lines');
       expect(readFileSync(b.state, 'utf8')).toBe(`${NOW - 300}\n`);
       expect(readFileSync(b.lastError, 'utf8')).toBe(`${NOW - 300}\n`);
     });
@@ -676,6 +742,56 @@ describe('ping_fail_body in makrai-lib.sh', () => {
   });
 });
 
+describe('ping_ok_body in makrai-lib.sh', () => {
+  const lib = path.join(HOST, 'makrai-lib.sh');
+  function call(opts: { url?: string; bodyMode?: number; missing?: boolean }): { status: number; stderr: string; curl: Call[] } {
+    return withBox((b) => {
+      const rec = path.join(b.dir, 'rec2');
+      mkdirSync(rec);
+      const bin = path.join(b.dir, 'bin');
+      const body = path.join(b.dir, 'tmp', 'body');
+      if (!opts.missing) {
+        writeFileSync(body, '0 APP_ERROR kind=server lines, 1 kind=client line\n');
+        chmodSync(body, opts.bodyMode ?? 0o600);
+      }
+      const r = spawnSync('bash', ['-c', `. "${lib}"; ping_ok_body HC_X_PING_URL "$1"`, 'bash', body], {
+        env: { NODE_ENV: 'test', PATH: `${bin}:/usr/bin:/bin`, HOME: b.dir, REC: rec, ...(opts.url === undefined ? {} : { HC_X_PING_URL: opts.url }) },
+        encoding: 'utf8',
+      });
+      const curl: Call[] = [];
+      if (existsSync(path.join(rec, 'curl-1.argv'))) {
+        curl.push({
+          argv: readFileSync(path.join(rec, 'curl-1.argv'), 'utf8').split('\n').filter(Boolean),
+          config: readFileSync(path.join(rec, 'curl-1.cfg'), 'utf8'),
+          body: existsSync(path.join(rec, 'curl-1.body')) ? readFileSync(path.join(rec, 'curl-1.body'), 'utf8') : null,
+          bodyMode: null,
+        });
+      }
+      return { status: r.status ?? -1, stderr: r.stderr, curl };
+    });
+  }
+
+  it('puts the URL with no suffix and the body file on the stdin config, and nothing secret in argv', () => {
+    const r = call({ url: PING });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.curl[0].config).toMatch(new RegExp(`^url = "${PING}"\\ndata-binary = "@[^"]+/body"\\n$`));
+    expect(r.curl[0].body).toBe('0 APP_ERROR kind=server lines, 1 kind=client line\n');
+    expect(r.curl[0].argv.join('\n')).not.toContain('ping-sentinel');
+  });
+
+  it('returns 1 and sends nothing when the variable is unset, or holds a quote, a backslash or a space, or the body file is not mode 600 or is missing', () => {
+    for (const url of [undefined, '', 'https://x.test/a"b', 'https://x.test/a\\b', 'https://x.test/a b']) {
+      const r = call({ url });
+      expect(r.status).toBe(1);
+      expect(r.curl).toEqual([]);
+    }
+    expect(call({ url: PING, bodyMode: 0o644 }).status).toBe(1);
+    expect(call({ url: PING, bodyMode: 0o644 }).curl).toEqual([]);
+    expect(call({ url: PING, missing: true }).status).toBe(1);
+    expect(call({ url: PING, missing: true }).curl).toEqual([]);
+  });
+});
+
 describe('the host files', () => {
   it('has the script executable, in ops/host', () => {
     expect(statSync(path.join(HOST, SCRIPT)).mode & 0o755).toBe(0o755);
@@ -710,6 +826,76 @@ describe('the host files', () => {
     expect(section).toContain('the reference a person reports');
     expect(section).toMatch(/time and route/);
     expect(section, 'the server example line must not carry a digest').not.toMatch(/APP_ERROR kind=server [^\n]*digest=[0-9a-f]{6,}/);
+  });
+
+  it('says what a client line is: an unauthenticated report whose digest, route and name are the sender\'s', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure')).replace(/\s+/g, ' ');
+    expect(section).toContain('Client lines are unauthenticated reports: anyone can post one, and their route and name are what the sender sent, after masking');
+    expect(section, 'the digest of a client line leads nowhere').not.toContain('A client line may carry a digest');
+    expect(section, 'a line holds a route and a name the sender chose').not.toContain('anything a person wrote');
+    expect(section).toContain('Client lines print `digest=none` too');
+  });
+
+  it('says that only server lines turn the check red, that a red check sends no new email, and where to read the bodies', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure')).replace(/\s+/g, ' ');
+    expect(section).toContain('Only `kind=server` lines turn the check red');
+    expect(section).toMatch(/while the check is red, new errors send no email/i);
+    expect(section).toContain("healthchecks' event log");
+    expect(section).toContain('/var/log/makrai/error-watch.log');
+  });
+
+  it('counts errors and not people: one failed page load can print several server lines', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure')).replace(/\s+/g, ' ');
+    expect(section).toContain('one failed page load can print several server lines');
+    expect(section).toContain('so the count is errors, not people or requests');
+    expect(section).not.toContain('ten people is ten lines');
+  });
+
+  it('says what REQUEST_FAILED holds for an unexpected 500: the error\'s class and where it was thrown, never the message', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure')).replace(/\s+/g, ' ');
+    expect(section).toContain("for an unexpected 500 the line also holds the error's class and where it was thrown, never the message");
+  });
+
+  it('uses the route pattern the app has, /orgs/[slug]/projects, and not [orgId]', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure'));
+    expect(section).toContain('/orgs/[slug]/projects');
+    expect(section).not.toContain('[orgId]');
+  });
+
+  it('gates the install on the tag probe: its own block, before the install, which stops when the tag matches nothing', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure'));
+    const blocks = [...section.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]);
+    const probe = blocks.findIndex((b) => b.includes('-n 3 -o cat'));
+    const install = blocks.findIndex((b) => b.includes('crontab -l'));
+    expect(probe, 'no block holds the tag probe').toBeGreaterThanOrEqual(0);
+    expect(install, 'no block holds the crontab install').toBeGreaterThan(probe);
+    expect(blocks[probe]).toContain("journalctl CONTAINER_TAG=makrai/docker-nextjs-1 -n 3 -o cat | grep -q . || { echo 'the tag matches nothing: stop'; false; }");
+    expect(blocks[probe], 'the probe block must not install anything').not.toContain('crontab');
+    expect(blocks[install], 'the probe must not sit in the install block').not.toContain('-n 3 -o cat');
+  });
+
+  it('says what a failed render prints beside its APP_ERROR line in 8.4, its content-release exception and the pattern in 9.4: the same failures, not new ones', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8').replace(/\s+/g, ' ');
+    const s84 = runbook.slice(runbook.indexOf('### 8.4 Post-check'), runbook.indexOf('### 8.5'));
+    const sentence = 'a failed render also prints `APP_ERROR kind=server` lines, which are the same failures, not new ones';
+    expect(s84.split(sentence).length - 1, '8.4 has the sentence twice: once for the count, once for the content-release exception').toBe(2);
+    expect(s84).toContain('browser report (`kind=client`) is printed at priority info, so the count above never holds one');
+    const s94 = runbook.slice(runbook.indexOf('### 9.4 Verify'), runbook.indexOf('### 9.5'));
+    expect(s94).toContain(sentence);
+  });
+
+  it('says what the install of makrai-rotate-secrets.sh and the new lib prefix mean for the rotation precheck, in step 3', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure')).replace(/\s+/g, ' ');
+    const libPrefix = createHash('sha256').update(readFileSync(path.join(HOST, 'makrai-lib.sh'))).digest('hex').slice(0, 12);
+    expect(section).toContain(`\`lib_sha256_prefix\` reads \`${libPrefix}\``);
+    expect(section).toMatch(/keeps its old copy of `makrai-rotate-secrets\.sh`/);
   });
 
   it('is described in the host README and in runbook 7.5', () => {

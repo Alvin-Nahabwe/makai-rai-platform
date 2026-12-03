@@ -29,17 +29,21 @@
       "status": "not-run",
       "reason": "deployment.md 7.5, reading the APP_ERROR lines of the last hour: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
-    "8ca4ce3fd1d71d25": {
+    "853ea5e68bd77b38": {
       "status": "not-run",
-      "reason": "deployment.md 7.5, finding the full error by a reference or by the time and route of an APP_ERROR line: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+      "reason": "deployment.md 7.5, finding the full error by a reference or by the time and route of an APP_ERROR line: not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
-    "411c3be1b1e9c9fb": {
+    "4bd6484e5311ea25": {
       "status": "not-run",
-      "reason": "deployment.md 7.5 step 3 and ops/host/README.md Error watch (D-430), staging the library and the script, checking their sha256 and installing them (the hashes are the committed files', checked by the error-watch test): not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+      "reason": "deployment.md 7.5 step 3 and ops/host/README.md Error watch (D-430), staging the library and the script, checking their sha256 and installing them (the hashes are the committed files', checked by the error-watch test): not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
-    "9c7e127c96275a86": {
+    "bb2a663eb36f3ae3": {
       "status": "not-run",
-      "reason": "deployment.md 7.5 step 4, the state directory, the log, the crontab line and one run by hand: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+      "reason": "deployment.md 7.5 step 4, the tag probe that stops the install when CONTAINER_TAG matches nothing in the journal: not run on the host. On a workstation with systemd 255, journalctl printed nothing for a tag that matches no container, so the probe's grep -q . fails and the block prints its stop line; the host's journalctl was not run."
+    },
+    "f7663b38a1ffba1c": {
+      "status": "not-run",
+      "reason": "deployment.md 7.5 step 5, the state directory, the log, the crontab line and one run by hand: not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     }
   }
 }

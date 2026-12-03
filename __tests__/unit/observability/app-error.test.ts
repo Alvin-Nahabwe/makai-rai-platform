@@ -72,13 +72,18 @@ describe('clientErrorLine', () => {
     expect(clientErrorLine({ name: 'Error', path: '/orgs/:org/dashboard' })).toBe(
       'APP_ERROR kind=client route=/orgs/:org/dashboard name=Error digest=none',
     );
-    expect(clientErrorLine({ name: 'RangeError', digest: 'd-1_x', path: '/a' })).toBe(
-      'APP_ERROR kind=client route=/a name=RangeError digest=d-1_x',
-    );
   });
 
-  it('sanitises the name and digest, and masks the path again', () => {
-    const line = clientErrorLine({ name: 'a b@c.org', digest: 'x y', path: '/invitations/tok123?x=1' });
+  it('always prints digest=none: a client line is an unauthenticated report, so a digest on it is whatever the sender chose', () => {
+    // An old client, or a forged request, may still hand one over. It is read by nothing and printed nowhere.
+    const input: { name: string; path: string } = Object.assign({ name: 'RangeError', path: '/a' }, { digest: 'd-1_x' });
+    const line = clientErrorLine(input);
+    expect(line).toBe('APP_ERROR kind=client route=/a name=RangeError digest=none');
+    expect(line).not.toContain('d-1_x');
+  });
+
+  it('sanitises the name and masks the path again', () => {
+    const line = clientErrorLine({ name: 'a b@c.org', path: '/invitations/tok123?x=1' });
     expect(line).toBe('APP_ERROR kind=client route=/invitations/[token] name=Unknown digest=none');
   });
 });

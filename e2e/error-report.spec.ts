@@ -43,9 +43,13 @@ test.describe('Browser error reporting', () => {
     const { page, seen } = await openLogin(browser, '10.53.0.1', '?probe=query-4417#fragment-4417');
     const log = startServerLogCapture();
 
+    // A name no other test or spec uses, so the log check below finds this test's line and no other (the server log is
+    // shared by every worker).
     await page.evaluate(() => {
       setTimeout(() => {
-        throw new Error('message-4417 for someone@example.test');
+        const error = new Error('message-4417 for someone@example.test');
+        error.name = 'ProbeError4417';
+        throw error;
       });
     });
 
@@ -56,13 +60,13 @@ test.describe('Browser error reporting', () => {
     expect(request.method()).toBe('POST');
     expect(new URL(request.url()).pathname).toBe('/api/client-error');
     const body = request.postData() ?? '';
-    expect(JSON.parse(body)).toEqual({ kind: 'error', name: 'Error', path: '/login' });
+    expect(JSON.parse(body)).toEqual({ kind: 'error', name: 'ProbeError4417', path: '/login' });
     for (const leak of ['message-4417', 'someone@example.test', 'query-4417', 'fragment-4417', 'stack']) expect(body, leak).not.toContain(leak);
 
     // What the server printed for it: one client line, with the path and class and none of the text.
     await expect
-      .poll(async () => (await log.stop()).filter((l) => l.includes('APP_ERROR')))
-      .toEqual(['APP_ERROR kind=client route=/login name=Error digest=none']);
+      .poll(async () => (await log.stop()).filter((l) => l.includes('name=ProbeError4417')))
+      .toEqual(['APP_ERROR kind=client route=/login name=ProbeError4417 digest=none']);
   });
 
   test('an unhandled promise rejection is reported as kind unhandledrejection', async ({ browser }) => {
