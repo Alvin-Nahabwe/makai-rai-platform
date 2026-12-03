@@ -812,16 +812,22 @@ gh workflow run image-scan.yml -R <owner>/<repo> -f scanners=vuln,secret
 ```
 
 It scans the two release images and the postgres and nginx images the compose file pins. It fails
-when an image has a CRITICAL advisory that has a fix, or a CRITICAL-rated secret, or could not be
-scanned (`.github/workflows/image-scan.yml`: `--severity CRITICAL --ignore-unfixed --exit-code 1`).
-A failed run stops the deploy until the owner has read which image and which advisory
+on a CRITICAL advisory that has a fix (`--severity CRITICAL --ignore-unfixed --exit-code 1`), on a
+secret Trivy rates HIGH or CRITICAL (a second call, with no ignore or allow file:
+`--scanners secret --severity HIGH,CRITICAL --exit-code 1`), and on an image that could not be
+scanned (`.github/workflows/image-scan.yml`).
+A failed run stops the deploy until the owner has read which image and which advisory or secret
 (`gh run view <run id> -R <owner>/<repo> --log-failed`) and has decided: move the pin or the
 dependency in a new release, or deploy with the finding. The decision and its reason go in the
 register. For v0.6.1 the run failed on the nginx image and the owner chose a new release, v0.6.2.
-A green run says nothing about advisories below CRITICAL or without a fix. Run it before anything
+A green run says nothing about advisories below CRITICAL or without a fix. Nor does it say anything
+about secrets Trivy rates below HIGH, or about files under paths Trivy's built-in secret rules skip:
+`node_modules`, `test`, `examples` and `vendor`. Run it before anything
 else is merged to `main`: started this way it reads the compose file's pins from `main`, not from
 the tag, and the two release images from the latest release. The same scan also runs every day on
-`main`; while a finding stays, that daily run fails and its dead-man check alerts.
+`main` and checks vulnerabilities only. While a vulnerability finding stays, that daily run fails and
+its dead-man check alerts. A secret fails only a run started with `scanners=vuln,secret`. If the
+owner deploys with one, no daily run fails or alerts for it.
 
 **Before the v0.6.1 tag.** No v0.6.1 tag before the pull request that publishes version 2 of the
 legal texts is merged. CI does not run the release-candidate cases (`.github/workflows/ci.yml:241`
