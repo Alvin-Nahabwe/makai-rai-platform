@@ -64,6 +64,22 @@ export function reportClientError(input: { kind: ClientErrorKind; error: unknown
   }
 }
 
+/**
+ * An error a React error boundary caught. One that carries a `digest` is a server error: Next gives the boundary the
+ * digest of a failure it already handed to `onRequestError`, which printed its own APP_ERROR line, so a second line
+ * from the browser would count the same failure twice (and put the support reference in the log twice). A render
+ * error that happened only in the browser has no digest and is reported, without one.
+ */
+export function reportBoundaryError(error: unknown): void {
+  try {
+    const digest = typeof error === 'object' && error !== null ? (error as { digest?: unknown }).digest : undefined;
+    if (typeof digest === 'string' && digest !== '') return;
+  } catch {
+    // A getter that throws: treat it as a browser error with no digest, and report it.
+  }
+  reportClientError({ kind: 'boundary', error });
+}
+
 /** Clears the cap and the dedupe set. For tests only: a page load starts with both empty, so nothing else calls it. */
 export function resetClientErrorReports(): void {
   reported.clear();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { reportClientError } from '@/lib/client/reportClientError';
+import { reportBoundaryError, reportClientError } from '@/lib/client/reportClientError';
 
 /**
  * Listens on `target` for the two errors no React boundary sees (a throw in an event handler or a timer, and a
@@ -32,12 +32,12 @@ export default function ErrorReporter() {
 
 /**
  * Reports an error a React error boundary caught (`app/error.tsx`, and `app/global-error.tsx` through it): neither
- * window listener sees those. Draws nothing. The effect runs again only for a different error, and the reporter's
- * once-per-error key stops a repeat from sending twice.
+ * window listener sees those. Draws nothing. An error with a digest is a server error that `onRequestError` already
+ * logged, and is not reported again (`reportBoundaryError`). The effect runs again only for a different error.
  */
-export function BoundaryErrorReport({ error, digest }: { error: unknown; digest?: string }) {
+export function BoundaryErrorReport({ error }: { error: unknown }) {
   useEffect(() => {
-    reportClientError({ kind: 'boundary', error, digest });
-  }, [error, digest]);
+    reportBoundaryError(error);
+  }, [error]);
   return null;
 }

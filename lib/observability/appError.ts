@@ -3,8 +3,13 @@ import { redactPathForLog } from '@/lib/redact-path';
 /**
  * The APP_ERROR line (D-430): one line per application error, which the host's error watcher counts.
  *
- *   APP_ERROR kind=server route=<routePath> type=<routeType> digest=<digest|none> name=<name>
+ *   APP_ERROR kind=server route=<routePath> type=<routeType> digest=none name=<name>
  *   APP_ERROR kind=client route=<masked path> name=<name> digest=<digest|none>
+ *
+ * The server line's digest field is always `none`. A server error's digest is the support reference the error
+ * page shows the person (NFR-OBS-05), and Next prints it once, in its own log line; a second line holding it
+ * would break the rule that one reference appears in one line (e2e/db-outage.spec.ts). The browser reporter
+ * does not send the digest of a server error either (lib/client/reportClientError.ts, reportBoundaryError).
  *
  * A line names where an error happened and what class it was, so an operator can tell a new fault from
  * an old one. It never holds an error message, a stack, an email, an id, an organisation slug, an
@@ -37,15 +42,14 @@ function safeDigest(digest: unknown): string {
 }
 
 /**
- * `err.name` and `err.digest` read with a guard: an error whose getters throw must not stop the line, or
- * the failure being reported would hide behind a second one.
+ * `err.name` read with a guard: an error whose getter throws must not stop the line, or the failure being
+ * reported would hide behind a second one. The digest is deliberately not read (see the header).
  */
-function describeError(err: unknown): { name: unknown; digest: unknown } {
+function nameOf(err: unknown): unknown {
   try {
-    if (!(err instanceof Error)) return { name: undefined, digest: undefined };
-    return { name: err.name, digest: (err as { digest?: unknown }).digest };
+    return err instanceof Error ? err.name : undefined;
   } catch {
-    return { name: undefined, digest: undefined };
+    return undefined;
   }
 }
 
@@ -54,10 +58,9 @@ function describeError(err: unknown): { name: unknown; digest: unknown } {
  * (`/orgs/[slug]/dashboard`, the route's pattern, so it holds no real slug) and `routeType`.
  */
 export function serverErrorLine(err: unknown, ctx: { routePath?: string; routeType?: string }): string {
-  const { name, digest } = describeError(err);
   const route = (typeof ctx.routePath === 'string' ? ctx.routePath : '').replace(NOT_ROUTE_CHAR, '').slice(0, MAX_PATH) || 'unknown';
   const type = typeof ctx.routeType === 'string' && ROUTE_TYPES.includes(ctx.routeType) ? ctx.routeType : 'unknown';
-  return `APP_ERROR kind=server route=${route} type=${type} digest=${safeDigest(digest)} name=${safeName(name)}`;
+  return `APP_ERROR kind=server route=${route} type=${type} digest=none name=${safeName(nameOf(err))}`;
 }
 
 /**

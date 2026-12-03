@@ -19,7 +19,7 @@ describe('onRequestError', () => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs');
     await onRequestError(Object.assign(new TypeError('secret a@b.org'), { digest: '9' }), {}, ctx);
     expect(errorLog).toHaveBeenCalledTimes(1);
-    expect(errorLog).toHaveBeenCalledWith('APP_ERROR kind=server route=/orgs/[slug]/dashboard type=render digest=9 name=TypeError');
+    expect(errorLog).toHaveBeenCalledWith('APP_ERROR kind=server route=/orgs/[slug]/dashboard type=render digest=none name=TypeError');
   });
 
   it('prints nothing on the edge runtime', async () => {

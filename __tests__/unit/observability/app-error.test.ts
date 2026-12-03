@@ -19,9 +19,15 @@ describe('serverErrorLine', () => {
   it('writes the exact line, and neither the message nor an address', () => {
     const err = withDigest(new TypeError('secret a@b.org'), '123');
     const line = serverErrorLine(err, { routePath: '/orgs/[slug]/dashboard', routeType: 'render' });
-    expect(line).toBe('APP_ERROR kind=server route=/orgs/[slug]/dashboard type=render digest=123 name=TypeError');
+    expect(line).toBe('APP_ERROR kind=server route=/orgs/[slug]/dashboard type=render digest=none name=TypeError');
     expect(line).not.toContain('secret');
     expect(line).not.toContain('@');
+  });
+
+  it('never carries the digest, even a well-formed one: it is the support reference the error page shows (NFR-OBS-05)', () => {
+    const err = withDigest(new Error('x'), '66040270');
+    expect(serverErrorLine(err, { routePath: '/x', routeType: 'render' })).not.toContain('66040270');
+    expect(serverErrorLine(err, { routePath: '/x', routeType: 'render' })).toBe('APP_ERROR kind=server route=/x type=render digest=none name=Error');
   });
 
   it('names a value that is not an Error Unknown, with no digest', () => {
@@ -48,7 +54,7 @@ describe('serverErrorLine', () => {
     expect(line.split('\n')).toHaveLength(1);
   });
 
-  it('turns a name or digest of the wrong shape into Unknown and none', () => {
+  it('turns a name of the wrong shape into Unknown', () => {
     const e = withDigest(Object.assign(new Error('m'), { name: 'has space@x.org' }), 'has space');
     expect(serverErrorLine(e, { routePath: '/x', routeType: 'route' })).toBe(
       'APP_ERROR kind=server route=/x type=route digest=none name=Unknown',

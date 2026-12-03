@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLIENT_ERROR_PATH } from '@/lib/observability/appError';
-import { reportClientError, resetClientErrorReports } from '@/lib/client/reportClientError';
+import { reportBoundaryError, reportClientError, resetClientErrorReports } from '@/lib/client/reportClientError';
 import type { ReactElement, ReactNode } from 'react';
 import { BoundaryErrorReport, listenForBrowserErrors } from '@/components/observability/ErrorReporter';
 import ErrorPage from '@/app/error';
@@ -194,9 +194,39 @@ describe('listenForBrowserErrors (what ErrorReporter mounts)', () => {
   });
 });
 
+describe('reportBoundaryError', () => {
+  it('sends nothing for an error that carries a digest: the server already logged it (onRequestError)', () => {
+    reportBoundaryError(Object.assign(new Error('x'), { digest: '66040270' }));
+    reportBoundaryError(Object.assign(new Error('x'), { digest: 'has spaces <b>' }));
+
+    expect(beacons).toHaveLength(0);
+  });
+
+  it('sends one report, with no digest, for a render error that happened only in the browser', async () => {
+    reportBoundaryError(new TypeError('client only'));
+    reportBoundaryError(new TypeError('client only'));
+    reportBoundaryError('a string was thrown');
+    reportBoundaryError({ message: 'x', digest: 42 });
+
+    const bodies = (await Promise.all(beacons.map(([, b]) => b.text()))).map((t) => JSON.parse(t));
+    expect(bodies).toEqual([
+      { kind: 'boundary', name: 'TypeError', path: '/orgs/acme/dashboard' },
+      { kind: 'boundary', name: 'Unknown', path: '/orgs/acme/dashboard' },
+    ]);
+  });
+
+  it('survives an error whose digest getter throws, as a browser error without one', () => {
+    const hostile = Object.create(Error.prototype, { digest: { get: () => { throw new Error('getter'); } } });
+
+    expect(() => reportBoundaryError(hostile)).not.toThrow();
+    expect(beacons).toHaveLength(1);
+  });
+});
+
 describe('the error boundary page reports what it caught', () => {
   // Effects do not run under vitest's node environment, so this holds the wiring: the page hands the reporting
-  // component the error and its validated digest. (Called as a function, as app/error's own unit tests do.)
+  // component the error itself, and the component decides (reportBoundaryError, above). (Called as a function, as
+  // app/error's own unit tests do.)
   function findAll(node: ReactNode, type: unknown, found: ReactElement<Record<string, unknown>>[] = []) {
     if (node === null || typeof node !== 'object') return found;
     if (Array.isArray(node)) {
@@ -209,18 +239,11 @@ describe('the error boundary page reports what it caught', () => {
     return found;
   }
 
-  it('renders one BoundaryErrorReport carrying the error and its digest', () => {
+  it('renders one BoundaryErrorReport carrying the error and nothing else', () => {
     const error = Object.assign(new Error('x'), { digest: 'd1g3st_9' });
     const found = findAll(ErrorPage({ error, retry: () => {} }) as ReactElement, BoundaryErrorReport);
 
     expect(found).toHaveLength(1);
-    expect(found[0].props).toEqual({ error, digest: 'd1g3st_9' });
-  });
-
-  it('passes no digest for an error that has none, or whose digest is not a short plain string', () => {
-    for (const error of [new Error('x'), Object.assign(new Error('x'), { digest: 'has spaces <b>' })]) {
-      const [found] = findAll(ErrorPage({ error, retry: () => {} }) as ReactElement, BoundaryErrorReport);
-      expect(found.props.digest).toBeUndefined();
-    }
+    expect(found[0].props).toEqual({ error });
   });
 });
