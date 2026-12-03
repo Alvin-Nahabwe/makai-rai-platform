@@ -11,11 +11,10 @@ name: Image scan
 # window starts the day a fix exists. A release scan that includes `secret`
 # (scanners=vuln,secret, as the deployment runbook asks) also fails on a secret
 # Trivy rates HIGH or CRITICAL in any image, with no exception for any image.
-# Unfixed vulnerabilities are ignored on
-# purpose: there is nothing to patch to, and a gate that is red for weeks over
-# them gets switched off. The one other exception is a finding recorded as not
-# affected, with its evidence and scoped to one file, in
-# .github/trivy/postgres.trivyignore.yaml (see the scan step).
+# Unfixed vulnerabilities are ignored on purpose: there is nothing to patch to,
+# and a gate that is red for weeks over them gets switched off. The one other
+# exception is a finding recorded as not affected, with its evidence and scoped
+# to one file, in .github/trivy/postgres.trivyignore.yaml (see the scan step).
 #
 # The two compose digests are read from the compose file when the job runs and
 # never copied here, so the pins in docker/docker-compose.prod.yml stay the only
@@ -172,6 +171,10 @@ jobs:
               *) first_scanners="${first_scanners:+$first_scanners,}$s" ;;
             esac
           done
+          if [ -z "$first_scanners" ] && [ "$with_secret" = 0 ]; then
+            echo "::error::no scanner named in '$SCANNERS'"
+            exit 1
+          fi
           while IFS= read -r ref; do
             echo "::group::${ref}"
             auth=()

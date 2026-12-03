@@ -1201,6 +1201,9 @@ describe('image-scan.yml', () => {
       expect(with_(bad).status, JSON.stringify(bad)).not.toBe(0);
     }
     expect(w.env.SCANNERS).toBe("${{ inputs.scanners || 'vuln' }}");
+    const at = (n: string) => scan.steps.findIndex((s) => s.name === n);
+    expect(at(check.name), 'the check step exists').toBeGreaterThanOrEqual(0);
+    expect(at(check.name), 'the scanners input is checked before the images are scanned').toBeLessThan(at('Scan the images with Trivy'));
   });
 
   // The postgres exception file (ruling T18-S2) and how it is read, here for the scan loop's tests too.
@@ -1433,7 +1436,8 @@ describe('image-scan.yml', () => {
      * does not cover, when `--exit-code 1` is there. A call whose `--scanners` is exactly `secret` reads
      * FAKE_SECRETS[ref] instead (JSON like FAKE_FINDINGS, each `{ rule, severity }`), keeps the findings
      * whose severity is in the call's comma-separated `--severity`, ignores any `--ignorefile`, and exits 1
-     * if any remain when `--exit-code 1` is there. Its model of the ignore file is Trivy's documented
+     * if any remain when `--exit-code 1` is there. Real Trivy would apply an `--ignorefile` to secret
+     * findings by rule id; the model ignores it because no secret call may carry one (test 2 forbids it). Its model of the ignore file is Trivy's documented
      * one: an entry covers a finding with its id at one of its paths, and is dropped once its
      * `expired_at` is before now. What no stand-in can show is Trivy itself; the first scan is that proof.
      */
@@ -1600,9 +1604,16 @@ describe('image-scan.yml', () => {
       });
 
       it('fails the run when a secret call cannot run, and scans the rest', () => {
-        const r = scanWith([nginx], { scanners: 'vuln,secret' });
+        const r = scanWith([nginx], { scanners: 'secret' });
         expect(r.status).not.toBe(0);
-        expect(r.calls).toHaveLength(8);
+        expect(r.calls).toHaveLength(4);
+        expect(r.stdout).toContain(`::error::${nginx} has a HIGH or CRITICAL secret, or could not be scanned`);
+      });
+
+      it('fails closed, with no scan, when no scanner is named', () => {
+        const r = scanWith([], { scanners: ',' });
+        expect(r.status).not.toBe(0);
+        expect(r.calls).toHaveLength(0);
       });
     });
 
