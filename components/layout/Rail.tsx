@@ -82,7 +82,7 @@ function Item({ item }: { item: RailItem }) {
  * else the server's homeSlug. It is remembered in state, updated during render when the address names one of the person's
  * own organisations (React's "storing information from previous renders"), so the first render already has it.
  */
-export default function Rail({ shell, project }: { shell: ShellData; project?: ReactNode }) {
+export default function Rail({ shell, project }: { shell: ShellData; project?: ReactNode; reportEmail?: string | null }) {
   const pathname = usePathname();
   const addressSlug = currentOrgSlug(pathname);
   const signOutPending = useRef(false);

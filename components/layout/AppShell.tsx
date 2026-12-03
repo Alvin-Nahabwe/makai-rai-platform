@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { safeHelpEmail } from '@/lib/help/contact';
 import TopBar from '@/components/layout/TopBar';
 import { MAIN_CONTENT_ID } from '@/components/layout/SkipLink';
 import type { ShellData } from '@/lib/shell/types';
@@ -13,9 +14,11 @@ import './shell.css';
  * rail and the context for the narrow top bar (components/layout/ShellProject.tsx); elsewhere nothing.
  */
 export default function AppShell({ shell, project, children }: { shell: ShellData; project?: ReactNode; children: ReactNode }) {
+  // Not shown to the platform administrator, nor when the help address is unset or unreadable (safeHelpEmail logs that).
+  const reportEmail = shell.platformLabel !== null ? null : safeHelpEmail();
   return (
     <div className="shell">
-      <TopBar shell={shell} project={project} />
+      <TopBar shell={shell} project={project} reportEmail={reportEmail} />
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="shell__main">
         {children}
       </main>

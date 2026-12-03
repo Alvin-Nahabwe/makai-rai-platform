@@ -45,7 +45,7 @@ function isPopoverOpen(panel: HTMLElement): boolean {
  * client navigation; closes it when the viewport reaches 1024 px. In a browser without popovers a click on the button
  * toggles a class the closed-state rule also reads. The `popover` property is never written: attributes only.
  */
-export default function TopBar({ shell, project }: { shell: ShellData; project?: ReactNode }) {
+export default function TopBar({ shell, project, reportEmail }: { shell: ShellData; project?: ReactNode; reportEmail?: string | null }) {
   const pathname = usePathname();
   // The bar's logo links to the address's organisation, else the server's homeSlug. The rail's brand also remembers the
   // last of the person's organisations seen while it stayed mounted (Rail's lastSeen), so on a page with no slug in its
@@ -132,7 +132,7 @@ export default function TopBar({ shell, project }: { shell: ShellData; project?:
       </header>
       <div id={PANEL_ID} className="shell-topbar__panel" popover="auto" ref={panelRef} onClick={onPanelClick}
         onBeforeToggle={onBeforeToggle} onToggle={(e) => setExpanded(e.newState === 'open')}>
-        <Rail shell={shell} project={project} />
+        <Rail shell={shell} project={project} reportEmail={reportEmail} />
       </div>
     </>
   );
