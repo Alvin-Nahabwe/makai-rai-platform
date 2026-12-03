@@ -2484,12 +2484,13 @@ path: `npx -y prisma` (written in the release notes only to show the refusal),
 `/app/node_modules/.bin` is a change to the Dockerfile and a release; do not add one to a running
 container.
 
-Checked in local images built from f82dd794, against a throwaway Postgres, on 3 December 2026: the
+Checked in local images built from eecb4f58, against a throwaway Postgres, on 3 December 2026: the
 default command applied all 43 migrations; `migrate status` printed "Database schema is up to
 date!"; `db seed` exited 0; `migrate resolve --rolled-back` with a name that holds a space reached
-Prisma as one argument; `-y`, `--yes`, no argument and an unknown tool each exited 127 with the
-`npx stand-in:` line. Not exercised in an image: `db pull` and `migrate resolve --applied`, which
-take the same path as the commands that were. Not run on the host.
+Prisma as one argument; `-y`, `--yes`, no argument, an empty name, `.`, `..`, a path and an unknown
+tool each exited 127 with the `npx stand-in:` line. On a deliberately failed migration,
+`migrate resolve --rolled-back` and `--applied` each exited 0, and `db pull --print` exited 0. Not
+run on the host, and not run in the compose form.
 
 **If the scan after the tag fails,** for the npm directory or for anything else, do not deploy. For
 this release the scan is a stop: say so in the session, and do not run the host steps. A later
