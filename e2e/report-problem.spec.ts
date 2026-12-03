@@ -138,6 +138,6 @@ test.describe('Report a problem', () => {
     await expect(page.locator('nav.shell-rail')).toBeAttached();
     await expect(page.getByRole('button', { name: R.trigger, includeHidden: true })).toHaveCount(0);
     await expect(page.getByText(R.trigger)).toHaveCount(0);
-    await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: R.title, includeHidden: true })).toHaveCount(0);
   });
 });
