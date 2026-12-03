@@ -40,6 +40,7 @@ secret or host-specific is read from the server `.env` (see "Rules").
 | `ops/host/crontab.root` | root's crontab | root | set by cron | `crontab /root/makrai-stage/crontab.root`, as root, from the staged copy (Task 22) |
 | `ops/host/auditlog.mjs` | `/usr/local/lib/makrai/auditlog.mjs`, mounted read-only into the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 22; T22-3) |
 | `ops/host/makrai-synthetic.sh` | `/usr/local/sbin/makrai-synthetic.sh` | root:root | 0755 | `install -m 0755`, from the stage (Task 20b) |
+| `ops/host/makrai-error-watch.sh` | `/usr/local/sbin/makrai-error-watch.sh` | root:root | 0755 | `install -m 0755` (D-430; it needs the current `makrai-lib.sh` in `/usr/local/bin`) |
 | `scripts/synthetic-journey.mjs` | `/usr/local/lib/makrai/synthetic-journey.mjs`, mounted read-only into a throwaway container of the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 20b) |
 | `ops/host/makrai-rotate-secrets.sh` | `/usr/local/sbin/makrai-rotate-secrets.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (Task 24; section below) |
 | `ops/host/makrai-reminders.sh` | `/usr/local/bin/makrai-reminders.sh` | root:root | 0755 | `install -m 0755`, from the stage (v0.6.0; section below) |
@@ -136,10 +137,11 @@ full procedure, the schedule and what each job reports.
 
 ## Audit log: ship, reconcile, daily email scan (Task 22)
 
-Root runs four jobs from `crontab.root`, each by absolute path (cron's `PATH` has no
+Root runs five jobs from `crontab.root`, each by absolute path (cron's `PATH` has no
 `/usr/local/sbin`), each appending both output streams to its own mode-600 log in
 `/var/log/makrai/`, because root's cron mail is not read. The fourth, the hourly synthetic
-journey (Task 20b), is not an audit-log job; it has its own section, below:
+journey (Task 20b), and the fifth, the error watch (D-430), are not audit-log jobs; each has its own
+section, below:
 
 | When (UTC) | Job | Log | Dead-man check |
 | --- | --- | --- | --- |
@@ -147,8 +149,9 @@ journey (Task 20b), is not an audit-log job; it has its own section, below:
 | 7 past every hour | `makrai-synthetic.sh --ping` | `synthetic.log` | `HC_SYNTHETIC_PING_URL` |
 | 02:00 | `makrai-auditlog-reconcile.sh` | `auditlog-reconcile.log` | `HC_RECONCILE_PING_URL` |
 | 02:30 | `makrai-email-scan.sh --since -26h --ping` | `email-scan.log` | `HC_EMAILSCAN_PING_URL` |
+| every 10 minutes | `makrai-error-watch.sh --ping` | `error-watch.log` | `HC_ERRORS_PING_URL` |
 
-All four run as root and read the server `.env` only as text, key by key (`read_env` in
+All five run as root and read the server `.env` only as text, key by key (`read_env` in
 `makrai-lib.sh`): nothing in that file, which the operator account can write, ever runs as root.
 `auditlog.mjs` runs from root's own copy in `/usr/local/lib/makrai`, never from the checkout.
 
@@ -791,6 +794,35 @@ repository's journey does not reach the host until it is reinstalled. The script
 the container name `docker-nextjs-1`, which comes from the Compose project name `docker`; a
 rename turns every run into `/fail`.
 
+## Error watch (D-430)
+
+`makrai-error-watch.sh` counts the lines that start `APP_ERROR ` in the journal of the web container
+(`CONTAINER_TAG=makrai/docker-nextjs-1`), every 10 minutes, and pings the healthchecks check
+`makrai-errors`: a plain success ping when there are none, `/fail` with a short summary body when
+there are some. The line format, how to read the lines and how to find the full error behind one are
+in [deployment.md 7.5](../../docs/runbooks/deployment.md); the owner's install steps are there too.
+
+- The window is the time since the previous run ended, kept in `/var/lib/makrai/error-watch.until`
+  (without it, the last 10 minutes). The file moves only after a ping was delivered, and only on a
+  `--ping` run, so a look by hand without `--ping` cannot hide errors from cron.
+- A journal that cannot be read, or an unreadable state file, sends no ping at all and exits 3. The
+  check then goes red by silence, which is the point: a success ping would be false.
+- The ping URL is `HC_ERRORS_PING_URL` in the server `.env`, read as text by `read_env`, and goes to
+  curl on a config on stdin, with the body file (mode 600) named by a `data-binary` line. It is
+  never in argv.
+- It needs `ping_fail_body`, which is new in `makrai-lib.sh`, so the library is reinstalled with it.
+- `crontab.root` carries the line. A host whose root crontab was installed before D-430 gets it with
+  the runbook's one line, or with the next staged install of the file.
+
+```bash
+cd /srv/makrai/app
+install -m 0755 ops/host/makrai-lib.sh /usr/local/bin/
+install -m 0755 ops/host/makrai-error-watch.sh /usr/local/sbin/
+```
+
+Not run on the host. The remaining steps (the state directory, the log, the crontab line, the first
+run by hand) are in deployment.md 7.5, step 3.
+
 ## Hourly reminder job (v0.6.0)
 
 The follow-up reminder job (NFR-OBS-02) is route 40, `POST /api/internal/reminders`, called from
@@ -1051,7 +1083,7 @@ what to expect and what to do otherwise.
 line other than `PRECHECK OK`, is a stop: report it and do not start Stage A. Two lines are `info` because
 the right value depends on the release; the agent compares them with these and treats any other as a stop:
 `checkout_tag=v0.5.1` (the tag that carries this script and that production runs) and
-`lib_sha256_prefix=27fedba505bf` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
+`lib_sha256_prefix=9e63d2d9d55b` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
 source). The other lines it reads against fixed values: `env_stat=600 regular file`,
 `env_owner_is_the_checkouts_owner=yes`, `synthetic_last_result=result=pass` with `synthetic_last_age_min`
 at most 70, `tz=UTC`, and `pg_settings` with `logging_collector=off` among the logging settings.

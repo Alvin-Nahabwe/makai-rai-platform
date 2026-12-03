@@ -696,6 +696,96 @@ late or not at all), so the hourly run is on the host.
   reinstall of it (the install chain in the README); so does a change to `makrai-synthetic.sh` or
   to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
 
+### 7.5 Error watch
+
+When a page, route or action fails on the server, or a browser reports an error to
+`/api/client-error`, the app prints one line that starts `APP_ERROR ` (D-430). Every ten minutes the
+host script `makrai-error-watch.sh` counts the new ones and reports to the healthchecks check
+`makrai-errors`. No error service outside the platform is involved. The check goes red, and
+healthchecks emails the owner, when the count is not zero.
+
+- **A line.** There are two forms:
+
+  ```text
+  APP_ERROR kind=server route=/orgs/[orgId]/projects type=render digest=1a2b3c4d name=TypeError
+  APP_ERROR kind=client route=/orgs/:org/projects name=ChunkLoadError digest=none
+  ```
+
+  `kind` says who saw it: the server, or a browser. `route` is where it happened. The server prints
+  the route's pattern, never the address a person typed; the browser's path has its ids, organisation
+  names and invitation tokens masked (`:id`, `:org`, `[token]`) before it is sent. `name` is the class
+  of the error (`TypeError`, `ChunkLoadError`). `digest` is the identifier Next.js gave the error, or
+  `none` when it gave none. A line never holds an error message, a stack, an email address, a query
+  string or anything a person wrote.
+- **Reading the lines.** On the host, as root:
+
+  ```bash
+  journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since -1h -o cat | grep '^APP_ERROR '
+  ```
+
+  Not run on the host. It prints the lines of the last hour, or nothing. The count is a signal
+  and not a number of faults: one broken page that ten people open is ten lines.
+- **Finding the full error.** A line says where and what kind, and the reason is in the same
+  journal. A person who reports a failure reads out the support reference on the screen. Ask for
+  it. On an error page it is the error's digest, and the same digest is the `digest=` of an
+  `APP_ERROR` line when that is not `none`. In an answer to a request that failed (a 500 or
+  worse) it is 8 hexadecimal characters, and the `REQUEST_FAILED` line carries the same
+  `reference`. Search the journal for it. A hit on `REQUEST_FAILED` is the server's side of that
+  one request; a hit on a digest is the line Next.js printed for that error:
+
+  ```bash
+  REF=1a2b3c4d
+  journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since -2d -o cat | grep -F -- "$REF"
+  ```
+
+  Not run on the host, and `1a2b3c4d` is an example: use the reference you were given. The journal
+  keeps 90 days (7.3), so search with `--since -90d` for an older report. A browser line with
+  `digest=none` has no full error on the server: the error happened in the person's browser, and
+  `name` and `route` are all the platform has.
+- **The check.** `makrai-errors` (Cron `*/10 * * * *`, UTC, grace 10 minutes), whose URL is
+  `HC_ERRORS_PING_URL` in the server `.env`. A run with no `APP_ERROR` line sends a success ping.
+  A run with some sends `/fail` with a body that starts `<n> APP_ERROR lines`, then up to 5 distinct
+  summaries with their counts (`2x kind=server route=... name=... digest=...`), so the alert email
+  says what failed before anyone logs in. A run that cannot read the journal, or whose ping does not
+  go through, sends nothing. The check then goes red by silence, 10 minutes after its slot.
+- **No gaps, no repeats.** Each run covers the time since the previous run ended, kept in
+  `/var/lib/makrai/error-watch.until`. The file moves only after a ping was delivered, so a run that
+  failed is covered by the next one, and a line is counted once. Running the script by hand
+  without `--ping` shows the window and the summary and leaves the file alone. A hand run with
+  `--ping` counts as a run: it clears the lines it reports from the next cron run's view.
+- **The log.** `/var/log/makrai/error-watch.log`, mode 600. A run prints `error-watch window=` with
+  both ends, then the summary, so `tail -n 8` shows the last run.
+
+The owner's steps, as root on the host, once the release that carries the script is deployed
+(section 8):
+
+1. In healthchecks, create the check `makrai-errors`: schedule Cron `*/10 * * * *`, time zone UTC,
+   grace time 10 minutes, with the owner's email as the channel. Copy its ping URL.
+2. Add the line `HC_ERRORS_PING_URL=` followed by the ping URL to `/srv/makrai/app/.env`, in an
+   editor. The URL is a secret: do not paste it into a shell command, where the shell would keep it
+   in its history. Keep the file at mode 600.
+3. Install the script and the library, which now holds `ping_fail_body`, then the state directory
+   and the log. Add the crontab line, once. Run the script once by hand, as the crontab will:
+
+   ```bash
+   cd /srv/makrai/app
+   install -m 0755 ops/host/makrai-lib.sh /usr/local/bin/
+   install -m 0755 ops/host/makrai-error-watch.sh /usr/local/sbin/
+   install -d -m 700 /var/lib/makrai
+   { [ -e /var/log/makrai/error-watch.log ] || install -m 0600 /dev/null /var/log/makrai/error-watch.log; }
+   crontab -l | grep -qF makrai-error-watch.sh || { crontab -l; echo '*/10 * * * * /usr/local/sbin/makrai-error-watch.sh --ping >> /var/log/makrai/error-watch.log 2>&1'; } | crontab -
+   /usr/local/sbin/makrai-error-watch.sh --ping >> /var/log/makrai/error-watch.log 2>&1; echo rc=$?
+   tail -n 4 /var/log/makrai/error-watch.log
+   ```
+
+   Not run on the host. It should print `rc=0` and a log ending `0 APP_ERROR lines`, and the
+   `makrai-errors` check should turn green. If it prints `rc=1`, the window held
+   real errors: read them (above), and the next run clears the check. If it prints `rc=3`, the log
+   says why (the journal, the state file or the ping) and nothing was pinged.
+
+Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
+check in healthchecks. The script and the library function are inert until cron runs them.
+
 ---
 
 ## 8. Update / Redeployment Procedure

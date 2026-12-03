@@ -24,6 +24,22 @@
     "92a9881f439d08b6": {
       "status": "not-run",
       "reason": "deployment.md 9.9, marking a failed v0.13.0 migration rolled back: not run on the host. The v0.13.0 rehearsal ran prisma migrate resolve --rolled-back with each migration's name written out, against its own stack (exit 0); that log is in the build machine's scratch space, not under docs/runbooks/runs/."
+    },
+    "d7f7be08430e61aa": {
+      "status": "not-run",
+      "reason": "deployment.md 7.5, reading the APP_ERROR lines of the last hour: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+    },
+    "9350641db8d575c0": {
+      "status": "not-run",
+      "reason": "deployment.md 7.5, searching the journal for a reference or digest: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+    },
+    "365e3eb70b71cd39": {
+      "status": "not-run",
+      "reason": "deployment.md 7.5, the owner's install of the error watch (library, script, state directory, log, crontab line, one run by hand): not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+    },
+    "1ecb28f4a48590d7": {
+      "status": "not-run",
+      "reason": "ops/host/README.md, Error watch (D-430), installing the library and the script: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     }
   }
 }

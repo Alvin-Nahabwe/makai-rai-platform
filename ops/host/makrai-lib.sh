@@ -80,7 +80,10 @@ read_env() {
 # exists as an argument to any process. Because the URL is now written into a
 # config, a character that would end the quoted string or start a new line (and so
 # could add a config line of its own, such as `output = ...`) is refused.
-_ping() { # $1 = variable name, $2 = suffix ("" or "/fail")
+# The URL a check variable holds, or a refusal. A ping URL is written into a curl config, so a
+# character that would end the quoted string or start a new line (and so could add a config line of
+# its own, such as `output = ...`) is refused, and so is an unset or empty variable.
+_ping_url_check() { # $1 = variable name
   local url="${!1:-}"
   if [ -z "$url" ]; then
     echo "makrai-lib: $1 is unset or empty; nothing was pinged." >&2
@@ -91,10 +94,36 @@ _ping() { # $1 = variable name, $2 = suffix ("" or "/fail")
       echo "makrai-lib: $1 holds a quote, a backslash or whitespace; nothing was pinged." >&2
       return 1 ;;
   esac
-  printf 'url = "%s%s"\n' "$url" "$2" | curl -fsS -m 10 --retry 3 -o /dev/null --config -
+}
+
+_ping() { # $1 = variable name, $2 = suffix ("" or "/fail")
+  _ping_url_check "$1" || return 1
+  printf 'url = "%s%s"\n' "${!1}" "$2" | curl -fsS -m 10 --retry 3 -o /dev/null --config -
 }
 ping_ok()   { _ping "$1" ""; }
 ping_fail() { _ping "$1" "/fail"; }
+
+# A failure ping that carries a short text body: `ping_fail_body <VAR> <bodyfile>`. healthchecks
+# shows the body with the failure, so the alert says what failed. Same rules as _ping: the URL goes
+# to curl on the stdin config and never in argv, and the body is named by a `data-binary` config
+# line, so the file's content is not in argv either. The body file must be a regular file of mode
+# 600 (the discipline of every other file these scripts write), and its
+# path must be safe to write inside a quoted config value. It returns 1, sending nothing, when any
+# of that fails. The caller removes the file.
+ping_fail_body() { # $1 = variable name, $2 = body file
+  local body=${2:-}
+  _ping_url_check "$1" || return 1
+  case "$body" in
+    ''|*[\"\\[:space:]]*)
+      echo "makrai-lib: the body file name is empty or holds a quote, a backslash or whitespace; nothing was pinged." >&2
+      return 1 ;;
+  esac
+  if [ ! -f "$body" ] || [ ! -r "$body" ] || [ "$(stat -c %a -- "$body")" != 600 ]; then
+    echo "makrai-lib: the body file is missing or is not mode 600; nothing was pinged." >&2
+    return 1
+  fi
+  printf 'url = "%s/fail"\ndata-binary = "@%s"\n' "${!1}" "$body" | curl -fsS -m 10 --retry 3 -o /dev/null --config -
+}
 
 # A content-free mail to the administrator, through the platform's own Resend
 # account. The subject names the job and what happened and the body is fixed
