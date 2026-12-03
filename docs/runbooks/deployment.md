@@ -812,16 +812,22 @@ gh workflow run image-scan.yml -R <owner>/<repo> -f scanners=vuln,secret
 ```
 
 It scans the two release images and the postgres and nginx images the compose file pins. It fails
-when an image has a CRITICAL advisory that has a fix, or a CRITICAL-rated secret, or could not be
-scanned (`.github/workflows/image-scan.yml`: `--severity CRITICAL --ignore-unfixed --exit-code 1`).
-A failed run stops the deploy until the owner has read which image and which advisory
+on a CRITICAL advisory that has a fix (`--severity CRITICAL --ignore-unfixed --exit-code 1`), on a
+secret Trivy rates HIGH or CRITICAL (a second call, with no ignore or allow file:
+`--scanners secret --severity HIGH,CRITICAL --exit-code 1`), and on an image that could not be
+scanned (`.github/workflows/image-scan.yml`).
+A failed run stops the deploy until the owner has read which image and which advisory or secret
 (`gh run view <run id> -R <owner>/<repo> --log-failed`) and has decided: move the pin or the
 dependency in a new release, or deploy with the finding. The decision and its reason go in the
 register. For v0.6.1 the run failed on the nginx image and the owner chose a new release, v0.6.2.
-A green run says nothing about advisories below CRITICAL or without a fix. Run it before anything
+A green run says nothing about advisories below CRITICAL or without a fix. Nor does it say anything
+about secrets Trivy rates below HIGH, or about files under paths Trivy's built-in secret rules skip:
+`node_modules`, `test`, `examples` and `vendor`. Run it before anything
 else is merged to `main`: started this way it reads the compose file's pins from `main`, not from
 the tag, and the two release images from the latest release. The same scan also runs every day on
-`main`; while a finding stays, that daily run fails and its dead-man check alerts.
+`main` and checks vulnerabilities only. While a vulnerability finding stays, that daily run fails and
+its dead-man check alerts. A secret fails only a run started with `scanners=vuln,secret`. If the
+owner deploys with one, no daily run fails or alerts for it.
 
 **Before the v0.6.1 tag.** No v0.6.1 tag before the pull request that publishes version 2 of the
 legal texts is merged. CI does not run the release-candidate cases (`.github/workflows/ci.yml:241`
@@ -2435,6 +2441,75 @@ published. Then take a fresh backup with 8.2's block for a release that adds a m
 says, and run 8.3 steps 4 and 5 again. The return of the checkout and `.env`, the `FAILED` read
 on a real failure, the fresh backup and setting them forward again were not run, in the
 rehearsal or on the host.
+
+### 9.10 v0.13.1: npm out of the images
+
+**What v0.13.1 changes.** The two images and nothing else: no application code, no content, no
+migration, and no change to the compose file or nginx's (`git diff v0.13.0 v0.13.1 --
+docker/docker-compose.prod.yml docker/nginx/` prints nothing). Postgres and nginx keep the pins
+v0.13.0 has. So 8.2's migration block and its backup gate do not apply to this deploy, and 8.3
+steps 4, 6 and 7 do not either. The 8.2 pre-check does apply, with v0.13.0 as PREV. The migrator is
+still pulled in step 3: `.env` names it, and the secrets rotation script
+(`ops/host/makrai-rotate-secrets.sh`) runs it. The release notes (`docs/releases/v0.13.1.md`) hold
+the commands.
+
+**Why.** The npm command-line tool in the `node:22-alpine` base image bundles cross-spawn 7.0.6
+(CVE-2026-137199, GHSA-ghv9-86vm-4v8m, fixed in 7.1.0), and the image scan failed on it for
+v0.13.0 (register row D-456). Neither production image needs npm. The `runner` and `migrator`
+stages of `docker/Dockerfile` now delete `/usr/local/lib/node_modules/npm`, `/usr/local/bin/npm`
+and `/usr/local/bin/npx`. The `deps` and `builder` stages keep npm, because the build uses it. The
+deleted files stay as unreachable bytes in the image's lower layers, and the final filesystem has
+none. Scanners read the final filesystem, so the finding should clear; the scan after the tag
+(8.1) is the check. D-456 closes when it passes and the owner reports v0.13.1 "deployed"; until the
+deploy, production still runs v0.13.0's images and their finding.
+
+**The stand-in.** Every operator command in these runbooks is written `migrator npx prisma ...`,
+and the migrator's default command is `npx prisma migrate deploy`. So the migrator image carries a
+small stand-in under the name `npx`. Its source is `docker/npx-standin.sh`; the Dockerfile copies
+it to `/usr/local/bin/npx` with mode 0755, after the deletion. The web image has no `npx` at all.
+
+- It runs one tool from `/app/node_modules/.bin`, with that directory first on `PATH`, and hands
+  over every later argument exactly as it came, so `migrate resolve --rolled-back "$FAILED"` reaches
+  Prisma with the migration name whole.
+- It takes no flags of its own and never touches the network. It never downloads or installs a
+  tool.
+- It refuses, with exit code 127 and one line on stderr that begins `npx stand-in:`, in four cases:
+  no argument; a first argument that starts with `-` (`-y`, `--yes`, `-p`); a first argument that
+  contains `/`; and a name that is not an executable file in `/app/node_modules/.bin`.
+- Prisma's seed command, `npx tsx prisma/seed.ts`, runs through a shell that finds the stand-in on
+  `PATH`, so `migrator npx prisma db seed` works.
+
+**Commands that work unchanged from v0.13.1 on.** Every `migrator npx prisma ...` command in
+sections 6, 8 and 9 and in `troubleshooting.md`, and the call in the rotation script:
+`migrate status`, `migrate resolve --rolled-back`, `migrate resolve --applied`, `db seed` and
+`db pull`, and the migrator's own `migrate deploy`. The commands need no edit: no operator command
+in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and `tsx`
+inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
+path: `npx -y prisma` (written in the release notes only to show the refusal),
+`npx prisma@7.10.1 ...` and `npx ./script` all exit 127. A tool that is not in
+`/app/node_modules/.bin` is a change to the Dockerfile and a release; do not add one to a running
+container.
+
+Checked in local images built from eecb4f58, against a throwaway Postgres, on 3 December 2026: the
+default command applied all 43 migrations; `migrate status` printed "Database schema is up to
+date!"; `db seed` exited 0; `migrate resolve --rolled-back` with a name that holds a space reached
+Prisma as one argument; `-y`, `--yes`, no argument, an empty name, `.`, `..`, a path and an unknown
+tool each exited 127 with the `npx stand-in:` line. On a deliberately failed migration,
+`migrate resolve --rolled-back` and `--applied` each exited 0, and `db pull --print` exited 0. Not
+run on the host, and not run in the compose form.
+
+**If the scan after the tag fails,** for the npm directory or for anything else, do not deploy. For
+this release the scan is a stop: say so in the session, and do not run the host steps. A later
+change to the base image keeps the deletions: `__tests__/lint/no-npm-in-images.test.ts` fails if
+either stage stops removing the three paths, if the stand-in leaves the migrator, or if `deps` or
+`builder` start deleting npm.
+
+**Rollback to v0.13.0** is the app rollback of 9.2: the checkout back to `v0.13.0` and the two
+image references in `.env` back to PREV's, then the swap. No migration ran, so 9.3 does not apply,
+and the database, content 5.3.0 and the restore test's seal files stay as v0.13.0 left them. The
+rollback brings back the image with the npm directory and the scan finding, and the daily scan does
+not show it: it reads the latest release (`image-scan.yml`), which stays v0.13.1 after a host
+rollback, so the scan stays green while production runs v0.13.0's images.
 
 ---
 
