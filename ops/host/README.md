@@ -40,7 +40,7 @@ secret or host-specific is read from the server `.env` (see "Rules").
 | `ops/host/crontab.root` | root's crontab | root | set by cron | `crontab /root/makrai-stage/crontab.root`, as root, from the staged copy (Task 22) |
 | `ops/host/auditlog.mjs` | `/usr/local/lib/makrai/auditlog.mjs`, mounted read-only into the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 22; T22-3) |
 | `ops/host/makrai-synthetic.sh` | `/usr/local/sbin/makrai-synthetic.sh` | root:root | 0755 | `install -m 0755`, from the stage (Task 20b) |
-| `ops/host/makrai-error-watch.sh` | `/usr/local/sbin/makrai-error-watch.sh` | root:root | 0755 | `install -m 0755` (D-430; it needs the current `makrai-lib.sh` in `/usr/local/bin`) |
+| `ops/host/makrai-error-watch.sh` | `/usr/local/sbin/makrai-error-watch.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (D-430; it needs the current `makrai-lib.sh` in `/usr/local/bin`) |
 | `scripts/synthetic-journey.mjs` | `/usr/local/lib/makrai/synthetic-journey.mjs`, mounted read-only into a throwaway container of the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 20b) |
 | `ops/host/makrai-rotate-secrets.sh` | `/usr/local/sbin/makrai-rotate-secrets.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (Task 24; section below) |
 | `ops/host/makrai-reminders.sh` | `/usr/local/bin/makrai-reminders.sh` | root:root | 0755 | `install -m 0755`, from the stage (v0.6.0; section below) |
@@ -815,13 +815,21 @@ in [deployment.md 7.5](../../docs/runbooks/deployment.md); the owner's install s
   the runbook's one line, or with the next staged install of the file.
 
 ```bash
-cd /srv/makrai/app
-install -m 0755 ops/host/makrai-lib.sh /usr/local/bin/
-install -m 0755 ops/host/makrai-error-watch.sh /usr/local/sbin/
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
+install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
+printf '%s  %s\n' \
+  9e63d2d9d55bc1a19a1a56bd3932ecdcdb7b20ddb356b4dca0bbcb92d46a3710 /root/makrai-stage/makrai-lib.sh \
+  323ac4620ff0f403c31ffcadf1be5723a1dd436a9161ae8d3b20bdc5089effa7 /root/makrai-stage/makrai-error-watch.sh \
+  | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
+  && install -m 0755 /root/makrai-stage/makrai-error-watch.sh /usr/local/sbin/makrai-error-watch.sh
 ```
 
-Not run on the host. The remaining steps (the state directory, the log, the crontab line, the first
-run by hand) are in deployment.md 7.5, step 3.
+Not run on the host. It prints two lines ending `OK`; if either ends `FAILED`, nothing is installed. Each
+hash is the file's at the release that carries D-430; check them against the merged commit first. The
+remaining steps (the state directory, the log, the crontab line, the first run by hand) are in
+deployment.md 7.5, step 4.
 
 ## Hourly reminder job (v0.6.0)
 

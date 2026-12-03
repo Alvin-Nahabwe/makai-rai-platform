@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -452,6 +453,32 @@ describe('the host files', () => {
   it('runs from root\'s crontab every 10 minutes, with --ping, into its own log', () => {
     const lines = readFileSync(path.join(HOST, 'crontab.root'), 'utf8').split('\n');
     expect(lines).toContain('*/10 * * * * /usr/local/sbin/makrai-error-watch.sh --ping >> /var/log/makrai/error-watch.log 2>&1');
+  });
+
+  it('installs root\'s two files from the stage, only after their real sha256 matches (as 9.9 does), in runbook 7.5 and the README', () => {
+    const sha = (f: string): string => createHash('sha256').update(readFileSync(path.join(HOST, f))).digest('hex');
+    for (const [name, text] of [
+      ['README', readFileSync(path.join(HOST, 'README.md'), 'utf8')],
+      ['runbook 7.5', readFileSync('docs/runbooks/deployment.md', 'utf8')],
+    ] as const) {
+      expect(text, `${name}: the library's sha256 is stale or missing`).toContain(`${sha('makrai-lib.sh')} /root/makrai-stage/makrai-lib.sh`);
+      expect(text, `${name}: the script's sha256 is stale or missing`).toContain(`${sha(SCRIPT)} /root/makrai-stage/${SCRIPT}`);
+      expect(text, name).toContain(`install -m 0600 /srv/makrai/app/ops/host/${SCRIPT} /root/makrai-stage/${SCRIPT}`);
+      expect(text, name).toContain(`&& install -m 0755 /root/makrai-stage/${SCRIPT} /usr/local/sbin/${SCRIPT}`);
+      expect(text, name).toContain('&& install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh');
+      // Never straight from the operator-writable checkout into root's paths.
+      expect(text, name).not.toContain(`install -m 0755 ops/host/${SCRIPT} /usr/local/sbin/`);
+      expect(text, name).not.toContain(`install -m 0755 /srv/makrai/app/ops/host/${SCRIPT}`);
+    }
+  });
+
+  it('tells the reader to find a server error by the reference a person reports, or by the time and route of its line, not by a server line\'s digest', () => {
+    const runbook = readFileSync('docs/runbooks/deployment.md', 'utf8');
+    const section = runbook.slice(runbook.indexOf('### 7.5 Error watch'), runbook.indexOf('## 8. Update / Redeployment Procedure')).replace(/\s+/g, ' ');
+    expect(section).toContain('Server lines print `digest=none`');
+    expect(section).toContain('the reference a person reports');
+    expect(section).toMatch(/time and route/);
+    expect(section, 'the server example line must not carry a digest').not.toMatch(/APP_ERROR kind=server [^\n]*digest=[0-9a-f]{6,}/);
   });
 
   it('is described in the host README and in runbook 7.5', () => {

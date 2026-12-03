@@ -707,16 +707,16 @@ healthchecks emails the owner, when the count is not zero.
 - **A line.** There are two forms:
 
   ```text
-  APP_ERROR kind=server route=/orgs/[orgId]/projects type=render digest=1a2b3c4d name=TypeError
+  APP_ERROR kind=server route=/orgs/[orgId]/projects type=render digest=none name=TypeError
   APP_ERROR kind=client route=/orgs/:org/projects name=ChunkLoadError digest=none
   ```
 
   `kind` says who saw it: the server, or a browser. `route` is where it happened. The server prints
   the route's pattern, never the address a person typed; the browser's path has its ids, organisation
   names and invitation tokens masked (`:id`, `:org`, `[token]`) before it is sent. `name` is the class
-  of the error (`TypeError`, `ChunkLoadError`). `digest` is the identifier Next.js gave the error, or
-  `none` when it gave none. A line never holds an error message, a stack, an email address, a query
-  string or anything a person wrote.
+  of the error (`TypeError`, `ChunkLoadError`). Server lines print `digest=none`. A client line may
+  carry a digest for an error that only happened in the browser. A line never holds an error message,
+  a stack, an email address, a query string or anything a person wrote.
 - **Reading the lines.** On the host, as root:
 
   ```bash
@@ -726,22 +726,24 @@ healthchecks emails the owner, when the count is not zero.
   Not run on the host. It prints the lines of the last hour, or nothing. The count is a signal
   and not a number of faults: one broken page that ten people open is ten lines.
 - **Finding the full error.** A line says where and what kind, and the reason is in the same
-  journal. A person who reports a failure reads out the support reference on the screen. Ask for
-  it. On an error page it is the error's digest, and the same digest is the `digest=` of an
-  `APP_ERROR` line when that is not `none`. In an answer to a request that failed (a 500 or
-  worse) it is 8 hexadecimal characters, and the `REQUEST_FAILED` line carries the same
-  `reference`. Search the journal for it. A hit on `REQUEST_FAILED` is the server's side of that
-  one request; a hit on a digest is the line Next.js printed for that error:
+  journal. Server lines carry no digest, so there are two ways in. First, search the journal for the reference a person reports:
+  ask whoever reports a failure for the support reference on the screen. On an error page the reference is the error's digest, and Next.js prints a
+  `digest: '1a2b3c4d'` line with the full error in the container's own output. In an answer to a
+  request that failed (a 500 or worse) the reference is 8 hexadecimal characters, and the
+  `REQUEST_FAILED` line carries the same `reference`. Second, when nobody has a reference, go by
+  the time and route of the `APP_ERROR` line: print the lines around it with their times and read
+  what the container logged next to it.
 
   ```bash
   REF=1a2b3c4d
   journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since -2d -o cat | grep -F -- "$REF"
+  journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since -1h -o short-iso | grep -F -B5 -A5 'APP_ERROR kind=server route=/orgs/[orgId]/projects'
   ```
 
-  Not run on the host, and `1a2b3c4d` is an example: use the reference you were given. The journal
-  keeps 90 days (7.3), so search with `--since -90d` for an older report. A browser line with
-  `digest=none` has no full error on the server: the error happened in the person's browser, and
-  `name` and `route` are all the platform has.
+  Not run on the host. `1a2b3c4d` and the route are examples: use the reference you were given and
+  the route on the line. The journal keeps 90 days (7.3), so search with `--since -90d` for an older
+  report. A client line has no full error on the server when its digest is `none`: the error
+  happened in the person's browser, and `name` and `route` are all the platform has.
 - **The check.** `makrai-errors` (Cron `*/10 * * * *`, UTC, grace 10 minutes), whose URL is
   `HC_ERRORS_PING_URL` in the server `.env`. A run with no `APP_ERROR` line sends a success ping.
   A run with some sends `/fail` with a body that starts `<n> APP_ERROR lines`, then up to 5 distinct
@@ -764,14 +766,30 @@ The owner's steps, as root on the host, once the release that carries the script
 2. Add the line `HC_ERRORS_PING_URL=` followed by the ping URL to `/srv/makrai/app/.env`, in an
    editor. The URL is a secret: do not paste it into a shell command, where the shell would keep it
    in its history. Keep the file at mode 600.
-3. Install the script and the library, which now holds `ping_fail_body`, then the state directory
-   and the log. Add the crontab line, once. Run the script once by hand, as the crontab will:
+3. Stage the library, which now holds `ping_fail_body`, and the script, check their hashes, and only
+   then install them. The checkout is writable by the operator, so root installs from the stage, not
+   from the checkout. Each hash is the file's at the release that carries D-430; check them against
+   the merged commit first.
 
    ```bash
-   cd /srv/makrai/app
-   install -m 0755 ops/host/makrai-lib.sh /usr/local/bin/
-   install -m 0755 ops/host/makrai-error-watch.sh /usr/local/sbin/
-   install -d -m 700 /var/lib/makrai
+   install -d -m 0700 /root/makrai-stage
+   install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
+   install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
+   printf '%s  %s\n' \
+     9e63d2d9d55bc1a19a1a56bd3932ecdcdb7b20ddb356b4dca0bbcb92d46a3710 /root/makrai-stage/makrai-lib.sh \
+     323ac4620ff0f403c31ffcadf1be5723a1dd436a9161ae8d3b20bdc5089effa7 /root/makrai-stage/makrai-error-watch.sh \
+     | sha256sum -c --strict \
+     && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
+     && install -m 0755 /root/makrai-stage/makrai-error-watch.sh /usr/local/sbin/makrai-error-watch.sh
+   ```
+
+   Not run on the host. It prints two lines ending `OK`. If either ends `FAILED`, nothing is
+   installed.
+4. Create the state directory and the log, add the crontab line once, and run the script once by
+   hand, as the crontab will:
+
+   ```bash
+   install -d -m 0700 /var/lib/makrai
    { [ -e /var/log/makrai/error-watch.log ] || install -m 0600 /dev/null /var/log/makrai/error-watch.log; }
    crontab -l | grep -qF makrai-error-watch.sh || { crontab -l; echo '*/10 * * * * /usr/local/sbin/makrai-error-watch.sh --ping >> /var/log/makrai/error-watch.log 2>&1'; } | crontab -
    /usr/local/sbin/makrai-error-watch.sh --ping >> /var/log/makrai/error-watch.log 2>&1; echo rc=$?
@@ -779,9 +797,9 @@ The owner's steps, as root on the host, once the release that carries the script
    ```
 
    Not run on the host. It should print `rc=0` and a log ending `0 APP_ERROR lines`, and the
-   `makrai-errors` check should turn green. If it prints `rc=1`, the window held
-   real errors: read them (above), and the next run clears the check. If it prints `rc=3`, the log
-   says why (the journal, the state file or the ping) and nothing was pinged.
+   `makrai-errors` check should turn green. If it prints `rc=1`, the window held real errors: read
+   them (above), and the next run clears the check. If it prints `rc=3`, the log says why (the
+   journal, the state file or the ping) and nothing was pinged.
 
 Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
 check in healthchecks. The script and the library function are inert until cron runs them.
