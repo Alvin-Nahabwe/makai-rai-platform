@@ -12,6 +12,9 @@ import './shell.css';
  *
  * `project` is the signed-in layout's `@project` slot (owner ruling R4): on a page of a project, the project block for the
  * rail and the context for the narrow top bar (components/layout/ShellProject.tsx); elsewhere nothing.
+ *
+ * It also computes the report address (the help address) the top bar and rail use for "Report a problem" (D-014): null for the
+ * platform administrator and when the address is unset or unreadable, so nothing is offered then.
  */
 export default function AppShell({ shell, project, children }: { shell: ShellData; project?: ReactNode; children: ReactNode }) {
   // Not shown to the platform administrator, nor when the help address is unset or unreadable (safeHelpEmail logs that).

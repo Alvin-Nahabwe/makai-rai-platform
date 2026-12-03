@@ -551,6 +551,7 @@
 .shell-rail__actions {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 
@@ -559,6 +560,36 @@
 .shell-rail__actions > :first-child {
   flex: 1 1 auto;
   min-inline-size: 0;
+}
+
+/* "Report a problem" (D-014) takes a row of its own above Sign out and the switch, drawn as Sign out is (the navy control with
+   the shell-muted border, globals.css); where it is absent, Sign out and the switch still share the one row (the row wraps
+   only for this button, whose basis is the whole row). Sign out's basis is zero so that, with the row allowed to wrap, it
+   still takes the room the switch leaves instead of pushing the switch onto a row of its own. */
+.shell-rail__actions .shell-rail__signout {
+  flex: 1 1 0;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.shell-rail__actions > .shell-rail__report {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target-primary);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-shell-muted);
+  border-radius: var(--radius-control);
+  background-color: var(--color-shell);
+  color: var(--color-shell-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.shell-rail__actions > .shell-rail__report:hover {
+  background-color: var(--color-shell-hover);
 }
 
 .shell-rail__actions .shell-theme {
@@ -806,6 +837,18 @@
 .shell-org__link[aria-current='true'] {
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
+}
+
+/* The report dialog's address (D-014): shown to be read, selected and copied. One press selects all of it; it wraps inside a
+   long address rather than scrolling (a scrolling box would take focus in some browsers, and Cancel must come first). */
+.shell-report__address {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-container);
+  border-radius: var(--radius-control);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 /* ── Print: the page's content only ── */

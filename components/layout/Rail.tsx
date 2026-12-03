@@ -62,8 +62,8 @@ function Item({ item }: { item: RailItem }) {
  * platform's name under it, one link to Home, as the locked sketch draws it), the organisation switcher (not for the platform
  * administrator, L2-61), the items, the project block when a project is in context (the `@project` slot, owner ruling R4,
  * between the main items and the lower group), then the lower group (Members and Organisation) and a foot, both staying put
- * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, Sign out
- * and the theme switch, so a person moving by
+ * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, "Report a
+ * problem" (when there is an address to write to, D-014), Sign out and the theme switch, so a person moving by
  * landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
  * is in the action orange (the project block's "You are here" takes the on-shell accent token, see shell.css).
  *
@@ -82,7 +82,14 @@ function Item({ item }: { item: RailItem }) {
  * else the server's homeSlug. It is remembered in state, updated during render when the address names one of the person's
  * own organisations (React's "storing information from previous renders"), so the first render already has it.
  */
-export default function Rail({ shell, project }: { shell: ShellData; project?: ReactNode; reportEmail?: string | null }) {
+export default function Rail({ shell, project, reportEmail, onReportProblem }: {
+  shell: ShellData;
+  project?: ReactNode;
+  /** The help address: with one the foot holds the "Report a problem" trigger; null or absent, no trigger (D-014). */
+  reportEmail?: string | null;
+  /** The trigger's press. The dialog it opens is the top bar's, outside the Menu panel this rail sits in below 1024 px. */
+  onReportProblem?: () => void;
+}) {
   const pathname = usePathname();
   const addressSlug = currentOrgSlug(pathname);
   const signOutPending = useRef(false);
@@ -150,6 +157,12 @@ export default function Rail({ shell, project }: { shell: ShellData; project?: R
           {items.filter((i) => i.key === 'account').map((item) => <Item key={item.key} item={item} />)}
         </ul>
         <div className="shell-rail__actions">
+          {reportEmail != null ? (
+            <button type="button" className="shell-rail__report" aria-haspopup="dialog" onClick={onReportProblem}>
+              <Icon name="pencil" />
+              {SHELL_COPY.report.trigger}
+            </button>
+          ) : null}
           <SignOutWithDraftsGuard userId={shell.userId} onPhase={showSignOut}>
             <button type="button" className="shell-rail__signout" onClick={() => { void signOutFromRail(shell.userId, showSignOut, signOutPending); }}>
               <Icon name="log-out" />

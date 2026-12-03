@@ -13,6 +13,22 @@ export const SHELL_COPY = Object.freeze({
   signOut: 'Sign out',
   switchOrganisation: 'Switch organisation',
   theme: Object.freeze({ toDark: 'Switch to dark theme', toLight: 'Switch to light theme' }),
+  /**
+   * "Report a problem" (D-014): the rail's trigger and the dialog it opens. The platform stores and sends nothing; the dialog
+   * shows the help address, with Copy address and a link that opens the person's own email program. `subject` is the fixed
+   * subject of that email.
+   */
+  report: Object.freeze({
+    trigger: 'Report a problem',
+    title: 'Report a problem or idea',
+    lead: 'Write to us at this address. Say what you were doing and what happened.',
+    copy: 'Copy address',
+    copied: 'Address copied.',
+    copyFailed: 'Copying did not work. Select the address and copy it yourself.',
+    open: 'Open email',
+    cancel: 'Cancel',
+    subject: 'Problem report',
+  }),
   public: Object.freeze({ about: 'About', signIn: 'Sign in' }),
   /** The footer's first site link, to Help's legal section (plan 1A Task 12, R7), and the names of its two logos. */
   footer: Object.freeze({ termsAndPrivacy: 'Terms and privacy', makaiLogo: 'MAK-AI', dswbLogo: 'Data Science Without Borders' }),

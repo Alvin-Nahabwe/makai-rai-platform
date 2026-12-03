@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
 import Rail from '@/components/layout/Rail';
+import { ReportProblemDialog } from '@/components/layout/ReportProblemDialog';
 import { ShellPlace } from '@/components/layout/ShellPlace';
 import { MAKAI_LOGO } from '@/components/layout/logos';
 import { SHELL_COPY } from '@/lib/shell/copy';
@@ -54,9 +55,13 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
   const home = orgHref(railOrgSlug(pathname, null, shell), '/dashboard');
   const barRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const lastPathname = useRef(pathname);
   // No state in the server markup: the mount sync and every toggle set it (L2-44 amended).
   const [expanded, setExpanded] = useState<boolean | undefined>(undefined);
+  // The "Report a problem" dialog (D-014). Rendered below, outside the panel; only when there is an address to show, and only while open.
+  const [reportOpen, setReportOpen] = useState(false);
+  const reportWasOpen = useRef(false);
 
   /** Places the panel's top edge at the bar's bottom edge (never above the viewport). */
   const placePanel = useCallback((panel: HTMLElement) => {
@@ -96,6 +101,24 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
     closePanel();
   }, [pathname, closePanel]);
 
+  // The trigger is in the rail. Below 1024 px the rail is in the panel: close the panel first (showModal() would close it
+  // anyway), which hands focus to the Menu button, so the dialog's invoker is something that is still on screen.
+  const openReport = () => {
+    closePanel();
+    setReportOpen(true);
+  };
+
+  // After the dialog closes, focus must not be left on <body>: the browser returns it to the invoker, and if the invoker is
+  // hidden (the trigger inside the closed panel, at phone width) there is nowhere to return it, so it goes to the Menu button.
+  // Where the Menu button is the one on screen it has the focus already; from 1024 px it is hidden and the trigger has it.
+  useEffect(() => {
+    if (reportWasOpen.current && !reportOpen) {
+      const active = document.activeElement;
+      if (active === null || active === document.body) menuButtonRef.current?.focus();
+    }
+    reportWasOpen.current = reportOpen;
+  }, [reportOpen]);
+
   const onBeforeToggle = (e: ToggleEvent<HTMLDivElement>) => {
     if (e.newState === 'open') placePanel(e.currentTarget);
   };
@@ -118,7 +141,7 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
     <>
       <header className="shell-topbar" ref={barRef}>
         <button type="button" className="shell-topbar__menu-button" popoverTarget={PANEL_ID} aria-controls={PANEL_ID}
-          aria-expanded={expanded} onClick={onMenuClick}>
+          aria-expanded={expanded} onClick={onMenuClick} ref={menuButtonRef}>
           <Icon name="menu" />
           {SHELL_COPY.menu}
         </button>
@@ -132,8 +155,11 @@ export default function TopBar({ shell, project, reportEmail }: { shell: ShellDa
       </header>
       <div id={PANEL_ID} className="shell-topbar__panel" popover="auto" ref={panelRef} onClick={onPanelClick}
         onBeforeToggle={onBeforeToggle} onToggle={(e) => setExpanded(e.newState === 'open')}>
-        <Rail shell={shell} project={project} reportEmail={reportEmail} />
+        <Rail shell={shell} project={project} reportEmail={reportEmail} onReportProblem={openReport} />
       </div>
+      {/* Mounted only while open, so a page holds one <dialog> (the idle warning's) until this one is asked for, and the address is
+          not in every page's markup. Outside the panel: showModal() closes an open popover and a dialog inside would go with it. */}
+      {reportEmail != null && reportOpen ? <ReportProblemDialog open email={reportEmail} onClose={() => setReportOpen(false)} /> : null}
     </>
   );
 }
