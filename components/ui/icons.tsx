@@ -68,6 +68,9 @@
  *   log-out
  *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/log-out.svg
  *     sha256 f24b5b45c05a3acc346af8095408f6ba197ff58ea1641a4f2cb25a9702d2c0ac
+ *   mail (fetched 3 Dec 2026 with the owner's approval)
+ *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/mail.svg
+ *     sha256 3236a51d5b8ce9b0528cf2e6ad07e527bd636dded6f5a9d656072052b99caea8
  *   menu
  *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/menu.svg
  *     sha256 af6491988ac1ba30dc5414f485bc48713e957e1edb0fbef4a0dd8691c3c21598
@@ -127,6 +130,7 @@ export const ICONS: Readonly<Record<IconName, readonly IconElement[]>> = {
   'home': [['path', {d: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'}], ['path', {d: 'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'}]],
   'info': [['circle', {cx: '12', cy: '12', r: '10'}], ['path', {d: 'M12 16v-4'}], ['path', {d: 'M12 8h.01'}]],
   'log-out': [['path', {d: 'm16 17 5-5-5-5'}], ['path', {d: 'M21 12H9'}], ['path', {d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'}]],
+  'mail': [['path', {d: 'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7'}], ['rect', {x: '2', y: '4', width: '20', height: '16', rx: '2'}]],
   'menu': [['path', {d: 'M4 5h16'}], ['path', {d: 'M4 12h16'}], ['path', {d: 'M4 19h16'}]],
   'moon': [['path', {d: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'}]],
   'paperclip': [['path', {d: 'm16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551'}]],

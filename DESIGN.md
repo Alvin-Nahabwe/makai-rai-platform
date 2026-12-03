@@ -385,7 +385,7 @@ What is built and stays: counts are words and numerals for one stage, with no pe
 
 ## Icons
 
-Inline SVG from the Lucide set (ISC licence, the licence text sits beside the registry), copied as path data into the registry file in the kit folder: a 24 px grid, a 2 px round stroke in the current text colour, always beside a word, never focusable. The registry holds these 29: `archive`, `arrow-up`, `book-open`, `building-2`, `chevron-down`, `chevron-left`, `chevron-right`, `chevrons-up-down`, `circle-check`, `circle-help`, `clock`, `download`, `external-link`, `flag`, `folder`, `home`, `info`, `log-out`, `menu`, `moon`, `paperclip`, `pencil`, `plus`, `sun`, `triangle-alert`, `user`, `users`, `wifi-off`, `x`. A new icon goes into the same registry, from the same set.
+Inline SVG from the Lucide set (ISC licence, the licence text sits beside the registry), copied as path data into the registry file in the kit folder: a 24 px grid, a 2 px round stroke in the current text colour, always beside a word, never focusable. The registry holds these 30: `archive`, `arrow-up`, `book-open`, `building-2`, `chevron-down`, `chevron-left`, `chevron-right`, `chevrons-up-down`, `circle-check`, `circle-help`, `clock`, `download`, `external-link`, `flag`, `folder`, `home`, `info`, `log-out`, `mail`, `menu`, `moon`, `paperclip`, `pencil`, `plus`, `sun`, `triangle-alert`, `user`, `users`, `wifi-off`, `x`. A new icon goes into the same registry, from the same set.
 
 ## Do's and don'ts
 
