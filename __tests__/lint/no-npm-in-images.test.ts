@@ -87,6 +87,13 @@ describe('neither production image carries the npm CLI', () => {
     const from = dockerfile.split(/\r?\n/).filter((l) => /^FROM\s+node:22-alpine@/.test(l));
     expect(from).toEqual([`FROM node:22-alpine@sha256:${BASE_DIGEST} AS base`]);
   });
+
+  it('the stand-in has exactly one bin= line, /app/node_modules/.bin, the directory the test copy below patches', () => {
+    // The refusal cases patch only the first `bin=` line. A typo in the shipped line, or a second one, would send every
+    // `migrator npx ...` to the wrong directory (or leave part of the script unpatched) while those cases stay green.
+    const lines = read(STANDIN_PATH).split(/\r?\n/).filter((l) => /^bin=/.test(l));
+    expect(lines).toEqual(['bin=/app/node_modules/.bin']);
+  });
 });
 
 const hasSh = spawnSync('sh', ['-c', 'exit 0']).status === 0;
