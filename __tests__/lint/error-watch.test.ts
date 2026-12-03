@@ -875,7 +875,7 @@ describe('the host files', () => {
     const install = blocks.findIndex((b) => b.includes('crontab -l'));
     expect(probe, 'no block holds the tag probe').toBeGreaterThanOrEqual(0);
     expect(install, 'no block holds the crontab install').toBeGreaterThan(probe);
-    expect(blocks[probe]).toContain("journalctl CONTAINER_TAG=makrai/docker-nextjs-1 -n 3 -o cat | grep -q . || { echo 'the tag matches nothing: stop'; false; }");
+    expect(blocks[probe]).toContain("journalctl -q CONTAINER_TAG=makrai/docker-nextjs-1 -n 3 -o cat | grep -q . || { echo 'the tag matches nothing: stop'; false; }");
     expect(blocks[probe], 'the probe block must not install anything').not.toContain('crontab');
     expect(blocks[install], 'the probe must not sit in the install block').not.toContain('-n 3 -o cat');
   });

@@ -24,7 +24,7 @@ import { clientErrorLine, type ClientErrorKind } from '@/lib/observability/appEr
  * a flood of log lines. 204 on accept. No `GET`.
  */
 
-const MAX_BYTES = 2048;
+const MAX_BODY_BYTES = 2048;
 const WINDOW_MS = 60_000;
 const MAX_LINES_PER_WINDOW = 120;
 /** A fixed window, per process: the start of the current one, and the lines printed in it. */
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
 /** The body as text, or null when it is longer than the cap. Stops reading at the cap. */
 async function readCapped(req: Request): Promise<string | null> {
   const declared = Number(req.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BYTES) return null;
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return null;
   if (req.body === null) return '';
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -74,7 +74,7 @@ async function readCapped(req: Request): Promise<string | null> {
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > MAX_BYTES) return null;
+      if (total > MAX_BODY_BYTES) return null;
       chunks.push(value);
     }
   } catch {

@@ -815,7 +815,7 @@ The owner's steps, as root on the host, once the release that carries the script
 4. Check that the tag matches the web container's journal. Stop if it does not:
 
    ```bash
-   journalctl CONTAINER_TAG=makrai/docker-nextjs-1 -n 3 -o cat | grep -q . || { echo 'the tag matches nothing: stop'; false; }
+   journalctl -q CONTAINER_TAG=makrai/docker-nextjs-1 -n 3 -o cat | grep -q . || { echo 'the tag matches nothing: stop'; false; }
    ```
 
    Not run on the host. It prints nothing when the tag matches. If it prints `the tag matches
