@@ -78,6 +78,9 @@ services:
       # host with `openssl rand -hex 32` (13.8 step 4b), passed to this container only. Empty is allowed so the
       # container swap of 13.8 step 7 can start before step 8 adds the value; empty, the route refuses every call.
       REMINDER_JOB_TOKEN: ${REMINDER_JOB_TOKEN:-}
+      # D-429: `staging` makes every page show the Staging notice (components/layout/StagingBanner.tsx); unset or any other
+      # value shows nothing. Production leaves it unset, so this line passes an empty string there. Not a secret.
+      MAKRAI_ENVIRONMENT: ${MAKRAI_ENVIRONMENT:-}
     # Asks the app itself, from inside the container on loopback, so nginx, Cloudflare and
     # the firewall are not part of the answer. /api/health is 200 only while the database
     # answers (app/api/health/route.ts); a 503, a refused connection and a timeout all

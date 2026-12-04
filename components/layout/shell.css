@@ -261,12 +261,14 @@
   .page-frame:has(> .shell) {
     display: grid;
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
-    /* Two rows for boxes a layout puts before the shell inside the frame (today two: the offline notice's region, which
-       app/layout.tsx puts first so the frame stays the window's height when the notice shows, and the idle warning's,
-       which also holds its signed-out notice; e2e/shell-project.spec.ts holds the count), then main's row, which takes the rest of a short
-       page so the band still ends on the screen's foot, then the band's. :has() and subgrid are Baseline widely
-       available, so there is no fallback for a browser without them. */
-    grid-template-rows: repeat(2, auto) [shell-start] 1fr [footer-start] auto [shell-end];
+    /* Three rows for boxes a layout puts before the shell inside the frame (today three: the offline notice's region, which
+       app/layout.tsx puts first so the frame stays the window's height when the notice shows; the staging notice, which
+       comes next and exists only when MAKRAI_ENVIRONMENT is `staging` (D-429); and the idle warning's, which also holds its
+       signed-out notice; e2e/shell-project.spec.ts holds the count), then main's row, which takes the rest of a short
+       page so the band still ends on the screen's foot, then the band's. A row with no box in it is 0 px (the frame sets no
+       gap), so a production page, where the staging notice renders nothing, is laid out as it was with two. :has() and
+       subgrid are Baseline widely available, so there is no fallback for a browser without them. */
+    grid-template-rows: repeat(3, auto) [shell-start] 1fr [footer-start] auto [shell-end];
     block-size: 100vh;
     overflow-y: auto;
     padding-block-end: var(--space-8);
