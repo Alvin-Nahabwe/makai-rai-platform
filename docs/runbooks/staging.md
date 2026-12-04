@@ -312,9 +312,11 @@ Staging is not up until this prints `200` and `banner-ok`.
 
 ### Step 10. Host jobs and monitoring
 
-Set up what production runs, with staging's values. The order comes from what each README step needs on the
-host: `/usr/local/lib/makrai`, `/var/lib/makrai` and `/var/log/makrai` are first created by part C of the
-audit-log install, so everything that writes there comes after it.
+Set up what production runs, with staging's values. The order comes from what each step needs on the host.
+Part C of the audit-log install (item 5) creates `/usr/local/lib/makrai` and `/var/lib/makrai` and installs
+root's crontab, whose lines run scripts that later items install. So what that crontab and part C's own
+post-check read or write is made first (item 4), and what the other crons run after part C is installed in
+item 6.
 
 1. deployment.md 7.3, the log retention. Skip 7.1: Access blocks UptimeRobot, and the healthchecks pings are
    staging's alarm.
@@ -323,16 +325,95 @@ audit-log install, so everything that writes there comes after it.
 3. `ops/host/README.md`, "Audit log: ship, reconcile, daily email scan (Task 22)", parts A and B: the sshd
    `LogLevel VERBOSE` drop-in with its marker, and the audit-log key. Step 8 (the first deployment) comes
    before part C, which needs `WEB_IMAGE` in `.env`.
-4. The same section's part C. It installs the scripts, creates the three directories and installs root's
-   crontab, which already carries the synthetic and error-watch lines. A new host has no crontab, which is
-   what part C's pre-check expects.
-5. The synthetic journey: deployment.md 7.4 and `ops/host/README.md`, "Hourly synthetic journey (Task 20b)",
+4. Before part C, two things it needs that no document in the repository creates. The first is
+   `/etc/makrai/allowed-keys.fp`, which the reconcile in part C's post-check refuses to run without. It lists
+   the fingerprints of the keys the host lets in, one `SHA256:<fingerprint> <label>` line each. Logins are
+   as root (deployment.md section 12), so the list comes from root's `authorized_keys`, and the labels are
+   numbered. The second is the two logs that root's crontab appends to. Without them, cron creates them
+   at its own umask the first time a line fires. Run as root:
+
+   ```bash
+   AFILE=$(mktemp)
+   ssh-keygen -lf /root/.ssh/authorized_keys | awk '{printf "%s authorized-%d\n", $2, NR}' > "$AFILE"
+   cat "$AFILE"
+   [ -s "$AFILE" ] && [ "$(grep -cE '^SHA256:[A-Za-z0-9+/]{43} authorized-[0-9]+$' "$AFILE")" = "$(wc -l < "$AFILE")" ] \
+     && install -d -o root -g root -m 0755 /etc/makrai \
+     && install -m 0644 -o root -g root "$AFILE" /etc/makrai/allowed-keys.fp
+   rm -f "$AFILE"
+   stat -c '%U:%G %a %n' /etc/makrai/allowed-keys.fp
+   install -d -m 0700 /var/log/makrai
+   for f in synthetic error-watch; do
+     [ -e "/var/log/makrai/$f.log" ] || install -m 0600 /dev/null "/var/log/makrai/$f.log"
+   done
+   stat -c '%a %U:%G %n' /var/log/makrai/synthetic.log /var/log/makrai/error-watch.log
+   ```
+
+   Not run. It prints one `SHA256:... authorized-<n>` line per key in root's `authorized_keys`, then
+   `root:root 644 /etc/makrai/allowed-keys.fp`, then `600 root:root` for each of the two logs. If the
+   first part prints nothing or the `stat` fails, the list was not installed: root has no readable
+   `authorized_keys`, or a line in it is not a key. The list has no secret in it. Mode 0644 matches the
+   origin file in step 6; the reconcile reads it as root, and the access baseline in section 12 hashes it.
+   When a key is replaced later, the README's "Key rotation" note says how the list changes.
+5. The same section's part C. It installs the scripts, creates the other directories and installs root's
+   crontab, which already carries the synthetic and error-watch lines. Until items 7 and 8 install those two
+   scripts, cron's runs of them fail into the logs from item 4, and their two checks may go red. A new host
+   has no crontab, which is what part C's pre-check expects.
+6. What the crontabs run that part C does not install: the seal check's four files, which the restore test
+   mounts and refuses to run without, and the hourly reminder job `makrai-reminders.sh`, which the operator's
+   crontab from item 2 runs. Do this before 01:00 UTC, when the restore test first runs, and before the next
+   :20. The hashes come from the workstation, as the README's "Installing from the checkout" requires. In
+   the checkout on the workstation, with the release commit checked out:
+
+   ```bash
+   for p in ops/host/seal-check.mjs lib/integrity/canonical.mjs lib/integrity/sealCheck.mjs lib/findings/state.mjs ops/host/makrai-reminders.sh; do
+     git show "HEAD:$p" | sha256sum | cut -d' ' -f1
+   done | paste -sd' '
+   ```
+
+   Not run. It prints five hashes on one line. On the staging host, as root, paste that line at the prompt. The
+   `HC_REMINDER_PING_URL` line went into `.env` in step 7, and the job pings it:
+
+   ```bash
+   read -r -p 'five sha256 values from the workstation, in order: ' -a H
+   cd /srv/makrai/app
+   [ "${#H[@]}" = 5 ] \
+     && install -d -m 0700 /root/makrai-stage \
+     && install -m 0600 ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs \
+     && install -m 0600 lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs \
+     && install -m 0600 lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs \
+     && install -m 0600 lib/findings/state.mjs /root/makrai-stage/state.mjs \
+     && install -m 0600 ops/host/makrai-reminders.sh /root/makrai-stage/makrai-reminders.sh \
+     && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" seal-check.mjs "${H[1]}" canonical.mjs "${H[2]}" sealCheck.mjs "${H[3]}" state.mjs "${H[4]}" makrai-reminders.sh | sha256sum -c --strict \
+     && install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings \
+     && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
+     && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+     && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+     && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
+     && install -m 0755 /root/makrai-stage/makrai-reminders.sh /usr/local/bin/makrai-reminders.sh
+   OP=$(stat -c %U /srv/makrai/app)
+   sudo -u "$OP" /usr/local/bin/makrai-reminders.sh; echo "exit=$?"
+   tail -n 2 /srv/makrai/reminders.log
+   ```
+
+   Not run. The hash check prints five lines ending `OK`, and if any ends `FAILED` nothing is installed. The
+   reminder job prints `exit=0`, and the last line of the log reads `result=pass at=` and a UTC time. The
+   check behind `HC_REMINDER_PING_URL` turns green within a minute. The seal files are proved by the restore
+   test's first run, the morning after:
+
+   ```bash
+   grep -oE 'seals=[0-9]+ valid=[0-9]+ mismatched=[0-9]+' /srv/makrai/restore-test.log | tail -n 1
+   tail -n 1 /srv/makrai/restore-test.log
+   ```
+
+   Not run. The first line shows equal counts and `mismatched=0`, and the second ends `Restore test PASSED`. A
+   pass without the `seals=` line ran an older script.
+7. The synthetic journey: deployment.md 7.4 and `ops/host/README.md`, "Hourly synthetic journey (Task 20b)",
    with the chain that installs `makrai-lib.sh` before the script. Step 6 has to be done first. Create the
    synthetic account and project in the staging app, as 8.5 Step 11 describes, then add its six keys with the
    block below, in place of the README's Pre-check B. Skip Pre-check A: it saves the previous release's
    crontab as a rollback copy, and part C has already replaced root's crontab, so there is none to save.
-6. The error watch: deployment.md 7.5.
-7. deployment.md section 12, last, since it changes how ssh logs in: have 12.5's recovery through the Hetzner
+8. The error watch: deployment.md 7.5.
+9. deployment.md section 12, last, since it changes how ssh logs in: have 12.5's recovery through the Hetzner
    Console ready. The README lists `ssh-two-factor-since` as present "from Task 23's switch on", which
    suggests the audit-log jobs ran on production before that switch.
 
@@ -358,9 +439,6 @@ installed library and the real `.env`.
 
 Not part of bring-up: deployment.md 7.6, the usage report. The first release that changes it installs it
 here, so that its install is rehearsed.
-
-Items 4, 5 and 7 are adaptations of steps written for a host that already had the earlier ones. None has been
-run, and the owner confirms the order on the first bring-up.
 
 When the synthetic chain and the post-check have run, check that the library reads staging's origin, and that
 the journey passed:
@@ -394,8 +472,17 @@ and the D-429 release itself is deployed before staging exists. The rule is in d
 - Everything else in sections 8 and 9 is the same, including the backup before a migration.
 
 Production waits until, on staging, all three hold: the `staging-synthetic` check is green with a ping later
-than the swap, the error watch has been quiet for an hour (the last run an hour or more after the swap ends
-`0 APP_ERROR kind=server lines`, and `staging-errors` is green), and the release's own checks pass. A failed
+than the swap, the error watch has been quiet for an hour, and the release's own checks pass. Quiet means that
+`staging-errors` is green and that the last run, an hour or more after the swap, has a summary that starts
+`0 APP_ERROR kind=server lines, ` and goes on with its client count and `kind=client lines`. A summary that
+starts `0 new APP_ERROR kind=server lines` is the hold after a server error and does not count, however long
+ago the swap was. Read it on the staging host:
+
+```bash
+tail -n 8 /var/log/makrai/error-watch.log
+```
+
+Not run. It shows the last run, with its `error-watch window=` line and its summary, as 7.5 describes. A failed
 release stays on staging. Fix it forward, or return staging with section 9.
 
 ## 6. Keeping staging current

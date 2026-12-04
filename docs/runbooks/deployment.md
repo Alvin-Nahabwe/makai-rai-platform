@@ -988,8 +988,11 @@ section, and production waits. `staging.md` brings staging up and says what diff
    Access in front.
 3. Production waits until three things hold on staging. The synthetic journey is green: the
    `staging-synthetic` check has a ping that is later than the swap. The error watch has been
-   quiet for an hour: the last run an hour or more after the swap ends `0 APP_ERROR kind=server
-   lines`, and `staging-errors` is green. And the release's own checks pass.
+   quiet for an hour: `staging-errors` is green, and the last run, an hour or more after the swap,
+   has a summary that starts `0 APP_ERROR kind=server lines, ` and goes on with its client count
+   and `kind=client lines` (one that starts `0 new APP_ERROR kind=server lines` is the hold after a
+   server error and does not count). On the staging host, `tail -n 8 /var/log/makrai/error-watch.log`
+   shows the last run (7.5). And the release's own checks pass.
 4. A release that fails on staging does not go to production. Fix it forward, or return staging
    with section 9.
 

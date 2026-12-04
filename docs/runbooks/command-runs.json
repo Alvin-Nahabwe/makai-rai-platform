@@ -112,6 +112,26 @@
     "4d16bac386de7c6d": {
       "status": "not-run",
       "reason": "staging.md step 10, adding the six SYNTHETIC_* keys at a hidden prompt, with unset_env first (D-429): not run on a host. The loop and the two grep lines ran on the build machine against a temporary file that already held a SYNTHETIC_EMAIL line, reading stand-in values from a here-string; they printed 6, 1, and one line for the replaced key. The sudo line, which sources the real .env with the installed library, was not run."
+    },
+    "229b306215f1109e": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 4, the allowed-keys list and the two root logs (D-429): not run on a host; there is no staging host and root's authorized_keys is not seen. The block ran on the build machine against a temporary tree with two throwaway ed25519 keys in an authorized_keys file, paths prefixed and the root ownership flags dropped. It printed one SHA256 line per key, mode 644 for the list and 600 for both logs, and ops/host/auditlog.mjs allowedFrom parsed the resulting list into two entries."
+    },
+    "237bc3d790ddaf2a": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 6, the workstation's five hashes (D-429): not run against a release commit, which does not exist yet. The loop ran in this checkout at HEAD and printed five 64-character hashes on one line."
+    },
+    "148dab493fea60ac": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 6, staging the seal files and the reminder job, hash-checked from the workstation's line, then the first run of the reminder job (D-429): not run on a host. The chain, up to its last install, ran on the build machine with paths prefixed into a temporary tree and the hashes from the workstation block: five OK lines, modes 644 and 755 as written; a line of the wrong length installed nothing, and a wrong first hash printed FAILED for that file and installed nothing. The sudo run of makrai-reminders.sh and the tail were not run: they need the web container, the token and the operator account on the host."
+    },
+    "1c83d28ba8a7a4e9": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 6, the restore test's seals line the morning after (D-429): not run; no restore test has run on staging. The grep form is deployment.md 8.5 step 12's and the README's."
+    },
+    "63e762cd83ca5aa6": {
+      "status": "not-run",
+      "reason": "staging.md section 5, reading the last error-watch run on the staging host (D-429): not run on a host. The command is deployment.md 7.5's; the summary strings it is read against are quoted from ops/host/makrai-error-watch.sh, and __tests__/lint/error-watch.test.ts asserts them."
     }
   }
 }
