@@ -70,7 +70,7 @@ describe('acceptance rows (FR-ACC-03, FR-ACC-04)', () => {
       ['privacy_policy', currentLegalText('privacy').version, currentLegalText('privacy').sha256, null],
       ['terms_of_service', currentLegalText('terms').version, currentLegalText('terms').sha256, null]].sort());
     // The literal: a registry that silently stayed at version 1 must not pass.
-    expect(ACCEPTED_KINDS.map((k) => currentLegalText(k).version)).toEqual(['2', '2', '2']);
+    expect(ACCEPTED_KINDS.map((k) => currentLegalText(k).version)).toEqual(['2', '3', '2']);
     expect(rows.every((r) => r.granted)).toBe(true);
     await recordAcceptances(fx.members.owner.userId, ['terms']);
     expect(await testDb.consentRecord.count({ where: { userId: fx.members.owner.userId } })).toBe(3);

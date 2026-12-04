@@ -62,6 +62,7 @@ export const LEGAL_CHANGE_SUMMARIES: Readonly<Record<AcceptedKind, Readonly<Reco
   }),
   privacy: Object.freeze({
     '2': "The earlier notice said you could not download your data or delete your account. You now can, on the My account page, and the notice explains what stays after deletion and why. It now says who is responsible for your data. It names every company that stores or carries your data, including the one that runs the server, and the country each is in. It also says how long each kind of data is kept, and how to use each of your rights. Finally, it describes the cookies and browser storage the platform uses, and how to complain.",
+    '3': "MAK-AI now counts how far projects get and which parts of the platform teams use, so it can improve the platform. Section 5 explains this new purpose and its lawful basis. The counts come from records the platform already keeps, show projects and organisations only as codes, and contain no names, email addresses or record text.",
   }),
   'cross-border-consent': Object.freeze({
     '2': "The earlier version of this text held no real content. It now says plainly that your data is stored in Finland, and that Cloudflare, around the world, and Resend, in the United States, carry or handle it. It states the main risk of storing your data outside your country, and that you can withdraw your consent by deleting your account.",
