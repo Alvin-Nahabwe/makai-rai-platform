@@ -24,6 +24,18 @@
     "92a9881f439d08b6": {
       "status": "not-run",
       "reason": "deployment.md 9.9, marking a failed v0.13.0 migration rolled back: not run on the host. The v0.13.0 rehearsal ran prisma migrate resolve --rolled-back with each migration's name written out, against its own stack (exit 0); that log is in the build machine's scratch space, not under docs/runbooks/runs/."
+    },
+    "87efcf1d940c372f": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. It appends one line to the server .env. The wrapper's tests use a fixture .env and a stand-in docker (__tests__/lint/usage-report.test.ts); no real salt was made."
+    },
+    "f8db341775fd19be": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. Plain install of two staged files, as the README's other root scripts. Not rehearsed; nothing in the sandbox reaches /usr/local/sbin."
+    },
+    "34bd8a040214d445": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. The script ran only against a stand-in docker in __tests__/lint/usage-report.test.ts; the real SQL has not run against a real database, and it waits for privacy v3."
     }
   }
 }
