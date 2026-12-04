@@ -1,0 +1,377 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Client } from 'pg';
+import { loadContent, questionsInStage } from '@/lib/content/loader';
+import { resetDb, testDb } from '../helpers/db';
+import { withTriggersDisabled } from '../helpers/triggers';
+import {
+  addAcceptedRisk, addDecision, addEvidence, addFinding, addIssuedDocument, addMitigationVersion, addProject, addSealRow, addStageReview,
+  buildOrg, buildPlatformAdmin, type FixtureDecision, type OrgFixture,
+} from '../helpers/recordFixture';
+
+// The real content, to name real question ids.
+vi.unmock('@/lib/content/root');
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
+
+/**
+ * D-431: ops/host/makrai-usage-report.sql, run on a real Postgres inside BEGIN READ ONLY, with psql's :'name'
+ * variables replaced by the quoted literals psql makes of them (as auditlog-rows-query.test.ts does).
+ *
+ * Dates are relative to today (Kampala), because rows the fixtures stamp "now" (findings, reviews, documents)
+ * must fall inside the window whenever this runs.
+ */
+
+const SQL_FILE = 'ops/host/makrai-usage-report.sql';
+const kampalaToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
+/** The Kampala calendar date n days before today. */
+const day = (n: number) => new Date(Date.parse(`${kampalaToday}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+/** hh:mm UTC on that day; before 21:00 UTC it is the same Kampala day. */
+const at = (n: number, hhmm: string) => `${day(n)}T${hhmm}:00Z`;
+
+const content = loadContent('5.3.0');
+const GATE = 'Q-PP-GATE-SENSITIVE';
+const GATED = ['Q-PP-13', 'Q-PP-14'];
+const pre = questionsInStage(content, 'pre-processing').map((q) => q.id);
+const others = pre.filter((id) => id !== GATE && !GATED.includes(id));
+const inQ = questionsInStage(content, 'in-processing').map((q) => q.id);
+const SALT = 'a'.repeat(32);
+
+type Vars = Record<string, string>;
+let client: Client;
+let contentVersionId: string;
+let vars: Vars;
+let a: OrgFixture;
+let b: OrgFixture;
+let c: OrgFixture;
+const names: string[] = [];
+const ids: Record<string, string> = {};
+const stamps: [string, string][] = [];
+
+function sqlWith(v: Vars): string {
+  let sql = readFileSync(SQL_FILE, 'utf8');
+  for (const [k, val] of Object.entries(v)) {
+    expect(val).not.toContain("'");
+    sql = sql.replaceAll(`:'${k}'`, `'${val}'`);
+  }
+  expect(sql, 'every psql variable is given').not.toContain(":'");
+  return sql;
+}
+
+/** Runs the report as the script would, in a read-only transaction that is always rolled back. */
+async function runReport(over: Vars = {}, then?: string) {
+  await client.query('BEGIN READ ONLY');
+  try {
+    const res = await client.query(sqlWith({ ...vars, ...over }));
+    const results = Array.isArray(res) ? res : [res];
+    const rows = results[results.length - 1].rows;
+    expect(rows, 'exactly one line of output').toHaveLength(1);
+    const data = Object.values(rows[0])[0] as Report;
+    if (then !== undefined) await client.query(then);
+    return { data, text: JSON.stringify(data) };
+  } finally {
+    await client.query('ROLLBACK');
+  }
+}
+
+interface StageRow { applies: boolean; answered: number; recordable: number; complete: boolean; first_save: string | null; last_save: string | null; active_minutes: number; minutes_per_answered: number | null }
+interface Row {
+  project: string; org: string; archived: boolean; created_on: string; development_stage: string | null; members: number; savers: number; saves: number;
+  withdrawals: number; saves_per_answered: number | null; status_mix: Record<string, number>; stages: Record<'pre' | 'in' | 'post', StageRow>;
+  save_days: number; save_days_outside_facilitated: number; findings: number; open_mitigations: number; accepted_risks: number; evidence: number;
+  reviews: number; seals: number; documents: number; days_since_last_save: number; stalled: boolean;
+}
+interface Report {
+  window: { since: string; until: string; timezone: string; facilitated: string[] };
+  funnel: { created: number; answered_any: number; stage_started: Record<string, number>; stage_complete: Record<string, number>; review_started: number; sealed: number; document_issued: number };
+  projects: Row[];
+}
+
+const hashOf = (id: string, salt = SALT) => createHash('sha256').update(salt + id).digest('hex').slice(0, 12);
+const rowOf = (data: Report, id: string) => data.projects.find((r) => r.project === hashOf(id));
+
+async function newProject(fx: OrgFixture, createdAt: string, opts: { stage?: 'concept' | 'testing'; archived?: boolean; by?: 'owner' | 'viewer' } = {}) {
+  const p = await addProject(fx, { archived: opts.archived, by: opts.by });
+  const row = await testDb.project.findUniqueOrThrow({ where: { id: p.id }, select: { name: true } });
+  names.push(row.name);
+  await withTriggersDisabled('projects', () => testDb.project.update({ where: { id: p.id }, data: { createdAt: new Date(createdAt) } }));
+  if (opts.stage) await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: p.id, developmentStage: opts.stage } });
+  return p.id;
+}
+
+async function save(fx: OrgFixture, projectId: string, d: Omit<FixtureDecision, 'contentVersionId'>, when: string) {
+  const r = await addDecision(fx, projectId, { ...d, contentVersionId });
+  stamps.push([r.id, when]);
+  return r;
+}
+
+async function flush() {
+  await withTriggersDisabled('decision_versions', async () => {
+    for (const [id, when] of stamps) await testDb.decisionVersion.update({ where: { id }, data: { receivedAt: new Date(when) } });
+  });
+  stamps.length = 0;
+}
+
+const minute = (n: number, base = '09:00') => {
+  const [h, m] = base.split(':').map(Number);
+  const t = h * 60 + m + n;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
+beforeAll(async () => {
+  await resetDb();
+  client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  contentVersionId = (await testDb.frameworkVersion.findUniqueOrThrow({ where: { semver: '5.3.0' } })).id;
+
+  a = await buildOrg({ label: 'a' });
+  b = await buildOrg({ label: 'b' });
+  c = await buildOrg({ label: 'c' });
+  const synth = await buildOrg({ label: 'syn' });
+  const deleted = await buildOrg({ label: 'del' });
+  names.push(a.org.name, b.org.name, c.org.name, synth.org.name, deleted.org.name);
+  await testDb.organization.update({ where: { id: deleted.org.id }, data: { deletedAt: new Date() } });
+  await testDb.membership.update({ where: { orgId_userId: { orgId: b.org.id, userId: b.members.viewer.userId } }, data: { status: 'suspended' } });
+  const syntheticEmail = 'synthetic-monitor@fixture.test';
+  await testDb.user.update({ where: { id: a.members.viewer.userId }, data: { email: syntheticEmail } });
+  const admin = await buildPlatformAdmin();
+
+  // P1: concept project (only pre applies), gate "no": 20 recordable, all answered. Saved 21 times 5 minutes apart
+  // (Q-PP-13 first, answered before the gate went "no", so it counts nowhere), then once at 22:30 UTC = the next Kampala day.
+  ids.p1 = await newProject(a, at(2, '08:00'), { stage: 'concept' });
+  let i = 0;
+  await save(a, ids.p1, { stage: 'pre-processing', questionId: 'Q-PP-13', status: 'done' }, at(2, minute(5 * i++)));
+  await save(a, ids.p1, { stage: 'pre-processing', questionId: GATE, scopeAnswer: 'no' }, at(2, minute(5 * i++)));
+  for (const q of others) await save(a, ids.p1, { stage: 'pre-processing', questionId: q, status: 'done' }, at(2, minute(5 * i++)));
+  await save(a, ids.p1, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '22:30'));
+  await addEvidence(a, ids.p1, { kind: 'link', url: 'https://example.test/e' });
+  const f1 = await addFinding(a, ids.p1, { stage: 'pre-processing', source: 'team' });
+  await addMitigationVersion(a, f1.id, { status: 'planned', owner: 'owner', dueDate: day(-30) });
+  const m2 = await addMitigationVersion(a, f1.id, { status: 'in_progress', owner: 'owner', dueDate: day(-30) });
+  await addMitigationVersion(a, f1.id, { mitigationId: m2.mitigationId, status: 'done', owner: 'owner', dueDate: day(-30) });
+  await addAcceptedRisk(a, f1.id, {});
+  const rev = await addStageReview(a, ids.p1, { stage: 'pre-processing' });
+  const seal = await addSealRow(a, rev.id, { contentVersionId });
+  await addIssuedDocument(a, rev.id, { documentType: 'data_card', sealIds: [seal.id] });
+  const withdrawn = await addIssuedDocument(a, rev.id, { documentType: 'data_card', sealIds: [seal.id] });
+  await testDb.documentEvent.create({ data: {
+    orgId: a.org.id, documentId: withdrawn.id, kind: 'withdrawn', reason: 'fixture', byId: a.members.owner.userId, requestId: randomUUID(), requestDigest: 'x',
+  } });
+
+  // P2: testing project, gate "not sure": 22 recordable, 5 answered in pre.
+  ids.p2 = await newProject(b, at(3, '08:00'), { stage: 'testing' });
+  i = 0;
+  const t2 = () => at(3, minute(i++ * 2));
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: GATE, scopeAnswer: 'not_sure' }, t2());
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: 'Q-PP-13', status: 'done' }, t2());
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'admin' }, t2());
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: others[1], status: 'partly' }, t2());
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: others[2], status: 'not_yet' }, t2());
+  // answered, then withdrawn: unanswered
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: others[3], status: 'done' }, t2());
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: others[3], status: 'withdrawn', withdrawalCode: 'entered_in_error' }, t2());
+  // a test_entry withdrawal: not a counted withdrawal
+  await save(b, ids.p2, { stage: 'pre-processing', questionId: others[4], status: 'withdrawn', withdrawalCode: 'test_entry' }, t2());
+  // answered in in-processing, then re-answered under post-processing: counted once, in post
+  await save(b, ids.p2, { stage: 'in-processing', questionId: inQ[0], status: 'done' }, t2());
+  await save(b, ids.p2, { stage: 'post-processing', questionId: inQ[0], status: 'done' }, t2());
+
+  // P3: no saves at all, archived.
+  ids.p3 = await newProject(a, at(1, '08:00'), { archived: true });
+
+  // P4: created before the window, one counted save inside it.
+  ids.p4 = await newProject(b, at(20, '08:00'));
+  await save(b, ids.p4, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '10:00'));
+
+  // P8: created before the window, its only save in the window is the synthetic user's: absent.
+  ids.p8 = await newProject(a, at(20, '08:00'));
+  await save(a, ids.p8, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'viewer' }, at(2, '10:00'));
+  await save(a, ids.p8, { stage: 'pre-processing', questionId: others[1], status: 'done', by: 'viewer' }, at(2, '10:05'));
+  await save(a, ids.p8, { stage: 'pre-processing', questionId: others[2], status: 'done', by: 'viewer' }, at(2, '10:06'));
+
+  // The synthetic user's own project, the platform administrator's project, the synthetic project id, the excluded org's project.
+  ids.synthUser = await newProject(a, at(1, '08:00'), { by: 'viewer' });
+  await save(a, ids.synthUser, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'viewer' }, at(1, '09:00'));
+  ids.adminProject = (await testDb.project.create({ data: { orgId: a.org.id, name: 'Admin project', createdById: admin.userId } })).id;
+  names.push('Admin project');
+  await testDb.decisionVersion.create({ data: {
+    orgId: a.org.id, projectId: ids.adminProject, stage: 'pre-processing', questionId: others[0], contentVersionId, versionNumber: 1, status: 'done',
+    optionsInPlace: [], enteredById: admin.userId, enteredByRole: 'owner', requestId: randomUUID(), requestDigest: 'x',
+  } });
+  ids.synthProject = await newProject(a, at(1, '08:00'));
+  await save(a, ids.synthProject, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(1, '09:00'));
+  ids.synthOrg = await newProject(synth, at(1, '08:00'));
+  await save(synth, ids.synthOrg, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(1, '09:00'));
+  ids.deletedOrg = await newProject(deleted, at(1, '08:00'));
+  ids.excluded = await newProject(c, at(1, '08:00'));
+  await save(c, ids.excluded, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(1, '09:00'));
+  await flush();
+
+  vars = {
+    since: day(3), until: day(0), facilitated: day(2), stalled_days: '2', salt: SALT,
+    synthetic_project_id: ids.synthProject, synthetic_org_slug: synth.org.slug, synthetic_email: syntheticEmail,
+    exclude_orgs: `${c.org.slug},no-such-org`,
+  };
+});
+
+afterAll(async () => {
+  await client?.end();
+});
+
+describe('usage report SQL', () => {
+  it('echoes the window and prints one JSON line', async () => {
+    const { data } = await runReport();
+    expect(data.window).toEqual({ since: day(3), until: day(0), timezone: 'Africa/Kampala', facilitated: [day(2)] });
+  });
+
+  it('counts the funnel over the three projects created in the window', async () => {
+    const { data } = await runReport();
+    expect(data.funnel).toEqual({
+      created: 3, answered_any: 2,
+      stage_started: { pre: 2, in: 0, post: 1 },
+      stage_complete: { pre: 1, in: 0, post: 0 },
+      review_started: 1, sealed: 1, document_issued: 1,
+    });
+  });
+
+  it('lists exactly the real projects: admin, synthetic, deleted and excluded ones are absent', async () => {
+    const { data } = await runReport();
+    expect(data.projects.map((r) => r.project).sort()).toEqual([ids.p1, ids.p2, ids.p3, ids.p4].map((id) => hashOf(id)).sort());
+  });
+
+  it('pre-processing: gate no leaves 20 recordable and the project complete; its gated answer counts nowhere', async () => {
+    const r = rowOf((await runReport()).data, ids.p1)!;
+    expect(r.stages.pre).toMatchObject({ applies: true, answered: 20, recordable: 20, complete: true });
+    expect(r.stages.in.applies).toBe(false);
+    expect(r.stages.post.applies).toBe(false);
+    expect(r.development_stage).toBe('concept');
+    expect(r.org).toBe(hashOf(a.org.id));
+  });
+
+  it('gate not sure leaves 22 recordable; a re-answer under another stage counts once; a withdrawn current version is unanswered', async () => {
+    const r = rowOf((await runReport()).data, ids.p2)!;
+    expect(r.stages.pre).toMatchObject({ applies: true, answered: 5, recordable: 22, complete: false });
+    expect(r.stages.in).toMatchObject({ answered: 0, recordable: 22 });
+    expect(r.stages.post).toMatchObject({ answered: 1, recordable: 23 });
+    expect(r.status_mix).toEqual({ done: 3, partly: 1, not_yet: 1, not_applicable: 0, gate: 1 });
+  });
+
+  it('counts withdrawals except test_entry, saves, savers and members', async () => {
+    const r = rowOf((await runReport()).data, ids.p2)!;
+    expect(r.withdrawals).toBe(1);
+    expect(r.saves).toBe(8);
+    expect(r.savers).toBe(2);
+    expect(r.saves_per_answered).toBeCloseTo(8 / 6, 2);
+    expect(r.members).toBe(4); // one of five is suspended
+  });
+
+  it('a counted save in the window pulls in a project created before it; one with only the synthetic user\'s saves stays out', async () => {
+    const { data } = await runReport();
+    const r = rowOf(data, ids.p4)!;
+    expect(r).toMatchObject({ created_on: day(20), saves: 1, savers: 1 });
+    expect(rowOf(data, ids.p8)).toBeUndefined();
+  });
+
+  it('days are Kampala days, and days outside the facilitated dates are counted separately', async () => {
+    const r = rowOf((await runReport()).data, ids.p1)!;
+    // 21 saves on day(2); the 22:30 UTC save is day(1) in Kampala.
+    expect(r.save_days).toBe(2);
+    expect(r.save_days_outside_facilitated).toBe(1);
+    expect(r.stages.pre).toMatchObject({ first_save: day(2), last_save: day(1) });
+    expect(r.days_since_last_save).toBe(1);
+    const two = rowOf((await runReport({ facilitated: `${day(2)},${day(1)}` })).data, ids.p1)!;
+    expect(two.save_days_outside_facilitated).toBe(0);
+    const none = rowOf((await runReport({ facilitated: '' })).data, ids.p1)!;
+    expect(none.save_days_outside_facilitated).toBe(2);
+  });
+
+  it('adds only gaps of 30 minutes or less into active minutes', async () => {
+    const r = rowOf((await runReport()).data, ids.p1)!;
+    // 20 five-minute gaps; the gap to the 22:30 save is hours long.
+    expect(r.stages.pre.active_minutes).toBeCloseTo(100, 1);
+    expect(r.stages.pre.minutes_per_answered).toBeCloseTo(5, 1);
+    const empty = rowOf((await runReport()).data, ids.p3)!;
+    expect(empty.stages.pre.minutes_per_answered).toBeNull();
+    expect(empty.saves_per_answered).toBeNull();
+  });
+
+  it('flags stalled both ways, counting a project without saves from its creation day', async () => {
+    const stalledAt = async (days: string) => (await runReport({ stalled_days: days })).data;
+    let d = await stalledAt('2');
+    expect(rowOf(d, ids.p2)).toMatchObject({ days_since_last_save: 3, stalled: true });
+    expect(rowOf(d, ids.p3)).toMatchObject({ days_since_last_save: 1, stalled: false });
+    expect(rowOf(d, ids.p1)!.stalled).toBe(false); // every applicable stage is complete
+    d = await stalledAt('3');
+    expect(rowOf(d, ids.p2)!.stalled).toBe(false);
+    d = await stalledAt('0');
+    expect(rowOf(d, ids.p3)!.stalled).toBe(true);
+    expect(rowOf(d, ids.p1)!.stalled).toBe(false);
+  });
+
+  it('flags an archived project and keeps it in the rows', async () => {
+    const { data } = await runReport();
+    expect(rowOf(data, ids.p3)).toMatchObject({ archived: true, saves: 0, created_on: day(1) });
+    expect(rowOf(data, ids.p1)!.archived).toBe(false);
+  });
+
+  it('counts findings, open mitigations, accepted risks, evidence, reviews, seals and documents not withdrawn', async () => {
+    const r = rowOf((await runReport()).data, ids.p1)!;
+    expect(r).toMatchObject({ findings: 1, open_mitigations: 1, accepted_risks: 1, evidence: 1, reviews: 1, seals: 1, documents: 1 });
+  });
+
+  it('leaves out an organisation named in exclude_orgs; a slug that matches nothing changes nothing', async () => {
+    const withC = (await runReport({ exclude_orgs: '' })).data;
+    expect(rowOf(withC, ids.excluded)).toBeDefined();
+    expect((await runReport({ exclude_orgs: 'no-such-org' })).data).toEqual(withC);
+    const without = (await runReport()).data;
+    expect(rowOf(without, ids.excluded)).toBeUndefined();
+    expect(without.projects).toHaveLength(withC.projects.length - 1);
+  });
+
+  it('prints zeros and empty lists for a window with no projects', async () => {
+    const { data } = await runReport({ since: '2001-01-01', until: '2001-01-31', facilitated: '' });
+    expect(data.projects).toEqual([]);
+    expect(data.window.facilitated).toEqual([]);
+    expect(data.funnel).toEqual({
+      created: 0, answered_any: 0, stage_started: { pre: 0, in: 0, post: 0 }, stage_complete: { pre: 0, in: 0, post: 0 },
+      review_started: 0, sealed: 0, document_issued: 0,
+    });
+  });
+
+  it('prints no raw id, no address and no seeded name', async () => {
+    const { text } = await runReport({ exclude_orgs: '' });
+    expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+    expect(text).not.toContain('@');
+    for (const n of names) expect(text).not.toContain(n);
+    for (const k of Object.keys(ids)) expect(text).not.toContain(ids[k]);
+  });
+
+  it('hashes an id the same on every run and differently under another salt', async () => {
+    const one = rowOf((await runReport()).data, ids.p1)!;
+    const two = rowOf((await runReport()).data, ids.p1)!;
+    expect(one.project).toBe(two.project);
+    expect(one.project).toMatch(/^[0-9a-f]{12}$/);
+    const other = (await runReport({ salt: 'b'.repeat(32) })).data;
+    expect(other.projects.some((r) => r.project === one.project)).toBe(false);
+    expect(rowOf(other, ids.p1) ?? null).toBeNull();
+    expect(other.projects.some((r) => r.project === hashOf(ids.p1, 'b'.repeat(32)))).toBe(true);
+  });
+
+  it('refuses a decision from a content version missing from the count table', async () => {
+    await testDb.frameworkVersion.create({ data: { id: 'fv_ur_unknown', semver: '9.9.9', contentHash: 'x', publishedAt: new Date(), status: 'published' } });
+    const pid = await newProject(a, at(1, '08:00'));
+    const row = await addDecision(a, pid, { stage: 'pre-processing', questionId: others[0], status: 'done', contentVersionId: 'fv_ur_unknown' });
+    try {
+      await expect(runReport()).rejects.toThrow('usage report: content version 9.9.9 is not in the count table');
+    } finally {
+      await withTriggersDisabled('decision_versions', () => testDb.decisionVersion.delete({ where: { id: row.id } }));
+      await testDb.project.delete({ where: { id: pid } });
+      await testDb.frameworkVersion.delete({ where: { id: 'fv_ur_unknown' } });
+    }
+  });
+
+  it('cannot write: an INSERT after the report in the same transaction is refused', async () => {
+    await expect(runReport({}, `INSERT INTO platform_events ("actorId", action, "targetUserId") VALUES ('x', 'x', 'x')`))
+      .rejects.toThrow('cannot execute INSERT in a read-only transaction');
+  });
+});
