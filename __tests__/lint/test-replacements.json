@@ -3792,6 +3792,14 @@
     "proof": "The same case with one more version in its toEqual list, sixth because the list is sorted as strings; a release outside the list still fails it. The 0.13.1 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.13.1 the committed file waives the screen-reader walk and nothing else."
   },
   {
+    "task": "release 0.14.0",
+    "kind": "wording",
+    "changed": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1 and 0.6.2",
+    "replacedBy": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1, 0.6.2, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.10.1, 0.11.0, 0.12.0, 0.13.0, 0.13.1 and 0.14.0",
+    "property": "The committed waiver file names only the releases the test lists, so a mistyped release cannot waive nothing in silence. Release 0.14.0 records a waiver (the owner deferred the screen-reader walk again on 4 December 2026: \"Defer again (Recommended)\"), so the list and the title gain 0.14.0.",
+    "proof": "The same case with one more version in its toEqual list, seventh because the list is sorted as strings; a release outside the list still fails it. The 0.14.0 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.14.0 the committed file waives the screen-reader walk and nothing else."
+  },
+  {
     "task": "release 0.12.0",
     "kind": "wording",
     "changed": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the deprecation and the insert are one statement, so a failed insert leaves the published version published",
