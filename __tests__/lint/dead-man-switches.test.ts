@@ -156,10 +156,12 @@ describe('cron-run scripts', () => {
       '7 * * * * makrai-synthetic.sh',
       '0 2 * * * makrai-auditlog-reconcile.sh',
       '30 2 * * * makrai-email-scan.sh',
+      '*/10 * * * * makrai-error-watch.sh',
     ]);
     expect(root.find((l) => l.command.endsWith('makrai-email-scan.sh'))?.rest).toMatch(/^--since -26h --ping\b/);
     // Only a cron run pings; a run by hand says nothing about whether the schedule is alive.
     expect(root.find((l) => l.command.endsWith('makrai-synthetic.sh'))?.rest).toMatch(/^--ping\b/);
+    expect(root.find((l) => l.command.endsWith('makrai-error-watch.sh'))?.rest).toMatch(/^--ping\b/);
   });
 
   it("schedules the operator's jobs from crontab.operator: the nightly backup chain, the backup check and the hourly reminders", () => {
@@ -202,6 +204,7 @@ describe('cron-run scripts', () => {
       ['makrai-synthetic.sh', '/var/log/makrai/synthetic.log'],
       ['makrai-auditlog-reconcile.sh', '/var/log/makrai/auditlog-reconcile.log'],
       ['makrai-email-scan.sh', '/var/log/makrai/email-scan.log'],
+      ['makrai-error-watch.sh', '/var/log/makrai/error-watch.log'],
     ]);
   });
 

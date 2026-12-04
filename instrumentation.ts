@@ -59,3 +59,28 @@ export async function register(): Promise<void> {
     process.exit(1);
   }
 }
+
+/**
+ * Next calls `onRequestError` for every error it catches in a request: a render, a route handler, a
+ * server action, the proxy (instrumentation.md, "onRequestError"). It prints one APP_ERROR line
+ * (lib/observability/appError.ts) that the host's error watcher counts: the route's pattern, its type
+ * and the error's class (its digest is always `none`: that is the support reference the error page shows), and
+ * nothing from the error's message or stack.
+ *
+ * Node.js runtime only, as `register()`: the edge runtime returns without printing. The import is
+ * inside the branch for the same reason. It never throws: a failure here must not become a second
+ * failure on top of the one being reported.
+ */
+export async function onRequestError(
+  err: unknown,
+  _request: unknown,
+  context: { routePath?: string; routeType?: string },
+): Promise<void> {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  try {
+    const { serverErrorLine } = await import('./lib/observability/appError');
+    console.error(serverErrorLine(err, context));
+  } catch {
+    // Nothing safe to print, and nothing to do.
+  }
+}

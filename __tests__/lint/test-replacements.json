@@ -3974,5 +3974,13 @@
     "property": "data/content/index.json lists 5.0.0 and 5.1.0 first. The case pinned 5.2.1 as the running version (entry above, skills redo Task 10); content 5.3.0 now runs (its registration, findings release Task 12, owner 1 Dec 2026: \"Sign all eight (Recommended)\"), so the same case pins 5.3.0 running and still lists the two older versions.",
     "proof": "In revision-5.1.0.test.ts: index.json still lists 5.0.0 and 5.1.0, and 5.3.0 runs (running is 5.3.0, versions begin 5.0.0, 5.1.0, 5.2.0); the same pin is held in revision-5.2.0.test.ts, revision-5.2.1.test.ts, revision-5.3.0.test.ts and content-bundle.test.ts.",
     "task": "findings release Task 12"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/authz-same-origin.test.ts::(module)",
+    "replacedBy": "__tests__/integration/authz-same-origin.test.ts::NFR-SEC-08: an implemented write route with no body here fails naming the file and the table to edit",
+    "property": "The module's caller table (sessionFor) and body table (requestFor) gain the public client-error route, so the same-origin cases now cover it: a write from another origin, or from Origin null, is refused and changes nothing. No existing case's assertion changed.",
+    "proof": "Two module lines, both inside the helpers the cases call: sessionFor returns no caller for app/api/client-error/route.ts, as for register and password reset, and requestFor returns the body the route accepts ({ kind: 'error', name: 'Error', path: '/' }). The generated cases 'NFR-SEC-08: POST app/api/client-error/route.ts refuses another origin and changes nothing (Origin: https://evil.example)' and '(Origin: null)' pass against the route as it is; the case named in replacedBy, which fails when a route has no body here, is unchanged and passes.",
+    "task": "D-430"
   }
 ]

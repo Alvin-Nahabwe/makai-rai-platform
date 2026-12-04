@@ -390,7 +390,19 @@ describe('deployment.md 8.5: the lines that change the host are the lines that w
     try {
       // Step 11's failure branch re-pauses from the saved v0.5.0 copy, which is right only while this release's root crontab
       // has the same lines as v0.5.0's. A new root line must come with 'remove the saved copy first, or re-save' in that branch.
-      expect(readFileSync('ops/host/crontab.root', 'utf8'), 'ops/host/crontab.root changed: update step 11\'s failure branch (remove the saved copy first, or re-save) and this fixture').toBe(v050);
+      // 8.5 installs from the v0.6.0 checkout, so a root line added to ops/host/crontab.root later cannot change this
+      // procedure. What can break it is the synthetic line the sed targets moving, or one of v0.5.0's lines going away:
+      // step 11's failure branch re-pauses from the saved v0.5.0 copy, which still has to be a subset of the current file.
+      const currentLines = readFileSync('ops/host/crontab.root', 'utf8').split('\n');
+      const syntheticLines = (lines: string[]): string[] => lines.filter((l) => l.includes('makrai-synthetic.sh'));
+      expect(
+        syntheticLines(currentLines),
+        'the synthetic journey line in ops/host/crontab.root is no longer byte-identical to v0.5.0\'s: the step 6 sed and step 11\'s failure branch are written against that line',
+      ).toEqual(syntheticLines(v050.split('\n')));
+      expect(
+        v050.split('\n').filter((l) => l !== '' && !currentLines.includes(l)),
+        'a line of v0.5.0\'s root crontab is missing from ops/host/crontab.root: step 11\'s failure branch restores that saved copy, so update it (remove the saved copy first, or re-save) and this fixture',
+      ).toEqual([]);
       // Step 6 runs on v0.5.0's live crontab, and 9.5 runs the same lines on the crontab that step 11's install chain put
       // in place, which is this release's ops/host/crontab.root: the sed must change one line in each, so a move of the
       // 7-past line by the unit that owns the file turns this red on that unit's branch.

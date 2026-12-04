@@ -34,3 +34,21 @@ export function readHelpEmail(): string | null {
   }
   return email;
 }
+
+/**
+ * The address for the signed-in shell, which renders on every page: a missing or malformed file must not take those pages
+ * down, so it answers null (no "Report a problem") and writes one line naming the problem. The message is the file
+ * problem only, as `readHelpEmail` words it; it holds no address.
+ */
+export function safeHelpEmail(read: () => string | null = readHelpEmail): string | null {
+  try {
+    return read();
+  } catch (e) {
+    console.error(JSON.stringify({
+      event: 'HELP_CONTACT_UNREADABLE',
+      message: e instanceof Error ? e.message : 'unreadable',
+      at: new Date().toISOString(),
+    }));
+    return null;
+  }
+}

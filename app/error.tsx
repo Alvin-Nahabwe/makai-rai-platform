@@ -1,5 +1,6 @@
 'use client';
 
+import { BoundaryErrorReport } from '@/components/observability/ErrorReporter';
 import { ERRORS_COPY, errorBody, supportReferenceLine } from '@/lib/errors/copy';
 import { pageTitle } from '@/lib/ui/title';
 
@@ -35,6 +36,9 @@ export default function ErrorPage({ error, retry, footer = true }: { error: unkn
     <main id="main-content" tabIndex={-1} className="public-layout">
       {/* React 19 hoists this into the head: a failed page's own metadata never resolved, so the tab still names the screen. */}
       <title>{pageTitle(ERRORS_COPY.titles.error)}</title>
+      {/* The boundary has caught the error, so neither window listener will see it: report it unless it came from the server (D-430). It is its own component so
+          this page stays a plain function of its props, and `app/global-error.tsx` renders this page, so the last-resort page reports too. */}
+      <BoundaryErrorReport error={error} />
       <div className="auth-card" style={{ maxWidth: 520, margin: '3rem auto' }}>
         <h1>{ERRORS_COPY.error.heading}</h1>
         <p>{errorBody(reference !== null, footer)}</p>

@@ -149,6 +149,10 @@ export const UNKEYED_WRITES: Readonly<Record<string, { methods: readonly Method[
  *    (INFRA-12). It asks the database `SELECT 1` and nothing about any user or
  *    organisation, and answers a bare `{"status":"ok"}` or `{"status":"unavailable"}`
  *    to callers who carry no credentials.
+ *  - `client-error` — the browser's error report (D-430). Public and same-origin,
+ *    like `health`: no session, so a signed-out page can report, and the route reads
+ *    no organisation data. It stores nothing and prints one `APP_ERROR` line; `proxy.ts`
+ *    rate-limits it to 20 a minute per address.
  *  - v0.6.0 (contract "Routes", rows 30, 33, 34, 37, 40 to 46), gated stubs from unit/k0b:
  *    `acceptances` (row 30: identity alone, `requireIdentityForApi`, usable before the acceptances exist);
  *    `password-reset` and `password-reset/complete` (rows 33, 34: public, a person who cannot sign in);
@@ -180,6 +184,7 @@ export const NON_ACTION_ROUTES: readonly string[] = [
   'app/api/auth/[...nextauth]/route.ts',
   'app/api/auth/register/route.ts',
   'app/api/health/route.ts',
+  'app/api/client-error/route.ts',
   'app/api/users/me/route.ts',
   'app/api/users/me/export/route.ts',
   'app/api/users/me/password/route.ts',
