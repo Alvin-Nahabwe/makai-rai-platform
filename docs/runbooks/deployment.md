@@ -506,6 +506,9 @@ $C logs --tail=50
 Open `https://makrai.org` in a browser and log in with the admin credentials
 from your `.env` file.
 
+On staging the `curl` and the browser use `staging.makrai.org`, and the `curl` needs Cloudflare
+Access's service token: `staging.md`, steps 8 and 9.
+
 ---
 
 ## 7. Monitoring Setup
@@ -697,6 +700,17 @@ late or not at all), so the hourly run is on the host.
   current `makrai-lib.sh` before the script: the script calls `site_origin` from it, and without the
   new library every run exits 127 and sends no ping); so does a change to `makrai-synthetic.sh`,
   `makrai-lib.sh` or to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
+
+The owner's step on production, once the release that carries D-429 is deployed (section 8): run the
+install chain in [`ops/host/README.md`](../../ops/host/README.md), "Hourly synthetic journey (Task 20b)",
+and its post-check, again. `makrai-synthetic.sh` now calls `site_origin` from `makrai-lib.sh`, so the
+chain installs the new library first and the script after it, and nothing else installs the script. The
+agent hands over the hashes of the merged `makrai-synthetic.sh`, `scripts/synthetic-journey.mjs` and
+`ops/host/crontab.root`, as the README says. Pre-check A and Pre-check B belong to the first install: the
+crontab line and the seven keys are already on production, which `crontab -l | grep -c makrai-synthetic`
+printing `1` confirms. D-429 does not change `crontab.root`. Production gets no
+`/etc/makrai/site-origin`: no file means `https://makrai.org`. Until the chain has run, the host keeps its
+old script and library, which still work together.
 
 ### 7.5 Error watch
 
@@ -961,6 +975,22 @@ Every step that changes the server is the owner's: root, in the owner's own SSH
 session (section 12.1), in a terminal outside the Claude app. No agent reaches the
 server (12.2).
 
+**Staging first (D-429).** A release goes to a staging host before production, with the
+commands of this section, and production waits. [`staging.md`](./staging.md) brings staging
+up and says what differs there.
+
+1. Cut the release once (8.1, including the image scan). Staging and production take the
+   same two image references from the same release body.
+2. On staging, run 8.2 to 8.4 as written, with the differences in `staging.md`, section 5:
+   its own name in place of the `curl` lines that name `https://makrai.org`, and Cloudflare
+   Access in front.
+3. Production waits until three things hold on staging. The synthetic journey is green: the
+   `staging-synthetic` check has a ping that is later than the swap. The error watch has been
+   quiet for an hour: the last run an hour or more after the swap ends `0 APP_ERROR kind=server
+   lines`, and `staging-errors` is green. And the release's own checks pass.
+4. A release that fails on staging does not go to production. Fix it forward, or return staging
+   with section 9.
+
 **Rules for every step in sections 8 and 9:**
 
 - **Run Compose from `/srv/makrai/app/docker`, nowhere else.** The running stack's
@@ -1139,6 +1169,9 @@ grep -E '^(WEB_IMAGE|MIGRATOR_IMAGE)=' ../.env
 docker inspect -f '{{.Image}}' docker-nextjs-1
 ```
 
+On staging the first line names `staging.makrai.org` and meets Cloudflare Access. Run the check in
+`staging.md`, step 9, in its place: it expects `200` and the staging banner's text.
+
 `/login` returns `200` and the status prints nothing. The last three lines are PREV:
 the tag or commit now checked out, the two references now in `.env`, and the image
 ID now running. Before the first release is deployed, `.env` has no image lines and
@@ -1282,6 +1315,9 @@ else is a failed deploy: roll back (section 9) and look at the logs afterwards.
 The one expected exception is `makrai-nextjs:rollback`, which the host built and
 which carries no version label: after a rollback to it the second line prints
 `DIFFERENT`, and that is correct.
+
+On staging, run the check in `staging.md`, step 9, in place of the first line: it expects `200` and the
+staging banner's text, and goes through Access with a service token.
 
 The third line counts the app's error lines and leaves out its audit warnings. Docker's
 journald driver records every line a container writes to its error stream at priority `err`

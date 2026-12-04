@@ -64,6 +64,46 @@
     "14f9f94c1fc1bea0": {
       "status": "not-run",
       "reason": "ops/host/README.md Hourly synthetic journey, the post-check: the same by-hand run as before, with the library added to the stat line (D-429). Not run on the host; it needs the installed chain, the server .env and a window. __tests__/lint/ops-host-scripts.test.ts runs the script against stand-in docker, curl and timeout commands."
+    },
+    "d17615654194ea29": {
+      "status": "not-run",
+      "reason": "staging.md step 2, reading the operator account's name from the checkout's owner (D-429): not run on a host; there is no staging host. The same `stat -c %U` form ran on the build machine against a directory and printed its owner."
+    },
+    "e17462920fef1c79": {
+      "status": "not-run",
+      "reason": "staging.md step 3, the DNS check from the owner's workstation (D-429): not run; the staging record does not exist yet. `dig` and the proxied-address expectation are not seen."
+    },
+    "b161228b14b04a92": {
+      "status": "not-run",
+      "reason": "staging.md step 5, the check that Access answers before the origin (D-429): not run; Access is not set up. The 302 is expected, not seen: nothing on the build machine reaches Cloudflare Access."
+    },
+    "64a2e11735a45110": {
+      "status": "not-run",
+      "reason": "staging.md step 6, installing /etc/makrai/site-origin (D-429): not run on a host, which needs root and the staging machine. The temp-file, printf and `install -m 0644` sequence ran on the build machine as an ordinary user, without the -o root and -g root flags, and the destination held exactly `https://staging.makrai.org` with mode 644; the root-owned result is the part not seen. __tests__/lint/ops-host-scripts.test.ts runs the synthetic script with a site file holding that origin, and with each wrong content."
+    },
+    "3cb62395d5b019b4": {
+      "status": "not-run",
+      "reason": "staging.md step 7, the four set_env lines for staging's keys (D-429): not run on a host. The same four lines, with the function of deployment.md section 8, ran against a temporary copy of a .env on the build machine that held a placeholder RESEND_API_KEY and an empty MAKRAI_ENVIRONMENT; each key ended with the value shown, the file kept mode 600 and its owner."
+    },
+    "a4383e95dc2bba90": {
+      "status": "not-run",
+      "reason": "staging.md step 7, the check of those four keys, AUTH_URL, the file's mode and NGINX_CONF's file (D-429): not run on a host. The counts ran against the temporary copy described in the entry for the set_env lines and printed 1, 1, 1, 0 and 0, then `600` and the file's owner. The last line ran on the build machine with the worktree's docker/nginx directory in place of the host path: `staging.conf` printed nginx-file-ok and a misspelt name printed the message."
+    },
+    "bcf465612db9d849": {
+      "status": "not-run",
+      "reason": "staging.md step 8, the nginx mount check (D-429): not run; no nginx container exists on staging. The inspect format ran on the build machine against another container and printed its mount source, one path per line."
+    },
+    "af615850c77a3702": {
+      "status": "not-run",
+      "reason": "staging.md step 10, the library's origin and the synthetic log tail (D-429): not run on a host. __tests__/lint/ops-host-scripts.test.ts runs the synthetic script against stand-in docker, curl and timeout commands, with a site file in place of /etc/makrai/site-origin; nothing was run with the real file or against the real log."
+    },
+    "87e991cd642c6f3c": {
+      "status": "not-run",
+      "reason": "staging.md step 7, adding the nine healthchecks keys at a hidden prompt, with unset_env first (D-429): not run on a host. The loop, reading from a here-string in place of the terminal and with unset_env as deployment.md section 8 defines it, ran on the build machine against a temporary file that already held an empty HC_ERRORS_PING_URL line, with two stand-in keys; the counting grep printed 2 and the file held one line for the key that had been there. No real ping URL was typed."
+    },
+    "ca70ccd470f570e3": {
+      "status": "not-run",
+      "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
     }
   }
 }

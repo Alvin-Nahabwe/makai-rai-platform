@@ -1,0 +1,396 @@
+# Staging runbook
+
+> Register row D-429. Last updated 2026-12-04.
+
+Commands in this file carry the words "Not run" beneath them. There is no staging host yet, so none of
+them has run on one. `docs/runbooks/command-runs.json` holds the state of each.
+
+Staging is a second, small Hetzner machine that gets every release before production does. It runs the
+same compose file, the same images and the same host scripts as production, at
+`https://staging.makrai.org`. The owner rents it and does every step below, in the owner's own session
+([deployment.md](./deployment.md) 12.1), in a terminal outside the Claude app. No agent reaches the host,
+and no output of the host is pasted into an AI session.
+
+## 1. What staging is for
+
+It is a place to rehearse a release exactly as production will receive it. It pulls the images by digest
+from the registry, serves through Cloudflare and an Origin certificate, runs journald and root's cron, and
+takes the staged, hash-checked installs of the host scripts. Until now those steps have only ever run on
+production, where a mistake reaches pilot users first.
+
+It is for the owner alone, behind Cloudflare Access, and it is not for anything else:
+
+- No production data. The privacy notice does not cover copying users' records to a second host. Staging
+  holds the synthetic account and accounts the owner registers by hand. The e2e fixture builder is not run
+  on a host.
+- No training, demos or other people's use.
+- No email. `RESEND_API_KEY` stays empty, so the app skips sending and logs the reason
+  (`lib/email/send.ts`), and the host scripts' alert mail is silent too (`makrai-lib.sh`, `_mail`: "mail
+  settings are missing from .env; no alert sent"). Staging's only alerts are its own healthchecks pings.
+  An invitation can be rehearsed only by taking its link from the app's log.
+
+## 2. What is not verified
+
+- The monthly price of the machine and the smallest machine type that runs the stack.
+- Whether the Cloudflare plan includes Access (Zero Trust). Step 1 checks it, and stops if it does not.
+  Nginx basic auth is not documented as a fallback: it would need a change to `docker/nginx/staging.conf`,
+  which is generated from `default.conf` and checked for drift.
+- Whether the registry allows a second read-only token (step 7).
+- The wording of the Cloudflare dashboard in steps 3, 4 and 5. It is written from memory of the
+  dashboard, not checked against it.
+- That Access answers a request with a 302 and that the bypass rule in step 5 lets the host's own requests
+  through. Both are expected, not seen.
+- Any of the host steps on a fresh machine. The host-script installs in `ops/host/README.md` were written
+  one release at a time on a host that already had the earlier ones. Step 10 gives an order that follows
+  what each step needs, and the owner confirms it on the first bring-up.
+- That nothing else in the repository names `makrai.org` beyond what section 8 lists. The final review of
+  D-429 greps for it.
+
+## 3. What differs from production
+
+| Item | Production | Staging |
+| --- | --- | --- |
+| Name | `makrai.org` | `staging.makrai.org` |
+| Machine | Hetzner CX32 | a smaller Hetzner machine, Ubuntu 22.04 |
+| Cloudflare record | the apex record | an A record named `staging`, proxied |
+| Cloudflare Access | none | a self-hosted application on `staging.makrai.org` (step 5) |
+| Origin certificate | `makrai.org` and `*.makrai.org` | its own, for `staging.makrai.org` only, with its own private key |
+| `/etc/makrai/site-origin` | absent, which means production | present, holding `https://staging.makrai.org` (step 6) |
+| Registry token | production's | a second classic token with `read:packages`, its own 90-day expiry and its own row in the credential register |
+| Backup targets | production's Storage Box paths | its own `OFFSITE_TARGET` and `OFFSITE_AUDIT_TARGET`, in its own sub-account or its own directory. Staging's copies must never land in production's path. |
+| Storage Box keys | production's | the operator's `.ssh/makrai_offsite` and root's `/root/.ssh/makrai_auditlog` are generated on staging and authorized for staging's sub-account only. Copying production's keys would let staging write to production's box. |
+| Healthchecks | production's checks | nine checks of its own, named `staging-` and the job (below) |
+
+The keys in staging's `/srv/makrai/app/.env` that differ:
+
+| Key | Production | Staging |
+| --- | --- | --- |
+| `NGINX_CONF` | unset, or `default.conf` | `staging.conf`. Only these two values are allowed. A misspelling does not stop compose: Docker makes an empty directory of that name in `docker/nginx` and nginx then fails to start. Step 7's check catches it first, and step 9's check fails if it gets through. |
+| `MAKRAI_ENVIRONMENT` | unset | `staging`, exactly. `Staging` or ` staging` shows no banner, and the bring-up check fails. |
+| `NEXTAUTH_URL` | `https://makrai.org` | `https://staging.makrai.org`. `AUTH_URL` stays unset: compose does not pass it to the app, so a line for it would do nothing. |
+| `RESEND_API_KEY` | production's key | empty (`RESEND_API_KEY=`). `.env.example` ships a placeholder value, so it has to be cleared. |
+| Fresh secrets | production's | generated on the staging host, never copied from production's `.env`, a message or a file: `POSTGRES_PASSWORD` (and the password inside `DATABASE_URL`), the password inside `APP_DATABASE_URL`, `IDENTITY_DATABASE_URL`, `NEXTAUTH_SECRET`, `ADMIN_PASSWORD`, `REMINDER_JOB_TOKEN`, `BACKUP_PASSPHRASE` and `SYNTHETIC_PASSWORD`. Use the commands deployment.md section 4 gives (`openssl rand -base64 32`, `openssl rand -base64 24`, and the `openssl rand -hex 32` line for the identity lane). |
+| `WEB_IMAGE`, `MIGRATOR_IMAGE` | the release production runs | the release staging is about to try, from the same release body (8.1 step 4) |
+| `OFFSITE_TARGET`, `OFFSITE_AUDIT_TARGET` | production's | staging's own (above) |
+| `SYNTHETIC_EMAIL`, `SYNTHETIC_ORG_SLUG`, `SYNTHETIC_PROJECT_ID`, `SYNTHETIC_STAGE`, `SYNTHETIC_QUESTION_ID` | production's synthetic account and project | a synthetic account and project created in the staging app (8.5, Step 11 describes them) |
+
+Staging's nine healthchecks keys. Each check gets the schedule and grace of production's check for the
+same job, and its own ping URL. A staging ping sent to production's URL would satisfy production's
+dead-man check, so no URL is shared.
+
+| Key | Job |
+| --- | --- |
+| `HEALTHCHECK_PING_URL` | `makrai-backup.sh` |
+| `HC_OFFSITE_PING_URL` | `makrai-offsite-copy.sh` |
+| `HC_RESTORE_PING_URL` | `makrai-restore-test.sh` |
+| `HC_AUDITSHIP_PING_URL` | `makrai-auditlog-ship.sh` |
+| `HC_RECONCILE_PING_URL` | `makrai-auditlog-reconcile.sh` |
+| `HC_EMAILSCAN_PING_URL` | `makrai-email-scan.sh` |
+| `HC_ERRORS_PING_URL` | `makrai-error-watch.sh` (`staging-errors`, Cron `*/10 * * * *`, UTC, grace 10 minutes) |
+| `HC_SYNTHETIC_PING_URL` | `makrai-synthetic.sh` (`staging-synthetic`, Cron `7 * * * *`, UTC, grace 30 minutes) |
+| `HC_REMINDER_PING_URL` | `makrai-reminders.sh` |
+
+## 4. Bring-up, in order
+
+Follow the sections of deployment.md named here as written, except where a step says otherwise. Run
+each step's checks before the next step.
+
+### Step 1. Check that the account offers Access
+
+In the Cloudflare dashboard open Zero Trust, then Access, then Applications. If the account offers Access
+(the page lets you add an application), go on. If it does not, stop here and bring it to the owner to
+decide. Do not rent the machine first.
+
+### Step 2. The machine, and deployment.md sections 1 to 3
+
+Rent the machine, then do sections 1.1 to 1.5, 2 and 3 as written. Section 3 makes a new deploy key on the
+staging host: add its public key to the repository as a second read-only deploy key, beside production's.
+
+Read the operator account's name once, from the checkout's owner. Wherever deployment.md writes
+`<operator>`, use this account:
+
+```bash
+OP=$(stat -c %U /srv/makrai/app)
+echo "$OP"
+```
+
+Not run. It prints the account that section 1.2 created.
+
+### Step 3. DNS
+
+In the Cloudflare dashboard open the zone `makrai.org`, then DNS, then Records, and add one record: type
+`A`, name `staging`, IPv4 address the machine's address, proxy status Proxied, TTL Auto. The proxy is not
+optional: the Origin certificate in step 4 is not trusted by browsers, and nginx accepts only
+Cloudflare's addresses.
+
+Check it from your workstation:
+
+```bash
+dig +short staging.makrai.org
+```
+
+Not run. It prints Cloudflare addresses. If it prints the machine's own address, the record is not
+proxied: turn the proxy on.
+
+### Step 4. The Origin certificate, deployment.md section 5
+
+Do 5.1 with one change: set the hostnames to `staging.makrai.org` only, not the default pair, so that the
+certificate and its private key are staging's own. Then 5.2 and 5.3 as written, with `<server>` the
+staging host.
+
+### Step 5. Cloudflare Access
+
+In Zero Trust, Access, Applications, add an application of type Self-hosted: name `makrai staging`,
+application domain `staging.makrai.org`. Give it three policies:
+
+1. Action Allow, include Emails, the owner's address.
+2. Action Service Auth, include the service token created below, for the bring-up check.
+3. Action Bypass, include IP ranges, the machine's IPv4 address with `/32`. The synthetic journey runs on
+   the staging host and cannot send Access headers (`scripts/synthetic-journey.mjs` sends none), so
+   without this policy Access answers its first request and the journey fails every hour. The host's
+   requests leave the throwaway container by IPv4 through the Docker bridge, so they carry the machine's
+   IPv4 address.
+
+Create the service token under Access, Service Auth, named `makrai-staging-check`. Cloudflare shows the
+client id and the client secret once. Put both in the password manager. Never put them in the repository,
+a chat or a file on the host.
+
+Check, from your workstation, that Access is in front:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' https://staging.makrai.org/login
+```
+
+Not run. It prints `302`, the redirect to Access's sign-in. A `403` also means Access answered. A `200`
+means Access is not in front: stop.
+
+### Step 6. The origin file
+
+The host scripts read the origin they send requests to from this root-owned file, never from `.env`,
+which the operator account can write. Run as root on the staging host:
+
+```bash
+install -d -o root -g root -m 0755 /etc/makrai
+OFILE=$(mktemp)
+printf '%s\n' 'https://staging.makrai.org' > "$OFILE"
+install -m 0644 -o root -g root "$OFILE" /etc/makrai/site-origin
+rm -f "$OFILE"
+cat /etc/makrai/site-origin
+stat -c '%U:%G %a' /etc/makrai/site-origin
+```
+
+Not run. It prints `https://staging.makrai.org` and then `root:root 644`. The scripts refuse any other
+content, a symlink, a file that is not root's, and one that group or others can write. Never create this
+file on the production host: production has none, and that is what makes its scripts use `https://makrai.org`.
+Step 10 checks it through the library.
+
+### Step 7. The environment, deployment.md sections 4 and 4.1
+
+Do section 4 on the staging host: `cp .env.example .env`, then fill it with staging's values from section 3 of
+this runbook. At the `RESEND_API_KEY` line, enter no key. Generate each secret on this host. Do not paste any
+value from production.
+
+Then run the "Set these once per session" block of deployment.md section 8, and set staging's own keys. It
+uses `set_env` from that block, which keeps the file's owner and mode:
+
+```bash
+set_env NGINX_CONF staging.conf
+set_env MAKRAI_ENVIRONMENT staging
+set_env NEXTAUTH_URL https://staging.makrai.org
+set_env RESEND_API_KEY ''
+```
+
+Not run. It prints nothing. The same four lines ran against a temporary copy of a `.env` on the build
+machine, and each key ended with the value shown.
+
+Check them, printing counts only:
+
+```bash
+grep -c '^NGINX_CONF=staging\.conf$' /srv/makrai/app/.env
+grep -c '^MAKRAI_ENVIRONMENT=staging$' /srv/makrai/app/.env
+grep -c '^NEXTAUTH_URL=https://staging\.makrai\.org$' /srv/makrai/app/.env
+grep -c '^RESEND_API_KEY=.' /srv/makrai/app/.env
+grep -c '^AUTH_URL=' /srv/makrai/app/.env
+stat -c '%a %U' /srv/makrai/app/.env
+[ -f "/srv/makrai/app/docker/nginx/$(sed -n 's/^NGINX_CONF=//p' /srv/makrai/app/.env)" ] && echo nginx-file-ok || echo 'NGINX_CONF names no file in docker/nginx'
+```
+
+Not run. It prints `1`, `1`, `1`, `0`, `0`, then `600` and the operator's name, then `nginx-file-ok`. Any
+other number is a wrong line: fix it with `set_env` and run the check again. The last line catches a
+misspelt `NGINX_CONF` before compose can mount a missing path.
+
+Then add staging's nine healthchecks keys, from the password manager at a hidden prompt, so that no URL
+is typed into the shell's history or shown. Create the nine checks first (section 3):
+
+```bash
+for k in HEALTHCHECK_PING_URL HC_OFFSITE_PING_URL HC_RESTORE_PING_URL HC_AUDITSHIP_PING_URL HC_RECONCILE_PING_URL HC_EMAILSCAN_PING_URL HC_ERRORS_PING_URL HC_SYNTHETIC_PING_URL HC_REMINDER_PING_URL; do
+  unset_env "$k"
+  read -rs -p "$k: " V && echo && ( umask 077; printf '%s=%s\n' "$k" "$V" >> /srv/makrai/app/.env ); unset V
+done
+grep -cE '^(HEALTHCHECK_PING_URL|HC_OFFSITE_PING_URL|HC_RESTORE_PING_URL|HC_AUDITSHIP_PING_URL|HC_RECONCILE_PING_URL|HC_EMAILSCAN_PING_URL|HC_ERRORS_PING_URL|HC_SYNTHETIC_PING_URL|HC_REMINDER_PING_URL)=https://hc-ping\.com/[0-9a-f-]{36}$' /srv/makrai/app/.env
+```
+
+Not run. It asks nine times and prints `9`. `unset_env` first removes any line the key already has, because
+`.env.example` ships `HC_ERRORS_PING_URL`, and two lines for one key are a mistake waiting to happen (the host
+scripts read the last one). A smaller number names a URL that is not a `https://hc-ping.com/` link with a UUID: run the
+loop again, which replaces each line. The loop ran against a temporary file on the build machine with two
+stand-in keys, one already present, and printed the matching count.
+
+Then do 4.1 with staging's own token: create a second classic token with `read:packages` only and a
+90-day expiry, log the staging host in with it, and record its expiry in its own register row.
+
+### Step 8. First deployment, deployment.md sections 6.1 to 6.5
+
+A release has to exist (8.1). Use the release production is about to get, or the latest. Do 6.1 to 6.5 as
+written. Section 6.1 starts nginx, which needs the certificate from step 4 and mounts `staging.conf`.
+
+After 6.1, check that nginx mounted staging's file:
+
+```bash
+docker inspect -f '{{range .Mounts}}{{println .Source}}{{end}}' docker-nginx-1 | grep -c '/docker/nginx/staging\.conf$'
+```
+
+Not run. It prints `1`. `0` means nginx mounted production's file because `NGINX_CONF` is unset: set it
+and run `$C up -d --no-deps nginx` from `/srv/makrai/app/docker`. If the container will not start and
+`ls -ld /srv/makrai/app/docker/nginx/*` shows a directory, `NGINX_CONF` was misspelt: remove that empty
+directory with `rmdir`, correct the key and run the same `up`. The inspect format ran on the build machine
+against another container and printed that container's mount source.
+
+Section 6.6 curls `https://makrai.org`. On staging use the check in step 9 instead, and open
+`https://staging.makrai.org` in a browser to sign in as the administrator from this host's `.env`.
+
+### Step 9. The bring-up check
+
+Run this from your workstation, not the host. It goes through Cloudflare and Access with the service token,
+reads the sign-in page and looks for the staging banner's exact text. Every route renders per request (the
+build marks all of them as dynamic), so the banner is on every page except the global error page, and the
+sign-in page serves the check.
+
+```bash
+read -r -p 'Access client id: ' CF_ID
+read -rs -p 'Access client secret: ' CF_SECRET; echo
+OUT=$(mktemp)
+printf 'header = "CF-Access-Client-Id: %s"\nheader = "CF-Access-Client-Secret: %s"\n' "$CF_ID" "$CF_SECRET" \
+  | curl -sS -K - -o "$OUT" -w '%{http_code}\n' https://staging.makrai.org/login
+grep -qF 'Staging. This copy holds test data only, and nothing here reaches real users.' "$OUT" && echo banner-ok || echo banner-missing
+rm -f "$OUT"; unset CF_ID CF_SECRET
+```
+
+Not run. It prints `200` and then `banner-ok`. The curl line and the search ran against a local stand-in
+server on the build machine, which showed that the service token reaches the server as two headers and the
+search finds the text. What the real pages print is not seen.
+
+Read a miss by what it printed:
+
+- `302` or `403`: Access did not take the token. Check the token and policy 2 in step 5.
+- A `52x` code, or `curl` failing: nginx or the app is down, or `NGINX_CONF` is unset and nginx is serving
+  production's file, which answers a request for `staging.makrai.org` by closing the connection. Run the
+  mount check in step 8, then `$C ps`.
+- `200` and `banner-missing`: the page is not staging's. `MAKRAI_ENVIRONMENT` is not exactly `staging`, or the app was
+  not recreated after `.env` changed. Run the env checks in step 7, then `$C up -d --no-deps nextjs`.
+
+Staging is not up until this prints `200` and `banner-ok`.
+
+### Step 10. Host jobs and monitoring
+
+Set up what production runs, with staging's values. The order comes from what each README step needs on the
+host: `/usr/local/lib/makrai`, `/var/lib/makrai` and `/var/log/makrai` are first created by part C of the
+audit-log install, so everything that writes there comes after it.
+
+1. deployment.md 7.3, the log retention. Skip 7.1: Access blocks UptimeRobot, and the healthchecks pings are
+   staging's alarm.
+2. The backups, the off-site copy and the restore test: backup-restore.md sections 1, 5 and 6, with the install
+   map and "Installing from the checkout" at the top of `ops/host/README.md`.
+3. `ops/host/README.md`, "Audit log: ship, reconcile, daily email scan (Task 22)", parts A and B: the sshd
+   `LogLevel VERBOSE` drop-in with its marker, and the audit-log key. Step 8 (the first deployment) comes
+   before part C, which needs `WEB_IMAGE` in `.env`.
+4. The same section's part C. It installs the scripts, creates the three directories and installs root's
+   crontab, which already carries the synthetic and error-watch lines. A new host has no crontab, which is
+   what part C's pre-check expects.
+5. The synthetic journey: deployment.md 7.4 and `ops/host/README.md`, "Hourly synthetic journey (Task 20b)",
+   with its secrets and the chain that installs `makrai-lib.sh` before the script. Step 6 has to be done first.
+   Create the synthetic account and project in the staging app, as 8.5 Step 11 describes, and add its keys to
+   `.env`. Skip Pre-check A: it saves the previous release's crontab as a rollback copy, and part C has
+   already replaced root's crontab, so there is none to save.
+6. The error watch: deployment.md 7.5.
+7. deployment.md section 12, last, since it changes how ssh logs in: have 12.5's recovery through the Hetzner
+   Console ready. The README lists `ssh-two-factor-since` as present "from Task 23's switch on", which
+   suggests the audit-log jobs ran on production before that switch.
+
+Not part of bring-up: deployment.md 7.6, the usage report. The first release that changes it installs it
+here, so that its install is rehearsed.
+
+Items 4, 5 and 7 are adaptations of steps written for a host that already had the earlier ones. None has been
+run, and the owner confirms the order on the first bring-up.
+
+When the synthetic chain and the post-check have run, check that the library reads staging's origin, and that
+the journey passed:
+
+```bash
+bash -c '. /usr/local/bin/makrai-lib.sh; site_origin'
+tail -n 8 /var/log/makrai/synthetic.log
+```
+
+Not run. The first line prints `https://staging.makrai.org`. The tail ends `result=pass`, with `step=signin
+status=302` and `step=save status=201` before it. After the next :07 the `staging-synthetic` check shows a
+ping and is green. If the first line prints `https://makrai.org`, the origin file is missing; if it prints
+`makrai: site origin file /etc/makrai/site-origin is not usable`, the file is wrong (step 6). In both cases
+nothing was sent.
+
+## 5. Releases: staging first
+
+Every release goes to staging before production, with the same commands, and production waits. The rule is
+in deployment.md section 8, "Staging first". On the staging host:
+
+- Run 8.2 to 8.4 as written. The two `curl` lines that name `https://makrai.org` (8.2's first line and 8.4's
+  first line) do not work from the staging host: the name is production's, and the requests would meet
+  Access. Run step 9's check from your workstation in their place, and expect `200` and `banner-ok`.
+- 8.3 step 7 and 9.2 test nginx with `docker/nginx/default.conf` itself, on staging too. `staging.conf` differs
+  from it in two `server_name` lines only (`node scripts/staging-nginx.mjs --check` fails on any other
+  difference), so the test still proves that the file staging mounts parses. A fault in those two lines shows
+  only in step 9's check. A change to `staging.conf` is a change to `default.conf`, so 8.3 step 7b applies,
+  with its restart of `docker-nginx-1`.
+- Everything else in sections 8 and 9 is the same, including the backup before a migration.
+
+Production waits until, on staging, all three hold: the `staging-synthetic` check is green with a ping later
+than the swap, the error watch has been quiet for an hour (the last run an hour or more after the swap ends
+`0 APP_ERROR kind=server lines`, and `staging-errors` is green), and the release's own checks pass. A failed
+release stays on staging. Fix it forward, or return staging with section 9.
+
+## 6. Keeping staging current
+
+Staging runs the release production will run next, not the one it runs now. After production deploys, staging
+stays on that release until the next one is cut. A release that changes `docker/nginx/default.conf` also
+changes `docker/nginx/staging.conf` (the drift test fails otherwise), and the checkout brings both. When a
+release changes a host script, install it on staging first by the same staged, hash-checked chain
+`ops/host/README.md` gives production, and check its hash against the merged commit.
+
+The Origin certificate lasts 15 years and Cloudflare sends no reminder: put its `notAfter` date in a
+calendar. The registry token lasts 90 days: renew it as 4.1 says, in its own register row.
+
+## 7. Taking staging down
+
+Remove it in this order, so that nothing alerts or answers for a host that is gone:
+
+1. Pause or delete the nine `staging-` checks in healthchecks.
+2. Delete the Access application and the service token in Zero Trust.
+3. Delete the `staging` DNS record in Cloudflare.
+4. Delete the second deploy key in the repository's settings, and the second registry token in GitHub.
+5. Delete the Origin certificate for `staging.makrai.org` in Cloudflare.
+6. Delete its Storage Box sub-account or directory, once the owner is sure nothing there is wanted.
+7. Delete the machine in the Hetzner console. Its volumes go with it, and they hold test data only.
+
+## 8. Names of production in deployment.md
+
+These lines of deployment.md name `https://makrai.org` or `makrai.org`. Production's runbook keeps them. On
+staging:
+
+- 4 (`NEXTAUTH_URL`, `EMAIL_FROM_ADDRESS`): staging's values are in section 3.
+- 5.1 (certificate hostnames): step 4.
+- 6.6 (the `curl` and the browser): step 8.
+- 7.1 (UptimeRobot): not set up on staging.
+- 7.4 (prose naming the journey's origin): the origin comes from `/etc/makrai/site-origin`.
+- 8.2 and 8.4 (the first `curl` line of each): step 9's check.
+- 10 (`dig makrai.org`): step 3 checks the staging name.
+- 11 (the `openssl s_client` line): use `staging.makrai.org:443`, from your workstation.
+- 8.5 steps 1 and 4c (the Resend domain and the registrar): production only.

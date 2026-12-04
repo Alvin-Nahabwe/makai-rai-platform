@@ -47,6 +47,7 @@ const PLACEHOLDERS: Record<string, number> = {
   'docs/runbooks/backup-restore.md': 13,
   'docs/runbooks/troubleshooting.md': 4,
   'ops/host/README.md': 48,
+  'docs/runbooks/staging.md': 0,
 };
 
 // ---- synthetic inputs --------------------------------------------------------------------------------------
@@ -112,7 +113,7 @@ describe('runbook command runs', () => {
     const found = runbookFilesKnownToGit();
     expect(found).toContain('docs/runbooks/deployment.md'); // the listing is not empty by accident
     expect(unexpectedRunbookFiles(found)).toEqual([]);
-    expect(COVERED).toHaveLength(4);
+    expect(COVERED).toHaveLength(5);
   });
 
   it('NFR-MNT-06 D-340: in a temporary git repository, leftovers are listed but not reported, an ignored file is not listed, and a stray file is reported', () => {
@@ -468,8 +469,8 @@ describe('runbook command runs', () => {
         const r = spawnSync(process.execPath, [join(process.cwd(), 'scripts/runbook-commands.mjs'), '--root', root], { encoding: 'utf8' });
         expect(r.status).toBe(1);
         const lines = r.stdout.trimEnd().split('\n');
-        expect(lines).toHaveLength(215);
-        expect(lines[214]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
+        expect(lines).toHaveLength(235);
+        expect(lines[234]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
@@ -478,7 +479,7 @@ describe('runbook command runs', () => {
     it('NFR-MNT-06 D-340: the CLI run as a process on the real tree prints one line per block and exits 0', () => {
       const r = spawnSync(process.execPath, ['scripts/runbook-commands.mjs'], { encoding: 'utf8' });
       expect(r.status).toBe(0);
-      expect(r.stdout.trimEnd().split('\n')).toHaveLength(197);
+      expect(r.stdout.trimEnd().split('\n')).toHaveLength(207);
     });
 
     it('NFR-MNT-06 D-340: parseRecord accepts a well-formed record and refuses a bad date, place or exit', () => {
