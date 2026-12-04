@@ -46,6 +46,7 @@ const RECONCILE = 'makrai-auditlog-reconcile.sh';
 const PREFIX_EXPORT = 'makrai-prefix-export.sh';
 const SYNTHETIC = 'makrai-synthetic.sh';
 const ROTATE = 'makrai-rotate-secrets.sh';
+const USAGE_REPORT = 'makrai-usage-report.sh';
 
 const EXPECTED_SCRIPTS = [
   'makrai-backup-check.sh',
@@ -59,6 +60,7 @@ const EXPECTED_SCRIPTS = [
   PREFIX_EXPORT,
   SYNTHETIC,
   ROTATE,
+  USAGE_REPORT,
 ];
 
 /**
@@ -229,7 +231,7 @@ describe('the shared library', () => {
     // The operator's own jobs source it (load_env): it is the operator's file. Root's jobs read
     // only named keys from it as text (read_env), so nothing in a file the operator account can
     // write ever runs as root (T22-3).
-    const root = [SHIP, RECONCILE, PREFIX_EXPORT, 'makrai-email-scan.sh', SYNTHETIC];
+    const root = [SHIP, RECONCILE, PREFIX_EXPORT, 'makrai-email-scan.sh', SYNTHETIC, USAGE_REPORT];
     for (const f of [OFFSITE, RESTORE, ...root]) {
       const lines = code(f);
       const joined = lines.join('\n');

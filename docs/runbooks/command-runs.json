@@ -25,6 +25,18 @@
       "status": "not-run",
       "reason": "deployment.md 9.9, marking a failed v0.13.0 migration rolled back: not run on the host. The v0.13.0 rehearsal ran prisma migrate resolve --rolled-back with each migration's name written out, against its own stack (exit 0); that log is in the build machine's scratch space, not under docs/runbooks/runs/."
     },
+    "8faac5f797586592": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. Copies both files into /root/makrai-stage, checks them with sha256sum -c --strict against the release's hashes, then installs them, as the README's \"Installing from the checkout\" requires. Not rehearsed; nothing in the sandbox reaches /root or /usr/local/sbin. The hashes are those of the two files at the commit that carries this block; the release notes check them against the merge commit."
+    },
+    "34bd8a040214d445": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. The real script and the real SQL have run end to end against a real Postgres container in __tests__/integration/usage-report-script.test.ts, and the SQL alone against fixture data in __tests__/integration/usage-report-sql.test.ts; its arguments, exit codes and text output are tested in __tests__/lint/usage-report.test.ts with a stand-in docker. It has not run against the production database, and it waits for privacy v3."
+    },
+    "d4c935d36d50ab06": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. It adds a salt line to the server .env unless one is already set, quoted or not. The command text itself ran against temporary .env files in __tests__/lint/usage-report.test.ts (one salt added, no second salt on a rerun, an existing plain, double-quoted or single-quoted salt left alone); no real salt was made, and usage-report-script.test.ts uses a fixed test salt."
+    },
     "d7f7be08430e61aa": {
       "status": "not-run",
       "reason": "deployment.md 7.5, reading the APP_ERROR lines of the last hour: not run on the host. The Task 3 tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."

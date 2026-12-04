@@ -41,6 +41,8 @@ secret or host-specific is read from the server `.env` (see "Rules").
 | `ops/host/auditlog.mjs` | `/usr/local/lib/makrai/auditlog.mjs`, mounted read-only into the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 22; T22-3) |
 | `ops/host/makrai-synthetic.sh` | `/usr/local/sbin/makrai-synthetic.sh` | root:root | 0755 | `install -m 0755`, from the stage (Task 20b) |
 | `ops/host/makrai-error-watch.sh` | `/usr/local/sbin/makrai-error-watch.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (D-430; it needs the current `makrai-lib.sh` in `/usr/local/bin`) |
+| `ops/host/makrai-usage-report.sh` | `/usr/local/sbin/makrai-usage-report.sh` | root:root | 0755 | `install -m 0755`, from the stage (D-431; deployment.md 7.6) |
+| `ops/host/makrai-usage-report.sql` | `/usr/local/sbin/makrai-usage-report.sql`, beside the script, which reads it | root:root | 0644 | `install -m 0644`, from the stage (D-431; deployment.md 7.6) |
 | `scripts/synthetic-journey.mjs` | `/usr/local/lib/makrai/synthetic-journey.mjs`, mounted read-only into a throwaway container of the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 20b) |
 | `ops/host/makrai-rotate-secrets.sh` | `/usr/local/sbin/makrai-rotate-secrets.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (Task 24; section below) |
 | `ops/host/makrai-reminders.sh` | `/usr/local/bin/makrai-reminders.sh` | root:root | 0755 | `install -m 0755`, from the stage (v0.6.0; section below) |

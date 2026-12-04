@@ -100,13 +100,35 @@ const v2 = (kind: 'terms' | 'privacy' | 'cross-border-consent'): string => {
 };
 
 describe('FR-ACC-02: version 2 of the three accepted texts', () => {
-  it('FR-ACC-02: version 2 of each accepted kind is current, required, and published on 12 November 2026', () => {
+  it('FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; terms and consent are still current', () => {
     for (const kind of ACCEPTED_KINDS) {
       const found = legalTextVersion(kind, '2');
       expect(found?.publishedOn, kind).toBe('2026-11-12');
       expect(found?.acceptance, kind).toBe('required');
-      expect(currentLegalText(kind).version, kind).toBe('2');
     }
+    expect(currentLegalText('terms').version).toBe('2');
+    expect(currentLegalText('cross-border-consent').version).toBe('2');
+  });
+
+  it('D-431: privacy version 3 is current, required, published on 4 December 2026, and says the platform counts its own use', () => {
+    const found = legalTextVersion('privacy', '3');
+    expect(found?.publishedOn).toBe('2026-12-04');
+    expect(found?.acceptance).toBe('required');
+    expect(currentLegalText('privacy').version).toBe('3');
+    const text = found?.text ?? '';
+    expect(text).toContain('The platform has no advertising and no tracking service, sends nothing to any analytics company, and does not send your data to any AI service. MAK-AI counts how the platform is used from its own records (section 5).');
+    expect(text).not.toContain('no analytics and no tracking service');
+    expect(text).toContain("Counting how far projects get, how long each stage takes, and which parts of the platform teams use, so MAK-AI can improve it. The counts are made from the records the platform already keeps, so nothing extra is collected. They show each project and organisation only as a code, never by name, and contain no email addresses or record text.\nLawful basis: MAK-AI's legitimate interest (a reason the law accepts) in improving the platform.");
+  });
+
+  it('D-431: privacy version 3 changes only the header, the section 3.2 sentence and the new purpose in section 5', () => {
+    const lines = (v: string) => legalTextVersion('privacy', v)!.text.split('\n');
+    const v2Lines = lines('2');
+    const v3Lines = lines('3');
+    const added = v3Lines.filter((l) => !v2Lines.includes(l));
+    const removed = v2Lines.filter((l) => !v3Lines.includes(l));
+    expect(removed).toHaveLength(1);   // the old section 3.2 sentence
+    expect(added).toHaveLength(3);     // the new 3.2 sentence, the new purpose and its lawful basis line
   });
 
   it('FR-ACC-02: the terms name the operator, the contact, and the section for organisations', () => {

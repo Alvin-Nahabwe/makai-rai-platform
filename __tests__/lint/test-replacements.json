@@ -3976,6 +3976,22 @@
     "task": "findings release Task 12"
   },
   {
+    "kind": "removed",
+    "deleted": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is current, required, and published on 12 November 2026",
+    "replacedBy": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; terms and consent are still current",
+    "property": "Version 2 of each accepted kind is required and published on 12 November 2026. Privacy version 3 (D-431) is now the current privacy notice, so the case no longer says version 2 is current for privacy; it still pins version 2 as current for the terms and the consent to storage abroad.",
+    "proof": "In legal-texts.test.ts, the replacement case checks publishedOn and acceptance of version 2 for all three kinds and currentLegalText for terms and cross-border-consent; the D-431 case beside it pins privacy version 3 as current, required and published on 2026-12-04.",
+    "task": "D-431 Task 3"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of the three accepted kinds and version 1 of the retired agreement, and hashes its own files",
+    "replacedBy": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of terms and consent, versions 1 to 3 of the privacy notice, and version 1 of the retired agreement, and hashes its own files",
+    "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Privacy now lists version 3 (D-431); the other kinds are unchanged.",
+    "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with privacy: 1, 2, 3, and compares each version's sha256 with the file's hash.",
+    "task": "D-431 Task 3"
+  },
+  {
     "kind": "structure",
     "changed": "__tests__/integration/authz-same-origin.test.ts::(module)",
     "replacedBy": "__tests__/integration/authz-same-origin.test.ts::NFR-SEC-08: an implemented write route with no body here fails naming the file and the table to edit",

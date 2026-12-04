@@ -97,9 +97,9 @@ describe('legal text registry', () => {
     expect(() => loadLegalRegistry(join(base, 'no-such-root'))).toThrow(/ENOENT/);
   });
 
-  it('FR-ACC-02: the shipped registry holds versions 1 and 2 of the three accepted kinds and version 1 of the retired agreement, and hashes its own files', () => {
+  it('FR-ACC-02: the shipped registry holds versions 1 and 2 of terms and consent, versions 1 to 3 of the privacy notice, and version 1 of the retired agreement, and hashes its own files', () => {
     const shipped = {
-      terms: ['1', '2'], privacy: ['1', '2'], 'cross-border-consent': ['1', '2'], 'organisation-agreement': ['1'],
+      terms: ['1', '2'], privacy: ['1', '2', '3'], 'cross-border-consent': ['1', '2'], 'organisation-agreement': ['1'],
     } as const;
     for (const k of ['terms', 'privacy', 'cross-border-consent', 'organisation-agreement'] as const) {
       const versions = shipped[k];
@@ -107,7 +107,7 @@ describe('legal text registry', () => {
       expect(currentLegalText(k).version, k).toBe(versions[versions.length - 1]);
       for (const t of legalTextHistory(k)) expect(t.sha256, `${k}/${t.version}`).toBe(sha(`data/legal/${k}/${t.version}.md`));
     }
-    expect(legalTextVersion('privacy', '2')).toBe(currentLegalText('privacy'));
+    expect(legalTextVersion('privacy', '3')).toBe(currentLegalText('privacy'));
     expect(legalTextVersion('organisation-agreement', '1')).toBe(currentLegalText('organisation-agreement'));
     expect(legalTextVersion('privacy', '9')).toBeNull();
     expect(legalTextVersion('privacy', '../terms/1')).toBeNull();
@@ -131,7 +131,7 @@ describe('legal text registry', () => {
   it('FR-ACC-02: callers cannot change the registry through what it returns', () => {
     const history = legalTextHistory('privacy');
     history.pop();
-    expect(legalTextHistory('privacy')).toHaveLength(2);
+    expect(legalTextHistory('privacy')).toHaveLength(3);
     expect(Object.isFrozen(currentLegalText('privacy'))).toBe(true);
     expect(() => { (currentLegalText('privacy') as { sha256: string }).sha256 = '0'; }).toThrow(TypeError);
   });

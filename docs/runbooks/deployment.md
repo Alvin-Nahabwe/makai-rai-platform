@@ -844,6 +844,106 @@ The owner's steps, as root on the host, once the release that carries the script
 Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
 check in healthchecks. The script and the library function are inert until cron runs them.
 
+### 7.6 Usage report
+
+`makrai-usage-report.sh` answers one question: do people who are not in a facilitated session come
+back and get somewhere? It reads the database, changes nothing, and prints how far each real project
+got. It adds no table, no cookie and no tracking to the app.
+
+**Run it only after privacy notice v3 is live.** The notice is what tells people this counting
+happens. The script checks for itself: it exits 4 unless `data/legal/published.json` in the checkout
+lists privacy version 3 or later.
+
+**What it leaves out.** Organisations that are deleted, the synthetic monitor's organisation and
+project, every organisation named in `USAGE_REPORT_EXCLUDE_ORGS`, and everything done by a platform
+admin or the monitor's account: their saves are not counted, and projects they created are not
+listed. Entries withdrawn as `test_entry` are ignored. Archived projects stay in and show
+`archived=yes`. Projects and organisations appear only as 12 hex characters, a keyed hash of the id.
+No name, address or record text is in the output.
+
+**One-time setup.** Add a salt to the server `.env`, as the operator. The salt is a secret: without
+it nobody can work out which project a 12-character code stands for. Keep it. A new salt gives every
+project a new code, so two reports could no longer be compared.
+
+```bash
+grep -q "^USAGE_REPORT_SALT=[\"']\?[0-9a-f]" /srv/makrai/app/.env || printf '\nUSAGE_REPORT_SALT=%s\n' "$(openssl rand -hex 32)" >> /srv/makrai/app/.env
+```
+
+Not run. It prints nothing. If the `.env` already holds a salt, the command does nothing (a salt
+wrapped in quotes counts); if the line is missing, it adds one. Delete any
+empty `USAGE_REPORT_SALT=` line (copied from `.env.example`) afterwards: the report reads the last
+matching line, so the new salt wins, but the empty line is clutter. The script refuses any salt that is not lowercase hex of at least 32 characters.
+
+Then install the script and its SQL file side by side, through the stage and the hash check that
+the README's "Installing from the checkout" requires: `/srv/makrai/app` is writable by the operator,
+so nothing from it goes into a root path unchecked. Each hash is the file's at the release; the
+release notes check them against the merge commit first (the SQL file is mode 0644):
+
+```bash
+install -d -m 0700 /root/makrai-stage \
+  && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sh /root/makrai-stage/makrai-usage-report.sh \
+  && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sql /root/makrai-stage/makrai-usage-report.sql \
+  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh 'ce6f7c17b4ba0369f7396ed716d4ff0c55cb67561b2bd57ce062ae78eb5f0019' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-usage-report.sh /usr/local/sbin/makrai-usage-report.sh \
+  && install -m 0644 /root/makrai-stage/makrai-usage-report.sql /usr/local/sbin/makrai-usage-report.sql
+```
+
+Not run. It prints two lines ending `OK`. If either ends `FAILED`, nothing is installed. The script
+looks for the SQL file beside itself first. A release that changes either file needs this install
+again, as 7.4 says for the synthetic script; until then the host keeps running the old copy.
+
+**Running it,** as root. Dates are Kampala calendar days and `--until` is included. Name the days a
+facilitator was in the room with `--facilitated`, so the report can show how many save days fell
+outside them:
+
+```bash
+/usr/local/sbin/makrai-usage-report.sh --since 2026-09-01 --until 2026-11-30 --facilitated 2026-10-14,2026-10-15
+```
+
+Not run. It prints the window, a funnel and one line per project. `--json` prints the same figures as
+one JSON line, `--stalled-days N` changes the stall threshold (default 14), and with no dates it
+covers the last 90 days. Exit codes: 1 if the `.env` cannot be read, 2 for a bad argument, 3 for a
+missing or malformed `.env` value or a database error (the error text is kept in a temp directory
+whose path is printed, never shown), 4 for privacy v3 not yet published.
+
+**When someone objects.** Privacy notice section 9.6 lets a person ask not to be counted. Add the
+slug of every organisation they belong to, comma-separated, to `USAGE_REPORT_EXCLUDE_ORGS` in the
+`.env`. The next run leaves those organisations out of the funnel and the project lines. Keep the
+entries: removing one brings that organisation back into every later report. A slug that is not
+lowercase letters, digits and hyphens stops the run (exit 3) without printing it.
+
+**The funnel** counts projects created in the window: `created`; `answered_any` (at least one
+answer, not withdrawn, by a counted user); `stage_started` and `stage_complete` for pre, in and
+post; `review_started`; `sealed`; `document_issued` (not withdrawn).
+
+**Each project line** covers the project's whole life up to the end of the `--until` day, and appears
+if it was created in the window or had a save in it.
+
+- `members`: active members of its organisation. `savers`: distinct counted people who saved.
+- `saves`: saved answers, withdrawals not included. `withdrawals`: withdrawn answers, not counting
+  `test_entry`. `saves_per_answered`: saves divided by questions now answered; high means people keep
+  changing answers.
+- `mix`: the current answers by status (`done`, `partly`, `not_yet`, `n/a`) and the sensitive-data gate
+  question. A question is answered when its latest version, across all stages, is not a withdrawal.
+- `pre`, `in`, `post`: answered over recordable questions, `done` when every one is answered, `(n/a)`
+  when the project's development stage means that stage does not apply. A gate answer of "no"
+  removes the two questions it controls from the total.
+- `min_per_answered`: active minutes in that stage divided by questions answered there. Active
+  minutes add up the gaps between one save and the next in the same stage, when a gap is 30 minutes
+  or less. `-` means nothing was answered, so there is nothing to divide by.
+- `save_days`: Kampala days with at least one save; `outside_facilitated`: those not listed in
+  `--facilitated`. This is the figure that says whether anyone came back alone.
+- `findings`, `open_mitigations`, `accepted_risks`, `evidence`, `reviews`, `seals`, `documents`:
+  counts for the project to date. Open mitigations are the latest versions not `done` or `cancelled`.
+- `days_since_save`: days from the last save (or from creation, if none) to the end of the window.
+  `stalled=yes` means that is above `--stalled-days` and some applicable stage is not complete.
+- A dash means the figure does not exist for that project.
+
+A report that stops with `content version <x> is not in the count table` means the SQL file on the
+host is older than that content version. The repo's guard test already stops a release from merging
+without a row in the count table, so reinstall the SQL file from the release that added the version,
+with the install above.
+
 ---
 
 ## 8. Update / Redeployment Procedure
