@@ -551,14 +551,69 @@
 .shell-rail__actions {
   display: flex;
   flex-direction: row;
+  flex-wrap: nowrap;
   gap: var(--space-1);
 }
 
-/* Sign out and the theme switch share one row (lead's ruling, rail fit): Sign out takes the room and keeps its words; the
-   switch is a 44 px square showing its icon, its words kept as its accessible name (they change with the theme). */
-.shell-rail__actions > :first-child {
-  flex: 1 1 auto;
+/* Sign out, "Report a problem" and the theme switch share one row, in that order (owner ruling, 3 Dec 2026: the report button is an
+   icon in this row so the foot gains no height). Sign out takes the room the two squares leave and keeps its words; each square is
+   44 px with its icon, its words kept as its accessible name (the theme switch's change with the theme). The three controls are
+   drawn by the shared rule in globals.css. */
+.shell-rail__actions .shell-rail__signout {
+  flex: 1 1 0;
+  inline-size: auto;
   min-inline-size: 0;
+}
+
+.shell-rail__actions .shell-rail__report {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  inline-size: var(--target-primary);
+  padding-inline: 0;
+}
+
+/* The tooltip: the same words, above the button and right-aligned to it (the rail is narrow and the button is not at its left
+   edge), shown on hover where there is one and on keyboard focus. WCAG 1.4.13: it is inside the button and a strip below it (the
+   ::after) covers the gap, so the pointer can cross onto it without losing :hover; it stays while hover or focus does; Escape
+   hides it (data-tip-dismissed, set by ReportTrigger.tsx) until the button has lost both. It is hidden from assistive technology
+   (the label span is the name). It is drawn on the page surface, which is clear of the navy. */
+.shell-rail__report-tip {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  z-index: 2;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-container);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-surface);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.shell-rail__report-tip::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: calc(var(--space-1) + 1px);
+}
+
+.shell-rail__report:focus-visible .shell-rail__report-tip {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .shell-rail__report:hover .shell-rail__report-tip {
+    visibility: visible;
+  }
+}
+
+.shell-rail__report[data-tip-dismissed] .shell-rail__report-tip {
+  visibility: hidden;
 }
 
 .shell-rail__actions .shell-theme {
@@ -568,6 +623,7 @@
   padding-inline: 0;
 }
 
+.shell-rail__report-label,
 .shell-rail__actions .shell-theme__label {
   position: absolute;
   inline-size: 1px;
@@ -806,6 +862,18 @@
 .shell-org__link[aria-current='true'] {
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
+}
+
+/* The report dialog's address (D-014): shown to be read, selected and copied. One press selects all of it; it wraps inside a
+   long address rather than scrolling (a scrolling box would take focus in some browsers, and Cancel must come first). */
+.shell-report__address {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-container);
+  border-radius: var(--radius-control);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 /* ── Print: the page's content only ── */
