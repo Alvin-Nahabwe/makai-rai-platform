@@ -100,7 +100,36 @@ readonly PREV_A=$RHOME/env.prev-a
 readonly PREV_B=$RHOME/env.prev-b
 readonly PREV_ADMIN=$RHOME/env.prev-admin
 readonly STATE=$RHOME/.makrai-rotate-state
-readonly SITE=https://makrai.org
+# The origin of the site the checks ask. Set here, before .env is read (it is never read from .env), from
+# /etc/makrai/site-origin: no file is https://makrai.org, and a file holds https://makrai.org or
+# https://staging.makrai.org and is root's alone, or this stops before it does anything and makes no request.
+# site_origin below is a copy of the function of that name in makrai-lib.sh, byte for byte, because this script
+# never sources a file as root (a lint test keeps that rule, and another keeps the two copies equal): if you
+# change one, copy the lib's function over this one. MAKRAI_SITE_FILE exists for the tests; cron never sets it.
+site_origin() {
+  local file=${MAKRAI_SITE_FILE:-/etc/makrai/site-origin} origin owner_mode
+  if [ ! -e "$file" ] && [ ! -L "$file" ]; then
+    echo https://makrai.org
+    return 0
+  fi
+  # A symlink is refused even when it points at a good file: its own owner and mode say nothing
+  # about the file it names. Group and others must not hold write (octal 022 clear).
+  if [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] \
+    && owner_mode=$(stat -c '%u %a' -- "$file" 2>/dev/null) \
+    && [[ $owner_mode =~ ^0\ [0-7]+$ ]] && (( (8#${owner_mode#0 } & 8#022) == 0 )); then
+    for origin in https://makrai.org https://staging.makrai.org; do
+      # cmp compares bytes, so a trailing space, a second line, a carriage return or a NUL cannot pass.
+      if printf '%s\n' "$origin" | cmp -s - "$file" || printf '%s' "$origin" | cmp -s - "$file"; then
+        echo "$origin"
+        return 0
+      fi
+    done
+  fi
+  echo "makrai: site origin file ${file} is not usable" >&2
+  return 3
+}
+SITE=$(site_origin) || { echo 'ROTATE STOP: the site origin file is not usable (the line above says which); fix it, then run this again'; exit 1; }
+readonly SITE
 readonly PG=docker-postgres-1
 readonly WEB=docker-nextjs-1
 readonly NIGHTLY='^makrai-[0-9]{8}-[0-9]{6}\.sql\.gz\.gpg$'
