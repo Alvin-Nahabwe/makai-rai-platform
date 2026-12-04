@@ -918,8 +918,8 @@ The owner's steps, as root on the host, once the release that carries the script
    prints `rc=3`, the log says why (the journal, the state file, the lock or the ping) and nothing
    was pinged.
 
-Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
-check in healthchecks. The script and the library function are inert until cron runs them.
+Rollback: remove the `makrai-error-watch.sh` line from root's crontab, `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`,
+check that `crontab -l | grep -c makrai-error-watch.sh` prints `0`, and pause the check in healthchecks. The script and the library function are inert until cron runs them.
 
 ### 7.6 Usage report
 
