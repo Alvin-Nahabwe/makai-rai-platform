@@ -708,10 +708,59 @@ and its post-check, again. `makrai-synthetic.sh` now calls `site_origin` from `m
 chain installs the new library first and the script after it, and nothing else installs the script. The
 agent hands over the hashes of the merged `makrai-synthetic.sh`, `scripts/synthetic-journey.mjs` and
 `ops/host/crontab.root`, as the README says. Pre-check A and Pre-check B belong to the first install: the
-crontab line and the seven keys are already on production, which `crontab -l | grep -c makrai-synthetic`
-printing `1` confirms. D-429 does not change `crontab.root`. Production gets no
-`/etc/makrai/site-origin`: no file means `https://makrai.org`. Until the chain has run, the host keeps its
-old script and library, which still work together.
+crontab line and the seven keys are already on production. D-429 does not change `crontab.root`.
+Production gets no `/etc/makrai/site-origin`: no file means `https://makrai.org`. Until the chain has run,
+the host keeps its old script and library, which still work together.
+
+The chain ends by replacing root's whole crontab with the merged `crontab.root`, so first compare the
+live crontab with it, and check that the seven keys are in `.env`. As root on the host:
+
+```bash
+diff <(crontab -l) /srv/makrai/app/ops/host/crontab.root; echo "diff-rc=$?"
+grep -cE '^(SYNTHETIC_EMAIL|SYNTHETIC_PASSWORD|SYNTHETIC_ORG_SLUG|SYNTHETIC_PROJECT_ID|SYNTHETIC_STAGE|SYNTHETIC_QUESTION_ID|HC_SYNTHETIC_PING_URL)=.' /srv/makrai/app/.env
+```
+
+Not run on the host. Expect no `diff` lines, `diff-rc=0` and `7`; the count prints key names matched, never a
+value. The error watch's line (7.5 step 5) was appended to the live crontab, last, and `crontab.root` carries the
+same line last, so it does not show in the diff. Stop on any other difference, and on a count other than
+`7`. A diff whose only line is `>` and the `makrai-error-watch.sh` entry means 7.5's step 5 has not run on
+this host: do 7.5 first, then compare again. A line marked `<` is something the host has that the file does
+not: find out what it is before the chain removes it.
+
+If the post-check fails, roll back by reinstalling the previous release's `makrai-lib.sh` and
+`makrai-synthetic.sh` by the same staged, hash-checked install, and not by the README's Rollback, which
+restores `crontab.root.prev`: that file was saved at the journey's first install, before the error watch's
+line existed, so restoring it would drop that line. D-429 did not change the crontab, so it stays as it is.
+On the workstation, in the checkout, give the hashes of the two files at the tag the host ran before (the PREV
+tag written down in 8.2):
+
+```bash
+read -r -p 'PREV tag from 8.2: ' PREV
+for p in ops/host/makrai-lib.sh ops/host/makrai-synthetic.sh; do git show "$PREV:$p" | sha256sum | cut -d' ' -f1; done | paste -sd' '
+```
+
+Not run. It prints two hashes on one line. On the host, as root, paste the same tag and that line:
+
+```bash
+read -r -p 'PREV tag from 8.2: ' PREV
+read -r -p 'two sha256 values from the workstation, library first: ' -a H
+OP=$(stat -c %U /srv/makrai/app)
+[ "${#H[@]}" = 2 ] \
+  && install -d -m 0700 /root/makrai-stage \
+  && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-lib.sh" | install -m 0600 /dev/stdin /root/makrai-stage/makrai-lib.sh \
+  && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-synthetic.sh" | install -m 0600 /dev/stdin /root/makrai-stage/makrai-synthetic.sh \
+  && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" makrai-lib.sh "${H[1]}" makrai-synthetic.sh | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
+  && install -m 0755 /root/makrai-stage/makrai-synthetic.sh /usr/local/sbin/makrai-synthetic.sh
+```
+
+Not run on the host. It prints two lines ending `OK`, and if either ends `FAILED` nothing is installed. The
+library goes in first, so the host is never left with the new script beside the old library.
+
+The rotation script's precheck reads the installed library's hash prefix and expects `921836ed4cde`, the
+library of this release. Until this chain has run, production's library still has the older prefix
+`ec5c2b777e47`, so a rotation started in between stops at its precheck. That is the safe direction. After the
+rollback above it stops again, until the chain is run once more.
 
 ### 7.5 Error watch
 
@@ -976,23 +1025,27 @@ Every step that changes the server is the owner's: root, in the owner's own SSH
 session (section 12.1), in a terminal outside the Claude app. No agent reaches the
 server (12.2).
 
-**Staging first (D-429).** This step applies once staging has been brought up, meaning the check in
-[`staging.md`](./staging.md), step 9, has passed on it. Until then this section runs as written,
-without it. Once it applies, a release goes to staging before production, with the commands of this
-section, and production waits. `staging.md` brings staging up and says what differs there.
+**Staging first (D-429).** This step applies once staging is up, and only while it is. Staging is up when
+[`staging.md`](./staging.md), step 10, has been finished and its last check has passed: the library
+reads staging's origin, the synthetic log ends `result=pass`, and `staging-synthetic` is green. Until then,
+and whenever staging is down, taken down (`staging.md`, section 7) or broken for a reason other than the
+release under test, this section runs as written, without the steps below, and the release notes say that
+staging was skipped and why. An urgent fix-forward (9.9) skips staging only when the owner says so, and the
+release notes record that the same way. Once the step applies, a release goes to staging before production,
+with the commands of this section, and production waits. `staging.md` brings staging up and says what differs there.
 
 1. Cut the release once (8.1, including the image scan). Staging and production take the
    same two image references from the same release body.
 2. On staging, run 8.2 to 8.4 as written, with the differences in `staging.md`, section 5:
-   its own name in place of the `curl` lines that name `https://makrai.org`, and Cloudflare
-   Access in front.
+   its own name in place of the `curl` lines that name `https://makrai.org`, which from the
+   staging host reach production, and Cloudflare Access in front.
 3. Production waits until three things hold on staging. The synthetic journey is green: the
    `staging-synthetic` check has a ping that is later than the swap. The error watch has been
    quiet for an hour: `staging-errors` is green, and the last run, an hour or more after the swap,
-   has a summary that starts `0 APP_ERROR kind=server lines, ` and goes on with its client count
-   and `kind=client lines` (one that starts `0 new APP_ERROR kind=server lines` is the hold after a
-   server error and does not count). On the staging host, `tail -n 8 /var/log/makrai/error-watch.log`
-   shows the last run (7.5). And the release's own checks pass.
+   has a summary that starts `0 APP_ERROR kind=server lines, ` and goes on with the client count and
+   `kind=client line` or `kind=client lines` (one that starts `0 new APP_ERROR kind=server lines` is the
+   hold after a server error and does not count). On the staging host,
+   `tail -n 8 /var/log/makrai/error-watch.log` shows the last run (7.5). And the release's own checks pass.
 4. A release that fails on staging does not go to production. Fix it forward, or return staging
    with section 9.
 
@@ -1174,8 +1227,9 @@ grep -E '^(WEB_IMAGE|MIGRATOR_IMAGE)=' ../.env
 docker inspect -f '{{.Image}}' docker-nextjs-1
 ```
 
-On staging the first line names `staging.makrai.org` and meets Cloudflare Access. Run the check in
-`staging.md`, step 9, in its place: it expects `200` and the staging banner's text.
+On staging, do not run the first line. It names `https://makrai.org`, which from the staging host is production:
+it prints production's `200`, a green result about the wrong host. Use `staging.makrai.org` in its place
+(`staging.md`, section 5), and run the check in `staging.md`, step 9, for the banner.
 
 `/login` returns `200` and the status prints nothing. The last three lines are PREV:
 the tag or commit now checked out, the two references now in `.env`, and the image
@@ -1321,8 +1375,10 @@ The one expected exception is `makrai-nextjs:rollback`, which the host built and
 which carries no version label: after a rollback to it the second line prints
 `DIFFERENT`, and that is correct.
 
-On staging, run the check in `staging.md`, step 9, in place of the first line: it expects `200` and the
-staging banner's text, and goes through Access with a service token.
+On staging, do not run the first line. It names `https://makrai.org`, which from the staging host is
+production: it prints production's `200`, a green result about the wrong host. Use `staging.makrai.org` in
+its place (`staging.md`, section 5), and run the check in `staging.md`, step 9, which expects `200` and the
+staging banner's text and goes through Access with a service token.
 
 The third line counts the app's error lines and leaves out its audit warnings. Docker's
 journald driver records every line a container writes to its error stream at priority `err`

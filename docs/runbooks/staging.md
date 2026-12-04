@@ -27,7 +27,10 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
 - No email. `RESEND_API_KEY` stays empty, so the app skips sending and logs the reason
   (`lib/email/send.ts`), and the host scripts' alert mail is silent too (`makrai-lib.sh`, `_mail`: "mail
   settings are missing from .env; no alert sent"). Staging's only alerts are its own healthchecks pings.
-  An invitation can be rehearsed only by taking its link from the app's log.
+  An invitation can be rehearsed only by taking its link from the app's log. The hourly reminder job is not
+  rehearsed either: with no key it answers 500 on every run (`lib/reminders/job.ts`, `api_key_unset`), so
+  staging's operator crontab leaves its line out and staging has no reminders check. Reminder emails are
+  tried on production only.
 
 ## 2. What is not verified
 
@@ -59,7 +62,7 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
 | Registry token | production's | a second classic token with `read:packages`, its own 90-day expiry and its own row in the credential register |
 | Backup targets | production's Storage Box paths | its own `OFFSITE_TARGET` and `OFFSITE_AUDIT_TARGET`, in its own sub-account or its own directory. Staging's copies must never land in production's path. |
 | Storage Box keys | production's | the operator's `.ssh/makrai_offsite` and root's `/root/.ssh/makrai_auditlog` are generated on staging and authorized for staging's sub-account only. Copying production's keys would let staging write to production's box. |
-| Healthchecks | production's checks | nine checks of its own, named `staging-` and the job (below) |
+| Healthchecks | production's checks | eight checks of its own, named `staging-` and the job (below). There is no check for the reminder job. |
 
 The keys in staging's `/srv/makrai/app/.env` that differ:
 
@@ -69,12 +72,13 @@ The keys in staging's `/srv/makrai/app/.env` that differ:
 | `MAKRAI_ENVIRONMENT` | unset | `staging`, exactly. `Staging` or ` staging` shows no banner, and the bring-up check fails. |
 | `NEXTAUTH_URL` | `https://makrai.org` | `https://staging.makrai.org`. `AUTH_URL` stays unset: compose does not pass it to the app, so a line for it would do nothing. |
 | `RESEND_API_KEY` | production's key | empty (`RESEND_API_KEY=`). `.env.example` ships a placeholder value, so it has to be cleared. |
+| `EMAIL_FROM_ADDRESS` | `noreply@makrai.org` | left as section 4 of deployment.md sets it. It is only a sender name: nothing is sent while `RESEND_API_KEY` is empty. |
 | Fresh secrets | production's | generated on the staging host, never copied from production's `.env`, a message or a file: `POSTGRES_PASSWORD` (and the password inside `DATABASE_URL`), the password inside `APP_DATABASE_URL`, `IDENTITY_DATABASE_URL`, `NEXTAUTH_SECRET`, `ADMIN_PASSWORD`, `REMINDER_JOB_TOKEN`, `BACKUP_PASSPHRASE` and `SYNTHETIC_PASSWORD`. Use the commands deployment.md section 4 gives (`openssl rand -base64 32`, `openssl rand -base64 24`, and the `openssl rand -hex 32` line for the identity lane). |
 | `WEB_IMAGE`, `MIGRATOR_IMAGE` | the release production runs | the release staging is about to try, from the same release body (8.1 step 4) |
 | `OFFSITE_TARGET`, `OFFSITE_AUDIT_TARGET` | production's | staging's own (above) |
 | `SYNTHETIC_EMAIL`, `SYNTHETIC_ORG_SLUG`, `SYNTHETIC_PROJECT_ID`, `SYNTHETIC_STAGE`, `SYNTHETIC_QUESTION_ID` | production's synthetic account and project | a synthetic account and project created in the staging app (8.5, Step 11 describes them) |
 
-Staging's nine healthchecks keys. Each check gets the schedule and grace of production's check for the
+Staging's eight healthchecks keys. Each check gets the schedule and grace of production's check for the
 same job, and its own ping URL. A staging ping sent to production's URL would satisfy production's
 dead-man check, so no URL is shared.
 
@@ -88,7 +92,6 @@ dead-man check, so no URL is shared.
 | `HC_EMAILSCAN_PING_URL` | `makrai-email-scan.sh` |
 | `HC_ERRORS_PING_URL` | `makrai-error-watch.sh` (`staging-errors`, Cron `*/10 * * * *`, UTC, grace 10 minutes) |
 | `HC_SYNTHETIC_PING_URL` | `makrai-synthetic.sh` (`staging-synthetic`, Cron `7 * * * *`, UTC, grace 30 minutes) |
-| `HC_REMINDER_PING_URL` | `makrai-reminders.sh` |
 
 ## 4. Bring-up, in order
 
@@ -209,17 +212,21 @@ Do section 4 on the staging host: `cp .env.example .env`, then fill it with stag
 this runbook. At the `RESEND_API_KEY` line, enter no key. Generate each secret on this host. Do not paste any
 value from production.
 
-Then run the "Set these once per session" block of deployment.md section 8, and set staging's own keys. It
-uses `set_env` from that block, which keeps the file's owner and mode:
+Then set staging's own keys. The block defines `set_env` first, copied from the "Set these once per session"
+block of deployment.md section 8, so that it does not depend on an earlier shell. `set_env` keeps the file's
+owner and mode:
 
 ```bash
+set_env() { local k="$1" v="$2" f=/srv/makrai/app/.env
+  ( umask 077; V="$v" awk -v k="$k" 'index($0,k"=")==1{print k"="ENVIRON["V"];d=1;next}{print}END{if(!d)print k"="ENVIRON["V"]}' "$f" >"$f.new" ) \
+  && cat "$f.new" >"$f" && rm -f "$f.new"; }
 set_env NGINX_CONF staging.conf
 set_env MAKRAI_ENVIRONMENT staging
 set_env NEXTAUTH_URL https://staging.makrai.org
 set_env RESEND_API_KEY ''
 ```
 
-Not run. It prints nothing. The same four lines ran against a temporary copy of a `.env` on the build
+Not run. It prints nothing. The same four lines, with the function of deployment.md section 8, ran against a temporary copy of a `.env` on the build
 machine, and each key ended with the value shown.
 
 Check them, printing counts only:
@@ -238,18 +245,22 @@ Not run. It prints `1`, `1`, `1`, `0`, `0`, then `600` and the operator's name, 
 other number is a wrong line: fix it with `set_env` and run the check again. The last line catches a
 misspelt `NGINX_CONF` before compose can mount a missing path.
 
-Then add staging's nine healthchecks keys, from the password manager at a hidden prompt, so that no URL
-is typed into the shell's history or shown. Create the nine checks first (section 3):
+Then add staging's eight healthchecks keys, from the password manager at a hidden prompt, so that no URL
+is typed into the shell's history or shown. Create the eight checks first (section 3). The block defines
+`unset_env` first, copied from deployment.md section 8's session block:
 
 ```bash
-for k in HEALTHCHECK_PING_URL HC_OFFSITE_PING_URL HC_RESTORE_PING_URL HC_AUDITSHIP_PING_URL HC_RECONCILE_PING_URL HC_EMAILSCAN_PING_URL HC_ERRORS_PING_URL HC_SYNTHETIC_PING_URL HC_REMINDER_PING_URL; do
+unset_env() { local k="$1" f=/srv/makrai/app/.env
+  ( umask 077; awk -v k="$k" 'index($0,k"=")!=1' "$f" >"$f.new" ) \
+  && cat "$f.new" >"$f" && rm -f "$f.new"; }
+for k in HEALTHCHECK_PING_URL HC_OFFSITE_PING_URL HC_RESTORE_PING_URL HC_AUDITSHIP_PING_URL HC_RECONCILE_PING_URL HC_EMAILSCAN_PING_URL HC_ERRORS_PING_URL HC_SYNTHETIC_PING_URL; do
   unset_env "$k"
   read -rs -p "$k: " V && echo && ( umask 077; printf '%s=%s\n' "$k" "$V" >> /srv/makrai/app/.env ); unset V
 done
-grep -cE '^(HEALTHCHECK_PING_URL|HC_OFFSITE_PING_URL|HC_RESTORE_PING_URL|HC_AUDITSHIP_PING_URL|HC_RECONCILE_PING_URL|HC_EMAILSCAN_PING_URL|HC_ERRORS_PING_URL|HC_SYNTHETIC_PING_URL|HC_REMINDER_PING_URL)=https://hc-ping\.com/[0-9a-f-]{36}$' /srv/makrai/app/.env
+grep -cE '^(HEALTHCHECK_PING_URL|HC_OFFSITE_PING_URL|HC_RESTORE_PING_URL|HC_AUDITSHIP_PING_URL|HC_RECONCILE_PING_URL|HC_EMAILSCAN_PING_URL|HC_ERRORS_PING_URL|HC_SYNTHETIC_PING_URL)=https://hc-ping\.com/[0-9a-f-]{36}$' /srv/makrai/app/.env
 ```
 
-Not run. It asks nine times and prints `9`. `unset_env` first removes any line the key already has, because
+Not run. It asks eight times and prints `8`. `unset_env` first removes any line the key already has, because
 `.env.example` ships `HC_ERRORS_PING_URL`, and two lines for one key are a mistake waiting to happen (the host
 scripts read the last one). A smaller number names a URL that is not a `https://hc-ping.com/` link with a UUID: run the
 loop again, which replaces each line. The loop ran against a temporary file on the build machine with two
@@ -321,7 +332,21 @@ item 6.
 1. deployment.md 7.3, the log retention. Skip 7.1: Access blocks UptimeRobot, and the healthchecks pings are
    staging's alarm.
 2. The backups, the off-site copy and the restore test: backup-restore.md sections 1, 5 and 6, with the install
-   map and "Installing from the checkout" at the top of `ops/host/README.md`.
+   map and "Installing from the checkout" at the top of `ops/host/README.md`. In 1.3, run this block in place
+   of its `crontab` line. It installs the operator's crontab without the hourly reminder job, which staging
+   does not run (section 1), and shows that the line is not there:
+
+   ```bash
+   OP=$(stat -c %U /srv/makrai/app)
+   install -d -m 0700 /root/makrai-stage
+   grep -v 'makrai-reminders\.sh' /srv/makrai/app/ops/host/crontab.operator | install -m 0600 /dev/stdin /root/makrai-stage/crontab.operator.staging
+   crontab -u "$OP" /root/makrai-stage/crontab.operator.staging
+   crontab -u "$OP" -l | grep -c 'makrai-reminders\.sh'
+   crontab -u "$OP" -l | grep -c '^[0-9*]'
+   ```
+
+   Not run. It prints `0` and then `4`: no reminder line, and the four jobs of backup-restore.md 1.3 (backup,
+   off-site copy, restore test and backup check). Any other number: do not go on, and show the crontab.
 3. `ops/host/README.md`, "Audit log: ship, reconcile, daily email scan (Task 22)", parts A and B: the sshd
    `LogLevel VERBOSE` drop-in with its marker, and the audit-log key. Step 8 (the first deployment) comes
    before part C, which needs `WEB_IMAGE` in `.env`.
@@ -359,46 +384,37 @@ item 6.
    scripts, cron's runs of them fail into the logs from item 4, and their two checks may go red. A new host
    has no crontab, which is what part C's pre-check expects.
 6. What the crontabs run that part C does not install: the seal check's four files, which the restore test
-   mounts and refuses to run without, and the hourly reminder job `makrai-reminders.sh`, which the operator's
-   crontab from item 2 runs. Do this before 01:00 UTC, when the restore test first runs, and before the next
-   :20. The hashes come from the workstation, as the README's "Installing from the checkout" requires. In
-   the checkout on the workstation, with the release commit checked out:
+   mounts and refuses to run without. Do this before 01:00 UTC, when the restore test first runs. The hashes
+   come from the workstation, as the README's "Installing from the checkout" requires. In the checkout on the
+   workstation, with the release commit checked out:
 
    ```bash
-   for p in ops/host/seal-check.mjs lib/integrity/canonical.mjs lib/integrity/sealCheck.mjs lib/findings/state.mjs ops/host/makrai-reminders.sh; do
+   for p in ops/host/seal-check.mjs lib/integrity/canonical.mjs lib/integrity/sealCheck.mjs lib/findings/state.mjs; do
      git show "HEAD:$p" | sha256sum | cut -d' ' -f1
    done | paste -sd' '
    ```
 
-   Not run. It prints five hashes on one line. On the staging host, as root, paste that line at the prompt. The
-   `HC_REMINDER_PING_URL` line went into `.env` in step 7, and the job pings it:
+   Not run. It prints four hashes on one line. On the staging host, as root, paste that line at the prompt:
 
    ```bash
-   read -r -p 'five sha256 values from the workstation, in order: ' -a H
+   read -r -p 'four sha256 values from the workstation, in order: ' -a H
    cd /srv/makrai/app
-   [ "${#H[@]}" = 5 ] \
+   [ "${#H[@]}" = 4 ] \
      && install -d -m 0700 /root/makrai-stage \
      && install -m 0600 ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs \
      && install -m 0600 lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs \
      && install -m 0600 lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs \
      && install -m 0600 lib/findings/state.mjs /root/makrai-stage/state.mjs \
-     && install -m 0600 ops/host/makrai-reminders.sh /root/makrai-stage/makrai-reminders.sh \
-     && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" seal-check.mjs "${H[1]}" canonical.mjs "${H[2]}" sealCheck.mjs "${H[3]}" state.mjs "${H[4]}" makrai-reminders.sh | sha256sum -c --strict \
+     && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" seal-check.mjs "${H[1]}" canonical.mjs "${H[2]}" sealCheck.mjs "${H[3]}" state.mjs | sha256sum -c --strict \
      && install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings \
      && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
      && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
      && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
-     && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
-     && install -m 0755 /root/makrai-stage/makrai-reminders.sh /usr/local/bin/makrai-reminders.sh
-   OP=$(stat -c %U /srv/makrai/app)
-   sudo -u "$OP" /usr/local/bin/makrai-reminders.sh; echo "exit=$?"
-   tail -n 2 /srv/makrai/reminders.log
+     && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs
    ```
 
-   Not run. The hash check prints five lines ending `OK`, and if any ends `FAILED` nothing is installed. The
-   reminder job prints `exit=0`, and the last line of the log reads `result=pass at=` and a UTC time. The
-   check behind `HC_REMINDER_PING_URL` turns green within a minute. The seal files are proved by the restore
-   test's first run, the morning after:
+   Not run. The hash check prints four lines ending `OK`, and if any ends `FAILED` nothing is installed. The seal
+   files are proved by the restore test's first run, the morning after:
 
    ```bash
    grep -oE 'seals=[0-9]+ valid=[0-9]+ mismatched=[0-9]+' /srv/makrai/restore-test.log | tail -n 1
@@ -417,11 +433,15 @@ item 6.
    Console ready. The README lists `ssh-two-factor-since` as present "from Task 23's switch on", which
    suggests the audit-log jobs ran on production before that switch.
 
-The six synthetic keys, from the password manager at a hidden prompt, in the shell where step 7 defined
-`unset_env`. The password is letters and digits only, at least 8 of them. `HC_SYNTHETIC_PING_URL` went in with
+The six synthetic keys, from the password manager at a hidden prompt. The block defines `OP` and `unset_env`
+itself. The password is letters and digits only, at least 8 of them. `HC_SYNTHETIC_PING_URL` went in with
 step 7:
 
 ```bash
+OP=$(stat -c %U /srv/makrai/app)
+unset_env() { local k="$1" f=/srv/makrai/app/.env
+  ( umask 077; awk -v k="$k" 'index($0,k"=")!=1' "$f" >"$f.new" ) \
+  && cat "$f.new" >"$f" && rm -f "$f.new"; }
 for k in SYNTHETIC_EMAIL SYNTHETIC_PASSWORD SYNTHETIC_ORG_SLUG SYNTHETIC_PROJECT_ID SYNTHETIC_STAGE SYNTHETIC_QUESTION_ID; do
   unset_env "$k"
   read -rs -p "$k: " V && echo && ( umask 077; printf '%s=%s\n' "$k" "$V" >> /srv/makrai/app/.env ); unset V
@@ -456,27 +476,45 @@ nothing was sent.
 
 ## 5. Releases: staging first
 
-Once staging has been brought up, meaning step 9's check has passed on it, every release goes to staging before
-production, with the same commands, and production waits. Until then deployment.md section 8 runs as written,
-and the D-429 release itself is deployed before staging exists. The rule is in deployment.md section 8,
-"Staging first". On the staging host:
+This applies once staging is up, and only while it is. Staging is up when step 10 has been finished and its last
+check has passed: the library reads staging's origin, the synthetic log ends `result=pass`, and
+`staging-synthetic` is green. Until then deployment.md section 8 runs as written, and the D-429 release itself is
+deployed before staging exists. The rule is in deployment.md section 8, "Staging first". Three cases skip it, and
+in each the release notes say that staging was skipped and why:
 
-- Run 8.2 to 8.4 as written. The two `curl` lines that name `https://makrai.org` (8.2's first line and 8.4's
-  first line) do not work from the staging host: the name is production's, and the requests would meet
-  Access. Run step 9's check from your workstation in their place, and expect `200` and `banner-ok`.
+- Staging is down, or taken down (section 7).
+- Staging is broken for a reason other than the release under test: the machine is gone, the certificate has
+  expired, or Access is misconfigured. A release that fails on staging is not that case: it stays on staging.
+- An urgent fix-forward (deployment.md 9.9), when the owner says so.
+
+On the staging host:
+
+- Run 8.2 to 8.4 as written, except the first `curl` line of 8.2 and the first of 8.4. Both name
+  `https://makrai.org`, which from the staging host is production. Run on staging, each prints production's `200`,
+  a green line about the wrong host that says nothing about staging, so never run the literal. Use staging's name:
+
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' https://staging.makrai.org/login
+  ```
+
+  Not run. From the staging host it should print `200`, the request passing Access through the bypass rule for
+  the host's own addresses (step 5). That is expected, not seen. `302` means Access did not take the host's
+  address: run step 9's check from your workstation instead, which also checks the banner, and expect `200` and
+  `banner-ok`.
 - 8.3 step 7 and 9.2 test nginx with `docker/nginx/default.conf` itself, on staging too. `staging.conf` differs
   from it in two `server_name` lines only (`node scripts/staging-nginx.mjs --check` fails on any other
   difference), so the test still proves that the file staging mounts parses. A fault in those two lines shows
   only in step 9's check. A change to `staging.conf` is a change to `default.conf`, so 8.3 step 7b applies,
   with its restart of `docker-nginx-1`.
-- Everything else in sections 8 and 9 is the same, including the backup before a migration.
+- Everything else in sections 8 and 9 is the same, including the backup before a migration. 9.3 step 4 sends the
+  owner to backup-restore.md 4.6, which has the same literal `curl`: see section 8.
 
 Production waits until, on staging, all three hold: the `staging-synthetic` check is green with a ping later
 than the swap, the error watch has been quiet for an hour, and the release's own checks pass. Quiet means that
 `staging-errors` is green and that the last run, an hour or more after the swap, has a summary that starts
-`0 APP_ERROR kind=server lines, ` and goes on with its client count and `kind=client lines`. A summary that
-starts `0 new APP_ERROR kind=server lines` is the hold after a server error and does not count, however long
-ago the swap was. Read it on the staging host:
+`0 APP_ERROR kind=server lines, ` and goes on with the client count and `kind=client line` or `kind=client lines`
+(the word is `line` for exactly one). A summary that starts `0 new APP_ERROR kind=server lines` is the hold after a
+server error and does not count, however long ago the swap was. Read it on the staging host:
 
 ```bash
 tail -n 8 /var/log/makrai/error-watch.log
@@ -498,9 +536,11 @@ calendar. The registry token lasts 90 days: renew it as 4.1 says, in its own reg
 
 ## 7. Taking staging down
 
-Remove it in this order, so that nothing alerts or answers for a host that is gone:
+Taking staging down ends "staging first" (section 5): from then on, deployment.md section 8 runs as written, and
+each release's notes say that staging was skipped. Remove it in this order, so that nothing alerts or answers for
+a host that is gone:
 
-1. Pause or delete the nine `staging-` checks in healthchecks.
+1. Pause or delete the eight `staging-` checks in healthchecks.
 2. Delete the Access application and the service token in Zero Trust.
 3. Delete the `staging` DNS record in Cloudflare.
 4. Delete the second deploy key in the repository's settings, and the second registry token in GitHub.
@@ -508,17 +548,27 @@ Remove it in this order, so that nothing alerts or answers for a host that is go
 6. Delete its Storage Box sub-account or directory, once the owner is sure nothing there is wanted.
 7. Delete the machine in the Hetzner console. Its volumes go with it, and they hold test data only.
 
-## 8. Names of production in deployment.md
+## 8. Names of production in the runbooks and scripts
 
-These lines of deployment.md name `https://makrai.org` or `makrai.org`. Production's runbook keeps them. On
-staging:
+These lines name `https://makrai.org` or `makrai.org`. Production's runbooks keep them. Several of them check or
+report production, so run from the staging host they pass or fail about the wrong machine. On staging:
 
-- 4 (`NEXTAUTH_URL`, `EMAIL_FROM_ADDRESS`): staging's values are in section 3.
+- deployment.md 4 (`NEXTAUTH_URL`, `EMAIL_FROM_ADDRESS`): staging's values are in section 3.
 - 5.1 (certificate hostnames): step 4.
 - 6.6 (the `curl` and the browser): step 8.
 - 7.1 (UptimeRobot): not set up on staging.
 - 7.4 (prose naming the journey's origin): the origin comes from `/etc/makrai/site-origin`.
-- 8.2 and 8.4 (the first `curl` line of each): step 9's check.
+- 8.2 and 8.4 (the first `curl` line of each): they reach production from the staging host and print production's
+  `200`. Never run the literal. Use the staging line in section 5, and step 9's check.
 - 10 (`dig makrai.org`): step 3 checks the staging name.
 - 11 (the `openssl s_client` line): use `staging.makrai.org:443`, from your workstation.
 - 8.5 steps 1 and 4c (the Resend domain and the registrar): production only.
+- backup-restore.md 4.6, "Verify the restore", reached from deployment.md 9.3 step 4: its `curl` names
+  `https://makrai.org` and prints production's `200` on staging. Use `https://staging.makrai.org` in its place.
+- troubleshooting.md: its `curl`, `openssl s_client` and `dig` lines and the monitor URLs (the lines that name
+  `makrai.org`, from the one under "returns an SSL error" to the health-check URLs near the end) check
+  production. On staging, read each with `staging.makrai.org` in its place, and remember that the UptimeRobot monitors
+  are production's and do not exist for staging.
+- `makrai-rotate-secrets.sh` ends Stage A with a hint to sign in at the site. It reads the origin from
+  `/etc/makrai/site-origin`, so on staging it names staging. `ops/host/README.md`, in the Stage A text near its end,
+  still says `https://makrai.org`: on staging, sign in at `https://staging.makrai.org`.

@@ -1118,7 +1118,7 @@ cmd_stage_a() {
 # may end outside the gate's minutes, and admin-password keeps the gate.
 a7_hint() {
   say 'If the owner approved ADMIN_PASSWORD and W1 reported key_ADMIN_PASSWORD_lines=1: run admin-password next (A7), at an open gate (hh:15 to hh:50 UTC), before the report to the agent.'
-  say 'Report to the agent: T0 and the markers above. Then sign in at https://makrai.org: the old session is gone.'
+  say "Report to the agent: T0 and the markers above. Then sign in at ${SITE}: the old session is gone."
 }
 
 # A6: the site, the operator's jobs, and the migrator's own path with the new owner password.
