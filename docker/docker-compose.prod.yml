@@ -173,7 +173,7 @@ services:
       - '80:80'
       - '443:443'
     volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/${NGINX_CONF:-default.conf}:/etc/nginx/conf.d/default.conf
       # The Cloudflare Origin CA certificate and key. Read-only, and named for
       # what it holds -- this was /etc/letsencrypt until 2026-08-29, which
       # described a certbot layout this deployment does not and cannot use.
