@@ -3990,5 +3990,13 @@
     "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Privacy now lists version 3 (D-431); the other kinds are unchanged.",
     "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with privacy: 1, 2, 3, and compares each version's sha256 with the file's hash.",
     "task": "D-431 Task 3"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/authz-same-origin.test.ts::(module)",
+    "replacedBy": "__tests__/integration/authz-same-origin.test.ts::NFR-SEC-08: an implemented write route with no body here fails naming the file and the table to edit",
+    "property": "The module's caller table (sessionFor) and body table (requestFor) gain the public client-error route, so the same-origin cases now cover it: a write from another origin, or from Origin null, is refused and changes nothing. No existing case's assertion changed.",
+    "proof": "Two module lines, both inside the helpers the cases call: sessionFor returns no caller for app/api/client-error/route.ts, as for register and password reset, and requestFor returns the body the route accepts ({ kind: 'error', name: 'Error', path: '/' }). The generated cases 'NFR-SEC-08: POST app/api/client-error/route.ts refuses another origin and changes nothing (Origin: https://evil.example)' and '(Origin: null)' pass against the route as it is; the case named in replacedBy, which fails when a route has no body here, is unchanged and passes.",
+    "task": "D-430"
   }
 ]

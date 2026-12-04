@@ -122,7 +122,7 @@ function sessionFor(file: string, method: Method): string | null {
   if (file.startsWith('app/api/admin/')) return platformAdmin.userId;
   if (file === 'app/api/v1/invitations/[token]/route.ts') return b.members.viewer.userId;
   if (file.startsWith('app/api/users/me/') || file === 'app/api/acceptances/route.ts') return a.members.viewer.userId;
-  if (file === 'app/api/v1/invitations/[token]/register/route.ts' || file === REGISTER || file.startsWith('app/api/password-reset/')) return null;
+  if (file === 'app/api/v1/invitations/[token]/register/route.ts' || file === REGISTER || file.startsWith('app/api/password-reset/') || file === 'app/api/client-error/route.ts') return null;
   throw new Error(`authz-same-origin: no caller for ${method} ${file}`);
 }
 
@@ -153,6 +153,7 @@ async function requestFor(file: string, method: Method): Promise<{ params: Recor
       return { params: { orgId: ownerless.orgId, invitationId: ownerless.invitationId } };
     case 'app/api/password-reset/route.ts': return { params, body: { email: a.members.viewer.email } };   // route 33 (ACC-b)
     case 'app/api/password-reset/complete/route.ts': return { params, body: { token: resetToken, newPassword: 'ProbeNewPassword123!' } };   // route 34
+    case 'app/api/client-error/route.ts': return { params, body: { kind: 'error', name: 'Error', path: '/' } };   // the public browser error report (D-430)
     default:
       // A pending stub refuses or answers 501 before it reads a body; a route its producer has implemented must be
       // given a body it would accept here, or "changes nothing" proves less than it says.

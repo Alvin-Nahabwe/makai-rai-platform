@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { signOutMessage, type SignOutPhase } from '@/lib/client/signOutPress';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
+import { ReportTrigger } from '@/components/layout/ReportTrigger';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import { ShellPlace } from '@/components/layout/ShellPlace';
 import { MAKAI_LOGO } from '@/components/layout/logos';
@@ -62,9 +63,9 @@ function Item({ item }: { item: RailItem }) {
  * platform's name under it, one link to Home, as the locked sketch draws it), the organisation switcher (not for the platform
  * administrator, L2-61), the items, the project block when a project is in context (the `@project` slot, owner ruling R4,
  * between the main items and the lower group), then the lower group (Members and Organisation) and a foot, both staying put
- * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, Sign out
- * and the theme switch, so a person moving by
- * landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
+ * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, and one row of
+ * Sign out, "Report a problem" (an icon button, only when there is an address to write to, D-014) and the theme switch, so a
+ * person moving by landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
  * is in the action orange (the project block's "You are here" takes the on-shell accent token, see shell.css).
  *
  * Under the person's name it shows their role in the organisation whose page is open, or "MAK-AI administrator" outside any
@@ -82,7 +83,14 @@ function Item({ item }: { item: RailItem }) {
  * else the server's homeSlug. It is remembered in state, updated during render when the address names one of the person's
  * own organisations (React's "storing information from previous renders"), so the first render already has it.
  */
-export default function Rail({ shell, project }: { shell: ShellData; project?: ReactNode }) {
+export default function Rail({ shell, project, reportEmail, onReportProblem }: {
+  shell: ShellData;
+  project?: ReactNode;
+  /** The help address: with one the foot holds the "Report a problem" trigger; null or absent, no trigger (D-014). */
+  reportEmail?: string | null;
+  /** The trigger's press. The dialog it opens is the top bar's, outside the Menu panel this rail sits in below 1024 px. */
+  onReportProblem?: () => void;
+}) {
   const pathname = usePathname();
   const addressSlug = currentOrgSlug(pathname);
   const signOutPending = useRef(false);
@@ -156,6 +164,8 @@ export default function Rail({ shell, project }: { shell: ShellData; project?: R
               {SHELL_COPY.signOut}
             </button>
           </SignOutWithDraftsGuard>
+          {/* An icon button, as the theme switch is, between Sign out and it (ReportTrigger.tsx). */}
+          {reportEmail != null ? <ReportTrigger onPress={onReportProblem} /> : null}
           <ThemeToggle />
         </div>
         {/* Always in the page, empty until a sign-out is refused (the same sentence as S-05's), so it is announced when it fills.

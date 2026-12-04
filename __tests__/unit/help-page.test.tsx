@@ -217,7 +217,7 @@ describe('the Help page', () => {
     expect(text(page())).not.toMatch(/UNCST|Uganda/);
   });
 
-  it('X-2: the files that import Help\'s modules are exactly these four server files, none of them a client file', () => {
+  it('X-2: the files that import Help\'s modules are exactly these five server files, none of them a client file', () => {
     const files = ['app', 'components', 'lib'].flatMap((root) => readdirSync(root, { recursive: true, encoding: 'utf8' }).map((f) => `${root}/${f}`))
       .filter((f) => /\.(ts|tsx)$/.test(f));
     // Any spelling: the alias or a relative path, single or double quotes.
@@ -226,6 +226,8 @@ describe('the Help page', () => {
       'app/(authenticated)/orgs/[slug]/projects/[id]/reviews/[reviewId]/page.tsx',
       'app/(public)/about/page.tsx',
       'app/help/page.tsx',
+      // D-014: the shell reads the help address for Report a problem.
+      'components/layout/AppShell.tsx',
       // B5: the Help list reads its group headings from Help's copy module (ruling D5).
       'lib/help/vocabulary.ts',
     ]);
