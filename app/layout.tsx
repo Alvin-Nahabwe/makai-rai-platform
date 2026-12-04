@@ -99,7 +99,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             1024 px it is the content's one scroller, so the footer ends the content column beside the rail
             (components/layout/shell.css, review D23). The offline notice is the frame's first box: there it takes one of
             the frame's rows before the shell, so the frame stays the window's height when it shows (lane 8 I2). The staging notice comes
-            next and takes the second of the frame's three rows when MAKRAI_ENVIRONMENT is `staging` (D-429). */}
+            next and takes the second of the frame's three rows when MAKRAI_ENVIRONMENT is `staging` (D-429); on a signed-in page
+            from 1024 px it sits in the content column beside the rail, and the rail starts at the window's top (shell.css). */}
         <div className="page-frame">
           <OfflineBanner />
           <StagingBanner />

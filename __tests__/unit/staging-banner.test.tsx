@@ -64,7 +64,7 @@ describe('StagingBanner', () => {
   it('staging: the exact text, in a role="note" element, one line with no heading, and no live region', () => {
     process.env.MAKRAI_ENVIRONMENT = 'staging';
     const html = renderToStaticMarkup(<StagingBanner />);
-    expect(html).toMatch(/<div role="note">/);
+    expect(html).toMatch(/<div role="note" class="staging-notice">/);
     expect(html.replace(/<[^>]*>/g, '')).toBe(TEXT);
     expect(html).not.toMatch(/<h[1-6]|aria-live|role="(status|alert)"|<script/);
   });
@@ -99,7 +99,7 @@ describe('the root layout around each route group', () => {
   it.each(pages)('%s on staging: the notice is in the frame, after the offline region and before the page', async (_name, build) => {
     process.env.MAKRAI_ENVIRONMENT = 'staging';
     const html = render(await build());
-    expect(html).toContain(`<div role="status" class="offline-banner-region"></div><div role="note">`);
+    expect(html).toContain(`<div role="status" class="offline-banner-region"></div><div role="note" class="staging-notice">`);
     expect(html.indexOf('role="note"')).toBeLessThan(html.indexOf('the-page'));
     expect(html.indexOf('role="note"')).toBeGreaterThan(html.indexOf('class="page-frame"'));
     expect(html.indexOf('role="note"')).toBeLessThan(html.indexOf('<footer'));
@@ -130,8 +130,51 @@ describe('the frame has a row for the notice', () => {
     expect(css).not.toMatch(/repeat\(2, auto\)/);
   });
 
-  it('every direct child of the frame, the notice included, spans both columns', () => {
+  it('every direct child of the frame, the notice included, spans both columns (before its own rule below narrows the notice)', () => {
     expect(css).toMatch(/\.page-frame:has\(> \.shell\) > \* \{\s*grid-column: 1 \/ -1;\s*\}/);
+  });
+
+  // The rules that put the notice in the content column beside the rail (a notice above the rail pushed the rail's foot
+  // out of the first view by the notice's height). They must never match a production page, where no notice renders.
+  const WIDE = '@media screen and (min-width: 1024px) {';
+  const blockAt = (source: string, open: number): [number, number] => {
+    let depth = 0;
+    for (let i = source.indexOf('{', open); i < source.length; i += 1) {
+      if (source[i] === '{') depth += 1;
+      if (source[i] === '}' && (depth -= 1) === 0) return [open, i + 1];
+    }
+    throw new Error('unbalanced braces in shell.css');
+  };
+  const wideBlocks: Array<[number, number]> = [];
+  for (let at = css.indexOf(WIDE); at >= 0; at = css.indexOf(WIDE, at + 1)) wideBlocks.push(blockAt(css, at));
+  const outsideWide = wideBlocks.reduceRight((rest, [from, to]) => rest.slice(0, from) + rest.slice(to), css);
+  const insideWide = wideBlocks.map(([from, to]) => css.slice(from, to)).join('\n');
+  const selectorsOf = (source: string): string[] =>
+    [...source.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((sel) => !sel.startsWith('@media'));
+  // The two forms that tie a rule to a notice that is a direct child of the frame.
+  const ON_FRAME = /\.page-frame(:has\(> \.shell\))?:has\(> \.staging-notice\)/g;
+  const IS_FRAME_CHILD = /\.page-frame:has\(> \.shell\) > \.staging-notice/g;
+
+  it('the notice rules are keyed to the notice\'s own class, never to role="note", and sit only inside the 1024 px screen query', () => {
+    expect(wideBlocks.length).toBeGreaterThan(0);
+    expect(css).not.toMatch(/\[role=["']?note/);
+    expect(outsideWide).not.toContain('staging-notice');
+    expect(selectorsOf(insideWide).filter((sel) => sel.includes('staging-notice')).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('every notice selector requires the notice as a direct child of the frame, so a page without the notice matches none', () => {
+    const selectors = selectorsOf(insideWide).filter((sel) => sel.includes('staging-notice'));
+    expect(selectors.length).toBeGreaterThanOrEqual(4);
+    for (const sel of selectors) {
+      expect(sel, sel).toMatch(/^\.page-frame/);
+      const residue = sel.replace(ON_FRAME, '').replace(IS_FRAME_CHILD, '');
+      expect(residue, `${sel}: .staging-notice appears outside a direct-child test on the frame`).not.toContain('staging-notice');
+      expect(sel.length).toBeGreaterThan(residue.length); // at least one direct-child test was found and removed
+    }
+  });
+
+  it('the component\'s root element carries the class beside role="note"', () => {
+    expect(readFileSync('components/layout/StagingBanner.tsx', 'utf8')).toMatch(/<div role="note" className="staging-notice">/);
   });
 });
 
