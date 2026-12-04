@@ -118,7 +118,7 @@ describe('FR-ACC-02: version 2 of the three accepted texts', () => {
     const text = found?.text ?? '';
     expect(text).toContain('The platform has no advertising and no tracking service, sends nothing to any analytics company, and does not send your data to any AI service. MAK-AI counts how the platform is used from its own records (section 5).');
     expect(text).not.toContain('no analytics and no tracking service');
-    expect(text).toContain("Counting how far projects get and which parts of the platform teams use, so MAK-AI can improve it. The counts are made from the records the platform already keeps, so nothing extra is collected. They show each project and organisation only as a code, never by name, and contain no email addresses or record text.\nLawful basis: MAK-AI's legitimate interest (a reason the law accepts) in improving the platform.");
+    expect(text).toContain("Counting how far projects get, how long each stage takes, and which parts of the platform teams use, so MAK-AI can improve it. The counts are made from the records the platform already keeps, so nothing extra is collected. They show each project and organisation only as a code, never by name, and contain no email addresses or record text.\nLawful basis: MAK-AI's legitimate interest (a reason the law accepts) in improving the platform.");
   });
 
   it('D-431: privacy version 3 changes only the header, the section 3.2 sentence and the new purpose in section 5', () => {

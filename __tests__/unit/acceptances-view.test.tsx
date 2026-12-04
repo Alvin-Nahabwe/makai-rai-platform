@@ -15,14 +15,6 @@ vi.mock('@/lib/legal/registry', async (importOriginal) => {
       : real.legalTextHistory(k)),
   };
 });
-const summaries = vi.hoisted(() => ({ extra: {} as Record<string, Record<string, string>> }));
-vi.mock('@/lib/legal/copy', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/legal/copy')>();
-  const merged = Object.fromEntries(Object.entries(real.LEGAL_CHANGE_SUMMARIES).map(([k, v]) => [k, new Proxy(v, {
-    get: (target, version: string) => summaries.extra[k]?.[version] ?? (target as Record<string, string>)[version],
-  })]));
-  return { ...real, LEGAL_CHANGE_SUMMARIES: merged };
-});
 vi.mock('next-auth/react', () => ({ signOut: vi.fn() }));
 
 import { AcceptancesView } from '@/components/legal/AcceptancesView';
@@ -86,17 +78,15 @@ describe('AcceptancesView', () => {
 
   it('SFH F2: an account two versions behind sees what changed in each version after the one it accepted, in order', () => {
     history.override = { kind: 'privacy', versions: ['1', '2', '3'] };
-    summaries.extra = { privacy: { '3': 'Fixture summary of version 3.' } };
     try {
       const out = html([{ kind: 'privacy', current: text('privacy', '3'), lastAccepted: '1', state: 'missing' }]);
       expect(textOf(out)).toContain(LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.privacy, '1', '3'));
       const v2 = out.indexOf(LEGAL_CHANGE_SUMMARIES.privacy['2'].slice(0, 40));
-      const v3 = out.indexOf('Fixture summary of version 3.');
+      const v3 = out.indexOf(LEGAL_CHANGE_SUMMARIES.privacy['3'].slice(0, 40));
       expect(v2).toBeGreaterThan(-1);
       expect(v3).toBeGreaterThan(v2);
     } finally {
       history.override = null;
-      summaries.extra = {};
     }
   });
 

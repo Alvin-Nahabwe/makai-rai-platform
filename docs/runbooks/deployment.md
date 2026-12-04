@@ -718,22 +718,31 @@ it nobody can work out which project a 12-character code stands for. Keep it. A 
 project a new code, so two reports could no longer be compared.
 
 ```bash
-grep -q '^USAGE_REPORT_SALT=[0-9a-f]' /srv/makrai/app/.env || printf '\nUSAGE_REPORT_SALT=%s\n' "$(openssl rand -hex 32)" >> /srv/makrai/app/.env
+grep -q "^USAGE_REPORT_SALT=[\"']\?[0-9a-f]" /srv/makrai/app/.env || printf '\nUSAGE_REPORT_SALT=%s\n' "$(openssl rand -hex 32)" >> /srv/makrai/app/.env
 ```
 
-Not run. It prints nothing. If the `.env` already holds a salt, a second run does nothing; if the line
-is missing, it adds one. Delete any empty `USAGE_REPORT_SALT=` line (copied from `.env.example`)
-afterwards: the report reads the last matching line, so the new salt wins, but the empty line is
-clutter. The script refuses any salt that is not lowercase hex of at least 32 characters.
+Not run. It prints nothing. If the `.env` already holds a salt, the command does nothing (a salt
+wrapped in quotes counts); if the line is missing, it adds one. Delete any
+empty `USAGE_REPORT_SALT=` line (copied from `.env.example`) afterwards: the report reads the last
+matching line, so the new salt wins, but the empty line is clutter. The script refuses any salt that is not lowercase hex of at least 32 characters.
 
-Then install the script and its SQL file side by side, from the stage, as the README's install map
-does for the other root scripts (the SQL file is mode 0644):
+Then install the script and its SQL file side by side, through the stage and the hash check that
+the README's "Installing from the checkout" requires: `/srv/makrai/app` is writable by the operator,
+so nothing from it goes into a root path unchecked. Each hash is the file's at the release; the
+release notes check them against the merge commit first (the SQL file is mode 0644):
 
 ```bash
-install -m 0755 /root/makrai-stage/makrai-usage-report.sh /usr/local/sbin/ && install -m 0644 /root/makrai-stage/makrai-usage-report.sql /usr/local/sbin/
+install -d -m 0700 /root/makrai-stage \
+  && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sh /root/makrai-stage/makrai-usage-report.sh \
+  && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sql /root/makrai-stage/makrai-usage-report.sql \
+  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh 'ce6f7c17b4ba0369f7396ed716d4ff0c55cb67561b2bd57ce062ae78eb5f0019' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-usage-report.sh /usr/local/sbin/makrai-usage-report.sh \
+  && install -m 0644 /root/makrai-stage/makrai-usage-report.sql /usr/local/sbin/makrai-usage-report.sql
 ```
 
-Not run. It prints nothing on success. The script looks for the SQL file beside itself first.
+Not run. It prints two lines ending `OK`. If either ends `FAILED`, nothing is installed. The script
+looks for the SQL file beside itself first. A release that changes either file needs this install
+again, as 7.4 says for the synthetic script; until then the host keeps running the old copy.
 
 **Running it,** as root. Dates are Kampala calendar days and `--until` is included. Name the days a
 facilitator was in the room with `--facilitated`, so the report can show how many save days fell
@@ -745,14 +754,15 @@ outside them:
 
 Not run. It prints the window, a funnel and one line per project. `--json` prints the same figures as
 one JSON line, `--stalled-days N` changes the stall threshold (default 14), and with no dates it
-covers the last 90 days. Exit codes: 2 for a bad argument, 3 for a missing or malformed `.env` value
-or a database error (the error text is kept in a temp directory whose path is printed, never shown),
-4 for privacy v3 not yet published.
+covers the last 90 days. Exit codes: 1 if the `.env` cannot be read, 2 for a bad argument, 3 for a
+missing or malformed `.env` value or a database error (the error text is kept in a temp directory
+whose path is printed, never shown), 4 for privacy v3 not yet published.
 
 **When someone objects.** Privacy notice section 9.6 lets a person ask not to be counted. Add the
-slug of their organisation, comma-separated, to `USAGE_REPORT_EXCLUDE_ORGS` in the `.env`. The next
-run leaves that organisation out of the funnel and the project lines. A slug that is not lowercase
-letters, digits and hyphens stops the run (exit 3) without printing it.
+slug of every organisation they belong to, comma-separated, to `USAGE_REPORT_EXCLUDE_ORGS` in the
+`.env`. The next run leaves those organisations out of the funnel and the project lines. Keep the
+entries: removing one brings that organisation back into every later report. A slug that is not
+lowercase letters, digits and hyphens stops the run (exit 3) without printing it.
 
 **The funnel** counts projects created in the window: `created`; `answered_any` (at least one
 answer, not withdrawn, by a counted user); `stage_started` and `stage_complete` for pre, in and
@@ -781,9 +791,10 @@ if it was created in the window or had a save in it.
   `stalled=yes` means that is above `--stalled-days` and some applicable stage is not complete.
 - A dash means the figure does not exist for that project.
 
-A report that stops with `content version <x> is not in the count table` means a new content version
-shipped without a row in the SQL's count table. Fix the table first; the guard test in the repo names
-the files to compare.
+A report that stops with `content version <x> is not in the count table` means the SQL file on the
+host is older than that content version. The repo's guard test already stops a release from merging
+without a row in the count table, so reinstall the SQL file from the release that added the version,
+with the install above.
 
 ---
 

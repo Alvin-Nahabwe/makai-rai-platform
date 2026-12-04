@@ -95,7 +95,7 @@ test.describe('version 3 of the privacy notice', () => {
     const res = await page.goto('/legal/privacy/3');
     expect(res?.status()).toBe(200);
     await expect(page.getByText('MAK-AI counts how the platform is used from its own records (section 5).')).toBeVisible();
-    await expect(page.getByText('Counting how far projects get and which parts of the platform teams use, so MAK-AI can improve it.')).toBeVisible();
+    await expect(page.getByText('Counting how far projects get, how long each stage takes, and which parts of the platform teams use, so MAK-AI can improve it.')).toBeVisible();
     await expect(page.getByText("Lawful basis: MAK-AI's legitimate interest (a reason the law accepts) in improving the platform.")).toBeVisible();
     await page.context().close();
   });

@@ -333,6 +333,12 @@ describe('makrai-usage-report.sh: output', () => {
     expect(first[0]).toMatch(/min_per_answered=pre:3\.4\s+in:0\s+post:-/);
     expect(first[0]).toMatch(/stalled=yes/);
     expect(second[0]).toMatch(/archived=yes/);
+    // Each stage part ends with its first and last save date, or "-" when it has none.
+    expect(first[0]).toContain('pre=22/22 done 2026-10-14..2026-10-21 ');
+    expect(first[0]).toContain('in=3/22 2026-10-22..2026-10-22 ');
+    expect(first[0]).toContain('post=0/23 (n/a) - ');
+    expect(second[0]).toContain('pre=0/22 - ');
+    expect(second[0]).toContain('post=0/23 - ');
     expectNoSecret(r);
   });
 
@@ -537,6 +543,13 @@ describe('runbook 7.6: the command that adds the salt', () => {
   it('leaves an existing salt alone', () => {
     const existing = `USAGE_REPORT_SALT=${SALT}\n`;
     expect(apply(existing, 1)).toBe(existing);
+  });
+
+  it('leaves a salt wrapped in double or single quotes alone, instead of adding a second one that would win', () => {
+    for (const quoted of [`"${SALT}"`, `'${SALT}'`]) {
+      const existing = `A=1\nUSAGE_REPORT_SALT=${quoted}\n`;
+      expect(apply(existing, 1), quoted).toBe(existing);
+    }
   });
 
   it('tells the operator to delete an empty line', () => {

@@ -152,11 +152,18 @@ beforeAll(async () => {
   await addAcceptedRisk(a, f1.id, {});
   const rev = await addStageReview(a, ids.p1, { stage: 'pre-processing' });
   const seal = await addSealRow(a, rev.id, { contentVersionId });
-  await addIssuedDocument(a, rev.id, { documentType: 'data_card', sealIds: [seal.id] });
-  const withdrawn = await addIssuedDocument(a, rev.id, { documentType: 'data_card', sealIds: [seal.id] });
-  await testDb.documentEvent.create({ data: {
-    orgId: a.org.id, documentId: withdrawn.id, kind: 'withdrawn', reason: 'fixture', byId: a.members.owner.userId, requestId: randomUUID(), requestDigest: 'x',
-  } });
+  // One document withdrawn now, one withdrawn two days from now: a report that ends today does not see the second withdrawal.
+  const withdrawnNow = await addIssuedDocument(a, rev.id, { documentType: 'data_card', sealIds: [seal.id] });
+  const withdrawnLater = await addIssuedDocument(a, rev.id, { documentType: 'data_card', sealIds: [seal.id] });
+  for (const doc of [withdrawnNow, withdrawnLater]) {
+    await testDb.documentEvent.create({ data: {
+      orgId: a.org.id, documentId: doc.id, kind: 'withdrawn', reason: 'fixture', byId: a.members.owner.userId, requestId: randomUUID(), requestDigest: 'x',
+    } });
+  }
+  // The database stamps the event time; move the second one two days on.
+  await withTriggersDisabled('document_events', () => testDb.documentEvent.updateMany({
+    where: { documentId: withdrawnLater.id }, data: { at: new Date(Date.now() + 2 * 86_400_000) },
+  }));
 
   // P2: testing project, gate "not sure": 22 recordable, 5 answered in pre.
   ids.p2 = await newProject(b, at(3, '08:00'), { stage: 'testing' });
@@ -198,6 +205,25 @@ beforeAll(async () => {
   await save(a, ids.p10, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '09:00'));
   await save(a, ids.p10, { stage: 'pre-processing', questionId: others[1], status: 'done' }, at(2, '09:05'));
   await save(a, ids.p10, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'viewer' }, at(2, '10:00'));
+
+  // P11 (org b, created before the window): test entries, as the app writes them (an answer, then a withdrawal of it).
+  // others[0]: saved, withdrawn as test_entry, saved again: only the third version counts.
+  // others[1]: saved, withdrawn in error, saved, withdrawn as test_entry: the first version counts, the third does not.
+  // others[2]: saved and withdrawn as test_entry on day(1): that day has no counted save.
+  ids.p11 = await newProject(b, at(20, '08:00'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '10:00'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[0], status: 'withdrawn', withdrawalCode: 'test_entry' }, at(2, '10:10'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '10:20'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[1], status: 'done' }, at(2, '10:30'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[1], status: 'withdrawn', withdrawalCode: 'entered_in_error' }, at(2, '10:35'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[1], status: 'done' }, at(2, '10:40'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[1], status: 'withdrawn', withdrawalCode: 'test_entry' }, at(2, '10:45'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[2], status: 'done' }, at(1, '11:00'));
+  await save(b, ids.p11, { stage: 'pre-processing', questionId: others[2], status: 'withdrawn', withdrawalCode: 'test_entry' }, at(1, '11:05'));
+  // P12 (org b, created before the window): its only activity in the window is a test entry and its withdrawal: absent.
+  ids.p12 = await newProject(b, at(20, '08:00'));
+  await save(b, ids.p12, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '12:00'));
+  await save(b, ids.p12, { stage: 'pre-processing', questionId: others[0], status: 'withdrawn', withdrawalCode: 'test_entry' }, at(2, '12:05'));
 
   // The synthetic user's own project, the platform administrator's project, the synthetic project id, the excluded org's project.
   ids.synthUser = await newProject(a, at(1, '08:00'), { by: 'viewer' });
@@ -246,7 +272,7 @@ describe('usage report SQL', () => {
 
   it('lists exactly the real projects: admin, synthetic, deleted and excluded ones are absent', async () => {
     const { data } = await runReport();
-    expect(data.projects.map((r) => r.project).sort()).toEqual([ids.p1, ids.p2, ids.p3, ids.p4, ids.p9, ids.p10].map((id) => hashOf(id)).sort());
+    expect(data.projects.map((r) => r.project).sort()).toEqual([ids.p1, ids.p2, ids.p3, ids.p4, ids.p9, ids.p10, ids.p11].map((id) => hashOf(id)).sort());
   });
 
   it('pre-processing: gate no leaves 20 recordable and the project complete; its gated answer counts nowhere', async () => {
@@ -273,6 +299,41 @@ describe('usage report SQL', () => {
     expect(r.savers).toBe(2);
     expect(r.saves_per_answered).toBeCloseTo(8 / 6, 2);
     expect(r.members).toBe(4); // one of five is suspended
+  });
+
+  it('a test_entry withdrawal voids the versions it withdrew, back to the previous withdrawal, and nothing saved after it', async () => {
+    const r = rowOf((await runReport()).data, ids.p11)!;
+    expect(r.saves).toBe(2); // others[0] third version, others[1] first version
+    expect(r.savers).toBe(1);
+    expect(r.withdrawals).toBe(1); // the entered_in_error one only
+    expect(r.save_days).toBe(1); // day(1) held only a test entry
+    expect(r.save_days_outside_facilitated).toBe(0); // day(2) is facilitated
+    expect(r.days_since_last_save).toBe(2); // the last counted save is on day(2), not day(1)
+    expect(r.stages.pre).toMatchObject({ answered: 1, first_save: day(2), last_save: day(2) });
+    expect(r.stages.pre.active_minutes).toBeCloseTo(10, 1); // 10:20 to 10:30
+    expect(r.saves_per_answered).toBeCloseTo(2, 2);
+    expect(r.status_mix.done).toBe(1);
+    const notFacilitated = rowOf((await runReport({ facilitated: '' })).data, ids.p11)!;
+    expect(notFacilitated.save_days_outside_facilitated).toBe(1);
+  });
+
+  it('a project whose only activity in the window is a test entry and its withdrawal stays out of the rows', async () => {
+    expect(rowOf((await runReport()).data, ids.p12)).toBeUndefined();
+  });
+
+  it('a withdrawal of a document after the "until" day changes neither documents nor the funnel', async () => {
+    const early = await runReport({ until: day(-3) }); // the second withdrawal is on day(-2)
+    expect(rowOf(early.data, ids.p1)!.documents).toBe(0);
+    expect(early.data.funnel.document_issued).toBe(0);
+    const today = await runReport();
+    expect(rowOf(today.data, ids.p1)!.documents).toBe(1);
+    expect(today.data.funnel.document_issued).toBe(1);
+  });
+
+  it('members leaves out the platform administrator and the synthetic user', async () => {
+    // Organisation a has five active members; its viewer is the synthetic user.
+    expect(rowOf((await runReport()).data, ids.p1)!.members).toBe(4);
+    expect(rowOf((await runReport({ synthetic_email: '' })).data, ids.p1)!.members).toBe(5);
   });
 
   it('a counted save in the window pulls in a project created before it; one with only the synthetic user\'s saves stays out', async () => {

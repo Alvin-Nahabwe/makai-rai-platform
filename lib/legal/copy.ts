@@ -52,7 +52,8 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
 /**
  * What changed in each published version after version 1 of an accepted kind, by version (plan 1B Task 7, ruling L5-16): the
  * owner-approved summaries (O7, 15 Nov 2026), copied exactly from records/plans/2026-11-11-ux-redesign/legal-v2/
- * change-summaries.md, one paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
+ * change-summaries.md, one paragraph per text, except privacy '3': that one is the owner's approval of 4 December 2026
+ * (D-431), recorded in `Claude outputs/2026-11-29-findings-release-decisions.md`, not part of the 15 Nov pack. Plain summaries, not quoted legal text, so they are not wrapped in
  * `verbatim` and the vocabulary lint reads them. Never reworded here: __tests__/unit/legal-change-summaries.test.ts pins
  * the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
  */
@@ -62,7 +63,7 @@ export const LEGAL_CHANGE_SUMMARIES: Readonly<Record<AcceptedKind, Readonly<Reco
   }),
   privacy: Object.freeze({
     '2': "The earlier notice said you could not download your data or delete your account. You now can, on the My account page, and the notice explains what stays after deletion and why. It now says who is responsible for your data. It names every company that stores or carries your data, including the one that runs the server, and the country each is in. It also says how long each kind of data is kept, and how to use each of your rights. Finally, it describes the cookies and browser storage the platform uses, and how to complain.",
-    '3': "MAK-AI now counts how far projects get and which parts of the platform teams use, so it can improve the platform. Section 5 explains this new purpose and its lawful basis. The counts come from records the platform already keeps, show projects and organisations only as codes, and contain no names, email addresses or record text.",
+    '3': "MAK-AI now counts how far projects get, how long each stage takes, and which parts of the platform teams use, so it can improve the platform. Section 5 explains this new purpose and its lawful basis. The counts come from records the platform already keeps, show projects and organisations only as codes, and contain no names, email addresses or record text.",
   }),
   'cross-border-consent': Object.freeze({
     '2': "The earlier version of this text held no real content. It now says plainly that your data is stored in Finland, and that Cloudflare, around the world, and Resend, in the United States, carry or handle it. It states the main risk of storing your data outside your country, and that you can withdraw your consent by deleting your account.",

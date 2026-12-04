@@ -12,8 +12,9 @@
 -- Rows: projects created in the window, or with a counted save in it; each row's figures cover the project's
 -- whole life up to the end of the "until" day. The funnel counts the projects created in the window.
 -- Left out: organisations with deletedAt set, the synthetic organisation, organisations in exclude_orgs, the
--- synthetic project, projects created by a platform admin or the synthetic user, and the saves of those users.
--- Archived projects stay in. The legacy assessments table is never read.
+-- synthetic project, projects created by a platform admin or the synthetic user, the saves of those users, and
+-- test entries (a test_entry withdrawal and the versions it withdrew). Members leave out those users too.
+-- A document withdrawn after the "until" day still counts. Archived projects stay in. The legacy assessments table is never read.
 
 -- The guard: a decision from a content version the count table below lacks stops the run. A DO body gets no psql
 -- variables and needs none. The version list must equal the count table's versions (usage-report-counts.test.ts).
@@ -95,7 +96,16 @@ scope AS (
 dec AS (
   SELECT d."projectId", d."questionId", d.stage, d."versionNumber", d.status, d."scopeAnswer", d."withdrawalCode",
          d."enteredById", d."receivedAt", f.semver,
-         d."enteredById" NOT IN (SELECT id FROM excluded_users) AS counted,
+         -- Counted: entered by a counted user, and not a test entry. A test entry is a test_entry withdrawal and every
+         -- version of that question below it and above the previous withdrawal of the question: the next withdrawal
+         -- after a version decides, among those saved before the end of the "until" day.
+         d."enteredById" NOT IN (SELECT id FROM excluded_users)
+           AND NOT COALESCE((d.status = 'withdrawn' AND d."withdrawalCode" = 'test_entry'), false)
+           AND NOT COALESCE(d.status IS DISTINCT FROM 'withdrawn' AND (SELECT n."withdrawalCode" = 'test_entry'
+                             FROM decision_versions n
+                             WHERE n."orgId" = d."orgId" AND n."projectId" = d."projectId" AND n."questionId" = d."questionId"
+                               AND n."versionNumber" > d."versionNumber" AND n.status = 'withdrawn' AND n."receivedAt" < w.t1
+                             ORDER BY n."versionNumber" LIMIT 1), false) AS counted,
          COALESCE(d.status = 'withdrawn', false) AS is_withdrawal
   FROM decision_versions d
   JOIN scope s ON s.id = d."projectId" AND s."orgId" = d."orgId"
@@ -154,11 +164,11 @@ ps2 AS (
 facts AS (
   SELECT s.id, s."orgId", s.archived, s.created_at, s.development_stage,
          (s.created_at AT TIME ZONE 'Africa/Kampala')::date AS created_on,
-         (SELECT count(*) FROM memberships ms WHERE ms."orgId" = s."orgId" AND ms.status = 'active')::int AS members,
+         (SELECT count(*) FROM memberships ms WHERE ms."orgId" = s."orgId" AND ms.status = 'active'
+            AND ms."userId" NOT IN (SELECT id FROM excluded_users))::int AS members,
          (SELECT count(DISTINCT v."enteredById") FROM dec v WHERE v."projectId" = s.id AND v.counted AND NOT v.is_withdrawal)::int AS savers,
          (SELECT count(*) FROM dec v WHERE v."projectId" = s.id AND v.counted AND NOT v.is_withdrawal)::int AS saves,
-         (SELECT count(*) FROM dec v WHERE v."projectId" = s.id AND v.counted AND v.is_withdrawal
-            AND v."withdrawalCode" IS DISTINCT FROM 'test_entry')::int AS withdrawals,
+         (SELECT count(*) FROM dec v WHERE v."projectId" = s.id AND v.counted AND v.is_withdrawal)::int AS withdrawals,
          (SELECT count(*) FROM answered a WHERE a."projectId" = s.id)::int AS answered_total,
          (SELECT count(*) FROM answered a WHERE a."projectId" = s.id AND a.status = 'done')::int AS mix_done,
          (SELECT count(*) FROM answered a WHERE a."projectId" = s.id AND a.status = 'partly')::int AS mix_partly,
@@ -192,7 +202,7 @@ facts AS (
          (SELECT count(*) FROM issued_documents d
             WHERE d."orgId" = s."orgId" AND d."projectId" = s.id AND d."issuedAt" < w.t1
               AND NOT EXISTS (SELECT 1 FROM document_events de
-                              WHERE de."orgId" = d."orgId" AND de."documentId" = d.id AND de.kind = 'withdrawn'))::int AS documents,
+                              WHERE de."orgId" = d."orgId" AND de."documentId" = d.id AND de.kind = 'withdrawn' AND de.at < w.t1))::int AS documents,
          s."orgId" AS org_id, w.d1, w.stalled_days, w.t0, w.t1
   FROM scope s
   CROSS JOIN win w

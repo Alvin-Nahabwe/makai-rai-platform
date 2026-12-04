@@ -223,7 +223,8 @@ for p in projects:
     ]
     for k in ("pre", "in", "post"):
         s = st[k]
-        parts.append("%s=%s/%s%s%s" % (k, v(s["answered"]), v(s["recordable"]), " done" if s["complete"] else "", "" if s["applies"] else " (n/a)"))
+        saves = "-" if s["first_save"] is None else "%s..%s" % (s["first_save"], s["last_save"])
+        parts.append("%s=%s/%s%s%s %s" % (k, v(s["answered"]), v(s["recordable"]), " done" if s["complete"] else "", "" if s["applies"] else " (n/a)", saves))
     parts.append("min_per_answered=" + "  ".join("%s:%s" % (k, v(st[k]["minutes_per_answered"])) for k in ("pre", "in", "post")))
     parts += [
         "save_days=%s" % v(p["save_days"]),
