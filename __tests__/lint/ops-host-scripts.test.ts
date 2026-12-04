@@ -2408,7 +2408,7 @@ describe('the README and the runbook for the hourly synthetic journey (Task 20b)
 
   it('the root-jobs table has the hourly journey, with its log and its check', () => {
     expect(README).toContain('| 7 past every hour | `makrai-synthetic.sh --ping` | `synthetic.log` | `HC_SYNTHETIC_PING_URL` |');
-    expect(flat(README)).toContain('Root runs four jobs from `crontab.root`');
+    expect(flat(README)).toContain('Root runs five jobs from `crontab.root`');
   });
 
   it('names the seven keys the script needs, under what the scripts need on the host', () => {

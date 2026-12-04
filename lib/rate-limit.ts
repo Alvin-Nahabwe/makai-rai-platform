@@ -33,6 +33,12 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
    */
   'GET:/api/health$': { window: 60 * 1000, max: 600, keyBy: 'ip' },
   /**
+   * The browser error report (app/api/client-error, D-430): public, so keyed on the address. A page that throws in a render
+   * loop would otherwise post without end; the reporter stops at 5 a page load, and past 20 a minute from one address the
+   * limiter answers 429 and the route writes no log line.
+   */
+  'POST:/api/client-error$': { window: 60 * 1000, max: 20, keyBy: 'ip' },
+  /**
    * The exception to the sign-in exemption (controller ruling RE-2): the session reads, `GET` and `POST /api/auth/session`,
    * each cost a database read (lib/auth/sessionEndpoint.ts), so they are limited per account, 120 a minute, far above UI's
    * Stay signed in (one read per press); a signed-out read keys on the address. `proxy.ts` sends them here under these

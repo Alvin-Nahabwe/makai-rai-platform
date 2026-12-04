@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import OfflineBanner from '@/components/layout/OfflineBanner';
 import SkipLink from '@/components/layout/SkipLink';
+import ErrorReporter from '@/components/observability/ErrorReporter';
 import Footer from '@/components/layout/Footer';
 import { PRODUCT_NAME } from '@/lib/ui/title';
 import './globals.css';
@@ -91,6 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
+        <ErrorReporter />
         <SkipLink />
         {/* The page and its one footer in one frame. On a public page the frame draws nothing; on a signed-in page from
             1024 px it is the content's one scroller, so the footer ends the content column beside the rail
