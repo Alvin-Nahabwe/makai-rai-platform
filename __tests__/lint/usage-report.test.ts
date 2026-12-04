@@ -493,3 +493,53 @@ describe('makrai-usage-report.sh: a psql or SQL failure', () => {
     expectNoSecret(r);
   });
 });
+
+describe('runbook 7.6: the command that adds the salt', () => {
+  // The first fenced block under "### 7.6 Usage report", pointed at a temp file instead of the server's.
+  const section = readFileSync('docs/runbooks/deployment.md', 'utf8').split('### 7.6 Usage report')[1].split(/\n## /)[0];
+  const block = /```bash\n([^\n]*USAGE_REPORT_SALT[^\n]*)\n```/.exec(section)?.[1] ?? '';
+  const SERVER_ENV = '/srv/makrai/app/.env';
+
+  function apply(initial: string, times: number): string {
+    const dir = mkdtempSync(path.join(tmpdir(), 'salt-cmd-'));
+    try {
+      const file = path.join(dir, 'env');
+      writeFileSync(file, initial);
+      expect(block, 'the block is found').toContain(SERVER_ENV);
+      for (let i = 0; i < times; i++) {
+        const r = spawnSync('bash', ['-c', block.replaceAll(SERVER_ENV, file)], { encoding: 'utf8' });
+        expect(r.status, r.stderr).toBe(0);
+      }
+      return readFileSync(file, 'utf8');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  const saltLines = (s: string) => s.split('\n').filter((l) => l.startsWith('USAGE_REPORT_SALT='));
+
+  it('adds one salt, and a second run adds nothing', () => {
+    const out = apply('A=1\n', 2);
+    expect(saltLines(out)).toHaveLength(1);
+    expect(saltLines(out)[0]).toMatch(/^USAGE_REPORT_SALT=[0-9a-f]{64}$/);
+  });
+
+  it('does not glue the key onto a last line that has no newline', () => {
+    const out = apply('A=1', 1);
+    expect(out.split('\n')[0]).toBe('A=1');
+    expect(saltLines(out)).toHaveLength(1);
+  });
+
+  it('treats an empty USAGE_REPORT_SALT= line as not set', () => {
+    const out = apply('USAGE_REPORT_SALT=\n', 1);
+    expect(saltLines(out).filter((l) => /=[0-9a-f]{64}$/.test(l))).toHaveLength(1);
+  });
+
+  it('leaves an existing salt alone', () => {
+    const existing = `USAGE_REPORT_SALT=${SALT}\n`;
+    expect(apply(existing, 1)).toBe(existing);
+  });
+
+  it('tells the operator to delete an empty line', () => {
+    expect(section).toMatch(/empty `USAGE_REPORT_SALT=` line/);
+  });
+});

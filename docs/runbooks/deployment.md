@@ -711,19 +711,20 @@ project, every organisation named in `USAGE_REPORT_EXCLUDE_ORGS`, and everything
 admin or the monitor's account: their saves are not counted, and projects they created are not
 listed. Entries withdrawn as `test_entry` are ignored. Archived projects stay in and show
 `archived=yes`. Projects and organisations appear only as 12 hex characters, a keyed hash of the id.
-No name, address or record text is in the output, and it is not meant to be pasted anywhere that
-could rebuild them.
+No name, address or record text is in the output.
 
-**One-time setup.** Add a salt to the server `.env`, as the operator. It is a secret: it is what makes
-the 12-character codes impossible to work out from a project id. Keep it. A new salt gives every
+**One-time setup.** Add a salt to the server `.env`, as the operator. The salt is a secret: without
+it nobody can work out which project a 12-character code stands for. Keep it. A new salt gives every
 project a new code, so two reports could no longer be compared.
 
 ```bash
-printf 'USAGE_REPORT_SALT=%s\n' "$(openssl rand -hex 32)" >> /srv/makrai/app/.env
+grep -q '^USAGE_REPORT_SALT=[0-9a-f]' /srv/makrai/app/.env || printf '\nUSAGE_REPORT_SALT=%s\n' "$(openssl rand -hex 32)" >> /srv/makrai/app/.env
 ```
 
-Not run. It appends one line and prints nothing. The script refuses any salt that is not lowercase
-hex of at least 32 characters.
+Not run. It prints nothing. If the `.env` already holds a salt, a second run does nothing; if the line
+is missing, it adds one. Delete any empty `USAGE_REPORT_SALT=` line (copied from `.env.example`)
+afterwards: the report reads the last matching line, so the new salt wins, but the empty line is
+clutter. The script refuses any salt that is not lowercase hex of at least 32 characters.
 
 Then install the script and its SQL file side by side, from the stage, as the README's install map
 does for the other root scripts (the SQL file is mode 0644):
