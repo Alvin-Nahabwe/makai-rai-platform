@@ -730,7 +730,17 @@ not: find out what it is before the chain removes it.
 If the post-check fails, roll back by reinstalling the previous release's `makrai-lib.sh` and
 `makrai-synthetic.sh` by the same staged, hash-checked install, and not by the README's Rollback, which
 restores `crontab.root.prev`: that file was saved at the journey's first install, before the error watch's
-line existed, so restoring it would drop that line. D-429 did not change the crontab, so it stays as it is.
+line existed, so restoring it would drop that line. D-429 did not change the crontab, so it stays as it is,
+except for the error watch's line below.
+
+Take the error watch (7.5) out first, if its line is in root's crontab. The error watch calls `ping_ok_body`
+and `ping_fail_body`, which the library of every release before v0.14.0 lacks (they came with D-430), so beside
+the previous release's library it can send no ping and `makrai-errors` goes red by silence. Remove its line
+without an editor, `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`, check that
+`crontab -l | grep -c makrai-error-watch.sh` prints `0`, and pause the check in healthchecks, as 7.5's
+rollback says. The error watch then stays off until this chain is run again and 7.5 step 5 puts its line
+back. Then reinstall the library and the script.
+
 On the workstation, in the checkout, give the hashes of the two files at the tag the host ran before (the PREV
 tag written down in 8.2):
 
@@ -758,9 +768,10 @@ Not run on the host. It prints two lines ending `OK`, and if either ends `FAILED
 library goes in first, so the host is never left with the new script beside the old library.
 
 The rotation script's precheck reads the installed library's hash prefix and expects `921836ed4cde`, the
-library of this release. Until this chain has run, production's library still has the older prefix
-`ec5c2b777e47`, so a rotation started in between stops at its precheck. That is the safe direction. After the
-rollback above it stops again, until the chain is run once more.
+library of this release. Until this chain, or 7.5 step 3, which installs the same library, has run,
+production's library is still the released one, prefix `27fedba505bf` (the library of every release from
+v0.8.0 to v0.13.1), so a rotation started in between stops at its precheck. That is the safe direction.
+After the rollback above it stops again, until the chain is run once more.
 
 ### 7.5 Error watch
 
@@ -2901,11 +2912,10 @@ back on v0.13.1, root's crontab then matches its `ops/host/crontab.root` (7.4's 
 hash-checked install in 7.4, never by the README's rollback: `crontab.root.prev` was saved before the error
 watch's line existed. Take the error watch out first. v0.13.1's library has no `ping_ok_body` or
 `ping_fail_body`, and `makrai-error-watch.sh` calls both, so a watch still in cron beside the old library
-sends no ping and `makrai-errors` goes red by silence. For the same reason the release notes stop, and ask,
-when only the 7.4 chain's post-check fails while the app and the error watch stay on v0.14.0. 7.4 says
-production's library prefix is `ec5c2b777e47`; that is the library at a607e5f0, a D-430 commit no release
-carried. Every release from v0.8.0 to v0.13.1 carries `27fedba505bf`. Only the host can say which one
-production has.
+sends no ping and `makrai-errors` goes red by silence. So every path that puts v0.13.1's library back, the
+full rollback and a 7.4 rollback after only the chain's post-check failed, first takes the error watch out
+and pauses its check (7.4 says how); it stays off until the chain is run again. Until 7.5 step 3 or this chain
+installs the new library, production's is v0.13.1's, prefix `27fedba505bf`.
 
 **The usage report on a rollback.** Nothing to remove. With the checkout on v0.13.1, whose
 `data/legal/published.json` lists no privacy version 3, `makrai-usage-report.sh` prints
