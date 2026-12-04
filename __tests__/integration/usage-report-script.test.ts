@@ -39,6 +39,7 @@ function runScript(args: string[]): { status: number; stdout: string; stderr: st
     timeout: 100_000,
     cwd: dir,
     env: {
+      NODE_ENV: 'test',
       PATH: `${path.join(dir, 'bin')}:/usr/local/bin:/usr/bin:/bin`,
       HOME: dir,
       TMPDIR: path.join(dir, 'tmp'),

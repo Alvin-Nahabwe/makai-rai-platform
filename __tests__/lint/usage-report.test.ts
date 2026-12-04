@@ -264,8 +264,8 @@ describe('makrai-usage-report.sh: what it sends to psql', () => {
   it('uses the defaults: until today in Africa/Kampala, since 90 days before, stalled after 14 days; empty optional keys become empty values', () => {
     const r = run({ env: { SYNTHETIC_PROJECT_ID: '', SYNTHETIC_ORG_SLUG: '', SYNTHETIC_EMAIL: '', USAGE_REPORT_EXCLUDE_ORGS: undefined } });
     expect(r.status, r.stderr).toBe(0);
-    const today = spawnSync('date', ['+%F'], { env: { TZ: 'Africa/Kampala', PATH: '/usr/bin:/bin' }, encoding: 'utf8' }).stdout.trim();
-    const since = spawnSync('date', ['-d', `${today} -90 days`, '+%F'], { env: { PATH: '/usr/bin:/bin' }, encoding: 'utf8' }).stdout.trim();
+    const today = spawnSync('date', ['+%F'], { env: { NODE_ENV: 'test', TZ: 'Africa/Kampala', PATH: '/usr/bin:/bin' }, encoding: 'utf8' }).stdout.trim();
+    const since = spawnSync('date', ['-d', `${today} -90 days`, '+%F'], { env: { NODE_ENV: 'test', PATH: '/usr/bin:/bin' }, encoding: 'utf8' }).stdout.trim();
     expect(r.stdin).toContain(`\\set until '${today}'`);
     expect(r.stdin).toContain(`\\set since '${since}'`);
     expect(r.stdin).toContain("\\set stalled_days '14'");
