@@ -295,6 +295,8 @@ export function makeBox(o: BoxOpts = {}) {
       MAKRAI_ROTATE_ROOT: root,
       // A run against a test tree cannot pass a check without this; the tests that show it can leave it out.
       MAKRAI_ROTATE_TEST_TREE: '1',
+      // The site-origin file, absent unless a test writes it: the host's own /etc/makrai/site-origin is never consulted.
+      MAKRAI_SITE_FILE: path.join(dir, 'site-origin'),
       ...extra,
     }) as unknown as NodeJS.ProcessEnv; // the project's NODE_ENV typing is required; the script is meant to get none
 

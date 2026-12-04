@@ -1937,13 +1937,15 @@ describe('the deployment runbook, sections 8 and 9', () => {
     }
 
     it('reads the two bind mounts nginx has from the compose file', () => {
-      expect(volumes).toEqual(['./nginx/default.conf:/etc/nginx/conf.d/default.conf', '/etc/ssl/makrai:/etc/ssl/makrai:ro']);
+      expect(volumes).toEqual(['./nginx/${NGINX_CONF:-default.conf}:/etc/nginx/conf.d/default.conf', '/etc/ssl/makrai:/etc/ssl/makrai:ro']);
     });
 
     it.each(['### 8.3', '### 9.2'])('%s: nginx is recreated or restarted only after the new image and file pass nginx -t', (heading) => {
       const s = section(heading);
       const [conf, certs] = volumes;
-      const [confSource, confTarget] = conf.split(':');
+      // Production leaves NGINX_CONF unset, so the file the runbook tests is the default one. (The
+      // `:-` inside the variable is why this is not conf.split(':').)
+      const [, confSource, confTarget] = /^(.+?):(\/\S+)$/.exec(conf.replace('${NGINX_CONF:-default.conf}', 'default.conf'))!;
       const hostConf = `/srv/makrai/app/${project}/${confSource.replace(/^\.\//, '')}`;
       const test = [
         'docker run --rm --network ' + project + '_default \\',

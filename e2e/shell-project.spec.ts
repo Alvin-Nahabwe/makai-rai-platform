@@ -320,14 +320,14 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       // On the question page FocusOnArrival's focus can land after the scroll below and bring the heading back (as above).
       if (path === questionPath()) await expect(page.locator('#question-heading')).toBeFocused();
       await expect(page.getByRole('contentinfo'), `${path}: one footer`).toHaveCount(1);
-      // The frame keeps two rows for in-flow boxes before the shell (shell.css): a third would land after the band.
+      // The frame keeps three rows for in-flow boxes before the shell (shell.css; the offline region, the staging notice and the idle warning): a fourth would land after the band.
       expect(await page.evaluate(() => {
         let n = 0;
         for (let e = document.querySelector('.page-frame > .shell')!.previousElementSibling; e; e = e.previousElementSibling) {
           if (getComputedStyle(e).display !== 'none' && !/absolute|fixed/.test(getComputedStyle(e).position)) n += 1;
         }
         return n;
-      }), `${path}: at most two boxes before the shell in the frame`).toBeLessThanOrEqual(2);
+      }), `${path}: at most three boxes before the shell in the frame`).toBeLessThanOrEqual(3);
       const scroller = await scrollerOfMain(page);
       const where = await scroller.evaluate((el) => ({
         holdsMain: el.contains(document.querySelector('main#main-content')),

@@ -573,8 +573,17 @@ the key `makrai_auditlog`, and the sub-account's host key in `known_hosts`; and 
 The hourly synthetic journey (Task 20b) also needs `docker`, `flock` and `timeout`, as root; in the
 server `.env`: `SYNTHETIC_EMAIL`, `SYNTHETIC_PASSWORD`, `SYNTHETIC_ORG_SLUG`,
 `SYNTHETIC_PROJECT_ID`, `SYNTHETIC_STAGE`, `SYNTHETIC_QUESTION_ID` and `HC_SYNTHETIC_PING_URL`; and in `/usr/local/lib/makrai`,
-`synthetic-journey.mjs`, installed from the stage. `BASE_URL` is not a key: it is a literal in the
-script. `SYNTHETIC_PASSWORD` is letters and digits only, and at least 8 of them (see Rules).
+`synthetic-journey.mjs`, installed from the stage, and the current `/usr/local/bin/makrai-lib.sh` (the script
+calls its `site_origin`; the install chain installs the library first). `BASE_URL` is not a key: the origin comes from
+`/etc/makrai/site-origin` when that file exists (below), and is `https://makrai.org` when it does not.
+`SYNTHETIC_PASSWORD` is letters and digits only, and at least 8 of them (see Rules).
+
+`/etc/makrai/site-origin` is optional and exists only on a host that is not production. It holds one line,
+`https://makrai.org` or `https://staging.makrai.org`, and nothing else; it belongs to root and neither group
+nor others can write it. The synthetic journey reads it through `site_origin` in
+`makrai-lib.sh`, before it reads `.env`. If it holds anything else, is a symlink, is not root's, or can be
+written by group or others, it prints `makrai: site origin file <path> is not usable` and stops with status 3
+before sending a request. A host with no such file runs as it always has.
 
 The secret rotation (Task 24) runs as root and also needs `openssl`, `gpg`, `gunzip`, `sudo`, `flock`,
 `shred`, `journalctl`, `rsync` (only to list the Storage Box) and `git` (run as `<operator>`), the
@@ -635,9 +644,12 @@ has no shell to paste into.) Before the session, the agent hands over four value
 workstation with `git show <commit>:<path> | sha256sum`: the hash of the previous release's
 `ops/host/crontab.root` (`<commit>` is `<previous release tag>`), which Pre-check A compares, and the
 hashes of the merged `ops/host/makrai-synthetic.sh`, `scripts/synthetic-journey.mjs` and
-`ops/host/crontab.root`, which the install chain compares. None is secret. The job needs `makrai-lib.sh` with `read_env` and `ping_ok`/`ping_fail` (installed
-in part C, above, and unchanged here), and `/usr/local/lib/makrai` and `/root/makrai-stage` exist
-from part C.
+`ops/host/crontab.root`, which the install chain compares. None is secret. The chain also installs
+`makrai-lib.sh`, first, whose hash it compares too (the one printed in the chain is the merged file's,
+which a lint test keeps equal to the file). The script needs this library: besides `read_env` and
+`ping_ok`/`ping_fail` (installed in part C, above), it calls `site_origin`, which only the library of
+D-429 and later has. A host that kept the older library, run with the new script, exits 127 every hour
+before it can ping. `/usr/local/lib/makrai` and `/root/makrai-stage` exist from part C.
 
 Pre-check A, which prints counts and status only:
 
@@ -695,27 +707,32 @@ the staged copies, then the crontab.
 ```bash
 cd /srv/makrai/app \
   && install -d -m 0700 /root/makrai-stage \
+  && install -m 0600 ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh \
   && install -m 0600 ops/host/makrai-synthetic.sh /root/makrai-stage/makrai-synthetic.sh \
   && install -m 0600 scripts/synthetic-journey.mjs /root/makrai-stage/synthetic-journey.mjs \
   && install -m 0600 ops/host/crontab.root /root/makrai-stage/crontab.root \
-  && printf '%s  %s\n' '<makrai-synthetic.sh sha256>' /root/makrai-stage/makrai-synthetic.sh '<synthetic-journey.mjs sha256>' /root/makrai-stage/synthetic-journey.mjs '<crontab.root sha256>' /root/makrai-stage/crontab.root | sha256sum -c --strict \
+  && printf '%s  %s\n' 921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh '<makrai-synthetic.sh sha256>' /root/makrai-stage/makrai-synthetic.sh '<synthetic-journey.mjs sha256>' /root/makrai-stage/synthetic-journey.mjs '<crontab.root sha256>' /root/makrai-stage/crontab.root | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
   && install -m 0755 /root/makrai-stage/makrai-synthetic.sh /usr/local/sbin/makrai-synthetic.sh \
   && install -m 0644 /root/makrai-stage/synthetic-journey.mjs /usr/local/lib/makrai/synthetic-journey.mjs \
   && { [ -e /var/log/makrai/synthetic.log ] || install -m 0600 /dev/null /var/log/makrai/synthetic.log; } \
   && crontab /root/makrai-stage/crontab.root
 ```
 
+Not run on the host. It prints four lines ending `OK`: the library, the script, the journey and the crontab file. If any ends
+`FAILED`, nothing is installed. The library goes in first, so the host is never left with the new script beside the old library.
+
 Post-check: one run exactly as the crontab runs it, but without `--ping`, then what it left.
 
 ```bash
 /usr/local/sbin/makrai-synthetic.sh >> /var/log/makrai/synthetic.log 2>&1; echo rc=$?
 tail -n 8 /var/log/makrai/synthetic.log
-stat -c '%a %U:%G %n' /usr/local/sbin/makrai-synthetic.sh /usr/local/lib/makrai/synthetic-journey.mjs /var/log/makrai/synthetic.log
+stat -c '%a %U:%G %n' /usr/local/bin/makrai-lib.sh /usr/local/sbin/makrai-synthetic.sh /usr/local/lib/makrai/synthetic-journey.mjs /var/log/makrai/synthetic.log
 crontab -l | grep -c 'makrai-synthetic.sh --ping'
 docker ps -a --filter name=makrai-synthetic -q | wc -l
 ```
 
-Expect `rc=0`; in the tail `step=csrf status=200`, `step=signin status=302`, then `read` at `200`, `save` at `201`, `readback` and `replay` at `200`, and `result=pass`; `755 root:root`, `644 root:root` and `600 root:root`; `1`;
+Not run on the host. Expect `rc=0`; in the tail `step=csrf status=200`, `step=signin status=302`, then `read` at `200`, `save` at `201`, `readback` and `replay` at `200`, and `result=pass`; `755 root:root` twice (the library, then the script), `644 root:root` and `600 root:root`; `1`;
 and `0` (no container left behind). After the next :07, the host's check shows a
 ping. Report only the `rc`, the `step=` and `status=` lines and the counts. This one run also
 settles what a test cannot: how Cloudflare treats the host's address, IPv4 from the default
@@ -790,7 +807,9 @@ job, and their pins in `__tests__/lint/dead-man-switches.test.ts`,
 `__tests__/lint/ops-host-scripts.test.ts` and `__tests__/lint/service-parameters.test.ts`.
 
 **Drift.** Root runs its own copy of the journey. Any change to `scripts/synthetic-journey.mjs`
-ships with a staged reinstall of it, by the chain above. A stale copy is loud in the dangerous
+ships with a staged reinstall of it, by the chain above, which installs the current `makrai-lib.sh` too;
+a script installed without the library it needs does not run. Rolling back removes the script and the
+journey, not the library: a newer library is harmless to the other jobs. A stale copy is loud in the dangerous
 direction (an API change it does not know turns into `/fail`), but a new check added to the
 repository's journey does not reach the host until it is reinstalled. The script is coupled to
 the container name `docker-nextjs-1`, which comes from the Compose project name `docker`; a
@@ -832,7 +851,7 @@ install -d -m 0700 /root/makrai-stage
 install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
 install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
 printf '%s  %s\n' \
-  ec5c2b777e475cd8f676f377afce06212ef93b1fc5a82a16b61eab074000a884 /root/makrai-stage/makrai-lib.sh \
+  921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh \
   1690e70e02ea60cf15f54cf867175bea415f8f2143932185a8336c35509d06d6 /root/makrai-stage/makrai-error-watch.sh \
   | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
@@ -1104,7 +1123,7 @@ what to expect and what to do otherwise.
 line other than `PRECHECK OK`, is a stop: report it and do not start Stage A. Two lines are `info` because
 the right value depends on the release; the agent compares them with these and treats any other as a stop:
 `checkout_tag=v0.5.1` (the tag that carries this script and that production runs) and
-`lib_sha256_prefix=ec5c2b777e47` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
+`lib_sha256_prefix=921836ed4cde` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
 source). The other lines it reads against fixed values: `env_stat=600 regular file`,
 `env_owner_is_the_checkouts_owner=yes`, `synthetic_last_result=result=pass` with `synthetic_last_age_min`
 at most 70, `tz=UTC`, and `pg_settings` with `logging_collector=off` among the logging settings.
@@ -1529,8 +1548,9 @@ and, for the config files, `__tests__/lint/host-config-mirror.test.ts`:
   digest, when its state is unreadable or too old, or when nothing was shipped in the window. It
   runs `auditlog.mjs` from `/usr/local/lib/makrai`, root's installed copy, with `--pull never`;
   `auditlog.mjs` uses built-ins only.
-- The hourly synthetic journey signs in to `https://makrai.org`, a literal in `makrai-synthetic.sh`
-  that is never a `.env` key, so the password goes to that origin whatever a line in the
+- The hourly synthetic journey signs in to `https://makrai.org`, or to `https://staging.makrai.org` when
+  the root-owned `/etc/makrai/site-origin` says so (`site_origin` in `makrai-lib.sh`), and the origin is
+  never a `.env` key, so the password goes to that origin whatever a line in the
   operator-writable `.env` says. It runs `synthetic-journey.mjs` from root's copy in
   `/usr/local/lib/makrai`, with `--pull never`, in the image of the running web container
   (`docker inspect` of `docker-nextjs-1`, accepted only as a `sha256:` image ID), in a throwaway

@@ -45,7 +45,7 @@
       "status": "not-run",
       "reason": "deployment.md 7.5, finding the full error by a reference or by the time and route of an APP_ERROR line: not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
-    "4bd6484e5311ea25": {
+    "e5c899bf7606775c": {
       "status": "not-run",
       "reason": "deployment.md 7.5 step 3 and ops/host/README.md Error watch (D-430), staging the library and the script, checking their sha256 and installing them (the hashes are the committed files', checked by the error-watch test): not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
     },
@@ -56,6 +56,102 @@
     "f7663b38a1ffba1c": {
       "status": "not-run",
       "reason": "deployment.md 7.5 step 5, the state directory, the log, the crontab line and one run by hand: not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+    },
+    "c01c6feeab228090": {
+      "status": "not-run",
+      "reason": "ops/host/README.md Hourly synthetic journey, the install chain, which now also stages, hash-checks and installs makrai-lib.sh before the script (D-429): not run on the host. The new step is the same install -m 0600 / sha256sum -c --strict / install -m 0755 pattern as the error-watch install above it. __tests__/lint/ops-host-scripts.test.ts checks that the chain installs the library before the script and that the pinned library hash is the file's; the host chain itself needs root and a window."
+    },
+    "14f9f94c1fc1bea0": {
+      "status": "not-run",
+      "reason": "ops/host/README.md Hourly synthetic journey, the post-check: the same by-hand run as before, with the library added to the stat line (D-429). Not run on the host; it needs the installed chain, the server .env and a window. __tests__/lint/ops-host-scripts.test.ts runs the script against stand-in docker, curl and timeout commands."
+    },
+    "d17615654194ea29": {
+      "status": "not-run",
+      "reason": "staging.md step 2, reading the operator account's name from the checkout's owner (D-429): not run on a host; there is no staging host. The same `stat -c %U` form ran on the build machine against a directory and printed its owner."
+    },
+    "e17462920fef1c79": {
+      "status": "not-run",
+      "reason": "staging.md step 3, the DNS check from the owner's workstation (D-429): not run; the staging record does not exist yet. `dig` and the proxied-address expectation are not seen."
+    },
+    "b161228b14b04a92": {
+      "status": "not-run",
+      "reason": "staging.md step 5, the check that Access answers before the origin (D-429): not run; Access is not set up. The 302 is expected, not seen: nothing on the build machine reaches Cloudflare Access."
+    },
+    "64a2e11735a45110": {
+      "status": "not-run",
+      "reason": "staging.md step 6, installing /etc/makrai/site-origin (D-429): not run on a host, which needs root and the staging machine. The temp-file, printf and `install -m 0644` sequence ran on the build machine as an ordinary user, without the -o root and -g root flags, and the destination held exactly `https://staging.makrai.org` with mode 644; the root-owned result is the part not seen. __tests__/lint/ops-host-scripts.test.ts runs the synthetic script with a site file holding that origin, and with each wrong content."
+    },
+    "a4383e95dc2bba90": {
+      "status": "not-run",
+      "reason": "staging.md step 7, the check of those four keys, AUTH_URL, the file's mode and NGINX_CONF's file (D-429): not run on a host. The counts ran against the temporary copy described in the entry for the set_env lines and printed 1, 1, 1, 0 and 0, then `600` and the file's owner. The last line ran on the build machine with the worktree's docker/nginx directory in place of the host path: `staging.conf` printed nginx-file-ok and a misspelt name printed the message."
+    },
+    "bcf465612db9d849": {
+      "status": "not-run",
+      "reason": "staging.md step 8, the nginx mount check (D-429): not run; no nginx container exists on staging. The inspect format ran on the build machine against another container and printed its mount source, one path per line."
+    },
+    "af615850c77a3702": {
+      "status": "not-run",
+      "reason": "staging.md step 10, the library's origin and the synthetic log tail (D-429): not run on a host. __tests__/lint/ops-host-scripts.test.ts runs the synthetic script against stand-in docker, curl and timeout commands, with a site file in place of /etc/makrai/site-origin; nothing was run with the real file or against the real log."
+    },
+    "ca70ccd470f570e3": {
+      "status": "not-run",
+      "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
+    },
+    "43b0929a7db8143e": {
+      "status": "not-run",
+      "reason": "staging.md step 5, reading the machine's own IPv4 and IPv6 addresses for the Access bypass policy (D-429): not run on the staging host, which does not exist. The same four lines ran on the build machine: the ip forms printed an address with its prefix length for each family, the echo lines printed the address with /32 and /128, and with an empty IP6 the IPv6 line printed nothing after the colon. Hetzner's address layout is not seen."
+    },
+    "229b306215f1109e": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 4, the allowed-keys list and the two root logs (D-429): not run on a host; there is no staging host and root's authorized_keys is not seen. The block ran on the build machine against a temporary tree with two throwaway ed25519 keys in an authorized_keys file, paths prefixed and the root ownership flags dropped. It printed one SHA256 line per key, mode 644 for the list and 600 for both logs, and ops/host/auditlog.mjs allowedFrom parsed the resulting list into two entries."
+    },
+    "1c83d28ba8a7a4e9": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 6, the restore test's seals line the morning after (D-429): not run; no restore test has run on staging. The grep form is deployment.md 8.5 step 12's and the README's."
+    },
+    "63e762cd83ca5aa6": {
+      "status": "not-run",
+      "reason": "staging.md section 5, reading the last error-watch run on the staging host (D-429): not run on a host. The command is deployment.md 7.5's; the summary strings it is read against are quoted from ops/host/makrai-error-watch.sh, and __tests__/lint/error-watch.test.ts asserts them."
+    },
+    "7dc46d16ee8c3850": {
+      "status": "not-run",
+      "reason": "deployment.md 7.4, the D-429 production step, the crontab comparison and the key count (D-429): not run on production, whose crontab and .env are not seen. The block's lines ran on the build machine against temporary copies standing in for the live crontab, ops/host/crontab.root and the .env: equal files printed diff-rc=0 and 7; a live crontab without the error-watch line printed 5a6 and that line marked >, diff-rc=1; a live crontab with an extra line printed 7d6 and that line marked <, diff-rc=1."
+    },
+    "9be41ea47690c588": {
+      "status": "not-run",
+      "reason": "deployment.md 7.4, the rollback's workstation hashes (D-429): not run against a release tag, which does not exist yet. The loop ran in this checkout with PREV set to the commit before D-429 (0be43a6d) and printed two 64-character hashes on one line; the read prompt needs a terminal and was not exercised."
+    },
+    "185ae87968a8c672": {
+      "status": "not-run",
+      "reason": "deployment.md 7.4, the rollback chain for makrai-lib.sh and makrai-synthetic.sh (D-429): not run on a host. The chain ran on the build machine with the host paths prefixed into a temporary tree, sudo -u dropped (the build machine has no operator account) and PREV set to 0be43a6d, fed the hashes from the workstation block: two OK lines, modes 755; a wrong first hash printed FAILED and warned of one mismatch. The sudo -u git read as the checkout's owner was not run."
+    },
+    "01d6381f8806f1f9": {
+      "status": "not-run",
+      "reason": "staging.md step 7, the set_env function and the four lines for staging's keys (D-429): not run on a host. The block ran on the build machine against a temporary .env that held NGINX_CONF=old: the keys ended with the values shown, each once, and the file's mode stayed 600."
+    },
+    "5804b0854268d9b5": {
+      "status": "not-run",
+      "reason": "staging.md step 7, adding the eight healthchecks keys at a hidden prompt, with unset_env defined and used first (D-429): not run on a host. The function and the loop ran on the build machine against a temporary .env, reading from a here-string in place of the terminal, with two stand-in keys, one already present: each key ended with one line, and the mode stayed 600. The final grep count of 8 was not run with all eight keys."
+    },
+    "a86dbf8475cad639": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 2, the operator's crontab without the reminder line (D-429): not run on a host. The grep -v and the two counts ran on the build machine against ops/host/crontab.operator: 0 lines with the reminder job and 4 job lines left, from 5. The crontab -u install and its listing need the operator account on the host."
+    },
+    "82502b9abfc3674a": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 6, the workstation's four hashes (D-429): not run against a release commit, which does not exist yet. The loop ran in this checkout at HEAD and printed four 64-character hashes on one line."
+    },
+    "244f768c78237a0f": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 6, staging the four seal files from the workstation's line (D-429): not run on a host. The chain ran on the build machine with paths prefixed into a temporary tree and the hashes from the workstation block: four OK lines, modes 644 as written; a line of the wrong length installed nothing."
+    },
+    "36111d6fab890df4": {
+      "status": "not-run",
+      "reason": "staging.md step 10, adding the six SYNTHETIC_* keys at a hidden prompt, with OP and unset_env defined first (D-429): not run on a host. The block ran on the build machine against a temporary .env that already held a SYNTHETIC_EMAIL line, reading from a here-string, with the final sudo line removed: the counts printed 6 and 1, the stale line was replaced and not duplicated, and the mode stayed 600. The sudo load_env line needs the installed library and the real .env."
+    },
+    "268c12d9459b84a4": {
+      "status": "not-run",
+      "reason": "staging.md section 5, the curl against staging's own name from the staging host (D-429): not run; staging does not exist and Access is not set up. The 200 through the host's bypass rule is expected, not seen."
     }
   }
 }
