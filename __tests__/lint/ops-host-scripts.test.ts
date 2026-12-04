@@ -2590,6 +2590,31 @@ describe('the README and the runbook for the hourly synthetic journey (Task 20b)
     expect(README, 'the pre-check once required 24').not.toContain('{24,}');
   });
 
+  it('the install chain stages, hash-checks and installs makrai-lib.sh before the script: the script calls site_origin from it', () => {
+    // Run with the library of an earlier release, the script exits 127 on `site_origin` before its exit handler
+    // exists, so no ping is sent. Every command that installs the script therefore installs the library first.
+    const sha = (f: string): string => createHash('sha256').update(readFileSync(f)).digest('hex');
+    const chains = commands().filter((c) => c.includes('/usr/local/sbin/makrai-synthetic.sh') && c.includes('install -m 0755'));
+    expect(chains, 'one chain installs the script').toHaveLength(1);
+    const steps = chains[0].split(' && ');
+    const at = (needle: string): number => steps.findIndex((x) => x.includes(needle));
+    const stageLib = at('install -m 0600 ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh');
+    const stageScript = at('install -m 0600 ops/host/makrai-synthetic.sh /root/makrai-stage/makrai-synthetic.sh');
+    const check = at('sha256sum -c --strict');
+    const installLib = at('install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh');
+    const installScript = at('install -m 0755 /root/makrai-stage/makrai-synthetic.sh /usr/local/sbin/makrai-synthetic.sh');
+    for (const [name, i] of Object.entries({ stageLib, stageScript, check, installLib, installScript })) expect(i, name).toBeGreaterThan(-1);
+    expect(stageLib, 'the library is staged').toBeLessThan(check);
+    expect(stageScript).toBeLessThan(check);
+    expect(check, 'nothing is installed before the hashes agree').toBeLessThan(installLib);
+    expect(installLib, 'the library is installed before the script').toBeLessThan(installScript);
+    expect(steps[check], 'the library is in the strict check, with its real sha256').toContain(`${sha(path.join(HOST_DIR, LIB))} /root/makrai-stage/makrai-lib.sh`);
+    const hands = flat(section(README, '## What the scripts need on the host'));
+    expect(hands, 'the needs paragraph says the script needs the library').toContain('and the current `/usr/local/bin/makrai-lib.sh` (the script calls its `site_origin`; the install chain installs the library first)');
+    expect(flat(journey()), 'the chain\'s own text says it').toContain('The script needs this library');
+    expect(flat(DEPLOY), 'deployment.md 7.4 says the reinstall includes the library').toContain('stages, hash-checks and installs the current `makrai-lib.sh` before the script');
+  });
+
   it('the Rules say where the origin and the code come from, and the password\'s format', () => {
     const rules = flat(section(README, '## Rules'));
     expect(rules).toContain('the root-owned `/etc/makrai/site-origin` says so (`site_origin` in `makrai-lib.sh`), and the origin is never a `.env` key');
@@ -2670,20 +2695,25 @@ describe('the README and the runbook for the hourly synthetic journey (Task 20b)
     expect(chains, 'one chain installs the journey').toHaveLength(1);
     const steps = chains[0].split(/\s*&&\s*/);
     const STAGE = '/root/makrai-stage';
-    const staged = [`${STAGE}/makrai-synthetic.sh`, `${STAGE}/synthetic-journey.mjs`, `${STAGE}/crontab.root`];
-    expect(steps.slice(0, 5)).toEqual([
+    const staged = [`${STAGE}/makrai-lib.sh`, `${STAGE}/makrai-synthetic.sh`, `${STAGE}/synthetic-journey.mjs`, `${STAGE}/crontab.root`];
+    expect(steps.slice(0, 6)).toEqual([
       'cd /srv/makrai/app',
       `install -d -m 0700 ${STAGE}`,
-      `install -m 0600 ops/host/makrai-synthetic.sh ${staged[0]}`,
-      `install -m 0600 scripts/synthetic-journey.mjs ${staged[1]}`,
-      `install -m 0600 ops/host/crontab.root ${staged[2]}`,
+      `install -m 0600 ops/host/makrai-lib.sh ${staged[0]}`,
+      `install -m 0600 ops/host/makrai-synthetic.sh ${staged[1]}`,
+      `install -m 0600 scripts/synthetic-journey.mjs ${staged[2]}`,
+      `install -m 0600 ops/host/crontab.root ${staged[3]}`,
     ]);
-    expect(compareProblems(steps[5], staged), 'the compare').toEqual([]);
-    expect(steps.slice(6)).toEqual([
-      `install -m 0755 ${staged[0]} /usr/local/sbin/makrai-synthetic.sh`,
-      `install -m 0644 ${staged[1]} /usr/local/lib/makrai/synthetic-journey.mjs`,
+    // The library's hash is the file's own, pinned (a test below keeps it true); the other three are placeholders the owner fills in.
+    const libLine = `${createHash('sha256').update(readFileSync(path.join(HOST_DIR, LIB))).digest('hex')} ${staged[0]}`;
+    expect(steps[6], 'the library is compared first, with its real hash').toContain(`printf '%s  %s\\n' ${libLine} '<`);
+    expect(compareProblems(steps[6].replace(libLine, '').replace(/printf '%s {2}%s\\n'\s+/, "printf '%s  %s\\n' "), staged.slice(1)), 'the compare').toEqual([]);
+    expect(steps.slice(7)).toEqual([
+      `install -m 0755 ${staged[0]} /usr/local/bin/makrai-lib.sh`,
+      `install -m 0755 ${staged[1]} /usr/local/sbin/makrai-synthetic.sh`,
+      `install -m 0644 ${staged[2]} /usr/local/lib/makrai/synthetic-journey.mjs`,
       '{ [ -e /var/log/makrai/synthetic.log ] || install -m 0600 /dev/null /var/log/makrai/synthetic.log; }',
-      `crontab ${staged[2]}`,
+      `crontab ${staged[3]}`,
     ]);
   });
 
@@ -2692,7 +2722,7 @@ describe('the README and the runbook for the hourly synthetic journey (Task 20b)
     for (const c of [
       '/usr/local/sbin/makrai-synthetic.sh >> /var/log/makrai/synthetic.log 2>&1; echo rc=$?',
       'tail -n 8 /var/log/makrai/synthetic.log',
-      "stat -c '%a %U:%G %n' /usr/local/sbin/makrai-synthetic.sh /usr/local/lib/makrai/synthetic-journey.mjs /var/log/makrai/synthetic.log",
+      "stat -c '%a %U:%G %n' /usr/local/bin/makrai-lib.sh /usr/local/sbin/makrai-synthetic.sh /usr/local/lib/makrai/synthetic-journey.mjs /var/log/makrai/synthetic.log",
       "crontab -l | grep -c 'makrai-synthetic.sh --ping'",
       'docker ps -a --filter name=makrai-synthetic -q | wc -l',
     ]) {

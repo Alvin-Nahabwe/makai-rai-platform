@@ -693,8 +693,10 @@ late or not at all), so the hourly run is on the host.
   500 seconds), and stopping a run that is waiting removes nothing.
 - **Drift.** Root runs its own copy of the journey, not the checkout's, so the host does not move
   when the checkout does. Any change to `scripts/synthetic-journey.mjs` ships with a staged
-  reinstall of it (the install chain in the README); so does a change to `makrai-synthetic.sh` or
-  to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
+  reinstall of it (the install chain in the README, which stages, hash-checks and installs the
+  current `makrai-lib.sh` before the script: the script calls `site_origin` from it, and without the
+  new library every run exits 127 and sends no ping); so does a change to `makrai-synthetic.sh`,
+  `makrai-lib.sh` or to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
 
 ### 7.5 Error watch
 

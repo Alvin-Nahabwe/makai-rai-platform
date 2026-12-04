@@ -56,6 +56,14 @@
     "f7663b38a1ffba1c": {
       "status": "not-run",
       "reason": "deployment.md 7.5 step 5, the state directory, the log, the crontab line and one run by hand: not run on the host. The error-watch tests (__tests__/lint/error-watch.test.ts) run the script against stand-in journalctl, curl and date commands, and a by-hand run over a fixture with --file printed the summary; nothing was run against the real journal or healthchecks."
+    },
+    "c01c6feeab228090": {
+      "status": "not-run",
+      "reason": "ops/host/README.md Hourly synthetic journey, the install chain, which now also stages, hash-checks and installs makrai-lib.sh before the script (D-429): not run on the host. The new step is the same install -m 0600 / sha256sum -c --strict / install -m 0755 pattern as the error-watch install above it. __tests__/lint/ops-host-scripts.test.ts checks that the chain installs the library before the script and that the pinned library hash is the file's; the host chain itself needs root and a window."
+    },
+    "14f9f94c1fc1bea0": {
+      "status": "not-run",
+      "reason": "ops/host/README.md Hourly synthetic journey, the post-check: the same by-hand run as before, with the library added to the stat line (D-429). Not run on the host; it needs the installed chain, the server .env and a window. __tests__/lint/ops-host-scripts.test.ts runs the script against stand-in docker, curl and timeout commands."
     }
   }
 }
