@@ -799,7 +799,7 @@ The owner's steps, as root on the host, once the release that carries the script
    install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
    install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
    printf '%s  %s\n' \
-     ec5c2b777e475cd8f676f377afce06212ef93b1fc5a82a16b61eab074000a884 /root/makrai-stage/makrai-lib.sh \
+     921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh \
      1690e70e02ea60cf15f54cf867175bea415f8f2143932185a8336c35509d06d6 /root/makrai-stage/makrai-error-watch.sh \
      | sha256sum -c --strict \
      && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
@@ -810,7 +810,7 @@ The owner's steps, as root on the host, once the release that carries the script
    installed. The rotation script has its own install (ops/host/README.md). Until then the host
    keeps its old copy of `makrai-rotate-secrets.sh`, which does not wait for a running error watch:
    the worst case is one missed watch run, and the next run covers its span. After this install the
-   rotation precheck's `lib_sha256_prefix` reads `ec5c2b777e47`. A precheck run before it reports the
+   rotation precheck's `lib_sha256_prefix` reads `921836ed4cde`. A precheck run before it reports the
    old prefix, which is a stop and not a start: the safe direction.
 4. Check that the tag matches the web container's journal. Stop if it does not:
 

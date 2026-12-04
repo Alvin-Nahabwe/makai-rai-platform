@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -1779,11 +1779,17 @@ describe('makrai-synthetic.sh: what it may do', () => {
     expect(reads, 'one read_env, naming every key').toEqual([`read_env ${SYNTH_KEYS.join(' ')}`]);
   });
 
-  it('signs in to a fixed origin: BASE_URL is a readonly literal and never a .env key', () => {
+  it('signs in to an allow-listed origin: BASE_URL comes from site_origin, set before .env is read, and is never a .env key', () => {
     // The password goes to this origin and to no other, whatever a line in a file the operator
-    // account can write says.
+    // account can write says. The origin is read from a root-owned file (the library's site_origin),
+    // never from .env, and the script stops before it makes any request if that file is not usable.
     const lines = code(SYNTHETIC);
-    expect(lines.filter((l) => /\bBASE_URL=/.test(l))).toEqual(['readonly BASE_URL=https://makrai.org']);
+    expect(lines.filter((l) => /\bBASE_URL=/.test(l))).toEqual(['BASE_URL=$(site_origin) || exit $?']);
+    expect(lines.filter((l) => /^readonly BASE_URL$/.test(l))).toHaveLength(1);
+    const at = (re: RegExp): number => lines.findIndex((l) => re.test(l));
+    expect(at(/^\. "\$LIBDIR\/makrai-lib\.sh"$/), 'the library is sourced first').toBeLessThan(at(/^BASE_URL=/));
+    expect(at(/^readonly BASE_URL$/)).toBeLessThan(at(/^read_env\b/));
+    expect(at(/^readonly BASE_URL$/)).toBeLessThan(at(/\bdocker run\b|flock/));
     const readEnvKeys = lines.filter((l) => /^read_env\b/.test(l)).flatMap((l) => l.split(' ').slice(1));
     expect(readEnvKeys).not.toContain('BASE_URL');
   });
@@ -1987,6 +1993,15 @@ if [ "\${1#--kill-after=}" != "$1" ]; then shift 2; else shift; fi
 exec /usr/bin/timeout --kill-after=1 "\${STUB_FUSE:-1}" "$@"`,
   sleep: `
 printf '%s\\n' "$*" >> "$REC/sleep"`,
+  // The site-origin file must belong to uid 0, which a test cannot arrange, so only the owner field of
+  // `stat -c '%u %a'` is replaced (STUB_SITE_UID, default 0). The mode is the file's real one.
+  stat: `
+if [ "$1" = -c ] && [ "$2" = '%u %a' ]; then
+  out=$(/usr/bin/stat "$@") || exit $?
+  echo "\${STUB_SITE_UID:-0} \${out#* }"
+  exit 0
+fi
+exec /usr/bin/stat "$@"`,
   curl: `
 cat >> "$REC/curl-stdin"
 printf '%s\\n' "$*" >> "$REC/curl-argv"
@@ -2008,6 +2023,12 @@ type SynthOpts = {
   merge?: boolean;
   /** Send this signal to the script once its journey is running (`stdout` then holds both streams). */
   signal?: 'TERM' | 'HUP' | 'INT';
+  /** What the site-origin file holds, byte for byte; undefined leaves no such file (production's case). */
+  site?: string;
+  /** The file's mode (default 0644). */
+  siteMode?: number;
+  /** What stands at the file's path when `site` is set: the file itself (default), a symlink to it, or a directory. */
+  siteKind?: 'file' | 'symlink' | 'dir';
 };
 
 type SynthRun = {
@@ -2043,6 +2064,20 @@ function synthBox(o: SynthOpts = {}) {
     const lines = Object.entries(o.dotenv ?? SYNTH_ENV).map(([k, v]) => `${k}=${v}`);
     writeFileSync(envFile, `${lines.join('\n')}\n${o.extraDotenv ?? ''}`);
   }
+  // The site-origin file: absent unless a test writes it. The path is always the sandbox's, so the host's
+  // own /etc/makrai/site-origin is never consulted.
+  const siteFile = path.join(dir, 'site-origin');
+  if (o.site !== undefined) {
+    if (o.siteKind === 'dir') mkdirSync(siteFile);
+    else if (o.siteKind === 'symlink') {
+      writeFileSync(path.join(dir, 'site-origin.real'), o.site);
+      chmodSync(path.join(dir, 'site-origin.real'), o.siteMode ?? 0o644);
+      symlinkSync('site-origin.real', siteFile);
+    } else {
+      writeFileSync(siteFile, o.site);
+      chmodSync(siteFile, o.siteMode ?? 0o644);
+    }
+  }
   // Nothing from the .env is in the environment: every value must come through read_env.
   const env: NodeJS.ProcessEnv = {
     NODE_ENV: 'test',
@@ -2054,6 +2089,7 @@ function synthBox(o: SynthOpts = {}) {
     MAKRAI_OPS_DIR: dirs.ops,
     MAKRAI_ENV_FILE: envFile,
     MAKRAI_RETRY_AFTER: '7',
+    MAKRAI_SITE_FILE: siteFile,
     ...o.env,
   };
   const script = path.join(dirs.host, SYNTHETIC);
@@ -2378,6 +2414,136 @@ describe('makrai-synthetic.sh at run time', () => {
   });
 });
 
+const SITE_PROD = 'https://makrai.org';
+const SITE_STAGING = 'https://staging.makrai.org';
+
+/** Cases the origin file must be refused for. `site` is the file's bytes. */
+const BAD_SITE_FILES: Array<[string, SynthOpts]> = [
+  ['an origin that only starts with the allowed one', { site: 'https://makrai.org.evil.test\n' }],
+  ['an origin that only ends with the allowed one', { site: 'https://evil-staging.makrai.org\n' }],
+  ['another scheme', { site: 'http://makrai.org\n' }],
+  ['a trailing slash', { site: 'https://makrai.org/\n' }],
+  ['capital letters', { site: 'HTTPS://MAKRAI.ORG\n' }],
+  ['a trailing space', { site: 'https://staging.makrai.org \n' }],
+  ['a trailing space and no newline', { site: 'https://staging.makrai.org ' }],
+  ['a leading space', { site: ' https://staging.makrai.org\n' }],
+  ['a carriage return', { site: 'https://staging.makrai.org\r\n' }],
+  ['two lines', { site: 'https://staging.makrai.org\nhttps://makrai.org\n' }],
+  ['the same origin twice', { site: 'https://makrai.org\nhttps://makrai.org\n' }],
+  ['a blank line after the origin', { site: 'https://makrai.org\n\n' }],
+  ['an empty file', { site: '' }],
+  ['a lone newline', { site: '\n' }],
+  ['a mode that lets others write (0666)', { site: 'https://staging.makrai.org\n', siteMode: 0o666 }],
+  ['a mode that lets others write (0646)', { site: 'https://staging.makrai.org\n', siteMode: 0o646 }],
+  ['a mode that lets the group write (0664)', { site: 'https://staging.makrai.org\n', siteMode: 0o664 }],
+  ['a mode that lets the group write (0620)', { site: 'https://staging.makrai.org\n', siteMode: 0o620 }],
+  ['an owner other than root', { site: 'https://staging.makrai.org\n', env: { STUB_SITE_UID: '1000' } }],
+  ['a symlink, even to a good file', { site: 'https://staging.makrai.org\n', siteKind: 'symlink' }],
+  ['a directory', { site: 'https://staging.makrai.org\n', siteKind: 'dir' }],
+];
+
+/** The library's function on its own, with the same stand-ins and the same sandbox as the script's runs. */
+function siteOrigin(o: SynthOpts): { status: number; stdout: string; stderr: string } {
+  const box = synthBox(o);
+  try {
+    const r = spawnSync('bash', ['-c', '. "$1"; site_origin', '_', path.join(box.dirs.host, LIB)], { encoding: 'utf8', timeout: 20_000, cwd: box.dir, env: box.env });
+    return { status: r.status ?? -1, stdout: r.stdout, stderr: r.stderr };
+  } finally {
+    rmSync(box.dir, { recursive: true, force: true });
+  }
+}
+
+describe('site_origin in makrai-lib.sh: the host scripts take their origin from a root-owned file', () => {
+  it('names the file, lets only MAKRAI_SITE_FILE move it, and never touches .env', () => {
+    const src = text(LIB);
+    const start = src.indexOf('\nsite_origin() {');
+    expect(start, 'site_origin is defined').toBeGreaterThan(-1);
+    const body = src.slice(start, src.indexOf('\n}\n', start) + 3);
+    expect(body).toContain('${MAKRAI_SITE_FILE:-/etc/makrai/site-origin}');
+    expect(body, 'the origin is not read through .env').not.toMatch(/read_env|load_env|\.env\b|MAKRAI_ENV_FILE/);
+    expect(body).toContain('is not usable');
+    expect(body, 'the two allowed origins, and no others').toContain(SITE_PROD);
+    expect(body).toContain(SITE_STAGING);
+    const active = body.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
+    expect([...new Set(active.match(/https:\/\/[a-z.]+/g))].sort(), 'in code, not comments').toEqual([SITE_PROD, SITE_STAGING].sort());
+  });
+
+  it('prints https://makrai.org when the file is absent: production needs no new step', () => {
+    const r = siteOrigin({});
+    expect(r).toEqual({ status: 0, stdout: `${SITE_PROD}\n`, stderr: '' });
+  });
+
+  it.each([
+    ['the production origin', 'https://makrai.org\n', SITE_PROD],
+    ['the staging origin', 'https://staging.makrai.org\n', SITE_STAGING],
+    ['the staging origin with no final newline', 'https://staging.makrai.org', SITE_STAGING],
+  ])('prints %s from a root-owned file nobody else can write', (_n, site, want) => {
+    for (const siteMode of [0o644, 0o600, 0o640, 0o444]) {
+      const r = siteOrigin({ site, siteMode });
+      expect(r, `mode ${siteMode.toString(8)}`).toEqual({ status: 0, stdout: `${want}\n`, stderr: '' });
+    }
+  });
+
+  it.each(BAD_SITE_FILES)('refuses %s: prints nothing, says so on stderr, returns 3', (_n, o) => {
+    const r = siteOrigin(o);
+    expect(r.status).toBe(3);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toMatch(/^makrai: site origin file \S+\/site-origin is not usable\n$/);
+  });
+});
+
+describe('makrai-synthetic.sh: the origin file decides where the password goes', () => {
+  it('with no file, signs in to https://makrai.org exactly as before', () => {
+    const r = synthRun({ plan: 'p' });
+    expect(r.status).toBe(0);
+    expect(r.dockerenv[0]).toBe(`BASE_URL=${SITE_PROD}`);
+    expect(lastLine(r.stdout)).toMatch(PASS_LINE);
+    expect(r.pings).toEqual([PING]);
+  });
+
+  it('with a production file, the same', () => {
+    const r = synthRun({ plan: 'p', site: 'https://makrai.org\n' });
+    expect(r.status).toBe(0);
+    expect(r.dockerenv[0]).toBe(`BASE_URL=${SITE_PROD}`);
+  });
+
+  it('with the staging file, signs in to https://staging.makrai.org and nowhere else', () => {
+    const r = synthRun({ plan: 'p', site: 'https://staging.makrai.org\n' });
+    expect(r.status).toBe(0);
+    expect(r.dockerenv[0]).toBe(`BASE_URL=${SITE_STAGING}`);
+    expect(r.docker.join('\n')).not.toContain(SITE_PROD);
+    expect(lastLine(r.stdout)).toMatch(PASS_LINE);
+  });
+
+  it('a BASE_URL in .env or in the environment does not move the staging origin either', () => {
+    const evil = 'https://evil.example.org';
+    const r = synthRun({ plan: 'p', site: 'https://staging.makrai.org\n', extraDotenv: `BASE_URL=${evil}\n`, env: { BASE_URL: evil } });
+    expect(r.dockerenv[0]).toBe(`BASE_URL=${SITE_STAGING}`);
+    expect(r.docker.join('\n')).not.toContain(evil);
+  });
+
+  it.each(BAD_SITE_FILES)('with %s it stops before any request, any container, any ping and any use of .env', (_n, o) => {
+    for (const args of [['--ping'], []]) {
+      const r = synthRun({ ...o, plan: 'p', args });
+      expect(r.status, `${args.join(' ') || 'by hand'}: exit status`).toBe(3);
+      expect(r.stderr).toMatch(/^makrai: site origin file \S+\/site-origin is not usable$/m);
+      expect(r.docker, 'no docker call: the password never left the script').toEqual([]);
+      expect(r.dockerenv).toEqual([]);
+      expect(r.curlArgv, 'curl was not called').toEqual([]);
+      expect(r.pings, 'no ping: the origin is checked before .env, so no URL is known').toEqual([]);
+      expect(r.stdout, 'no journey step ran').not.toMatch(/step=|run at=|result=/);
+      expect(`${r.stdout}${r.stderr}`, 'the password is not echoed').not.toContain(SYNTH_ENV.SYNTHETIC_PASSWORD);
+    }
+  });
+
+  it('checks the origin before it reads .env: a missing .env does not hide a bad origin file', () => {
+    const r = synthRun({ plan: 'p', dotenv: null, site: 'https://makrai.org.evil.test\n' });
+    expect(r.status).toBe(3);
+    expect(r.stderr).toContain('is not usable');
+    expect(r.stderr).not.toContain('cannot read');
+  });
+});
+
 describe('the README and the runbook for the hourly synthetic journey (Task 20b)', () => {
   const README = readFileSync(path.join(HOST_DIR, 'README.md'), 'utf8');
   const DEPLOY = readFileSync('docs/runbooks/deployment.md', 'utf8');
@@ -2426,7 +2592,7 @@ describe('the README and the runbook for the hourly synthetic journey (Task 20b)
 
   it('the Rules say where the origin and the code come from, and the password\'s format', () => {
     const rules = flat(section(README, '## Rules'));
-    expect(rules).toContain('a literal in `makrai-synthetic.sh` that is never a `.env` key');
+    expect(rules).toContain('the root-owned `/etc/makrai/site-origin` says so (`site_origin` in `makrai-lib.sh`), and the origin is never a `.env` key');
     expect(rules).toContain('root\'s copy in `/usr/local/lib/makrai`, with `--pull never`, in the image of the running web container');
     expect(rules).toContain('values by name (`-e NAME`), never in argv');
     expect(rules).toContain('`SYNTHETIC_PASSWORD` is letters and digits only: a `$` would break `load_env` under `set -u`, and with it the operator\'s backup jobs');

@@ -573,8 +573,16 @@ the key `makrai_auditlog`, and the sub-account's host key in `known_hosts`; and 
 The hourly synthetic journey (Task 20b) also needs `docker`, `flock` and `timeout`, as root; in the
 server `.env`: `SYNTHETIC_EMAIL`, `SYNTHETIC_PASSWORD`, `SYNTHETIC_ORG_SLUG`,
 `SYNTHETIC_PROJECT_ID`, `SYNTHETIC_STAGE`, `SYNTHETIC_QUESTION_ID` and `HC_SYNTHETIC_PING_URL`; and in `/usr/local/lib/makrai`,
-`synthetic-journey.mjs`, installed from the stage. `BASE_URL` is not a key: it is a literal in the
-script. `SYNTHETIC_PASSWORD` is letters and digits only, and at least 8 of them (see Rules).
+`synthetic-journey.mjs`, installed from the stage. `BASE_URL` is not a key: the origin comes from
+`/etc/makrai/site-origin` when that file exists (below), and is `https://makrai.org` when it does not.
+`SYNTHETIC_PASSWORD` is letters and digits only, and at least 8 of them (see Rules).
+
+`/etc/makrai/site-origin` is optional and exists only on a host that is not production. It holds one line,
+`https://makrai.org` or `https://staging.makrai.org`, and nothing else; it belongs to root and neither group
+nor others can write it. The synthetic journey reads it through `site_origin` in
+`makrai-lib.sh`, before it reads `.env`. If it holds anything else, is a symlink, is not root's, or can be
+written by group or others, it prints `makrai: site origin file <path> is not usable` and stops with status 3
+before sending a request. A host with no such file runs as it always has.
 
 The secret rotation (Task 24) runs as root and also needs `openssl`, `gpg`, `gunzip`, `sudo`, `flock`,
 `shred`, `journalctl`, `rsync` (only to list the Storage Box) and `git` (run as `<operator>`), the
@@ -832,7 +840,7 @@ install -d -m 0700 /root/makrai-stage
 install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
 install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
 printf '%s  %s\n' \
-  ec5c2b777e475cd8f676f377afce06212ef93b1fc5a82a16b61eab074000a884 /root/makrai-stage/makrai-lib.sh \
+  921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh \
   1690e70e02ea60cf15f54cf867175bea415f8f2143932185a8336c35509d06d6 /root/makrai-stage/makrai-error-watch.sh \
   | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
@@ -1104,7 +1112,7 @@ what to expect and what to do otherwise.
 line other than `PRECHECK OK`, is a stop: report it and do not start Stage A. Two lines are `info` because
 the right value depends on the release; the agent compares them with these and treats any other as a stop:
 `checkout_tag=v0.5.1` (the tag that carries this script and that production runs) and
-`lib_sha256_prefix=ec5c2b777e47` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
+`lib_sha256_prefix=921836ed4cde` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
 source). The other lines it reads against fixed values: `env_stat=600 regular file`,
 `env_owner_is_the_checkouts_owner=yes`, `synthetic_last_result=result=pass` with `synthetic_last_age_min`
 at most 70, `tz=UTC`, and `pg_settings` with `logging_collector=off` among the logging settings.
@@ -1529,8 +1537,9 @@ and, for the config files, `__tests__/lint/host-config-mirror.test.ts`:
   digest, when its state is unreadable or too old, or when nothing was shipped in the window. It
   runs `auditlog.mjs` from `/usr/local/lib/makrai`, root's installed copy, with `--pull never`;
   `auditlog.mjs` uses built-ins only.
-- The hourly synthetic journey signs in to `https://makrai.org`, a literal in `makrai-synthetic.sh`
-  that is never a `.env` key, so the password goes to that origin whatever a line in the
+- The hourly synthetic journey signs in to `https://makrai.org`, or to `https://staging.makrai.org` when
+  the root-owned `/etc/makrai/site-origin` says so (`site_origin` in `makrai-lib.sh`), and the origin is
+  never a `.env` key, so the password goes to that origin whatever a line in the
   operator-writable `.env` says. It runs `synthetic-journey.mjs` from root's copy in
   `/usr/local/lib/makrai`, with `--pull never`, in the image of the running web container
   (`docker inspect` of `docker-nextjs-1`, accepted only as a `sha256:` image ID), in a throwaway
