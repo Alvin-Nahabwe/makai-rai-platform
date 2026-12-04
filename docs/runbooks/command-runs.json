@@ -104,6 +104,14 @@
     "ca70ccd470f570e3": {
       "status": "not-run",
       "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
+    },
+    "43b0929a7db8143e": {
+      "status": "not-run",
+      "reason": "staging.md step 5, reading the machine's own IPv4 and IPv6 addresses for the Access bypass policy (D-429): not run on the staging host, which does not exist. The same four lines ran on the build machine: the ip forms printed an address with its prefix length for each family, the echo lines printed the address with /32 and /128, and with an empty IP6 the IPv6 line printed nothing after the colon. Hetzner's address layout is not seen."
+    },
+    "4d16bac386de7c6d": {
+      "status": "not-run",
+      "reason": "staging.md step 10, adding the six SYNTHETIC_* keys at a hidden prompt, with unset_env first (D-429): not run on a host. The loop and the two grep lines ran on the build machine against a temporary file that already held a SYNTHETIC_EMAIL line, reading stand-in values from a here-string; they printed 6, 1, and one line for the replaced key. The sudo line, which sources the real .env with the installed library, was not run."
     }
   }
 }

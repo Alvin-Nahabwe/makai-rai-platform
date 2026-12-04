@@ -701,7 +701,8 @@ late or not at all), so the hourly run is on the host.
   new library every run exits 127 and sends no ping); so does a change to `makrai-synthetic.sh`,
   `makrai-lib.sh` or to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
 
-The owner's step on production, once the release that carries D-429 is deployed (section 8): run the
+The owner's step on production, once the release that carries D-429 is deployed (section 8). It does not
+wait for staging: that release is deployed before staging exists. Run the
 install chain in [`ops/host/README.md`](../../ops/host/README.md), "Hourly synthetic journey (Task 20b)",
 and its post-check, again. `makrai-synthetic.sh` now calls `site_origin` from `makrai-lib.sh`, so the
 chain installs the new library first and the script after it, and nothing else installs the script. The
@@ -975,9 +976,10 @@ Every step that changes the server is the owner's: root, in the owner's own SSH
 session (section 12.1), in a terminal outside the Claude app. No agent reaches the
 server (12.2).
 
-**Staging first (D-429).** A release goes to a staging host before production, with the
-commands of this section, and production waits. [`staging.md`](./staging.md) brings staging
-up and says what differs there.
+**Staging first (D-429).** This step applies once staging has been brought up, meaning the check in
+[`staging.md`](./staging.md), step 9, has passed on it. Until then this section runs as written,
+without it. Once it applies, a release goes to staging before production, with the commands of this
+section, and production waits. `staging.md` brings staging up and says what differs there.
 
 1. Cut the release once (8.1, including the image scan). Staging and production take the
    same two image references from the same release body.

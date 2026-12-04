@@ -141,15 +141,34 @@ staging host.
 ### Step 5. Cloudflare Access
 
 In Zero Trust, Access, Applications, add an application of type Self-hosted: name `makrai staging`,
-application domain `staging.makrai.org`. Give it three policies:
+application domain `staging.makrai.org`. First read the machine's own addresses, on the staging host. The
+proxied name has AAAA records, and a Hetzner machine has an IPv6 address, so a request from the host can leave by
+either family:
+
+```bash
+IP4=$(ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1)
+IP6=$(ip -6 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1)
+echo "IPv4 range to enter: ${IP4:+${IP4}/32}"
+echo "IPv6 range to enter: ${IP6:+${IP6}/128}"
+```
+
+Not run. It prints the two values to enter in policy 3, the machine's IPv4 address with `/32` and its IPv6
+address with `/128`. If the IPv6 line is empty, the host has no global IPv6 address: enter the IPv4 range
+only, and the host's requests leave by IPv4. If `ip -6 -o addr show scope global` lists more than one
+address, enter each with `/128`. Both `ip` forms ran on the build machine and printed an address with its
+prefix length; the staging host's output is not seen, and Hetzner's IPv6 layout is not verified. No
+external "what is my address" service is used.
+
+Give the application three policies:
 
 1. Action Allow, include Emails, the owner's address.
 2. Action Service Auth, include the service token created below, for the bring-up check.
-3. Action Bypass, include IP ranges, the machine's IPv4 address with `/32`. The synthetic journey runs on
-   the staging host and cannot send Access headers (`scripts/synthetic-journey.mjs` sends none), so
-   without this policy Access answers its first request and the journey fails every hour. The host's
-   requests leave the throwaway container by IPv4 through the Docker bridge, so they carry the machine's
-   IPv4 address.
+3. Action Bypass, include IP ranges, the two values the block above printed: the IPv4 range, and the IPv6
+   range if there is one. The synthetic journey runs on the staging host and cannot send Access headers
+   (`scripts/synthetic-journey.mjs` sends none), so without this policy Access answers its first request
+   and the journey fails every hour. A range of the wrong family leaves the other family open to Access:
+   the host's `curl` and the journey leave by whichever family the name resolves to first, so both are
+   listed. This policy is expected to work and has not been seen to.
 
 Create the service token under Access, Service Auth, named `makrai-staging-check`. Cloudflare shows the
 client id and the client secret once. Put both in the password manager. Never put them in the repository,
@@ -308,14 +327,34 @@ audit-log install, so everything that writes there comes after it.
    crontab, which already carries the synthetic and error-watch lines. A new host has no crontab, which is
    what part C's pre-check expects.
 5. The synthetic journey: deployment.md 7.4 and `ops/host/README.md`, "Hourly synthetic journey (Task 20b)",
-   with its secrets and the chain that installs `makrai-lib.sh` before the script. Step 6 has to be done first.
-   Create the synthetic account and project in the staging app, as 8.5 Step 11 describes, and add its keys to
-   `.env`. Skip Pre-check A: it saves the previous release's crontab as a rollback copy, and part C has
-   already replaced root's crontab, so there is none to save.
+   with the chain that installs `makrai-lib.sh` before the script. Step 6 has to be done first. Create the
+   synthetic account and project in the staging app, as 8.5 Step 11 describes, then add its six keys with the
+   block below, in place of the README's Pre-check B. Skip Pre-check A: it saves the previous release's
+   crontab as a rollback copy, and part C has already replaced root's crontab, so there is none to save.
 6. The error watch: deployment.md 7.5.
 7. deployment.md section 12, last, since it changes how ssh logs in: have 12.5's recovery through the Hetzner
    Console ready. The README lists `ssh-two-factor-since` as present "from Task 23's switch on", which
    suggests the audit-log jobs ran on production before that switch.
+
+The six synthetic keys, from the password manager at a hidden prompt, in the shell where step 7 defined
+`unset_env`. The password is letters and digits only, at least 8 of them. `HC_SYNTHETIC_PING_URL` went in with
+step 7:
+
+```bash
+for k in SYNTHETIC_EMAIL SYNTHETIC_PASSWORD SYNTHETIC_ORG_SLUG SYNTHETIC_PROJECT_ID SYNTHETIC_STAGE SYNTHETIC_QUESTION_ID; do
+  unset_env "$k"
+  read -rs -p "$k: " V && echo && ( umask 077; printf '%s=%s\n' "$k" "$V" >> /srv/makrai/app/.env ); unset V
+done
+grep -cE '^(SYNTHETIC_EMAIL|SYNTHETIC_PASSWORD|SYNTHETIC_ORG_SLUG|SYNTHETIC_PROJECT_ID|SYNTHETIC_STAGE|SYNTHETIC_QUESTION_ID)=.' /srv/makrai/app/.env
+grep -cE '^SYNTHETIC_PASSWORD=[A-Za-z0-9]{8,}$' /srv/makrai/app/.env
+sudo -u "$OP" bash -c '. /usr/local/bin/makrai-lib.sh; load_env; echo ok'
+```
+
+Not run. It asks six times and prints `6`, `1` and `ok`. A wrong count names a key that is empty or a password
+outside the format: run the loop again, which replaces each line. The last line proves that the new lines
+cannot break the operator's backup jobs, which source the file under `set -u`. The loop and the first two
+`grep` lines ran against a temporary file on the build machine with stand-in values; the `sudo` line needs the
+installed library and the real `.env`.
 
 Not part of bring-up: deployment.md 7.6, the usage report. The first release that changes it installs it
 here, so that its install is rehearsed.
@@ -339,8 +378,10 @@ nothing was sent.
 
 ## 5. Releases: staging first
 
-Every release goes to staging before production, with the same commands, and production waits. The rule is
-in deployment.md section 8, "Staging first". On the staging host:
+Once staging has been brought up, meaning step 9's check has passed on it, every release goes to staging before
+production, with the same commands, and production waits. Until then deployment.md section 8 runs as written,
+and the D-429 release itself is deployed before staging exists. The rule is in deployment.md section 8,
+"Staging first". On the staging host:
 
 - Run 8.2 to 8.4 as written. The two `curl` lines that name `https://makrai.org` (8.2's first line and 8.4's
   first line) do not work from the staging host: the name is production's, and the requests would meet
