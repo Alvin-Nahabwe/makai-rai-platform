@@ -688,8 +688,9 @@ dialog::backdrop {
    for byte, at the end of shell.css too: without it the top bar's own display: flex (below 1024 px) and the panel's
    display: block (from 1024 px) would beat the print rule at every width. */
 
-/* Sign out and the theme switch in the rail: navy controls in shell ink, a full target high. */
+/* Sign out, the report button and the theme switch in the rail: navy controls in shell ink, a full target high. */
 .shell-rail__signout,
+.shell-rail__report,
 .shell-theme {
   display: flex;
   align-items: center;
@@ -707,6 +708,7 @@ dialog::backdrop {
 }
 
 .shell-rail__signout:hover,
+.shell-rail__report:hover,
 .shell-theme:hover {
   background-color: var(--color-shell-hover);
 }
