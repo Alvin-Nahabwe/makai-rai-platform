@@ -189,6 +189,16 @@ beforeAll(async () => {
   await save(a, ids.p8, { stage: 'pre-processing', questionId: others[1], status: 'done', by: 'viewer' }, at(2, '10:05'));
   await save(a, ids.p8, { stage: 'pre-processing', questionId: others[2], status: 'done', by: 'viewer' }, at(2, '10:06'));
 
+  // P9: a real user's project created at 22:30 UTC (the next Kampala day); its only saves are the synthetic user's.
+  ids.p9 = await newProject(a, at(2, '22:30'));
+  await save(a, ids.p9, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'viewer' }, at(2, '23:00'));
+  // P10: created at 01:00 UTC (04:00 Kampala, same day). A counted answer is superseded by the synthetic user's later
+  // version: that question reads unanswered. A second question stays answered.
+  ids.p10 = await newProject(a, at(2, '01:00'));
+  await save(a, ids.p10, { stage: 'pre-processing', questionId: others[0], status: 'done' }, at(2, '09:00'));
+  await save(a, ids.p10, { stage: 'pre-processing', questionId: others[1], status: 'done' }, at(2, '09:05'));
+  await save(a, ids.p10, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'viewer' }, at(2, '10:00'));
+
   // The synthetic user's own project, the platform administrator's project, the synthetic project id, the excluded org's project.
   ids.synthUser = await newProject(a, at(1, '08:00'), { by: 'viewer' });
   await save(a, ids.synthUser, { stage: 'pre-processing', questionId: others[0], status: 'done', by: 'viewer' }, at(1, '09:00'));
@@ -224,11 +234,11 @@ describe('usage report SQL', () => {
     expect(data.window).toEqual({ since: day(3), until: day(0), timezone: 'Africa/Kampala', facilitated: [day(2)] });
   });
 
-  it('counts the funnel over the three projects created in the window', async () => {
+  it('counts the funnel over the five projects created in the window', async () => {
     const { data } = await runReport();
     expect(data.funnel).toEqual({
-      created: 3, answered_any: 2,
-      stage_started: { pre: 2, in: 0, post: 1 },
+      created: 5, answered_any: 3,
+      stage_started: { pre: 3, in: 0, post: 1 },
       stage_complete: { pre: 1, in: 0, post: 0 },
       review_started: 1, sealed: 1, document_issued: 1,
     });
@@ -236,7 +246,7 @@ describe('usage report SQL', () => {
 
   it('lists exactly the real projects: admin, synthetic, deleted and excluded ones are absent', async () => {
     const { data } = await runReport();
-    expect(data.projects.map((r) => r.project).sort()).toEqual([ids.p1, ids.p2, ids.p3, ids.p4].map((id) => hashOf(id)).sort());
+    expect(data.projects.map((r) => r.project).sort()).toEqual([ids.p1, ids.p2, ids.p3, ids.p4, ids.p9, ids.p10].map((id) => hashOf(id)).sort());
   });
 
   it('pre-processing: gate no leaves 20 recordable and the project complete; its gated answer counts nowhere', async () => {
@@ -306,6 +316,27 @@ describe('usage report SQL', () => {
     d = await stalledAt('0');
     expect(rowOf(d, ids.p3)!.stalled).toBe(true);
     expect(rowOf(d, ids.p1)!.stalled).toBe(false);
+  });
+
+  it('reads created_on as the Kampala day, also for a project created between 00:00 and 06:00 there', async () => {
+    const { data } = await runReport();
+    expect(rowOf(data, ids.p9)!.created_on).toBe(day(1)); // 22:30 UTC is 01:30 the next day
+    expect(rowOf(data, ids.p10)!.created_on).toBe(day(2)); // 01:00 UTC is 04:00 the same day
+  });
+
+  it('keeps a project whose only saves are by excluded users in the funnel and rows, with nothing answered, started or complete', async () => {
+    const r = rowOf((await runReport()).data, ids.p9)!;
+    expect(r).toMatchObject({ saves: 0, savers: 0, saves_per_answered: null, stalled: false });
+    expect(r.status_mix).toEqual({ done: 0, partly: 0, not_yet: 0, not_applicable: 0, gate: 0 });
+    for (const k of ['pre', 'in', 'post'] as const) expect(r.stages[k]).toMatchObject({ answered: 0, complete: false });
+  });
+
+  it('reads a question unanswered when an excluded user\'s later version supersedes a counted answer', async () => {
+    const r = rowOf((await runReport()).data, ids.p10)!;
+    expect(r.stages.pre.answered).toBe(1);
+    expect(r.status_mix.done).toBe(1);
+    expect(r.saves).toBe(2);
+    expect(r.saves_per_answered).toBeCloseTo(2, 2);
   });
 
   it('flags an archived project and keeps it in the rows', async () => {

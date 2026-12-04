@@ -112,11 +112,13 @@ cur AS (
 gate_no AS (
   SELECT c."projectId" FROM cur c JOIN gate g ON c."questionId" = g.gate_id WHERE c."scopeAnswer" = 'no'
 ),
--- Answered: the current version is not a withdrawal and carries a status or a scope answer; a question the gate
--- "no" removes counts nowhere.
+-- Answered: the current version is not a withdrawal, carries a status or a scope answer, and its author is a
+-- counted user (a later version by the platform admin or the synthetic user leaves the question unanswered); a
+-- question the gate "no" removes counts nowhere.
 answered AS (
   SELECT c.* FROM cur c
   WHERE ((c.status IS NOT NULL AND c.status <> 'withdrawn') OR c."scopeAnswer" IS NOT NULL)
+    AND c.counted
     AND NOT (c."projectId" IN (SELECT "projectId" FROM gate_no) AND c."questionId" = ANY (SELECT unnest(gated_ids) FROM gate))
 ),
 saves AS (
@@ -151,7 +153,7 @@ ps2 AS (
 ),
 facts AS (
   SELECT s.id, s."orgId", s.archived, s.created_at, s.development_stage,
-         (s.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Kampala')::date AS created_on,
+         (s.created_at AT TIME ZONE 'Africa/Kampala')::date AS created_on,
          (SELECT count(*) FROM memberships ms WHERE ms."orgId" = s."orgId" AND ms.status = 'active')::int AS members,
          (SELECT count(DISTINCT v."enteredById") FROM dec v WHERE v."projectId" = s.id AND v.counted AND NOT v.is_withdrawal)::int AS savers,
          (SELECT count(*) FROM dec v WHERE v."projectId" = s.id AND v.counted AND NOT v.is_withdrawal)::int AS saves,
