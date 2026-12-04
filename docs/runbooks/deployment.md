@@ -730,7 +730,17 @@ not: find out what it is before the chain removes it.
 If the post-check fails, roll back by reinstalling the previous release's `makrai-lib.sh` and
 `makrai-synthetic.sh` by the same staged, hash-checked install, and not by the README's Rollback, which
 restores `crontab.root.prev`: that file was saved at the journey's first install, before the error watch's
-line existed, so restoring it would drop that line. D-429 did not change the crontab, so it stays as it is.
+line existed, so restoring it would drop that line. D-429 did not change the crontab, so it stays as it is,
+except for the error watch's line below.
+
+Take the error watch (7.5) out first, if its line is in root's crontab. The error watch calls `ping_ok_body`
+and `ping_fail_body`, which the library of every release before v0.14.0 lacks (they came with D-430), so beside
+the previous release's library it can send no ping and `makrai-errors` goes red by silence. Remove its line
+without an editor, `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`, check that
+`crontab -l | grep -c makrai-error-watch.sh` prints `0`, and pause the check in healthchecks, as 7.5's
+rollback says. The error watch then stays off until this chain is run again and 7.5 step 5 puts its line
+back. Then reinstall the library and the script.
+
 On the workstation, in the checkout, give the hashes of the two files at the tag the host ran before (the PREV
 tag written down in 8.2):
 
@@ -758,9 +768,10 @@ Not run on the host. It prints two lines ending `OK`, and if either ends `FAILED
 library goes in first, so the host is never left with the new script beside the old library.
 
 The rotation script's precheck reads the installed library's hash prefix and expects `921836ed4cde`, the
-library of this release. Until this chain has run, production's library still has the older prefix
-`ec5c2b777e47`, so a rotation started in between stops at its precheck. That is the safe direction. After the
-rollback above it stops again, until the chain is run once more.
+library of this release. Until this chain, or 7.5 step 3, which installs the same library, has run,
+production's library is still the released one, prefix `27fedba505bf` (the library of every release from
+v0.8.0 to v0.13.1), so a rotation started in between stops at its precheck. That is the safe direction.
+After the rollback above it stops again, until the chain is run once more.
 
 ### 7.5 Error watch
 
@@ -907,8 +918,8 @@ The owner's steps, as root on the host, once the release that carries the script
    prints `rc=3`, the log says why (the journal, the state file, the lock or the ping) and nothing
    was pinged.
 
-Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
-check in healthchecks. The script and the library function are inert until cron runs them.
+Rollback: remove the `makrai-error-watch.sh` line from root's crontab, `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`,
+check that `crontab -l | grep -c makrai-error-watch.sh` prints `0`, and pause the check in healthchecks. The script and the library function are inert until cron runs them.
 
 ### 7.6 Usage report
 
@@ -2857,6 +2868,63 @@ and the database, content 5.3.0 and the restore test's seal files stay as v0.13.
 rollback brings back the image with the npm directory and the scan finding, and the daily scan does
 not show it: it reads the latest release (`image-scan.yml`), which stays v0.13.1 after a host
 rollback, so the scan stays green while production runs v0.13.0's images.
+
+### 9.11 v0.14.0: privacy notice v3, the host jobs and a rollback to v0.13.1
+
+**What v0.14.0 changes for an operator.** No migration (43 migrations, as v0.13.1), so 8.2's migration
+block, its backup gate and 8.3 step 4 do not apply. The compose file gains `MAKRAI_ENVIRONMENT` on `nextjs`
+(empty on production) and `NGINX_CONF` in nginx's mount (unset on production, so the mount is still
+`default.conf`); `docker/nginx/default.conf` and both image pins are unchanged. `docker compose config --hash
+nginx` printed the same hash for v0.13.1's compose file and v0.14.0's (Compose 2.35.1, run locally, not on the
+host), so 8.3 steps 6 and 7 do not apply and nginx is not recreated; step 5 replaces `nextjs`, whose hash
+differs. Compare the hash, not the whole `config nginx` output: that also prints `nextjs`, which nginx depends
+on, and so differs by `MAKRAI_ENVIRONMENT: ""`. The release adds privacy notice version 3
+(`data/legal/privacy/3.md`, a file, not a migration) and three host jobs on production: 7.5 (the error watch),
+the 7.4 chain again (the synthetic script now reads the origin through the library) and 7.6 (the usage report).
+On production they run in that order, after 8.4: the 7.4 pre-check expects the error watch's crontab line to
+be there already, and 7.6 refuses until the checkout publishes privacy version 3. It is the first release to
+go to staging first, and staging starts on it: v0.13.1's compose file cannot mount `staging.conf`, so the swap
+from v0.13.1 was not rehearsed on staging. The release notes (`docs/releases/v0.14.0.md`) hold the commands.
+
+**Privacy notice v3 at the swap.** The acceptance gate counts a row only when its version and hash are the
+current ones. After the swap, an account that accepted version 2 of all three texts is asked once, on its next
+page load, to accept the privacy notice's version 3: one checkbox, "Accept and continue", and it is back in
+the app. The terms and the consent to storage abroad stay at version 2 and are not asked again. New accounts
+accept privacy 3, terms 2 and consent 2. Consent rows are append-only: accepting adds a row and removes none.
+
+**Privacy notice v3 on a rollback to v0.13.1.** Nothing in the database changes and no SQL is needed.
+v0.13.1 knows privacy versions 1 and 2 only. An account that accepted version 3 at the gate also holds its
+version 2 row, so it goes straight in. An account created on v0.14.0 holds privacy 3 only, which v0.13.1 does
+not count, so it is asked once to accept privacy version 2, and can; that adds a version 2 row beside its
+version 3 row. A later redeploy of v0.14.0 asks every account that holds only version 2 for version 3 again.
+This was rehearsed on 4 December on throwaway containers built from the release branch and v0.13.1, not on a
+host. It is the same mechanism as the rollback of v0.6.1 (9.5a), without that release's migration.
+
+**The error watch on a rollback.** v0.13.1 prints no `APP_ERROR` lines. A watch left running after the app
+goes back would count nothing and report a quiet hour every ten minutes, so the rollback takes it out of
+root's crontab without an editor: `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`, then
+`crontab -l | grep -c makrai-error-watch.sh` prints `0`. Then pause the check in healthchecks, as 7.5's
+rollback says.
+The script and the library function stay on the host and are inert until cron runs them. With the checkout
+back on v0.13.1, root's crontab then matches its `ops/host/crontab.root` (7.4's `diff` prints nothing).
+
+**The 7.4 rollback after v0.14.0.** Reinstall v0.13.1's `makrai-lib.sh` and `makrai-synthetic.sh` by the staged,
+hash-checked install in 7.4, never by the README's rollback: `crontab.root.prev` was saved before the error
+watch's line existed. Take the error watch out first. v0.13.1's library has no `ping_ok_body` or
+`ping_fail_body`, and `makrai-error-watch.sh` calls both, so a watch still in cron beside the old library
+sends no ping and `makrai-errors` goes red by silence. So every path that puts v0.13.1's library back, the
+full rollback and a 7.4 rollback after only the chain's post-check failed, first takes the error watch out
+and pauses its check (7.4 says how); it stays off until the chain is run again. Until 7.5 step 3 or this chain
+installs the new library, production's is v0.13.1's, prefix `27fedba505bf`.
+
+**The usage report on a rollback.** Nothing to remove. With the checkout on v0.13.1, whose
+`data/legal/published.json` lists no privacy version 3, `makrai-usage-report.sh` prints
+`makrai-usage-report: privacy version 3 is not published in /srv/makrai/app; run this only once it is live`
+and exits 4. That is
+intended: the notice that tells people about the counting goes with the app. Keep `USAGE_REPORT_SALT`: a new
+salt gives every project a new code. A redeploy of v0.14.0 makes the report run again.
+
+None of this has run on a host.
 
 ---
 
