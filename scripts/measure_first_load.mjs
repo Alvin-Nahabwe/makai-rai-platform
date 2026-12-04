@@ -36,8 +36,8 @@ const SIGNED_IN_BUDGET_KB = 190;
 // The owner's ruling of 23 Nov 2026 (box "Raise to 197 KB"): the answer-cost release measured 195.8 KB (v0.9.0: 194.8 KB) on
 // GitHub's runner (CI 45116371708); the question page's budget is now 197 KB. No trim has been made yet.
 // The owner's ruling of 4 Dec 2026 (box "Raise to 199 KB, drop lazy (Recommended)"): clean local builds measured main
-// b733bafa at 196.4 KB, D-430 at 196.9 KB and D-014 at 197.5 KB (197.3 KB with its dialog loaded on press, which was
-// dropped); with both merged about 198 KB. The question page's budget is now 199 KB. Still no trim.
+// b733bafa at 196.4 KB, D-430 at 196.9 KB and D-014 at 197.5 KB (197.3 KB in a build with its dialog loaded on press, which was
+// dropped); with both merged 198.0 KB. The question page's budget is now 199 KB. (888f5477 trimmed the page since 23 Nov.)
 const QUESTION_PAGE_KB = 199;
 // The same page also appears under the rail's parallel slot (app/(authenticated)/@project/...), which the build lists as its
 // own route; it is the question page, so it carries the same budget.
