@@ -3998,5 +3998,13 @@
     "property": "The module's caller table (sessionFor) and body table (requestFor) gain the public client-error route, so the same-origin cases now cover it: a write from another origin, or from Origin null, is refused and changes nothing. No existing case's assertion changed.",
     "proof": "Two module lines, both inside the helpers the cases call: sessionFor returns no caller for app/api/client-error/route.ts, as for register and password reset, and requestFor returns the body the route accepts ({ kind: 'error', name: 'Error', path: '/' }). The generated cases 'NFR-SEC-08: POST app/api/client-error/route.ts refuses another origin and changes nothing (Origin: https://evil.example)' and '(Origin: null)' pass against the route as it is; the case named in replacedBy, which fails when a route has no body here, is unchanged and passes.",
     "task": "D-430"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/lint/ops-host-scripts.test.ts::signs in to a fixed origin: BASE_URL is a readonly literal and never a .env key",
+    "replacedBy": "__tests__/lint/ops-host-scripts.test.ts::signs in to an allow-listed origin: BASE_URL comes from site_origin, set before .env is read, and is never a .env key",
+    "property": "The synthetic journey's origin (the one the password goes to) never comes from .env or from the environment: it is set once, read-only, from site_origin, which reads only the root-owned /etc/makrai/site-origin and is https://makrai.org when that file is absent. The origin is no longer a literal in the script because staging needs a second allowed origin, and the allow-list now lives in site_origin.",
+    "proof": "The replacement reads the script: the only BASE_URL assignment is `BASE_URL=$(site_origin) || exit $?`, followed by `readonly BASE_URL`, after the library is sourced and before read_env, flock and docker run, and BASE_URL is not among read_env's keys. Beside it in the same file: 'ignores a BASE_URL in .env and in the environment: the origin is the literal' runs the script with no origin file and an evil BASE_URL in .env and in the environment, and the container gets https://makrai.org; 'a BASE_URL in .env or in the environment does not move the staging origin either' does the same with the staging file and gets https://staging.makrai.org; 'names the file, lets only MAKRAI_SITE_FILE move it, and never touches .env' pins that site_origin's code has no read_env, load_env or .env, and only the two allowed origins; the bad-file cases (prefix and suffix origins, spaces, extra lines, empty, group or other write, a non-root owner, a symlink, a directory) stop the script before any docker call, request or ping.",
+    "task": "D-429 Task 2"
   }
 ]
