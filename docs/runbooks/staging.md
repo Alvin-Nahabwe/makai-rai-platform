@@ -39,8 +39,8 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
   Nginx basic auth is not documented as a fallback: it would need a change to `docker/nginx/staging.conf`,
   which is generated from `default.conf` and checked for drift.
 - Whether the registry allows a second read-only token (step 7).
-- The wording of the Cloudflare dashboard. Steps 1 and 5 and the teardown follow Cloudflare's docs as read on 8 December 2026;
-  steps 3 and 4 are written from memory. None of it is checked against the dashboard itself.
+- The wording of the Cloudflare dashboard. Steps 1 and 5 and the teardown's Access line follow Cloudflare's docs as read on 8 December 2026;
+  steps 3 and 4 and the teardown's DNS and certificate lines are written from memory. None of it is checked against the dashboard itself.
 - That Access answers a request with a 302 and that the bypass rule in step 5 lets the host's own requests
   through. Both are expected, not seen.
 - Any of the host steps on a fresh machine. The host-script installs in `ops/host/README.md` were written
@@ -106,7 +106,7 @@ If it does not, stop here and bring it to the owner to decide. Do not rent the m
 
 ### Step 2. The machine, and deployment.md sections 1 to 3
 
-Rent the machine with the operator key's public half (`~/makrai-keys/makrai_operator.pub`, or `ssh-keygen -y -f ~/.ssh/makrai_operator`) selected under SSH keys in Hetzner's create form: Hetzner adds a key only when the server is created, and without one it mails a root password and section 1.1's `ssh` asks for it. Then do sections 1.1 to 1.5, 2 and 3 as written. Section 3 makes a new deploy key on the
+Rent the machine with the operator key's public half (`~/makrai-keys/makrai_operator.pub`, or `ssh-keygen -y -f ~/.ssh/makrai_operator`) selected under SSH keys in Hetzner's create form: in the Hetzner Console a key can be selected only when the server is created, and without one it mails a root password and section 1.1's `ssh` asks for it. Then do sections 1.1 to 1.5, 2 and 3 as written. Section 3 makes a new deploy key on the
 staging host: add its public key to the repository as a second read-only deploy key, beside production's.
 
 Read the operator account's name once, from the checkout's owner. Wherever deployment.md writes
