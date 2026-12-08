@@ -106,7 +106,7 @@ If it does not, stop here and bring it to the owner to decide. Do not rent the m
 
 ### Step 2. The machine, and deployment.md sections 1 to 3
 
-Rent the machine, then do sections 1.1 to 1.5, 2 and 3 as written. Section 3 makes a new deploy key on the
+Rent the machine with the operator key's public half (`~/makrai-keys/makrai_operator.pub`, or `ssh-keygen -y -f ~/.ssh/makrai_operator`) selected under SSH keys in Hetzner's create form: Hetzner adds a key only when the server is created, and without one it mails a root password and section 1.1's `ssh` asks for it. Then do sections 1.1 to 1.5, 2 and 3 as written. Section 3 makes a new deploy key on the
 staging host: add its public key to the repository as a second read-only deploy key, beside production's.
 
 Read the operator account's name once, from the checkout's owner. Wherever deployment.md writes
