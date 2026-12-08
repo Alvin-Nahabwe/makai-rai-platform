@@ -100,9 +100,9 @@ each step's checks before the next step.
 
 ### Step 1. Check that the account offers Access
 
-In the Cloudflare dashboard open Zero Trust, then Access, then Applications. If the account offers Access
-(the page lets you add an application), go on. If it does not, stop here and bring it to the owner to
-decide. Do not rent the machine first.
+In the Cloudflare dashboard select Zero Trust. If it opens an onboarding screen that asks for a team name, the account has no Zero Trust organization yet: onboarding asks for a team name, a plan (Zero Trust Free) and payment details, which Cloudflare's docs say the Free plan still asks for and does not charge.
+Giving them is the owner's decision: if it is not settled, stop and bring it to the owner. Then open Access controls, then Applications. If the account offers Access (the page shows Create new application), go on.
+If it does not, stop here and bring it to the owner to decide. Do not rent the machine first. The menu names are those of Cloudflare's docs of 7 December 2026; the dashboard itself has not been seen.
 
 ### Step 2. The machine, and deployment.md sections 1 to 3
 
@@ -143,7 +143,7 @@ staging host.
 
 ### Step 5. Cloudflare Access
 
-In Zero Trust, Access, Applications, add an application of type Self-hosted: name `makrai staging`,
+In Zero Trust, Access controls, Applications, select Create new application, then Self-hosted and private, then Add public hostname: name `makrai staging`,
 application domain `staging.makrai.org`. First read the machine's own addresses, on the staging host. The
 proxied name has AAAA records, and a Hetzner machine has an IPv6 address, so a request from the host can leave by
 either family:
@@ -165,7 +165,7 @@ external "what is my address" service is used.
 Give the application three policies:
 
 1. Action Allow, include Emails, the owner's address.
-2. Action Service Auth, include the service token created below, for the bring-up check.
+2. Action Service Auth, include Service Token, the token `makrai-staging-check` (create it first, below), for the bring-up check.
 3. Action Bypass, include IP ranges, the two values the block above printed: the IPv4 range, and the IPv6
    range if there is one. The synthetic journey runs on the staging host and cannot send Access headers
    (`scripts/synthetic-journey.mjs` sends none), so without this policy Access answers its first request
@@ -173,7 +173,7 @@ Give the application three policies:
    the host's `curl` and the journey leave by whichever family the name resolves to first, so both are
    listed. This policy is expected to work and has not been seen to.
 
-Create the service token under Access, Service Auth, named `makrai-staging-check`. Cloudflare shows the
+Create the service token before the policies, under Access controls, Service credentials, Service Tokens, Create Service Token, named `makrai-staging-check`. Cloudflare shows the
 client id and the client secret once. Put both in the password manager. Never put them in the repository,
 a chat or a file on the host.
 
@@ -541,7 +541,7 @@ each release's notes say that staging was skipped. Remove it in this order, so t
 a host that is gone:
 
 1. Pause or delete the eight `staging-` checks in healthchecks.
-2. Delete the Access application and the service token in Zero Trust.
+2. Delete the Access application (Access controls, Applications) and the service token (Access controls, Service credentials, Service Tokens) in Zero Trust.
 3. Delete the `staging` DNS record in Cloudflare.
 4. Delete the second deploy key in the repository's settings, and the second registry token in GitHub.
 5. Delete the Origin certificate for `staging.makrai.org` in Cloudflare.
