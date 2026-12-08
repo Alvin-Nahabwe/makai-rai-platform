@@ -39,8 +39,8 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
   Nginx basic auth is not documented as a fallback: it would need a change to `docker/nginx/staging.conf`,
   which is generated from `default.conf` and checked for drift.
 - Whether the registry allows a second read-only token (step 7).
-- The wording of the Cloudflare dashboard in steps 3, 4 and 5. It is written from memory of the
-  dashboard, not checked against it.
+- The wording of the Cloudflare dashboard. Steps 1 and 5 and the teardown follow Cloudflare's docs as read on 8 December 2026;
+  steps 3 and 4 are written from memory. None of it is checked against the dashboard itself.
 - That Access answers a request with a 302 and that the bypass rule in step 5 lets the host's own requests
   through. Both are expected, not seen.
 - Any of the host steps on a fresh machine. The host-script installs in `ops/host/README.md` were written
@@ -100,9 +100,9 @@ each step's checks before the next step.
 
 ### Step 1. Check that the account offers Access
 
-In the Cloudflare dashboard select Zero Trust. If it opens an onboarding screen that asks for a team name, the account has no Zero Trust organization yet: onboarding asks for a team name, a plan (Zero Trust Free) and payment details, which Cloudflare's docs say the Free plan still asks for and does not charge.
+In the Cloudflare dashboard select Zero Trust. If it opens an onboarding screen that asks for a team name, the account has no Zero Trust organization yet: onboarding asks for a team name, a plan (Zero Trust Free) and payment details. Cloudflare's docs say the Free plan still asks for payment details but does not charge.
 Giving them is the owner's decision: if it is not settled, stop and bring it to the owner. Then open Access controls, then Applications. If the account offers Access (the page shows Create new application), go on.
-If it does not, stop here and bring it to the owner to decide. Do not rent the machine first. The menu names are those of Cloudflare's docs of 7 December 2026; the dashboard itself has not been seen.
+If it does not, stop here and bring it to the owner to decide. Do not rent the machine first. The menu names are those of Cloudflare's docs as read on 8 December 2026; the dashboard itself has not been seen.
 
 ### Step 2. The machine, and deployment.md sections 1 to 3
 
@@ -143,8 +143,8 @@ staging host.
 
 ### Step 5. Cloudflare Access
 
-In Zero Trust, Access controls, Applications, select Create new application, then Self-hosted and private, then Add public hostname: name `makrai staging`,
-application domain `staging.makrai.org`. First read the machine's own addresses, on the staging host. The
+In Zero Trust, Access controls, Applications, select Create new application, then Self-hosted and private, then Add public hostname. Name the application `makrai staging`;
+its public hostname is `staging.makrai.org`. First read the machine's own addresses, on the staging host. The
 proxied name has AAAA records, and a Hetzner machine has an IPv6 address, so a request from the host can leave by
 either family:
 
@@ -173,7 +173,7 @@ Give the application three policies:
    the host's `curl` and the journey leave by whichever family the name resolves to first, so both are
    listed. This policy is expected to work and has not been seen to.
 
-Create the service token before the policies, under Access controls, Service credentials, Service Tokens, Create Service Token, named `makrai-staging-check`. Cloudflare shows the
+Create the service token before the policies, under Access controls, Service credentials, Service Tokens, Create Service Token, named `makrai-staging-check`; choose a duration and note its expiry date with the token. Cloudflare shows the
 client id and the client secret once. Put both in the password manager. Never put them in the repository,
 a chat or a file on the host.
 
