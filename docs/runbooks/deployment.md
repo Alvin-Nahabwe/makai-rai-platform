@@ -757,8 +757,8 @@ read -r -p 'two sha256 values from the workstation, library first: ' -a H
 OP=$(stat -c %U /srv/makrai/app)
 [ "${#H[@]}" = 2 ] \
   && install -d -m 0700 /root/makrai-stage \
-  && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-lib.sh" | install -m 0600 /dev/stdin /root/makrai-stage/makrai-lib.sh \
-  && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-synthetic.sh" | install -m 0600 /dev/stdin /root/makrai-stage/makrai-synthetic.sh \
+  && ( umask 077 && rm -f /root/makrai-stage/makrai-lib.sh && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-lib.sh" > /root/makrai-stage/makrai-lib.sh ) \
+  && ( umask 077 && rm -f /root/makrai-stage/makrai-synthetic.sh && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-synthetic.sh" > /root/makrai-stage/makrai-synthetic.sh ) \
   && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" makrai-lib.sh "${H[1]}" makrai-synthetic.sh | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
   && install -m 0755 /root/makrai-stage/makrai-synthetic.sh /usr/local/sbin/makrai-synthetic.sh
