@@ -152,6 +152,10 @@
     "268c12d9459b84a4": {
       "status": "not-run",
       "reason": "staging.md section 5, the curl against staging's own name from the staging host (D-429): not run; staging does not exist and Access is not set up. The 200 through the host's bypass rule is expected, not seen."
+    },
+    "a1938aeb79c58b94": {
+      "status": "not-run",
+      "reason": "ops/host/README.md part A, the post-check that records the shape of a two-factor login: not run on a host. The line before it read only _COMM=sshd; on staging's first two-factor login on 2026-12-18 the owner reported that form printed nothing, which fits OpenSSH 9.8 and later logging authentication from sshd-session (the ship, reconcile and email-scan scripts already read both). The build machine has no sshd (OpenSSH_9.6p1 client only) and cannot read the system journal, so the corrected line was not run there either; journalctl(1) says two matches on the same field are ORed."
     }
   }
 }

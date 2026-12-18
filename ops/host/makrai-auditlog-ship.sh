@@ -224,7 +224,9 @@ name="auditlog-$(date -u -d "@$stamp_s" +%Y-%m-%dT%H%M%SZ).journal.gz"
 part="$SPOOL/.$name.part"
 next="$CURSOR.next"
 seal_next="$SEAL_CURSOR.next"
-PARTIAL=("$part" "$next" "$seal_next")
+seal_part="$STATE/auditlog-seal.part"
+seal_err="$STATE/auditlog-seal.err"
+PARTIAL=("$part" "$next" "$seal_next" "$seal_part" "$seal_err")
 since=()
 if [ -s "$CURSOR" ]; then
   cp -- "$CURSOR" "$next"
@@ -248,9 +250,29 @@ fi
 # the sender's cgroup), so a local account that writes CONTAINER_TAG=... to the journal itself is not
 # shipped as a seal; matches of two different fields are ANDed. And --grep is anchored to the shape
 # logSecurityEvent writes (lib/security-logger.ts:77-84), so a line that merely contains the event
-# name, such as an error message or an echoed URL, is not. Two journal exports end in a blank line, so their concatenation is one valid export. The
-# two calls are joined by && inside the group: a failure of either fails the pipeline, and `set -e`
-# does not reach inside a pipeline whose status is tested with `||`.
+# name, such as an error message or an echoed URL, is not.
+#
+# journalctl --grep exits 1 when no entry matches: it prints nothing on either stream, still moves
+# the cursor to the last entry it read, and gives the status a real failure gives (systemd 255.4,
+# measured 2026-12-18; staging's first run, with no review sealed, failed every hour on it). A
+# failure that exits 1 says why on stderr (a pattern it cannot compile, for one). So the seal export
+# goes to its own file first, and status 1 with nothing on either stream is an hour with no new seal
+# line; any other non-zero status, or 1 with output or a message, fails the hour as before.
+seal_export() {
+  local rc=0
+  journalctl --no-pager --cursor-file="$seal_next" "${seal_since[@]}" -o export \
+    CONTAINER_TAG=makrai/docker-nextjs-1 _SYSTEMD_UNIT=docker.service \
+    --grep='^\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",' \
+    >"$seal_part" 2>"$seal_err" || rc=$?
+  cat -- "$seal_err" >&2
+  if [ "$rc" -ne 0 ] && ! { [ "$rc" -eq 1 ] && [ ! -s "$seal_part" ] && [ ! -s "$seal_err" ]; }; then
+    return "$rc"
+  fi
+  cat -- "$seal_part"
+}
+# Two journal exports end in a blank line, so their concatenation is one valid export. The two calls
+# are joined by && inside the group: a failure of either fails the pipeline, and `set -e` does not
+# reach inside a pipeline whose status is tested with `||`.
 {
 journalctl --no-pager --cursor-file="$next" "${since[@]}" -o export \
   _COMM=sshd + _COMM=sshd-session + _COMM=sudo + _COMM=sudoedit + _COMM=su \
@@ -259,15 +281,14 @@ journalctl --no-pager --cursor-file="$next" "${since[@]}" -o export \
   + SYSLOG_FACILITY=10 \
   + _COMM=login + _COMM=passwd + _COMM=chpasswd \
   + SYSLOG_IDENTIFIER=makrai-break-glass \
-  && journalctl --no-pager --cursor-file="$seal_next" "${seal_since[@]}" -o export \
-  CONTAINER_TAG=makrai/docker-nextjs-1 _SYSTEMD_UNIT=docker.service \
-  --grep='^\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",'
+  && seal_export
 } \
   | gzip -9 >"$part" \
   || fail "the journal export failed"
 mv -- "$part" "$SPOOL/$name"
 [ ! -e "$next" ] || mv -f -- "$next" "$CURSOR"
 [ ! -e "$seal_next" ] || mv -f -- "$seal_next" "$SEAL_CURSOR"
+rm -f -- "$seal_part" "$seal_err"
 PARTIAL=()
 
 # --- 2. Copy the spool, then empty it ----------------------------------------------------
