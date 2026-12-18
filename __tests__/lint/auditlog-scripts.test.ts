@@ -104,8 +104,8 @@ if [ -n "$seal" ]; then
 fi
 [ -n "\${STUB_JOURNAL:-}" ] && cat "$STUB_JOURNAL"
 [ -n "$cursor" ] && printf 's=stand-in;i=%s\\n' "$RANDOM" > "$cursor"
-# No cursor line when the journal held no entry at all ($STUB_NO_ENTRIES), as journalctl prints none.
-[ -z "$show" ] || [ -n "\${STUB_NO_ENTRIES:-}" ] || printf -- '-- cursor: s=stand-in;i=%s\\n' "$RANDOM"
+# A cursor line only when an entry was read ($STUB_JOURNAL), as journalctl prints none otherwise.
+[ -z "$show" ] || [ -z "\${STUB_JOURNAL:-}" ] || printf -- '-- cursor: s=stand-in;i=%s\\n' "$RANDOM"
 exit 0`,
 
   // cat: the real one, unless told the disk is full, and then only for a write into the seal export's own
@@ -428,6 +428,48 @@ describe('makrai-auditlog-ship.sh', () => {
       // journalctl printed no cursor line, so none is kept: as --cursor-file left the file absent before 259.
       expect(readdirSync(s.state).filter((f) => f.includes('cursor') || f.includes('.part') || f.includes('.raw'))).toEqual([]);
       expect(readdirSync(s.remote)).toHaveLength(1);
+    });
+  });
+
+  // Review of the systemd 259 fix: the first-run path's failures, each leaving no cursor and nothing shipped.
+  const leftovers = (s: { state: string }) =>
+    readdirSync(s.state).filter((f) => f.includes('cursor') || f.includes('.part') || f.includes('.raw') || f.endsWith('.err'));
+
+  it('a first run fails the hour and keeps nothing when the seal export hits a full disk (systemd 259 path)', () => {
+    withSandbox((s) => {
+      writeFileSync(path.join(s.dir, 'journal'), JOURNAL);
+      writeFileSync(path.join(s.dir, 'seal-journal'), exportRecords([SEAL_LINE('2026-10-15T00:31:00Z')]));
+      const r = run(s, SHIP, [], {
+        env: { STUB_JOURNAL: path.join(s.dir, 'journal'), STUB_SEAL_JOURNAL: path.join(s.dir, 'seal-journal'), STUB_SEAL_DISK_FULL: '1' },
+      });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain('No space left on device');
+      expect(leftovers(s)).toEqual([]);
+      expect(readdirSync(s.remote)).toEqual([]);
+      expect(r.curl).toContain(`url = "${SHIP_PING}/fail"`);
+    });
+  });
+
+  it('a first run fails the hour and keeps nothing when the audit export fails', () => {
+    withSandbox((s) => {
+      const r = run(s, SHIP, [], { env: { STUB_JOURNAL_FAIL: '1' } });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain('journalctl: stand-in failure');
+      expect(leftovers(s)).toEqual([]);
+      expect(readdirSync(s.remote)).toEqual([]);
+    });
+  });
+
+  it('a first run fails the hour and keeps no seal cursor when the seal export exits 2 after its cursor line', () => {
+    withSandbox((s) => {
+      writeFileSync(path.join(s.dir, 'journal'), JOURNAL);
+      writeFileSync(path.join(s.dir, 'seal-journal'), exportRecords([SEAL_LINE('2026-10-15T00:31:00Z')]));
+      const r = run(s, SHIP, [], {
+        env: { STUB_JOURNAL: path.join(s.dir, 'journal'), STUB_SEAL_JOURNAL: path.join(s.dir, 'seal-journal'), STUB_SEAL_STATUS: '2' },
+      });
+      expect(r.status).not.toBe(0);
+      expect(leftovers(s)).toEqual([]);
+      expect(readdirSync(s.remote)).toEqual([]);
     });
   });
 

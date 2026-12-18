@@ -245,10 +245,12 @@ fi
 # --after-cursor=", journalctl.c parse_argv; v255 did not count --cursor-file, and staging's first
 # run on 259 failed every hour on it, 2026-12-18). --show-cursor is allowed beside --since in both,
 # and journalctl prints it from the same code that writes --cursor-file (update_cursor): one line,
-# "-- cursor: <cursor>", after every entry, holding the cursor of the last entry read, also when
+# "-- cursor: <cursor>", after all the entries, holding the cursor of the last entry read, also when
 # --grep matched nothing; no line when no entry was read; and export mode prints nothing else
 # (it sets --quiet). So a first run exports with --since=-26h --show-cursor, takes that last line
 # off and writes its cursor into NEXT: the same 26 hours and the same cursor as before 259.
+# What is left must be empty or end in the blank line that ends every exported entry; anything
+# else (a miscount by tail, wc or head) fails the hour rather than ship a broken file.
 # journalctl does not check its writes to stdout, so it writes through cat, which does.
 export_to() {
   local out=$1 next=$2 rc=0 last
@@ -258,7 +260,7 @@ export_to() {
     return "$rc"
   fi
   journalctl --no-pager --since=-26h --show-cursor -o export "$@" | cat >"$out.raw" || rc=$?
-  last=$(tail -n 1 -- "$out.raw")
+  last=$(tail -n 1 -- "$out.raw") || return 1
   if [[ $last == '-- cursor: '* ]]; then
     printf '%s\n' "${last#-- cursor: }" >"$next" || return 1
     head -c "$(($(wc -c <"$out.raw") - ${#last} - 1))" -- "$out.raw" >"$out" || return 1
@@ -266,10 +268,14 @@ export_to() {
   else
     mv -f -- "$out.raw" "$out" || return 1
   fi
+  [ ! -s "$out" ] || [ "$(tail -c 2 -- "$out" | wc -l)" -eq 2 ] || {
+    echo "makrai-auditlog-ship: $out does not end as a journal export does" >&2
+    return 1
+  }
   return "$rc"
 }
-# `+` ORs the terms. journalctl writes the cursor of the last entry it showed into $next, and
-# leaves the file alone when nothing is new.
+# `+` ORs the terms. The cursor of the last entry read goes into $next (journalctl writes it, or
+# export_to on a first run), and $next is left alone when nothing is new.
 #
 # Then, into the same file, the web container's SEAL_CREATED lines (NFR-INT-08): the container's tag
 # (docker-compose.prod.yml `tag: 'makrai/{{.Name}}'`) and the event name, nothing else of that
@@ -301,9 +307,9 @@ seal_export() {
   fi
   cat -- "$seal_part"
 }
-# Two journal exports end in a blank line, so their concatenation is one valid export. The two calls
-# are joined by && inside the group: a failure of either fails the pipeline, and `set -e` does not
-# reach inside a pipeline whose status is tested with `||`.
+# Two journal exports end in a blank line, so their concatenation is one valid export. The audit
+# export, its copy onto the pipe and the seal export are joined by && inside the group: a failure of
+# any fails the pipeline, and `set -e` does not reach inside a pipeline whose status is tested with `||`.
 {
 export_to "$audit_part" "$next" \
   _COMM=sshd + _COMM=sshd-session + _COMM=sudo + _COMM=sudoedit + _COMM=su \

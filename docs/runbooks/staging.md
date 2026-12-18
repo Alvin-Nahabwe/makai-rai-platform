@@ -75,8 +75,9 @@ Ubuntu 26.04's own tools differ from GNU and from production's where a runbook l
   `/dev/stdin` source fails.
 - systemd 259 refuses `journalctl --since` beside `--cursor-file` ("Please specify only one of --since=,
   --cursor=, --cursor-file=, and --after-cursor="); 255 allowed it. The audit-log ship's first run, which
-  has no cursor yet, used the pair and failed every hour on staging until the ship started a first run
-  with `--since=-26h --show-cursor` instead.
+  has no cursor yet, used the pair and failed every hour on staging. The ship now starts a first run
+  with `--since=-26h --show-cursor` instead (PR #136); seen on staging only once its install and first
+  run are recorded.
 - Expected from OpenSSH 10.2, not yet confirmed in staging's journal: a login is logged from
   `sshd-session`, not `sshd`. The ship, reconcile and email scan, and the part A post-check in
   `ops/host/README.md`, read both.
