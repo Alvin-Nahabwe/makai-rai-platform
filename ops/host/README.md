@@ -127,11 +127,14 @@ full procedure, the schedule and what each job reports.
   with comments and blank lines removed. It records the settings in force. Do not
   install it over the real file, which also carries the commented defaults.
 - **`51makrai-docker-origin`** is a whole drop-in file, installed as it stands. It
-  adds `Docker:noble` to the `Allowed-Origins` list that `50unattended-upgrades`
-  sets; a list in a later file appends to the earlier one, so the Ubuntu origins
-  stay allowed. Without it, unattended upgrades skip the Docker packages.
-  `Docker:noble` is the origin and suite of the Docker apt repository for
-  Ubuntu 24.04.
+  adds `Docker:${distro_codename}` to the `Allowed-Origins` list that
+  `50unattended-upgrades` sets; a list in a later file appends to the earlier one,
+  so the Ubuntu origins stay allowed. Without it, unattended upgrades skip the
+  Docker packages. unattended-upgrades replaces `${distro_codename}` with the
+  host's release name, so the entry matches the Docker repository's suite on
+  every release: `noble` on 24.04, `resolute` on 26.04 (staging). Until
+  2026-12-18 the file named `Docker:noble`, which matches nothing on any other
+  release. On a 24.04 host, installing the new file changes nothing.
 - **`52makrai-reboot`** is a whole drop-in file, installed as it stands. It lets
   unattended upgrades reboot the host at 03:30 host time (the host runs UTC) when
   an upgrade needs one, such as a new kernel. `live-restore` does not cover a
