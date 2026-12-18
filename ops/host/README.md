@@ -157,10 +157,12 @@ full procedure, the schedule and what each job reports.
     && apt-config dump | grep -cF '"Docker:${distro_codename}"'
   ```
 
-  Not run on a host. It prints the release, then `OK`, `644 root:root` and `1`.
-  It installs into the stage, a new file, and moves that into place, because on
-  staging's Ubuntu 26.04 uutils `install` onto an existing file is not yet known
-  to work (docs/runbooks/staging.md section 3). A `FAILED` line means the
+  Not run on a host as written. On staging (26.04) on 2026-12-18 the same chain ran with the
+  file read by `git show` from the merged commit instead of the working tree: it printed
+  `VERSION_CODENAME=resolute`, `OK`, `644 root:root` and `1`, and `unattended-upgrade
+  --dry-run --debug` then listed `o=Docker,a=resolute`.
+  It installs into the stage, a new file, and moves that into place, so the
+  file checked is the file installed. A `FAILED` line means the
   checkout is not the reviewed commit: nothing is installed.
 - **`52makrai-reboot`** is a whole drop-in file, installed as it stands. It lets
   unattended upgrades reboot the host at 03:30 host time (the host runs UTC) when
