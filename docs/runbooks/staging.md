@@ -312,7 +312,7 @@ typed, pasted or shown. The block does both through healthchecks' API (v3), with
    `ops/host/crontab.operator` and `ops/host/crontab.root`.
 3. In healthchecks, check that each name from `staging-backup` to `staging-synthetic` appears once. Then,
    on the same **Settings** page under **API Access**, click **Revoke** beside **API key**, so that no
-   read-write key is left. These labels were not checked against the live page.
+   read-write key is left. The page labels in steps 1 and 3 were not checked against the live page.
 
 Then do 4.1 with staging's own token: create a second classic token with `read:packages` only and a
 90-day expiry, log the staging host in with it, and record its expiry in its own register row.
@@ -433,9 +433,9 @@ item 8. Two-factor SSH (item 4) comes before every other change to sshd, for the
    B=$(sed -n 's/^OFFSITE_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env)
    if [[ ! $B =~ ^u[0-9]+-sub[0-9]+$ ]]; then echo 'OFFSITE_TARGET is not a sub-account: fix item 3 first'
    elif [[ ! $AU =~ ^u[0-9]+-sub[0-9]+$ || $AU == "$B" ]]; then echo 'not the audit-log sub-account: run again'
-   else set_env OFFSITE_AUDIT_TARGET "$AU@$AU.your-storagebox.de:"; fi
-   A=$(sed -n 's/^OFFSITE_AUDIT_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env)
-   [[ $B =~ ^u[0-9]+-sub[0-9]+$ && $A =~ ^u[0-9]+-sub[0-9]+$ && $A != "$B" ]] && echo two-sub-accounts
+   else set_env OFFSITE_AUDIT_TARGET "$AU@$AU.your-storagebox.de:" \
+     && A=$(sed -n 's/^OFFSITE_AUDIT_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env) \
+     && [[ $A =~ ^u[0-9]+-sub[0-9]+$ && $A != "$B" ]] && echo two-sub-accounts; fi
    stat -c '%a %U' /srv/makrai/app/.env
    ```
 

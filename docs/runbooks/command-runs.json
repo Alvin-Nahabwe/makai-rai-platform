@@ -197,10 +197,6 @@
       "status": "not-run",
       "reason": "deployment.md 4, the identity URL written after every existing IDENTITY_DATABASE_URL line is removed (.env.example ships a quoted one, so the old append left two), and the shape count now the one makrai-rotate-secrets.sh's identity_shape uses, database name included: not run on a host. On the build machine the write ran in a scratch directory against a file holding POSTGRES_DB, a quoted example line and two other keys, mode 640: it printed 1 and 1, left mode 640 and no .env.new. The new shape grep counted 1 of two lines, refusing the one with no database name."
     },
-    "b8600e65ecbef900": {
-      "status": "not-run",
-      "reason": "deployment.md 12.7 step 1, the checks before the two-factor switch on a new host: operator not in sudo, the Include as the main file's first setting, no drop-in or Match block setting the tracked file's keywords (ChallengeResponseAuthentication included), root unable to use a password over SSH (effective sshd -T values), NTP: not run on a host. On the build machine the awk line, the drop-in grep (on a drop-in with ChallengeResponseAuthentication and Match) and the sshd -T test (on four sample outputs: prohibit-password, and yes with password and kbd-interactive off, pass; yes with either on, fail) ran on scratch input. bash -n passes."
-    },
     "160375f776f608e2": {
       "status": "not-run",
       "reason": "deployment.md 12.7 step 4, before 12.5's install chain: the code enrolled (400 root), the PAM module installed, the live /etc/pam.d/sshd saved once to the stage with cat under umask 077 (taken again if empty), and the diff of that copy against the tracked file: not run on a host. The diff's expected output is the diff of commit 9f3e15d8 (production's live file) against ops/host/pam.d-sshd, run on the build machine. Staging's switch on 2026-12-16 saved the copy with install -m 0600 in one chain, which ops-host-scripts.test.ts would now treat as an sshd install chain."
@@ -209,9 +205,13 @@
       "status": "not-run",
       "reason": "deployment.md 12.7 step 4, both markers written with one time after 12.5's chain, only when sshd -t passes, sshd -T sets publickey,keyboard-interactive:pam and kbd-interactive, the live sshd and PAM files equal the staged copies and ssh-two-factor-since does not exist yet: not run on a host. On the build machine the cmp, marker and write steps ran with the paths moved into a scratch directory: it printed switched and the same time twice; a second run printed nothing and left the markers; with the live PAM file changed it printed nothing. The sshd -t and sshd -T steps were not run."
     },
-    "b5919db4239ea450": {
+    "fe60339a90932b5c": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 5, OFFSITE_AUDIT_TARGET written only after checking that OFFSITE_TARGET is a sub-account and the name given is a different sub-account, then the two-sub-accounts check: not run on a host. On the build machine it ran against a scratch .env: the backups sub-account's name and a main account's were refused and not written, a second sub-account printed two-sub-accounts, a third replaced it, mode 600 kept, and a directory-style OFFSITE_TARGET was refused."
+      "reason": "deployment.md 12.7 step 1, the checks before the two-factor switch on a new host: operator not in sudo, the Include as the main file's first setting, no drop-in or Match block setting the tracked file's keywords (ChallengeResponseAuthentication included), root unable to use a password over SSH (effective sshd -T values), NTP: not run on a host. On the build machine the awk line, the drop-in grep (on a drop-in with ChallengeResponseAuthentication and Match) and the sshd -T test (on four sample outputs: prohibit-password, and yes with password and kbd-interactive off, pass; yes with either on, fail) ran on scratch input. bash -n passes. The sshd -T test is chained after sshd -T itself, so a failing sshd -T prints nothing (run with a failing stand-in)."
+    },
+    "130d386032ad1e51": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 5, OFFSITE_AUDIT_TARGET written only after checking that OFFSITE_TARGET is a sub-account and the name given is a different sub-account, then the two-sub-accounts check: not run on a host. On the build machine it ran against a scratch .env: the backups sub-account's name and a main account's were refused and not written, a second sub-account printed two-sub-accounts, a third replaced it, mode 600 kept, and a directory-style OFFSITE_TARGET was refused. The two-sub-accounts check runs only after a write, so a refused name prints only the refusal (run again with a valid target already present)."
     }
   }
 }

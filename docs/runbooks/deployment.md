@@ -3416,7 +3416,7 @@ session open until step 5 has passed. Never paste the QR code, the secret or a p
    awk '!/^[[:space:]]*(#|$)/{print; exit}' /etc/ssh/sshd_config
    grep -HiE '^\s*(AuthorizedKeysFile|PubkeyAuthentication|KbdInteractiveAuthentication|ChallengeResponseAuthentication|PasswordAuthentication|UsePAM|PermitRootLogin|AuthenticationMethods|LogLevel|Match)\b' /etc/ssh/sshd_config.d/*.conf
    grep -ciE '^\s*Match\b' /etc/ssh/sshd_config
-   S=$(sshd -T); { ! grep -qx 'permitrootlogin yes' <<<"$S" || { grep -qx 'passwordauthentication no' <<<"$S" && grep -qx 'kbdinteractiveauthentication no' <<<"$S"; }; } && echo no-root-password-over-ssh
+   S=$(sshd -T) && { ! grep -qx 'permitrootlogin yes' <<<"$S" || { grep -qx 'passwordauthentication no' <<<"$S" && grep -qx 'kbdinteractiveauthentication no' <<<"$S"; }; } && echo no-root-password-over-ssh
    timedatectl show -p NTPSynchronized
    ```
 
