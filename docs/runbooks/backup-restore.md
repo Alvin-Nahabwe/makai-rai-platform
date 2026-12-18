@@ -174,8 +174,9 @@ tells you nothing. Alerting does not depend on it — the scripts send through
 Resend, which was verified end to end on 2026-08-29 (HTTP 200 from the real
 script, not a hand-written request).
 
-> **Note:** The Hetzner VPS system clock should be set to EAT (`Africa/Kampala`)
-> or UTC. If the server is UTC, use `0 0 * * *` instead to match 03:00 EAT.
+> **Note:** The server's clock must be UTC (deployment.md 1.5). The crontab and
+> every healthchecks check assume it. On a server set to EAT, each job here runs
+> three hours early in UTC terms, and its check reports it missing.
 
 ### 1.6 Alerting
 

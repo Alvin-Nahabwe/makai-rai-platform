@@ -103,11 +103,11 @@
     },
     "229b306215f1109e": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 4, the allowed-keys list and the two root logs (D-429): not run on a host; there is no staging host and root's authorized_keys is not seen. The block ran on the build machine against a temporary tree with two throwaway ed25519 keys in an authorized_keys file, paths prefixed and the root ownership flags dropped. It printed one SHA256 line per key, mode 644 for the list and 600 for both logs, and ops/host/auditlog.mjs allowedFrom parsed the resulting list into two entries."
+      "reason": "staging.md step 10 item 6 (item 4 until 2026-12-18), the allowed-keys list and the two root logs (D-429): not run on a host; there is no staging host and root's authorized_keys is not seen. The block ran on the build machine against a temporary tree with two throwaway ed25519 keys in an authorized_keys file, paths prefixed and the root ownership flags dropped. It printed one SHA256 line per key, mode 644 for the list and 600 for both logs, and ops/host/auditlog.mjs allowedFrom parsed the resulting list into two entries."
     },
     "1c83d28ba8a7a4e9": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 6, the restore test's seals line the morning after (D-429): not run; no restore test has run on staging. The grep form is deployment.md 8.5 step 12's and the README's."
+      "reason": "staging.md step 10 item 8 (item 6 until 2026-12-18), the restore test's seals line the morning after (D-429): not run; no restore test has run on staging. The grep form is deployment.md 8.5 step 12's and the README's."
     },
     "63e762cd83ca5aa6": {
       "status": "not-run",
@@ -125,17 +125,13 @@
       "status": "not-run",
       "reason": "staging.md step 7, the set_env function and the four lines for staging's keys (D-429): not run on a host. The block ran on the build machine against a temporary .env that held NGINX_CONF=old: the keys ended with the values shown, each once, and the file's mode stayed 600."
     },
-    "5804b0854268d9b5": {
-      "status": "not-run",
-      "reason": "staging.md step 7, adding the eight healthchecks keys at a hidden prompt, with unset_env defined and used first (D-429): not run on a host. The function and the loop ran on the build machine against a temporary .env, reading from a here-string in place of the terminal, with two stand-in keys, one already present: each key ended with one line, and the mode stayed 600. The final grep count of 8 was not run with all eight keys."
-    },
     "82502b9abfc3674a": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 6, the workstation's four hashes (D-429): not run against a release commit, which does not exist yet. The loop ran in this checkout at HEAD and printed four 64-character hashes on one line."
+      "reason": "staging.md step 10 item 8 (item 6 until 2026-12-18), the workstation's four hashes (D-429): not run against a release commit, which does not exist yet. The loop ran in this checkout at HEAD and printed four 64-character hashes on one line."
     },
     "244f768c78237a0f": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 6, staging the four seal files from the workstation's line (D-429): not run on a host. The chain ran on the build machine with paths prefixed into a temporary tree and the hashes from the workstation block: four OK lines, modes 644 as written; a line of the wrong length installed nothing."
+      "reason": "staging.md step 10 item 8 (item 6 until 2026-12-18), staging the four seal files from the workstation's line (D-429): not run on a host. The chain ran on the build machine with paths prefixed into a temporary tree and the hashes from the workstation block: four OK lines, modes 644 as written; a line of the wrong length installed nothing."
     },
     "36111d6fab890df4": {
       "status": "not-run",
@@ -155,11 +151,67 @@
     },
     "4b03795e1d604b41": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 2, the operator's crontab without the reminder line (D-429): not run on a host. It now removes the staged crontab and writes the filtered one with a shell redirect under umask 077 instead of install ... /dev/stdin, which on staging's Ubuntu 26.04 (uutils coreutils 0.10.0) fails onto a file that already exists (the owner's probe, 2026-12-18). On the build machine the redirect ran against ops/host/crontab.operator into a scratch directory: mode 600, 0 lines with the reminder job and 4 job lines left. The crontab -u install and its listing need the operator account on the host."
+      "reason": "staging.md step 10 item 3 (item 2 until the sub-account item went in, 2026-12-18), the operator's crontab without the reminder line (D-429): not run on a host. It now removes the staged crontab and writes the filtered one with a shell redirect under umask 077 instead of install ... /dev/stdin, which on staging's Ubuntu 26.04 (uutils coreutils 0.10.0) fails onto a file that already exists (the owner's probe, 2026-12-18). On the build machine the redirect ran against ops/host/crontab.operator into a scratch directory: mode 600, 0 lines with the reminder job and 4 job lines left. The crontab -u install and its listing need the operator account on the host."
     },
     "e14a324ad8158ae9": {
       "status": "not-run",
       "reason": "ops/host/README.md, the reinstall of 51makrai-docker-origin (Docker:${distro_codename}): not run on a host. On the build machine (Ubuntu 24.04 noble, GNU coreutils 9.4) the chain ran with the stage and the destination in a scratch directory, over an existing 0600 file: it printed VERSION_CODENAME=noble, one OK line, 644 and a count of 1 from apt-config -c <file> dump, and left the stage empty. unattended-upgrades 2.9.1's own get_allowed_origins_legacy() turned the entry into o=Docker,a=noble. The mv into /etc/apt/apt.conf.d, root:root ownership and the run on staging's Ubuntu 26.04 (uutils) need the host. On staging (Ubuntu 26.04.1, uutils) on 2026-12-18 the owner ran the same chain with the file read by git show from c7834229 instead of the checkout's working tree: VERSION_CODENAME=resolute, OK, 644 root:root and 1; unattended-upgrade --dry-run --debug then listed o=Docker,a=resolute among the allowed origins."
+    },
+    "5b7ca4a3761d7861": {
+      "status": "not-run",
+      "reason": "deployment.md 1.5, the clock set to Etc/UTC with cron restarted (replaces Africa/Kampala, which contradicted backup-restore.md 1.3 and every UTC schedule): not run on the build machine, whose clock is the workstation's own. On staging on 2026-12-16 the owner ran timedatectl show -p Timezone --value, then these two commands, and the output was Africa/Kampala, then Etc/UTC."
+    },
+    "aab4d29e9a8f3478": {
+      "status": "not-run",
+      "reason": "deployment.md 4, counting IDENTITY_DATABASE_URL lines and quoted ones on a host built before 2026-12-18: not run on a host. On the build machine the two greps ran against a scratch file with a quoted line and an unquoted one, and printed 2 and 1; after the repair block, 1 and 0. The same counts appear again inside the repair block."
+    },
+    "1da8da1f8123f621": {
+      "status": "not-run",
+      "reason": "deployment.md 4, removing the quoted IDENTITY_DATABASE_URL line only, keeping owner and mode (makrai-rotate-secrets.sh's pre-check requires one line and no quoted one): not run on a host. On the build machine it ran against a scratch file, mode 600, with the quoted line first and the generated one last: it printed 1 and 0, and the file kept the other key and the unquoted line. Which duplicate the app uses was checked with docker compose 2.35.1 --env-file on a scratch file: the last line wins."
+    },
+    "df1f99719c9becc7": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 2, root's console password and libpam-google-authenticator, which no runbook installed before: not run in this form, and not run on the build machine (it sets root's password). The same four commands were handed over for staging on 2026-12-16; the owner's reconcile of 2026-12-18 reported rootPasswordChanges=1, which the owner has yet to confirm was that change."
+    },
+    "167516df823048b6": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 3, enrolling the code with the issuer read at a prompt (makrai or makrai-staging) and the flags of 12.3: not run in this form. The issuer test was run on the build machine: makrai and makrai-staging pass, Makrai and 'makrai; x' do not. Staging was enrolled with -i makrai-staging typed in, on 2026-12-16."
+    },
+    "135e9475205445e0": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 4, the two sha256 values computed on the workstation: run on the build machine at commit bd6159d7 (origin/main), not recorded under runs/ because the line is a pair of hashes with no other output. It printed cf705fb8...936e and c70de7bf...915a, the values typed into staging's chain on 2026-12-16."
+    },
+    "9f396755779524af": {
+      "status": "not-run",
+      "reason": "staging.md step 7, creating the eight staging- checks through healthchecks' API v3 and writing their ping URLs with set_env (replaces the hidden-prompt loop): no run record, because runs/ takes only rehearsal, build machine or CI runs. The owner ran this block on staging on 2026-12-15: eight lines ending ok, grace ... seconds (four production, four default), then 8 and 600 with the operator's name."
+    },
+    "e7a591ab14171306": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 5, the masked journal lines of the second login, reading sshd and sshd-session and only the Partial publickey and Accepted keyboard-interactive/pam lines: not run on a host. On the build machine the pipeline ran on four sample lines (Accepted key ... found at, Partial publickey, Accepted google_authenticator, Accepted keyboard-interactive/pam) and printed the two logins, masked as IP, PORT and FP."
+    },
+    "e4c78a1a28d4d9a9": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7, the rollback after a failed second login: the saved PAM file written back with cat (the live file keeps mode 0644), the drop-in and both markers removed, sshd checked and reloaded: not run on a host (staging's switch did not need it). On the build machine the cat step ran with scratch paths and left mode 644 and the saved text. bash -n passes."
+    },
+    "5353ae6d303998b5": {
+      "status": "not-run",
+      "reason": "deployment.md 4, the identity URL written after every existing IDENTITY_DATABASE_URL line is removed (.env.example ships a quoted one, so the old append left two), and the shape count now the one makrai-rotate-secrets.sh's identity_shape uses, database name included: not run on a host. On the build machine the write ran in a scratch directory against a file holding POSTGRES_DB, a quoted example line and two other keys, mode 640: it printed 1 and 1, left mode 640 and no .env.new. The new shape grep counted 1 of two lines, refusing the one with no database name."
+    },
+    "160375f776f608e2": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 4, before 12.5's install chain: the code enrolled (400 root), the PAM module installed, the live /etc/pam.d/sshd saved once to the stage with cat under umask 077 (taken again if empty), and the diff of that copy against the tracked file: not run on a host. The diff's expected output is the diff of commit 9f3e15d8 (production's live file) against ops/host/pam.d-sshd, run on the build machine. Staging's switch on 2026-12-16 saved the copy with install -m 0600 in one chain, which ops-host-scripts.test.ts would now treat as an sshd install chain."
+    },
+    "1dcec4aaf26a369e": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 4, both markers written with one time after 12.5's chain, only when sshd -t passes, sshd -T sets publickey,keyboard-interactive:pam and kbd-interactive, the live sshd and PAM files equal the staged copies and ssh-two-factor-since does not exist yet: not run on a host. On the build machine the cmp, marker and write steps ran with the paths moved into a scratch directory: it printed switched and the same time twice; a second run printed nothing and left the markers; with the live PAM file changed it printed nothing. The sshd -t and sshd -T steps were not run."
+    },
+    "fe60339a90932b5c": {
+      "status": "not-run",
+      "reason": "deployment.md 12.7 step 1, the checks before the two-factor switch on a new host: operator not in sudo, the Include as the main file's first setting, no drop-in or Match block setting the tracked file's keywords (ChallengeResponseAuthentication included), root unable to use a password over SSH (effective sshd -T values), NTP: not run on a host. On the build machine the awk line, the drop-in grep (on a drop-in with ChallengeResponseAuthentication and Match) and the sshd -T test (on four sample outputs: prohibit-password, and yes with password and kbd-interactive off, pass; yes with either on, fail) ran on scratch input. bash -n passes. The sshd -T test is chained after sshd -T itself, so a failing sshd -T prints nothing (run with a failing stand-in)."
+    },
+    "130d386032ad1e51": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 5, OFFSITE_AUDIT_TARGET written only after checking that OFFSITE_TARGET is a sub-account and the name given is a different sub-account, then the two-sub-accounts check: not run on a host. On the build machine it ran against a scratch .env: the backups sub-account's name and a main account's were refused and not written, a second sub-account printed two-sub-accounts, a third replaced it, mode 600 kept, and a directory-style OFFSITE_TARGET was refused. The two-sub-accounts check runs only after a write, so a refused name prints only the refusal (run again with a valid target already present)."
     }
   }
 }

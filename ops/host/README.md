@@ -280,8 +280,9 @@ All five run as root and read the server `.env` only as text, key by key (`read_
   file in the window, the box, psql or a file unreadable.
 - **Logins and keys.** After Task 23's switch a login must show the operator key (a `Partial
   publickey` line with an allowed fingerprint) and then the code. Before `LogLevel VERBOSE` went
-  in (`/etc/makrai/ssh-verbose-since`, written by part A), sshd logged such a login as one
-  `Accepted keyboard-interactive/pam` line with no key: those count in `preVerboseLogins`,
+  in (`/etc/makrai/ssh-verbose-since`, written by part A, or on a new host by deployment.md 12.7),
+  sshd logged such a login as one `Accepted keyboard-interactive/pam` line with no key: those
+  count in `preVerboseLogins`,
   reported and never failing. From the marker on, the same line is a login that skipped the key:
   `singleFactorLogins`, and its missing key `unknownKeyLogins`. An `Accepted publickey` login
   after the switch is always single-factor.
@@ -333,10 +334,18 @@ stage. `<commit>` is that reviewed commit; the agent supplies the hashes:
 for f in 50-makrai-sshd.conf makrai-lib.sh makrai-email-scan.sh email-shape.regex makrai-backup.sh makrai-backup-check.sh makrai-auditlog-ship.sh makrai-auditlog-reconcile.sh makrai-prefix-export.sh crontab.root auditlog.mjs integrity-hash.mjs; do printf '%s ' "$f"; git show "<commit>:ops/host/$f" | sha256sum; done
 ```
 
-**A. `LogLevel VERBOSE`, first and on its own.** It needs nothing else, and goes in before part
-C. The chain, in the form of deployment.md 12.5 with this one file, ends by recording when the
-reload happened in `/etc/makrai/ssh-verbose-since`, as Task 23 recorded the switch: logins
-before that time, the window that installs it included, are reported as `preVerboseLogins`.
+**A. `LogLevel VERBOSE`, first and on its own.** On production it needed nothing else, and it
+goes in before part C. The chain, in the form of deployment.md 12.5 with this one file, ends by
+recording when the reload happened in `/etc/makrai/ssh-verbose-since`, as Task 23 recorded the
+switch: logins before that time, the window that installs it included, are reported as
+`preVerboseLogins`.
+
+**Only where two-factor SSH is already on.** The drop-in also holds
+`AuthenticationMethods publickey,keyboard-interactive:pam`. On production that was in place from
+Task 23, so part A changed only the log level. On a new host, part A alone would send the code stage
+to Ubuntu's own `/etc/pam.d/sshd` before any code is enrolled (read from the files, not tried). There,
+deployment.md 12.7 installs this drop-in with the PAM file and writes `ssh-verbose-since` as well,
+and part A is skipped.
 
 ```bash
 test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \
@@ -422,7 +431,7 @@ branch changed (R-2): `makrai-lib.sh` (the live copy predates Task 12's alert fi
 Resend's reply, and the new jobs need its `AUDITLOG_SSH`, `read_env` and `report`: R22-5),
 `makrai-email-scan.sh` (the nginx count, R22-3, the text reader, and the sshd count and unit-name rule, T22c-1), and `makrai-backup.sh` and
 `makrai-backup-check.sh` (`python3 -I`). The sshd drop-in, the other changed file, went in at
-part A. `auditlog.mjs` and the `integrity-hash.mjs` it imports go
+part A (on a new host, at deployment.md 12.7). `auditlog.mjs` and the `integrity-hash.mjs` it imports go
 to `/usr/local/lib/makrai`, root's, from which the jobs mount them (T22-3).
 
 A host that already ran this part gets T22c-1's script, and only that script (`email-shape.regex` is
