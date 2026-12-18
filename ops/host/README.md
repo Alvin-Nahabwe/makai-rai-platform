@@ -160,8 +160,7 @@ full procedure, the schedule and what each job reports.
   Not run on a host as written. On staging (26.04) on 2026-12-18 the same chain ran with the
   file read by `git show` from the merged commit instead of the working tree: it printed
   `VERSION_CODENAME=resolute`, `OK`, `644 root:root` and `1`, and `unattended-upgrade
-  --dry-run --debug` then listed `o=Docker,a=resolute`. It prints the release, then `OK`,
-  `644 root:root` and `1`.
+  --dry-run --debug` then listed `o=Docker,a=resolute`.
   It installs into the stage, a new file, and moves that into place, so the
   file checked is the file installed. A `FAILED` line means the
   checkout is not the reviewed commit: nothing is installed.

@@ -450,6 +450,18 @@ describe('makrai-auditlog-ship.sh', () => {
     });
   });
 
+  it('a first run fails the hour and ships nothing when what is left of the export does not end in a blank line', () => {
+    withSandbox((s) => {
+      // An export cut short, or a miscount when the cursor line is taken off: not ending as every entry does.
+      writeFileSync(path.join(s.dir, 'journal'), JOURNAL.slice(0, -1));
+      const r = run(s, SHIP, [], { env: { STUB_JOURNAL: path.join(s.dir, 'journal') } });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain('does not end as a journal export does');
+      expect(leftovers(s)).toEqual([]);
+      expect(readdirSync(s.remote)).toEqual([]);
+    });
+  });
+
   it('a first run fails the hour and keeps nothing when the audit export fails', () => {
     withSandbox((s) => {
       const r = run(s, SHIP, [], { env: { STUB_JOURNAL_FAIL: '1' } });
