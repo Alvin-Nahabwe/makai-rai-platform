@@ -3492,7 +3492,7 @@ session open until step 5 has passed. Never paste the QR code, the secret or a p
    Any other difference means this release's stock file is not the one the tracked copy was made from, and
    installing the copy would change those lines too: stop, and bring the diff to the owner. One such
    difference is known and accepted. On Ubuntu 26.04 the diff also prints this hunk (staging, 18 December
-   2026):
+   2026; on another point release the line numbers may differ):
 
    ```output
    47c48
