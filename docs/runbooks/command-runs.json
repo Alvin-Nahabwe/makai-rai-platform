@@ -156,6 +156,10 @@
     "4b03795e1d604b41": {
       "status": "not-run",
       "reason": "staging.md step 10 item 2, the operator's crontab without the reminder line (D-429): not run on a host. It now removes the staged crontab and writes the filtered one with a shell redirect under umask 077 instead of install ... /dev/stdin, which on staging's Ubuntu 26.04 (uutils coreutils 0.10.0) fails onto a file that already exists (the owner's probe, 2026-12-18). On the build machine the redirect ran against ops/host/crontab.operator into a scratch directory: mode 600, 0 lines with the reminder job and 4 job lines left. The crontab -u install and its listing need the operator account on the host."
+    },
+    "e14a324ad8158ae9": {
+      "status": "not-run",
+      "reason": "ops/host/README.md, the reinstall of 51makrai-docker-origin (Docker:${distro_codename}): not run on a host. On the build machine (Ubuntu 24.04 noble, GNU coreutils 9.4) the chain ran with the stage and the destination in a scratch directory, over an existing 0600 file: it printed VERSION_CODENAME=noble, one OK line, 644 and a count of 1 from apt-config -c <file> dump, and left the stage empty. unattended-upgrades 2.9.1's own get_allowed_origins_legacy() turned the entry into o=Docker,a=noble. The mv into /etc/apt/apt.conf.d, root:root ownership and the run on staging's Ubuntu 26.04 (uutils) need the host."
     }
   }
 }

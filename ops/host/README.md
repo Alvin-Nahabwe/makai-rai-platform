@@ -111,8 +111,9 @@ full procedure, the schedule and what each job reports.
 - **`daemon.json`** is a copy of the live file. Its `"live-restore": true` keeps
   containers running while the Docker daemon restarts, but only across a patch
   release of the engine (the last number in `YY.MM.x`). It does not cover a minor
-  or major release. The `51makrai-docker-origin` drop-in lets unattended upgrades
-  install the engine, so a minor release will restart the containers briefly.
+  or major release. The `51makrai-docker-origin` drop-in, once its current form is
+  installed, lets unattended upgrades install the engine, so a minor release will
+  restart the containers briefly.
   They come back by themselves, because the long-running services have
   `restart: unless-stopped`, and the uptime monitor sees the outage. After any
   engine upgrade, check that `docker ps` shows every service up, and if it does
@@ -132,9 +133,33 @@ full procedure, the schedule and what each job reports.
   so the Ubuntu origins stay allowed. Without it, unattended upgrades skip the
   Docker packages. unattended-upgrades replaces `${distro_codename}` with the
   host's release name, so the entry matches the Docker repository's suite on
-  every release: `noble` on 24.04, `resolute` on 26.04 (staging). Until
-  2026-12-18 the file named `Docker:noble`, which matches nothing on any other
-  release. On a 24.04 host, installing the new file changes nothing.
+  every release: `noble` on 24.04, `resolute` on 26.04 (staging). That holds
+  when the host's Docker apt source names the host's own codename, as Docker's
+  install instructions set it. Until 2026-12-18 the file named `Docker:noble`.
+  What installing the new file does depends on the host's release, which the
+  first line of the block below prints: on `noble` it changes nothing; on any
+  other release (`jammy` for 22.04, `resolute` for 26.04) the old file matched
+  nothing, so the engine was never upgraded automatically, and the new file turns
+  that on for the first time, with the brief container restart described above
+  at each minor engine release. On such a host, installing it is a deploy
+  decision. As root, from the server checkout of the reviewed, merged commit:
+
+  ```bash
+  grep '^VERSION_CODENAME=' /etc/os-release
+  install -d -m 0700 /root/makrai-stage \
+    && rm -f /root/makrai-stage/51makrai-docker-origin \
+    && install -m 0644 /srv/makrai/app/ops/host/51makrai-docker-origin /root/makrai-stage/51makrai-docker-origin \
+    && printf '%s  %s\n' '1190adb8c88f89d265992a74e99038ff1d8bde99b7638da720224decd851e3c7' /root/makrai-stage/51makrai-docker-origin | sha256sum -c --strict \
+    && mv -f /root/makrai-stage/51makrai-docker-origin /etc/apt/apt.conf.d/51makrai-docker-origin \
+    && stat -c '%a %U:%G' /etc/apt/apt.conf.d/51makrai-docker-origin \
+    && apt-config dump | grep -cF '"Docker:${distro_codename}"'
+  ```
+
+  Not run on a host. It prints the release, then `OK`, `644 root:root` and `1`.
+  It installs into the stage, a new file, and moves that into place, because on
+  staging's Ubuntu 26.04 uutils `install` onto an existing file is not yet known
+  to work (docs/runbooks/staging.md section 3). A `FAILED` line means the
+  checkout is not the reviewed commit: nothing is installed.
 - **`52makrai-reboot`** is a whole drop-in file, installed as it stands. It lets
   unattended upgrades reboot the host at 03:30 host time (the host runs UTC) when
   an upgrade needs one, such as a new kernel. `live-restore` does not cover a
