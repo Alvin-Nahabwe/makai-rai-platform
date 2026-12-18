@@ -258,12 +258,17 @@ fi
 # failure that exits 1 says why on stderr (a pattern it cannot compile, for one). So the seal export
 # goes to its own file first, and status 1 with nothing on either stream is an hour with no new seal
 # line; any other non-zero status, or 1 with output or a message, fails the hour as before.
+# journalctl does not check its writes to stdout (a full disk gives exit 0 and no message, measured
+# with >/dev/full), so it writes through cat, which does: cat's write error lands in $seal_err and
+# fails the hour. Under pipefail journalctl's 1 with cat's 0 is still 1.
 seal_export() {
   local rc=0
-  journalctl --no-pager --cursor-file="$seal_next" "${seal_since[@]}" -o export \
-    CONTAINER_TAG=makrai/docker-nextjs-1 _SYSTEMD_UNIT=docker.service \
-    --grep='^\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",' \
-    >"$seal_part" 2>"$seal_err" || rc=$?
+  {
+    journalctl --no-pager --cursor-file="$seal_next" "${seal_since[@]}" -o export \
+      CONTAINER_TAG=makrai/docker-nextjs-1 _SYSTEMD_UNIT=docker.service \
+      --grep='^\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",' \
+      | cat >"$seal_part"
+  } 2>"$seal_err" || rc=$?
   cat -- "$seal_err" >&2
   if [ "$rc" -ne 0 ] && ! { [ "$rc" -eq 1 ] && [ ! -s "$seal_part" ] && [ ! -s "$seal_err" ]; }; then
     return "$rc"

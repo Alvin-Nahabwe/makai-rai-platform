@@ -155,7 +155,7 @@
     },
     "a1938aeb79c58b94": {
       "status": "not-run",
-      "reason": "ops/host/README.md part A, the post-check that records the shape of a two-factor login: not run on a host. The line before it read only _COMM=sshd; on staging's first two-factor login on 2026-12-18 the owner reported that form printed nothing, which fits OpenSSH 9.8 and later logging authentication from sshd-session (the ship, reconcile and email-scan scripts already read both). The build machine has no sshd (OpenSSH_9.6p1 client only) and cannot read the system journal, so the corrected line was not run there either; journalctl(1) says two matches on the same field are ORed."
+      "reason": "ops/host/README.md part A, the post-check that records the shape of a two-factor login: not run on a host. The line before it read only _COMM=sshd; it now also reads _COMM=sshd-session, as the ship, reconcile and email-scan scripts already do, so it keeps working on OpenSSH 9.8 and later. On staging's first two-factor login on 2026-12-18 the owner reported the _COMM=sshd form printed nothing; that cause is not established (staging runs Ubuntu 22.04, whose OpenSSH has no sshd-session), and the note under the line now says to run it as root within 15 minutes of the login. The build machine has no sshd (OpenSSH_9.6p1 client only) and cannot read the system journal, so the line was not run there either; journalctl(1) says two matches on the same field are ORed."
     }
   }
 }

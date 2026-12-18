@@ -323,9 +323,9 @@ test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \
   journalctl _COMM=sshd _COMM=sshd-session --since -15min -o short | grep -E ': (Partial|Accepted) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from <ip> port <port>/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:<fp>/'
   ```
 
-  Not run on the host in this form. OpenSSH 9.8 and later log the login from `sshd-session`, not
-  `sshd`, and two matches on one field are ORed, so this reads both; on staging's first login
-  (2026-12-18) the `_COMM=sshd` form alone printed nothing.
+  Not run on the host in this form. Run it as root, within 15 minutes of the login. It reads
+  `sshd-session` as well as `sshd` (two matches on one field are ORed), as the ship does, so it
+  still finds the lines on OpenSSH 9.8 and later, which log the login from `sshd-session`.
 
   Expect, on one `sshd[<pid>]`, `Partial publickey for root from <ip> port <port> ssh2: ED25519 SHA256:<fp>`,
   then `Accepted keyboard-interactive/pam for root from <ip> port <port> ssh2`. If the real lines
@@ -980,6 +980,12 @@ nothing matches, printing nothing on either stream and still moving the seal cur
 lines to a file of their own first and reads status 1 with nothing printed as no new seal; any other
 status, or 1 with output or a message, fails the hour. Before that change, every hour without a new
 seal line failed with `the journal export failed`, as staging's first run showed.
+
+journalctl's own warnings on the seal export are passed to the log. One, `Journal file <path>
+corrupted, ignoring file.`, is printed on every run while that file stays in `/var/log/journal`,
+so every hour without a new seal line fails until it is gone; nothing is lost meanwhile, since
+neither cursor moves. Check the file as root with `journalctl --verify --file=<path>`, then move it
+out of `/var/log/journal`.
 
 **Check, after the first real seal.** Within 65 minutes the off-site store holds an
 `auditlog-*.journal.gz` that contains a `SEAL_CREATED` entry:
