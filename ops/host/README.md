@@ -320,8 +320,12 @@ test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \
   the shape of its two lines, with the address (of either family), port and fingerprint masked:
 
   ```bash
-  journalctl _COMM=sshd --since -15min -o short | grep -E ': (Partial|Accepted) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from <ip> port <port>/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:<fp>/'
+  journalctl _COMM=sshd _COMM=sshd-session --since -15min -o short | grep -E ': (Partial|Accepted) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from <ip> port <port>/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:<fp>/'
   ```
+
+  Not run on the host in this form. Run it as root, within 15 minutes of the login. It reads
+  `sshd-session` as well as `sshd` (two matches on one field are ORed), as the ship does, so it
+  still finds the lines on OpenSSH 9.8 and later, which log the login from `sshd-session`.
 
   Expect, on one `sshd[<pid>]`, `Partial publickey for root from <ip> port <port> ssh2: ED25519 SHA256:<fp>`,
   then `Accepted keyboard-interactive/pam for root from <ip> port <port> ssh2`. If the real lines
@@ -969,6 +973,24 @@ reads the lines as records (`records=` rises by one per seal); no other count ch
 `printf '%s  %s\n' '<sha256>' /root/makrai-stage/makrai-auditlog-ship.sh | sha256sum -c --strict && install -m 0755 /root/makrai-stage/makrai-auditlog-ship.sh /usr/local/sbin/makrai-auditlog-ship.sh`.
 Expect `OK`. The first run has no seal cursor and starts 26 hours back, so a seal from the last day
 ships once.
+
+An hour with no new seal line is the usual case, and it passes. `journalctl --grep` exits 1 when
+nothing matches, printing nothing on either stream and still moving the seal cursor on (systemd
+255.4, measured 2026-12-18), which is the status a real failure gives. The ship exports the seal
+lines to a file of their own first and reads status 1 with nothing printed as no new seal; any other
+status, or 1 with output or a message, fails the hour. Before that change, every hour without a new
+seal line failed with `the journal export failed`, as staging's first run showed.
+
+journalctl's own warnings on the seal export are passed to the log. One, `Journal file <path>
+corrupted, ignoring file.`, is printed on every run while that file stays in `/var/log/journal`,
+so every hour without a new seal line fails until it is gone. Neither cursor moves meanwhile, so
+nothing is skipped while journald still holds the entries; its size and age limits will delete
+them after a stall of days, so act within a day. Check the file as root with
+`journalctl --verify --file=<path>` (it only reads). If its name has no `@` (the active
+`system.journal`), run `journalctl --rotate` first, so that it becomes an archived
+`system@….journal`: journald keeps writing to a file that is open even after it is moved. Then
+move only the archived file (`*@*.journal` or `*.journal~`) out of `/var/log/journal`, and keep
+it: no export read its entries while it was damaged, so it may be the only copy of audit lines.
 
 **Check, after the first real seal.** Within 65 minutes the off-site store holds an
 `auditlog-*.journal.gz` that contains a `SEAL_CREATED` entry:

@@ -78,15 +78,28 @@ if [ -n "\${STUB_DAYS:-}" ]; then
   exit 0
 fi
 # The seal export (v0.6.0, NFR-INT-08) is the call that carries --grep: its own entries, its own cursor.
+# With nothing matching, the real journalctl (systemd 255.4, measured 2026-12-18) prints nothing on either
+# stream, still moves the cursor to the last entry it read, and exits 1: the same status as a failure. It
+# does not check its writes to stdout either: on a full disk it exits 0 with nothing on stderr (measured with
+# >/dev/full). $STUB_SEAL_WARN is a warning of its own on stderr, such as "corrupted, ignoring file".
 if [ -n "$seal" ]; then
   [ -z "\${STUB_SEAL_JOURNAL_FAIL:-}" ] || { echo "journalctl: stand-in seal failure" >&2; exit 1; }
-  [ -n "\${STUB_SEAL_JOURNAL:-}" ] && cat "$STUB_SEAL_JOURNAL"
-  [ -n "$cursor" ] && [ -n "\${STUB_SEAL_JOURNAL:-}" ] && printf 's=seal-stand-in;i=%s\\n' "$RANDOM" > "$cursor"
-  exit 0
+  [ -z "\${STUB_SEAL_WARN:-}" ] || echo "$STUB_SEAL_WARN" >&2
+  [ -n "$cursor" ] && printf 's=seal-stand-in;i=%s\\n' "$RANDOM" > "$cursor"
+  [ -n "\${STUB_SEAL_JOURNAL:-}" ] || exit "\${STUB_SEAL_STATUS:-1}"
+  cat "$STUB_SEAL_JOURNAL" 2>/dev/null
+  exit "\${STUB_SEAL_STATUS:-0}"
 fi
 [ -n "\${STUB_JOURNAL:-}" ] && cat "$STUB_JOURNAL"
 [ -n "$cursor" ] && printf 's=stand-in;i=%s\\n' "$RANDOM" > "$cursor"
 exit 0`,
+
+  // cat: the real one, unless told the disk is full, and then only for a write into the seal export's own
+  // file: it reads its input, says what GNU cat says on ENOSPC, and exits 1.
+  cat: `if [ -n "\${STUB_SEAL_DISK_FULL:-}" ] && [[ $(readlink /proc/$$/fd/1 2>/dev/null) == */auditlog-seal.part ]]; then
+  /bin/cat >/dev/null; echo "cat: write error: No space left on device" >&2; exit 1
+fi
+exec /bin/cat "$@"`,
 
   // gzip: the real one, unless told to fail while compressing (it still reads its input).
   gzip: `if [ -n "\${STUB_GZIP_FAIL:-}" ] && [ "\${1:-}" != -dc ]; then cat >/dev/null; echo "gzip: stand-in failure" >&2; exit 1; fi
@@ -475,10 +488,91 @@ describe('makrai-auditlog-ship.sh', () => {
       writeFileSync(path.join(s.state, 'auditlog.cursor'), 's=earlier;i=1\n');
       const r = run(s, SHIP, [], { env: { STUB_SEAL_JOURNAL_FAIL: '1' } });
       expect(r.status).not.toBe(0);
+      expect(r.stderr, "journalctl's own message reaches the log").toContain('journalctl: stand-in seal failure');
       expect(readFileSync(path.join(s.state, 'auditlog-seal.cursor'), 'utf8')).toBe('s=seal-earlier;i=1\n');
       expect(readFileSync(path.join(s.state, 'auditlog.cursor'), 'utf8')).toBe('s=earlier;i=1\n');
       expect(readdirSync(s.remote)).toEqual([]);
       expect(r.curl).toContain(`url = "${SHIP_PING}/fail"`);
+    });
+  });
+
+  it('NFR-INT-08: an hour with no new seal line ships the audit export, moves both cursors on and pings success (staging, 2026-12-18)', () => {
+    withSandbox((s) => {
+      writeFileSync(path.join(s.dir, 'journal'), JOURNAL);
+      writeFileSync(path.join(s.state, 'auditlog-seal.cursor'), 's=seal-earlier;i=1\n');
+      writeFileSync(path.join(s.state, 'auditlog.cursor'), 's=earlier;i=1\n');
+      // No STUB_SEAL_JOURNAL: the seal export matches nothing, prints nothing and exits 1, as journalctl --grep does.
+      const r = run(s, SHIP, [], { env: { STUB_JOURNAL: path.join(s.dir, 'journal') } });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.journalctl.some((c) => c.includes(SEAL_TAG)), 'the seal export ran').toBe(true);
+      const shipped = readdirSync(s.remote);
+      expect(shipped).toHaveLength(1);
+      expect(gunzipSync(readFileSync(path.join(s.remote, shipped[0]))).toString()).toBe(JOURNAL);
+      expect(readFileSync(path.join(s.state, 'auditlog-seal.cursor'), 'utf8')).toMatch(/^s=seal-stand-in;/);
+      expect(readFileSync(path.join(s.state, 'auditlog.cursor'), 'utf8')).toMatch(/^s=stand-in;/);
+      expect(readdirSync(s.state).filter((f) => f.includes('next') || f.includes('part') || f.includes('.err'))).toEqual([]);
+      expect(r.curl).not.toContain('/fail');
+    });
+  });
+
+  it('NFR-INT-08: a seal export that exits 1 after printing lines, or exits 2 silently, still fails the hour', () => {
+    for (const env of [{ STUB_SEAL_STATUS: '1', withLines: true }, { STUB_SEAL_STATUS: '2', withLines: false }]) {
+      withSandbox((s) => {
+        writeFileSync(path.join(s.state, 'auditlog-seal.cursor'), 's=seal-earlier;i=1\n');
+        writeFileSync(path.join(s.state, 'auditlog.cursor'), 's=earlier;i=1\n');
+        writeFileSync(path.join(s.dir, 'seal-journal'), exportRecords([SEAL_LINE('2026-10-15T00:31:00Z')]));
+        const r = run(s, SHIP, [], {
+          env: { STUB_SEAL_STATUS: env.STUB_SEAL_STATUS, ...(env.withLines ? { STUB_SEAL_JOURNAL: path.join(s.dir, 'seal-journal') } : {}) },
+        });
+        expect(r.status, JSON.stringify(env)).not.toBe(0);
+        expect(readFileSync(path.join(s.state, 'auditlog-seal.cursor'), 'utf8')).toBe('s=seal-earlier;i=1\n');
+        expect(readFileSync(path.join(s.state, 'auditlog.cursor'), 'utf8')).toBe('s=earlier;i=1\n');
+        expect(readdirSync(s.remote)).toEqual([]);
+        expect(readdirSync(s.state).filter((f) => f.includes('next') || f.includes('part') || f.includes('.err'))).toEqual([]);
+        expect(r.curl).toContain(`url = "${SHIP_PING}/fail"`);
+      });
+    }
+  });
+
+  it('NFR-INT-08: a seal export cut short by a full disk fails the hour, though journalctl itself exits 0 (review of 2026-12-18)', () => {
+    withSandbox((s) => {
+      writeFileSync(path.join(s.state, 'auditlog-seal.cursor'), 's=seal-earlier;i=1\n');
+      writeFileSync(path.join(s.state, 'auditlog.cursor'), 's=earlier;i=1\n');
+      writeFileSync(path.join(s.dir, 'seal-journal'), exportRecords([SEAL_LINE('2026-10-15T00:31:00Z')]));
+      // Every write into the seal export's own file fails with ENOSPC; the journalctl stand-in, like the real
+      // one, ignores that and exits 0.
+      const r = run(s, SHIP, [], { env: { STUB_SEAL_JOURNAL: path.join(s.dir, 'seal-journal'), STUB_SEAL_DISK_FULL: '1' } });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain('No space left on device');
+      expect(readFileSync(path.join(s.state, 'auditlog-seal.cursor'), 'utf8')).toBe('s=seal-earlier;i=1\n');
+      expect(readFileSync(path.join(s.state, 'auditlog.cursor'), 'utf8')).toBe('s=earlier;i=1\n');
+      expect(readdirSync(s.remote)).toEqual([]);
+      expect(readdirSync(s.state).filter((f) => f.includes('next') || f.includes('part') || f.includes('.err'))).toEqual([]);
+      expect(r.curl).toContain(`url = "${SHIP_PING}/fail"`);
+    });
+  });
+
+  it("NFR-INT-08: journalctl's warning on the seal export reaches the log; with no match it fails the hour, with lines it ships them", () => {
+    const WARN = 'Journal file /var/log/journal/x/system@a.journal corrupted, ignoring file.';
+    withSandbox((s) => {
+      writeFileSync(path.join(s.dir, 'journal'), JOURNAL);
+      writeFileSync(path.join(s.state, 'auditlog-seal.cursor'), 's=seal-earlier;i=1\n');
+      const r = run(s, SHIP, [], { env: { STUB_JOURNAL: path.join(s.dir, 'journal'), STUB_SEAL_WARN: WARN } });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain(WARN);
+      expect(readFileSync(path.join(s.state, 'auditlog-seal.cursor'), 'utf8')).toBe('s=seal-earlier;i=1\n');
+      expect(readdirSync(s.remote)).toEqual([]);
+    });
+    withSandbox((s) => {
+      writeFileSync(path.join(s.dir, 'journal'), JOURNAL);
+      const sealJournal = exportRecords([SEAL_LINE('2026-10-15T00:31:00Z')]);
+      writeFileSync(path.join(s.dir, 'seal-journal'), sealJournal);
+      const r = run(s, SHIP, [], { env: { STUB_JOURNAL: path.join(s.dir, 'journal'), STUB_SEAL_JOURNAL: path.join(s.dir, 'seal-journal'), STUB_SEAL_WARN: WARN } });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stderr).toContain(WARN);
+      const shipped = readdirSync(s.remote);
+      expect(shipped).toHaveLength(1);
+      expect(gunzipSync(readFileSync(path.join(s.remote, shipped[0]))).toString()).toBe(JOURNAL + sealJournal);
     });
   });
 
