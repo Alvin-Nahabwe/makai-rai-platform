@@ -72,7 +72,8 @@ Ubuntu 26.04's own tools differ from GNU and from production's where a runbook l
   `umask 077`, never with `install ... /dev/stdin`.
 - Not yet tried on staging: uutils `install` copying a regular file onto one that already exists, which
   every reinstall step in these runbooks does. Until it is, check after each such install that the
-  destination exists and has the expected hash.
+  destination exists and has the expected hash, for example `sha256sum /usr/local/sbin/makrai-auditlog-ship.sh`
+  against the value the install was checked with.
 - Expected from OpenSSH 10.2, not yet confirmed in staging's journal: a login is logged from
   `sshd-session`, not `sshd`. The ship, reconcile and email scan, and the part A post-check in
   `ops/host/README.md`, read both.
