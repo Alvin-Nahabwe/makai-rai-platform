@@ -64,14 +64,18 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
 | Storage Box keys | production's | the operator's `.ssh/makrai_offsite` and root's `/root/.ssh/makrai_auditlog` are generated on staging and authorized for staging's sub-account only. Copying production's keys would let staging write to production's box. |
 | Healthchecks | production's checks | eight checks of its own, named `staging-` and the job (below). There is no check for the reminder job. |
 
-Ubuntu 26.04's own tools differ from GNU and from production's where a runbook leans on them. Seen on staging
-on 2026-12-18:
+Ubuntu 26.04's own tools differ from GNU and from production's where a runbook leans on them:
 
-- uutils `install` copying from `/dev/stdin` onto a file that already exists fails with
-  `install: No such file or directory` and exit 1; onto a new file it works. So the runbooks stage a file
-  from a pipe with a shell redirect under `umask 077`, never with `install ... /dev/stdin`.
-- OpenSSH 10.2 logs a login from `sshd-session`, not `sshd`; the ship, reconcile and email scan, and the
-  part A post-check in `ops/host/README.md`, read both.
+- Seen on staging on 2026-12-18: uutils `install` copying from `/dev/stdin` onto a file that already
+  exists fails with `install: No such file or directory` and exit 1; onto a new file it works. So the
+  runbooks stage a file from a pipe by removing it and writing it with a shell redirect under
+  `umask 077`, never with `install ... /dev/stdin`.
+- Not yet tried on staging: uutils `install` copying a regular file onto one that already exists, which
+  every reinstall step in these runbooks does. Until it is, check after each such install that the
+  destination exists and has the expected hash.
+- Expected from OpenSSH 10.2, not yet confirmed in staging's journal: a login is logged from
+  `sshd-session`, not `sshd`. The ship, reconcile and email scan, and the part A post-check in
+  `ops/host/README.md`, read both.
 
 The keys in staging's `/srv/makrai/app/.env` that differ:
 
@@ -348,7 +352,7 @@ item 6.
    ```bash
    OP=$(stat -c %U /srv/makrai/app)
    install -d -m 0700 /root/makrai-stage
-   ( umask 077 && grep -v 'makrai-reminders\.sh' /srv/makrai/app/ops/host/crontab.operator > /root/makrai-stage/crontab.operator.staging )
+   ( umask 077 && rm -f /root/makrai-stage/crontab.operator.staging && grep -v 'makrai-reminders\.sh' /srv/makrai/app/ops/host/crontab.operator > /root/makrai-stage/crontab.operator.staging )
    crontab -u "$OP" /root/makrai-stage/crontab.operator.staging
    crontab -u "$OP" -l | grep -c 'makrai-reminders\.sh'
    crontab -u "$OP" -l | grep -c '^[0-9*]'
