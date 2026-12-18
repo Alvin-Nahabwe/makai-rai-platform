@@ -325,7 +325,8 @@ test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \
 
   Not run on the host in this form. Run it as root, within 15 minutes of the login. It reads
   `sshd-session` as well as `sshd` (two matches on one field are ORed), as the ship does, so it
-  still finds the lines on OpenSSH 9.8 and later, which log the login from `sshd-session`.
+  still finds the lines on OpenSSH 9.8 and later, which log the login from `sshd-session`. Staging
+  (Ubuntu 26.04, OpenSSH 10.2) is such a host.
 
   Expect, on one `sshd[<pid>]`, `Partial publickey for root from <ip> port <port> ssh2: ED25519 SHA256:<fp>`,
   then `Accepted keyboard-interactive/pam for root from <ip> port <port> ssh2`. If the real lines

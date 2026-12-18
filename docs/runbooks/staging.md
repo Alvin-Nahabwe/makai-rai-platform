@@ -54,7 +54,7 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
 | Item | Production | Staging |
 | --- | --- | --- |
 | Name | `makrai.org` | `staging.makrai.org` |
-| Machine | Hetzner CX32 | a smaller Hetzner machine, Ubuntu 22.04 |
+| Machine | Hetzner CX32 | a smaller Hetzner machine. As built on 2026-12-18: Ubuntu 26.04.1 LTS, with OpenSSH 10.2p1, systemd 259, `sudo-rs` 0.2.13 as `sudo` and uutils coreutils 0.10.0 as the core tools (below the table) |
 | Cloudflare record | the apex record | an A record named `staging`, proxied |
 | Cloudflare Access | none | a self-hosted application on `staging.makrai.org` (step 5) |
 | Origin certificate | `makrai.org` and `*.makrai.org` | its own, for `staging.makrai.org` only, with its own private key |
@@ -63,6 +63,15 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
 | Backup targets | production's Storage Box paths | its own `OFFSITE_TARGET` and `OFFSITE_AUDIT_TARGET`, in its own sub-account or its own directory. Staging's copies must never land in production's path. |
 | Storage Box keys | production's | the operator's `.ssh/makrai_offsite` and root's `/root/.ssh/makrai_auditlog` are generated on staging and authorized for staging's sub-account only. Copying production's keys would let staging write to production's box. |
 | Healthchecks | production's checks | eight checks of its own, named `staging-` and the job (below). There is no check for the reminder job. |
+
+Ubuntu 26.04's own tools differ from GNU and from production's where a runbook leans on them. Seen on staging
+on 2026-12-18:
+
+- uutils `install` copying from `/dev/stdin` onto a file that already exists fails with
+  `install: No such file or directory` and exit 1; onto a new file it works. So the runbooks stage a file
+  from a pipe with a shell redirect under `umask 077`, never with `install ... /dev/stdin`.
+- OpenSSH 10.2 logs a login from `sshd-session`, not `sshd`; the ship, reconcile and email scan, and the
+  part A post-check in `ops/host/README.md`, read both.
 
 The keys in staging's `/srv/makrai/app/.env` that differ:
 
@@ -339,7 +348,7 @@ item 6.
    ```bash
    OP=$(stat -c %U /srv/makrai/app)
    install -d -m 0700 /root/makrai-stage
-   grep -v 'makrai-reminders\.sh' /srv/makrai/app/ops/host/crontab.operator | install -m 0600 /dev/stdin /root/makrai-stage/crontab.operator.staging
+   ( umask 077 && grep -v 'makrai-reminders\.sh' /srv/makrai/app/ops/host/crontab.operator > /root/makrai-stage/crontab.operator.staging )
    crontab -u "$OP" /root/makrai-stage/crontab.operator.staging
    crontab -u "$OP" -l | grep -c 'makrai-reminders\.sh'
    crontab -u "$OP" -l | grep -c '^[0-9*]'

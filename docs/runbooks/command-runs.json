@@ -121,10 +121,6 @@
       "status": "not-run",
       "reason": "deployment.md 7.4, the rollback's workstation hashes (D-429): not run against a release tag, which does not exist yet. The loop ran in this checkout with PREV set to the commit before D-429 (0be43a6d) and printed two 64-character hashes on one line; the read prompt needs a terminal and was not exercised."
     },
-    "185ae87968a8c672": {
-      "status": "not-run",
-      "reason": "deployment.md 7.4, the rollback chain for makrai-lib.sh and makrai-synthetic.sh (D-429): not run on a host. The chain ran on the build machine with the host paths prefixed into a temporary tree, sudo -u dropped (the build machine has no operator account) and PREV set to 0be43a6d, fed the hashes from the workstation block: two OK lines, modes 755; a wrong first hash printed FAILED and warned of one mismatch. The sudo -u git read as the checkout's owner was not run."
-    },
     "01d6381f8806f1f9": {
       "status": "not-run",
       "reason": "staging.md step 7, the set_env function and the four lines for staging's keys (D-429): not run on a host. The block ran on the build machine against a temporary .env that held NGINX_CONF=old: the keys ended with the values shown, each once, and the file's mode stayed 600."
@@ -132,10 +128,6 @@
     "5804b0854268d9b5": {
       "status": "not-run",
       "reason": "staging.md step 7, adding the eight healthchecks keys at a hidden prompt, with unset_env defined and used first (D-429): not run on a host. The function and the loop ran on the build machine against a temporary .env, reading from a here-string in place of the terminal, with two stand-in keys, one already present: each key ended with one line, and the mode stayed 600. The final grep count of 8 was not run with all eight keys."
-    },
-    "a86dbf8475cad639": {
-      "status": "not-run",
-      "reason": "staging.md step 10 item 2, the operator's crontab without the reminder line (D-429): not run on a host. The grep -v and the two counts ran on the build machine against ops/host/crontab.operator: 0 lines with the reminder job and 4 job lines left, from 5. The crontab -u install and its listing need the operator account on the host."
     },
     "82502b9abfc3674a": {
       "status": "not-run",
@@ -155,7 +147,15 @@
     },
     "a1938aeb79c58b94": {
       "status": "not-run",
-      "reason": "ops/host/README.md part A, the post-check that records the shape of a two-factor login: not run on a host. The line before it read only _COMM=sshd; it now also reads _COMM=sshd-session, as the ship, reconcile and email-scan scripts already do, so it keeps working on OpenSSH 9.8 and later. On staging's first two-factor login on 2026-12-18 the owner reported the _COMM=sshd form printed nothing; that cause is not established (staging runs Ubuntu 22.04, whose OpenSSH has no sshd-session), and the note under the line now says to run it as root within 15 minutes of the login. The build machine has no sshd (OpenSSH_9.6p1 client only) and cannot read the system journal, so the line was not run there either; journalctl(1) says two matches on the same field are ORed."
+      "reason": "ops/host/README.md part A, the post-check that records the shape of a two-factor login: not run on a host. The line before it read only _COMM=sshd; it now also reads _COMM=sshd-session, as the ship, reconcile and email-scan scripts already do. On staging's first two-factor login on 2026-12-18 the owner reported the _COMM=sshd form printed nothing; staging runs Ubuntu 26.04.1 with OpenSSH 10.2p1 (the owner's ssh -V, same day), which logs the login from sshd-session, the likely cause, not yet confirmed against the host's journal. The build machine has no sshd (OpenSSH_9.6p1 client only) and cannot read the system journal, so the line was not run there either; journalctl(1) says two matches on the same field are ORed."
+    },
+    "ddfb8b860175e95a": {
+      "status": "not-run",
+      "reason": "deployment.md 7.4, the rollback chain for makrai-lib.sh and makrai-synthetic.sh (D-429): not run on a host. It now stages each file from git show with a shell redirect under umask 077 instead of install ... /dev/stdin, which on staging's Ubuntu 26.04 (uutils coreutils 0.10.0) fails onto a file that already exists (the owner's probe, 2026-12-18: new rc=0, existing rc=1, 'install: No such file or directory'). On the build machine (GNU coreutils 9.4), the two staging lines ran with sudo -u dropped, PREV=v0.14.0 and the paths in a scratch directory: both files mode 600, and sha256sum -c --strict against hashes from git show printed two OK lines. The final install -m 0755 lines are unchanged; whether uutils install copies a regular file onto an existing one is not yet known."
+    },
+    "bee72c1e7240fd6c": {
+      "status": "not-run",
+      "reason": "staging.md step 10 item 2, the operator's crontab without the reminder line (D-429): not run on a host. It now writes the filtered crontab with a shell redirect under umask 077 instead of install ... /dev/stdin, which on staging's Ubuntu 26.04 (uutils coreutils 0.10.0) fails onto a file that already exists (the owner's probe, 2026-12-18). On the build machine the redirect ran against ops/host/crontab.operator into a scratch directory: mode 600, 0 lines with the reminder job and 4 job lines left. The crontab -u install and its listing need the operator account on the host."
     }
   }
 }
