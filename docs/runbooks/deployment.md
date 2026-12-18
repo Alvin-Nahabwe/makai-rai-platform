@@ -230,14 +230,15 @@ awk 'index($0,"IDENTITY_DATABASE_URL=")!=1' .env > .env.new && cat .env.new > .e
 printf 'IDENTITY_DATABASE_URL=postgresql://makrai_identity:%s@postgres:5432/%s\n' \
   "$(openssl rand -hex 32)" "$(sed -n 's/^POSTGRES_DB=//p' .env)" >> .env
 grep -c '^IDENTITY_DATABASE_URL=' .env
-grep -c '^IDENTITY_DATABASE_URL=postgresql://makrai_identity:[0-9a-f]\{64\}@postgres:5432/' .env
+grep -c '^IDENTITY_DATABASE_URL=postgresql://makrai_identity:[0-9a-f]\{64\}@postgres:5432/[A-Za-z0-9_]\{1,\}$' .env
 ```
 
-Not run. It prints `1`, then `1`: one line for the key, and that line has the right shape.
+Not run. It prints `1`, then `1`: one line for the key, and that line has the shape
+`ops/host/makrai-rotate-secrets.sh` checks (`identity_shape`), database name included.
 `cat .env.new > .env` keeps the file's owner and mode. Hex, not base64: a base64
 password can contain `/` and `+`, which a URL would have to escape.
 
-**A host built from this section before 18 December 2026** appended the line without
+**A host built from this section between 8 October and 18 December 2026** appended the line without
 removing the example's, so its `.env` has two `IDENTITY_DATABASE_URL` lines: the quoted
 default first, the generated one last. The app runs on the generated one, because Compose
 takes the last line for a key and section 6.4 reads only the unquoted form. But the
@@ -3403,24 +3404,31 @@ file, once a code is enrolled, and part A is not run on such a host.
 Every step runs as root, in the owner's session (12.1), in a terminal outside the Claude app. Keep this first
 session open until step 5 has passed. Never paste the QR code, the secret or a password anywhere.
 
-1. The checks. They show that the operator has no sudo, that sshd reads its drop-ins, that no other drop-in
-   sets a keyword the tracked one sets (sshd keeps the first value it reads), and that the clock is
-   synchronised, since every code depends on it:
+1. The checks. They show that the operator has no sudo; that the drop-ins are read before any other
+   setting; that no other drop-in, and no `Match` block, sets a keyword the tracked one sets (sshd keeps the
+   first value it reads, and `ChallengeResponseAuthentication` is the old name of
+   `KbdInteractiveAuthentication`); that root cannot log in with a password over SSH, since step 2 gives root
+   one; and that the clock is synchronised, since every code depends on it:
 
    ```bash
    OP=$(stat -c %U /srv/makrai/app)
    id -nG "$OP" | tr ' ' '\n' | grep -cx sudo
-   grep -n '^Include' /etc/ssh/sshd_config
-   grep -HiE '^\s*(AuthorizedKeysFile|PubkeyAuthentication|KbdInteractiveAuthentication|PasswordAuthentication|UsePAM|PermitRootLogin|AuthenticationMethods|LogLevel)\b' /etc/ssh/sshd_config.d/*.conf
+   awk '!/^[[:space:]]*(#|$)/{print; exit}' /etc/ssh/sshd_config
+   grep -HiE '^\s*(AuthorizedKeysFile|PubkeyAuthentication|KbdInteractiveAuthentication|ChallengeResponseAuthentication|PasswordAuthentication|UsePAM|PermitRootLogin|AuthenticationMethods|LogLevel|Match)\b' /etc/ssh/sshd_config.d/*.conf
+   grep -ciE '^\s*Match\b' /etc/ssh/sshd_config
+   S=$(sshd -T); { ! grep -qx 'permitrootlogin yes' <<<"$S" || { grep -qx 'passwordauthentication no' <<<"$S" && grep -qx 'kbdinteractiveauthentication no' <<<"$S"; }; } && echo no-root-password-over-ssh
    timedatectl show -p NTPSynchronized
    ```
 
-   Not run in this form. It prints `0`; then a line `Include /etc/ssh/sshd_config.d/*.conf`, which must come
-   before any other setting in the file; then nothing, or a cloud image's own line such as
+   Not run in this form. It prints `0`; then `Include /etc/ssh/sshd_config.d/*.conf`, the first setting in
+   the main file; then nothing, or a cloud image's own line such as
    `/etc/ssh/sshd_config.d/50-cloud-init.conf:PasswordAuthentication no` (or a `No such file` message when
-   there is no drop-in at all); then `NTPSynchronized=yes`. If the first line prints `1`, take the operator
-   out of the group with `gpasswd -d "$OP" sudo` (section 12). If a drop-in sets `PasswordAuthentication yes`,
-   or sets any other keyword in the list, stop: it would win over the tracked file.
+   there is no drop-in at all); then `0`; then `no-root-password-over-ssh`; then `NTPSynchronized=yes`. If
+   the first line prints `1`, take the operator out of the group with `gpasswd -d "$OP" sudo` (section 12).
+   If the second line is not the `Include`, if a drop-in sets `PasswordAuthentication yes` or any other
+   keyword in the list, or if a `Match` block appears, stop: it would win over the tracked file. If
+   `no-root-password-over-ssh` is missing, stop too: root would accept a password over SSH from step 2
+   until the switch, and again after a rollback. The rollback returns the host to this checked state.
 2. Root's console password, which 12.5's recovery needs, and the PAM module. Generate the password in the
    password manager, letters and digits only (ADR-0010), and type it twice at the prompt:
 
@@ -3464,20 +3472,39 @@ session open until step 5 has passed. Never paste the QR code, the secret or a p
    [ "$(stat -c '%a %U' /root/.google_authenticator)" = '400 root' ] \
      && dpkg -L libpam-google-authenticator | grep -q '/pam_google_authenticator\.so$' \
      && install -d -m 0700 /root/makrai-stage \
-     && { [ -e /root/makrai-stage/pam.d-sshd.orig ] || ( umask 077; cat /etc/pam.d/sshd > /root/makrai-stage/pam.d-sshd.orig ); } \
+     && { [ -s /root/makrai-stage/pam.d-sshd.orig ] || ( umask 077; cat /etc/pam.d/sshd > /root/makrai-stage/pam.d-sshd.orig ); } \
      && test -s /root/makrai-stage/pam.d-sshd.orig && echo ready
+   diff /root/makrai-stage/pam.d-sshd.orig /srv/makrai/app/ops/host/pam.d-sshd
    ```
 
-   Not run in this form. It prints `ready`; without it, stop. Then run the install chain of 12.5 (the block
+   Not run in this form. It prints `ready`; without it, stop. A copy left empty by an interrupted run is
+   taken again. Then `diff` prints how the tracked file differs from this host's. Against production's own
+   file (commit 9f3e15d8) it prints only this, the code replacing the password:
+
+   ```output
+   4c4,5
+   < @include common-auth
+   ---
+   > # ADR-0010 (OD I.5): the TOTP code replaces the password. No nullok: a missing secret refuses the login.
+   > auth required pam_google_authenticator.so
+   ```
+
+   Any other difference means this release's stock file is not the one the tracked copy was made from, and
+   installing the copy would change those lines too: stop, and bring the diff to the owner. Then run the install chain of 12.5 (the block
    after "Then run one chain at the console"), here in this session, with the first hash in place of
    `<pam.d-sshd sha256>` and the second in place of `<50-makrai-sshd.conf sha256>`. It stages both files,
    compares them with the two values, installs them, checks the configuration and reloads sshd, each step
-   only if the one before it succeeded. It prints two lines ending `OK`, and `sshd -t` prints nothing. Then
-   write both markers, with one time. The block writes them only if the live files are the staged ones and
-   no switch time is recorded yet:
+   only if the one before it succeeded. It prints two lines ending `OK`, and `sshd -t` prints nothing. If
+   anything else is printed, the reload may not have happened: do not write the markers, and run the
+   rollback below. Otherwise write both markers, with one time. The block writes them only if the
+   configuration is valid and sets the key and then the code, the live files are the staged ones, and no
+   switch time is recorded yet:
 
    ```bash
-   cmp -s /root/makrai-stage/pam.d-sshd /etc/pam.d/sshd \
+   sshd -t \
+     && sshd -T | grep -qx 'authenticationmethods publickey,keyboard-interactive:pam' \
+     && sshd -T | grep -qx 'kbdinteractiveauthentication yes' \
+     && cmp -s /root/makrai-stage/pam.d-sshd /etc/pam.d/sshd \
      && cmp -s /root/makrai-stage/50-makrai-sshd.conf /etc/ssh/sshd_config.d/50-makrai-sshd.conf \
      && [ ! -e /etc/makrai/ssh-two-factor-since ] \
      && install -d -m 0755 /etc/makrai \
@@ -3507,8 +3534,19 @@ session open until step 5 has passed. Never paste the QR code, the secret or a p
    host name and the process (`sshd` or, from OpenSSH 9.8, `sshd-session`). The filter keeps only those two
    kinds of line, because sshd also logs `Accepted key ... found at` and `Accepted google_authenticator`,
    which are not logins. On the build machine it ran on four sample lines, one of each kind, and kept the
-   two logins. Close the first session after that, and record a new access baseline (12.2): the sshd and
-   PAM hashes have changed.
+   two logins. If no `Verification code:` prompt came, or the filter prints fewer than two lines, the
+   switch did not take effect: run the rollback below from the first session.
+
+   Then the two refusals, from a third terminal, each with the 12.1 command. Not run in this form:
+   - the command as it is, pressing Enter at each `Verification code:` prompt, ends with
+     `Permission denied (keyboard-interactive).`: the key alone is refused;
+   - the command with `-o PubkeyAuthentication=no` added ends at once with `Permission denied (publickey).`
+     and no code prompt: no key, no code stage.
+
+   The module allows three tries in 30 seconds (`-r 3 -R 30`), and the empty codes may count, so wait
+   30 seconds before the next login. Close the first session after that, and record a new access baseline
+   (12.2): the sshd and PAM hashes have changed. On staging, Step 10 item 6 then creates
+   `allowed-keys.fp`, which the baseline hashes, so record it again after that item.
 
 **If the second login fails,** go back to the first session, which is still open, and put back the saved PAM
 file. The rollback removes the drop-in and both markers, so the host is as it was before step 4:

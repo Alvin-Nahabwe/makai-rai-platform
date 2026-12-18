@@ -60,8 +60,8 @@ It is for the owner alone, behind Cloudflare Access, and it is not for anything 
 | Origin certificate | `makrai.org` and `*.makrai.org` | its own, for `staging.makrai.org` only, with its own private key |
 | `/etc/makrai/site-origin` | absent, which means production | present, holding `https://staging.makrai.org` (step 6) |
 | Registry token | production's | a second classic token with `read:packages`, its own 90-day expiry and its own row in the credential register |
-| Backup targets | production's Storage Box paths | its own `OFFSITE_TARGET` and `OFFSITE_AUDIT_TARGET`, in its own sub-account or its own directory. Staging's copies must never land in production's path. |
-| Storage Box keys | production's | the operator's `.ssh/makrai_offsite` and root's `/root/.ssh/makrai_auditlog` are generated on staging and authorized for staging's sub-account only. Copying production's keys would let staging write to production's box. |
+| Backup targets | production's Storage Box paths | its own `OFFSITE_TARGET` and `OFFSITE_AUDIT_TARGET`, in two sub-accounts of its own (Step 10 item 2). Staging's copies must never land in production's path. |
+| Storage Box keys | production's | the operator's `.ssh/makrai_offsite` and root's `/root/.ssh/makrai_auditlog` are generated on staging and authorized for staging's own sub-accounts only. Copying production's keys would let staging write to production's box. |
 | Healthchecks | production's checks | eight checks of its own, named `staging-` and the job (below). There is no check for the reminder job. |
 
 Ubuntu 26.04's own tools differ from GNU and from production's where a runbook leans on them:
@@ -96,8 +96,9 @@ The keys in staging's `/srv/makrai/app/.env` that differ:
 | `OFFSITE_TARGET`, `OFFSITE_AUDIT_TARGET` | production's | staging's own (above) |
 | `SYNTHETIC_EMAIL`, `SYNTHETIC_ORG_SLUG`, `SYNTHETIC_PROJECT_ID`, `SYNTHETIC_STAGE`, `SYNTHETIC_QUESTION_ID` | production's synthetic account and project | a synthetic account and project created in the staging app (8.5, Step 11 describes them) |
 
-Staging's eight healthchecks keys. Each check gets the schedule and grace of production's check for the
-same job, and its own ping URL. A staging ping sent to production's URL would satisfy production's
+Staging's eight healthchecks keys. Each check gets the job's crontab schedule, its own ping URL, and
+production's grace where Step 7's block can tell which of production's checks runs on the same schedule
+(a default otherwise). A staging ping sent to production's URL would satisfy production's
 dead-man check, so no URL is shared.
 
 | Key | Job |
@@ -311,7 +312,7 @@ typed, pasted or shown. The block does both through healthchecks' API (v3), with
    `ops/host/crontab.operator` and `ops/host/crontab.root`.
 3. In healthchecks, check that each name from `staging-backup` to `staging-synthetic` appears once. Then,
    on the same **Settings** page under **API Access**, click **Revoke** beside **API key**, so that no
-   read-write key is left.
+   read-write key is left. These labels were not checked against the live page.
 
 Then do 4.1 with staging's own token: create a second classic token with `read:packages` only and a
 90-day expiry, log the staging host in with it, and record its expiry in its own register row.
@@ -429,19 +430,22 @@ item 8. Two-factor SSH (item 4) comes before every other change to sshd, for the
      ( umask 077; V="$v" awk -v k="$k" 'index($0,k"=")==1{print k"="ENVIRON["V"];d=1;next}{print}END{if(!d)print k"="ENVIRON["V"]}' "$f" >"$f.new" ) \
      && cat "$f.new" >"$f" && rm -f "$f.new"; }
    read -r -p 'audit-log sub-account username: ' AU
-   [[ $AU =~ ^u[0-9]+-sub[0-9]+$ ]] && set_env OFFSITE_AUDIT_TARGET "$AU@$AU.your-storagebox.de:"
    B=$(sed -n 's/^OFFSITE_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env)
+   if [[ ! $B =~ ^u[0-9]+-sub[0-9]+$ ]]; then echo 'OFFSITE_TARGET is not a sub-account: fix item 3 first'
+   elif [[ ! $AU =~ ^u[0-9]+-sub[0-9]+$ || $AU == "$B" ]]; then echo 'not the audit-log sub-account: run again'
+   else set_env OFFSITE_AUDIT_TARGET "$AU@$AU.your-storagebox.de:"; fi
    A=$(sed -n 's/^OFFSITE_AUDIT_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env)
    [[ $B =~ ^u[0-9]+-sub[0-9]+$ && $A =~ ^u[0-9]+-sub[0-9]+$ && $A != "$B" ]] && echo two-sub-accounts
    stat -c '%a %U' /srv/makrai/app/.env
    ```
 
-   Not run on a host. It prints `two-sub-accounts`, then `600` and the operator's name. No
-   `two-sub-accounts` line means a name that is not a sub-account's, or the backups sub-account given
-   again: run the block again with the audit-log sub-account's username, which replaces the line. On the
-   build machine the block ran against a scratch file with three names: a second sub-account printed
-   `two-sub-accounts`, while the backups sub-account and a main account's username printed nothing, and the
-   main account's was not written. Step 8 (the first deployment) comes before part C, which needs
+   Not run on a host. It prints `two-sub-accounts`, then `600` and the operator's name. It writes
+   nothing when `OFFSITE_TARGET` is not a sub-account's (fix item 3 first), or when the name given is not a
+   sub-account's or is the backups one (run the block again with the audit-log sub-account's username; a
+   later run replaces the line). On the build machine it ran against a scratch file: the backups
+   sub-account's name and a main account's were refused and not written, a second sub-account printed
+   `two-sub-accounts`, a third given next replaced it, the mode stayed 600, and a directory-style
+   `OFFSITE_TARGET` was refused. Step 8 (the first deployment) comes before part C, which needs
    `WEB_IMAGE` in `.env`.
 6. Before part C, two things it needs that no document in the repository creates. The first is
    `/etc/makrai/allowed-keys.fp`, which the reconcile in part C's post-check refuses to run without. It lists
@@ -525,8 +529,7 @@ item 8. Two-factor SSH (item 4) comes before every other change to sshd, for the
 
 Not installed on staging: the console break-glass hook of ADR-0010 (`makrai-break-glass-session` and
 `pam.d-login` in the README's install map). The tracked `pam.d-login` is a whole copy of production's
-`/etc/pam.d/login`. Ubuntu 26.04 ships that file in its `login` package, built from util-linux, and its text
-has not been compared with the tracked copy, so installing the copy on staging could change more than the
+`/etc/pam.d/login`. Ubuntu 26.04's own `/etc/pam.d/login` has not been compared with the tracked copy, so installing the copy on staging could change more than the
 one hook line. Until it is compared, a Hetzner Console login on staging writes no integrity entry and sends
 no notice. The next nightly reconcile counts it in `consoleLoginsWithoutEntry`, a failing field, and its
 check goes red. 12.5's "confirm that the break-glass notice email arrived" does not apply on staging. Use the
