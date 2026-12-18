@@ -983,9 +983,14 @@ seal line failed with `the journal export failed`, as staging's first run showed
 
 journalctl's own warnings on the seal export are passed to the log. One, `Journal file <path>
 corrupted, ignoring file.`, is printed on every run while that file stays in `/var/log/journal`,
-so every hour without a new seal line fails until it is gone; nothing is lost meanwhile, since
-neither cursor moves. Check the file as root with `journalctl --verify --file=<path>`, then move it
-out of `/var/log/journal`.
+so every hour without a new seal line fails until it is gone. Neither cursor moves meanwhile, so
+nothing is skipped while journald still holds the entries; its size and age limits will delete
+them after a stall of days, so act within a day. Check the file as root with
+`journalctl --verify --file=<path>` (it only reads). If its name has no `@` (the active
+`system.journal`), run `journalctl --rotate` first, so that it becomes an archived
+`system@….journal`: journald keeps writing to a file that is open even after it is moved. Then
+move only the archived file (`*@*.journal` or `*.journal~`) out of `/var/log/journal`, and keep
+it: no export read its entries while it was damaged, so it may be the only copy of audit lines.
 
 **Check, after the first real seal.** Within 65 minutes the off-site store holds an
 `auditlog-*.journal.gz` that contains a `SEAL_CREATED` entry:
