@@ -158,9 +158,8 @@ full procedure, the schedule and what each job reports.
   ```
 
   Not run on a host. It prints the release, then `OK`, `644 root:root` and `1`.
-  It installs into the stage, a new file, and moves that into place, because on
-  staging's Ubuntu 26.04 uutils `install` onto an existing file is not yet known
-  to work (docs/runbooks/staging.md section 3). A `FAILED` line means the
+  It installs into the stage, a new file, and moves that into place, so the
+  file checked is the file installed. A `FAILED` line means the
   checkout is not the reviewed commit: nothing is installed.
 - **`52makrai-reboot`** is a whole drop-in file, installed as it stands. It lets
   unattended upgrades reboot the host at 03:30 host time (the host runs UTC) when

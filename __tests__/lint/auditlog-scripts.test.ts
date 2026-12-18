@@ -57,17 +57,24 @@ const STUBS: Record<string, string> = {
   // pre-fix export, the oldest entry and one JSON file per day.
   journalctl: `{ echo CALL; printf '%s\\n' "$@"; } >> "$REC/journalctl"
 [ -z "\${STUB_JOURNAL_FAIL:-}" ] || { echo "journalctl: stand-in failure" >&2; exit 1; }
-cursor= since= oldest= seal=
+cursor= since= oldest= seal= show=
 prev=
 for a in "$@"; do
   case "$a" in
     --grep=*) seal=1 ;;
     --cursor-file=*) cursor=\${a#--cursor-file=} ;;
     --since=*) since=\${a#--since=} ;;
+    --show-cursor) show=1 ;;
     +1) [ "$prev" = -n ] && oldest=1 ;;
   esac
   prev=$a
 done
+# systemd 259 counts --cursor-file with --since, --cursor and --after-cursor and refuses more than one
+# (journalctl.c parse_argv, v259; v255 did not count --cursor-file). Staging's first run met it, 2026-12-18.
+if [ -n "$cursor" ] && [ -n "$since" ]; then
+  echo "Please specify only one of --since=, --cursor=, --cursor-file=, and --after-cursor=." >&2
+  exit 1
+fi
 if [ -n "$oldest" ]; then
   [ -n "\${STUB_OLDEST_US:-}" ] && printf '{"__REALTIME_TIMESTAMP":"%s","_BOOT_ID":"b"}\\n' "$STUB_OLDEST_US"
   exit 0
@@ -86,17 +93,24 @@ if [ -n "$seal" ]; then
   [ -z "\${STUB_SEAL_JOURNAL_FAIL:-}" ] || { echo "journalctl: stand-in seal failure" >&2; exit 1; }
   [ -z "\${STUB_SEAL_WARN:-}" ] || echo "$STUB_SEAL_WARN" >&2
   [ -n "$cursor" ] && printf 's=seal-stand-in;i=%s\\n' "$RANDOM" > "$cursor"
-  [ -n "\${STUB_SEAL_JOURNAL:-}" ] || exit "\${STUB_SEAL_STATUS:-1}"
-  cat "$STUB_SEAL_JOURNAL" 2>/dev/null
-  exit "\${STUB_SEAL_STATUS:-0}"
+  st=\${STUB_SEAL_STATUS:-1}
+  if [ -n "\${STUB_SEAL_JOURNAL:-}" ]; then
+    cat "$STUB_SEAL_JOURNAL" 2>/dev/null
+    st=\${STUB_SEAL_STATUS:-0}
+  fi
+  # --show-cursor: what --cursor-file would hold, as the last line of stdout (update_cursor, v255 and v259).
+  [ -z "$show" ] || [ -n "\${STUB_NO_ENTRIES:-}" ] || printf -- '-- cursor: s=seal-stand-in;i=%s\\n' "$RANDOM" 2>/dev/null
+  exit "$st"
 fi
 [ -n "\${STUB_JOURNAL:-}" ] && cat "$STUB_JOURNAL"
 [ -n "$cursor" ] && printf 's=stand-in;i=%s\\n' "$RANDOM" > "$cursor"
+# No cursor line when the journal held no entry at all ($STUB_NO_ENTRIES), as journalctl prints none.
+[ -z "$show" ] || [ -n "\${STUB_NO_ENTRIES:-}" ] || printf -- '-- cursor: s=stand-in;i=%s\\n' "$RANDOM"
 exit 0`,
 
   // cat: the real one, unless told the disk is full, and then only for a write into the seal export's own
   // file: it reads its input, says what GNU cat says on ENOSPC, and exits 1.
-  cat: `if [ -n "\${STUB_SEAL_DISK_FULL:-}" ] && [[ $(readlink /proc/$$/fd/1 2>/dev/null) == */auditlog-seal.part ]]; then
+  cat: `if [ -n "\${STUB_SEAL_DISK_FULL:-}" ] && [[ $(readlink /proc/$$/fd/1 2>/dev/null) == */auditlog-seal.part?(.raw) ]]; then
   /bin/cat >/dev/null; echo "cat: write error: No space left on device" >&2; exit 1
 fi
 exec /bin/cat "$@"`,
@@ -383,8 +397,11 @@ describe('makrai-auditlog-ship.sh', () => {
         'SYSLOG_FACILITY=10', '+', '_COMM=login', '+',
         '_COMM=passwd', '+', '_COMM=chpasswd', '+', 'SYSLOG_IDENTIFIER=makrai-break-glass',
       ]);
-      expect(argv).toContain('--since=-26h');
-      expect(argv.find((a) => a.startsWith('--cursor-file='))).toMatch(new RegExp(`^--cursor-file=${s.state}/auditlog\\.cursor`));
+      // A first run: 26 hours back, with journalctl's own cursor line, never --since beside --cursor-file,
+      // which systemd 259 refuses. The line is taken off the export (the file below is JOURNAL exactly)
+      // and its cursor kept.
+      expect(argv.slice(0, argv.indexOf('-o'))).toEqual(['--no-pager', '--since=-26h', '--show-cursor']);
+      expect(r.journalctl.flat().filter((a) => a.startsWith('--cursor-file='))).toEqual([]);
 
       // One file on the box, named by its UTC time, holding the export unchanged.
       const shipped = readdirSync(s.remote);
@@ -397,6 +414,20 @@ describe('makrai-auditlog-ship.sh', () => {
       expect(readFileSync(path.join(s.state, 'auditlog.cursor'), 'utf8')).toMatch(/^s=stand-in;/);
       expect(r.curl).toBe(`url = "${SHIP_PING}"\n\n`);
       expect(r.stdout).toBe('shipped=1 deleted=0 pending=0\n');
+    });
+  });
+
+  it('a first run over a journal with no entry in the 26 hours keeps no cursor, so the next run starts 26 hours back again (systemd 259)', () => {
+    withSandbox((s) => {
+      const r = run(s, SHIP, [], { env: { STUB_NO_ENTRIES: '1' } });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.journalctl.map((c) => c.slice(0, c.indexOf('-o')))).toEqual([
+        ['--no-pager', '--since=-26h', '--show-cursor'],
+        ['--no-pager', '--since=-26h', '--show-cursor'],
+      ]);
+      // journalctl printed no cursor line, so none is kept: as --cursor-file left the file absent before 259.
+      expect(readdirSync(s.state).filter((f) => f.includes('cursor') || f.includes('.part') || f.includes('.raw'))).toEqual([]);
+      expect(readdirSync(s.remote)).toHaveLength(1);
     });
   });
 
@@ -435,13 +466,14 @@ describe('makrai-auditlog-ship.sh', () => {
         '{"timestamp":"2026-10-15T00:31:00.000Z","level":"info","event":"SEAL_CREATED_X","details":{}}',
         '{"timestamp":"2026-10-15T00:31:00.000Z","level":"info","event":"SEAL_REVEALED","details":{"note":"event\\":\\"SEAL_CREATED"}}',
       ]) expect(pattern.test(decoy), decoy).toBe(false);
-      expect(seal[0].find((a) => a.startsWith('--cursor-file='))).toMatch(new RegExp(`^--cursor-file=${s.state}/auditlog-seal\\.cursor`));
-      expect(seal[0]).toContain('--since=-26h');
+      // A first run: 26 hours back, with journalctl's own cursor line, not --cursor-file (systemd 259).
+      expect(seal[0].slice(0, seal[0].indexOf('-o'))).toEqual(['--no-pager', '--since=-26h', '--show-cursor']);
+      expect(readFileSync(path.join(s.state, 'auditlog-seal.cursor'), 'utf8')).toMatch(/^s=seal-stand-in;i=\d+\n$/);
       // The audit export names no container, and the two cursors are two files.
       const audit = r.journalctl.filter((c) => !c.includes(SEAL_TAG));
       expect(audit).toHaveLength(1);
       expect(audit[0].join(' ')).not.toContain('CONTAINER_TAG');
-      expect(audit[0].find((a) => a.startsWith('--cursor-file='))).not.toBe(seal[0].find((a) => a.startsWith('--cursor-file=')));
+      expect(readFileSync(path.join(s.state, 'auditlog.cursor'), 'utf8')).toMatch(/^s=stand-in;i=\d+\n$/);
     });
   });
 
