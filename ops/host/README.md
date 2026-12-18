@@ -333,10 +333,18 @@ stage. `<commit>` is that reviewed commit; the agent supplies the hashes:
 for f in 50-makrai-sshd.conf makrai-lib.sh makrai-email-scan.sh email-shape.regex makrai-backup.sh makrai-backup-check.sh makrai-auditlog-ship.sh makrai-auditlog-reconcile.sh makrai-prefix-export.sh crontab.root auditlog.mjs integrity-hash.mjs; do printf '%s ' "$f"; git show "<commit>:ops/host/$f" | sha256sum; done
 ```
 
-**A. `LogLevel VERBOSE`, first and on its own.** It needs nothing else, and goes in before part
-C. The chain, in the form of deployment.md 12.5 with this one file, ends by recording when the
-reload happened in `/etc/makrai/ssh-verbose-since`, as Task 23 recorded the switch: logins
-before that time, the window that installs it included, are reported as `preVerboseLogins`.
+**A. `LogLevel VERBOSE`, first and on its own.** On production it needed nothing else, and it
+goes in before part C. The chain, in the form of deployment.md 12.5 with this one file, ends by
+recording when the reload happened in `/etc/makrai/ssh-verbose-since`, as Task 23 recorded the
+switch: logins before that time, the window that installs it included, are reported as
+`preVerboseLogins`.
+
+**Only where two-factor SSH is already on.** The drop-in also holds
+`AuthenticationMethods publickey,keyboard-interactive:pam`. On production that was in place from
+Task 23, so part A changed only the log level. On a new host, part A alone would send the code stage
+to Ubuntu's own `/etc/pam.d/sshd` before any code is enrolled (read from the files, not tried). There,
+deployment.md 12.7 installs this drop-in with the PAM file and writes `ssh-verbose-since` as well,
+and part A is skipped.
 
 ```bash
 test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \

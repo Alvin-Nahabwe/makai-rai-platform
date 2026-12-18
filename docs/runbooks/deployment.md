@@ -72,10 +72,21 @@ apt install -y curl git ufw
 
 ### 1.5 Set the timezone
 
+The server runs on UTC. Every schedule in these runbooks is written in UTC: the crontabs in
+`ops/host/`, the healthchecks checks (time zone UTC) and the times in backup-restore.md 1.3, which
+recorded production's clock as `Etc/UTC` on 2026-08-29. cron reads the server's clock, so on another
+zone every daily job fires at the wrong hour and its check reports it missing. Until 18 December 2026
+this step set `Africa/Kampala`. Staging was built from it and came up on EAT, and its clock was
+moved to UTC on 2026-12-16. cron is restarted so that it picks up the new zone:
+
 ```bash
-timedatectl set-timezone Africa/Kampala
-timedatectl
+timedatectl set-timezone Etc/UTC && systemctl restart cron
+timedatectl show -p Timezone --value
 ```
+
+Not run. It prints `Etc/UTC`. On staging on 2026-12-16 the owner ran the same two commands, with
+`timedatectl show -p Timezone --value` before them as well, and it printed `Africa/Kampala` and then
+`Etc/UTC`.
 
 ---
 
@@ -206,19 +217,51 @@ ADMIN_NAME="Platform Admin"
 >
 > **Generate a strong password:** `openssl rand -base64 24`
 
-Then append the identity lane's URL, generated on the server so the password is
+Then write the identity lane's URL, generated on the server so the password is
 never displayed, typed or pasted (run from `/srv/makrai/app`, in a terminal outside
-any AI session):
+any AI session). Run it once, before section 6.4 provisions the role: a second run
+makes a new password that the role does not have. `.env.example` ships a quoted
+`IDENTITY_DATABASE_URL` line with the local default, so the block first removes every
+line the key already has, then appends the new one:
 
 ```bash
 umask 077
+awk 'index($0,"IDENTITY_DATABASE_URL=")!=1' .env > .env.new && cat .env.new > .env && rm -f .env.new
 printf 'IDENTITY_DATABASE_URL=postgresql://makrai_identity:%s@postgres:5432/%s\n' \
   "$(openssl rand -hex 32)" "$(sed -n 's/^POSTGRES_DB=//p' .env)" >> .env
+grep -c '^IDENTITY_DATABASE_URL=' .env
 grep -c '^IDENTITY_DATABASE_URL=postgresql://makrai_identity:[0-9a-f]\{64\}@postgres:5432/' .env
 ```
 
-The last line prints `1` and nothing else. Hex, not base64: a base64 password can
-contain `/` and `+`, which a URL would have to escape.
+Not run. It prints `1`, then `1`: one line for the key, and that line has the right shape.
+`cat .env.new > .env` keeps the file's owner and mode. Hex, not base64: a base64
+password can contain `/` and `+`, which a URL would have to escape.
+
+**A host built from this section before 18 December 2026** appended the line without
+removing the example's, so its `.env` has two `IDENTITY_DATABASE_URL` lines: the quoted
+default first, the generated one last. The app runs on the generated one, because Compose
+takes the last line for a key and section 6.4 reads only the unquoted form. But the
+secrets rotation's pre-check (`ops/host/makrai-rotate-secrets.sh`, README "Rotating the
+production secrets") requires one line and no quoted one, so it fails there. Count them,
+as root:
+
+```bash
+grep -c '^IDENTITY_DATABASE_URL=' /srv/makrai/app/.env
+grep -c "^IDENTITY_DATABASE_URL=[\"']" /srv/makrai/app/.env
+```
+
+Not run. `1` and `0` mean the file is right. `2` and `1` mean it has the old default line;
+remove that line only, keeping the file's owner and mode, and count again:
+
+```bash
+( umask 077; grep -v "^IDENTITY_DATABASE_URL=[\"']" /srv/makrai/app/.env > /srv/makrai/app/.env.new ) \
+  && cat /srv/makrai/app/.env.new > /srv/makrai/app/.env && rm -f /srv/makrai/app/.env.new
+grep -c '^IDENTITY_DATABASE_URL=' /srv/makrai/app/.env
+grep -c "^IDENTITY_DATABASE_URL=[\"']" /srv/makrai/app/.env
+```
+
+Not run. It prints `1` and `0`. The running containers are not touched, and they already use
+the line that stays. Any other pair of counts: stop, and do not edit the file by hand.
 
 ### 4.1 The registry pull credential
 
@@ -3201,6 +3244,10 @@ From the console:
     `kbdinteractiveauthentication yes`, `authenticationmethods publickey,keyboard-interactive:pam`
     and `authorizedkeysfile .ssh/authorized_keys`.
 
+  A reinstall leaves `/etc/makrai/ssh-two-factor-since` and `ssh-verbose-since` as they are. They
+  record when the switch first went in (12.7), and the nightly reconcile measures from them: a later
+  time would excuse the logins before it.
+
   To reinstall the tracked files, follow the rule for every install from the checkout into a
   root-owned path ([`ops/host/README.md`](../../ops/host/README.md), "Installing from the
   checkout"). The server checkout is owned by, and writable by, the operator account. So each
@@ -3342,3 +3389,140 @@ server while nightly backups succeed, and about 41 to 42 days counting the off-s
 longer than the 30 days (NFR-PRIV-07) the requirement sets (register D-324). The privacy notice says
 "about 43 days": 43 is the operating documents' safe upper bound, which `backup-restore.md`
 explains. Nothing more is done for them.
+
+### 12.7 Switching two-factor SSH on, on a new host
+
+Production was switched on by hand in Task 23, and nothing above installs the switch from the start. A
+new host, staging or a rebuilt production, is switched on here, once. Do it before part A of the README's
+audit-log install, and before anything else that changes sshd. `ops/host/50-makrai-sshd.conf` holds both
+`LogLevel VERBOSE` and `AuthenticationMethods publickey,keyboard-interactive:pam`. Installed alone, it would
+send the code stage to Ubuntu's own `/etc/pam.d/sshd`, which asks for root's password over SSH, or refuses
+root when root has none. That is read from the files, not tried. So the drop-in goes in with the tracked PAM
+file, once a code is enrolled, and part A is not run on such a host.
+
+Every step runs as root, in the owner's session (12.1), in a terminal outside the Claude app. Keep this first
+session open until step 5 has passed. Never paste the QR code, the secret or a password anywhere.
+
+1. The checks. They show that the operator has no sudo, that sshd reads its drop-ins, that no other drop-in
+   sets a keyword the tracked one sets (sshd keeps the first value it reads), and that the clock is
+   synchronised, since every code depends on it:
+
+   ```bash
+   OP=$(stat -c %U /srv/makrai/app)
+   id -nG "$OP" | tr ' ' '\n' | grep -cx sudo
+   grep -n '^Include' /etc/ssh/sshd_config
+   grep -HiE '^\s*(AuthorizedKeysFile|PubkeyAuthentication|KbdInteractiveAuthentication|PasswordAuthentication|UsePAM|PermitRootLogin|AuthenticationMethods|LogLevel)\b' /etc/ssh/sshd_config.d/*.conf
+   timedatectl show -p NTPSynchronized
+   ```
+
+   Not run in this form. It prints `0`; then a line `Include /etc/ssh/sshd_config.d/*.conf`, which must come
+   before any other setting in the file; then nothing, or a cloud image's own line such as
+   `/etc/ssh/sshd_config.d/50-cloud-init.conf:PasswordAuthentication no` (or a `No such file` message when
+   there is no drop-in at all); then `NTPSynchronized=yes`. If the first line prints `1`, take the operator
+   out of the group with `gpasswd -d "$OP" sudo` (section 12). If a drop-in sets `PasswordAuthentication yes`,
+   or sets any other keyword in the list, stop: it would win over the tracked file.
+2. Root's console password, which 12.5's recovery needs, and the PAM module. Generate the password in the
+   password manager, letters and digits only (ADR-0010), and type it twice at the prompt:
+
+   ```bash
+   passwd root
+   passwd -S root | cut -d' ' -f1,2
+   apt-get update && apt-get install -y libpam-google-authenticator
+   dpkg -L libpam-google-authenticator | grep -c '/pam_google_authenticator\.so$'
+   ```
+
+   Not run in this form. After the two prompts it prints `root P`, then apt's output, then `1`.
+3. Enrol the code on the owner's phone. The issuer names the phone's entry: `makrai` on production and
+   `makrai-staging` on staging, so that the two are never confused. The flags are those of 12.3. Scan the QR
+   code; when the tool asks `Enter code from app (-1 to skip):`, enter the code the app shows, never `-1`:
+
+   ```bash
+   read -r -p 'issuer (makrai on production, makrai-staging on staging): ' ISSUER
+   [[ $ISSUER =~ ^makrai(-staging)?$ ]] \
+     && google-authenticator -t -d -f -r 3 -R 30 -w 3 -e 0 -Q UTF8 -l makrai-root -i "$ISSUER" -s /root/.google_authenticator
+   stat -c '%a %U' /root/.google_authenticator
+   grep -cE '^[0-9]{8}$' /root/.google_authenticator
+   grep -cxE '" (TOTP_AUTH|DISALLOW_REUSE)' /root/.google_authenticator
+   ```
+
+   Not run in this form. After the QR code and the code it prints `400 root`, `0` (no emergency codes) and
+   `2`.
+4. The switch. First compute the two sha256 values on the workstation, in the checkout, with the reviewed,
+   merged release commit checked out:
+
+   ```bash
+   for p in ops/host/pam.d-sshd ops/host/50-makrai-sshd.conf; do
+     git show "HEAD:$p" | sha256sum | cut -d' ' -f1
+   done | paste -sd' '
+   ```
+
+   Not run in this form. It prints two hashes on one line: `pam.d-sshd`'s, then `50-makrai-sshd.conf`'s.
+   On the host, check that the code is enrolled and the module installed, and save the live PAM file once,
+   as the rollback copy:
+
+   ```bash
+   [ "$(stat -c '%a %U' /root/.google_authenticator)" = '400 root' ] \
+     && dpkg -L libpam-google-authenticator | grep -q '/pam_google_authenticator\.so$' \
+     && install -d -m 0700 /root/makrai-stage \
+     && { [ -e /root/makrai-stage/pam.d-sshd.orig ] || ( umask 077; cat /etc/pam.d/sshd > /root/makrai-stage/pam.d-sshd.orig ); } \
+     && test -s /root/makrai-stage/pam.d-sshd.orig && echo ready
+   ```
+
+   Not run in this form. It prints `ready`; without it, stop. Then run the install chain of 12.5 (the block
+   after "Then run one chain at the console"), here in this session, with the first hash in place of
+   `<pam.d-sshd sha256>` and the second in place of `<50-makrai-sshd.conf sha256>`. It stages both files,
+   compares them with the two values, installs them, checks the configuration and reloads sshd, each step
+   only if the one before it succeeded. It prints two lines ending `OK`, and `sshd -t` prints nothing. Then
+   write both markers, with one time. The block writes them only if the live files are the staged ones and
+   no switch time is recorded yet:
+
+   ```bash
+   cmp -s /root/makrai-stage/pam.d-sshd /etc/pam.d/sshd \
+     && cmp -s /root/makrai-stage/50-makrai-sshd.conf /etc/ssh/sshd_config.d/50-makrai-sshd.conf \
+     && [ ! -e /etc/makrai/ssh-two-factor-since ] \
+     && install -d -m 0755 /etc/makrai \
+     && T=$(date -u +%FT%TZ) && printf '%s\n' "$T" > /etc/makrai/ssh-verbose-since \
+     && printf '%s\n' "$T" > /etc/makrai/ssh-two-factor-since && echo switched
+   sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication|authenticationmethods|authorizedkeysfile|usepam|loglevel) ' | sort
+   cat /etc/makrai/ssh-verbose-since /etc/makrai/ssh-two-factor-since
+   ```
+
+   Not run in this form. It prints `switched`; then `authenticationmethods
+   publickey,keyboard-interactive:pam`, `authorizedkeysfile .ssh/authorized_keys`,
+   `kbdinteractiveauthentication yes`, `loglevel VERBOSE`, `passwordauthentication no`,
+   `permitrootlogin yes`, `pubkeyauthentication yes` and `usepam yes`; then the same time twice, shaped
+   `2026-12-16T09:41:07Z`. The markers are what the nightly reconcile measures from: logins after
+   `ssh-two-factor-since` must show the key and then the code, and before `ssh-verbose-since` a login's key
+   is not logged (README, "Logins and keys"). They are written once, here. A later reinstall (12.5) leaves
+   them as they are, because a later time would excuse the logins before it.
+5. A new login, from a second terminal on the owner's machine, with the command in 12.1. It asks for the
+   key's passphrase and then `Verification code:`. In that new session, run:
+
+   ```bash
+   journalctl _COMM=sshd _COMM=sshd-session --since -15min -o short | grep -E ': (Partial publickey|Accepted keyboard-interactive/pam) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from IP port PORT/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:FP/' | tail -n 2
+   ```
+
+   Not run in this form. It prints `Partial publickey for root from IP port PORT ssh2: ED25519 SHA256:FP`,
+   then `Accepted keyboard-interactive/pam for root from IP port PORT ssh2`, each after the
+   host name and the process (`sshd` or, from OpenSSH 9.8, `sshd-session`). The filter keeps only those two
+   kinds of line, because sshd also logs `Accepted key ... found at` and `Accepted google_authenticator`,
+   which are not logins. On the build machine it ran on four sample lines, one of each kind, and kept the
+   two logins. Close the first session after that, and record a new access baseline (12.2): the sshd and
+   PAM hashes have changed.
+
+**If the second login fails,** go back to the first session, which is still open, and put back the saved PAM
+file. The rollback removes the drop-in and both markers, so the host is as it was before step 4:
+
+```bash
+test -s /root/makrai-stage/pam.d-sshd.orig && cat /root/makrai-stage/pam.d-sshd.orig > /etc/pam.d/sshd \
+  && rm -f /etc/ssh/sshd_config.d/50-makrai-sshd.conf /etc/makrai/ssh-two-factor-since /etc/makrai/ssh-verbose-since \
+  && sshd -t && systemctl reload ssh && echo rolled-back
+```
+
+Not run in this form. It prints `rolled-back`. `cat` writes the saved copy into the live file, which keeps
+its mode, 0644. If the first session was closed too, run the same command at the Hetzner Console (12.5),
+which needs neither the key nor a code.
+
+Staging's switch on 2026-12-16 used one chain that did step 4's three parts together, with the two hashes
+typed in and the issuer `makrai-staging`. Its output was not recorded. The reconcile the owner ran on
+staging on 2026-12-18 printed `singleFactorLogins=0`, and 0 for every other failing count.

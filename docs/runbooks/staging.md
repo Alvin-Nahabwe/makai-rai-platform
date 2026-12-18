@@ -263,26 +263,55 @@ Not run. It prints `1`, `1`, `1`, `0`, `0`, then `600` and the operator's name, 
 other number is a wrong line: fix it with `set_env` and run the check again. The last line catches a
 misspelt `NGINX_CONF` before compose can mount a missing path.
 
-Then add staging's eight healthchecks keys, from the password manager at a hidden prompt, so that no URL
-is typed into the shell's history or shown. Create the eight checks first (section 3). The block defines
-`unset_env` first, copied from deployment.md section 8's session block:
+Then create staging's eight healthchecks checks and write their ping URLs into `.env`, so that no URL is
+typed, pasted or shown. The block does both through healthchecks' API (v3), with a read-write API key:
 
-```bash
-unset_env() { local k="$1" f=/srv/makrai/app/.env
-  ( umask 077; awk -v k="$k" 'index($0,k"=")!=1' "$f" >"$f.new" ) \
-  && cat "$f.new" >"$f" && rm -f "$f.new"; }
-for k in HEALTHCHECK_PING_URL HC_OFFSITE_PING_URL HC_RESTORE_PING_URL HC_AUDITSHIP_PING_URL HC_RECONCILE_PING_URL HC_EMAILSCAN_PING_URL HC_ERRORS_PING_URL HC_SYNTHETIC_PING_URL; do
-  unset_env "$k"
-  read -rs -p "$k: " V && echo && ( umask 077; printf '%s=%s\n' "$k" "$V" >> /srv/makrai/app/.env ); unset V
-done
-grep -cE '^(HEALTHCHECK_PING_URL|HC_OFFSITE_PING_URL|HC_RESTORE_PING_URL|HC_AUDITSHIP_PING_URL|HC_RECONCILE_PING_URL|HC_EMAILSCAN_PING_URL|HC_ERRORS_PING_URL|HC_SYNTHETIC_PING_URL)=https://hc-ping\.com/[0-9a-f-]{36}$' /srv/makrai/app/.env
-```
+1. In your own browser, open the healthchecks.io project that holds production's checks, then its
+   **Settings** page. Under **API Access**, click **Create** beside **API key** (read-write). Keep the key
+   in the password manager until step 3.
+2. On the staging host, as the operator, paste the block. It asks for the key at a hidden prompt. For each
+   job it creates the check `staging-<job>` with the job's crontab schedule, time zone UTC and every
+   notification channel. The grace is that of production's check on the same schedule when exactly one
+   non-staging check has it, otherwise the default given. Then it writes the check's ping URL with `set_env`,
+   which replaces any line the key already has: `.env.example` ships `HC_ERRORS_PING_URL`, and the host
+   scripts read the last of two lines. `"unique":["name"]` makes healthchecks return the existing check of
+   that name rather than add a second, so the block can be run again.
 
-Not run. It asks eight times and prints `8`. `unset_env` first removes any line the key already has, because
-`.env.example` ships `HC_ERRORS_PING_URL`, and two lines for one key are a mistake waiting to happen (the host
-scripts read the last one). A smaller number names a URL that is not a `https://hc-ping.com/` link with a UUID: run the
-loop again, which replaces each line. The loop ran against a temporary file on the build machine with two
-stand-in keys, one already present, and printed the matching count.
+   ```bash
+   set_env() { local k="$1" v="$2" f=/srv/makrai/app/.env
+     ( umask 077; V="$v" awk -v k="$k" 'index($0,k"=")==1{print k"="ENVIRON["V"];d=1;next}{print}END{if(!d)print k"="ENVIRON["V"]}' "$f" >"$f.new" ) \
+     && cat "$f.new" >"$f" && rm -f "$f.new"; }
+   read -rs -p 'Healthchecks API key: ' HC_KEY; echo
+   PROD=$(curl -fsS https://healthchecks.io/api/v3/checks/ -H @<(printf 'X-Api-Key: %s\n' "$HC_KEY"))
+   hc() { local key="$1" name="$2" cron="$3" def="$4" g src url
+     read -r g src < <(printf '%s' "$PROD" | python3 -c 'import sys,json; c=[x for x in json.load(sys.stdin).get("checks",[]) if x.get("schedule")==sys.argv[1] and not x.get("name","").startswith("staging-")]; print(int(c[0]["grace"]), "production") if len(c)==1 else print(sys.argv[2], "default")' "$cron" "$def")
+     url=$(curl -fsS -X POST https://healthchecks.io/api/v3/checks/ \
+         -H @<(printf 'X-Api-Key: %s\nContent-Type: application/json\n' "$HC_KEY") \
+         --data "{\"name\":\"$name\",\"schedule\":\"$cron\",\"tz\":\"UTC\",\"grace\":$g,\"channels\":\"*\",\"unique\":[\"name\"]}" \
+       | python3 -c 'import sys,json; print(json.load(sys.stdin)["ping_url"])') \
+     && set_env "$key" "$url" && echo "$name ok, grace $g seconds ($src)" || echo "$name FAILED"; }
+   hc HEALTHCHECK_PING_URL  staging-backup    '0 0 * * *'    3600
+   hc HC_OFFSITE_PING_URL   staging-offsite   '30 0 * * *'   3600
+   hc HC_RESTORE_PING_URL   staging-restore   '0 1 * * *'    3600
+   hc HC_AUDITSHIP_PING_URL staging-auditship '5 * * * *'    1800
+   hc HC_RECONCILE_PING_URL staging-reconcile '0 2 * * *'    3600
+   hc HC_EMAILSCAN_PING_URL staging-emailscan '30 2 * * *'   3600
+   hc HC_ERRORS_PING_URL    staging-errors    '*/10 * * * *' 600
+   hc HC_SYNTHETIC_PING_URL staging-synthetic '7 * * * *'    1800
+   unset HC_KEY PROD
+   grep -cE '^(HEALTHCHECK_PING_URL|HC_OFFSITE_PING_URL|HC_RESTORE_PING_URL|HC_AUDITSHIP_PING_URL|HC_RECONCILE_PING_URL|HC_EMAILSCAN_PING_URL|HC_ERRORS_PING_URL|HC_SYNTHETIC_PING_URL)=https://hc-ping\.com/[0-9a-f-]{36}$' /srv/makrai/app/.env
+   stat -c '%a %U' /srv/makrai/app/.env
+   ```
+
+   Not run as a recorded run. The owner ran this block on staging on 2026-12-15. It printed eight lines
+   ending `ok, grace ... seconds`: four `(production)` (offsite, restore and emailscan at 7200, synthetic
+   at 1800) and four `(default)`. Then it printed `8`, and `600` with the operator's name. A line ending
+   `FAILED`, or a count below `8`, names a check whose URL is not in `.env`: the `curl:` line above it
+   gives the cause, and the block can be run again. The eight schedules are those of
+   `ops/host/crontab.operator` and `ops/host/crontab.root`.
+3. In healthchecks, check that each name from `staging-backup` to `staging-synthetic` appears once. Then,
+   on the same **Settings** page under **API Access**, click **Revoke** beside **API key**, so that no
+   read-write key is left.
 
 Then do 4.1 with staging's own token: create a second classic token with `read:packages` only and a
 90-day expiry, log the staging host in with it, and record its expiry in its own register row.
@@ -342,15 +371,28 @@ Staging is not up until this prints `200` and `banner-ok`.
 ### Step 10. Host jobs and monitoring
 
 Set up what production runs, with staging's values. The order comes from what each step needs on the host.
-Part C of the audit-log install (item 5) creates `/usr/local/lib/makrai` and `/var/lib/makrai` and installs
+Part C of the audit-log install (item 7) creates `/usr/local/lib/makrai` and `/var/lib/makrai` and installs
 root's crontab, whose lines run scripts that later items install. So what that crontab and part C's own
-post-check read or write is made first (item 4), and what the other crons run after part C is installed in
-item 6.
+post-check read or write is made first (item 6), and what the other crons run after part C is installed in
+item 8. Two-factor SSH (item 4) comes before every other change to sshd, for the reason given there.
 
 1. deployment.md 7.3, the log retention. Skip 7.1: Access blocks UptimeRobot, and the healthchecks pings are
    staging's alarm.
-2. The backups, the off-site copy and the restore test: backup-restore.md sections 1, 5 and 6, with the install
-   map and "Installing from the checkout" at the top of `ops/host/README.md`. In 1.3, run this block in place
+2. Two Storage Box sub-accounts, so that no key on staging can reach production's backups (section 3). In the
+   Hetzner Console, in your own browser, open the Storage Box that holds production's backups and add two
+   sub-accounts: one for staging's backups (`OFFSITE_TARGET`, item 3) and one for staging's audit log
+   (`OFFSITE_AUDIT_TARGET`, item 5). Hetzner's API reference (docs.hetzner.cloud, read on 18 December 2026)
+   lists what a sub-account has: a home directory, a password, and access settings for SSH, reachability
+   from outside Hetzner's network, read-only, Samba and WebDAV. Give each sub-account its own home
+   directory, such as `staging-backups` and `staging-auditlog`, because a sub-account reaches its own
+   directory only. Turn SSH on, leave read-only, Samba and WebDAV off, and set outside reachability as
+   production's sub-accounts have it: open one of theirs and copy it. Generate each password in the password
+   manager. The console's form has not been seen, so its labels may differ from these names. Hetzner's docs
+   give a sub-account's username as `uXXXXX-subX` and its host as the username followed by
+   `.your-storagebox.de`; keep both usernames for items 3 and 5.
+3. The backups, the off-site copy and the restore test: backup-restore.md sections 1, 5 and 6, with the install
+   map and "Installing from the checkout" at the top of `ops/host/README.md`. Section 5's `OFFSITE_TARGET` is
+   the backups sub-account of item 2: its username, `@`, its host, then `:`. In 1.3, run this block in place
    of its `crontab` line. It installs the operator's crontab without the hourly reminder job, which staging
    does not run (section 1), and shows that the line is not there:
 
@@ -365,10 +407,43 @@ item 6.
 
    Not run. It prints `0` and then `4`: no reminder line, and the four jobs of backup-restore.md 1.3 (backup,
    off-site copy, restore test and backup check). Any other number: do not go on, and show the crontab.
-3. `ops/host/README.md`, "Audit log: ship, reconcile, daily email scan (Task 22)", parts A and B: the sshd
-   `LogLevel VERBOSE` drop-in with its marker, and the audit-log key. Step 8 (the first deployment) comes
-   before part C, which needs `WEB_IMAGE` in `.env`.
-4. Before part C, two things it needs that no document in the repository creates. The first is
+4. Two-factor SSH: deployment.md 12.7, with the issuer `makrai-staging`, so that the phone's entry for
+   staging is not production's. Do it before item 5 and before anything else that changes sshd. Part A of
+   the audit-log install puts in `ops/host/50-makrai-sshd.conf`, and that one file holds both
+   `LogLevel VERBOSE` and `AuthenticationMethods publickey,keyboard-interactive:pam`. Installed before a code
+   is enrolled and before `/etc/pam.d/sshd` is replaced, it would send the code stage to Ubuntu's own PAM
+   stack, which asks for root's password over SSH, or refuses root when it has none. That is read from the
+   files, not tried. 12.7 installs the drop-in and the PAM file together, and writes both markers,
+   `ssh-two-factor-since` and `ssh-verbose-since`, with the same time. Keep its first session open until its
+   second login has passed, and have 12.5's recovery through the Hetzner Console ready.
+5. `ops/host/README.md`, "Audit log: ship, reconcile, daily email scan (Task 22)", part B: the audit-log key,
+   on the audit-log sub-account of item 2. Skip part A: item 4 installed the same drop-in and wrote
+   `/etc/makrai/ssh-verbose-since`, which part C's pre-check looks for. In part B, `<auditlog-user>` is that
+   sub-account's username and `<auditlog-host>` its host. The ED25519 host key Hetzner publishes for Storage
+   Boxes is `SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM` (docs.hetzner.com, Storage Box, "SSH host
+   keys", read on 18 December 2026). Then, as root, set `OFFSITE_AUDIT_TARGET` and check that the two
+   targets are two different sub-accounts:
+
+   ```bash
+   set_env() { local k="$1" v="$2" f=/srv/makrai/app/.env
+     ( umask 077; V="$v" awk -v k="$k" 'index($0,k"=")==1{print k"="ENVIRON["V"];d=1;next}{print}END{if(!d)print k"="ENVIRON["V"]}' "$f" >"$f.new" ) \
+     && cat "$f.new" >"$f" && rm -f "$f.new"; }
+   read -r -p 'audit-log sub-account username: ' AU
+   [[ $AU =~ ^u[0-9]+-sub[0-9]+$ ]] && set_env OFFSITE_AUDIT_TARGET "$AU@$AU.your-storagebox.de:"
+   B=$(sed -n 's/^OFFSITE_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env)
+   A=$(sed -n 's/^OFFSITE_AUDIT_TARGET=\([^@]*\)@.*/\1/p' /srv/makrai/app/.env)
+   [[ $B =~ ^u[0-9]+-sub[0-9]+$ && $A =~ ^u[0-9]+-sub[0-9]+$ && $A != "$B" ]] && echo two-sub-accounts
+   stat -c '%a %U' /srv/makrai/app/.env
+   ```
+
+   Not run on a host. It prints `two-sub-accounts`, then `600` and the operator's name. No
+   `two-sub-accounts` line means a name that is not a sub-account's, or the backups sub-account given
+   again: run the block again with the audit-log sub-account's username, which replaces the line. On the
+   build machine the block ran against a scratch file with three names: a second sub-account printed
+   `two-sub-accounts`, while the backups sub-account and a main account's username printed nothing, and the
+   main account's was not written. Step 8 (the first deployment) comes before part C, which needs
+   `WEB_IMAGE` in `.env`.
+6. Before part C, two things it needs that no document in the repository creates. The first is
    `/etc/makrai/allowed-keys.fp`, which the reconcile in part C's post-check refuses to run without. It lists
    the fingerprints of the keys the host lets in, one `SHA256:<fingerprint> <label>` line each. Logins are
    as root (deployment.md section 12), so the list comes from root's `authorized_keys`, and the labels are
@@ -397,11 +472,11 @@ item 6.
    `authorized_keys`, or a line in it is not a key. The list has no secret in it. Mode 0644 matches the
    origin file in step 6; the reconcile reads it as root, and the access baseline in section 12 hashes it.
    When a key is replaced later, the README's "Key rotation" note says how the list changes.
-5. The same section's part C. It installs the scripts, creates the other directories and installs root's
-   crontab, which already carries the synthetic and error-watch lines. Until items 7 and 8 install those two
-   scripts, cron's runs of them fail into the logs from item 4, and their two checks may go red. A new host
+7. The same section's part C. It installs the scripts, creates the other directories and installs root's
+   crontab, which already carries the synthetic and error-watch lines. Until items 9 and 10 install those two
+   scripts, cron's runs of them fail into the logs from item 6, and their two checks may go red. A new host
    has no crontab, which is what part C's pre-check expects.
-6. What the crontabs run that part C does not install: the seal check's four files, which the restore test
+8. What the crontabs run that part C does not install: the seal check's four files, which the restore test
    mounts and refuses to run without. Do this before 01:00 UTC, when the restore test first runs. The hashes
    come from the workstation, as the README's "Installing from the checkout" requires. In the checkout on the
    workstation, with the release commit checked out:
@@ -441,15 +516,21 @@ item 6.
 
    Not run. The first line shows equal counts and `mismatched=0`, and the second ends `Restore test PASSED`. A
    pass without the `seals=` line ran an older script.
-7. The synthetic journey: deployment.md 7.4 and `ops/host/README.md`, "Hourly synthetic journey (Task 20b)",
+9. The synthetic journey: deployment.md 7.4 and `ops/host/README.md`, "Hourly synthetic journey (Task 20b)",
    with the chain that installs `makrai-lib.sh` before the script. Step 6 has to be done first. Create the
    synthetic account and project in the staging app, as 8.5 Step 11 describes, then add its six keys with the
    block below, in place of the README's Pre-check B. Skip Pre-check A: it saves the previous release's
    crontab as a rollback copy, and part C has already replaced root's crontab, so there is none to save.
-8. The error watch: deployment.md 7.5.
-9. deployment.md section 12, last, since it changes how ssh logs in: have 12.5's recovery through the Hetzner
-   Console ready. The README lists `ssh-two-factor-since` as present "from Task 23's switch on", which
-   suggests the audit-log jobs ran on production before that switch.
+10. The error watch: deployment.md 7.5.
+
+Not installed on staging: the console break-glass hook of ADR-0010 (`makrai-break-glass-session` and
+`pam.d-login` in the README's install map). The tracked `pam.d-login` is a whole copy of production's
+`/etc/pam.d/login`. Ubuntu 26.04 ships that file in its `login` package, built from util-linux, and its text
+has not been compared with the tracked copy, so installing the copy on staging could change more than the
+one hook line. Until it is compared, a Hetzner Console login on staging writes no integrity entry and sends
+no notice. The next nightly reconcile counts it in `consoleLoginsWithoutEntry`, a failing field, and its
+check goes red. 12.5's "confirm that the break-glass notice email arrived" does not apply on staging. Use the
+console on staging for recovery only.
 
 The six synthetic keys, from the password manager at a hidden prompt. The block defines `OP` and `unset_env`
 itself. The password is letters and digits only, at least 8 of them. `HC_SYNTHETIC_PING_URL` went in with
