@@ -3490,7 +3490,21 @@ session open until step 5 has passed. Never paste the QR code, the secret or a p
    ```
 
    Any other difference means this release's stock file is not the one the tracked copy was made from, and
-   installing the copy would change those lines too: stop, and bring the diff to the owner. Then run the install chain of 12.5 (the block
+   installing the copy would change those lines too: stop, and bring the diff to the owner. One such
+   difference is known and accepted. On Ubuntu 26.04 the diff also prints this hunk (staging, 18 December
+   2026; on another point release the line numbers may differ):
+
+   ```output
+   47c48
+   < session    required     pam_env.so envfile=/etc/default/locale
+   ---
+   > session    required     pam_env.so user_readenv=1 envfile=/etc/default/locale
+   ```
+
+   26.04's stock file no longer reads a user's `~/.pam_environment`; production's, and so the tracked copy,
+   still does. Linux-PAM deprecated that reading in 1.5.0 and still supports it. Staging has run on the
+   tracked copy since 16 December 2026, and the owner chose on 18 December 2026 to keep it, so that staging
+   matches production. Go on past this hunk. Then run the install chain of 12.5 (the block
    after "Then run one chain at the console"), here in this session, with the first hash in place of
    `<pam.d-sshd sha256>` and the second in place of `<50-makrai-sshd.conf sha256>`. It stages both files,
    compares them with the two values, installs them, checks the configuration and reloads sshd, each step

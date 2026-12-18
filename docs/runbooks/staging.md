@@ -529,11 +529,14 @@ item 8. Two-factor SSH (item 4) comes before every other change to sshd, for the
 
 Not installed on staging: the console break-glass hook of ADR-0010 (`makrai-break-glass-session` and
 `pam.d-login` in the README's install map). The tracked `pam.d-login` is a whole copy of production's
-`/etc/pam.d/login`. Ubuntu 26.04's own `/etc/pam.d/login` has not been compared with the tracked copy, so installing the copy on staging could change more than the
-one hook line. Until it is compared, a Hetzner Console login on staging writes no integrity entry and sends
-no notice. The next nightly reconcile counts it in `consoleLoginsWithoutEntry`, a failing field, and its
-check goes red. 12.5's "confirm that the break-glass notice email arrived" does not apply on staging. Use the
-console on staging for recovery only.
+`/etc/pam.d/login`. On 18 December 2026 staging's own file was compared with it: the tracked copy adds
+the hook line and a `pam_lastlog.so` block that 26.04's file does not have. The hook would not keep the
+reconcile green on staging either. Staging sends no email, so the hook's notice would fail
+(`notice=failed:config`) and the reconcile would count it in `noticeFailures`. The owner chose on
+18 December 2026 to leave the hook off. A Hetzner Console login on staging therefore writes no integrity
+entry and sends no notice. The next nightly reconcile counts it in `consoleLoginsWithoutEntry`, a failing
+field, and its check goes red. 12.5's "confirm that the break-glass notice email arrived" does not apply
+on staging. Use the console on staging for recovery only.
 
 The six synthetic keys, from the password manager at a hidden prompt. The block defines `OP` and `unset_env`
 itself. The password is letters and digits only, at least 8 of them. `HC_SYNTHETIC_PING_URL` went in with
