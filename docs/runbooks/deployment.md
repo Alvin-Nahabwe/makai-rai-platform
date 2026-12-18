@@ -1706,7 +1706,11 @@ about 10 minutes.
 
 **Step 11.** Synthetic monitor (FR-OPS-01, NFR-AVL-03). Estimate: about 25 minutes. Sign in as the
 synthetic account, accept the three texts, create the synthetic project and its first decision, and
-note the project id, the stage and the question id. Then put root's crontab back exactly as step 6
+note the project id, the stage and the question id. Fill in that decision's reason, who decided and the
+date, and do not withdraw it: the journey saves the decision again each hour, and it stops with
+`reason=not_saveable` when any of the three was left blank or the decision is withdrawn
+(`scripts/synthetic-journey.mjs`, `nextSave`). Seen on staging on 2026-12-18: a first decision saved
+without a reason failed every hourly run until it was saved again with one. Then put root's crontab back exactly as step 6
 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
 "Hourly synthetic journey (Task 20b)"). Run the restore and the install chain together, outside
 the minutes :05 to :12: the restore brings the old 7-past line back, and until the new script is
