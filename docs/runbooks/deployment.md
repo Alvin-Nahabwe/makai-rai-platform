@@ -1706,8 +1706,14 @@ about 10 minutes.
 
 **Step 11.** Synthetic monitor (FR-OPS-01, NFR-AVL-03). Estimate: about 25 minutes. Sign in as the
 synthetic account, accept the three texts, create the synthetic project and its first decision, and
-note the project id, the stage and the question id. Then put root's crontab back exactly as step 6
-saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
+note the project id, the stage and the question id. Fill in that decision's written reason (the
+free text, not only the reason code), who decided and the date, and do not withdraw it: the journey
+saves the decision again each hour, and it stops with `reason=not_saveable` when the decision is
+withdrawn or has no written reason, decider or date (`scripts/synthetic-journey.mjs`, `nextSave`). A
+reason erased later on request has the same effect. To repair it, save a new version of the decision
+with the missing field filled in. Seen on staging on 2026-12-18: a first decision saved without a
+written reason made the journey stop at `not_saveable`, and once it was saved again with one the
+next run passed. Then put root's crontab back exactly as step 6 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
 "Hourly synthetic journey (Task 20b)"). Run the restore and the install chain together, outside
 the minutes :05 to :12: the restore brings the old 7-past line back, and until the new script is
 installed that line would run the old journey against v0.6.0 and send `/fail`.
