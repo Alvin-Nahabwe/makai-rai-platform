@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -145,6 +146,17 @@ describe('51makrai-docker-origin', () => {
     // matches the Docker suite of whatever release the host runs (noble on
     // 24.04, resolute on staging's 26.04); a fixed codename matches one release.
     expect(allowedOrigins(readHost(DOCKER_ORIGIN))).toEqual(['Docker:${distro_codename}']);
+  });
+
+  it('is reinstalled from the stage only after its real sha256 matches, by the README block', () => {
+    // A change to the file without a change to the pinned hash would leave the
+    // operator with a FAILED check on the host; this catches it in CI instead.
+    const sha = createHash('sha256').update(readHost(DOCKER_ORIGIN)).digest('hex');
+    const readme = readHost('README.md');
+    expect(readme, "the README's sha256 for the Docker origin is stale or missing").toContain(
+      `printf '%s  %s\\n' '${sha}' /root/makrai-stage/${DOCKER_ORIGIN} | sha256sum -c --strict`,
+    );
+    expect(readme).toContain(`&& mv -f /root/makrai-stage/${DOCKER_ORIGIN} /etc/apt/apt.conf.d/${DOCKER_ORIGIN}`);
   });
 });
 

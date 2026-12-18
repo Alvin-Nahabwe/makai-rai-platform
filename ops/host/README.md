@@ -137,9 +137,11 @@ full procedure, the schedule and what each job reports.
   when the host's Docker apt source names the host's own codename, as Docker's
   install instructions set it. Until 2026-12-18 the file named `Docker:noble`.
   What installing the new file does depends on the host's release, which the
-  first line of the block below prints: on `noble` it changes nothing; on any
-  other release (`jammy` for 22.04, `resolute` for 26.04) the old file matched
-  nothing, so the engine was never upgraded automatically, and the new file turns
+  first line of the block below prints, and on whether the old file was
+  installed. On `noble` over the old file it changes nothing. On a host that
+  never had the file, and on any other release (`jammy` for 22.04, `resolute`
+  for 26.04), where the old file matched nothing, the engine was never upgraded
+  automatically, and the new file turns
   that on for the first time, with the brief container restart described above
   at each minor engine release. On such a host, installing it is a deploy
   decision. As root, from the server checkout of the reviewed, merged commit:
