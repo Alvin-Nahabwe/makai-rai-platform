@@ -43,7 +43,7 @@ const CHUNKS = {
   login: noise(40_000, 13), // /login: 100 000 + 40 000 bytes stays under 160 KB
   dash: noise(95_000, 14), // dashboard: 100 000 + 95 000 bytes is over 190 KB
   mid: noise(78_000, 15), // 100 000 + 78 000 bytes is about 174 KB: over 160, under 190
-  question: noise(95_800, 16), // 100 000 + 95 800 bytes is about 191 KB: over 190, under 199
+  question: noise(95_800, 16), // 100 000 + 95 800 bytes is about 191 KB: over 190, under 201
 };
 
 function manifestFor(key: string, entries: Record<string, string[]>): string {
@@ -115,8 +115,9 @@ function run(args: string[], extraEnv: Record<string, string> = {}) {
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', ...extraEnv };
   delete env.FORCE_COLOR;
   if (!('RELEASE_CANDIDATE' in extraEnv)) delete env.RELEASE_CANDIDATE;
-  const r = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: process.cwd(), encoding: 'utf8', env });
-  return { status: r.status, stdout: r.stdout.replace(ANSI, ''), stderr: r.stderr.replace(ANSI, '') };
+  // A time limit, so a script that hangs fails here in seconds instead of holding the unit shard to its job timeout.
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: process.cwd(), encoding: 'utf8', env, timeout: 15_000 });
+  return { status: r.status, signal: r.signal, stdout: r.stdout.replace(ANSI, ''), stderr: r.stderr.replace(ANSI, '') };
 }
 
 function exceptionsFile(entries: unknown): string {
@@ -232,6 +233,13 @@ it('NFR-PERF-01: a build manifest without rootMainFiles, or a route manifest wit
   expect(a.status).toBe(2);
   expect(a.stderr).toMatch(/build-manifest\.json[^\n]*rootMainFiles/);
   expect(a.stdout).toBe('');
+  // A list that holds something other than paths is not a list of shared chunks either: refused by name, not a stack trace.
+  writeFileSync(join(noRoot, 'build-manifest.json'), JSON.stringify({ rootMainFiles: ['static/chunks/root.js', 5] }));
+  const a2 = run([noRoot, '--exceptions', none]);
+  expect(a2.status).toBe(2);
+  expect(a2.stderr).toMatch(/build-manifest\.json[^\n]*rootMainFiles/);
+  expect(a2.stderr).not.toMatch(/\n\s+at /);
+  expect(a2.stdout).toBe('');
 
   const noEntries = fakeBuild();
   const routeManifest = join(noEntries, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js');
@@ -246,6 +254,82 @@ it('NFR-PERF-01: a build manifest without rootMainFiles, or a route manifest wit
   writeFileSync(routeManifest.replace(noEntries, emptyEntries), `globalThis.__RSC_MANIFEST["/(public)/login/page"] = ${JSON.stringify({ entryJSFiles: {} })};\n`);
   expect(run([emptyEntries, '--exceptions', none]).status).toBe(0);
 });
+
+// Next 16.5 writes the manifest as a small program: shared path prefixes and chunk lists in local constants,
+// then `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;` inside an arrow function. Not JSON any more. As in a real
+// 16.5.1 file, clientModules names browser paths (/_next/static/chunks/) and server chunks (server/chunks/ssr/) that
+// are not part of the first load; only entryJSFiles (static/chunks/) is.
+function manifest165For(key: string, layout: string[], page: string[]): string {
+  const all = [...new Set([...layout, ...page])];
+  const ref = (c: string) => `s[${all.indexOf(c) + 2}]`;
+  const page_ = JSON.stringify(`[project]/app${key.replace(/\/page$/, '')}/page`);
+  return [
+    '(() => {',
+    'const p0 = "/_next/static/chunks/", p1 = "server/chunks/ssr/", p2 = "static/chunks/";',
+    `const s = [p0+"client-only.js",p1+"server-only.js",${all.map((c) => `p2+${JSON.stringify(c.replace(/^static\/chunks\//, ''))}`).join(',')}];`,
+    `const l = [[${layout.map(ref).join(',')}]];`,
+    `const m = {"moduleLoading":{"prefix":"/_next/"},"clientModules":{"[project]/components/x.tsx":{"chunks":[s[0],s[1]]}},"entryCSSFiles":{},"entryJSFiles":{"[project]/app/layout":l[0],${page_}:[${page.map(ref).join(',')}]}};`,
+    `(globalThis.__RSC_MANIFEST ??= {})[${JSON.stringify(key)}] = m;`,
+    '})();',
+    '',
+  ].join('\n');
+}
+
+it('NFR-PERF-01: the manifest Next 16.5 writes (a program, not JSON) is measured the same as the older form', () => {
+  const none = exceptionsFile([]);
+  const build = fakeBuild({ dashboard: false });
+  const login = join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js');
+  writeFileSync(login, manifest165For('/(public)/login/page', ['static/chunks/root.js'], ['static/chunks/root.js', 'static/chunks/login.js']));
+  const r = run([build, '--exceptions', none]);
+  expect(r.stderr).toBe('');
+  expect(r.status).toBe(0);
+  expect(r.stdout).toContain(`route=/login firstLoadKB=${LOGIN_KB} budgetKB=160`);
+});
+
+it('NFR-PERF-01: a chunk named two ways (static/chunks/ and /_next/static/chunks/) is one file and is counted once', () => {
+  const none = exceptionsFile([]);
+  const build = fakeBuild({ dashboard: false });
+  const login = join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js');
+  writeFileSync(login, manifestFor('/(public)/login/page', { '[project]/app/(public)/login/page': ['/_next/static/chunks/root.js', 'static/chunks/login.js'] }));
+  const r = run([build, '--exceptions', none]);
+  expect(r.stderr).toBe('');
+  expect(r.stdout).toContain(`route=/login firstLoadKB=${LOGIN_KB} budgetKB=160`);
+});
+
+it('NFR-PERF-01: a manifest program that throws, loops, stores no manifest, two, or one under another key, or stores data that is not a list of paths, is a build it cannot measure, and names the file', () => {
+  const none = exceptionsFile([]);
+  for (const body of [
+    '(() => { throw new Error("broken"); })();',
+    '(() => { const m = {}; })();',
+    '(globalThis.__RSC_MANIFEST ??= {})["/a/page"] = {"entryJSFiles":{}}; globalThis.__RSC_MANIFEST["/b/page"] = {"entryJSFiles":{}};',
+    'while (true) {}',
+    // A store that is an array, or a second manifest added once the script has run.
+    'globalThis.__RSC_MANIFEST = [{"entryJSFiles":{}}];',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{}}; Promise.resolve().then(() => { globalThis.__RSC_MANIFEST["/b/page"] = {"entryJSFiles":{}}; });',
+    // Code that runs only when the store is read, or after the script returns.
+    'Object.defineProperty(globalThis.__RSC_MANIFEST, "/(public)/login/page", { enumerable: true, get() { while (true) {} } });',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{}}; Promise.resolve().then(() => { while (true) {} });',
+    'globalThis.__RSC_MANIFEST = new Proxy({}, { ownKeys() { throw new Error("no keys"); } });',
+    // A manifest that is not plain data.
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = function () {};',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = undefined;',
+    // A manifest stored under another page's key: Next looks it up by this page's key and would not find it.
+    'globalThis.__RSC_MANIFEST["/(public)/other/page"] = {"entryJSFiles":{}};',
+    // entryJSFiles values that are not lists of paths.
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{"x":5}};',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{"x":[{"path":"static/chunks/login.js"}]}};',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{"x":"static/chunks/login.js"}};',
+  ]) {
+    const build = fakeBuild({ dashboard: false });
+    writeFileSync(join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js'), body);
+    const r = run([build, '--exceptions', none]);
+    expect(r.signal, body).toBeNull();
+    expect(r.status, body).toBe(2);
+    expect(r.stderr, body).toContain('login/page_client-reference-manifest.js');
+    expect(r.stderr, body).not.toMatch(/\n\s+at /); // a named refusal, not a stack trace
+    expect(r.stdout, body).toBe('');
+  }
+}, 60_000); // three cases each run into the script's 2 s limit: well over vitest's 5 s default
 
 it('NFR-PERF-01: the committed exception list is an empty array (scripts/first-load-exceptions.json)', () => {
   expect(JSON.parse(readFileSync('scripts/first-load-exceptions.json', 'utf8'))).toEqual([]);
@@ -268,14 +352,14 @@ it('NFR-PERF-01: the verify job measures first-load JavaScript right after the s
   expect(measure).not.toHaveProperty('if');
 });
 
-it('owner rulings 15 Nov 2026 18:25, 23 Nov 2026 and 4 Dec 2026: the question page alone is held to 199 KB; its neighbour with the same weight keeps 190', () => {
+it('owner rulings 15 Nov 2026 18:25, 23 Nov 2026, 4 Dec 2026 and 19 Dec 2026: the question page alone is held to 201 KB; its neighbour with the same weight keeps 190', () => {
   const Q_KB = kb(gz(CHUNKS.root) + gz(CHUNKS.question));
-  expect(Number(Q_KB)).toBeGreaterThan(190); // the fixture is over 190, so a pass proves the 199 budget is applied
-  expect(Number(Q_KB)).toBeLessThan(199);
+  expect(Number(Q_KB)).toBeGreaterThan(190); // the fixture is over 190, so a pass proves the 201 budget is applied
+  expect(Number(Q_KB)).toBeLessThan(201);
   const r = run([fakeBuild({ dashboard: false, questionRoute: true }), '--exceptions', exceptionsFile([])]);
-  expect(r.stdout).toContain(`route=/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId] firstLoadKB=${Q_KB} budgetKB=199`);
+  expect(r.stdout).toContain(`route=/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId] firstLoadKB=${Q_KB} budgetKB=201`);
   // The same page under the rail's parallel slot carries the same budget.
-  expect(r.stdout).toContain(`route=/@project/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId] firstLoadKB=${Q_KB} budgetKB=199`);
+  expect(r.stdout).toContain(`route=/@project/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId] firstLoadKB=${Q_KB} budgetKB=201`);
   expect(r.stdout).toContain(`route=/orgs/[slug]/projects/[id]/stages/[stage] firstLoadKB=${Q_KB} budgetKB=190`);
   expect(r.status).toBe(1);
   expect(r.stderr).toContain('/orgs/[slug]/projects/[id]/stages/[stage] is');
