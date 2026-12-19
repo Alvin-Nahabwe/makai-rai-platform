@@ -6,7 +6,7 @@
 // For each server/app/**/page_client-reference-manifest.js it takes the union of build-manifest.json
 // `rootMainFiles` and every chunk listed under `entryJSFiles` (the page and its layouts), and prints
 //
-//   route=<path> firstLoadKB=<n> budgetKB=<160|190|199>
+//   route=<path> firstLoadKB=<n> budgetKB=<160|190|201>
 //
 // where <n> is the gzip (level 9) size of those chunks in KiB. Polyfill files, CSS, fonts, images, the
 // HTML and lazily loaded chunks are not counted: this measures the JavaScript a first visit with an empty
@@ -39,7 +39,10 @@ const SIGNED_IN_BUDGET_KB = 190;
 // The owner's ruling of 4 Dec 2026 (box "Raise to 199 KB, drop lazy (Recommended)"): clean local builds measured main
 // b733bafa at 196.4 KB, D-430 at 196.9 KB and D-014 at 197.5 KB (197.3 KB in a build with its dialog loaded on press, which was
 // dropped); with both merged 198.0 KB. The question page's budget is now 199 KB. (888f5477 trimmed the page since 23 Nov.)
-const QUESTION_PAGE_KB = 199;
+// The owner's ruling of 19 Dec 2026 (box "Raise it to 201 KB"): Next 16.5.1 adds 1.1 to 2.4 KB to every route (71 of 71,
+// against Next 16.4.6 on main in CI 50349934544); the question page went from 198.0 KB to 200.1 KB in a clean local build.
+// The question page's budget is now 201 KB.
+const QUESTION_PAGE_KB = 201;
 // The same page also appears under the rail's parallel slot (app/(authenticated)/@project/...), which the build lists as its
 // own route; it is the question page, so it carries the same budget.
 const ROUTE_BUDGET_KB = new Map([
