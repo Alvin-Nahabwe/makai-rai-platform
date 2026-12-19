@@ -40,7 +40,7 @@ const SIGNED_IN_BUDGET_KB = 190;
 // b733bafa at 196.4 KB, D-430 at 196.9 KB and D-014 at 197.5 KB (197.3 KB in a build with its dialog loaded on press, which was
 // dropped); with both merged 198.0 KB. The question page's budget is now 199 KB. (888f5477 trimmed the page since 23 Nov.)
 // The owner's ruling of 19 Dec 2026 (box "Raise it to 201 KB"): Next 16.5.1 adds 1.1 to 2.4 KB to every route (71 of 71,
-// against Next 16.4.6 on main in CI 50349934544); the question page went from 198.0 KB to 200.1 KB in a clean local build.
+// against Next 16.4.6 in CI run 50349934544, Dependabot's vite 8.4.4 pull request merged with main); the question page went from 198.0 KB to 200.1 KB in a clean local build.
 // The question page's budget is now 201 KB.
 const QUESTION_PAGE_KB = 201;
 // The same page also appears under the rail's parallel slot (app/(authenticated)/@project/...), which the build lists as its
@@ -88,30 +88,36 @@ function readJson(path, what) {
 /**
  * The manifest's object. Up to Next 16.4 the file was `globalThis.__RSC_MANIFEST["<key>"] = {JSON};`; from 16.5
  * it is a small program (shared path prefixes and chunk lists in local constants, then
- * `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;`), which no text match reads. So the file is run, as Next
- * runs it, in an empty vm context with a time limit, and exactly one manifest must be stored. The file is this
- * build's own output, already trusted as much as the server it ships with; the vm keeps it away from this
- * script's globals and modules, and is not a sandbox against hostile code. The object is copied through JSON so
- * that what is measured is plain data from this realm.
+ * `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;`), which no text match reads. Next 16.5 compiles it as a function
+ * body with its own `globalThis` (an empty store) and `process`. This script runs it in a vm context seeded with an
+ * empty store instead, which also reads the older form that assigns into the store without an initialiser. Promise
+ * callbacks run before the script returns, and the store is serialised inside the context, so every piece of the
+ * file's code, getters included, runs under the same time limit. Exactly one manifest must be stored, under this
+ * page's own key, which is the key Next looks it up by. The file is this build's own output, already trusted as much
+ * as the server it ships with: the vm keeps it away from this script's globals and modules, and is not a sandbox
+ * against hostile code. What is measured is the JSON copy: plain data from this realm.
  */
-function parseClientReferenceManifest(path) {
+function parseClientReferenceManifest(path, expectedKey) {
   const text = readText(path, 'client reference manifest');
-  // Next's runtime may already hold the store; an older file assigns into it without an initialiser.
-  const context = vm.createContext({ __RSC_MANIFEST: {} });
+  const context = vm.createContext({ __RSC_MANIFEST: {} }, { microtaskMode: 'afterEvaluate' });
   try {
     vm.runInContext(text, context, { filename: path, timeout: 2000 });
   } catch (e) {
     throw new Unreadable(`${path} could not be run (${e?.message ?? e})`);
   }
-  const store = context.__RSC_MANIFEST;
-  const keys = store !== null && typeof store === 'object' ? Object.keys(store) : [];
+  let json;
+  try {
+    json = vm.runInContext('JSON.stringify(__RSC_MANIFEST)', context, { timeout: 2000 });
+  } catch (e) {
+    throw new Unreadable(`the manifest store in ${path} is not plain data (${e?.message ?? e})`);
+  }
+  const store = typeof json === 'string' ? JSON.parse(json) : null;
+  if (store === null || typeof store !== 'object' || Array.isArray(store)) throw new Unreadable(`${path} has no __RSC_MANIFEST assignment`);
+  const keys = Object.keys(store);
   if (keys.length === 0) throw new Unreadable(`${path} has no __RSC_MANIFEST assignment`);
   if (keys.length > 1) throw new Unreadable(`${path} stores ${keys.length} manifests (${keys.join(', ')}), not one`);
-  try {
-    return JSON.parse(JSON.stringify(store[keys[0]]));
-  } catch {
-    throw new Unreadable(`the manifest object in ${path} is not plain data`);
-  }
+  if (keys[0] !== expectedKey) throw new Unreadable(`${path} stores its manifest under ${keys[0]}, not ${expectedKey}`);
+  return store[keys[0]];
 }
 
 /** Every page_client-reference-manifest.js under `dir`, as paths relative to `dir`. */
@@ -137,10 +143,15 @@ function routeOf(manifestRel) {
   return { route, budgetKB: isPublic ? PUBLIC_BUDGET_KB : ROUTE_BUDGET_KB.get(route) ?? SIGNED_IN_BUDGET_KB };
 }
 
-function gzipBytes(nextDir, chunk, cache) {
+/** The file a chunk path names, inside the build directory: `/_next/static/chunks/a.js` and `static/chunks/a.js` are one file. */
+function chunkFile(nextDir, chunk) {
   const rel = chunk.startsWith('/_next/') ? chunk.slice('/_next/'.length) : chunk.replace(/^\/+/, '');
   const full = resolve(nextDir, rel);
   if (!full.startsWith(resolve(nextDir) + sep)) throw new Unreadable(`chunk ${chunk} points outside the build directory`);
+  return { full, rel };
+}
+
+function gzipBytes({ full, rel }, cache) {
   if (!cache.has(full)) {
     let data;
     try {
@@ -164,12 +175,16 @@ function measure(nextDir) {
   const cache = new Map();
   const rows = manifests.map((rel) => {
     const manifestPath = join(nextDir, 'server', 'app', rel);
-    const entries = parseClientReferenceManifest(manifestPath).entryJSFiles;
+    const entries = parseClientReferenceManifest(manifestPath, `/${rel.slice(0, -'_client-reference-manifest.js'.length)}`).entryJSFiles;
     if (typeof entries !== 'object' || entries === null || Array.isArray(entries)) throw new Unreadable(`${manifestPath} has no entryJSFiles object`);
-    const chunks = new Set(rootMain);
-    for (const list of Object.values(entries)) for (const chunk of list) chunks.add(chunk);
+    const chunks = new Map();
+    for (const chunk of rootMain) chunks.set(chunkFile(nextDir, chunk).full, chunkFile(nextDir, chunk));
+    for (const [entry, list] of Object.entries(entries)) {
+      if (!Array.isArray(list) || !list.every((c) => typeof c === 'string')) throw new Unreadable(`${manifestPath}: entryJSFiles["${entry}"] is not a list of chunk paths`);
+      for (const chunk of list) chunks.set(chunkFile(nextDir, chunk).full, chunkFile(nextDir, chunk));
+    }
     let bytes = 0;
-    for (const chunk of chunks) bytes += gzipBytes(nextDir, chunk, cache);
+    for (const file of chunks.values()) bytes += gzipBytes(file, cache);
     return { ...routeOf(rel), kb: bytes / 1024 };
   });
   return rows.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));

@@ -115,8 +115,9 @@ function run(args: string[], extraEnv: Record<string, string> = {}) {
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', ...extraEnv };
   delete env.FORCE_COLOR;
   if (!('RELEASE_CANDIDATE' in extraEnv)) delete env.RELEASE_CANDIDATE;
-  const r = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: process.cwd(), encoding: 'utf8', env });
-  return { status: r.status, stdout: r.stdout.replace(ANSI, ''), stderr: r.stderr.replace(ANSI, '') };
+  // A time limit, so a script that hangs fails here in seconds instead of holding the unit shard to its job timeout.
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: process.cwd(), encoding: 'utf8', env, timeout: 15_000 });
+  return { status: r.status, signal: r.signal, stdout: r.stdout.replace(ANSI, ''), stderr: r.stderr.replace(ANSI, '') };
 }
 
 function exceptionsFile(entries: unknown): string {
@@ -248,16 +249,19 @@ it('NFR-PERF-01: a build manifest without rootMainFiles, or a route manifest wit
 });
 
 // Next 16.5 writes the manifest as a small program: shared path prefixes and chunk lists in local constants,
-// then `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;` inside an arrow function. Not JSON any more.
+// then `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;` inside an arrow function. Not JSON any more. As in a real
+// 16.5.1 file, clientModules names browser paths (/_next/static/chunks/) and server chunks (server/chunks/ssr/) that
+// are not part of the first load; only entryJSFiles (static/chunks/) is.
 function manifest165For(key: string, layout: string[], page: string[]): string {
   const all = [...new Set([...layout, ...page])];
-  const ref = (c: string) => `s[${all.indexOf(c)}]`;
+  const ref = (c: string) => `s[${all.indexOf(c) + 2}]`;
+  const page_ = JSON.stringify(`[project]/app${key.replace(/\/page$/, '')}/page`);
   return [
     '(() => {',
-    'const p0 = "static/chunks/";',
-    `const s = [${all.map((c) => `p0+${JSON.stringify(c.replace(/^static\/chunks\//, ''))}`).join(',')}];`,
+    'const p0 = "/_next/static/chunks/", p1 = "server/chunks/ssr/", p2 = "static/chunks/";',
+    `const s = [p0+"client-only.js",p1+"server-only.js",${all.map((c) => `p2+${JSON.stringify(c.replace(/^static\/chunks\//, ''))}`).join(',')}];`,
     `const l = [[${layout.map(ref).join(',')}]];`,
-    `const m = {"moduleLoading":{"prefix":""},"clientModules":{},"entryCSSFiles":{},"entryJSFiles":{"[project]/app/layout":l[0],${JSON.stringify(`[project]/app${key.replace(/\/page$/, '')}/page`)}:[${page.map(ref).join(',')}]}};`,
+    `const m = {"moduleLoading":{"prefix":"/_next/"},"clientModules":{"[project]/components/x.tsx":{"chunks":[s[0],s[1]]}},"entryCSSFiles":{},"entryJSFiles":{"[project]/app/layout":l[0],${page_}:[${page.map(ref).join(',')}]}};`,
     `(globalThis.__RSC_MANIFEST ??= {})[${JSON.stringify(key)}] = m;`,
     '})();',
     '',
@@ -275,22 +279,50 @@ it('NFR-PERF-01: the manifest Next 16.5 writes (a program, not JSON) is measured
   expect(r.stdout).toContain(`route=/login firstLoadKB=${LOGIN_KB} budgetKB=160`);
 });
 
-it('NFR-PERF-01: a manifest program that throws, loops, or stores no manifest or two, is a build it cannot measure, and names the file', () => {
+it('NFR-PERF-01: a chunk named two ways (static/chunks/ and /_next/static/chunks/) is one file and is counted once', () => {
+  const none = exceptionsFile([]);
+  const build = fakeBuild({ dashboard: false });
+  const login = join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js');
+  writeFileSync(login, manifestFor('/(public)/login/page', { '[project]/app/(public)/login/page': ['/_next/static/chunks/root.js', 'static/chunks/login.js'] }));
+  const r = run([build, '--exceptions', none]);
+  expect(r.stderr).toBe('');
+  expect(r.stdout).toContain(`route=/login firstLoadKB=${LOGIN_KB} budgetKB=160`);
+});
+
+it('NFR-PERF-01: a manifest program that throws, loops, stores no manifest, two, or one under another key, or stores data that is not a list of paths, is a build it cannot measure, and names the file', () => {
   const none = exceptionsFile([]);
   for (const body of [
     '(() => { throw new Error("broken"); })();',
     '(() => { const m = {}; })();',
     '(globalThis.__RSC_MANIFEST ??= {})["/a/page"] = {"entryJSFiles":{}}; globalThis.__RSC_MANIFEST["/b/page"] = {"entryJSFiles":{}};',
     'while (true) {}',
+    // A store that is an array, or a second manifest added once the script has run.
+    'globalThis.__RSC_MANIFEST = [{"entryJSFiles":{}}];',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{}}; Promise.resolve().then(() => { globalThis.__RSC_MANIFEST["/b/page"] = {"entryJSFiles":{}}; });',
+    // Code that runs only when the store is read, or after the script returns.
+    'Object.defineProperty(globalThis.__RSC_MANIFEST, "/(public)/login/page", { enumerable: true, get() { while (true) {} } });',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{}}; Promise.resolve().then(() => { while (true) {} });',
+    'globalThis.__RSC_MANIFEST = new Proxy({}, { ownKeys() { throw new Error("no keys"); } });',
+    // A manifest that is not plain data.
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = function () {};',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = undefined;',
+    // A manifest stored under another page's key: Next looks it up by this page's key and would not find it.
+    'globalThis.__RSC_MANIFEST["/(public)/other/page"] = {"entryJSFiles":{}};',
+    // entryJSFiles values that are not lists of paths.
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{"x":5}};',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{"x":[{"path":"static/chunks/login.js"}]}};',
+    'globalThis.__RSC_MANIFEST["/(public)/login/page"] = {"entryJSFiles":{"x":"static/chunks/login.js"}};',
   ]) {
     const build = fakeBuild({ dashboard: false });
     writeFileSync(join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js'), body);
     const r = run([build, '--exceptions', none]);
+    expect(r.signal, body).toBeNull();
     expect(r.status, body).toBe(2);
     expect(r.stderr, body).toContain('login/page_client-reference-manifest.js');
+    expect(r.stderr, body).not.toMatch(/\n\s+at /); // a named refusal, not a stack trace
     expect(r.stdout, body).toBe('');
   }
-});
+}, 60_000); // three cases each run into the script's 2 s limit: well over vitest's 5 s default
 
 it('NFR-PERF-01: the committed exception list is an empty array (scripts/first-load-exceptions.json)', () => {
   expect(JSON.parse(readFileSync('scripts/first-load-exceptions.json', 'utf8'))).toEqual([]);
