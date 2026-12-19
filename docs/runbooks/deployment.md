@@ -72,10 +72,21 @@ apt install -y curl git ufw
 
 ### 1.5 Set the timezone
 
+The server runs on UTC. Every schedule in these runbooks is written in UTC: the crontabs in
+`ops/host/`, the healthchecks checks (time zone UTC) and the times in backup-restore.md 1.3, which
+recorded production's clock as `Etc/UTC` on 2026-08-29. cron reads the server's clock, so on another
+zone every daily job fires at the wrong hour and its check reports it missing. Until 18 December 2026
+this step set `Africa/Kampala`. Staging was built from it and came up on EAT, and its clock was
+moved to UTC on 2026-12-16. cron is restarted so that it picks up the new zone:
+
 ```bash
-timedatectl set-timezone Africa/Kampala
-timedatectl
+timedatectl set-timezone Etc/UTC && systemctl restart cron
+timedatectl show -p Timezone --value
 ```
+
+Not run. It prints `Etc/UTC`. On staging on 2026-12-16 the owner ran the same two commands, with
+`timedatectl show -p Timezone --value` before them as well, and it printed `Africa/Kampala` and then
+`Etc/UTC`.
 
 ---
 
@@ -206,19 +217,52 @@ ADMIN_NAME="Platform Admin"
 >
 > **Generate a strong password:** `openssl rand -base64 24`
 
-Then append the identity lane's URL, generated on the server so the password is
+Then write the identity lane's URL, generated on the server so the password is
 never displayed, typed or pasted (run from `/srv/makrai/app`, in a terminal outside
-any AI session):
+any AI session). Run it once, before section 6.4 provisions the role: a second run
+makes a new password that the role does not have. `.env.example` ships a quoted
+`IDENTITY_DATABASE_URL` line with the local default, so the block first removes every
+line the key already has, then appends the new one:
 
 ```bash
 umask 077
+awk 'index($0,"IDENTITY_DATABASE_URL=")!=1' .env > .env.new && cat .env.new > .env && rm -f .env.new
 printf 'IDENTITY_DATABASE_URL=postgresql://makrai_identity:%s@postgres:5432/%s\n' \
   "$(openssl rand -hex 32)" "$(sed -n 's/^POSTGRES_DB=//p' .env)" >> .env
-grep -c '^IDENTITY_DATABASE_URL=postgresql://makrai_identity:[0-9a-f]\{64\}@postgres:5432/' .env
+grep -c '^IDENTITY_DATABASE_URL=' .env
+grep -c '^IDENTITY_DATABASE_URL=postgresql://makrai_identity:[0-9a-f]\{64\}@postgres:5432/[A-Za-z0-9_]\{1,\}$' .env
 ```
 
-The last line prints `1` and nothing else. Hex, not base64: a base64 password can
-contain `/` and `+`, which a URL would have to escape.
+Not run. It prints `1`, then `1`: one line for the key, and that line has the shape
+`ops/host/makrai-rotate-secrets.sh` checks (`identity_shape`), database name included.
+`cat .env.new > .env` keeps the file's owner and mode. Hex, not base64: a base64
+password can contain `/` and `+`, which a URL would have to escape.
+
+**A host built from this section between 8 October and 18 December 2026** appended the line without
+removing the example's, so its `.env` has two `IDENTITY_DATABASE_URL` lines: the quoted
+default first, the generated one last. The app runs on the generated one, because Compose
+takes the last line for a key and section 6.4 reads only the unquoted form. But the
+secrets rotation's pre-check (`ops/host/makrai-rotate-secrets.sh`, README "Rotating the
+production secrets") requires one line and no quoted one, so it fails there. Count them,
+as root:
+
+```bash
+grep -c '^IDENTITY_DATABASE_URL=' /srv/makrai/app/.env
+grep -c "^IDENTITY_DATABASE_URL=[\"']" /srv/makrai/app/.env
+```
+
+Not run. `1` and `0` mean the file is right. `2` and `1` mean it has the old default line;
+remove that line only, keeping the file's owner and mode, and count again:
+
+```bash
+( umask 077; grep -v "^IDENTITY_DATABASE_URL=[\"']" /srv/makrai/app/.env > /srv/makrai/app/.env.new ) \
+  && cat /srv/makrai/app/.env.new > /srv/makrai/app/.env && rm -f /srv/makrai/app/.env.new
+grep -c '^IDENTITY_DATABASE_URL=' /srv/makrai/app/.env
+grep -c "^IDENTITY_DATABASE_URL=[\"']" /srv/makrai/app/.env
+```
+
+Not run. It prints `1` and `0`. The running containers are not touched, and they already use
+the line that stays. Any other pair of counts: stop, and do not edit the file by hand.
 
 ### 4.1 The registry pull credential
 
@@ -506,6 +550,9 @@ $C logs --tail=50
 Open `https://makrai.org` in a browser and log in with the admin credentials
 from your `.env` file.
 
+On staging the `curl` and the browser use `staging.makrai.org`, and the `curl` needs Cloudflare
+Access's service token: `staging.md`, steps 8 and 9.
+
 ---
 
 ## 7. Monitoring Setup
@@ -693,8 +740,82 @@ late or not at all), so the hourly run is on the host.
   500 seconds), and stopping a run that is waiting removes nothing.
 - **Drift.** Root runs its own copy of the journey, not the checkout's, so the host does not move
   when the checkout does. Any change to `scripts/synthetic-journey.mjs` ships with a staged
-  reinstall of it (the install chain in the README); so does a change to `makrai-synthetic.sh` or
-  to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
+  reinstall of it (the install chain in the README, which stages, hash-checks and installs the
+  current `makrai-lib.sh` before the script: the script calls `site_origin` from it, and without the
+  new library every run exits 127 and sends no ping); so does a change to `makrai-synthetic.sh`,
+  `makrai-lib.sh` or to the `7 * * * *` line in `crontab.root`. Until then the host keeps running the old one.
+
+The owner's step on production, once the release that carries D-429 is deployed (section 8). It does not
+wait for staging: that release is deployed before staging exists. Run the
+install chain in [`ops/host/README.md`](../../ops/host/README.md), "Hourly synthetic journey (Task 20b)",
+and its post-check, again. `makrai-synthetic.sh` now calls `site_origin` from `makrai-lib.sh`, so the
+chain installs the new library first and the script after it, and nothing else installs the script. The
+agent hands over the hashes of the merged `makrai-synthetic.sh`, `scripts/synthetic-journey.mjs` and
+`ops/host/crontab.root`, as the README says. Pre-check A and Pre-check B belong to the first install: the
+crontab line and the seven keys are already on production. D-429 does not change `crontab.root`.
+Production gets no `/etc/makrai/site-origin`: no file means `https://makrai.org`. Until the chain has run,
+the host keeps its old script and library, which still work together.
+
+The chain ends by replacing root's whole crontab with the merged `crontab.root`, so first compare the
+live crontab with it, and check that the seven keys are in `.env`. As root on the host:
+
+```bash
+diff <(crontab -l) /srv/makrai/app/ops/host/crontab.root; echo "diff-rc=$?"
+grep -cE '^(SYNTHETIC_EMAIL|SYNTHETIC_PASSWORD|SYNTHETIC_ORG_SLUG|SYNTHETIC_PROJECT_ID|SYNTHETIC_STAGE|SYNTHETIC_QUESTION_ID|HC_SYNTHETIC_PING_URL)=.' /srv/makrai/app/.env
+```
+
+Not run on the host. Expect no `diff` lines, `diff-rc=0` and `7`; the count prints key names matched, never a
+value. The error watch's line (7.5 step 5) was appended to the live crontab, last, and `crontab.root` carries the
+same line last, so it does not show in the diff. Stop on any other difference, and on a count other than
+`7`. A diff whose only line is `>` and the `makrai-error-watch.sh` entry means 7.5's step 5 has not run on
+this host: do 7.5 first, then compare again. A line marked `<` is something the host has that the file does
+not: find out what it is before the chain removes it.
+
+If the post-check fails, roll back by reinstalling the previous release's `makrai-lib.sh` and
+`makrai-synthetic.sh` by the same staged, hash-checked install, and not by the README's Rollback, which
+restores `crontab.root.prev`: that file was saved at the journey's first install, before the error watch's
+line existed, so restoring it would drop that line. D-429 did not change the crontab, so it stays as it is,
+except for the error watch's line below.
+
+Take the error watch (7.5) out first, if its line is in root's crontab. The error watch calls `ping_ok_body`
+and `ping_fail_body`, which the library of every release before v0.14.0 lacks (they came with D-430), so beside
+the previous release's library it can send no ping and `makrai-errors` goes red by silence. Remove its line
+without an editor, `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`, check that
+`crontab -l | grep -c makrai-error-watch.sh` prints `0`, and pause the check in healthchecks, as 7.5's
+rollback says. The error watch then stays off until this chain is run again and 7.5 step 5 puts its line
+back. Then reinstall the library and the script.
+
+On the workstation, in the checkout, give the hashes of the two files at the tag the host ran before (the PREV
+tag written down in 8.2):
+
+```bash
+read -r -p 'PREV tag from 8.2: ' PREV
+for p in ops/host/makrai-lib.sh ops/host/makrai-synthetic.sh; do git show "$PREV:$p" | sha256sum | cut -d' ' -f1; done | paste -sd' '
+```
+
+Not run. It prints two hashes on one line. On the host, as root, paste the same tag and that line:
+
+```bash
+read -r -p 'PREV tag from 8.2: ' PREV
+read -r -p 'two sha256 values from the workstation, library first: ' -a H
+OP=$(stat -c %U /srv/makrai/app)
+[ "${#H[@]}" = 2 ] \
+  && install -d -m 0700 /root/makrai-stage \
+  && ( umask 077 && rm -f /root/makrai-stage/makrai-lib.sh && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-lib.sh" > /root/makrai-stage/makrai-lib.sh ) \
+  && ( umask 077 && rm -f /root/makrai-stage/makrai-synthetic.sh && sudo -u "$OP" git -C /srv/makrai/app show "$PREV:ops/host/makrai-synthetic.sh" > /root/makrai-stage/makrai-synthetic.sh ) \
+  && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" makrai-lib.sh "${H[1]}" makrai-synthetic.sh | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
+  && install -m 0755 /root/makrai-stage/makrai-synthetic.sh /usr/local/sbin/makrai-synthetic.sh
+```
+
+Not run on the host. It prints two lines ending `OK`, and if either ends `FAILED` nothing is installed. The
+library goes in first, so the host is never left with the new script beside the old library.
+
+The rotation script's precheck reads the installed library's hash prefix and expects `921836ed4cde`, the
+library of this release. Until this chain, or 7.5 step 3, which installs the same library, has run,
+production's library is still the released one, prefix `27fedba505bf` (the library of every release from
+v0.8.0 to v0.13.1), so a rotation started in between stops at its precheck. That is the safe direction.
+After the rollback above it stops again, until the chain is run once more.
 
 ### 7.5 Error watch
 
@@ -799,7 +920,7 @@ The owner's steps, as root on the host, once the release that carries the script
    install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
    install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
    printf '%s  %s\n' \
-     ec5c2b777e475cd8f676f377afce06212ef93b1fc5a82a16b61eab074000a884 /root/makrai-stage/makrai-lib.sh \
+     921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh \
      1690e70e02ea60cf15f54cf867175bea415f8f2143932185a8336c35509d06d6 /root/makrai-stage/makrai-error-watch.sh \
      | sha256sum -c --strict \
      && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
@@ -810,7 +931,7 @@ The owner's steps, as root on the host, once the release that carries the script
    installed. The rotation script has its own install (ops/host/README.md). Until then the host
    keeps its old copy of `makrai-rotate-secrets.sh`, which does not wait for a running error watch:
    the worst case is one missed watch run, and the next run covers its span. After this install the
-   rotation precheck's `lib_sha256_prefix` reads `ec5c2b777e47`. A precheck run before it reports the
+   rotation precheck's `lib_sha256_prefix` reads `921836ed4cde`. A precheck run before it reports the
    old prefix, which is a stop and not a start: the safe direction.
 4. Check that the tag matches the web container's journal. Stop if it does not:
 
@@ -841,8 +962,108 @@ The owner's steps, as root on the host, once the release that carries the script
    prints `rc=3`, the log says why (the journal, the state file, the lock or the ping) and nothing
    was pinged.
 
-Rollback: remove the `makrai-error-watch.sh` line from root's crontab (`crontab -e`) and pause the
-check in healthchecks. The script and the library function are inert until cron runs them.
+Rollback: remove the `makrai-error-watch.sh` line from root's crontab, `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`,
+check that `crontab -l | grep -c makrai-error-watch.sh` prints `0`, and pause the check in healthchecks. The script and the library function are inert until cron runs them.
+
+### 7.6 Usage report
+
+`makrai-usage-report.sh` answers one question: do people who are not in a facilitated session come
+back and get somewhere? It reads the database, changes nothing, and prints how far each real project
+got. It adds no table, no cookie and no tracking to the app.
+
+**Run it only after privacy notice v3 is live.** The notice is what tells people this counting
+happens. The script checks for itself: it exits 4 unless `data/legal/published.json` in the checkout
+lists privacy version 3 or later.
+
+**What it leaves out.** Organisations that are deleted, the synthetic monitor's organisation and
+project, every organisation named in `USAGE_REPORT_EXCLUDE_ORGS`, and everything done by a platform
+admin or the monitor's account: their saves are not counted, and projects they created are not
+listed. Entries withdrawn as `test_entry` are ignored. Archived projects stay in and show
+`archived=yes`. Projects and organisations appear only as 12 hex characters, a keyed hash of the id.
+No name, address or record text is in the output.
+
+**One-time setup.** Add a salt to the server `.env`, as the operator. The salt is a secret: without
+it nobody can work out which project a 12-character code stands for. Keep it. A new salt gives every
+project a new code, so two reports could no longer be compared.
+
+```bash
+grep -q "^USAGE_REPORT_SALT=[\"']\?[0-9a-f]" /srv/makrai/app/.env || printf '\nUSAGE_REPORT_SALT=%s\n' "$(openssl rand -hex 32)" >> /srv/makrai/app/.env
+```
+
+Not run. It prints nothing. If the `.env` already holds a salt, the command does nothing (a salt
+wrapped in quotes counts); if the line is missing, it adds one. Delete any
+empty `USAGE_REPORT_SALT=` line (copied from `.env.example`) afterwards: the report reads the last
+matching line, so the new salt wins, but the empty line is clutter. The script refuses any salt that is not lowercase hex of at least 32 characters.
+
+Then install the script and its SQL file side by side, through the stage and the hash check that
+the README's "Installing from the checkout" requires: `/srv/makrai/app` is writable by the operator,
+so nothing from it goes into a root path unchecked. Each hash is the file's at the release; the
+release notes check them against the merge commit first (the SQL file is mode 0644):
+
+```bash
+install -d -m 0700 /root/makrai-stage \
+  && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sh /root/makrai-stage/makrai-usage-report.sh \
+  && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sql /root/makrai-stage/makrai-usage-report.sql \
+  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh 'ce6f7c17b4ba0369f7396ed716d4ff0c55cb67561b2bd57ce062ae78eb5f0019' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-usage-report.sh /usr/local/sbin/makrai-usage-report.sh \
+  && install -m 0644 /root/makrai-stage/makrai-usage-report.sql /usr/local/sbin/makrai-usage-report.sql
+```
+
+Not run. It prints two lines ending `OK`. If either ends `FAILED`, nothing is installed. The script
+looks for the SQL file beside itself first. A release that changes either file needs this install
+again, as 7.4 says for the synthetic script; until then the host keeps running the old copy.
+
+**Running it,** as root. Dates are Kampala calendar days and `--until` is included. Name the days a
+facilitator was in the room with `--facilitated`, so the report can show how many save days fell
+outside them:
+
+```bash
+/usr/local/sbin/makrai-usage-report.sh --since 2026-09-01 --until 2026-11-30 --facilitated 2026-10-14,2026-10-15
+```
+
+Not run. It prints the window, a funnel and one line per project. `--json` prints the same figures as
+one JSON line, `--stalled-days N` changes the stall threshold (default 14), and with no dates it
+covers the last 90 days. Exit codes: 1 if the `.env` cannot be read, 2 for a bad argument, 3 for a
+missing or malformed `.env` value or a database error (the error text is kept in a temp directory
+whose path is printed, never shown), 4 for privacy v3 not yet published.
+
+**When someone objects.** Privacy notice section 9.6 lets a person ask not to be counted. Add the
+slug of every organisation they belong to, comma-separated, to `USAGE_REPORT_EXCLUDE_ORGS` in the
+`.env`. The next run leaves those organisations out of the funnel and the project lines. Keep the
+entries: removing one brings that organisation back into every later report. A slug that is not
+lowercase letters, digits and hyphens stops the run (exit 3) without printing it.
+
+**The funnel** counts projects created in the window: `created`; `answered_any` (at least one
+answer, not withdrawn, by a counted user); `stage_started` and `stage_complete` for pre, in and
+post; `review_started`; `sealed`; `document_issued` (not withdrawn).
+
+**Each project line** covers the project's whole life up to the end of the `--until` day, and appears
+if it was created in the window or had a save in it.
+
+- `members`: active members of its organisation. `savers`: distinct counted people who saved.
+- `saves`: saved answers, withdrawals not included. `withdrawals`: withdrawn answers, not counting
+  `test_entry`. `saves_per_answered`: saves divided by questions now answered; high means people keep
+  changing answers.
+- `mix`: the current answers by status (`done`, `partly`, `not_yet`, `n/a`) and the sensitive-data gate
+  question. A question is answered when its latest version, across all stages, is not a withdrawal.
+- `pre`, `in`, `post`: answered over recordable questions, `done` when every one is answered, `(n/a)`
+  when the project's development stage means that stage does not apply. A gate answer of "no"
+  removes the two questions it controls from the total.
+- `min_per_answered`: active minutes in that stage divided by questions answered there. Active
+  minutes add up the gaps between one save and the next in the same stage, when a gap is 30 minutes
+  or less. `-` means nothing was answered, so there is nothing to divide by.
+- `save_days`: Kampala days with at least one save; `outside_facilitated`: those not listed in
+  `--facilitated`. This is the figure that says whether anyone came back alone.
+- `findings`, `open_mitigations`, `accepted_risks`, `evidence`, `reviews`, `seals`, `documents`:
+  counts for the project to date. Open mitigations are the latest versions not `done` or `cancelled`.
+- `days_since_save`: days from the last save (or from creation, if none) to the end of the window.
+  `stalled=yes` means that is above `--stalled-days` and some applicable stage is not complete.
+- A dash means the figure does not exist for that project.
+
+A report that stops with `content version <x> is not in the count table` means the SQL file on the
+host is older than that content version. The repo's guard test already stops a release from merging
+without a row in the count table, so reinstall the SQL file from the release that added the version,
+with the install above.
 
 ---
 
@@ -858,6 +1079,30 @@ This is procedure **D2**.
 Every step that changes the server is the owner's: root, in the owner's own SSH
 session (section 12.1), in a terminal outside the Claude app. No agent reaches the
 server (12.2).
+
+**Staging first (D-429).** This step applies once staging is up, and only while it is. Staging is up when
+[`staging.md`](./staging.md), step 10, has been finished and its last check has passed: the library
+reads staging's origin, the synthetic log ends `result=pass`, and `staging-synthetic` is green. Until then,
+and whenever staging is down, taken down (`staging.md`, section 7) or broken for a reason other than the
+release under test, this section runs as written, without the steps below, and the release notes say that
+staging was skipped and why. An urgent fix-forward (9.9) skips staging only when the owner says so, and the
+release notes record that the same way. Once the step applies, a release goes to staging before production,
+with the commands of this section, and production waits. `staging.md` brings staging up and says what differs there.
+
+1. Cut the release once (8.1, including the image scan). Staging and production take the
+   same two image references from the same release body.
+2. On staging, run 8.2 to 8.4 as written, with the differences in `staging.md`, section 5:
+   its own name in place of the `curl` lines that name `https://makrai.org`, which from the
+   staging host reach production, and Cloudflare Access in front.
+3. Production waits until three things hold on staging. The synthetic journey is green: the
+   `staging-synthetic` check has a ping that is later than the swap. The error watch has been
+   quiet for an hour: `staging-errors` is green, and the last run, an hour or more after the swap,
+   has a summary that starts `0 APP_ERROR kind=server lines, ` and goes on with the client count and
+   `kind=client line` or `kind=client lines` (one that starts `0 new APP_ERROR kind=server lines` is the
+   hold after a server error and does not count). On the staging host,
+   `tail -n 8 /var/log/makrai/error-watch.log` shows the last run (7.5). And the release's own checks pass.
+4. A release that fails on staging does not go to production. Fix it forward, or return staging
+   with section 9.
 
 **Rules for every step in sections 8 and 9:**
 
@@ -1037,6 +1282,10 @@ grep -E '^(WEB_IMAGE|MIGRATOR_IMAGE)=' ../.env
 docker inspect -f '{{.Image}}' docker-nextjs-1
 ```
 
+On staging, do not run the first line. It names `https://makrai.org`, which from the staging host is production:
+it prints production's `200`, a green result about the wrong host. Use `staging.makrai.org` in its place
+(`staging.md`, section 5), and run the check in `staging.md`, step 9, for the banner.
+
 `/login` returns `200` and the status prints nothing. The last three lines are PREV:
 the tag or commit now checked out, the two references now in `.env`, and the image
 ID now running. Before the first release is deployed, `.env` has no image lines and
@@ -1180,6 +1429,11 @@ else is a failed deploy: roll back (section 9) and look at the logs afterwards.
 The one expected exception is `makrai-nextjs:rollback`, which the host built and
 which carries no version label: after a rollback to it the second line prints
 `DIFFERENT`, and that is correct.
+
+On staging, do not run the first line. It names `https://makrai.org`, which from the staging host is
+production: it prints production's `200`, a green result about the wrong host. Use `staging.makrai.org` in
+its place (`staging.md`, section 5), and run the check in `staging.md`, step 9, which expects `200` and the
+staging banner's text and goes through Access with a service token.
 
 The third line counts the app's error lines and leaves out its audit warnings. Docker's
 journald driver records every line a container writes to its error stream at priority `err`
@@ -1496,8 +1750,14 @@ about 10 minutes.
 
 **Step 11.** Synthetic monitor (FR-OPS-01, NFR-AVL-03). Estimate: about 25 minutes. Sign in as the
 synthetic account, accept the three texts, create the synthetic project and its first decision, and
-note the project id, the stage and the question id. Then put root's crontab back exactly as step 6
-saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
+note the project id, the stage and the question id. Fill in that decision's written reason (the
+free text, not only the reason code), who decided and the date, and do not withdraw it: the journey
+saves the decision again each hour, and it stops with `reason=not_saveable` when the decision is
+withdrawn or has no written reason, decider or date (`scripts/synthetic-journey.mjs`, `nextSave`). A
+reason erased later on request has the same effect. To repair it, save a new version of the decision
+with the missing field filled in. Seen on staging on 2026-12-18: a first decision saved without a
+written reason made the journey stop at `not_saveable`, and once it was saved again with one the
+next run passed. Then put root's crontab back exactly as step 6 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
 "Hourly synthetic journey (Task 20b)"). Run the restore and the install chain together, outside
 the minutes :05 to :12: the restore brings the old 7-past line back, and until the new script is
 installed that line would run the old journey against v0.6.0 and send `/fail`.
@@ -2659,6 +2919,63 @@ rollback brings back the image with the npm directory and the scan finding, and 
 not show it: it reads the latest release (`image-scan.yml`), which stays v0.13.1 after a host
 rollback, so the scan stays green while production runs v0.13.0's images.
 
+### 9.11 v0.14.0: privacy notice v3, the host jobs and a rollback to v0.13.1
+
+**What v0.14.0 changes for an operator.** No migration (43 migrations, as v0.13.1), so 8.2's migration
+block, its backup gate and 8.3 step 4 do not apply. The compose file gains `MAKRAI_ENVIRONMENT` on `nextjs`
+(empty on production) and `NGINX_CONF` in nginx's mount (unset on production, so the mount is still
+`default.conf`); `docker/nginx/default.conf` and both image pins are unchanged. `docker compose config --hash
+nginx` printed the same hash for v0.13.1's compose file and v0.14.0's (Compose 2.35.1, run locally, not on the
+host), so 8.3 steps 6 and 7 do not apply and nginx is not recreated; step 5 replaces `nextjs`, whose hash
+differs. Compare the hash, not the whole `config nginx` output: that also prints `nextjs`, which nginx depends
+on, and so differs by `MAKRAI_ENVIRONMENT: ""`. The release adds privacy notice version 3
+(`data/legal/privacy/3.md`, a file, not a migration) and three host jobs on production: 7.5 (the error watch),
+the 7.4 chain again (the synthetic script now reads the origin through the library) and 7.6 (the usage report).
+On production they run in that order, after 8.4: the 7.4 pre-check expects the error watch's crontab line to
+be there already, and 7.6 refuses until the checkout publishes privacy version 3. It is the first release to
+go to staging first, and staging starts on it: v0.13.1's compose file cannot mount `staging.conf`, so the swap
+from v0.13.1 was not rehearsed on staging. The release notes (`docs/releases/v0.14.0.md`) hold the commands.
+
+**Privacy notice v3 at the swap.** The acceptance gate counts a row only when its version and hash are the
+current ones. After the swap, an account that accepted version 2 of all three texts is asked once, on its next
+page load, to accept the privacy notice's version 3: one checkbox, "Accept and continue", and it is back in
+the app. The terms and the consent to storage abroad stay at version 2 and are not asked again. New accounts
+accept privacy 3, terms 2 and consent 2. Consent rows are append-only: accepting adds a row and removes none.
+
+**Privacy notice v3 on a rollback to v0.13.1.** Nothing in the database changes and no SQL is needed.
+v0.13.1 knows privacy versions 1 and 2 only. An account that accepted version 3 at the gate also holds its
+version 2 row, so it goes straight in. An account created on v0.14.0 holds privacy 3 only, which v0.13.1 does
+not count, so it is asked once to accept privacy version 2, and can; that adds a version 2 row beside its
+version 3 row. A later redeploy of v0.14.0 asks every account that holds only version 2 for version 3 again.
+This was rehearsed on 4 December on throwaway containers built from the release branch and v0.13.1, not on a
+host. It is the same mechanism as the rollback of v0.6.1 (9.5a), without that release's migration.
+
+**The error watch on a rollback.** v0.13.1 prints no `APP_ERROR` lines. A watch left running after the app
+goes back would count nothing and report a quiet hour every ten minutes, so the rollback takes it out of
+root's crontab without an editor: `crontab -l | grep -vF 'makrai-error-watch.sh' | crontab -`, then
+`crontab -l | grep -c makrai-error-watch.sh` prints `0`. Then pause the check in healthchecks, as 7.5's
+rollback says.
+The script and the library function stay on the host and are inert until cron runs them. With the checkout
+back on v0.13.1, root's crontab then matches its `ops/host/crontab.root` (7.4's `diff` prints nothing).
+
+**The 7.4 rollback after v0.14.0.** Reinstall v0.13.1's `makrai-lib.sh` and `makrai-synthetic.sh` by the staged,
+hash-checked install in 7.4, never by the README's rollback: `crontab.root.prev` was saved before the error
+watch's line existed. Take the error watch out first. v0.13.1's library has no `ping_ok_body` or
+`ping_fail_body`, and `makrai-error-watch.sh` calls both, so a watch still in cron beside the old library
+sends no ping and `makrai-errors` goes red by silence. So every path that puts v0.13.1's library back, the
+full rollback and a 7.4 rollback after only the chain's post-check failed, first takes the error watch out
+and pauses its check (7.4 says how); it stays off until the chain is run again. Until 7.5 step 3 or this chain
+installs the new library, production's is v0.13.1's, prefix `27fedba505bf`.
+
+**The usage report on a rollback.** Nothing to remove. With the checkout on v0.13.1, whose
+`data/legal/published.json` lists no privacy version 3, `makrai-usage-report.sh` prints
+`makrai-usage-report: privacy version 3 is not published in /srv/makrai/app; run this only once it is live`
+and exits 4. That is
+intended: the notice that tells people about the counting goes with the app. Keep `USAGE_REPORT_SALT`: a new
+salt gives every project a new code. A redeploy of v0.14.0 makes the report run again.
+
+None of this has run on a host.
+
 ---
 
 ## 10. DNS Configuration
@@ -2928,6 +3245,10 @@ From the console:
     `kbdinteractiveauthentication yes`, `authenticationmethods publickey,keyboard-interactive:pam`
     and `authorizedkeysfile .ssh/authorized_keys`.
 
+  A reinstall leaves `/etc/makrai/ssh-two-factor-since` and `ssh-verbose-since` as they are. They
+  record when the switch first went in (12.7), and the nightly reconcile measures from them: a later
+  time would excuse the logins before it.
+
   To reinstall the tracked files, follow the rule for every install from the checkout into a
   root-owned path ([`ops/host/README.md`](../../ops/host/README.md), "Installing from the
   checkout"). The server checkout is owned by, and writable by, the operator account. So each
@@ -3069,3 +3390,191 @@ server while nightly backups succeed, and about 41 to 42 days counting the off-s
 longer than the 30 days (NFR-PRIV-07) the requirement sets (register D-324). The privacy notice says
 "about 43 days": 43 is the operating documents' safe upper bound, which `backup-restore.md`
 explains. Nothing more is done for them.
+
+### 12.7 Switching two-factor SSH on, on a new host
+
+Production was switched on by hand in Task 23, and nothing above installs the switch from the start. A
+new host, staging or a rebuilt production, is switched on here, once. Do it before part A of the README's
+audit-log install, and before anything else that changes sshd. `ops/host/50-makrai-sshd.conf` holds both
+`LogLevel VERBOSE` and `AuthenticationMethods publickey,keyboard-interactive:pam`. Installed alone, it would
+send the code stage to Ubuntu's own `/etc/pam.d/sshd`, which asks for root's password over SSH, or refuses
+root when root has none. That is read from the files, not tried. So the drop-in goes in with the tracked PAM
+file, once a code is enrolled, and part A is not run on such a host.
+
+Every step runs as root, in the owner's session (12.1), in a terminal outside the Claude app. Keep this first
+session open until step 5 has passed. Never paste the QR code, the secret or a password anywhere.
+
+1. The checks. They show that the operator has no sudo; that the drop-ins are read before any other
+   setting; that no other drop-in, and no `Match` block, sets a keyword the tracked one sets (sshd keeps the
+   first value it reads, and `ChallengeResponseAuthentication` is the old name of
+   `KbdInteractiveAuthentication`); that root cannot log in with a password over SSH, since step 2 gives root
+   one; and that the clock is synchronised, since every code depends on it:
+
+   ```bash
+   OP=$(stat -c %U /srv/makrai/app)
+   id -nG "$OP" | tr ' ' '\n' | grep -cx sudo
+   awk '!/^[[:space:]]*(#|$)/{print; exit}' /etc/ssh/sshd_config
+   grep -HiE '^\s*(AuthorizedKeysFile|PubkeyAuthentication|KbdInteractiveAuthentication|ChallengeResponseAuthentication|PasswordAuthentication|UsePAM|PermitRootLogin|AuthenticationMethods|LogLevel|Match)\b' /etc/ssh/sshd_config.d/*.conf
+   grep -ciE '^\s*Match\b' /etc/ssh/sshd_config
+   S=$(sshd -T) && { ! grep -qx 'permitrootlogin yes' <<<"$S" || { grep -qx 'passwordauthentication no' <<<"$S" && grep -qx 'kbdinteractiveauthentication no' <<<"$S"; }; } && echo no-root-password-over-ssh
+   timedatectl show -p NTPSynchronized
+   ```
+
+   Not run in this form. It prints `0`; then `Include /etc/ssh/sshd_config.d/*.conf`, the first setting in
+   the main file; then nothing, or a cloud image's own line such as
+   `/etc/ssh/sshd_config.d/50-cloud-init.conf:PasswordAuthentication no` (or a `No such file` message when
+   there is no drop-in at all); then `0`; then `no-root-password-over-ssh`; then `NTPSynchronized=yes`. If
+   the first line prints `1`, take the operator out of the group with `gpasswd -d "$OP" sudo` (section 12).
+   If the second line is not the `Include`, if a drop-in sets `PasswordAuthentication yes` or any other
+   keyword in the list, or if a `Match` block appears, stop: it would win over the tracked file. If
+   `no-root-password-over-ssh` is missing, stop too: root would accept a password over SSH from step 2
+   until the switch, and again after a rollback. The rollback returns the host to this checked state.
+2. Root's console password, which 12.5's recovery needs, and the PAM module. Generate the password in the
+   password manager, letters and digits only (ADR-0010), and type it twice at the prompt:
+
+   ```bash
+   passwd root
+   passwd -S root | cut -d' ' -f1,2
+   apt-get update && apt-get install -y libpam-google-authenticator
+   dpkg -L libpam-google-authenticator | grep -c '/pam_google_authenticator\.so$'
+   ```
+
+   Not run in this form. After the two prompts it prints `root P`, then apt's output, then `1`.
+3. Enrol the code on the owner's phone. The issuer names the phone's entry: `makrai` on production and
+   `makrai-staging` on staging, so that the two are never confused. The flags are those of 12.3. Scan the QR
+   code; when the tool asks `Enter code from app (-1 to skip):`, enter the code the app shows, never `-1`:
+
+   ```bash
+   read -r -p 'issuer (makrai on production, makrai-staging on staging): ' ISSUER
+   [[ $ISSUER =~ ^makrai(-staging)?$ ]] \
+     && google-authenticator -t -d -f -r 3 -R 30 -w 3 -e 0 -Q UTF8 -l makrai-root -i "$ISSUER" -s /root/.google_authenticator
+   stat -c '%a %U' /root/.google_authenticator
+   grep -cE '^[0-9]{8}$' /root/.google_authenticator
+   grep -cxE '" (TOTP_AUTH|DISALLOW_REUSE)' /root/.google_authenticator
+   ```
+
+   Not run in this form. After the QR code and the code it prints `400 root`, `0` (no emergency codes) and
+   `2`.
+4. The switch. First compute the two sha256 values on the workstation, in the checkout, with the reviewed,
+   merged release commit checked out:
+
+   ```bash
+   for p in ops/host/pam.d-sshd ops/host/50-makrai-sshd.conf; do
+     git show "HEAD:$p" | sha256sum | cut -d' ' -f1
+   done | paste -sd' '
+   ```
+
+   Not run in this form. It prints two hashes on one line: `pam.d-sshd`'s, then `50-makrai-sshd.conf`'s.
+   On the host, check that the code is enrolled and the module installed, and save the live PAM file once,
+   as the rollback copy:
+
+   ```bash
+   [ "$(stat -c '%a %U' /root/.google_authenticator)" = '400 root' ] \
+     && dpkg -L libpam-google-authenticator | grep -q '/pam_google_authenticator\.so$' \
+     && install -d -m 0700 /root/makrai-stage \
+     && { [ -s /root/makrai-stage/pam.d-sshd.orig ] || ( umask 077; cat /etc/pam.d/sshd > /root/makrai-stage/pam.d-sshd.orig ); } \
+     && test -s /root/makrai-stage/pam.d-sshd.orig && echo ready
+   diff /root/makrai-stage/pam.d-sshd.orig /srv/makrai/app/ops/host/pam.d-sshd
+   ```
+
+   Not run in this form. It prints `ready`; without it, stop. A copy left empty by an interrupted run is
+   taken again. Then `diff` prints how the tracked file differs from this host's. Against production's own
+   file (commit 9f3e15d8) it prints only this, the code replacing the password:
+
+   ```output
+   4c4,5
+   < @include common-auth
+   ---
+   > # ADR-0010 (OD I.5): the TOTP code replaces the password. No nullok: a missing secret refuses the login.
+   > auth required pam_google_authenticator.so
+   ```
+
+   Any other difference means this release's stock file is not the one the tracked copy was made from, and
+   installing the copy would change those lines too: stop, and bring the diff to the owner. One such
+   difference is known and accepted. On Ubuntu 26.04 the diff also prints this hunk (staging, 18 December
+   2026; on another point release the line numbers may differ):
+
+   ```output
+   47c48
+   < session    required     pam_env.so envfile=/etc/default/locale
+   ---
+   > session    required     pam_env.so user_readenv=1 envfile=/etc/default/locale
+   ```
+
+   26.04's stock file no longer reads a user's `~/.pam_environment`; production's, and so the tracked copy,
+   still does. Linux-PAM deprecated that reading in 1.5.0 and still supports it. Staging has run on the
+   tracked copy since 16 December 2026, and the owner chose on 18 December 2026 to keep it, so that staging
+   matches production. Go on past this hunk. Then run the install chain of 12.5 (the block
+   after "Then run one chain at the console"), here in this session, with the first hash in place of
+   `<pam.d-sshd sha256>` and the second in place of `<50-makrai-sshd.conf sha256>`. It stages both files,
+   compares them with the two values, installs them, checks the configuration and reloads sshd, each step
+   only if the one before it succeeded. It prints two lines ending `OK`, and `sshd -t` prints nothing. If
+   anything else is printed, the reload may not have happened: do not write the markers, and run the
+   rollback below. Otherwise write both markers, with one time. The block writes them only if the
+   configuration is valid and sets the key and then the code, the live files are the staged ones, and no
+   switch time is recorded yet:
+
+   ```bash
+   sshd -t \
+     && sshd -T | grep -qx 'authenticationmethods publickey,keyboard-interactive:pam' \
+     && sshd -T | grep -qx 'kbdinteractiveauthentication yes' \
+     && cmp -s /root/makrai-stage/pam.d-sshd /etc/pam.d/sshd \
+     && cmp -s /root/makrai-stage/50-makrai-sshd.conf /etc/ssh/sshd_config.d/50-makrai-sshd.conf \
+     && [ ! -e /etc/makrai/ssh-two-factor-since ] \
+     && install -d -m 0755 /etc/makrai \
+     && T=$(date -u +%FT%TZ) && printf '%s\n' "$T" > /etc/makrai/ssh-verbose-since \
+     && printf '%s\n' "$T" > /etc/makrai/ssh-two-factor-since && echo switched
+   sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication|authenticationmethods|authorizedkeysfile|usepam|loglevel) ' | sort
+   cat /etc/makrai/ssh-verbose-since /etc/makrai/ssh-two-factor-since
+   ```
+
+   Not run in this form. It prints `switched`; then `authenticationmethods
+   publickey,keyboard-interactive:pam`, `authorizedkeysfile .ssh/authorized_keys`,
+   `kbdinteractiveauthentication yes`, `loglevel VERBOSE`, `passwordauthentication no`,
+   `permitrootlogin yes`, `pubkeyauthentication yes` and `usepam yes`; then the same time twice, shaped
+   `2026-12-16T09:41:07Z`. The markers are what the nightly reconcile measures from: logins after
+   `ssh-two-factor-since` must show the key and then the code, and before `ssh-verbose-since` a login's key
+   is not logged (README, "Logins and keys"). They are written once, here. A later reinstall (12.5) leaves
+   them as they are, because a later time would excuse the logins before it.
+5. A new login, from a second terminal on the owner's machine, with the command in 12.1. It asks for the
+   key's passphrase and then `Verification code:`. In that new session, run:
+
+   ```bash
+   journalctl _COMM=sshd _COMM=sshd-session --since -15min -o short | grep -E ': (Partial publickey|Accepted keyboard-interactive/pam) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from IP port PORT/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:FP/' | tail -n 2
+   ```
+
+   Not run in this form. It prints `Partial publickey for root from IP port PORT ssh2: ED25519 SHA256:FP`,
+   then `Accepted keyboard-interactive/pam for root from IP port PORT ssh2`, each after the
+   host name and the process (`sshd` or, from OpenSSH 9.8, `sshd-session`). The filter keeps only those two
+   kinds of line, because sshd also logs `Accepted key ... found at` and `Accepted google_authenticator`,
+   which are not logins. On the build machine it ran on four sample lines, one of each kind, and kept the
+   two logins. If no `Verification code:` prompt came, or the filter prints fewer than two lines, the
+   switch did not take effect: run the rollback below from the first session.
+
+   Then the two refusals, from a third terminal, each with the 12.1 command. Not run in this form:
+   - the command as it is, pressing Enter at each `Verification code:` prompt, ends with
+     `Permission denied (keyboard-interactive).`: the key alone is refused;
+   - the command with `-o PubkeyAuthentication=no` added ends at once with `Permission denied (publickey).`
+     and no code prompt: no key, no code stage.
+
+   The module allows three tries in 30 seconds (`-r 3 -R 30`), and the empty codes may count, so wait
+   30 seconds before the next login. Close the first session after that, and record a new access baseline
+   (12.2): the sshd and PAM hashes have changed. On staging, Step 10 item 6 then creates
+   `allowed-keys.fp`, which the baseline hashes, so record it again after that item.
+
+**If the second login fails,** go back to the first session, which is still open, and put back the saved PAM
+file. The rollback removes the drop-in and both markers, so the host is as it was before step 4:
+
+```bash
+test -s /root/makrai-stage/pam.d-sshd.orig && cat /root/makrai-stage/pam.d-sshd.orig > /etc/pam.d/sshd \
+  && rm -f /etc/ssh/sshd_config.d/50-makrai-sshd.conf /etc/makrai/ssh-two-factor-since /etc/makrai/ssh-verbose-since \
+  && sshd -t && systemctl reload ssh && echo rolled-back
+```
+
+Not run in this form. It prints `rolled-back`. `cat` writes the saved copy into the live file, which keeps
+its mode, 0644. If the first session was closed too, run the same command at the Hetzner Console (12.5),
+which needs neither the key nor a code.
+
+Staging's switch on 2026-12-16 used one chain that did step 4's three parts together, with the two hashes
+typed in and the issuer `makrai-staging`. Its output was not recorded. The reconcile the owner ran on
+staging on 2026-12-18 printed `singleFactorLogins=0`, and 0 for every other failing count.

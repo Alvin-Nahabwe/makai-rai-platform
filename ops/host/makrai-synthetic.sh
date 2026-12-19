@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # /usr/local/sbin/makrai-synthetic.sh
 # The hourly synthetic journey (RL 2.3, Tasks 20 and 20b; published as "syntheticJourneyInterval":
-# "PT1H", G2-22): sign in to https://makrai.org as the synthetic account, save its in-progress
+# "PT1H", G2-22): sign in to https://makrai.org as the synthetic account (to
+# https://staging.makrai.org on the staging host, which says so in /etc/makrai/site-origin), save its in-progress
 # assessment and read it back. Runs from root's crontab at 7 past every hour, because GitHub's
 # `schedule` is best-effort (hours late, sometimes dropped) and this one is a published commitment.
 #
@@ -9,8 +10,9 @@
 #   makrai-synthetic.sh          by hand: the same journey, no ping (a manual run says
 #                                nothing about whether the schedule is alive)
 #
-# Exit status: 0 the journey passed; 2 bad arguments; 130 stopped by a signal; anything else it did
-# not pass: 1, or 124 / 137 when the last attempt ran out of time (137 when the kill was needed).
+# Exit status: 0 the journey passed; 2 bad arguments; 3 the site origin file is not usable (below);
+# 130 stopped by a signal; anything else it did not pass: 1, or 124 / 137 when the last attempt ran
+# out of time (137 when the kill was needed).
 # The last line printed is `result=pass|fail at=<UTC time>`, after anything the ping printed:
 # root's crontab appends both streams to /var/log/makrai/synthetic.log, whose last line is the
 # evidence.
@@ -42,12 +44,9 @@ set -Eeuo pipefail
 cd /
 umask 077
 
-# Fixed before .env is read and read-only, so a line in .env cannot move them. BASE_URL is never
-# read from .env: the password goes to this origin and no other, whatever a line in a file the
-# operator account can write says. Root's copy of the journey, never the operator's checkout
-# (T22-3). MAKRAI_STATE_DIR, MAKRAI_OPS_DIR and MAKRAI_RETRY_AFTER exist for the tests; cron
-# never sets them.
-readonly BASE_URL=https://makrai.org
+# Fixed before .env is read and read-only, so a line in .env cannot move them. Root's copy of the
+# journey, never the operator's checkout (T22-3). MAKRAI_STATE_DIR, MAKRAI_OPS_DIR and
+# MAKRAI_RETRY_AFTER exist for the tests; cron never sets them.
 readonly STATE=${MAKRAI_STATE_DIR:-/var/lib/makrai}
 readonly OPS=${MAKRAI_OPS_DIR:-/usr/local/lib/makrai}
 readonly NAME=makrai-synthetic
@@ -68,6 +67,16 @@ LIBDIR=$HERE
 [ -r "$LIBDIR/makrai-lib.sh" ] || LIBDIR=/usr/local/bin
 # shellcheck source=makrai-lib.sh
 . "$LIBDIR/makrai-lib.sh"
+
+# The origin the password goes to, set here, before .env is read, and read-only. It is never read
+# from .env: the password goes to this origin and no other, whatever a line in a file the operator
+# account can write says. site_origin reads /etc/makrai/site-origin, a file only root can change,
+# and allows two origins: https://makrai.org (also what no file means) and
+# https://staging.makrai.org. If the file is not usable this stops here, before .env is read and
+# before anything is sent: exit 3, with the reason on stderr and no result line and no ping (no ping
+# URL is known yet, so the missing ping is what raises the alarm).
+BASE_URL=$(site_origin) || exit $?
+readonly BASE_URL
 
 fail() { echo "makrai-synthetic: $1" >&2; exit 1; }
 

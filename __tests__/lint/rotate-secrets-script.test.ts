@@ -897,6 +897,85 @@ describe('makrai-rotate-secrets.sh: the precheck', () => {
   });
 });
 
+describe('makrai-rotate-secrets.sh: the site origin comes from a root-owned file (D-429)', () => {
+  const curls = (b: Box): string[] => b.argv().filter((l) => l.startsWith('curl '));
+  const siteFile = (b: Box): string => path.join(b.dir, 'site-origin');
+  // The file must belong to uid 0, which a test cannot arrange: only the owner field of `stat -c '%u %a'` is replaced.
+  const rootOwns = (b: Box): void => {
+    const wrapper = path.join(b.bin, 'stat');
+    writeFileSync(path.join(b.bin, 'stat.sandbox'), readFileSync(wrapper));
+    chmodSync(path.join(b.bin, 'stat.sandbox'), 0o755);
+    writeFileSync(
+      wrapper,
+      `#!/usr/bin/env bash\nif [ "$1" = -c ] && [ "$2" = '%u %a' ]; then\n  out=$(/usr/bin/stat "$@") || exit $?\n  echo "\${STUB_SITE_UID:-0} \${out#* }"\n  exit 0\nfi\nexec "${path.join(b.bin, 'stat.sandbox')}" "$@"\n`,
+    );
+    chmodSync(wrapper, 0o755);
+  };
+
+  it('with no file, checks https://makrai.org exactly as before', () => {
+    const box = newBox();
+    const r = box.run(['precheck']);
+    expect(r.last, r.all).toBe('PRECHECK OK');
+    expect(curls(box).filter((l) => l.includes('http')).map((l) => l.replace(/^.* (\S+)$/, '$1'))).toEqual([
+      'https://makrai.org/login', 'https://makrai.org/api/health',
+    ]);
+  });
+
+  it('with the staging file, checks https://staging.makrai.org and never the production site', () => {
+    const box = newBox();
+    rootOwns(box);
+    writeFileSync(siteFile(box), 'https://staging.makrai.org\n');
+    chmodSync(siteFile(box), 0o644);
+    const r = box.run(['precheck']);
+    expect(r.last, r.all).toBe('PRECHECK OK');
+    const urls = curls(box).map((l) => l.replace(/^.* (\S+)$/, '$1'));
+    expect(urls).toEqual(['https://staging.makrai.org/login', 'https://staging.makrai.org/api/health']);
+  });
+
+  it.each([
+    ['an origin that only starts with the allowed one', 'https://makrai.org.evil.test\n', 0o644, undefined],
+    ['a trailing space', 'https://staging.makrai.org \n', 0o644, undefined],
+    ['two lines', 'https://staging.makrai.org\nhttps://makrai.org\n', 0o644, undefined],
+    ['an empty file', '', 0o644, undefined],
+    ['a mode that lets others write', 'https://staging.makrai.org\n', 0o666, undefined],
+    ['an owner other than root', 'https://staging.makrai.org\n', 0o644, '1000'],
+  ] as const)('stops before it does anything, and makes no request, when the file has %s', (_n, content, mode, uid) => {
+    for (const args of [['precheck'], ['stage-a'], ['rollback-a', 'all']]) {
+      const box = newBox();
+      rootOwns(box);
+      writeFileSync(siteFile(box), content);
+      chmodSync(siteFile(box), mode);
+      const snap = fsSnapshot(box);
+      const r = box.run(args, { env: uid ? { STUB_SITE_UID: uid } : {} });
+      expect(r.status, `${args.join(' ')}: ${r.all}`).toBe(1);
+      expect(r.stderr).toMatch(/^makrai: site origin file \S+\/site-origin is not usable$/m);
+      expect(r.stdout).toMatch(/^ROTATE STOP: the site origin file is not usable/m);
+      expect(curls(box), 'no request').toEqual([]);
+      expect(box.argv().filter((l) => /^(docker|sudo|gpg) /.test(l)), 'no container, no sudo').toEqual([]);
+      expect(fsSnapshot(box), 'nothing on disk changed').toBe(snap);
+    }
+  });
+
+  it('reads the file before .env, from a function that is a byte-for-byte copy of the library\'s', () => {
+    const lines = CODE;
+    const at = lines.findIndex((l) => /^SITE=\$\(site_origin\) \|\|/.test(l));
+    expect(at, 'SITE is set from site_origin').toBeGreaterThan(-1);
+    expect(lines.filter((l) => /\bSITE=/.test(l))).toHaveLength(1);
+    expect(lines.indexOf('readonly SITE')).toBe(at + 1);
+    expect(lines.findIndex((l) => l === 'site_origin() {'), 'the function is defined first').toBeLessThan(at);
+    const body = (file: string): string => {
+      const src = readFileSync(file, 'utf8');
+      const start = src.indexOf('\nsite_origin() {');
+      expect(start, `${file} defines site_origin`).toBeGreaterThan(-1);
+      return src.slice(start, src.indexOf('\n}\n', start) + 3);
+    };
+    expect(
+      body(SCRIPT),
+      "site_origin in makrai-rotate-secrets.sh differs from the one in makrai-lib.sh: copy the lib's function over the script's, byte for byte",
+    ).toBe(body('ops/host/makrai-lib.sh'));
+  });
+});
+
 describe('makrai-rotate-secrets.sh: the timing gate', () => {
   const at = (hh: string, mm: string): string => `2026-10-16T${hh}:${mm}:30Z`;
   const closed: Array<[string, string, string]> = [

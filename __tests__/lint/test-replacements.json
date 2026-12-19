@@ -3792,6 +3792,14 @@
     "proof": "The same case with one more version in its toEqual list, sixth because the list is sorted as strings; a release outside the list still fails it. The 0.13.1 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.13.1 the committed file waives the screen-reader walk and nothing else."
   },
   {
+    "task": "release 0.14.0",
+    "kind": "wording",
+    "changed": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1 and 0.6.2",
+    "replacedBy": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1, 0.6.2, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.10.1, 0.11.0, 0.12.0, 0.13.0, 0.13.1 and 0.14.0",
+    "property": "The committed waiver file names only the releases the test lists, so a mistyped release cannot waive nothing in silence. Release 0.14.0 records a waiver (the owner deferred the screen-reader walk again on 4 December 2026: \"Defer again (Recommended)\"), so the list and the title gain 0.14.0.",
+    "proof": "The same case with one more version in its toEqual list, seventh because the list is sorted as strings; a release outside the list still fails it. The 0.14.0 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.14.0 the committed file waives the screen-reader walk and nothing else."
+  },
+  {
     "task": "release 0.12.0",
     "kind": "wording",
     "changed": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the deprecation and the insert are one statement, so a failed insert leaves the published version published",
@@ -3976,11 +3984,35 @@
     "task": "findings release Task 12"
   },
   {
+    "kind": "removed",
+    "deleted": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is current, required, and published on 12 November 2026",
+    "replacedBy": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; terms and consent are still current",
+    "property": "Version 2 of each accepted kind is required and published on 12 November 2026. Privacy version 3 (D-431) is now the current privacy notice, so the case no longer says version 2 is current for privacy; it still pins version 2 as current for the terms and the consent to storage abroad.",
+    "proof": "In legal-texts.test.ts, the replacement case checks publishedOn and acceptance of version 2 for all three kinds and currentLegalText for terms and cross-border-consent; the D-431 case beside it pins privacy version 3 as current, required and published on 2026-12-04.",
+    "task": "D-431 Task 3"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of the three accepted kinds and version 1 of the retired agreement, and hashes its own files",
+    "replacedBy": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of terms and consent, versions 1 to 3 of the privacy notice, and version 1 of the retired agreement, and hashes its own files",
+    "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Privacy now lists version 3 (D-431); the other kinds are unchanged.",
+    "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with privacy: 1, 2, 3, and compares each version's sha256 with the file's hash.",
+    "task": "D-431 Task 3"
+  },
+  {
     "kind": "structure",
     "changed": "__tests__/integration/authz-same-origin.test.ts::(module)",
     "replacedBy": "__tests__/integration/authz-same-origin.test.ts::NFR-SEC-08: an implemented write route with no body here fails naming the file and the table to edit",
     "property": "The module's caller table (sessionFor) and body table (requestFor) gain the public client-error route, so the same-origin cases now cover it: a write from another origin, or from Origin null, is refused and changes nothing. No existing case's assertion changed.",
     "proof": "Two module lines, both inside the helpers the cases call: sessionFor returns no caller for app/api/client-error/route.ts, as for register and password reset, and requestFor returns the body the route accepts ({ kind: 'error', name: 'Error', path: '/' }). The generated cases 'NFR-SEC-08: POST app/api/client-error/route.ts refuses another origin and changes nothing (Origin: https://evil.example)' and '(Origin: null)' pass against the route as it is; the case named in replacedBy, which fails when a route has no body here, is unchanged and passes.",
     "task": "D-430"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/lint/ops-host-scripts.test.ts::signs in to a fixed origin: BASE_URL is a readonly literal and never a .env key",
+    "replacedBy": "__tests__/lint/ops-host-scripts.test.ts::signs in to an allow-listed origin: BASE_URL comes from site_origin, set before .env is read, and is never a .env key",
+    "property": "The synthetic journey's origin (the one the password goes to) never comes from .env or from the environment: it is set once, read-only, from site_origin, which reads only the root-owned /etc/makrai/site-origin and is https://makrai.org when that file is absent. The origin is no longer a literal in the script because staging needs a second allowed origin, and the allow-list now lives in site_origin.",
+    "proof": "The replacement reads the script: the only BASE_URL assignment is `BASE_URL=$(site_origin) || exit $?`, followed by `readonly BASE_URL`, after the library is sourced and before read_env, flock and docker run, and BASE_URL is not among read_env's keys. Beside it in the same file: 'ignores a BASE_URL in .env and in the environment: the origin is the literal' runs the script with no origin file and an evil BASE_URL in .env and in the environment, and the container gets https://makrai.org; 'a BASE_URL in .env or in the environment does not move the staging origin either' does the same with the staging file and gets https://staging.makrai.org; 'names the file, lets only MAKRAI_SITE_FILE move it, and never touches .env' pins that site_origin's code has no read_env, load_env or .env, and only the two allowed origins; the bad-file cases (prefix and suffix origins, spaces, extra lines, empty, group or other write, a non-root owner, a symlink, a directory) stop the script before any docker call, request or ping.",
+    "task": "D-429 Task 2"
   }
 ]

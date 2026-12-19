@@ -248,7 +248,8 @@ jobs:
         # postgres:16-alpine service container, as it does locally and as
         # the production host does, so the client is psql 16 (it needs
         # \bind). The runner's own psql moved to 18.7 on 20 Nov 2026 (run
-        # 44755341854, D-420). No other vitest file reads the variable.
+        # 44755341854, D-420). usage-report-script.test.ts (D-431) also needs it: it
+        # runs the real script through psql in the same container.
         # (The test's own header still says CI uses the runner's psql; it is
         # a protected test, so that comment is left as it is.)
         env:

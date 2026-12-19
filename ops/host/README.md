@@ -41,6 +41,8 @@ secret or host-specific is read from the server `.env` (see "Rules").
 | `ops/host/auditlog.mjs` | `/usr/local/lib/makrai/auditlog.mjs`, mounted read-only into the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 22; T22-3) |
 | `ops/host/makrai-synthetic.sh` | `/usr/local/sbin/makrai-synthetic.sh` | root:root | 0755 | `install -m 0755`, from the stage (Task 20b) |
 | `ops/host/makrai-error-watch.sh` | `/usr/local/sbin/makrai-error-watch.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (D-430; it needs the current `makrai-lib.sh` in `/usr/local/bin`) |
+| `ops/host/makrai-usage-report.sh` | `/usr/local/sbin/makrai-usage-report.sh` | root:root | 0755 | `install -m 0755`, from the stage (D-431; deployment.md 7.6) |
+| `ops/host/makrai-usage-report.sql` | `/usr/local/sbin/makrai-usage-report.sql`, beside the script, which reads it | root:root | 0644 | `install -m 0644`, from the stage (D-431; deployment.md 7.6) |
 | `scripts/synthetic-journey.mjs` | `/usr/local/lib/makrai/synthetic-journey.mjs`, mounted read-only into a throwaway container of the web image | root:root | 0644 | `install -m 0644`, from the stage (Task 20b) |
 | `ops/host/makrai-rotate-secrets.sh` | `/usr/local/sbin/makrai-rotate-secrets.sh` | root:root | 0755 | `install -m 0755`, from the stage, only after `sha256sum -c --strict` (Task 24; section below) |
 | `ops/host/makrai-reminders.sh` | `/usr/local/bin/makrai-reminders.sh` | root:root | 0755 | `install -m 0755`, from the stage (v0.6.0; section below) |
@@ -109,8 +111,9 @@ full procedure, the schedule and what each job reports.
 - **`daemon.json`** is a copy of the live file. Its `"live-restore": true` keeps
   containers running while the Docker daemon restarts, but only across a patch
   release of the engine (the last number in `YY.MM.x`). It does not cover a minor
-  or major release. The `51makrai-docker-origin` drop-in lets unattended upgrades
-  install the engine, so a minor release will restart the containers briefly.
+  or major release. The `51makrai-docker-origin` drop-in, once its current form is
+  installed, lets unattended upgrades install the engine, so a minor release will
+  restart the containers briefly.
   They come back by themselves, because the long-running services have
   `restart: unless-stopped`, and the uptime monitor sees the outage. After any
   engine upgrade, check that `docker ps` shows every service up, and if it does
@@ -125,11 +128,42 @@ full procedure, the schedule and what each job reports.
   with comments and blank lines removed. It records the settings in force. Do not
   install it over the real file, which also carries the commented defaults.
 - **`51makrai-docker-origin`** is a whole drop-in file, installed as it stands. It
-  adds `Docker:noble` to the `Allowed-Origins` list that `50unattended-upgrades`
-  sets; a list in a later file appends to the earlier one, so the Ubuntu origins
-  stay allowed. Without it, unattended upgrades skip the Docker packages.
-  `Docker:noble` is the origin and suite of the Docker apt repository for
-  Ubuntu 24.04.
+  adds `Docker:${distro_codename}` to the `Allowed-Origins` list that
+  `50unattended-upgrades` sets; a list in a later file appends to the earlier one,
+  so the Ubuntu origins stay allowed. Without it, unattended upgrades skip the
+  Docker packages. unattended-upgrades replaces `${distro_codename}` with the
+  host's release name, so the entry matches the Docker repository's suite on
+  every release: `noble` on 24.04, `resolute` on 26.04 (staging). That holds
+  when the host's Docker apt source names the host's own codename, as Docker's
+  install instructions set it. Until 2026-12-18 the file named `Docker:noble`.
+  What installing the new file does depends on the host's release, which the
+  first line of the block below prints, and on whether the old file was
+  installed. On `noble` over the old file it changes nothing. On a host that
+  never had the file, and on any other release (`jammy` for 22.04, `resolute`
+  for 26.04), where the old file matched nothing, the engine was never upgraded
+  automatically, and the new file turns
+  that on for the first time, with the brief container restart described above
+  at each minor engine release. On such a host, installing it is a deploy
+  decision. As root, from the server checkout of the reviewed, merged commit:
+
+  ```bash
+  grep '^VERSION_CODENAME=' /etc/os-release
+  install -d -m 0700 /root/makrai-stage \
+    && rm -f /root/makrai-stage/51makrai-docker-origin \
+    && install -m 0644 /srv/makrai/app/ops/host/51makrai-docker-origin /root/makrai-stage/51makrai-docker-origin \
+    && printf '%s  %s\n' '1190adb8c88f89d265992a74e99038ff1d8bde99b7638da720224decd851e3c7' /root/makrai-stage/51makrai-docker-origin | sha256sum -c --strict \
+    && mv -f /root/makrai-stage/51makrai-docker-origin /etc/apt/apt.conf.d/51makrai-docker-origin \
+    && stat -c '%a %U:%G' /etc/apt/apt.conf.d/51makrai-docker-origin \
+    && apt-config dump | grep -cF '"Docker:${distro_codename}"'
+  ```
+
+  Not run on a host as written. On staging (26.04) on 2026-12-18 the same chain ran with the
+  file read by `git show` from the merged commit instead of the working tree: it printed
+  `VERSION_CODENAME=resolute`, `OK`, `644 root:root` and `1`, and `unattended-upgrade
+  --dry-run --debug` then listed `o=Docker,a=resolute`.
+  It installs into the stage, a new file, and moves that into place, so the
+  file checked is the file installed. A `FAILED` line means the
+  checkout is not the reviewed commit: nothing is installed.
 - **`52makrai-reboot`** is a whole drop-in file, installed as it stands. It lets
   unattended upgrades reboot the host at 03:30 host time (the host runs UTC) when
   an upgrade needs one, such as a new kernel. `live-restore` does not cover a
@@ -246,8 +280,9 @@ All five run as root and read the server `.env` only as text, key by key (`read_
   file in the window, the box, psql or a file unreadable.
 - **Logins and keys.** After Task 23's switch a login must show the operator key (a `Partial
   publickey` line with an allowed fingerprint) and then the code. Before `LogLevel VERBOSE` went
-  in (`/etc/makrai/ssh-verbose-since`, written by part A), sshd logged such a login as one
-  `Accepted keyboard-interactive/pam` line with no key: those count in `preVerboseLogins`,
+  in (`/etc/makrai/ssh-verbose-since`, written by part A, or on a new host by deployment.md 12.7),
+  sshd logged such a login as one `Accepted keyboard-interactive/pam` line with no key: those
+  count in `preVerboseLogins`,
   reported and never failing. From the marker on, the same line is a login that skipped the key:
   `singleFactorLogins`, and its missing key `unknownKeyLogins`. An `Accepted publickey` login
   after the switch is always single-factor.
@@ -299,10 +334,18 @@ stage. `<commit>` is that reviewed commit; the agent supplies the hashes:
 for f in 50-makrai-sshd.conf makrai-lib.sh makrai-email-scan.sh email-shape.regex makrai-backup.sh makrai-backup-check.sh makrai-auditlog-ship.sh makrai-auditlog-reconcile.sh makrai-prefix-export.sh crontab.root auditlog.mjs integrity-hash.mjs; do printf '%s ' "$f"; git show "<commit>:ops/host/$f" | sha256sum; done
 ```
 
-**A. `LogLevel VERBOSE`, first and on its own.** It needs nothing else, and goes in before part
-C. The chain, in the form of deployment.md 12.5 with this one file, ends by recording when the
-reload happened in `/etc/makrai/ssh-verbose-since`, as Task 23 recorded the switch: logins
-before that time, the window that installs it included, are reported as `preVerboseLogins`.
+**A. `LogLevel VERBOSE`, first and on its own.** On production it needed nothing else, and it
+goes in before part C. The chain, in the form of deployment.md 12.5 with this one file, ends by
+recording when the reload happened in `/etc/makrai/ssh-verbose-since`, as Task 23 recorded the
+switch: logins before that time, the window that installs it included, are reported as
+`preVerboseLogins`.
+
+**Only where two-factor SSH is already on.** The drop-in also holds
+`AuthenticationMethods publickey,keyboard-interactive:pam`. On production that was in place from
+Task 23, so part A changed only the log level. On a new host, part A alone would send the code stage
+to Ubuntu's own `/etc/pam.d/sshd` before any code is enrolled (read from the files, not tried). There,
+deployment.md 12.7 installs this drop-in with the PAM file and writes `ssh-verbose-since` as well,
+and part A is skipped.
 
 ```bash
 test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \
@@ -318,8 +361,13 @@ test -f /srv/makrai/app/ops/host/50-makrai-sshd.conf \
   the shape of its two lines, with the address (of either family), port and fingerprint masked:
 
   ```bash
-  journalctl _COMM=sshd --since -15min -o short | grep -E ': (Partial|Accepted) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from <ip> port <port>/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:<fp>/'
+  journalctl _COMM=sshd _COMM=sshd-session --since -15min -o short | grep -E ': (Partial|Accepted) ' | sed -E 's/ from [^ ]+ port [0-9]+/ from <ip> port <port>/; s/SHA256:[A-Za-z0-9+\/]+/SHA256:<fp>/'
   ```
+
+  Not run on the host in this form. Run it as root, within 15 minutes of the login. It reads
+  `sshd-session` as well as `sshd` (two matches on one field are ORed), as the ship does, so it
+  still finds the lines on OpenSSH 9.8 and later, which log the login from `sshd-session`. Staging
+  (Ubuntu 26.04, OpenSSH 10.2) is such a host.
 
   Expect, on one `sshd[<pid>]`, `Partial publickey for root from <ip> port <port> ssh2: ED25519 SHA256:<fp>`,
   then `Accepted keyboard-interactive/pam for root from <ip> port <port> ssh2`. If the real lines
@@ -383,7 +431,7 @@ branch changed (R-2): `makrai-lib.sh` (the live copy predates Task 12's alert fi
 Resend's reply, and the new jobs need its `AUDITLOG_SSH`, `read_env` and `report`: R22-5),
 `makrai-email-scan.sh` (the nginx count, R22-3, the text reader, and the sshd count and unit-name rule, T22c-1), and `makrai-backup.sh` and
 `makrai-backup-check.sh` (`python3 -I`). The sshd drop-in, the other changed file, went in at
-part A. `auditlog.mjs` and the `integrity-hash.mjs` it imports go
+part A (on a new host, at deployment.md 12.7). `auditlog.mjs` and the `integrity-hash.mjs` it imports go
 to `/usr/local/lib/makrai`, root's, from which the jobs mount them (T22-3).
 
 A host that already ran this part gets T22c-1's script, and only that script (`email-shape.regex` is
@@ -571,8 +619,17 @@ the key `makrai_auditlog`, and the sub-account's host key in `known_hosts`; and 
 The hourly synthetic journey (Task 20b) also needs `docker`, `flock` and `timeout`, as root; in the
 server `.env`: `SYNTHETIC_EMAIL`, `SYNTHETIC_PASSWORD`, `SYNTHETIC_ORG_SLUG`,
 `SYNTHETIC_PROJECT_ID`, `SYNTHETIC_STAGE`, `SYNTHETIC_QUESTION_ID` and `HC_SYNTHETIC_PING_URL`; and in `/usr/local/lib/makrai`,
-`synthetic-journey.mjs`, installed from the stage. `BASE_URL` is not a key: it is a literal in the
-script. `SYNTHETIC_PASSWORD` is letters and digits only, and at least 8 of them (see Rules).
+`synthetic-journey.mjs`, installed from the stage, and the current `/usr/local/bin/makrai-lib.sh` (the script
+calls its `site_origin`; the install chain installs the library first). `BASE_URL` is not a key: the origin comes from
+`/etc/makrai/site-origin` when that file exists (below), and is `https://makrai.org` when it does not.
+`SYNTHETIC_PASSWORD` is letters and digits only, and at least 8 of them (see Rules).
+
+`/etc/makrai/site-origin` is optional and exists only on a host that is not production. It holds one line,
+`https://makrai.org` or `https://staging.makrai.org`, and nothing else; it belongs to root and neither group
+nor others can write it. The synthetic journey reads it through `site_origin` in
+`makrai-lib.sh`, before it reads `.env`. If it holds anything else, is a symlink, is not root's, or can be
+written by group or others, it prints `makrai: site origin file <path> is not usable` and stops with status 3
+before sending a request. A host with no such file runs as it always has.
 
 The secret rotation (Task 24) runs as root and also needs `openssl`, `gpg`, `gunzip`, `sudo`, `flock`,
 `shred`, `journalctl`, `rsync` (only to list the Storage Box) and `git` (run as `<operator>`), the
@@ -633,9 +690,12 @@ has no shell to paste into.) Before the session, the agent hands over four value
 workstation with `git show <commit>:<path> | sha256sum`: the hash of the previous release's
 `ops/host/crontab.root` (`<commit>` is `<previous release tag>`), which Pre-check A compares, and the
 hashes of the merged `ops/host/makrai-synthetic.sh`, `scripts/synthetic-journey.mjs` and
-`ops/host/crontab.root`, which the install chain compares. None is secret. The job needs `makrai-lib.sh` with `read_env` and `ping_ok`/`ping_fail` (installed
-in part C, above, and unchanged here), and `/usr/local/lib/makrai` and `/root/makrai-stage` exist
-from part C.
+`ops/host/crontab.root`, which the install chain compares. None is secret. The chain also installs
+`makrai-lib.sh`, first, whose hash it compares too (the one printed in the chain is the merged file's,
+which a lint test keeps equal to the file). The script needs this library: besides `read_env` and
+`ping_ok`/`ping_fail` (installed in part C, above), it calls `site_origin`, which only the library of
+D-429 and later has. A host that kept the older library, run with the new script, exits 127 every hour
+before it can ping. `/usr/local/lib/makrai` and `/root/makrai-stage` exist from part C.
 
 Pre-check A, which prints counts and status only:
 
@@ -693,27 +753,32 @@ the staged copies, then the crontab.
 ```bash
 cd /srv/makrai/app \
   && install -d -m 0700 /root/makrai-stage \
+  && install -m 0600 ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh \
   && install -m 0600 ops/host/makrai-synthetic.sh /root/makrai-stage/makrai-synthetic.sh \
   && install -m 0600 scripts/synthetic-journey.mjs /root/makrai-stage/synthetic-journey.mjs \
   && install -m 0600 ops/host/crontab.root /root/makrai-stage/crontab.root \
-  && printf '%s  %s\n' '<makrai-synthetic.sh sha256>' /root/makrai-stage/makrai-synthetic.sh '<synthetic-journey.mjs sha256>' /root/makrai-stage/synthetic-journey.mjs '<crontab.root sha256>' /root/makrai-stage/crontab.root | sha256sum -c --strict \
+  && printf '%s  %s\n' 921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh '<makrai-synthetic.sh sha256>' /root/makrai-stage/makrai-synthetic.sh '<synthetic-journey.mjs sha256>' /root/makrai-stage/synthetic-journey.mjs '<crontab.root sha256>' /root/makrai-stage/crontab.root | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
   && install -m 0755 /root/makrai-stage/makrai-synthetic.sh /usr/local/sbin/makrai-synthetic.sh \
   && install -m 0644 /root/makrai-stage/synthetic-journey.mjs /usr/local/lib/makrai/synthetic-journey.mjs \
   && { [ -e /var/log/makrai/synthetic.log ] || install -m 0600 /dev/null /var/log/makrai/synthetic.log; } \
   && crontab /root/makrai-stage/crontab.root
 ```
 
+Not run on the host. It prints four lines ending `OK`: the library, the script, the journey and the crontab file. If any ends
+`FAILED`, nothing is installed. The library goes in first, so the host is never left with the new script beside the old library.
+
 Post-check: one run exactly as the crontab runs it, but without `--ping`, then what it left.
 
 ```bash
 /usr/local/sbin/makrai-synthetic.sh >> /var/log/makrai/synthetic.log 2>&1; echo rc=$?
 tail -n 8 /var/log/makrai/synthetic.log
-stat -c '%a %U:%G %n' /usr/local/sbin/makrai-synthetic.sh /usr/local/lib/makrai/synthetic-journey.mjs /var/log/makrai/synthetic.log
+stat -c '%a %U:%G %n' /usr/local/bin/makrai-lib.sh /usr/local/sbin/makrai-synthetic.sh /usr/local/lib/makrai/synthetic-journey.mjs /var/log/makrai/synthetic.log
 crontab -l | grep -c 'makrai-synthetic.sh --ping'
 docker ps -a --filter name=makrai-synthetic -q | wc -l
 ```
 
-Expect `rc=0`; in the tail `step=csrf status=200`, `step=signin status=302`, then `read` at `200`, `save` at `201`, `readback` and `replay` at `200`, and `result=pass`; `755 root:root`, `644 root:root` and `600 root:root`; `1`;
+Not run on the host. Expect `rc=0`; in the tail `step=csrf status=200`, `step=signin status=302`, then `read` at `200`, `save` at `201`, `readback` and `replay` at `200`, and `result=pass`; `755 root:root` twice (the library, then the script), `644 root:root` and `600 root:root`; `1`;
 and `0` (no container left behind). After the next :07, the host's check shows a
 ping. Report only the `rc`, the `step=` and `status=` lines and the counts. This one run also
 settles what a test cannot: how Cloudflare treats the host's address, IPv4 from the default
@@ -788,7 +853,9 @@ job, and their pins in `__tests__/lint/dead-man-switches.test.ts`,
 `__tests__/lint/ops-host-scripts.test.ts` and `__tests__/lint/service-parameters.test.ts`.
 
 **Drift.** Root runs its own copy of the journey. Any change to `scripts/synthetic-journey.mjs`
-ships with a staged reinstall of it, by the chain above. A stale copy is loud in the dangerous
+ships with a staged reinstall of it, by the chain above, which installs the current `makrai-lib.sh` too;
+a script installed without the library it needs does not run. Rolling back removes the script and the
+journey, not the library: a newer library is harmless to the other jobs. A stale copy is loud in the dangerous
 direction (an API change it does not know turns into `/fail`), but a new check added to the
 repository's journey does not reach the host until it is reinstalled. The script is coupled to
 the container name `docker-nextjs-1`, which comes from the Compose project name `docker`; a
@@ -830,7 +897,7 @@ install -d -m 0700 /root/makrai-stage
 install -m 0600 /srv/makrai/app/ops/host/makrai-lib.sh /root/makrai-stage/makrai-lib.sh
 install -m 0600 /srv/makrai/app/ops/host/makrai-error-watch.sh /root/makrai-stage/makrai-error-watch.sh
 printf '%s  %s\n' \
-  ec5c2b777e475cd8f676f377afce06212ef93b1fc5a82a16b61eab074000a884 /root/makrai-stage/makrai-lib.sh \
+  921836ed4cde6b94a3bfc90200b692bf916950851a1c8e80b58e90b45fca6742 /root/makrai-stage/makrai-lib.sh \
   1690e70e02ea60cf15f54cf867175bea415f8f2143932185a8336c35509d06d6 /root/makrai-stage/makrai-error-watch.sh \
   | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-lib.sh /usr/local/bin/makrai-lib.sh \
@@ -948,6 +1015,24 @@ reads the lines as records (`records=` rises by one per seal); no other count ch
 `printf '%s  %s\n' '<sha256>' /root/makrai-stage/makrai-auditlog-ship.sh | sha256sum -c --strict && install -m 0755 /root/makrai-stage/makrai-auditlog-ship.sh /usr/local/sbin/makrai-auditlog-ship.sh`.
 Expect `OK`. The first run has no seal cursor and starts 26 hours back, so a seal from the last day
 ships once.
+
+An hour with no new seal line is the usual case, and it passes. `journalctl --grep` exits 1 when
+nothing matches, printing nothing on either stream and still moving the seal cursor on (systemd
+255.4, measured 2026-12-18), which is the status a real failure gives. The ship exports the seal
+lines to a file of their own first and reads status 1 with nothing printed as no new seal; any other
+status, or 1 with output or a message, fails the hour. Before that change, every hour without a new
+seal line failed with `the journal export failed`, as staging's first run showed.
+
+journalctl's own warnings on the seal export are passed to the log. One, `Journal file <path>
+corrupted, ignoring file.`, is printed on every run while that file stays in `/var/log/journal`,
+so every hour without a new seal line fails until it is gone. Neither cursor moves meanwhile, so
+nothing is skipped while journald still holds the entries; its size and age limits will delete
+them after a stall of days, so act within a day. Check the file as root with
+`journalctl --verify --file=<path>` (it only reads). If its name has no `@` (the active
+`system.journal`), run `journalctl --rotate` first, so that it becomes an archived
+`system@….journal`: journald keeps writing to a file that is open even after it is moved. Then
+move only the archived file (`*@*.journal` or `*.journal~`) out of `/var/log/journal`, and keep
+it: no export read its entries while it was damaged, so it may be the only copy of audit lines.
 
 **Check, after the first real seal.** Within 65 minutes the off-site store holds an
 `auditlog-*.journal.gz` that contains a `SEAL_CREATED` entry:
@@ -1102,7 +1187,7 @@ what to expect and what to do otherwise.
 line other than `PRECHECK OK`, is a stop: report it and do not start Stage A. Two lines are `info` because
 the right value depends on the release; the agent compares them with these and treats any other as a stop:
 `checkout_tag=v0.5.1` (the tag that carries this script and that production runs) and
-`lib_sha256_prefix=ec5c2b777e47` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
+`lib_sha256_prefix=921836ed4cde` (the reviewed `makrai-lib.sh`, which the operator's jobs and the box listing
 source). The other lines it reads against fixed values: `env_stat=600 regular file`,
 `env_owner_is_the_checkouts_owner=yes`, `synthetic_last_result=result=pass` with `synthetic_last_age_min`
 at most 70, `tz=UTC`, and `pg_settings` with `logging_collector=off` among the logging settings.
@@ -1527,8 +1612,9 @@ and, for the config files, `__tests__/lint/host-config-mirror.test.ts`:
   digest, when its state is unreadable or too old, or when nothing was shipped in the window. It
   runs `auditlog.mjs` from `/usr/local/lib/makrai`, root's installed copy, with `--pull never`;
   `auditlog.mjs` uses built-ins only.
-- The hourly synthetic journey signs in to `https://makrai.org`, a literal in `makrai-synthetic.sh`
-  that is never a `.env` key, so the password goes to that origin whatever a line in the
+- The hourly synthetic journey signs in to `https://makrai.org`, or to `https://staging.makrai.org` when
+  the root-owned `/etc/makrai/site-origin` says so (`site_origin` in `makrai-lib.sh`), and the origin is
+  never a `.env` key, so the password goes to that origin whatever a line in the
   operator-writable `.env` says. It runs `synthetic-journey.mjs` from root's copy in
   `/usr/local/lib/makrai`, with `--pull never`, in the image of the running web container
   (`docker inspect` of `docker-nextjs-1`, accepted only as a `sha256:` image ID), in a throwaway

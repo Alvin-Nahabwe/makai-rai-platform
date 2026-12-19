@@ -67,6 +67,43 @@ read_env() {
   done <"$file"
 }
 
+# The origin the host scripts that send a request to the site use (the synthetic journey, whose
+# password goes to it, and the rotation script's checks). Not read from .env: /srv/makrai/app is the
+# operator's and .env is writable by that account, so a line there could send the synthetic password
+# anywhere. The origin comes from /etc/makrai/site-origin instead, a file only root can change:
+#   site_origin   prints the origin, one line
+# No such file is production, so a host that never had one needs no new step: it prints
+# https://makrai.org. A file that exists must hold exactly one of the two allowed origins, alone on
+# its one line (a final newline is fine), be a regular file (not a symlink) owned by uid 0, and not
+# be writable by group or others. Anything else prints
+#   makrai: site origin file <path> is not usable
+# to stderr and returns 3, and the caller stops before it has sent anything. The two origins are
+# listed here and nowhere else; a third needs a change to this file, which is reviewed.
+# MAKRAI_SITE_FILE exists for the tests; cron never sets it. It is harmless if something else does:
+# the file it names must pass the same checks, so the worst it can name is an allowed origin.
+site_origin() {
+  local file=${MAKRAI_SITE_FILE:-/etc/makrai/site-origin} origin owner_mode
+  if [ ! -e "$file" ] && [ ! -L "$file" ]; then
+    echo https://makrai.org
+    return 0
+  fi
+  # A symlink is refused even when it points at a good file: its own owner and mode say nothing
+  # about the file it names. Group and others must not hold write (octal 022 clear).
+  if [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] \
+    && owner_mode=$(stat -c '%u %a' -- "$file" 2>/dev/null) \
+    && [[ $owner_mode =~ ^0\ [0-7]+$ ]] && (( (8#${owner_mode#0 } & 8#022) == 0 )); then
+    for origin in https://makrai.org https://staging.makrai.org; do
+      # cmp compares bytes, so a trailing space, a second line, a carriage return or a NUL cannot pass.
+      if printf '%s\n' "$origin" | cmp -s - "$file" || printf '%s' "$origin" | cmp -s - "$file"; then
+        echo "$origin"
+        return 0
+      fi
+    done
+  fi
+  echo "makrai: site origin file ${file} is not usable" >&2
+  return 3
+}
+
 # Dead-man pings. $1 is the NAME of a variable holding a check URL, not the URL:
 #   ping_ok HC_RESTORE_PING_URL
 # so the URL itself never appears in a script or a log. An unset or empty variable

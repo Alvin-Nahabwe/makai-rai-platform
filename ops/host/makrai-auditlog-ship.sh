@@ -224,23 +224,58 @@ name="auditlog-$(date -u -d "@$stamp_s" +%Y-%m-%dT%H%M%SZ).journal.gz"
 part="$SPOOL/.$name.part"
 next="$CURSOR.next"
 seal_next="$SEAL_CURSOR.next"
-PARTIAL=("$part" "$next" "$seal_next")
-since=()
+audit_part="$STATE/auditlog-audit.part"
+seal_part="$STATE/auditlog-seal.part"
+seal_err="$STATE/auditlog-seal.err"
+PARTIAL=("$part" "$next" "$seal_next" "$audit_part" "$audit_part.raw" "$seal_part" "$seal_part.raw" "$seal_err")
 if [ -s "$CURSOR" ]; then
   cp -- "$CURSOR" "$next"
 else
   rm -f -- "$next"
-  since=(--since=-26h)
 fi
-seal_since=()
 if [ -s "$SEAL_CURSOR" ]; then
   cp -- "$SEAL_CURSOR" "$seal_next"
 else
   rm -f -- "$seal_next"
-  seal_since=(--since=-26h)
 fi
-# `+` ORs the terms. journalctl writes the cursor of the last entry it showed into $next, and
-# leaves the file alone when nothing is new.
+# export_to OUT NEXT MATCH...: journalctl's export of MATCH into OUT, and journalctl's status.
+# With a cursor in NEXT, from after it; journalctl writes the new cursor back into NEXT.
+# A first run has no cursor and starts 26 hours back. systemd 259 refuses --since beside
+# --cursor-file ("Please specify only one of --since=, --cursor=, --cursor-file=, and
+# --after-cursor=", journalctl.c parse_argv; v255 did not count --cursor-file, and staging's first
+# run on 259 failed every hour on it, 2026-12-18). --show-cursor is allowed beside --since in both,
+# and journalctl prints it from the same code that writes --cursor-file (update_cursor): one line,
+# "-- cursor: <cursor>", after all the entries, holding the cursor of the last entry read, also when
+# --grep matched nothing; no line when no entry was read; and export mode prints nothing else
+# (it sets --quiet). So a first run exports with --since=-26h --show-cursor, takes that last line
+# off and writes its cursor into NEXT: the same 26 hours and the same cursor as before 259.
+# What is left must be empty or end in the blank line that ends every exported entry; anything
+# else (a miscount by tail, wc or head) fails the hour rather than ship a broken file.
+# journalctl does not check its writes to stdout, so it writes through cat, which does.
+export_to() {
+  local out=$1 next=$2 rc=0 last
+  shift 2
+  if [ -e "$next" ]; then
+    journalctl --no-pager --cursor-file="$next" -o export "$@" | cat >"$out" || rc=$?
+    return "$rc"
+  fi
+  journalctl --no-pager --since=-26h --show-cursor -o export "$@" | cat >"$out.raw" || rc=$?
+  last=$(tail -n 1 -- "$out.raw") || return 1
+  if [[ $last == '-- cursor: '* ]]; then
+    printf '%s\n' "${last#-- cursor: }" >"$next" || return 1
+    head -c "$(($(wc -c <"$out.raw") - ${#last} - 1))" -- "$out.raw" >"$out" || return 1
+    rm -f -- "$out.raw"
+  else
+    mv -f -- "$out.raw" "$out" || return 1
+  fi
+  [ ! -s "$out" ] || [ "$(tail -c 2 -- "$out" | wc -l)" -eq 2 ] || {
+    echo "makrai-auditlog-ship: $out does not end as a journal export does" >&2
+    return 1
+  }
+  return "$rc"
+}
+# `+` ORs the terms. The cursor of the last entry read goes into $next (journalctl writes it, or
+# export_to on a first run), and $next is left alone when nothing is new.
 #
 # Then, into the same file, the web container's SEAL_CREATED lines (NFR-INT-08): the container's tag
 # (docker-compose.prod.yml `tag: 'makrai/{{.Name}}'`) and the event name, nothing else of that
@@ -248,26 +283,50 @@ fi
 # the sender's cgroup), so a local account that writes CONTAINER_TAG=... to the journal itself is not
 # shipped as a seal; matches of two different fields are ANDed. And --grep is anchored to the shape
 # logSecurityEvent writes (lib/security-logger.ts:77-84), so a line that merely contains the event
-# name, such as an error message or an echoed URL, is not. Two journal exports end in a blank line, so their concatenation is one valid export. The
-# two calls are joined by && inside the group: a failure of either fails the pipeline, and `set -e`
-# does not reach inside a pipeline whose status is tested with `||`.
+# name, such as an error message or an echoed URL, is not.
+#
+# journalctl --grep exits 1 when no entry matches: it prints nothing on either stream, still moves
+# the cursor to the last entry it read, and gives the status a real failure gives (systemd 255.4,
+# measured 2026-12-18; staging's first run, with no review sealed, failed every hour on it). A
+# failure that exits 1 says why on stderr (a pattern it cannot compile, for one). So the seal export
+# goes to its own file first, and status 1 with nothing on either stream is an hour with no new seal
+# line; any other non-zero status, or 1 with output or a message, fails the hour as before.
+# journalctl does not check its writes to stdout (a full disk gives exit 0 and no message, measured
+# with >/dev/full), so it writes through cat, which does: cat's write error lands in $seal_err and
+# fails the hour. Under pipefail journalctl's 1 with cat's 0 is still 1.
+seal_export() {
+  local rc=0
+  {
+    export_to "$seal_part" "$seal_next" \
+      CONTAINER_TAG=makrai/docker-nextjs-1 _SYSTEMD_UNIT=docker.service \
+      --grep='^\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",'
+  } 2>"$seal_err" || rc=$?
+  cat -- "$seal_err" >&2
+  if [ "$rc" -ne 0 ] && ! { [ "$rc" -eq 1 ] && [ ! -s "$seal_part" ] && [ ! -s "$seal_err" ]; }; then
+    return "$rc"
+  fi
+  cat -- "$seal_part"
+}
+# Two journal exports end in a blank line, so their concatenation is one valid export. The audit
+# export, its copy onto the pipe and the seal export are joined by && inside the group: a failure of
+# any fails the pipeline, and `set -e` does not reach inside a pipeline whose status is tested with `||`.
 {
-journalctl --no-pager --cursor-file="$next" "${since[@]}" -o export \
+export_to "$audit_part" "$next" \
   _COMM=sshd + _COMM=sshd-session + _COMM=sudo + _COMM=sudoedit + _COMM=su \
   + _EXE=/usr/bin/sudo + _EXE=/usr/bin/su + _EXE=/usr/bin/pkexec \
   + _EXE=/usr/lib/polkit-1/polkit-agent-helper-1 \
   + SYSLOG_FACILITY=10 \
   + _COMM=login + _COMM=passwd + _COMM=chpasswd \
   + SYSLOG_IDENTIFIER=makrai-break-glass \
-  && journalctl --no-pager --cursor-file="$seal_next" "${seal_since[@]}" -o export \
-  CONTAINER_TAG=makrai/docker-nextjs-1 _SYSTEMD_UNIT=docker.service \
-  --grep='^\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",'
+  && cat -- "$audit_part" \
+  && seal_export
 } \
   | gzip -9 >"$part" \
   || fail "the journal export failed"
 mv -- "$part" "$SPOOL/$name"
 [ ! -e "$next" ] || mv -f -- "$next" "$CURSOR"
 [ ! -e "$seal_next" ] || mv -f -- "$seal_next" "$SEAL_CURSOR"
+rm -f -- "$audit_part" "$seal_part" "$seal_err"
 PARTIAL=()
 
 # --- 2. Copy the spool, then empty it ----------------------------------------------------

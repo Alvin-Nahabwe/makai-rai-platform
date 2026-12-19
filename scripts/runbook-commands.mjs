@@ -16,6 +16,7 @@ export const COVERED = [
   'docs/runbooks/deployment.md',
   'docs/runbooks/backup-restore.md',
   'docs/runbooks/troubleshooting.md',
+  'docs/runbooks/staging.md',
   'ops/host/README.md',
 ];
 

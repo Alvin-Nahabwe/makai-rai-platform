@@ -261,12 +261,16 @@
   .page-frame:has(> .shell) {
     display: grid;
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
-    /* Two rows for boxes a layout puts before the shell inside the frame (today two: the offline notice's region, which
-       app/layout.tsx puts first so the frame stays the window's height when the notice shows, and the idle warning's,
-       which also holds its signed-out notice; e2e/shell-project.spec.ts holds the count), then main's row, which takes the rest of a short
-       page so the band still ends on the screen's foot, then the band's. :has() and subgrid are Baseline widely
-       available, so there is no fallback for a browser without them. */
-    grid-template-rows: repeat(2, auto) [shell-start] 1fr [footer-start] auto [shell-end];
+    /* Three rows for boxes a layout puts before the shell inside the frame (today three: the offline notice's region, which
+       app/layout.tsx puts first so the frame stays the window's height when the notice shows; the staging notice, which
+       comes next and exists only when MAKRAI_ENVIRONMENT is `staging` (D-429); and the idle warning's, which also holds its
+       signed-out notice; e2e/shell-project.spec.ts holds the count), then main's row, which takes the rest of a short
+       page so the band still ends on the screen's foot, then the band's. A row with no box in it is 0 px (the frame sets no
+       gap), so a production page, where the staging notice renders nothing, is laid out as it was with two. On staging the
+       notice takes the content column only and the shell, the rail with it, starts at the notice's row, so the rail runs from
+       the window's top (rules below). :has() and subgrid are Baseline widely available, so there is no fallback for a
+       browser without them. */
+    grid-template-rows: repeat(3, auto) [shell-start] 1fr [footer-start] auto [shell-end];
     block-size: 100vh;
     overflow-y: auto;
     padding-block-end: var(--space-8);
@@ -298,6 +302,32 @@
   .shell__main {
     grid-column: 2;
     grid-row: 1;
+  }
+
+  /* D-429: with the staging notice in the frame, the notice takes the content column only and the shell, rail included, starts
+     at its row. The rail then runs from the window's top and its foot ends on the window's foot in the first view (D4 D5, I1),
+     as on a page without the notice: sticky cannot lift the rail above its grid area, so a notice above it pushed the foot
+     out of view by the notice's height. Main keeps its own row (shell-start, a name the subgrid inherits). The idle warning,
+     whose row comes next, joins the notice in the content column instead of sitting under the rail. z-index 1 paints both, and
+     lets them take clicks, above the shell's ground, in their own cells: they cover nothing. Every rule needs the notice (its
+     own class, components/layout/StagingBanner.tsx) as a direct child of the frame, so a production page, where StagingBanner
+     renders nothing, matches none of them; __tests__/unit/staging-banner.test.tsx holds that. */
+  .page-frame:has(> .staging-notice) > .shell {
+    grid-row: 2 / shell-end;
+  }
+
+  .page-frame:has(> .shell) > .staging-notice {
+    grid-area: 2 / 2;
+    z-index: 1;
+  }
+
+  .page-frame:has(> .shell):has(> .staging-notice) > :is(.shell-idle, .shell-idle__ended) {
+    grid-area: 3 / 2;
+    z-index: 1;
+  }
+
+  .page-frame:has(> .staging-notice) .shell__main {
+    grid-row: shell-start;
   }
 
   /* The band in the content column, its content on the page's gutter (review D24), where main's content starts. */
