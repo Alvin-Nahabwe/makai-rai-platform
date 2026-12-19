@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -72,7 +73,8 @@ function aptSettings(text: string): Map<string, string> {
 function allowedOrigins(text: string): string[] {
   const origins: string[] = [];
   let blocks = 0;
-  const rest = aptConf(text).replace(/Unattended-Upgrade::Allowed-Origins\s*\{([^}]*)\}\s*;/g, (_m, body: string) => {
+  // A quoted entry may hold braces (`"Docker:${distro_codename}"`), as apt allows.
+  const rest = aptConf(text).replace(/Unattended-Upgrade::Allowed-Origins\s*\{((?:"[^"]*"|[^}"])*)\}\s*;/g, (_m, body: string) => {
     blocks += 1;
     requireNothingLeft(body.replace(/"([^"]*)"\s*;/g, (_e, origin: string) => {
       origins.push(origin);
@@ -104,6 +106,9 @@ describe('the apt readers', () => {
   it('read plain files, and ignore everything apt ignores', () => {
     const noise = '# clear is a comment\n// #clear is a comment\n/* #clear is a comment */\n';
     expect(allowedOrigins(noise + ORIGINS)).toEqual(['Docker:noble']);
+    expect(allowedOrigins('Unattended-Upgrade::Allowed-Origins {\n\t"Docker:${distro_codename}";\n};\n')).toEqual([
+      'Docker:${distro_codename}',
+    ]);
     expect([...aptSettings(noise + REBOOT_SETTINGS)]).toEqual([
       ['Unattended-Upgrade::Automatic-Reboot', 'true'],
       ['Unattended-Upgrade::Automatic-Reboot-Time', '03:30'],
@@ -137,7 +142,21 @@ describe('51makrai-docker-origin', () => {
   it('lets unattended-upgrades install packages from the Docker repository', () => {
     // Without this entry unattended-upgrades ignores the Docker repository, so
     // the engine stays at the last version installed by hand.
-    expect(allowedOrigins(readHost(DOCKER_ORIGIN))).toContain('Docker:noble');
+    // ${distro_codename} is unattended-upgrades' own substitution, so the entry
+    // matches the Docker suite of whatever release the host runs (noble on
+    // 24.04, resolute on staging's 26.04); a fixed codename matches one release.
+    expect(allowedOrigins(readHost(DOCKER_ORIGIN))).toEqual(['Docker:${distro_codename}']);
+  });
+
+  it('is reinstalled from the stage only after its real sha256 matches, by the README block', () => {
+    // A change to the file without a change to the pinned hash would leave the
+    // operator with a FAILED check on the host; this catches it in CI instead.
+    const sha = createHash('sha256').update(readHost(DOCKER_ORIGIN)).digest('hex');
+    const readme = readHost('README.md');
+    expect(readme, "the README's sha256 for the Docker origin is stale or missing").toContain(
+      `printf '%s  %s\\n' '${sha}' /root/makrai-stage/${DOCKER_ORIGIN} | sha256sum -c --strict`,
+    );
+    expect(readme).toContain(`&& mv -f /root/makrai-stage/${DOCKER_ORIGIN} /etc/apt/apt.conf.d/${DOCKER_ORIGIN}`);
   });
 });
 
