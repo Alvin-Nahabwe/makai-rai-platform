@@ -877,7 +877,7 @@ jobs:
       # pinned by __tests__/unit/e2e-port.test.ts.
       - name: Pull the nginx image the nginx-in-front run pins
         if: matrix.shard == 2
-        run: docker pull nginx:1.31-alpine@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
+        run: docker pull nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
       - name: Run the sign-in specs with nginx in front
         if: matrix.shard == 2
