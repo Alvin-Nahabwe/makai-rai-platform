@@ -169,6 +169,7 @@ function measure(nextDir) {
   const build = readJson(buildManifest, 'build manifest');
   // A key Next stops writing must not read as "no shared chunks": every route would look light. Empty is an answer, missing is not.
   if (!Array.isArray(build.rootMainFiles)) throw new Unreadable(`${buildManifest} has no rootMainFiles list`);
+  if (!build.rootMainFiles.every((c) => typeof c === 'string')) throw new Unreadable(`${buildManifest}: rootMainFiles is not a list of chunk paths`);
   const rootMain = build.rootMainFiles;
   const manifests = findManifests(join(nextDir, 'server', 'app'));
   if (manifests.length === 0) throw new Unreadable(`no route found: no ${MANIFEST_NAME} under ${join(nextDir, 'server', 'app')}`);

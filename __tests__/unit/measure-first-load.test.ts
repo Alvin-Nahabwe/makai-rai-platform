@@ -233,6 +233,13 @@ it('NFR-PERF-01: a build manifest without rootMainFiles, or a route manifest wit
   expect(a.status).toBe(2);
   expect(a.stderr).toMatch(/build-manifest\.json[^\n]*rootMainFiles/);
   expect(a.stdout).toBe('');
+  // A list that holds something other than paths is not a list of shared chunks either: refused by name, not a stack trace.
+  writeFileSync(join(noRoot, 'build-manifest.json'), JSON.stringify({ rootMainFiles: ['static/chunks/root.js', 5] }));
+  const a2 = run([noRoot, '--exceptions', none]);
+  expect(a2.status).toBe(2);
+  expect(a2.stderr).toMatch(/build-manifest\.json[^\n]*rootMainFiles/);
+  expect(a2.stderr).not.toMatch(/\n\s+at /);
+  expect(a2.stdout).toBe('');
 
   const noEntries = fakeBuild();
   const routeManifest = join(noEntries, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js');
