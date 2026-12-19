@@ -247,6 +247,51 @@ it('NFR-PERF-01: a build manifest without rootMainFiles, or a route manifest wit
   expect(run([emptyEntries, '--exceptions', none]).status).toBe(0);
 });
 
+// Next 16.5 writes the manifest as a small program: shared path prefixes and chunk lists in local constants,
+// then `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;` inside an arrow function. Not JSON any more.
+function manifest165For(key: string, layout: string[], page: string[]): string {
+  const all = [...new Set([...layout, ...page])];
+  const ref = (c: string) => `s[${all.indexOf(c)}]`;
+  return [
+    '(() => {',
+    'const p0 = "static/chunks/";',
+    `const s = [${all.map((c) => `p0+${JSON.stringify(c.replace(/^static\/chunks\//, ''))}`).join(',')}];`,
+    `const l = [[${layout.map(ref).join(',')}]];`,
+    `const m = {"moduleLoading":{"prefix":""},"clientModules":{},"entryCSSFiles":{},"entryJSFiles":{"[project]/app/layout":l[0],${JSON.stringify(`[project]/app${key.replace(/\/page$/, '')}/page`)}:[${page.map(ref).join(',')}]}};`,
+    `(globalThis.__RSC_MANIFEST ??= {})[${JSON.stringify(key)}] = m;`,
+    '})();',
+    '',
+  ].join('\n');
+}
+
+it('NFR-PERF-01: the manifest Next 16.5 writes (a program, not JSON) is measured the same as the older form', () => {
+  const none = exceptionsFile([]);
+  const build = fakeBuild({ dashboard: false });
+  const login = join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js');
+  writeFileSync(login, manifest165For('/(public)/login/page', ['static/chunks/root.js'], ['static/chunks/root.js', 'static/chunks/login.js']));
+  const r = run([build, '--exceptions', none]);
+  expect(r.stderr).toBe('');
+  expect(r.status).toBe(0);
+  expect(r.stdout).toContain(`route=/login firstLoadKB=${LOGIN_KB} budgetKB=160`);
+});
+
+it('NFR-PERF-01: a manifest program that throws, loops, or stores no manifest or two, is a build it cannot measure, and names the file', () => {
+  const none = exceptionsFile([]);
+  for (const body of [
+    '(() => { throw new Error("broken"); })();',
+    '(() => { const m = {}; })();',
+    '(globalThis.__RSC_MANIFEST ??= {})["/a/page"] = {"entryJSFiles":{}}; globalThis.__RSC_MANIFEST["/b/page"] = {"entryJSFiles":{}};',
+    'while (true) {}',
+  ]) {
+    const build = fakeBuild({ dashboard: false });
+    writeFileSync(join(build, 'server', 'app', '(public)', 'login', 'page_client-reference-manifest.js'), body);
+    const r = run([build, '--exceptions', none]);
+    expect(r.status, body).toBe(2);
+    expect(r.stderr, body).toContain('login/page_client-reference-manifest.js');
+    expect(r.stdout, body).toBe('');
+  }
+});
+
 it('NFR-PERF-01: the committed exception list is an empty array (scripts/first-load-exceptions.json)', () => {
   expect(JSON.parse(readFileSync('scripts/first-load-exceptions.json', 'utf8'))).toEqual([]);
 });

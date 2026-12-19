@@ -26,6 +26,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { gzipSync } from 'node:zlib';
 
 const PUBLIC_BUDGET_KB = 160;
@@ -81,16 +82,32 @@ function readJson(path, what) {
   }
 }
 
-/** The manifest's object: Next writes `globalThis.__RSC_MANIFEST["<key>"] = {...};` and nothing else after it. */
+/**
+ * The manifest's object. Up to Next 16.4 the file was `globalThis.__RSC_MANIFEST["<key>"] = {JSON};`; from 16.5
+ * it is a small program (shared path prefixes and chunk lists in local constants, then
+ * `(globalThis.__RSC_MANIFEST ??= {})["<key>"] = m;`), which no text match reads. So the file is run, as Next
+ * runs it, in an empty vm context with a time limit, and exactly one manifest must be stored. The file is this
+ * build's own output, already trusted as much as the server it ships with; the vm keeps it away from this
+ * script's globals and modules, and is not a sandbox against hostile code. The object is copied through JSON so
+ * that what is measured is plain data from this realm.
+ */
 function parseClientReferenceManifest(path) {
   const text = readText(path, 'client reference manifest');
-  const start = /__RSC_MANIFEST\[("(?:[^"\\]|\\.)*")\]\s*=\s*/.exec(text);
-  if (!start) throw new Unreadable(`${path} has no __RSC_MANIFEST assignment`);
-  const body = text.slice(start.index + start[0].length).trim().replace(/;$/, '');
+  // Next's runtime may already hold the store; an older file assigns into it without an initialiser.
+  const context = vm.createContext({ __RSC_MANIFEST: {} });
   try {
-    return JSON.parse(body);
+    vm.runInContext(text, context, { filename: path, timeout: 2000 });
+  } catch (e) {
+    throw new Unreadable(`${path} could not be run (${e?.message ?? e})`);
+  }
+  const store = context.__RSC_MANIFEST;
+  const keys = store !== null && typeof store === 'object' ? Object.keys(store) : [];
+  if (keys.length === 0) throw new Unreadable(`${path} has no __RSC_MANIFEST assignment`);
+  if (keys.length > 1) throw new Unreadable(`${path} stores ${keys.length} manifests (${keys.join(', ')}), not one`);
+  try {
+    return JSON.parse(JSON.stringify(store[keys[0]]));
   } catch {
-    throw new Unreadable(`the manifest object in ${path} is not valid JSON`);
+    throw new Unreadable(`the manifest object in ${path} is not plain data`);
   }
 }
 
