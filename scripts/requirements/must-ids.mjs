@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// The requirement ids of the SRS by priority, for the test-id check (NFR-MNT-03, SRS line 3320).
+// The requirement ids of the SRS by priority, for the test-id check (NFR-MNT-03).
 //
 //   node scripts/requirements/must-ids.mjs <srs.md> > __tests__/lint/must-ids.json
 //
 // Reads each requirement block, a line that starts `> **FR-<AREA>-<n>**` or `> **NFR-<AREA>-<n>**`, up to the
 // next such line or the next heading, and takes the block's priority from the last `*Priority:* MUST` or
-// `*Priority:* SHOULD` in it. The last, because NFR-PERF-04 carries a table before its priority line (SRS line
-// 3220). The template at the top of the SRS (`NFR-AREA-NN`) has no number, so it is not a block.
+// `*Priority:* SHOULD` in it. The last, because NFR-PERF-04 carries a table before its priority line. The template at the top of the SRS (`NFR-AREA-NN`) has no number, so it is not a block.
 // Prints { "must": [...], "should": [...] }, each sorted. The test reads only that JSON, so CI needs no SRS.
 //
 // Exit 2: no file given, the file cannot be read, or a block has no priority or an id appears twice. A short

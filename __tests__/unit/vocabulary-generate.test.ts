@@ -32,7 +32,7 @@ const TWO_LABELS: Record<string, string[]> = {
   'withdraw-reopen-a-finding': ['Withdraw this finding', 'Reopen this finding'],
   'follow-up-list': ['Mitigations assigned to me', 'Mitigations to follow up'],
 };
-/** The product terms a new reader would not know, in the order they were first listed. */
+/** The product terms a new reader would not know: the concepts with defineOnFirstUse true. */
 const PLAN_DEFINE_ON_FIRST_USE = [
   'finding', 'mitigation', 'accepted-risk', 'stage-review', 'seal', 'control', 'risk-area', 'fingerprint',
   'version-of-a-decision', 'stage-1', 'stage-2', 'stage-3', 'done', 'partly', 'not-yet', 'not-applicable',
