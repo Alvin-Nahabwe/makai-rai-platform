@@ -175,12 +175,17 @@ describe('code comments cite nothing outside the repository', () => {
     expect(citationsIn('x.ts', 'run(); // as Ruling A-3 says')).toHaveLength(1);
     expect(citationsIn('x.ts', 'const x = 1; // plain')).toEqual([]);
     expect(citationsIn('x.ts', 'const a = 1; // Task 9\nconst b = 2; /* Plan 4 */ const c = 3;').map((c) => c.line)).toEqual([1, 2]);
-    expect(labelsIn('/** card and slot tests: Tasks 3 to 5 import it; rounds 2 and 3 found it */')).toEqual(['a task, plan or round number']);
+    expect(labelsIn('/** card and slot tests: Tasks 3 to 5 import it */')).toEqual(['a task, plan or round number']);
+    expect(labelsIn('/** rounds 2 and 3 found it */')).toEqual(['a task, plan or round number']);
     expect(labelsIn('* Lane 6, FX2: the card repeats on a page')).toEqual(['a role in the build process']);
     expect(labelsIn('* refusal line (owner default B21).')).toEqual(['who decided']);
-    expect(labelsIn('// fails closed to every spec (SFH-5); R11-34: the sign-ins took 26.5 s')).toEqual(['a review or audit id']);
-    expect(labelsIn('/** Contract route row 25: the owner invites; Planned or In progress (route decision R11) */')).toEqual(['a numbered row of a route table']);
-    expect(labelsIn('// as design spec §6.5 says; see .remember/now.md and toolkit-process/scripts/claims/lib/steps.mjs')).toEqual(['a document that is not in the repository']);
+    expect(labelsIn('// fails closed to every spec (SFH-5)')).toEqual(['a review or audit id']);
+    expect(labelsIn('// R11-34: the sign-ins took 26.5 s')).toEqual(['a review or audit id']);
+    expect(labelsIn('/** Contract route row 25: the owner invites */')).toEqual(['a numbered row of a route table']);
+    expect(labelsIn('/** Planned or In progress (route decision R11) */')).toEqual(['a numbered row of a route table']);
+    expect(labelsIn('// as design spec §6.5 says')).toEqual(['a document that is not in the repository']);
+    expect(labelsIn('// see .remember/now.md')).toEqual(['a document that is not in the repository']);
+    expect(labelsIn('// see toolkit-process/scripts/claims/lib/steps.mjs')).toEqual(['a document that is not in the repository']);
     for (const c of ['* Fix wave item 14: the end screen', '* (silent-failure audit I3)', '/* the error page (audit A 8 and 9) */', '/* one line each (DF I4) */', '// defect 14',
       '// the final state decides (T24-V12)', '* (requireIdentity, threat A7)', '* Rule C2, pure: the next question', '* C6 whole-branch review, orphan sweep', '* (design review 16)', '* the functions (C4 item 7)']) {
       expect(labelsIn(c), c).toEqual(['a review or audit id']);

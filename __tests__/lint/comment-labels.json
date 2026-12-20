@@ -30,6 +30,12 @@
         "lib/integrity/sealCheck.mjs"
       ],
       "why": "Their SHA-256 hashes are recorded in docs/runbooks/deployment.md (lines 2761 to 2763) and docs/releases/v0.13.0.md (lines 252 to 254), so a comment edit changes a published hash."
+    },
+    {
+      "paths": [
+        "scripts/synthetic-journey.mjs"
+      ],
+      "why": "Its SHA-256 hash is recorded in docs/releases/v0.14.0.md (line 205), so a comment edit changes a published hash."
     }
   ],
   "kept": [
