@@ -42,7 +42,7 @@
   }
 
   /*
-   * Two rows (fix round 1, I1): the breadcrumb with the follow-up counts at its right end, then the tally across. The
+   * Two rows: the breadcrumb with the follow-up counts at its right end, then the tally across. The
    * sketch puts the counts on the tally's row; with every kind at two digits that row needs about 1,100px, more than the
    * 953px a 1280 window leaves, and a wrapped row would push the decision past the 230px gate. DOM order is visual order.
    */
@@ -62,7 +62,7 @@
 }
 
 /*
- * The breadcrumb stays one line beside the follow-up counts (fix round 2, N1): a long project name (they run to 200
+ * The breadcrumb stays one line beside the follow-up counts: a long project name (they run to 200
  * characters) is cut with an ellipsis rather than wrapping the row and pushing the decision past the 230px gate. The link
  * keeps the whole name as its text, so a screen reader and the address are unchanged; the stage and the position never
  * shrink. Scoped to this strip: the kit's Breadcrumb wraps everywhere else.
@@ -259,7 +259,7 @@ a.position-strip__step:hover {
 }
 
 /*
- * Under 360px "Question 22 of 24" with two-digit neighbours does not fit beside them (fix round 1, M1): the word
+ * Under 360px "Question 22 of 24" with two-digit neighbours does not fit beside them: the word
  * "Question" and the two lengths of line go, the place stays ("22 of 24", the screen reader still hears "Question"), and
  * the links' padding shrinks to keep their 44px targets.
  */
@@ -351,7 +351,7 @@ a.position-strip__step:hover {
   margin-block-start: var(--space-4);
 }
 
-/* The 1280 by 800 gate with a four-line heading (Task 12 Step 7): 12px from the code line to the decision, from 72.5rem. */
+/* The 1280 by 800 gate with a four-line heading: 12px from the code line to the decision, from 72.5rem. */
 @media (width >= 72.5rem) {
   .question-workspace__main > [data-region="question"] + * {
     margin-block-start: var(--space-3);
@@ -436,7 +436,7 @@ a.position-strip__step:hover {
   padding-block: 2px;
 }
 
-/* ── Print (plan 1C Task 4, spec 7.5): the question, the decision's text and the guidance; no strips, route or controls ── */
+/* ── Print: the question, the decision's text and the guidance; no strips, route or controls ── */
 @media print {
   .question-top,
   .position-strip,

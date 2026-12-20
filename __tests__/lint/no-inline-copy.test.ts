@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 /**
- * Plan 1A Task 13: no user-facing words in JSX outside copy modules (stage-1a-foundation-plan.md, "Copy modules: the
+ * No user-facing words in JSX outside copy modules (stage-1a-foundation-plan.md, "Copy modules: the
  * convention"). Every `.tsx` under `app/` and `components/`, except under the folder `app/dev/` (the development
  * gallery), is read with the TypeScript compiler.
  *

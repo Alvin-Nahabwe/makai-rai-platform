@@ -42,7 +42,7 @@ export function DraftsWarning({ count, accountReachable, busy, onDelete, onCance
 }
 
 /**
- * The frame's Sign out (plan 1B Task 1). A form, so a press before hydration still signs out: it goes to next-auth's own
+ * The frame's Sign out. A form, so a press before hydration still signs out: it goes to next-auth's own
  * sign-out page (`GET /api/auth/signout`), which asks once more and posts with next-auth's CSRF token; no token is handled
  * here, and no script of this app runs there, so that path removes no draft (an idle sign-out does not either; the next
  * account's sign-in on this browser does, `purgeOtherAccounts`).
@@ -66,7 +66,7 @@ export function GateSignOut({ userId, accountReachable }: { userId: string; acco
   // warning's count may be stale. It closes when the failure line appears, and focus goes back to Sign out, under which
   // the failure line now speaks. Only when the line changes (React's "storing information from previous renders"; a
   // setState in an effect is refused by the lint rule react-hooks/set-state-in-effect): closing on every render while an
-  // old failure is shown would close the next press's warning before it opens (review R1-1).
+  // old failure is shown would close the next press's warning before it opens.
   const [lineSeen, setLineSeen] = useState<string | null>(signOut.message);
   if (signOut.message !== lineSeen) {
     setLineSeen(signOut.message);

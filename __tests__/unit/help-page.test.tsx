@@ -226,9 +226,9 @@ describe('the Help page', () => {
       'app/(authenticated)/orgs/[slug]/projects/[id]/reviews/[reviewId]/page.tsx',
       'app/(public)/about/page.tsx',
       'app/help/page.tsx',
-      // D-014: the shell reads the help address for Report a problem.
+      // The shell reads the help address for Report a problem.
       'components/layout/AppShell.tsx',
-      // B5: the Help list reads its group headings from Help's copy module (ruling D5).
+      // B5: the Help list reads its group headings from Help's copy module.
       'lib/help/vocabulary.ts',
     ]);
     for (const f of importers) expect(readFileSync(f, 'utf8'), f).not.toMatch(/^['"]use client['"]/m);

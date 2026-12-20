@@ -28,7 +28,7 @@ import { addAcceptedRisk, addDecision, addFinding, addMitigationVersion, addProj
  *
  * 0.0.3-fixture uses area findings: Q-PP-04, Q-PP-05 and Q-PP-06 have primary area PP-03 (controls C-03, C-04, C-06); Q-PP-13
  * (PP-06) carries a condition on Q-PP-GATE-SENSITIVE. An earlier finding is made by saving under 0.0.1-fixture and switching
- * to 0.0.3-fixture (PR-1).
+ * to 0.0.3-fixture.
  */
 
 const stage = 'pre-processing' as const;

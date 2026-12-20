@@ -32,7 +32,7 @@ export function RouteColumn({ data, currentQuestionId, show, nextQuestionId }: {
   nextQuestionId?: string | null;
 }) {
   // The open question is always one of its stage's rows (the panel refuses a question outside the stage, and both read
-  // the running content's stage): if it is not, the column would show no "You are here" and look right (review F1).
+  // the running content's stage): if it is not, the column would show no "You are here" and look right.
   if (!data.rows.some((r) => r.questionId === currentQuestionId)) mistake(`the open question is not in the stage's rows (${currentQuestionId.slice(0, 40)})`);
   const { counts, filters, sealNumber } = stageFilterSet(data.rows, data.changed);
   return (

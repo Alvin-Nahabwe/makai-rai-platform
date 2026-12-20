@@ -26,7 +26,7 @@ it('NFR-MNT-03 (harness): slot.sh parses, pulls nothing, binds 127.0.0.1, keeps 
   expect(s).toMatch(/-p 127\.0\.0\.1:\$\{?PORT_PG/);
   expect(s).not.toMatch(/docker pull/);
   expect(s).toMatch(/-v "?v060-pg-b\$\{?K\}?-data"?:\/var\/lib\/postgresql\/data/);
-  expect(s).not.toMatch(/--tmpfs/); // finding WI-02: `docker stop` empties a tmpfs data directory
+  expect(s).not.toMatch(/--tmpfs/); // `docker stop` empties a tmpfs data directory
   expect(s).toMatch(/docker rm -f -v "?v060-pg-b\$\{?K\}?/);
   expect(s).toMatch(/docker volume rm "?v060-pg-b\$\{?K\}?-data/);
   expect(spawnSync('bash', [SCRIPT, 'up', '11']).status).not.toBe(0);

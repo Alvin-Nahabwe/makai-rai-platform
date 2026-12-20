@@ -21,7 +21,7 @@ export type PasswordFieldProps = {
 };
 
 /**
- * A password box (plan 1B Task 2): the kit's TextInput with `type="password"`, and a **Show password** toggle under it
+ * A password box: the kit's TextInput with `type="password"`, and a **Show password** toggle under it
  * (modern-web-guidance autofill-sign-in-form: "add a Show password toggle"). The toggle is a native button that says
  * aria-pressed and names the box it controls (the kit's Button cannot carry either, ruling T16-5). Its label stays "Show
  * password" in both states: aria-pressed already says which, and a label that changed too would say it twice. Pasting

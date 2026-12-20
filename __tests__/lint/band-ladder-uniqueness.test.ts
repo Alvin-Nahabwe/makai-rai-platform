@@ -12,7 +12,7 @@ function sourceFiles(): string[] {
 
 describe('exactly one maturity band ladder exists', () => {
   /**
-   * D-219: three ladders classified the same assessed-maturity number and
+   * Three ladders classified the same assessed-maturity number and
    * disagreed -- 75/50/25 on the report and PDF, 80/60/40 on the project
    * pages, 70/40 on the gap heatmap. An area at 78 read Strong and green on
    * one screen and amber on another.

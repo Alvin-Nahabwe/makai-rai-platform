@@ -110,7 +110,7 @@ test('UX-03 FR-PUB-02 NFR-A11Y-04: signed in as a seat, the footer About link re
   const page = await context.newPage();
   failOnDialog(page);
   await page.goto(`/orgs/${seat.orgSlug}/dashboard`);
-  // The shell's rail has no About item (plan 1A Task 11): a signed-in person reaches About by the footer, on every page.
+  // The shell's rail has no About item: a signed-in person reaches About by the footer, on every page.
   await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'About', exact: true }).click();
   await page.waitForURL((url) => url.pathname === '/about');
   await expect(page.locator('#help-and-contact')).toBeVisible();

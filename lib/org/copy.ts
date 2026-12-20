@@ -38,7 +38,7 @@ export const ORG_COPY = Object.freeze({
   /** S-30 Organisation details (audit D OR56 to OR58, OR86; the legal plan's legal-name line). */
   organisation: Object.freeze({
     legalName: (legalName: string | null): string => `Legal name: ${legalName ?? 'Not recorded'}`,
-    /** The heading over the download link, shown only to a role that can download (ruling L5-12). */
+    /** The heading over the download link, shown only to a role that can download. */
     downloadHeading: 'Download records',
     download: "Download all of this organisation's records (every project)",
   }),
@@ -121,7 +121,7 @@ export function isOrgRole(label: string): label is OrgRole {
 }
 
 /**
- * The five roles' words for S-22's client manager (ruling L5-9): each role's vocabulary entry (its word and the
+ * The five roles' words for S-22's client manager: each role's vocabulary entry (its word and the
  * definition shown under the invite form's role choice) and its article form, read from the one map above and passed
  * as a prop, so the client file imports neither this module nor the vocabulary. Words only: the screen decides nothing
  * from it. Server code only.

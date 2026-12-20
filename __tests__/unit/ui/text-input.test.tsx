@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { TextInput } from '@/components/ui/TextInput';
 import { textOf } from '@/__tests__/helpers/markup';
 
-/** Plan 1A Task 4: TextInput (B5 errors; hint above the field, modern-web-guidance validate-input-after-interaction). */
+/** TextInput (B5 errors; hint above the field, modern-web-guidance validate-input-after-interaction). */
 
 const inputOf = (html: string) => html.match(/<input [^>]*>/)?.[0] ?? '';
 

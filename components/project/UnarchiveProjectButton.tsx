@@ -39,7 +39,7 @@ function focusList(): void {
  * or 409 (another person unarchived it first), refreshes the page; a 401 goes to sign in; a 403 or 404 keeps its line and
  * disables the button without a refresh (the refresh would remove the row's control and the line); a server error offers Retry.
  *
- * Focus (SC 2.4.3; ruling L5-4): the pressed button stays, focusable and `aria-busy`, while its own request is in flight
+ * Focus (SC 2.4.3): the pressed button stays, focusable and `aria-busy`, while its own request is in flight
  * (never `disabled` during its send), and Retry stays, busy, while its own request is in flight. When the answer
  * arrives focus goes to Retry after a lost connection or a server error, and to this control's container after a refusal
  * that disables the button. The button is native, in the kit's classes: it needs `aria-label`, which the kit's Button
@@ -50,7 +50,7 @@ function focusList(): void {
  * the refresh, while the pressed button or Retry still exists, focus moves to the list itself (`focusList`), which
  * outlives the refresh and holds the project where it now appears (ruling L5-13, carried to the one list of plan 1B
  * Task 12). The list's status line (ProjectsListAnnouncer, above the table) then says what happened, "<name> is active
- * again. Your team can change it.", once the refreshed list no longer shows the project archived (re-review N1): this
+ * again. Your team can change it.", once the refreshed list no longer shows the project archived: this
  * control's own line goes with it, but the list's line outlives the refresh.
  */
 export function UnarchiveProjectButton(p: { orgSlug: string; projectId: string; projectName?: string }): ReactElement {

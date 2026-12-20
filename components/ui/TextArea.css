@@ -1,4 +1,4 @@
-/* The text area and its count (plan 1A Task 4). The field parts are TextInput.css's .ui-field. The area resizes
+/* The text area and its count. The field parts are TextInput.css's .ui-field. The area resizes
    vertically only, so it never pushes the page sideways at 320 px. */
 .ui-textarea {
   box-sizing: border-box;

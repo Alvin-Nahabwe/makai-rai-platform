@@ -138,7 +138,7 @@ test.describe('version 2 of the terms, the privacy notice and the consent to sto
     await expect(page).toHaveURL(/\/acceptances$/);
     // The way back is the one the form itself takes after a refused save (lib/question/saveOutcome.ts navigationForOutcome).
     await page.goto(`/acceptances?callbackUrl=${encodeURIComponent(question)}`);
-    // A version-1 account: S-05 says the terms changed (plan 1B Task 7).
+    // A version-1 account: S-05 says the terms changed.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(LEGAL_COPY.changes.heading);
 
     // The save itself is refused by the server, whatever the page does: 403 acceptances_required, nothing written.

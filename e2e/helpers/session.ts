@@ -53,7 +53,7 @@ export async function signInWith(page: Page, email: string, password: string): P
     await expect(page.locator('#password')).toHaveValue(password, { timeout: 100 });
   }).toPass({ timeout: 20_000 });
   await page.locator('button[type="submit"]').click();
-  // D16 (plan 1B Task 5): on a browser that keeps another account's unsaved text, S-01 asks before it goes on. A spec
+  // D16: on a browser that keeps another account's unsaved text, S-01 asks before it goes on. A spec
   // that signs a second account in here wants today's outcome, the other accounts' drafts gone, so it removes them.
   const remove = page.getByRole('button', { name: AUTH_COPY.removeAndContinue });
   await Promise.race([
@@ -166,7 +166,7 @@ export async function openWhoWhen(page: Page): Promise<void> {
 /**
  * Fills the S-12 form with a valid answer: Done and a reason; `over` changes any part. Who and when need no filling: the form
  * opens as the signed-in person (or the earlier decider on a change) and the device's today (answer cost, design 2026-11-22
- * section 2 item 1). On a change of a decision someone else made, the fields open with the date empty (D-425), and a valid
+ * section 2 item 1). On a change of a decision someone else made, the fields open with the date empty, and a valid
  * answer needs a date, so with no date part given it presses Today there. Passing `decidedBy` or a date part opens them with
  * Change first. `reason: ''` leaves the optional reason empty. The reason box is found by its exact name, "Reason (optional)".
  */

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TextArea, type TextAreaProps } from '@/components/ui/TextArea';
 import { decode } from '@/__tests__/helpers/markup';
 
-/** Plan 1A Task 4: TextArea with a count (spec 7.5). The count is plain text, not a live region. */
+/** TextArea with a count. The count is plain text, not a live region. */
 
 const count = (n: number, max: number) => (n > max ? `${n - max} characters too many` : `${n} of ${max} characters`);
 const areaOf = (html: string) => html.match(/<textarea [^>]*>/)?.[0] ?? '';

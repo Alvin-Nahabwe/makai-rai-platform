@@ -102,7 +102,7 @@ function renderWithFile(suffix: string, content: string): string {
 const renderWithHelpContact = (content: string): string => renderWithFile('help-contact.json', content);
 
 describe('S-28 About page', () => {
-  // CONSOLIDATED section 4 (owner ruling): the no-score principle stays a product rule, not About text.
+  // CONSOLIDATED section 4: the no-score principle stays a product rule, not About text.
   it('About has no section about scores', () => {
     expect(html).not.toContain('id="why-no-score"');
     expect(html).not.toMatch(/<h[1-6][^>]*>[^<]*\bscores?\b[^<]*<\/h[1-6]>/i);

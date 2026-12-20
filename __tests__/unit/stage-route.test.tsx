@@ -198,7 +198,7 @@ describe('All questions: the page\'s head', () => {
     expect(tips).toEqual([['done', true], ['not_yet', true], ['not_applicable', true], ['scope_answered', true], ['no_decision', false]]);
     expect(h).toContain('aria-label="What is the personal data question?"');
     expect(h).toContain('aria-label="What does &quot;Not yet&quot; mean?"');
-    // Reflow at 320 (fix round 3, S3-N1): the item's words may wrap, but the mark and the count stay together and
+    // Reflow at 320: the item's words may wrap, but the mark and the count stay together and
     // with the first word (a no-break space), and the LAST word stays with its (i) (one nowrap span).
     for (const b of items) {
       // The mark, the count and the first word in one kept span (a no-break space inside it).
@@ -222,7 +222,7 @@ describe('All questions: the page\'s head', () => {
     expect(some).not.toMatch(/\b0 (open finding|overdue mitigation)/);
     const both = render(data(ROWS, { followUp: { openFindings: 1, overdueMitigations: 2 } }));
     expect(both).toMatch(/>1 open finding<\/a>/);
-    // Fix round 3, S3-N4: as the question page's strip draws it, an ink link with the clock and the word "overdue" in red.
+    // As the question page's strip draws it, an ink link with the clock and the word "overdue" in red.
     expect(both).toMatch(/<a[^>]*class="stage-route__overdue"[^>]*href="\/orgs\/org-a\/projects\/p1#pre-processing"[^>]*><svg class="ui-icon"[\s\S]*?<\/svg>2 <span class="stage-route__overdue-word">overdue<\/span> mitigations<\/a>|<a[^>]*href="\/orgs\/org-a\/projects\/p1#pre-processing"[^>]*class="stage-route__overdue"[^>]*><svg class="ui-icon"[\s\S]*?<\/svg>2 <span class="stage-route__overdue-word">overdue<\/span> mitigations<\/a>/);
     const css = readFileSync('components/question/stage-route.css', 'utf8');
     expect(css).toMatch(/\.stage-route__overdue \.ui-icon,\s*\.stage-route__overdue-word\s*\{\s*color:\s*var\(--color-overdue\);/);

@@ -38,7 +38,7 @@ export interface StageEndData {
   summary: WorkingReportSummary;
   /** The stages that apply to this project (G7; every stage on today's content). */
   applies: ReadonlySet<Stage>;
-  /** Whether the viewer may record in this project: it decides "Start" or "View" for the next stage (ruling O1). */
+  /** Whether the viewer may record in this project: it decides "Start" or "View" for the next stage. */
   canWrite: boolean;
   /**
    * Whether the running content holds the question in that stage: the question page answers not-found for any other (panel.ts), so an

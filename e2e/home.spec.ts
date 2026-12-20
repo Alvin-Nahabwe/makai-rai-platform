@@ -14,7 +14,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Home, every variant, in a browser (plan 1B Task 10, step 2; spec 9.1): each seat of this spec's own organisation sees
+ * Home, every variant, in a browser: each seat of this spec's own organisation sees
  * its variant's headings (an Owner and an Admin the lead lists above the stages, an Assessor the next step, a Reviewer
  * the three review lists, a Viewer the last 14 days and what is still open); a new organisation shows the first visit,
  * with "Create a project" for an Owner and the ask line for a Viewer; no serious axe violation in both themes at 1280,

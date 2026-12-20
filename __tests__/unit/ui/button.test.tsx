@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MouseEvent, ReactElement } from 'react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 
-/** Plan 1A Task 4: Button and ButtonLink (spec 7.1 and 7.5, decision B6). */
+/** Button and ButtonLink. */
 
 const CSS = readFileSync('components/ui/Button.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));

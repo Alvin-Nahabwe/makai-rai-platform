@@ -149,7 +149,7 @@ interface Approved { actions: Action[]; newQuestions: Map<string, Json>; practic
 /**
  * The `practiceSameAs` an approved proposal gives each question, by the id the question has in the bank (a `replace`
  * action's `newId`), or `null` when no action carries the field (5.0.0, 5.1.0 and 5.2.0's proposals: checked as before).
- * Once one action carries it, the proposal is the source for every question: an action without it gives "none" (D-426).
+ * Once one action carries it, the proposal is the source for every question: an action without it gives "none".
  */
 export function approvedPracticeSameAs(actions: readonly RevisionAction[]): ReadonlyMap<string, readonly string[]> | null {
   if (!actions.some((a) => 'practiceSameAs' in a && a.practiceSameAs !== undefined)) return null;
@@ -224,7 +224,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
     else if (a.originalText !== baseQ.text) say(`${at} (${a.id}): originalText is not the 4.0.0 stem`);
     seen.set(a.id, (seen.get(a.id) ?? 0) + 1);
     if ('practiceSameAs' in a) {
-      // D-426: the proposal is the source of the signed "practice did not change" confirmation, so its shape is checked here.
+      // The proposal is the source of the signed "practice did not change" confirmation, so its shape is checked here.
       if (a.action === 'merge' || a.action === 'cut') {
         say(`${at} (${a.id}): a ${a.action} action carries no practiceSameAs; the question leaves the set`);
         const { practiceSameAs: _dropped, ...rest } = a;
@@ -253,7 +253,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
  * structure of SRS 10.1.1 and Task 1's rules (stages, modules, areas, controls, mapping, conditions, the gate, reason
  * codes, links, `meta.version`, `signoffs.json` present), and the ids, stems and (risk area, control) pairs against
  * `baselineDir`'s 4.0.0 files: without an approved proposal the version is the 4.0.0 set, kept whole; with one, it is
- * the set the proposal's actions make (R-61, QC-02). With `completeness`: QC-01's lengths, QC-06, and for each of the
+ * the set the proposal's actions make. With `completeness`: QC-01's lengths, QC-06, and for each of the
  * seven batches a latest sign-off record whose sha256 and items match the current texts.
  */
 export function validateContentVersion(versionDir: string, opts: { baselineDir: string; proposalFile: string | null; completeness: boolean }): string[] {
@@ -677,9 +677,9 @@ export function isEarlier(a: string, b: string): boolean {
 
 /** The first content version whose non-gate questions word their answers per question (per-question wording; ruling P91). */
 export const LABELS_FROM = '5.2.0';
-/** The first content version that must use area findings (the findings release; ruling T1-R3). */
+/** The first content version that must use area findings. */
 export const AREA_FINDINGS_FROM = '5.3.0';
-/** The first content version whose approved proposal gives each question's `practiceSameAs` (D-426; ruling P90). */
+/** The first content version whose approved proposal gives each question's `practiceSameAs`. */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
 /** Ruling P91: whether version `semver` words its answers per question, by its version alone. */
 export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
@@ -833,7 +833,7 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
     const prev = latest.get(batch as SignOffBatch);
     if (prev === undefined || at >= prev.at) latest.set(batch as SignOffBatch, { at, record: r, index: i });
   });
-  // A version that turns suggested controls on, or uses area findings (QC-02, D-411), also needs the owner's risk-mapping sign-off (G6),
+  // A version that turns suggested controls on, or uses area findings, also needs the owner's risk-mapping sign-off (G6),
   // so content alone cannot switch controls on or change the mapping.
   const required = c.controlSuggestionsApproved || usesAreaFindings(c) ? KNOWN_BATCHES : SIGN_OFF_BATCHES;
   for (const batch of required) {

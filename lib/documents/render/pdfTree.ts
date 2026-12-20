@@ -1,7 +1,7 @@
 import { isValidElement, type ReactNode } from 'react';
 
 /**
- * A composed document as plain data a worker thread can receive (Task 16 fix; design §5). The pages are built on the main thread
+ * A composed document as plain data a worker thread can receive. The pages are built on the main thread
  * by the composer (lib/documents/render/workingReport.tsx); only this tree crosses to the worker (lib/documents/render/pdfWorker.mjs),
  * which rebuilds the same elements and renders them. React elements cannot cross a thread, so they are written out here: each
  * element's type, key, props and children, with the children in the shape they had (one child or a list, a null kept as null).

@@ -8,7 +8,7 @@ const connection = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('next/server', async (actual) => ({ ...(await actual<typeof import('next/server')>()), connection }));
 
 /**
- * Plan 1A Task 3, lane ruling L1: the development gallery /dev/ui-kit answers 404 in production. The test server
+ * The development gallery /dev/ui-kit answers 404 in production. The test server
  * Playwright starts sets MAKRAI_TEST_SEAMS=1 (playwright.config.ts), which only the exact string '1' opens, as
  * lib/auth/idle.ts and lib/content/root.ts read it; __tests__/lint/test-seams.test.ts keeps it out of the production image.
  */

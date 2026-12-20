@@ -33,7 +33,7 @@ import { sealFixture } from '../helpers/sealFixture';
  * Sealed documents and the working report with area findings (findings release design §6.8, §7 "Working report"; AC 7; reviews
  * M-7 and I-6). 0.0.3-fixture uses area findings (primary areas: Q-PP-03 PP-04 must-have; Q-PP-04 PP-03 good practice; Q-PP-05
  * PP-03 must-have; Q-PP-07 PP-01 must-have; Q-PP-11 PP-03 must-have; Q-IP-02 IP-01; Q-IP-03 IP-04). The earlier finding on
- * Q-PP-11 is made by saving under 0.0.1-fixture and switching to 0.0.3-fixture (PR-1).
+ * Q-PP-11 is made by saving under 0.0.1-fixture and switching to 0.0.3-fixture.
  */
 
 let fx: OrgFixture;

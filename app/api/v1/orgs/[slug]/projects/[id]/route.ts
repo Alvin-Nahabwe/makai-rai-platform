@@ -53,7 +53,7 @@ export async function PATCH(
     // `requestId` is not a project field: it is taken out before the key check, which refuses unknown keys.
     const { requestId, name, description, ...metadataFields } = raw;
 
-    // IMPORTANT-2 (final Plan 1b review): the same validation POST uses (lib/validate.ts), applied only when the
+    // IMPORTANT-2: the same validation POST uses (lib/validate.ts), applied only when the
     // field is actually present in the body; PATCH still permits omitting `name` or `description`. Every refusal is a
     // 422 `validation` naming the form's own field.
     let nameValue: string | undefined;

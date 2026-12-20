@@ -74,7 +74,7 @@ type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
 type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
 type RiskRow = Prisma.AcceptedRiskGetPayload<{ select: typeof RISK_SELECT }>;
 
-/** In-memory rows a draft's manifest is built with, standing where a seal and its review would: never written (Task 6). */
+/** In-memory rows a draft's manifest is built with, standing where a seal and its review would: never written. */
 export type DraftHeader = { sealRow: Record<string, unknown>; reviewRow: Record<string, unknown> };
 
 /** Where a stage's manifest came from: a stored seal, or the stage's rows as they are now with an in-memory header (ADR 0023). */
@@ -325,7 +325,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 }
 
 /**
- * Each line of a `/2` manifest as the seal holds it (design §6.8; rulings PR-3, T6-R1, T6-R4): its status at sealing and the content
+ * Each line of a `/2` manifest as the seal holds it: its status at sealing and the content
  * its raising version was saved under are the manifest's own, checked against the named rows by the seal check, so they are read here,
  * never derived again and never read from a row (review sfh M2: a changed row is the seal check's to report, before anything renders).
  * The answer is the label of its question's current version at sealing, in the words of the content that version was saved under, when
@@ -510,7 +510,7 @@ function warnOncePerProcess(event: 'DRAFT_ORPHAN_DECISION' | 'DRAFT_CONTENT_VERS
 /**
  * For each title-less shortfall finding of the stages whose question the running content does not hold, that question's words in the
  * content version its raising decision was recorded against, or null when this deployment does not list that version
- * (`unknown_content_version`), the version lacks the question, or the finding names no decision (Task 6 fix I1). A draft prints such a
+ * (`unknown_content_version`), the version lacks the question, or the finding names no decision. A draft prints such a
  * finding from this, so a question a release removed never makes the draft throw and its finding is never dropped.
  */
 async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotStage>, content: LoadedContent): Promise<Map<string, string | null>> {
@@ -549,12 +549,12 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
 }
 
 /**
- * The draft record of a project (Task 6), in the caller's transaction, which must be a REPEATABLE READ `withOrg` (NFR-INT-10):
+ * The draft record of a project, in the caller's transaction, which must be a REPEATABLE READ `withOrg` (NFR-INT-10):
  * for each stage, the rows a seal of it taken now would name (`readStageRows`, `stagePlan` on the running content,
  * `manifestFromRows` with an in-memory header), then those rows by id and the same hydration as a sealed document. It reads no
  * seal row, manifest or sealed answer: the stage's reviews are read only for their names and whether a seal exists for each
  * (a relation filter that selects no seal column). There is no `assertProjectWritable` and no authorisation here: a reader of an
- * archived project gets the record, and the caller holds the read gate (Task 9). A project not in the organisation is `NotFoundError`.
+ * archived project gets the record, and the caller holds the read gate. A project not in the organisation is `NotFoundError`.
  */
 export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: Actor): Promise<DraftRecord> {
   const { project, organisationName } = await readProjectHeader(tx, projectId);

@@ -38,7 +38,7 @@ function makeBox(prefix: string, scripts: string[], stubs: Record<string, string
 }
 
 // ---------------------------------------------------------------------------------------------
-// Task 3: the hourly reminder wrapper (NFR-OBS-02, FR-OPS-02)
+// The hourly reminder wrapper (NFR-OBS-02, FR-OPS-02)
 // ---------------------------------------------------------------------------------------------
 
 const REMINDERS = 'makrai-reminders.sh';
@@ -240,7 +240,7 @@ describe('makrai-reminders.sh (Task 3)', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Task 4: the backup check's size alert (NFR-REL-03)
+// The backup check's size alert (NFR-REL-03)
 // ---------------------------------------------------------------------------------------------
 
 const BACKUP_CHECK = 'makrai-backup-check.sh';
@@ -354,7 +354,7 @@ describe('makrai-backup-check.sh size alert (Task 4)', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Task 2: the restore test's seal check and growth figures (NFR-INT-07, NFR-REL-03)
+// The restore test's seal check and growth figures (NFR-INT-07, NFR-REL-03)
 // ---------------------------------------------------------------------------------------------
 
 const RESTORE = 'makrai-restore-test.sh';
@@ -689,7 +689,7 @@ describe('makrai-restore-test.sh seal check and sizes (Task 2)', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Task 5: install map and install text for the owner (NFR-OBS-02, NFR-INT-07, NFR-INT-08)
+// Install map and install text for the owner (NFR-OBS-02, NFR-INT-07, NFR-INT-08)
 // ---------------------------------------------------------------------------------------------
 
 describe('ops/host/README.md for the v0.6.0 host scripts (Task 5)', () => {

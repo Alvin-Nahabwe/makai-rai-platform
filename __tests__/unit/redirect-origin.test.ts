@@ -9,7 +9,7 @@ import type * as TS from 'typescript';
  * origin (`lib/publicOrigin.ts`), never from the request.
  *
  * Behind nginx the request's host is not the public one. The standalone server builds
- * `request.url` from the address it binds to, which is `$HOSTNAME` (D-236): the container id
+ * `request.url` from the address it binds to, which is `$HOSTNAME`: the container id
  * until `ENV HOSTNAME=0.0.0.0` went into the runner stage, `0.0.0.0` since. Measured on the
  * built server: an unauthenticated POST to /api/admin/users/x/role answered
  * `303 location: https://0.0.0.0:3000/login`. Neither host is reachable from a browser.

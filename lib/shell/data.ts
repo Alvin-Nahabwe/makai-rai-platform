@@ -19,14 +19,14 @@ const ROLE_WORDS: Readonly<Record<string, string>> = Object.freeze({
  * The role word shown under the person's name (CONSOLIDATED section 2: capitalised, "Viewer"). Any label that is not one of
  * the five roles is shown as it is, never hidden; it is looked up as an own property, so a label such as "toString" is
  * not mistaken for one. Here, on the server, and not in the client-imported copy module: the vocabulary's definitions
- * would otherwise ship to every signed-in page (ruling X-2).
+ * would otherwise ship to every signed-in page.
  */
 export function roleWord(label: string): string {
   return Object.hasOwn(ROLE_WORDS, label) ? ROLE_WORDS[label] : label;
 }
 
 /**
- * What the signed-in layout reads for the shell (plan 1A Task 11, ruling L2-50; UX-02). Imported by server code only.
+ * What the signed-in layout reads for the shell (UX-02). Imported by server code only.
  *
  * One read of the person's own active memberships, by the id `requireIdentity()` returned (T1); then `orgRoleLabel` once with
  * no organisation, for the platform label, and once per membership, each of which reads again (1 + N reads, as the old

@@ -3,7 +3,7 @@ import { LAST_PROJECT_KEY, LAST_PROJECT_PREFIX, findingsHref, railItems, railOrg
 import { SHELL_COPY } from '@/lib/shell/copy';
 
 /**
- * Plan 1A Task 11 (rulings L2-49, L2-50): the rail's items, which one is current, the Findings address and the role under the
+ * Plan 1A Task 11: the rail's items, which one is current, the Findings address and the role under the
  * person's name, as pure functions of the address and the person's own data (lib/shell/nav.ts). The markup is
  * __tests__/unit/ui/shell.test.tsx's.
  */

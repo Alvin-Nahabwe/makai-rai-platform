@@ -27,7 +27,7 @@ const NO_ID: RetryState = { requestId: null, sentBody: null };
  * seal this stage" posts the seal request and then shows the waiting line in place of the button, with focus moved to it
  * so a keyboard or screen reader user is not left on a control that is gone. "Open and seal this stage" posts the same
  * request and goes to the review's seal page; "Seal this stage" is a link to that page, the existing seal flow. A damaged
- * latest seal says so first (fix round 1), then offers the role's control, if it has one.
+ * latest seal says so first, then offers the role's control, if it has one.
  *
  * The request id is kept in memory until the request is answered, so pressing again after a lost reply sends the same
  * id; the request is idempotent per stage, so even a new id returns the review the first one opened.

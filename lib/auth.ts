@@ -7,7 +7,7 @@ import { idleLimitSeconds } from './auth/idle';
 
 /**
  * LAZY config -- `NextAuth(() => ({...}))`, not `NextAuth({...})`. Fix
- * round 1, Important 2 correction (task-6-report.md): the first version of
+ * round 1, Important 2 correction: the first version of
  * this fix passed `secret: requireAuthSecret()` inside a plain object
  * literal, which `next-auth`'s OBJECT-config form evaluates EAGERLY, at
  * module-import time -- not per-request. `app/api/auth/[...nextauth]/route.ts`

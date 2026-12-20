@@ -1,5 +1,5 @@
 /**
- * Content tests of the 5.0.0 texts that CNT's validateContentVersion does not check (CW-03; units/C-TXT.md Task 8).
+ * Content tests of the 5.0.0 texts that CNT's validateContentVersion does not check.
  * QC-01's lengths and sentence limits, QC-02's coverage and the basic QC-06 rule are CNT's (lib/content/validate.ts).
  * No test here asserts a question count: counts are read from the content (call R-62).
  *

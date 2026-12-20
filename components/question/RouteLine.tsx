@@ -31,7 +31,7 @@ export type RouteLineItem = {
   state: string[];
   /** The line after "Save all n now", for this question; null when there is none. */
   result: string | null;
-  /** The defined terms whose first use on the page is this question (fix round 4): marked in its words, an (i) after its link. */
+  /** The defined terms whose first use on the page is this question: marked in its words, an (i) after its link. */
   terms: readonly DefinedEntry[];
 };
 

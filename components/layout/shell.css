@@ -1,4 +1,4 @@
-/* The shell (plan 1A Task 11; spec 7.1 and 8): the navy rail, the top bar and its menu panel below 1024 px, the
+/* The shell: the navy rail, the top bar and its menu panel below 1024 px, the
    organisation switcher, the theme switch, the public header, the footer and the session dialogs' wrapper. Role tokens
    only. The rail is navy in both themes; its current item is an orange fill with white text, and no text on the rail or
    the bar is in the action orange (spec 7.1; "You are here" takes lane 7's on-shell accent, peach, when it lands). Focus is the global :focus-visible ring (--color-focus), kept clear of every overflow edge.
@@ -35,7 +35,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* One inline padding on every page (review D21), so the Menu button never moves between pages. */
+  /* One inline padding on every page, so the Menu button never moves between pages. */
   padding: var(--space-2) var(--space-3);
   /* The bar's bottom edge, for the same reason as the rail's (the dark theme's navy against its ground). An inset shadow,
      not a border, so the bar stays 60 px high: the Menu panel opens at 3.75rem without JavaScript. */
@@ -167,7 +167,7 @@
 }
 
 .shell-topbar__menu-button[aria-expanded="true"] {
-  /* The panel is open (review D20): the button shows it, as the rail shows a hovered item. */
+  /* The panel is open: the button shows it, as the rail shows a hovered item. */
   background-color: var(--color-shell-hover);
 }
 
@@ -304,7 +304,7 @@
     grid-row: 1;
   }
 
-  /* D-429: with the staging notice in the frame, the notice takes the content column only and the shell, rail included, starts
+  /* With the staging notice in the frame, the notice takes the content column only and the shell, rail included, starts
      at its row. The rail then runs from the window's top and its foot ends on the window's foot in the first view (D4 D5, I1),
      as on a page without the notice: sticky cannot lift the rail above its grid area, so a notice above it pushed the foot
      out of view by the notice's height. Main keeps its own row (shell-start, a name the subgrid inherits). The idle warning,
@@ -330,7 +330,7 @@
     grid-row: shell-start;
   }
 
-  /* The band in the content column, its content on the page's gutter (review D24), where main's content starts. */
+  /* The band in the content column, its content on the page's gutter, where main's content starts. */
   .page-frame > .shell ~ .shell-footer {
     grid-column: 2;
     grid-row: footer-start / shell-end;
@@ -510,7 +510,7 @@
   gap: var(--space-2);
 }
 
-/* Items at the sketch's 44 px pitch, with no gap between them (review D4 a, D8). */
+/* Items at the sketch's 44 px pitch, with no gap between them. */
 .shell-rail__nav ul,
 .shell-rail__lower {
   display: flex;
@@ -519,7 +519,7 @@
   list-style: none;
 }
 
-/* Members and Organisation, between the scrolling part and the foot (final review I1): never scrolled away. The rule and the
+/* Members and Organisation, between the scrolling part and the foot: never scrolled away. The rule and the
    inset are the ones they had at the end of the scrolling part, so the rail looks the same when nothing overflows. */
 .shell-rail__lower {
   flex: none;
@@ -712,7 +712,7 @@
   text-decoration: none;
 }
 
-/* The lighter plate marks the current stage alone; a hovered stage underlines its name (review D13). */
+/* The lighter plate marks the current stage alone; a hovered stage underlines its name. */
 .shell-project__stage--current {
   background-color: var(--color-shell-hover);
   color: var(--color-shell-ink);
@@ -817,7 +817,7 @@
 
 .shell-org > .shell-org__name {
   padding: var(--space-1) var(--space-3);
-  /* A quieter line than the brand above it (review D3): 14 px, regular. */
+  /* A quieter line than the brand above it: 14 px, regular. */
   font-size: var(--font-size-small);
   overflow-wrap: anywhere;
 }
@@ -894,7 +894,7 @@
   text-decoration: none;
 }
 
-/* The report dialog's address (D-014): shown to be read, selected and copied. One press selects all of it; it wraps inside a
+/* The report dialog's address: shown to be read, selected and copied. One press selects all of it; it wraps inside a
    long address rather than scrolling (a scrolling box would take focus in some browsers, and Cancel must come first). */
 .shell-report__address {
   margin-block: var(--space-3);

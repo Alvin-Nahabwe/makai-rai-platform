@@ -3,7 +3,7 @@ import { FIELD_COPY } from '@/lib/ui/field/copy';
 import type { Tally } from '@/lib/ui/marks';
 
 /**
- * Interface words of the components/ui kit (plan 1A). Components read their words from here, never from a literal,
+ * Interface words of the components/ui kit. Components read their words from here, never from a literal,
  * so a later copy pass changes one file. Sample text on the development gallery is not interface text and stays there.
  */
 

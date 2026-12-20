@@ -10,7 +10,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Stage 1 "Route", lane 3 task 1, in a browser: the rail's logo and project block (owner ruling R4), the narrow top bar's
+ * Stage 1 "Route", lane 3 task 1, in a browser: the rail's logo and project block, the narrow top bar's
  * project context, and the footer's two logos.
  *  - The block is in the first HTML of a project page and a question page, with "You are here" on the stage in the
  *    address, and it is GONE after a client-side navigation to Home and to Projects (the `@project` slot's mirror pages;
@@ -240,7 +240,7 @@ test('one gutter round the page (fix round 2): each signed-in page\'s content st
 
 /**
  * The content's scroller: the nearest box above main that scrolls vertically, or else the document. Found, not named, so a
- * case reads the same before and after the scroll model changes (fix round 4, D23).
+ * case reads the same before and after the scroll model changes.
  */
 const scrollerOfMain = (page: Page) => page.evaluateHandle(() => {
   let box = document.querySelector('main#main-content')!.parentElement;
@@ -371,7 +371,7 @@ for (const [width, height] of [[1366, 768], [1280, 800], [1440, 900], [1280, 560
       const scroller = page.locator('.shell-rail__scroll');
       expect(await scroller.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('thin');
       const overflowing = await scroller.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
-      // A short window makes the upper part overflow, so the cue's checks below always run somewhere (fix round 4).
+      // A short window makes the upper part overflow, so the cue's checks below always run somewhere.
       if (height < 600) expect(overflowing, `${path} at ${width}x${height}: the upper part overflows`).toBe(true);
       const cue = (which: '::before' | '::after') => scroller.evaluate((el, w) => Number(getComputedStyle(el, w).opacity), which);
       // M4: before any scroll, nothing is above, so no top cue, whether or not the part overflows.
@@ -406,7 +406,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       await page.goto(path);
       await hydrated(page);
       await expect(block(page).locator('.shell-project__stage')).toHaveCount(3);
-      // Final review I1: Members and Organisation now stay put above the foot, so the scrolling part is 97 px shorter and the
+      // Members and Organisation now stay put above the foot, so the scrolling part is 97 px shorter and the
       // third stage line can end past its first view at these sizes. The first stage line ("You are here" on the question
       // page) stays in view, and whatever is past the edge is signalled by the bottom cue.
       const view = await rectOf(page, '.shell-rail__scroll');
@@ -417,7 +417,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       if (past > 0) {
         await expect.poll(() => page.locator('.shell-rail__scroll').evaluate((el) => Number(getComputedStyle(el, '::after').opacity)),
           `${path}: the third stage line is past the edge, so the bottom cue shows`).toBeGreaterThan(0.5);
-        // I1 round 2: the cut never falls in a gap. Some of the block's text lies in the fade's denser half (the edge's half,
+        // The cut never falls in a gap. Some of the block's text lies in the fade's denser half (the edge's half,
         // at least half navy), so a person sees the block's words fade out at the edge, not a rule over empty navy.
         const inFade = await page.locator('.shell-rail__scroll').evaluate((el) => {
           const bottom = el.getBoundingClientRect().bottom;

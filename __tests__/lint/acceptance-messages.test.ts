@@ -33,7 +33,7 @@ describe('S-04 and S-05 take their shared texts from one place', () => {
 
   it('7.4.2 S-04 / S-05: the not-created copy is written in one component', () => {
     // S-24 (ORG) takes its create form's lost-reply sentence from the administrator forms' copy module (plan 1A Task 19,
-    // ruling L5-7: the Retry replays the same request id); S-04 and S-05 take theirs from the acceptances copy module,
+    // The Retry replays the same request id); S-04 and S-05 take theirs from the acceptances copy module,
     // one text per kind of send.
     expect(filesMatching('Not created yet. We did not get a reply, so the organisation may already be created.')).toEqual(['lib/admin/forms/copy.ts']);
     expect(filesMatching('Not created: connection lost. Nothing was created.')).toEqual([]);

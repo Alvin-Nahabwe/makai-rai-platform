@@ -151,7 +151,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
           <Definition of={STAGE_TERMS[g.stage]} as="p" />
           {d.notApplying.includes(g.stage) ? <NotApplying stage={g.stage} /> : null}
           {([[L.noMitigation, g.noMitigation], [L.overdue, g.overdue], [L.open, g.other]] as const).map(([name, all]) => {
-            // With area findings, team findings leave the subgroups and close the stage's list once (fix round 1, task M9).
+            // With area findings, team findings leave the subgroups and close the stage's list once.
             const items = d.usesAreas ? all.filter((f) => f.kind !== 'team') : all;
             return items.length === 0 ? null : (
               <section key={name} aria-label={L.groupLabel(g.name, name)} className="finding-subgroup">

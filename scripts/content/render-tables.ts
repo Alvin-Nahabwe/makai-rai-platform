@@ -7,8 +7,8 @@
  *   npx tsx scripts/content/render-tables.ts question-set <proposal> <out-dir> --version <semver> [--bank <f>] [--fieldmaps <dir>] [--areas <f>]
  *
  * `--version` (required, a content version such as 5.2.1) names the content version the proposal makes: the batch hash depends on
- * it, so it is never assumed (review N-1). From 5.2.1 each stage table has a "Practice same as" column, a line saying what its
- * "-" and "none" mean, and a batch hash that covers those values, as the sign-off signs them (ruling P90).
+ * it, so it is never assumed. From 5.2.1 each stage table has a "Practice same as" column, a line saying what its
+ * "-" and "none" mean, and a batch hash that covers those values, as the sign-off signs them.
  *   npx tsx scripts/content/render-tables.ts texts <version> <out-dir>
  *
  * `texts` renders, from the loaded content `<version>`, one file per stage with each question's texts, and
@@ -175,7 +175,7 @@ export function renderQuestionSetTables(i: {
   maps?: CoverageFieldMap[];
   /** When given, the coverage check runs first and a failing proposal is not rendered. */
   areas?: CoverageAreas;
-  /** The content version the proposal makes (required, review N-1): from 5.2.1 the tables print and hash each question's practiceSameAs (ruling P90). */
+  /** The content version the proposal makes (required, review N-1): from 5.2.1 the tables print and hash each question's practiceSameAs. */
   version: string;
 }): Record<Stage, string> {
   const { bank } = i;
@@ -227,7 +227,7 @@ export function renderQuestionSetTables(i: {
       `${rows.length} questions in v0.5.0, ${payload.questions.length} proposed: keep ${tally('keep')}, reword ${tally('reword')}, ` +
         `merge ${tally('merge')}, cut ${tally('cut')}, replace ${tally('replace')}.`,
       '',
-      // From 5.2.1 the table shows each question's practiceSameAs, which its batch hash covers (ruling P90).
+      // From 5.2.1 the table shows each question's practiceSameAs, which its batch hash covers.
       sameAs === null ? '| Id | Kind | Action | Reason | New stem or survivor |' : '| Id | Kind | Action | Reason | New stem or survivor | Practice same as |',
       sameAs === null ? '|---|---|---|---|---|' : '|---|---|---|---|---|---|',
     );

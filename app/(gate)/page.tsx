@@ -20,7 +20,7 @@ const CHOOSER_ROUTE: readonly GateStop[] = [
 ];
 
 /**
- * The active org is a URL segment now, not ambient session state (Task 6).
+ * The active org is a URL segment now, not ambient session state.
  * This page is the ONE place that turns "who is this user" into "which org
  * dashboard do they land on" — everywhere else, the org is already in the
  * URL. See lib/org-dispatch.ts for the D-069-aware decision logic: the
@@ -35,7 +35,7 @@ const CHOOSER_ROUTE: readonly GateStop[] = [
  * one. Since plan 1B Task 1 `/` is in app/(gate): the group layout shows the idle warning (UX-43), and the page renders
  * the gate frame with the chooser in its wide card.
  *
- * The chooser (plan 1B Task 8) lists each organisation as an item plate with the person's role there, read by
+ * The chooser lists each organisation as an item plate with the person's role there, read by
  * `orgRoleLabel(identity, slug)` (T8.3) and worded through the fixed role map (`roleWithArticle`). An organisation whose
  * role reads as none (the membership ended, or the organisation was archived, between the two reads) is left out of the
  * list: T8.2, the person's own active memberships only; with none left, the kit's empty state. Any other text is not a

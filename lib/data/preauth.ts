@@ -106,7 +106,7 @@ export function orgBySlug(slug: string): Promise<Organization | null> {
  * `registerFromInvitation` and route 32 hand the definer function the same
  * digest (`hashInvitationToken`).
  *
- * Widened (Task 8) to include the organization's `name` — the pin test's own
+ * Widened to include the organization's `name` — the pin test's own
  * comment sanctions this ("the pin does not constrain what the existing
  * bodies return, so widening one... is on the reviewer"): the public
  * accept-invitation page needs to show which org the link is for before the
@@ -164,7 +164,7 @@ export function registerFromInvitation(input: {
 
 /**
  * Derived server-side, never chosen. A "that slug is taken" error is an
- * org-existence oracle (D-101), so this has no way to report a collision to
+ * org-existence oracle, so this has no way to report a collision to
  * its caller. The administrator's organisation creation (routes 41 to 46,
  * FR-ORG-01) derives its slug here and passes it to the definer function.
  *

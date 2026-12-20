@@ -30,7 +30,7 @@ export default defineConfig({
       IDENTITY_DATABASE_URL:
         process.env.TEST_IDENTITY_DATABASE_URL ??
         'postgresql://makrai_identity:identity_dev_password@localhost:5432/makrai_test',
-      // Fix round 1, Important 2 (task-6-report.md): found while verifying
+      // Fix round 1, Important 2: found while verifying
       // lib/auth.ts's new explicit `secret: requireAuthSecret()` -- this
       // env block had NO NEXTAUTH_SECRET at all (confirmed live: a probe
       // test read `process.env.NEXTAUTH_SECRET` as `undefined` inside a

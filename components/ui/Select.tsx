@@ -29,7 +29,7 @@ export type SelectProps = {
 const optionOf = (o: FieldOption) => <option key={o.value} value={o.value}>{o.label}</option>;
 
 /**
- * A labelled select (plan 1A Task 4, decision B11): the closed control is styled (no native look, the chevron-down
+ * A labelled select: the closed control is styled (no native look, the chevron-down
  * icon), and where `appearance: base-select` is supported the picker is styled too; elsewhere the native picker opens.
  * `disabled` reaches the native select.
  */

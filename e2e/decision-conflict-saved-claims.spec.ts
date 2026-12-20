@@ -1374,7 +1374,7 @@ test.describe('a decider who has left, named by the page', () => {
     const savedBy = (name: string) => new RegExp(`^${escapeRe(DECISION_OUTCOME_COPY.conflict.other(name, '\u0000').split('\u0000')[0])}`);
     const reloads = await routeRefresh(page, questionPath(projectId, Q), 'hold');
     await saveMeets(page, 2);
-    // The sentence sits in the view's polite live region (ruling P89).
+    // The sentence sits in the view's polite live region.
     const sentence = page.locator('[data-region="conflict"] [data-conflict-sentence] > p').first();
     await expect(sentence).toHaveText(savedBy(who.name));
     await deletesOwnAccount(browser, baseURL!, who, enterer);
@@ -1557,7 +1557,7 @@ test.describe('a decider who has left, named by the page', () => {
       await fieldNames(page, chosen, WHO_WHEN_COPY.formerMember);
       // The page holds no name for them: nothing on it names them.
       await expect(page.getByText(who.name)).toHaveCount(0);
-      // The draft's date was today's default, not typed: over a version someone else decided it opens empty (D-425), so it is given.
+      // The draft's date was today's default, not typed: over a version someone else decided it opens empty, so it is given.
       await page.getByRole('button', { name: 'Today', exact: true }).click();
       await fieldNames(page, chosen, WHO_WHEN_COPY.formerMember);
       // The draft was written while they were a member, listed by name: it still holds only their id.

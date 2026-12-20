@@ -9,7 +9,7 @@ import { resolveFields, type DocumentSnapshot, type SealedStage } from '@/lib/do
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 /**
- * Register row D-408: a done mitigation that closed its finding because the decision changed or was withdrawn has no text and
+ * A done mitigation that closed its finding because the decision changed or was withdrawn has no text and
  * no tombstone. By the coordinator's ruling of 14 November 2026 (21:45 EAT) such a version 1 row is a closing record, not a
  * mitigation: the mitigation plan prints it under its finding (MP-05) as who closed it, on which day, and the owner's sentence,
  * and neither the plan nor the model card (MC-24) lists it as a mitigation. Every other null text with no tombstone still fails

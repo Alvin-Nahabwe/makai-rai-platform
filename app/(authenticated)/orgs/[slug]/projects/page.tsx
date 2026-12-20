@@ -41,18 +41,18 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * S-32, Projects: one list, active and archived (plan 1B Task 12; spec 8; rule C8), active rows first and then archived
+ * S-32, Projects: one list, active and archived, active rows first and then archived
  * ones, each group most recently changed first. A long list (UX-37, UX-40), so the one list shows 50 and one "Show more"
  * link asks for more with `?shown=`, after a line that counts what is shown and the archived projects not shown yet. With
  * no project at all, New project is the empty state's own action, not the header's (design review 20). Every member reads; unarchive is for owners and admins (T12.1).
  *
- * `?for=findings` is the rail's Findings link (plan 1A Task 12, L2-65). It goes to the findings of the project in `last`
+ * `?for=findings` is the rail's Findings link. It goes to the findings of the project in `last`
  * when that is one of the rows this organisation's own read just returned (S1), else of the organisation's only project;
  * otherwise the page asks the person to choose, and every project links to its findings. A `last` that matches no row,
  * whatever it is, takes exactly the path of no `last` (S2): another organisation's id, a deleted one, a malformed or
  * repeated value, and an upper-case copy of a real id, which isUuid accepts but no row's (lower-case) id equals. The
  * address is built from the row's id and the route's slug, never from the query's text (S3). With no project at all there
- * is nothing to choose, so the page is exactly as without `for` (fix round 1, F7).
+ * is nothing to choose, so the page is exactly as without `for`.
  */
 export default async function ProjectsPage({
   params, searchParams,

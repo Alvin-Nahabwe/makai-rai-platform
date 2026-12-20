@@ -132,7 +132,7 @@ test.describe('skip link, footer and landmarks (SRS 7.1.1)', () => {
 
   test('UX-03: the signed-out pages have a header with the product name, About and Sign in', async ({ page }) => {
     await page.goto('/about');
-    // The root layout's frame holds the page and its footer (fix round 4, D23); the header is the page's first box in it.
+    // The root layout's frame holds the page and its footer; the header is the page's first box in it.
     const header = page.locator('.page-frame > header.shell-public-header');
     await expect(header.getByRole('link')).toHaveText(['MAK-AI RAI Platform', 'About', 'Sign in']);
   });

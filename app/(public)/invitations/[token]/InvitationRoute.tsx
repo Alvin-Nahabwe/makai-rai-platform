@@ -6,7 +6,7 @@ import { INVITATION_ROUTE_ID, type InvitationStep } from './invitationStep';
 
 const FIRST: InvitationStep = 'details';
 
-/** S-04's new-account route for each step: Your details, Accept the terms, Join (ruling L5-14). */
+/** S-04's new-account route for each step: Your details, Accept the terms, Join. */
 const ROUTES: Readonly<Record<InvitationStep, readonly GateStop[]>> = {
   details: [
     { label: INVITATION_COPY.stops.details, state: 'current' },
@@ -21,7 +21,7 @@ const ROUTES: Readonly<Record<InvitationStep, readonly GateStop[]>> = {
 };
 
 /**
- * S-04's route in the gate frame's column when signed out, following the new-account form's step (ruling L5-28). Drawn on
+ * S-04's route in the gate frame's column when signed out, following the new-account form's step. Drawn on
  * the server, once per step, so the browser downloads no route code (the lean frame, owner, 15 Nov 15:35): the wrapper's
  * `data-step` names the step, the first one in the page's HTML, and the frame's public sheet draws only that step's route
  * (`.gate-steps`). The form names its step there as it changes (showInvitationStep). The route not shown is `display:

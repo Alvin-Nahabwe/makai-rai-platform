@@ -4,7 +4,7 @@ import type { RouteRow } from '@/components/ui/RouteRow';
 import type { HomeData, RouteStop, StageOpen } from '@/lib/home/types';
 import type { Tally } from '@/lib/ui/marks';
 
-/** Plan 1B Task 9: Home's types are pinned to the kit's, so a change on either side fails to compile (`npx tsc --noEmit`). */
+/** Home's types are pinned to the kit's, so a change on either side fails to compile (`npx tsc --noEmit`). */
 describe('Home types', () => {
   it("RouteStop equals RouteRow's stops element", () => {
     expectTypeOf<RouteStop>().toEqualTypeOf<ComponentProps<typeof RouteRow>['stops'][number]>();

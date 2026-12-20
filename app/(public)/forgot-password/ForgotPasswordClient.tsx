@@ -41,9 +41,9 @@ export interface ForgotPasswordViewProps {
 }
 
 /**
- * S-02's markup for a given state, in the gate frame's card (plan 1B Task 2): the heading and lead, the form with its error
+ * S-02's markup for a given state, in the gate frame's card: the heading and lead, the form with its error
  * line beside the button (spec 9.7), then the way back to S-01. Once sent, M-21 in its status region takes the form's
- * place (design review I-5).
+ * place.
  */
 export function ForgotPasswordView(v: ForgotPasswordViewProps) {
   return (

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { inventory } from '../../scripts/design/inventory.mjs';
 
 /**
- * Plan 1A Task 24: DESIGN.md is written from the built system and held to it. `scripts/design/inventory.mjs` reads the
+ * DESIGN.md is written from the built system and held to it. `scripts/design/inventory.mjs` reads the
  * tokens of app/globals.css, the exports of components/ui, the `ui-` and `shell-` classes of the tracked stylesheets and
  * the icons of components/ui/icons.tsx. Both directions are checked, by exact name, with no network:
  *  - every token, component and icon of the inventory is named in DESIGN.md (inside backticks: a token as `--name`, a

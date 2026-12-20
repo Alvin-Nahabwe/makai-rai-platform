@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * S-09 in edit mode. A mutating page in its own right, so it is gated on `project:update` here and not only by the hidden
- * link (D-127); a role without it gets the same 404 as the new-project page. A project not visible under row-level
+ * link; a role without it gets the same 404 as the new-project page. A project not visible under row-level
  * security is a 404 as well (NFR-SEC-02).
  */
 export default async function EditProjectPage({ params }: { params: Params }) {

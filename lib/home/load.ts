@@ -15,7 +15,7 @@ import { continueTarget, nextStep } from '@/lib/home/nextStep';
 import type { ContinueTarget, HomeBase, HomeData, NextStep, RouteStop, StageOpen, TeamLead } from '@/lib/home/types';
 
 /**
- * Home's "Your next step" (plan 1B rule C2, spec 9.1), server only. `userId` is the signed-in person's, from
+ * Home's "Your next step", server only. `userId` is the signed-in person's, from
  * `requireIdentity()` in the page (T9.2). A role that records no decision gets `null` before any read of decisions (T9.5).
  * Every read runs inside `withOrg` (T9.1) and archived projects never supply the step (T9.4). No error is caught: a failed
  * read is an error, never "no next step" (T9.7).
@@ -28,7 +28,7 @@ export async function loadNextStep(ctx: OrgContext, userId: string): Promise<Nex
   }
   // Never saved here: an Assessor starts in Pre-processing of the most recently updated active project; an Owner or Admin
   // who has not recorded gets no next step. An Assessor whose saves are all in projects archived since did save, so gets no
-  // next step rather than a first-time reason that would be untrue (review F1).
+  // next step rather than a first-time reason that would be untrue.
   if (ctx.role !== 'assessor') return null;
   if (await hasSavedAny(ctx, userId)) return null;
   const project = (await listProjectRows(ctx)).active[0];
@@ -79,7 +79,7 @@ function stageInputsOf(stage: Stage, rows: readonly DecisionVersionRow[]): Stage
 type StageInputs = { questions: ReadonlyArray<{ id: string; text: string }>; open: ReadonlySet<string> };
 
 /**
- * The project page's primary action (plan 1C C11, spec 9.2), server only, on Home's rule. `userId` is the signed-in
+ * The project page's primary action, server only, on Home's rule. `userId` is the signed-in
  * person's, from `requireIdentity()` in the page (S2). A role that records no decision, or an archived project, gets `null`
  * before any read (S4). Then two transactions, one after the other, both inside `withOrg` (S1): the person's last save in
  * this project, then the three stages' current rows (one statement after another in one transaction). No error is caught
@@ -105,7 +105,7 @@ export async function loadContinueTarget(
   return continueTarget(stages, lastSave);
 }
 
-// ─── Home's data for every role and state (plan 1B Task 9, spec 9.1) ─────────────────────────────────────────────
+// ─── Home's data for every role and state ─────────────────────────────────────────────
 
 /** How many groups of changes Home lists before "more" (plan 1B Task 9's test: capped at 10). */
 const CHANGE_GROUPS = 10;
@@ -113,7 +113,7 @@ const CHANGE_GROUPS = 10;
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * Home's data (plan 1B Task 9, spec 9.1), server only. `identity` is the signed-in person's, from `requireIdentity()` in
+ * Home's data, server only. `identity` is the signed-in person's, from `requireIdentity()` in
  * the page, never a query value (T9.2). The variant comes from `ctx.role`, which `requireOrgContextFor` read on the server,
  * in review M13's order (T9.5): no active project gives `first-time` for every role; then a Viewer, a Reviewer, and
  * otherwise a person who records, with the lead lists for an Owner or Admin only. Every read runs inside `withOrg` (T9.1)

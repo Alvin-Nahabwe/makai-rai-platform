@@ -16,7 +16,7 @@ import { STAGE_NAME } from '@/components/project/StageColumn';
 import type { FirstUses, UseTerm } from '@/components/home/firstUse';
 
 /**
- * Small pieces every Home variant shares (plan 1B Task 10). Server only: the finding label reads the running content,
+ * Small pieces every Home variant shares. Server only: the finding label reads the running content,
  * and nothing here has state or a handler.
  */
 

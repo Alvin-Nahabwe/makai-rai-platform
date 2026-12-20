@@ -2,7 +2,7 @@ import { STAGES, type Stage } from '@/types/record';
 import type { ContinueTarget } from '@/lib/home/types';
 
 /**
- * Rule C2 (plan 1B, spec 9.1), pure: the next question with no decision after the last-saved one, in question order,
+ * Rule C2, pure: the next question with no decision after the last-saved one, in question order,
  * wrapping round; the last-saved question itself when the stage has none open; the first open question for a person
  * who never saved. `null` when nothing qualifies. Only ids of `questions` are ever returned.
  */
@@ -24,7 +24,7 @@ export function nextStep(input: { questions: ReadonlyArray<{ id: string; text: s
 }
 
 /**
- * The project page's primary action (plan 1C C11), pure, with no rule of its own: `nextStep` over the stage last saved in,
+ * The project page's primary action, pure, with no rule of its own: `nextStep` over the stage last saved in,
  * after the last-saved question ("continue"; `null` from `nextStep` sends to that stage's All questions); with no save,
  * `nextStep` with `after: null` over the first stage, in stage order, that has an open question ("start"); else `null`.
  */

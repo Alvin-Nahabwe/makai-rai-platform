@@ -8,7 +8,7 @@ import { loadContent } from '@/lib/content/loader';
 import { buildWorkingReportSummary, type WorkingReportSummary } from '@/lib/documents/workingReport';
 
 /**
- * The working report's reads (path to outputs, Task 9; design G1, §5). Reads only: nothing here writes a row, so a draft never lands in
+ * The working report's reads. Reads only: nothing here writes a row, so a draft never lands in
  * issued_documents (anti-goal 5), and there is no `assertProjectWritable`, so a reader of an archived project gets its report.
  */
 
@@ -17,7 +17,7 @@ export const WORKING_REPORT_TIMEOUT_MS = 15_000;
 
 /**
  * The draft record of a project, its page-1 summary, and the RUNNING content both were built against, all from one REPEATABLE READ
- * snapshot (NFR-INT-10; Task 6 review M6). `readDraftRecord` sets no isolation of its own, so it is set here. A serialisation failure
+ * snapshot (NFR-INT-10). `readDraftRecord` sets no isolation of its own, so it is set here. A serialisation failure
  * is retried once in a new transaction; a second one is thrown. A project not in the organisation is `NotFoundError`.
  */
 export async function readWorkingReport(

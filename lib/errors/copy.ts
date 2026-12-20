@@ -1,5 +1,5 @@
 /**
- * The words of the error page, and nothing else: `app/error.tsx` is a client file that every page loads (ruling T16-18),
+ * The words of the error page, and nothing else: `app/error.tsx` is a client file that every page loads,
  * so a word that only one screen needs does not belong here. The not-found card's words are in
  * `lib/errors/not-found/copy.ts`, which only server components read; the fixed texts of API answers are in
  * `lib/http/api/copy.ts`.

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Plan 1B Task 4: the session warning says the rule the code applies (R10, defect 6), and the signed-out notice says why
+ * The session warning says the rule the code applies (R10, defect 6), and the signed-out notice says why
  * the session ended (C12), with the hint S-01 reads (T2.1). The clock itself is __tests__/unit/idle.test.ts's.
  */
 const { default: IdleWarning, IdleEndedNotice } = await import('@/components/layout/IdleWarning');

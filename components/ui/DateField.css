@@ -1,4 +1,4 @@
-/* A date as three boxes (plan 1A Task 4, spec 7.5): Day and Month take two digits, Year four. The boxes and the buttons
+/* A date as three boxes: Day and Month take two digits, Year four. The boxes and the buttons
    wrap onto further lines at 320 px rather than scroll. The boxes are TextInput.css's .ui-input. */
 .ui-date {
   min-inline-size: 0;

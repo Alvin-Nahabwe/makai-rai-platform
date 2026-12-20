@@ -260,7 +260,7 @@ function buildHostileOrg(): Promise<OrgFixture> {
   return buildOrg({ label: 'h', text: hostileText });
 }
 
-// ─── S-15 and the raise form (Task 4) ───────────────────────────────────────────────────────────
+// ─── S-15 and the raise form ───────────────────────────────────────────────────────────
 
 describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, FR-FND-05, FR-FND-07, UX-14, UX-16, UX-17, UX-29)', () => {
   const team = async (opts: { questionId?: string; decisionVersionId?: string; by?: OrgRole; project?: { id: string } } = {}) => {

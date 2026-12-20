@@ -99,7 +99,7 @@ export interface AcceptRiskRequest {
   lookAgainOn: CalendarDate | null; lookAgainNote: string | null;
 }
 export interface FindingEventRequest { requestId: string; reason: string; eventCode: string | null }
-/** One line of an area finding as the person saw it: its question and that question's current decision version (route 11, PR-7). */
+/** One line of an area finding as the person saw it: its question and that question's current decision version. */
 export interface AreaLineRef { questionId: string; decisionVersionId: string }
 /**
  * Route 11's body: for a shortfall (earlier) finding, the decision version that closes it; for an area finding (findings
@@ -185,7 +185,7 @@ export interface CreateOrganisationResponse { orgId: string; slug: string; invit
 export interface IssueOwnerInvitationRequest { email: string; requestReference: string; showLink: boolean }
 export type CorrectOrganisationRequest = { name: string } | { legalName: string };
 /**
- * Route 47 stays a form POST (finding F10): the fields `request.formData()` carries. `active` is the state the
+ * Route 47 stays a form POST: the fields `request.formData()` carries. `active` is the state the
  * pressed button names (Deactivate sends false, Reactivate true), never a toggle, so a repeated submit is a no-op;
  * `requestId` is the form's request id, logged with the change (controller ruling on ORG-1, route 47).
  */

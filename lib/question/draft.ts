@@ -97,7 +97,7 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
 /**
  * The form's fill of the device's today once it is known, after hydration: only while the date is still the default
  * (`dateChanged` false, whatever happened to "Decided by"), and never on a change of a decision someone else made, whose
- * date stays empty (D-425). Pure.
+ * date stays empty. Pure.
  */
 export function fillToday(v: DecisionDraft, data: QuestionPanelData, today: DateParts): DecisionDraft {
   // The default date is `draftFromCurrent`'s, so the rule has one source.

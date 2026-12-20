@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { stagingNginx } from '../../scripts/staging-nginx.mjs';
 
 /**
- * Staging's nginx file is production's, with the host name swapped (D-429).
+ * Staging's nginx file is production's, with the host name swapped.
  *
  * `docker/nginx/staging.conf` is generated from `docker/nginx/default.conf` by
  * `scripts/staging-nginx.mjs`, never edited by hand. Without these tests a later edit to

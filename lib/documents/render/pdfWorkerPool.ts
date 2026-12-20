@@ -25,13 +25,13 @@ import { CLASS_NAME, FRAME, MAX_FRAMES } from '@/lib/http/stackFrames.mjs';
 
 /**
  * A whole report renders in well under a second here (0.35–0.48 s, Task 16 fix report); this bounds a worker that hangs, not a slow
- * render. 15 s, the reviewer's value (Task 16 review M1): with the limiter's 25 s wait and the read's ~17 s worst case it stays under
+ * render. 15 s, the reviewer's value: with the limiter's 25 s wait and the read's ~17 s worst case it stays under
  * nginx's 60 s proxy default, so a hung render's 500 with a support reference reaches the person instead of nginx's bare 504.
  */
 export const PDF_JOB_TIMEOUT_MS = 15_000;
 
 /**
- * Each render thread's heap limit (Task 16 review M3), so a runaway render ends its worker (and its job, as a failure) instead of
+ * Each render thread's heap limit, so a runaway render ends its worker (and its job, as a failure) instead of
  * growing the server's memory. Measured on the fixture's whole report (82,029 bytes; the workshop's 24-page report is 89 KB) over
  * 20 renders on one worker: with no limit the heap grew to 214 MB before V8 collected it; with 128 or 256 MB the heap held at
  * 88–90 MB with a live set of about 56 MB, every render succeeded, and 20 renders took the same time (7.7 s). 256 MB leaves about

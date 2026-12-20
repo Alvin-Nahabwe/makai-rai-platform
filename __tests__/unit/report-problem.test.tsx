@@ -17,7 +17,7 @@ import { SHELL_COPY } from '@/lib/shell/copy';
 import type { ShellData } from '@/lib/shell/types';
 
 /**
- * D-014: "Report a problem" in the signed-in shell. The trigger is in the rail's foot, shown only when there is an
+ * "Report a problem" in the signed-in shell. The trigger is in the rail's foot, shown only when there is an
  * address to write to; the dialog is the top bar's, outside the Menu panel (a popover) so opening it cannot close it.
  */
 

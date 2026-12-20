@@ -47,7 +47,7 @@ export function unrecordedSteps(text: string): string[] {
   }).map((r) => cells(r)[0]);
 }
 
-/** The release-waiver case that lets the owner's deferral of the walk (register row D-301) pass the release check. */
+/** The release-waiver case that lets the owner's deferral of the walk pass the release check. */
 export const WALK_CASE = 'NFR-A11Y-07 screen-reader-walk';
 
 /**

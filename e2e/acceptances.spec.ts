@@ -186,7 +186,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     await expect(page).toHaveURL(/\/acceptances$/);
     expect((await page.goto('/legal/terms'))?.status()).toBe(200);
 
-    // S-05 is in the gate frame (plan 1B Task 1): no rail, and the frame's one link is Help, a public page.
+    // S-05 is in the gate frame: no rail, and the frame's one link is Help, a public page.
     await page.goto('/acceptances');
     await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toHaveCount(0);
     expect(await page.getByRole('banner').getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/help']);
@@ -378,7 +378,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator('.gate__card h1')).toHaveCSS('font-size', '30px');
     await page.goto('/change-password');
-    await expect(page).toHaveURL(/\/change-password$/);   // D1 closing review CR-2: the size is read on the page meant
+    await expect(page).toHaveURL(/\/change-password$/);   // The size is read on the page meant
     await expect(page.locator('.gate__card h1')).toHaveCSS('font-size', '30px');
     await page.goto('/acceptances');
     for (const width of [320, 160]) {

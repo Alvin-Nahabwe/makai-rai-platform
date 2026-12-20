@@ -5,7 +5,7 @@ import type { Stage } from '@/types/record';
 import type { ChangeGroup, SavedRef } from '@/lib/home/types';
 
 /**
- * Home's reads (plan 1B Task 9), server only. Each runs inside `withOrg`, so forced row-level security scopes every table
+ * Home's reads, server only. Each runs inside `withOrg`, so forced row-level security scopes every table
  * it touches to the organisation (T9.1); values reach SQL only through Prisma's tagged template (T9.6). No error is
  * caught: a failed read is an error, never "nothing to show" (T9.7).
  */
@@ -38,7 +38,7 @@ export function lastSavedSql(userId: string): Prisma.Sql {
 
 /**
  * Whether the person has entered any decision version in this organisation, in any project, archived or not, a withdrawal
- * included (fix round 1, review F1). Home asks it only when `lastSavedBy` finds nothing, so a person whose saves are all
+ * included. Home asks it only when `lastSavedBy` finds nothing, so a person whose saves are all
  * in projects archived since is not told they never saved.
  */
 export async function hasSavedAny(ctx: OrgContext, userId: string): Promise<boolean> {
@@ -52,7 +52,7 @@ export function hasSavedAnySql(userId: string): Prisma.Sql {
 }
 
 /**
- * The person's newest saved entry in THIS project (plan 1C C11): `lastSavedBy`'s rule for one project, a withdrawal
+ * The person's newest saved entry in THIS project: `lastSavedBy`'s rule for one project, a withdrawal
  * included. Runs inside `withOrg`, so another organisation's project id finds no row. `null` when they saved nothing here.
  */
 export async function lastSavedIn(ctx: OrgContext, projectId: string, userId: string): Promise<{ stage: Stage; questionId: string } | null> {

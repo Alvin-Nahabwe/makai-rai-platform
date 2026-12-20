@@ -9,7 +9,7 @@ import { checkRateLimit, resetRateLimitStore, RATE_LIMITS } from '../../lib/rate
  * members and any upload route alike), because the
  * org slug is a free variable sitting between '/api/v1/orgs' and every
  * route's distinguishing suffix -- `startsWith` cannot skip over it no
- * matter what literal string follows. Empirically confirmed (task-6-report.md):
+ * matter what literal string follows. Empirically confirmed:
  * injecting that exact key made EVERY org-scoped POST path resolve to
  * limit=10, including /projects and /members.
  *
@@ -127,7 +127,7 @@ describe('rate-limit matcher: a wildcard upload key (O-18)', () => {
   });
 
   /**
-   * silent-failure-hunter finding (task-6-report.md, D-151): the config
+   * silent-failure-hunter finding: the config
    * LOOKUP is correctly scoped by the wildcard key (proven above), but the
    * STORE key `checkRateLimit` builds is `${identifier}:${method}:${path}`
    * -- the RAW request path, assessment id included. A caller who varies

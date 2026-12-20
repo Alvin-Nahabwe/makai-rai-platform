@@ -11,7 +11,7 @@ import { assertStorageAvailable } from '@/lib/evidence/storageCap';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Task 11 (O-12). Every evidence row THIS user uploaded, within ONE org's
+ * Task 11. Every evidence row THIS user uploaded, within ONE org's
  * `withOrg` scope — the caller (`app/api/users/me/export/route.ts`) calls
  * this once per org returned by `orgContextsForUser`
  * (lib/auth/context.ts) and flattens the results. Metadata only, matching
@@ -169,7 +169,7 @@ export async function createLinkEvidence(
  * FR-EVD-02, FR-EVD-05, NFR-INT-06: the bytes of one stored file and the name to save them under. The row and blob
  * are read inside `withOrg`, which then closes, before the hash is computed (a pooled connection is not held for
  * CPU-bound work). A missing row, one of another organisation (row-level security makes them the same) and a link
- * all throw NotFoundError, so a foreign id and a missing id answer alike (finding SEC-03). Bytes erased by the
+ * all throw NotFoundError, so a foreign id and a missing id answer alike. Bytes erased by the
  * operator (no blob, a tombstone) throw ErasedError with the date. No blob and no tombstone, or bytes that do not
  * hash to the stored value, log EVIDENCE_INTEGRITY_FAILURE and throw `integrity_failure`: no byte is served and no
  * hash value is returned, and the line names the account that was downloading.

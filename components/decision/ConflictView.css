@@ -1,5 +1,5 @@
 /*
- * W-4, the conflict view (plan 1A Task 17): the two versions side by side when there is room, one under the other when
+ * W-4, the conflict view: the two versions side by side when there is room, one under the other when
  * not, and the three actions. The panel is a surface with the container border, as the kit's surfaces are; the rows of
  * each version are a definition list read inline ("Reason: ...").
  */

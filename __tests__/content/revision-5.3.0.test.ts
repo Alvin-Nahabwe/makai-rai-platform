@@ -1,6 +1,6 @@
 /**
  * Content 5.3.0 (the findings release) is 5.2.1 with the four finding fields on every non-gate question (`primaryArea`, `tier`,
- * `gapSentence`, and `noControlCovers` where no control covers the question), the owner's area and control lists (Task 11), and
+ * `gapSentence`, and `noControlCovers` where no control covers the question), the owner's area and control lists, and
  * `controlSuggestionsApproved` in `projectConfig.json` (plan Task 12; decisions F4 and F13). The owner signed all eight batches,
  * `risk-mapping` among them (`data/content/5.3.0/signoffs.json`, 1 Dec 2026: "Sign all eight (Recommended)"), and 5.3.0 is the
  * running version.

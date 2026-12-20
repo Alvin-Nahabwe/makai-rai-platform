@@ -6,7 +6,7 @@ import type { Stage } from '@/types/record';
 /** Each stage's term in the vocabulary: its name and its plain meaning. */
 const STAGE_TERM = { 'pre-processing': TERM_STAGE_1, 'in-processing': TERM_STAGE_2, 'post-processing': TERM_STAGE_3 } as const satisfies Record<Stage, unknown>;
 
-/** The stage's term in the vocabulary, so a page can mark its first use of the stage's name (fix round 4). */
+/** The stage's term in the vocabulary, so a page can mark its first use of the stage's name. */
 export function stageTerm(stage: Stage): (typeof STAGE_TERM)[Stage] {
   return STAGE_TERM[stage];
 }

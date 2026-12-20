@@ -7,7 +7,7 @@ import { startServerLogCapture } from './helpers/logs';
 test.afterEach(closeOpenedContexts);
 
 /**
- * D-430 Task 2: the browser reporter. A signed-out visitor on /login, at 1280 px, has a script throw. The page must send
+ * The browser reporter. A signed-out visitor on /login, at 1280 px, has a script throw. The page must send
  * one request to POST /api/client-error, from a real browser, answered 204 by the endpoint's same-origin check; the body
  * must hold the error's class name and the path and never its message; and a page that throws without end must stop at
  * five requests (the cap that keeps one browser from flooding the endpoint).

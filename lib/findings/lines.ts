@@ -76,7 +76,7 @@ export function placeEarlierFinding(questionId: string, content: LoadedContent):
  * area finding, those of its risk area; an earlier (shortfall) finding, those of the area its question is placed in
  * (`placeEarlierFinding`); a team finding, those of its risk area. Every control of `content` when the finding has no area
  * (a team finding without one, an earlier finding whose question `content` no longer holds), when `content` no longer holds
- * the area (retired, §6.6), or when `content` does not use area findings (ruling T4-R5). The server check and the page's
+ * the area (retired, §6.6), or when `content` does not use area findings. The server check and the page's
  * select list both read this, so they match; a stored value outside it is the update's own exception, not part of the list.
  * `lines`: an area finding's live lines (read for an area finding only). None of the area's controls while `controlCoverage` is
  * not `covered` (ruling T9-R3; for an earlier finding, the owner's answer of 2 Dec 2026).

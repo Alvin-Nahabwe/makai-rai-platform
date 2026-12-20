@@ -37,13 +37,13 @@ type Write = (url: string, body: Record<string, unknown> | null) => Promise<Send
 export type IssueInvitationFormViewProps = {
   formId: string; draft: { email: string; requestReference: string; showLink: boolean };
   errors: { email?: string; requestReference?: string }; busy: boolean;
-  /** True while another of the box's requests is in flight: the submit is disabled, not busy (ruling L5-25). */
+  /** True while another of the box's requests is in flight: the submit is disabled, not busy. */
   unavailable?: boolean;
   /** False until React has hydrated; the submit button is disabled till then (default true for a static render). */
   hydrated?: boolean;
   onDraft: (patch: Partial<{ email: string; requestReference: string; showLink: boolean }>) => void;
   onSubmit: () => void; onCancel: () => void;
-  /** The email field, which takes focus when the form opens (ruling L5-14). */
+  /** The email field, which takes focus when the form opens. */
   emailRef?: Ref<HTMLInputElement>;
 };
 

@@ -13,7 +13,7 @@ export type StepperStep = {
 export type StepperProps = { label: string; steps: readonly StepperStep[] };
 
 /**
- * The steps of a task in order (plan 1A Task 5): a labelled <ol>, never a progress element or a filled track. Each step
+ * The steps of a task in order: a labelled <ol>, never a progress element or a filled track. Each step
  * has a disc drawn by CSS and hidden: filled when done, with the visually hidden word "(done)" after the step's name (no
  * tick); ringed in the action colour when current, whose name carries aria-current="step"; a thin ring when upcoming.
  * A step with an address is a link that never prefetches (ListLink). The list keeps role="list" because Safari drops

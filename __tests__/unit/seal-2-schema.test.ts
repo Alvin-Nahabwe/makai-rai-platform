@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 const read = (v: 1 | 2): any => JSON.parse(readFileSync(`docs/formats/seal-${v}.schema.json`, 'utf8'));
 
 /**
- * docs/formats/seal-2.schema.json (findings release design §6.8, ruling PR-3): version 1 with `area` as a finding source and the
+ * docs/formats/seal-2.schema.json: version 1 with `area` as a finding source and the
  * stage's `lines`, and nothing else changed; version 1's file stays as it was, since every seal made before still holds it.
  */
 describe('docs/formats/seal-2.schema.json', () => {

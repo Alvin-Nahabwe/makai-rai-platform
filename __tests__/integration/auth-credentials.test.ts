@@ -183,7 +183,7 @@ describe('lib/auth.ts', () => {
 });
 
 /**
- * The account lockout (RL 2.3; Task 16). Five wrong passwords lock an account for 15 minutes,
+ * The account lockout. Five wrong passwords lock an account for 15 minutes,
  * and while it is locked even the right password is refused. These pin that policy from the
  * outside: real bcrypt, real rows, and for expiry a real clock moving, not a row edited into
  * the past.

@@ -4,7 +4,7 @@ import { FIELD_COPY } from '@/lib/ui/field/copy';
 import './formStyles';
 
 /**
- * A labelled text box (plan 1A Task 4), and the field parts every form control of the kit shares: the label, the hint
+ * A labelled text box, and the field parts every form control of the kit shares: the label, the hint
  * above the control, and the error below it (decision B5: ink, bold, the triangle-alert icon, never red).
  *
  * The error is the caller's: it is shown when the caller passes `error`, which a form does after a submit or after the

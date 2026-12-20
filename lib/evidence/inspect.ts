@@ -3,7 +3,7 @@
  *
  * This is a size LIMIT, not a DoS control: by the time a caller has a
  * `Buffer` to pass in, the bytes are already in memory, so rejecting here
- * cannot undo that allocation. The upload route (Task 6) is responsible for
+ * cannot undo that allocation. The upload route is responsible for
  * gating size before buffering; resource exhaustion is tracked separately
  * in the register, not claimed as solved by this constant.
  */
@@ -21,7 +21,7 @@ export type InspectResult =
  * any zip, jar or apk. This function therefore establishes "this is a zip",
  * never "this is a Word document", for the formats most likely to be used as
  * institutional evidence. The residual risk is bounded by the download path,
- * which serves application/octet-stream as an attachment with nosniff (O-8),
+ * which serves application/octet-stream as an attachment with nosniff,
  * so a mislabelled archive is never rendered or executed.
  */
 const SIGNATURES: ReadonlyArray<{ magic: Buffer; mimeType: string }> = [
@@ -34,7 +34,7 @@ const SIGNATURES: ReadonlyArray<{ magic: Buffer; mimeType: string }> = [
 /**
  * Decides what a file actually is, from its bytes, discarding whatever
  * content-type the uploading client claimed. The one place in the evidence
- * upload path where that claim is not trusted (O-7).
+ * upload path where that claim is not trusted.
  *
  * Deliberately no plain-text branch. "Looks like text" is not a signature —
  * every rejected binary also looks like text under a loose heuristic, and

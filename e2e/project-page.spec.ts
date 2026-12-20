@@ -19,7 +19,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * S-10 as three lines of stops in a browser (lane 4 Task A; Route R5; spec 9.2; plan 1C Task 8): side by side at 1280 px
+ * S-10 as three lines of stops in a browser: side by side at 1280 px
  * with each line's stops on the same rows, stacked in stage order at 375 px, reflowing at 320 px with a 70-character name
  * and an unbroken mitigation string, every heading delivered with JavaScript off, archiving by keyboard with the inline
  * confirmation from the "This project" row, no score shapes, status marks in ink, and no serious axe violation in either
@@ -63,7 +63,7 @@ test.beforeAll(async ({ browser }) => {
   await addSealRow(fx, sealed.id);
   await addStageReview(fx, project.id, { stage: 'pre-processing' });
   // One Done decision in each stage, through the route with the owner's own session. Then every other status word a tally
-  // defines (lane 4 Task B): No to the personal data question, so two pre-processing questions do not apply; and in
+  // defines: No to the personal data question, so two pre-processing questions do not apply; and in
   // in-processing one Partly, one Not yet and one Not applicable. Pre-processing's tally first uses "done" and "does not
   // apply", in-processing's the other three.
   const owner = await signedIn(browser, fx.members.owner);

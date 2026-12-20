@@ -97,7 +97,7 @@ describe('listOrganisationEvents', () => {
       `org_event_reference_missing event=${g.id} field=targetInvitationId id=${ghost}`,
       `org_event_reference_missing event=${e.id} field=targetUserId id=${ghost}`,
     ]);
-    // At warn (ruling 4): the page still answers; the gap is a data condition, not a failure of the request.
+    // At warn: the page still answers; the gap is a data condition, not a failure of the request.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {

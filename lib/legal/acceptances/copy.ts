@@ -2,7 +2,7 @@ import { verbatim } from '@/lib/vocabulary/verbatim';
 import type { AcceptedKind } from '@/types/legal';
 
 /**
- * The words of the acceptances form (S-05, and the second step of S-04) and of the sends that record them (plan 1A Task 16b).
+ * The words of the acceptances form (S-05, and the second step of S-04) and of the sends that record them.
  * The page `/acceptances` loads this module whole (ruling T16-18, 156 of 160 KB): it imports `verbatim` and types only, and
  * nothing else goes in it. Words only a server reads live in `lib/legal/copy.ts`.
  */
@@ -44,7 +44,7 @@ export const ACCEPTANCES_COPY = Object.freeze({
   alternativesAfter: '.',
   /**
    * Under a sign out (this form's, and the invitation page's for another account) whose press failed: its code did not
-   * load, or the sign-out got no answer (the coordinator's rulings T16-Q11 and T16-Q12; ruling T16-31). One key for both
+   * load, or the sign-out got no answer. One key for both
    * controls. The last sentence is for a page older than a new release: its code can no longer be loaded, and a reload
    * is what works.
    */
@@ -59,7 +59,7 @@ export const ACCEPTANCES_COPY = Object.freeze({
   /** What a send that did not finish says, by what was being sent (audit A 186, 187). */
   send: Object.freeze({
     account: Object.freeze({
-      /** No reply: the account may have been created all the same (the coordinator's ruling Q7). */
+      /** No reply: the account may have been created all the same. */
       lost: 'We did not get a reply, so your account may already be created. Select Try again. If the link no longer works, sign in with the password you chose.',
       refused: 'Your account was not created because of a problem on our side. Try again.',
     }),

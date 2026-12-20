@@ -1,4 +1,4 @@
-/* Radio cards (plan 1A Task 4, spec 7.5): a choice of one where the whole card selects. The selection is a 2 px border
+/* Radio cards: a choice of one where the whole card selects. The selection is a 2 px border
    in --color-selected plus the mark beside the label, never a background alone. The mark is drawn on the chosen card only.
 
    Forced colours repaint every author border, a transparent resting one included (RouteRow.css found this), so only the

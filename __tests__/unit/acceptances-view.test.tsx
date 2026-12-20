@@ -25,7 +25,7 @@ import { LEGAL_KIND_NAMES } from '@/lib/legal/kinds';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1B Task 7 (spec 9.8): S-05 shows, for each text it asks the person to accept, which text changed, from which
+ * Plan 1B Task 7: S-05 shows, for each text it asks the person to accept, which text changed, from which
  * version to which, and the plain summary of what changed, before that text's box; a first acceptance shows none of it.
  */
 const text = (kind: AcceptedKind, version: string): LegalTextVersion => {

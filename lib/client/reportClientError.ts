@@ -1,7 +1,7 @@
 import { CLIENT_ERROR_PATH, type ClientErrorKind } from '@/lib/observability/appError';
 
 /**
- * The browser's half of the error watch (D-430): when a page throws, tell POST /api/client-error that it did, so
+ * The browser's half of the error watch: when a page throws, tell POST /api/client-error that it did, so
  * the server prints one APP_ERROR line for the host's watcher to count (lib/observability/appError.ts).
  *
  * What leaves the browser is `{ kind, name, path }` and nothing more: the error's class name and

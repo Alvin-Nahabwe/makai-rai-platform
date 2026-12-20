@@ -6,7 +6,7 @@ import { AUTH_DIR, MANIFEST_PATH, adminSeat, storageStatePathFor, type FixtureMa
 import { getOrCreatePlatformAdmin } from './platformAdmin';
 
 /**
- * Task 10: builds the shared 2-org x 5-role x 2-member fixture ONCE and logs
+ * Builds the shared 2-org x 5-role x 2-member fixture ONCE and logs
  * every one of the 20 users in for real, saving each session as a Playwright
  * `storageState` file. Runs as its own Playwright project ("setup" in
  * playwright.config.ts), a dependency of the main "chromium" project — so
@@ -103,7 +103,7 @@ setup('build the 20-user fixture and authenticate every seat', async ({ browser 
     manifestUsers.push({ ...user, storageStatePath });
   }
 
-  // The platform administrator seat (units/ORG.md Task 8b): the one administrator of the database, built only when
+  // The platform administrator seat: the one administrator of the database, built only when
   // there is none, signed in through the same form from the next unused synthetic address.
   const admin = await getOrCreatePlatformAdmin(fixture.users[0].password);
   const adminContext = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': `10.42.0.${fixture.users.length + 1}` } });

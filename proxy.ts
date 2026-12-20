@@ -31,7 +31,7 @@ import { redactPathForLog } from '@/lib/redact';
  *
  * CHECKED, 2026-08-05 (CRITICAL-1): "enforced by an ESLint rule" was FALSE
  * from Task 5 until this fix — a second `no-restricted-imports` block added
- * for the `createOrgContext` ban (D-089) silently replaced this one's
+ * for the `createOrgContext` ban silently replaced this one's
  * options wherever both applied, because flat config replaces a rule's
  * options per matching object rather than merging them. `eslint.config.mjs`
  * now carries all three bans in one non-colliding block, and
@@ -114,7 +114,7 @@ export async function proxy(request: NextRequest) {
 
   // Extract userId from JWT (if authenticated).
   //
-  // Fix round 1, Important 2 (task-6-report.md): before this, `getToken`
+  // Fix round 1, Important 2: before this, `getToken`
   // was called with no `secret`. `getToken`, as imported here from
   // `next-auth/jwt`, is a PLAIN re-export of `@auth/core/jwt`'s own
   // `getToken` (`node_modules/next-auth/jwt.js` is just `export * from

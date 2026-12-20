@@ -149,7 +149,7 @@ describe('answer cost 3: a stored draft keeps who and when only if the person ch
   it('restoreDraft with whoWhenChanged false uses the defaults, so the date is today and the stored decider is not trusted', () => {
     const old = { decidedBy: { kind: 'member', userId: 'u-other' }, date: { day: '3', month: '11', year: '2026' }, whoWhenChanged: false };
     expect(restoreDraft(stored(old), PANEL, T, false)).toMatchObject({ decidedBy: viewer, date: T, whoWhenChanged: false });
-    // D-425: the kept decider is not the viewer, so the date opens empty there too.
+    // The kept decider is not the viewer, so the date opens empty there too.
     expect(restoreDraft(stored(old), changeOf, T, false)).toMatchObject({ decidedBy: { kind: 'member', userId: 'u-m' }, date: EMPTY_DATE });
   });
 

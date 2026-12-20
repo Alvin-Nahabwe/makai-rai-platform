@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { copyAddress } from '@/lib/help/copyAddress';
 
-/** D-014: the Copy address press. The clipboard is passed in, so no browser is needed to see each way it can go. */
+/** The Copy address press. The clipboard is passed in, so no browser is needed to see each way it can go. */
 
 describe('copyAddress', () => {
   it('writes the address and answers copied when the clipboard accepts it', async () => {

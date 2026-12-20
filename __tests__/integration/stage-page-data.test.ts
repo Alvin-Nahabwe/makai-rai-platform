@@ -8,7 +8,7 @@ import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../h
 import { loadStagePage } from '@/lib/question/stagePage';
 
 /**
- * Plan 1C Task 2: the stage page's data, moved to lib/question/stagePage.ts, carries one status mark per question
+ * The stage page's data, moved to lib/question/stagePage.ts, carries one status mark per question
  * (spec 7.2's table, through the kit's markKindOf) and the personal data question's answer, from the reads it already made.
  */
 let c1: ContentRef;

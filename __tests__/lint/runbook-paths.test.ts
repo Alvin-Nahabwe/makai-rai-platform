@@ -11,7 +11,7 @@ import { execSync } from 'node:child_process';
  *
  *  - `deployment.md` §3's clone step, fixed 2026-08-27
  *  - the backup script's `source .env`, which meant every cron backup died
- *    before reaching the database (2026-08-29, register D-242)
+ *    before reaching the database
  *  - the certbot renewal cron, and then five surviving `cd` commands including
  *    the FIRST LINE of the restore procedure — found 2026-08-29 while trying to
  *    execute that procedure for the first time

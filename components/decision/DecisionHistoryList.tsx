@@ -41,7 +41,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
   isScopeQuestion?: boolean;
 }): ReactElement {
   const H = QUESTION_COPY.history;
-  // Lane 6's SealMarker `defineTerms` (ruling X-5): the page's first seal marker defines "seal" beside its first use.
+  // Lane 6's SealMarker `defineTerms`: the page's first seal marker defines "seal" beside its first use.
   const firstSealed = entries.findIndex((e) => e.seals.length > 0);
   return (
     <ol className="decision-history" style={{ listStyle: 'none', padding: 0 }}>

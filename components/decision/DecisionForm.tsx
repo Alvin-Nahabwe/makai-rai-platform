@@ -127,7 +127,7 @@ export function neutralSavedLine(current: DecisionVersionView, viewerId: string)
  * lib/question/panel.ts), never a team finding. The area's name comes from `data.consequence` (F12): `area` and `none` with
  * an area name take the owner's area wording; `earlier`, and content without area findings, the 15 November sentences.
  * The version is one above the newer of the base the form holds and the version on the page: the same number as
- * the corner's mark after a refresh, and a stale base meets the conflict view before any save (review round 1).
+ * the corner's mark after a refresh, and a stale base meets the conflict view before any save.
  * `finding` is true when the sentence uses the word, so its definition goes beside it. `behind`: `data.current` is a version a
  * reply named that the page does not hold yet (lib/decision/form/newestVersion.ts), so `data.openFinding` is an older version's;
  * no sentence that reads it is given then, and the text is the version line alone, or empty when the answer does not differ.
@@ -409,7 +409,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // change of a decision someone else made they are open from the start, the date empty (D-425: DecisionFields, `fillToday`).
   const [today, setToday] = useState<DateParts | null>(null);
   const [whoWhenOpen, setWhoWhenOpen] = useState(false);
-  // How many times Discard has been pressed: each one gives the evidence block a key it has never had (ruling P75).
+  // How many times Discard has been pressed: each one gives the evidence block a key it has never had.
   const discards = useRef(0);
   // The reason box once it has held text (DecisionFields `reasonOpen`): clearing it with no answer chosen leaves it on the page.
   const [reasonOpen, setReasonOpen] = useState(false);
@@ -422,7 +422,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // version) until the form is next drawn from saved data (a successful save, "Discard my version", or a new version replacing the
   // field). The starting note ("Starting from version N.") is not shown meanwhile (the owner's "Hide it in that state").
   const [heldOwnVersion, setHeldOwnVersion] = useState(false);
-  // D-398 item 4: a pressed Retry stays mounted, busy, while its own request is out, so focus stays on it.
+  // A pressed Retry stays mounted, busy, while its own request is out, so focus stays on it.
   const [retrying, setRetrying] = useState(false);
   const saveBar = useRef<HTMLDivElement | null>(null);
   // The one submit control (C4): after a Retry's answer that leaves it reading "Save decision", focus moves to the bar.
@@ -599,7 +599,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
    * M-11: a summary link brings its field into view, the field's group (legend or label, hint and error) from its top,
    * or, when the group does not fit above the bar, the control itself just above it; then focuses the control without a
    * scroll of its own. Nothing is left in the address: a fragment would keep the control the :target, and a later press
-   * on it would scroll by the target's margin and be lost (review T1). The link keeps its href for a page without
+   * on it would scroll by the target's margin and be lost. The link keeps its href for a page without
    * JavaScript. False when the control is not on the page, so the browser follows the href.
    */
   const land = useCallback((id: string): boolean => {
@@ -959,7 +959,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
           current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} viewerId={data.viewer.userId}
           mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}
-          // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page (Task 5).
+          // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page.
           onSaveMine={() => { const b = conflict.versionNumber; afterRetry.current = true; setConflictOpen(false); setBase(b); save(false, uploads, b); }}
           onEditMine={() => {
             const b = conflict.versionNumber;

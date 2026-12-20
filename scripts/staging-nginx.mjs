@@ -1,4 +1,4 @@
-// Generates docker/nginx/staging.conf from docker/nginx/default.conf (D-429).
+// Generates docker/nginx/staging.conf from docker/nginx/default.conf.
 //
 // Staging is a second copy of the app on its own host, and it must be served by the same nginx
 // rules as production or it rehearses nothing. So the file is not kept by hand: staging.conf is

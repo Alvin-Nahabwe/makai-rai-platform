@@ -11,7 +11,7 @@ import type { CalendarDate, Stage } from '@/types/record';
 import type { DecisionVersionView, FindingView } from '@/types/api';
 
 /**
- * What is still open on one question, for the read-only question page (plan 1C Task 7; decision C12): its open findings,
+ * What is still open on one question, for the read-only question page: its open findings,
  * oldest raised first, each with its open mitigations in the follow-up order (FR-FUP-01), an empty list for "No
  * mitigation yet". SERVER ONLY, like lib/question/panel.ts: the question page, a server component, calls it.
  *

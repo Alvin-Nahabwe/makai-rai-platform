@@ -3,13 +3,13 @@ import { defineConfig, devices } from '@playwright/test';
 import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
 
 // Outside CI an unset E2E_PORT throws here, at config load, so a run can never
-// attach to a server that belongs to another builder (00-master.md E2). With
+// attach to a server that belongs to another builder. With
 // CI set it is 3000, as before.
 const port = e2ePort(process.env);
 const baseURL = e2eBaseURL(process.env);
 
 // E2E_BROWSER_CHANNEL=chrome runs the system Chrome, because Playwright's own
-// Chromium build is not in the local cache (00-master.md E2). Unset, as in CI,
+// Chromium build is not in the local cache. Unset, as in CI,
 // no channel is added and every project uses Playwright's own build as before.
 // It sits in the top-level `use` once, so every project takes it from there,
 // `setup` included (it signs the fixture's users in through a browser), and no
@@ -23,7 +23,7 @@ const channel = process.env.E2E_BROWSER_CHANNEL
 // accepts it only because MAKRAI_TEST_SEAMS is exactly 1 and the real path is
 // inside this directory.
 const FIXTURE_CONTENT_ROOT = path.join(process.cwd(), '__tests__', 'fixtures', 'content');
-// Findings release Task 7: `E2E_CONTENT=areas` serves the same three fixture versions with 0.0.3-fixture running
+// `E2E_CONTENT=areas` serves the same three fixture versions with 0.0.3-fixture running
 // (`running-0.0.3/` holds only an index.json and links to the version folders), so e2e/findings-areas.spec.ts
 // can drive area findings. Opt-in, one fixed value: every other run keeps 0.0.1-fixture running.
 const CONTENT_ROOT = process.env.E2E_CONTENT === 'areas' ? path.join(FIXTURE_CONTENT_ROOT, 'running-0.0.3') : FIXTURE_CONTENT_ROOT;
@@ -70,9 +70,9 @@ export default defineConfig({
     // Never attach to a server that is already listening. Playwright would
     // otherwise skip `command` for any server answering on the URL, and the run
     // would test that server's code and database, and write no server.log. A
-    // taken port now fails with "... is already used" (00-master.md E2).
+    // taken port now fails with "... is already used".
     reuseExistingServer: false,
-    // D-188 (docs/DEFERRED_REGISTER.md). The invite POST this server handles
+    // D-188. The invite POST this server handles
     // (e2e/two-orgs.spec.ts) used to make a LIVE call to Resend, whose
     // sandbox mode rejects the fixture's synthetic recipient -- 2 of 6
     // full-suite runs failed waiting on that real network round trip.
@@ -97,7 +97,7 @@ export default defineConfig({
     env: { RESEND_API_KEY: '', MAKRAI_TEST_SEAMS: '1', MAKRAI_CONTENT_ROOT: CONTENT_ROOT },
   },
   /**
-   * Task 10: `setup` builds the shared 20-user fixture and saves one
+   * `setup` builds the shared 20-user fixture and saves one
    * `storageState` per user ONCE (e2e/fixtures/auth.setup.ts), then every
    * other project depends on it having already run. Existing specs
    * (auth.spec.ts, org-routing.spec.ts, project.spec.ts, security.spec.ts)

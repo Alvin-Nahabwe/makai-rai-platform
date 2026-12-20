@@ -8,7 +8,7 @@ import { addDecision, addProject, buildOrg } from '../helpers/recordFixture';
 import { callRoute, sessionAs } from '../helpers/routeDriver';
 
 /**
- * Task 16 fix: the working report renders on a worker thread (lib/documents/render/pdfWorkerPool.ts). When that worker cannot run,
+ * The working report renders on a worker thread (lib/documents/render/pdfWorkerPool.ts). When that worker cannot run,
  * the download fails loudly, as any server fault does: 500 `internal_error` with a support reference, never a PDF drawn some other
  * way. The route's lanes live on globalThis (lib/data/workingReportPdf.ts), so this case puts a pool whose worker file is missing
  * there before the route first runs, and takes it away afterwards.

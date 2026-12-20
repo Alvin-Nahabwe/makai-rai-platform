@@ -2,7 +2,7 @@ import { Banner } from '@/components/ui/Banner';
 import { STAGING_BANNER_TEXT } from '@/lib/staging/copy';
 
 /**
- * D-429: the notice a staging copy shows at the top of every page, so nobody takes its test data for real data. It shows for the
+ * The notice a staging copy shows at the top of every page, so nobody takes its test data for real data. It shows for the
  * exact value `staging` of MAKRAI_ENVIRONMENT and for nothing else: unset, `production`, `Staging` and ` staging` render nothing,
  * so a mistyped value is visible on the page instead of passing for a match.
  *

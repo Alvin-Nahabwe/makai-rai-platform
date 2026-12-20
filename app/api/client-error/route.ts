@@ -4,7 +4,7 @@ import { toResponse } from '@/lib/http/toResponse';
 import { clientErrorLine, type ClientErrorKind } from '@/lib/observability/appError';
 
 /**
- * POST /api/client-error (D-430): the browser reports that a page threw, and the server prints one
+ * POST /api/client-error: the browser reports that a page threw, and the server prints one
  * APP_ERROR line (lib/observability/appError.ts) for the host's error watcher to count.
  *
  * Public: no session, so an error on a signed-out page is reported too. It stores nothing, and the line is

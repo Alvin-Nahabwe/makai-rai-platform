@@ -15,7 +15,7 @@ import { addDecision, addProject, addStageReview, buildOrg, ctxFor, type OrgFixt
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
- * Seal `/2` end to end (findings release design §6.8, AC 7, ruling PR-3): the builder writes `makrai.seal/2` with the stage's
+ * Seal `/2` end to end: the builder writes `makrai.seal/2` with the stage's
  * lines and their raising versions, and the check keeps reading it as valid while the area goes on changing. 0.0.3-fixture uses
  * area findings: Q-PP-04, Q-PP-05 and Q-PP-06 have primary area PP-03.
  */
@@ -64,7 +64,7 @@ describe('makrai.seal/2 (design §6.8)', () => {
       { questionId: 'Q-PP-05', decisionVersionId: raised05.id, areaFindingId: area.id },
     ].sort((x, y) => (area.lines.find((l) => l.questionId === x.questionId)!.id < area.lines.find((l) => l.questionId === y.questionId)!.id ? -1 : 1)));
     expect(m.decisions.find((d) => d.question === 'Q-PP-04')).toMatchObject({ id: done04.id });
-    // PR-3: the raising version of Q-PP-04 is named although its current version is v2.
+    // The raising version of Q-PP-04 is named although its current version is v2.
     expect(manifestIds(m).decisionVersions).toEqual(expect.arrayContaining([raised04.id, done04.id, raised05.id]));
     expect(m.findings.find((f) => f.id === area.id)).toMatchObject({ source: 'area', riskArea: 'PP-03', question: null, title: null, state: 'open' });
     expect(await checkSeal(ctxFor(fx, 'admin'), seal.id)).toEqual(valid);

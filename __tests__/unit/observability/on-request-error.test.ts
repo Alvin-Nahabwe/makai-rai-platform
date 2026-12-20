@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onRequestError } from '../../../instrumentation';
 
-/** D-430: `onRequestError` prints one APP_ERROR line on the Node.js runtime, nothing on the edge, and never throws. */
+/** `onRequestError` prints one APP_ERROR line on the Node.js runtime, nothing on the edge, and never throws. */
 
 let errorLog: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {

@@ -5,7 +5,7 @@ import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { shapeProjectRoutes } from '@/lib/project/routes';
 
 /**
- * The project page's per-stage routes (lane 4 Task A), shaped from the current decisions of each stage: one stop per
+ * The project page's per-stage routes, shaped from the current decisions of each stage: one stop per
  * question in question order with the stage page's mark rule, the tally, and the questions with no decision in words.
  * The content is the fixture bundle (__tests__/setup/content.ts). That the marks equal the stage page's for the same
  * stored data is pinned against the database in __tests__/integration/project-routes.test.ts.

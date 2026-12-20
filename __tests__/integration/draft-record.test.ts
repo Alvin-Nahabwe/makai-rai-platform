@@ -313,7 +313,7 @@ describe('the draft record (Task 6)', () => {
     const logged = lines.filter((l) => l.includes('DRAFT_CONTENT_VERSION_UNLISTED')).map((l) => JSON.parse(l));
     expect(logged).toHaveLength(1);
     expect(logged[0]).toMatchObject({ level: 'warn', details: { contentVersionId: id } });
-    // Once per id per process (final review M12's rule): a second read of the same record logs nothing new.
+    // Once per id per process: a second read of the same record logs nothing new.
     const again = await captureLogs(() => readDraft());
     expect(again.lines.filter((l) => l.includes('DRAFT_CONTENT_VERSION_UNLISTED'))).toEqual([]);
   });

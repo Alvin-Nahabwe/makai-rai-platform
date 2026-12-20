@@ -3,7 +3,7 @@ import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 
 /**
- * The words of the rail's project block (owner ruling R4) and of the narrow top bar's project context. Server only: the
+ * The words of the rail's project block and of the narrow top bar's project context. Server only: the
  * block and the bar context are server components (components/layout/ShellProject.tsx), so none of these words reach a
  * browser bundle; lib/shell/copy.ts holds the words the client shell shows.
  *

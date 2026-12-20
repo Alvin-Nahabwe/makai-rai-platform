@@ -17,7 +17,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
  */
 
 const content = loadContent('0.0.1-fixture');
-/** A shortfall finding's title (lane 6 rows C1, C2): its question's words in the content the seal was made on, then its code. */
+/** A shortfall finding's title: its question's words in the content the seal was made on, then its code. */
 const T = (q: string): string => findingOnQuestion(content.questions.get(q)?.text as string, q);
 const user = (name: string): UserRef => ({ userId: `u-${name}`, name, formerMember: false });
 const CHANGED = FINDINGS_COPY.mitigation.closedBecauseDecisionChanged;

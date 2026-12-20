@@ -4,7 +4,7 @@ import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
 import './TermList.css';
 
 /**
- * Spec 6 on the findings and review screens (lane 6, B4; definitions-howto.md): the terms a page uses near its top,
+ * Spec 6 on the findings and review screens: the terms a page uses near its top,
  * each with its definition, in a short list under the page heading. The words are the vocabulary's
  * (lib/vocabulary/terms.ts): a label is the term with its first letter upper-cased, and the definition is the
  * `Definition` component's, never retyped.

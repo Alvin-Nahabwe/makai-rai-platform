@@ -1107,7 +1107,7 @@ describe('the script itself', () => {
   });
 
   it('does not carry a copy of the expression', () => {
-    // D-09: one copy, in the file. A second one here is the drift the equality test in
+    // One copy, in the file. A second one here is the drift the equality test in
     // redact.test.ts exists to prevent.
     expect(source).not.toContain('[A-Za-z0-9._%+-]');
     expect(source).not.toContain(EMAIL_SHAPE_SOURCE);
@@ -1166,7 +1166,7 @@ describe('the script itself', () => {
 });
 
 describe('the shape expression, in grep -E and in JavaScript', () => {
-  // D-09: both read ops/host/email-shape.regex. Proven here on a corpus, in both
+  // Both read ops/host/email-shape.regex. Proven here on a corpus, in both
   // directions, so neither can quietly accept what the other refuses.
   const matches = [
     'a@b.example',

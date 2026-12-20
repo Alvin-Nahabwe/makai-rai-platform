@@ -19,7 +19,7 @@ import { SOURCE_RESOLVERS, resolveFields, type DocumentSnapshot, type SealedDeci
  */
 
 const content = loadContent('0.0.1-fixture');
-/** A shortfall finding's title (lane 6 rows C1, C2): its question's words in the content the seal was made on, then its code. */
+/** A shortfall finding's title: its question's words in the content the seal was made on, then its code. */
 const T = (q: string): string => findingOnQuestion(content.questions.get(q)?.text as string, q);
 const mpMap: FieldMap = loadFieldMap('mitigation_plan');
 const CV: ContentRef = { contentVersionId: 'cv1', semver: '0.0.1-fixture', contentHash: 'h' };

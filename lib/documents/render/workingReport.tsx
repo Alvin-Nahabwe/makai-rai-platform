@@ -12,7 +12,7 @@ import { fieldDocumentPage } from './frame';
 import { summaryPage } from './summaryPage';
 
 /**
- * The working report as a PDF (path to outputs, Task 8; design G1). The order of its parts is `workingReportPages`'s, defined once in the
+ * The working report as a PDF. The order of its parts is `workingReportPages`'s, defined once in the
  * render-free module; this file only maps each part to a page. Every part is built from the one `DraftRecord`, so page 1 and the draft plans
  * list the same open items, and every page carries the draft line (anti-goal 1).
  */

@@ -10,7 +10,7 @@ import { renewExpires } from '../../scripts/renew-security-txt.mjs';
  * `public/.well-known/security.txt` carries an `Expires` field (RFC 9116 section
  * 2.5.5): a reader treats a file past its date as stale and may ignore it. A date
  * that is only ever moved by hand lapses silently, so a daily CI job calls
- * `renewExpires` and opens a PR when it moved the date (G2-22, G2-10, D-06).
+ * `renewExpires` and opens a PR when it moved the date.
  *
  * The job-shape test (`__tests__/lint/service-parameters.test.ts`) proves the job
  * exists and what it may do. It does not prove the date arithmetic, and a wrong

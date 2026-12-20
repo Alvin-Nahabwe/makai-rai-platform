@@ -14,7 +14,7 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
   const closeReason = f.state === 'open' && f.decisionVersionId !== null && f.closeReason !== 'area_in_place' ? f.closeReason : null;
   const earlier = d.usesAreas && f.kind === 'earlier';
   const teamArea = d.usesAreas && f.kind === 'team' && f.area !== null && f.area.name !== null ? f.area.name : null;
-  // Round 2, N3 (ruling T7-R2): under area content team findings leave the stage's subgroups, so the row says what the
+  // Round 2, N3: under area content team findings leave the stage's subgroups, so the row says what the
   // subgroup heading said: overdue, or no mitigation yet ("Overdue" is the one red word, spec 7.1).
   const teamDetail = d.usesAreas && f.kind === 'team' && f.state === 'open'
     ? (f.overdueMitigations > 0 ? 'overdue' : f.hasNoMitigation ? 'none' : null) : null;

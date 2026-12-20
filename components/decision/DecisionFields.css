@@ -1,5 +1,5 @@
 /*
- * The decision form's fields (plan 1A Task 17) sit on the kit's fields. Two lines the kit has no slot for keep their own
+ * The decision form's fields sit on the kit's fields. Two lines the kit has no slot for keep their own
  * element and id, because a test or the error summary reads them: the reason's lines after its count (the Not applicable
  * print line, decision-reason-prints, and the erased note, which the textarea's aria-describedby lists; the prompt is the
  * field's own hint, above the box) and the checklist's "{k} of {n} in place" after
@@ -90,7 +90,7 @@
  * wraps or is cut, so Decided by keeps at least 16rem; side by side needs that, the gap, and room for the three boxes and
  * one shortcut on its line (about 25rem), so below 42rem of the fields the two stack, each the fields' width.
  *
- * The row wraps by its own width (D-419), not by a container query or viewport bands: with .decision-fields as an
+ * The row wraps by its own width, not by a container query or viewport bands: with .decision-fields as an
  * inline-size container, Chrome 158 sometimes left Status, Reason and this row with computed display but no layout box
  * after hydration, so the Done radio was never drawn (CI flake), and the bands that replaced it held only at a 16 px
  * default font. The two bases and the gap add up to 42rem, so the two share a line exactly when the fields are 42rem or

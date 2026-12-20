@@ -54,7 +54,7 @@ export interface EvidenceBlockViewProps {
   /** The decision card only: evidence the form holds that the block cannot name (a restored draft's), so not "None yet.". */
   keptCount?: number;
   /**
-   * The decision form only (plan 1C C5): "Save without this file / these files" after the uploading files, its label and
+   * The decision form only: "Save without this file / these files" after the uploading files, its label and
    * its press the form's (its existing `save(true)`). Null or absent while a Save waits: the wait card then holds the one
    * such button (the protected e2e/decision-save.spec.ts UX-30 case finds it by its name).
    */
@@ -69,7 +69,7 @@ function NamedText({ line }: { line: NamedLine }): ReactElement {
 /**
  * The kit's compact secondary button, worn by the native buttons that need an `aria-label` the kit's Button cannot
  * carry (Remove, Cancel upload, Retry upload), `aria-expanded` (Add a link) or `aria-disabled` (Add link). Button.css
- * is loaded by this file's own kit Button (Add a file), never imported here directly (ruling X-6).
+ * is loaded by this file's own kit Button (Add a file), never imported here directly.
  */
 const NAMED_BUTTON = 'ui-button ui-button--secondary ui-button--compact';
 
@@ -115,9 +115,9 @@ export function EvidenceBlockView(p: EvidenceBlockViewProps): ReactElement {
   // The decision card (lead's ruling D4, 15 Nov 2026): one line, the legend, "None yet." (or the items under it) and the two
   // add buttons; the link form under them; the question's own examples, visible; the private-data line; the accepted types
   // and the stored sentence in a closed "Accepted files". "None yet." is false while the form holds evidence the block
-  // cannot name (keptCount, the kept-evidence box under the block), so it is not said then (review round 1, A-I2).
+  // cannot name (keptCount, the kept-evidence box under the block), so it is not said then.
   const card = p.decisionCard === true;
-  // Review round 2, A N-1: in the card the types line sits in a closed disclosure, and a description computed from the help
+  // In the card the types line sits in a closed disclosure, and a description computed from the help
   // skips a hidden descendant; a hidden element named directly is read. So the add controls name the types line itself.
   const addDescribedBy = card ? `${helpId} ${typesId}` : helpId;
   const noneYet = card && p.notUploaded.length + p.items.length + p.added.length + p.uploads.length + (p.keptCount ?? 0) === 0;

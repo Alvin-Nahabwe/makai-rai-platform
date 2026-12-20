@@ -54,7 +54,7 @@ test('Review Focus 4: the 28-question stage has no horizontal scroll at 320 by 6
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(stagePath(projectId, 'post-processing'));
   await expect(page.locator('[data-question-id]')).toHaveCount(28);
-  // One line: every question a row on it, the topics quiet headings along it (lane 1 Task 2).
+  // One line: every question a row on it, the topics quiet headings along it.
   await expect(page.locator('.route-line--page')).toHaveCount(1);
   await expectNoHorizontalScroll(page);
   await expectNoSeriousA11yViolations(page, 'S-11 post-processing at 320 by 640');

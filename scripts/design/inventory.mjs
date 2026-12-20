@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The design inventory (plan 1A Task 24, spec 11): what the built system holds, read from the files, so DESIGN.md can be
+// The design inventory: what the built system holds, read from the files, so DESIGN.md can be
 // held to it (__tests__/lint/design-md.test.ts). Prints, in this order:
 //   1. every token of app/globals.css with its light value (the :root block) and its dark value (the
 //      :root[data-theme='dark'] block; "(as light)" where the dark block does not set it);

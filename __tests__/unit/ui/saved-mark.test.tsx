@@ -6,7 +6,7 @@ import { formatDayTime } from '@/lib/format/dates';
 import { text, textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 3, spec 7.3: the saved mark. Instants carry milliseconds, the only form a UtcInstant has
+ * The saved mark. Instants carry milliseconds, the only form a UtcInstant has
  * (types/record.ts; lib/format/dates.ts rejects any other), so the brief's '2026-11-11T08:23:00Z' is written with '.000'.
  */
 

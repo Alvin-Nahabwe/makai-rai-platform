@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { UI_COPY } from '@/lib/ui/copy';
 
-/** Plan 1A Task 6: InlineConfirm on the kit (classes, destructive, cancelLabel); its behaviour cases stay in shared-components.test.tsx. */
+/** InlineConfirm on the kit (classes, destructive, cancelLabel); its behaviour cases stay in shared-components.test.tsx. */
 
 const noop = () => {};
 const base = { objectName: 'Data card v1', consequence: 'It stays listed as withdrawn.', actionLabel: 'Withdraw document', onConfirm: noop, onCancel: noop };

@@ -19,7 +19,7 @@ import { entryHash } from '../../ops/host/integrity-hash.mjs';
 
 /**
  * ops/host/auditlog.mjs: the daily reconcile of the host's shipped audit log against the
- * integrity log (RL 7.13; Task 22). The reconcile script runs it inside the web image with
+ * integrity log. The reconcile script runs it inside the web image with
  * `--network none`, so it is built-ins only and is tested here as plain functions, then once
  * end to end through its command line.
  *

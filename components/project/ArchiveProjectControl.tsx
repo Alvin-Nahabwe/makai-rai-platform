@@ -21,7 +21,7 @@ const C = PROJECT_WRITE_COPY.archive;
  * it stays across the `router.refresh()` that follows: this component keeps its place in the tree, so it also stays
  * mounted once the project is archived, with its button gone.
  *
- * Focus (SC 2.4.3; register D-398 item 2, ruling L5-4): it is never dropped to the page body, and a pressed control is
+ * Focus (SC 2.4.3): it is never dropped to the page body, and a pressed control is
  * never removed or disabled while its own request is in flight. The confirmation opens on its Cancel button (it has no
  * field) and stays open, its confirm button busy, until the answer arrives; Retry stays, busy, while its own request is
  * in flight. When the answer arrives focus goes to Retry after a lost connection or a server error, and otherwise to
@@ -109,7 +109,7 @@ export function ArchiveProjectControl(p: { orgSlug: string; projectId: string; p
   }
 
   function cancel(): void {
-    // ruling L5-15: a request in flight cannot be called back, so Cancel then does nothing and the confirmation stays
+    // A request in flight cannot be called back, so Cancel then does nothing and the confirmation stays
     // open and busy: closing it would say the archive was cancelled while the project is archived a moment later
     if (inFlight.current) return;
     setConfirming(false);

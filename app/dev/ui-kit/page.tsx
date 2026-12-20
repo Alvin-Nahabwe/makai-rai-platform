@@ -38,7 +38,7 @@ import '@/components/decision/DecisionFields.css';
 import { SortableTableDemo } from './StructureDemos';
 
 /**
- * The development gallery (plan 1A Task 3): every components/ui component in every state, for the browser spec
+ * The development gallery: every components/ui component in every state, for the browser spec
  * e2e/ui-kit.spec.ts and for looking at. It is not user-facing and answers 404 in production (lib/ui/devGallery.ts).
  * Each component has one section below; a later task adds its component as one more section. The sample text here is
  * gallery text, not interface words, so it is written inline.

@@ -61,7 +61,7 @@ export async function correctLegalName(
 export type CorrectLegalNameViewProps = {
   formId: string; open: boolean; value: string; error: string | undefined; status: string; busy: boolean;
   statusRef?: RefObject<HTMLDivElement | null>;
-  /** The field, which takes focus when the form opens, and "Change the legal name", which takes it back on Cancel (ruling L5-14). */
+  /** The field, which takes focus when the form opens, and "Change the legal name", which takes it back on Cancel. */
   fieldRef?: Ref<HTMLInputElement>;
   triggerRef?: Ref<HTMLButtonElement>;
   onOpen: () => void; onValue: (v: string) => void; onSubmit: () => void; onCancel: () => void;
@@ -93,7 +93,7 @@ export function CorrectLegalNameView({ formId, open, value, error, status, busy,
 }
 
 /**
- * S-24's legal-name change (FR-ORG-10; route 42 with `{ legalName }`), beside the name change. Focus (ruling L5-14):
+ * S-24's legal-name change (FR-ORG-10; route 42 with `{ legalName }`), beside the name change. Focus:
  * the form opens on its field, and Cancel gives focus back to "Change the legal name".
  */
 export function CorrectLegalNameForm({ orgId, legalName, send }: { orgId: string; legalName: string | null; send?: Send }): ReactElement {

@@ -62,7 +62,7 @@ const HISTORY = '/orgs/acme/projects/p1/stages/pre-processing/questions/Q-PP-01/
 /** `open` is the question's open shortfall finding (data.openFinding), the one a save acts on; `all` the seam's count of every open finding. */
 /**
  * The line for an answer the person changed (here the reason), on the panel `p` with `open` shortfall findings: the version
- * line is shown only while the answer differs from the saved version (coordinator, T3c item 7).
+ * line is shown only while the answer differs from the saved version.
  */
 const changed = async (p: Partial<QuestionPanelData>, open = 0): Promise<string> => {
   const { consequenceOf } = await import('@/components/decision/DecisionForm');
@@ -108,7 +108,7 @@ describe('the decision card (R2)', () => {
     };
     const order = [
       at('id="s12-answer-form"'), at('class="ui-saved'), at('Which of these are in place?'), at(/<legend[^>]*>Status<\/legend>/),
-      // V2 was decided by an outside role, so Decided by opens in the line's place (D-425)
+      // V2 was decided by an outside role, so Decided by opens in the line's place
       at('id="decision-reason-code"'), at('id="decision-reason"'), at('id="decision-decided-by"'),
       at(/<legend>Evidence<\/legend>/), at('data-consequence'), at('>Save decision</button>'), at(`>${F.card.next(NEXT.text)}`),
       at(`<summary>More actions</summary>`),
@@ -149,7 +149,7 @@ describe('the saved mark in the card\'s corner (spec 7.3)', () => {
     const foot = h.match(/<div class="decision-card__meta">[\s\S]*?<\/div><div class="decision-card__more">/)![0];
     expect(words(foot)).toContain(`${UI_COPY.saved.decidedOn} 12 Oct 2026 \u00b7 ${UI_COPY.saved.savedAt} 12 Oct 2026, 07:42 UTC`);
     expect(words(foot)).toContain(`${UI_COPY.saved.onPlatform} ${UI_COPY.saved.keptBefore(1)}${UI_COPY.saved.keptLink}.`);
-    // T3 item 9 (coordinator's ruling): the entered time is East Africa time, with its zone, as lane 1's reading card.
+    // T3 item 9: the entered time is East Africa time, with its zone, as lane 1's reading card.
     expect(words(foot)).toContain('Decided by: Principal investigator (no platform account). Entered by: Joseph K. on 12 Oct 2026, 10:42 EAT.');
     expect(foot).toMatch(/<time dateTime="2026-10-12T07:42:00.000Z">/);
     expect(foot).toMatch(new RegExp(`<a [^>]*href="${esc(HISTORY)}"[^>]*>${esc(QUESTION_COPY.reading.history(2))}</a>`));
@@ -428,7 +428,7 @@ describe('T3a: the card\'s finish (owner\'s sentence, design must-fix and minors
   it('M2: Decided by keeps at least 16rem beside Decided on, and the two stack when the card is narrower than both', () => {
     const fields = css('components/decision/DecisionFields.css');
     expect(fields).not.toMatch(/container-type:\s*inline-size/);
-    // The row wraps by its own width: 16.4rem + (25.6rem - the gap) + the gap = 42rem, at any default font size (D-419).
+    // The row wraps by its own width: 16.4rem + (25.6rem - the gap) + the gap = 42rem, at any default font size.
     expect(fields).not.toMatch(/@media[^{]*width[^{]*\{\s*\.decision-fields__row/);
     expect(fields).toMatch(/\.decision-fields__row\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*column-gap:\s*var\(--space-4\);/);
     expect(fields).toMatch(/\.decision-fields__row > \.ui-field\s*\{[^}]*flex:\s*1 1 16\.4rem;[^}]*min-inline-size:\s*0;/);

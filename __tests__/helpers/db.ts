@@ -34,7 +34,7 @@ export const SEEDED_FRAMEWORK_VERSION_ID = 'fv_4_0_0';
  * importing this helper outside the vitest runner would otherwise inherit
  * .env's DATABASE_URL and wipe the dev database.
  *
- * `framework_versions` (Plan 1c Task 1) excluded alongside `_prisma_migrations`
+ * `framework_versions` excluded alongside `_prisma_migrations`
  * for the same reason: it is REFERENCE data inserted once by a migration, not
  * fixture data scoped to one test. Found live: with it left in the truncate
  * list, the FIRST test file whose `beforeEach` calls `resetDb()` deletes the
@@ -54,7 +54,7 @@ export const SEEDED_FRAMEWORK_VERSION_ID = 'fv_4_0_0';
  * the shape AGENTS.md §3 warns "is a latent defect with a timestamp on it"
  * when a list must be complete. The decision to leave it hand-maintained
  * rather than generalise it, and why, is recorded in
- * docs/DEFERRED_REGISTER.md as D-148 (fix round 3, 2026-08-08) — a
+ * docs/DEFERRED_REGISTER.md as D-148 — a
  * conscious deferral belongs in the register, not only in a comment
  * (AGENTS.md §6), so this comment states the fact and D-148 carries the
  * full reasoning and pick-up trigger.

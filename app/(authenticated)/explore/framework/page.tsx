@@ -22,7 +22,7 @@ export const metadata = { title: pageTitle(GUIDANCE_COPY.titles.framework) };
  * click (UX-36). Counts are read from the content (call R-62), and every text is a React child, so content is escaped.
  * The area cards keep their `area-card-<id>` anchors, which S-27 links to.
  *
- * Each defined term is first used beside its definition (spec 6; lane 6 B5): "risk area" and "control" in the lead, each
+ * Each defined term is first used beside its definition: "risk area" and "control" in the lead, each
  * stage name in its heading (D1), and "model card" in the first content text that says it. Area and control names are
  * not uses (ruling X-1 (3)).
  */

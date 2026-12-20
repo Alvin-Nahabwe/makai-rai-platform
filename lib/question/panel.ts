@@ -51,7 +51,7 @@ export interface QuestionPanelData {
    * The members who decided an earlier version of this question and have since left the organisation, by account id and the
    * name the server holds now ("Deleted user" for a deleted account, FR-EXP-03); absent when there are none. A name for an
    * account id only: the decision form names a decider a draft holds with it (lib/decision/form/departedDecider.ts), never
-   * anything about which version is current (ruling P38).
+   * anything about which version is current.
    */
   formerDeciders?: Array<{ userId: string; name: string }>;
   /**

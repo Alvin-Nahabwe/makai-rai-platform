@@ -219,7 +219,7 @@ export async function rowCounts(): Promise<Record<string, number>> {
 // ---------------------------------------------------------------------------------------------------------
 // validRequestFor: a body and query valid under the request type of each route (types/api.ts, 00-contract.md
 // "Routes"), so a request naming another organisation's object passes the route's parser and reaches the
-// service's withOrg lookup (finding SEC-02).
+// service's withOrg lookup.
 
 type Ids = Record<string, string>;
 interface RequestSpec {

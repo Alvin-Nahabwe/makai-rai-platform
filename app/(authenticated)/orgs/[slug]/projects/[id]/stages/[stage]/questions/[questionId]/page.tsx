@@ -89,7 +89,7 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  *  4. a reader's reading regions; the seal note (only for a question in a seal); the decision slot (components/question/
  *     DecisionSlot.tsx: lane 2's decision card for a person who may record, nothing for a reader); a reader's way on;
  *  5. the guidance aside (with the risk areas and the folded list of ways teams address this); the finding link is no
- *     longer here (coordinator's ruling on S1a-4): a writer's is in the decision card (the slot's stub until it merges),
+ *     longer here: a writer's is in the decision card (the slot's stub until it merges),
  *     a Reviewer's under the reading view's decision;
  *  6. the route column (`route`).
  * The page itself renders no part of the decision for a person who may record: no "Current decision", no answer form, no
@@ -111,7 +111,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
   // This question's row of the stage list: its open findings, for the decision card's sentence. A stage list that lacks
   // this question is a defect, said by name, never "nothing open".
   const openFindingsOnQuestion = openFindingsOf(stage, question.id);
-  // A reader's regions (lane 1 Task 3): the decision card and what is still open in the main column, the reader's aside
+  // A reader's regions: the decision card and what is still open in the main column, the reader's aside
   // (sealed copy, the note, the way on) at the top of the guidance column. `next` is the frame's own (neighbourOf), so
   // the reader's "Next: question n" counts the way the position strip and the decision card do.
   const reading = data.canWrite ? null : readingRegions(data, openWork ?? null, historyHref, stageHref, next);
@@ -201,7 +201,7 @@ const load = cache(async (slug: string, id: string, stage: string, questionId: s
 
   try {
     const panel = await loadQuestionPanel(ctx, identity, { projectId: id, stage: stage as Stage, questionId });
-    // Only a reader sees what is still open (plan 1C Task 7, R1): read after the panel, which has already refused another
+    // Only a reader sees what is still open: read after the panel, which has already refused another
     // organisation's project or a question outside the stage.
     const openWork = panel.canWrite ? null
       : await loadQuestionOpenWork(ctx, { projectId: id, stage: stage as Stage, questionId, today: eatDate(new Date()) });

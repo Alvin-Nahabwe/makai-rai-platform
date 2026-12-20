@@ -49,7 +49,7 @@ export interface ContentQuestion {
   tier?: FindingTier;
   /** From 5.3.0, with `primaryArea`: what is missing, one sentence of at most 15 words (F5). */
   gapSentence?: string;
-  /** From 5.3.0, question level only (ruling PR-5): `true` where no control covers the practice; the line says so and shows no controls. */
+  /** From 5.3.0, question level only: `true` where no control covers the practice; the line says so and shows no controls. */
   noControlCovers?: boolean;
   /** Earlier content versions whose `expectedPractice` for this question the owner confirmed is the same practice. */
   practiceSameAs?: readonly string[];

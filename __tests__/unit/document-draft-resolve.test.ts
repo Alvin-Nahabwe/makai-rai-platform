@@ -20,7 +20,7 @@ import {
  * fixture ids only, over the H0 fixture bundle (the running content of the unit tests).
  */
 
-// The switch for suggested controls is read from the running content (Task 3); a case turns it on for itself.
+// The switch for suggested controls is read from the running content; a case turns it on for itself.
 const flags = vi.hoisted(() => ({ controlsOn: false }));
 vi.mock('@/lib/content/loader', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/content/loader')>();

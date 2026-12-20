@@ -80,7 +80,7 @@ describe('resolveIdentity', () => {
     await expect(resolveIdentity({ id: userId, sessionEpoch: 0 })).rejects.toThrow(/session/i);
   });
 
-  // Round-1 review finding: a bare `typeof x === 'number'` guard passes
+  // A bare `typeof x === 'number'` guard passes
   // `NaN` (`typeof NaN === 'number'` is `true`), and a subsequent
   // `now - NaN > MAX` comparison is always `false`, so a NaN claim would
   // have silently skipped the absolute-age cap — the same fail-open shape
@@ -124,7 +124,7 @@ describe('resolveIdentity', () => {
 });
 
 /**
- * Fix round 1, Important finding 2: an earlier version of `lookupUserNames`
+ * An earlier version of `lookupUserNames`
  * returned `{ name, email }` unconditionally. Every one of its call sites
  * (GET .../projects, .../projects/[id], .../assessments/[id]/remediation,
  * the PDF route, .../members) only ever read `.name` — so every one of

@@ -4,7 +4,7 @@ import { HOME_UNSAVED_COPY } from '@/lib/home/unsaved/copy';
 
 /**
  * The words of Home (spec 9.1; plan 1B Task 10's HOME_COPY, verbatim where the plan gives them). Server only: no file
- * with 'use client' imports it (ruling X-2); the unsaved-changes line's words are in lib/home/unsaved/copy.ts for that
+ * with 'use client' imports it; the unsaved-changes line's words are in lib/home/unsaved/copy.ts for that
  * reason. The follow-up words Home shares with the project page (Overdue, the due lines, the erased text, "Assigned to")
  * are the project page's, in lib/project/copy.ts. Sentences the plan does not give are marked "new" and listed in the
  * task report for the owner.
@@ -57,7 +57,7 @@ export const HOME_COPY = Object.freeze({
   overdueCount: (n: number) => (n === 1 ? ': 1 mitigation' : `: ${n} mitigations`),
   leadOverdueHeading: 'Overdue mitigations',
   leadNoMitigationHeading: 'Findings with no mitigation yet',
-  /** New (fix round 2, design review #7): a lead row's owner, in ink; the reader's own item says "you". */
+  /** New: a lead row's owner, in ink; the reader's own item says "you". */
   assignedToName: (name: string) => `Assigned to ${name}`,
   assignedToReader: 'Assigned to you',
   /** New (lane lead, fix round 1): each lead list shows its first rows, then this link to the whole list. */

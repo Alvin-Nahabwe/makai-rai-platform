@@ -6,7 +6,7 @@ import { stubAcceptanceRows } from '../helpers/legalStub';
 import { getOrCreatePlatformAdmin } from '../../e2e/fixtures/platformAdmin';
 
 /**
- * `getOrCreatePlatformAdmin` (e2e/fixtures/platformAdmin.ts, units/ORG.md Task 8b): the e2e setup's one platform
+ * `getOrCreatePlatformAdmin`: the e2e setup's one platform
  * administrator. It reuses the database's administrator when there is one (the seeded account, or the one an earlier
  * setup run made), so a second setup run on one database works under the one-administrator trigger (NFR-SEC-19).
  */

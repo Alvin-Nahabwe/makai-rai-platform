@@ -17,7 +17,7 @@ describe('preauth exported surface', () => {
     // `registerFromInvitation` is the one way an account is created (FR-ACC-01,
     // NFR-SEC-05): the user, its acceptance rows and, through the definer
     // function, its membership, in one transaction outside any organisation's
-    // context, which `withOrg` cannot serve (D-078). The pre-v1 bootstrap and
+    // context, which `withOrg` cannot serve. The pre-v1 bootstrap and
     // accept functions that wrote memberships and invitations directly are
     // gone (contract "K0 split", revocation table), so ORG's migration can
     // revoke those grants from makrai_identity.

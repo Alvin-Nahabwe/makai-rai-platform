@@ -10,7 +10,7 @@ import type { SealManifestV2 } from '@/types/seal';
 import { stripAnsi } from '@/__tests__/helpers/spawnText';
 
 /**
- * `makrai.seal/2` (findings release design §6.8, ruling PR-3): `/1`'s manifest plus `lines`, each line naming its area finding,
+ * `makrai.seal/2`: `/1`'s manifest plus `lines`, each line naming its area finding,
  * question and raising decision version, and the raising versions among the named decision versions. Rows are built here in
  * `row_to_json` form from the `/1` vector 04's shapes.
  */

@@ -85,7 +85,7 @@ export function submissionOf(form: FormState, editing: boolean): Submission {
     if (v === '') { if (editing) body[f] = null; continue; }
     if (f === 'processesPersonalData') body[f] = v === 'true';
     // A whole number goes as a number; any other text goes as typed, so the server refuses it with its own message beside
-    // the field. Never Number() of other text: NaN is written as null and would clear the field silently (review F1).
+    // the field. Never Number() of other text: NaN is written as null and would clear the field silently.
     else if (f === 'teamSize') body[f] = /^\d+$/.test(v) ? Number(v) : v;
     else body[f] = v;
   }
@@ -105,7 +105,7 @@ export function summaryTargetOf(field: string): string {
 }
 
 /**
- * One field of the form, from the kit's exported parts (plan 1A Task 17): the label (with "(required)" in words when the
+ * One field of the form, from the kit's exported parts: the label (with "(required)" in words when the
  * field is required), the native control the caller passes, wearing the kit's control classes, then the kit's error
  * with the id `{id}-error`. The kit's TextInput, TextArea and Select cannot carry what these controls need (a
  * placeholder, a number or date type, no count line, the absent `aria-invalid` and `name` the form had), so the field is

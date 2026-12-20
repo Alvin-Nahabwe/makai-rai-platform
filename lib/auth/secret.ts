@@ -2,7 +2,7 @@
  * The ONE place that reads `NEXTAUTH_SECRET`, shared between `lib/auth.ts`'s
  * `NextAuth({...})` config and `proxy.ts`'s standalone `getToken()` call.
  *
- * Fix round 1, Important 2 (task-6-report.md). Before this, `lib/auth.ts`
+ * Fix round 1, Important 2. Before this, `lib/auth.ts`
  * relied on `next-auth`'s own IMPLICIT fallback -- verified by reading
  * `next-auth/lib/env.js` directly, not inferred from a changelog:
  * `config.secret ?? (config.secret = process.env.AUTH_SECRET ??
@@ -21,7 +21,7 @@
  * set only `NEXTAUTH_SECRET` (the pre-v5 name) -- `AUTH_SECRET` is never
  * set anywhere in this codebase -- so `getToken` in `proxy.ts` threw on
  * every request carrying a session cookie, silently caught and
- * miscategorised as "no token available" (D-114 Finding 2), collapsing
+ * miscategorised as "no token available", collapsing
  * every `keyBy: 'userId'` rate-limit rule onto the client-controlled
  * `x-forwarded-for` header (D-151, D-124's trigger).
  *

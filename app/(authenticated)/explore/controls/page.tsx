@@ -17,7 +17,7 @@ export const metadata = { title: pageTitle(GUIDANCE_COPY.titles.controls) };
  * card as S-12 and S-15, is in the page's HTML before any script runs, with no filter state. A template or notebook
  * is linked only when `data/resources.json` says it passed review or was released (FR-SUG-05, FR-SUG-06). The wrapper
  * of each card carries the control's id, because S-26 and old links use `/explore/controls#C-01`. The header holds the
- * page's first use of "control" (the h1), "mitigation" and "risk area", each beside its definition (spec 6; lane 6 B5).
+ * page's first use of "control" (the h1), "mitigation" and "risk area", each beside its definition.
  */
 const C = GUIDANCE_COPY.controls;
 const TYPES = [
@@ -38,7 +38,7 @@ export default async function ControlsPage() {
   const areasOf = (controlId: string) => [...c.areas.values()].filter((a) => a.controls?.includes(controlId));
 
   // The page's first use of "model card" is in a control's description (C-17 in the running content): the first card, in
-  // page order, whose description holds it marks it and shows its definition (ruling X-5; FX2).
+  // page order, whose description holds it marks it and shows its definition.
   const modelCardCard = TYPES.flatMap(({ type }) => controls.filter((k) => k.type === type))
     .find((k) => usesTerm(k.description, TERM_MODEL_CARD))?.id;
 

@@ -19,7 +19,7 @@ import PublicHeader from '@/components/layout/PublicHeader';
 import type { ShellData } from '@/lib/shell/types';
 
 /**
- * Plan 1A Task 11 (rulings L2-44, L2-47, L2-52, L2-53): the shell's markup, rendered on the server. One navigation tree, the
+ * Plan 1A Task 11: the shell's markup, rendered on the server. One navigation tree, the
  * rail, inside a popover panel that the top bar's Menu button opens below 1024 px; the organisation switcher; the theme switch;
  * the public header. The UX-02 and UX-41 cases are the sidebar's (__tests__/unit/sidebar-role.test.tsx), ported to the rail.
  */
@@ -87,7 +87,7 @@ describe('the one navigation tree (L2-44)', () => {
     expect(button![0]).toContain('type="button"');
     expect(html).toMatch(/<div [^>]*id="shell-menu"[^>]*popover="auto"|<div [^>]*popover="auto"[^>]*id="shell-menu"/);
     expect(html).toMatch(/<div [^>]*class="shell-topbar__panel"/);
-    // Route task 1: the Menu button first, then the MAK-AI logo linking Home, named "MAK-AI RAI Platform".
+    // The Menu button first, then the MAK-AI logo linking Home, named "MAK-AI RAI Platform".
     expect(html).toMatch(/<header class="shell-topbar"><button [^>]*class="shell-topbar__menu-button"/);
     expect(html).toMatch(/<a class="shell-topbar__brand" href="\/orgs\/a\/dashboard"><img [^>]*alt="MAK-AI RAI Platform"/);
   });
@@ -124,7 +124,7 @@ describe('the one navigation tree (L2-44)', () => {
     const positions = order.map((s) => html.indexOf(s));
     for (const p of positions) expect(p).toBeGreaterThanOrEqual(0);
     expect([...positions].sort((x, y) => x - y)).toEqual(positions);
-    // One image, the MAK-AI logo (route task 1), and no aside.
+    // One image, the MAK-AI logo, and no aside.
     expect([...html.matchAll(/<img /g)]).toHaveLength(1);
     expect(html).not.toMatch(/<aside/);
   });
@@ -211,7 +211,7 @@ describe('the rail, ported from the sidebar (UX-02, UX-41)', () => {
       '/orgs/a/dashboard', '/orgs/a/projects', '/orgs/a/projects?for=findings', '/explore/framework', '/help',
       '/orgs/a/settings/members', '/orgs/a/settings/organisation', '/account',
     ]);
-    // Members and Organisation in the lower list; then, in the rail's pinned foot (fix round 3, review D4), the person, then
+    // Members and Organisation in the lower list; then, in the rail's pinned foot, the person, then
     // My account.
     const lower = /<ul class="shell-rail__lower">([\s\S]*?)<\/ul>/.exec(html)?.[1] ?? '';
     expect(lower.indexOf('Members<')).toBeGreaterThanOrEqual(0);
@@ -411,7 +411,7 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
     // The print rule is in both, byte for byte: globals.css for the public pages, and the end of shell.css for the signed-in
     // pages. shell.css used to be linked before globals.css and now follows it there, so without the copy the top bar's own
     // `display: flex` (below 1024 px) and the panel's `display: block` (from 1024 px) would beat the print rule at every width.
-    // Route task 1: the footer's own rules left globals.css for its component-local sheet, which only Footer.tsx imports
+    // The footer's own rules left globals.css for its component-local sheet, which only Footer.tsx imports
     // (a public page loads it with the root layout; it never reaches shell.css, the F1a case above).
     const footer = readFileSync('components/layout/footer.css', 'utf8');
     expect(footer.split('\n')).toContain('.shell-footer {');

@@ -39,7 +39,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
 }
 
 /**
- * Home (spec 9.1, plan 1B Task 10), per organisation and per role. `searchParams` is a Promise in Next 16
+ * Home, per organisation and per role. `searchParams` is a Promise in Next 16
  * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/page.md).
  */
 export default async function HomePage({ params, searchParams }: { params: Params; searchParams: Search }) {

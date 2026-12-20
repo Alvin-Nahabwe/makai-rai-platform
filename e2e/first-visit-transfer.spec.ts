@@ -267,7 +267,7 @@ test.describe('the signed-in budget', () => {
   test.beforeAll(async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL!;
     if (process.env.PERF_S11_PATH) {
-      // The image run (V Task 3 Step 2): the seeded organisation of scripts/load/seed-perf-fixture.ts and the real content.
+      // The image run: the seeded organisation of scripts/load/seed-perf-fixture.ts and the real content.
       if (!process.env.PERF_S12_PATH || !process.env.PERF_MANIFEST) throw new Error('PERF_S11_PATH needs PERF_S12_PATH and PERF_MANIFEST');
       const m = JSON.parse(readFileSync(process.env.PERF_MANIFEST, 'utf8')) as PerfManifest;
       const owner = m.users.find((u) => u.role === 'owner');
@@ -312,7 +312,7 @@ test.describe('the public budget', () => {
     const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'app/(public)/**/page.tsx'], { encoding: 'utf8' })
       .split('\n').filter(Boolean);
     if (files.length === 0) throw new Error('git ls-files found no page under app/(public)');
-    // Help (plan 1A Task 12): a public page outside the route group, measured signed out like the others (ruling T12-xi).
+    // Help: a public page outside the route group, measured signed out like the others.
     return [...files, 'app/help/page.tsx'];
   }
 

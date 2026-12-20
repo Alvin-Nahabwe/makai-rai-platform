@@ -80,7 +80,7 @@ export async function missingAcceptances(userId: string): Promise<AcceptedKind[]
 export type AcceptanceChange = { kind: AcceptedKind; current: LegalTextVersion; lastAccepted: string | null; state: 'missing' | 'offered' };
 
 /**
- * What S-05 shows (plan 1B Task 7): each text that is not current for the account, in `ACCEPTED_KINDS` order, with its current
+ * What S-05 shows: each text that is not current for the account, in `ACCEPTED_KINDS` order, with its current
  * version, the newest version a counting row of the account's is of (null when none counts: a first acceptance, or pre-v1
  * rows), and its state by the rules above. Only the caller's own rows are read (`rowsOf`, `accountId`; T7.1).
  */

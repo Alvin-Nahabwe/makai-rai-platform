@@ -76,7 +76,7 @@ export function ResetPasswordView(v: ResetPasswordViewProps) {
   // Checked before the token: the token is forgotten once the password is set, and that must not read as a dead link.
   if (v.state.kind === 'done') return <StatusRegion message={RESET_COPY.passwordChanged} />;
   // The assertive region is the first child in both branches below, so React keeps the one element when a 410 turns the
-  // form into M-22: the region exists before its text (ruling T16-6), and only its words change.
+  // form into M-22: the region exists before its text, and only its words change.
   const unusable = v.token === null || v.state.kind === 'unusable';
   const alert = unusable ? AUTH_MESSAGE_COPY.resetLinkUnusable : v.state.kind === 'error' ? v.state.message : null;
   const invalid = v.state.kind === 'invalid' ? v.state.message : null;
@@ -84,7 +84,7 @@ export function ResetPasswordView(v: ResetPasswordViewProps) {
     <>
       <StatusRegion message={alert} politeness="assertive" tone="error" />
       {unusable ? (
-        // The one way forward is the card's primary action (design review I-6), and the way back is the footer's.
+        // The one way forward is the card's primary action, and the way back is the footer's.
         <>
           <p className="auth-view__action"><ButtonLink variant="primary" href="/forgot-password">{RESET_COPY.askNewLink}</ButtonLink></p>
           <div className="auth-view__footer"><p><Link href="/login">{AUTH_COPY.backToSignIn}</Link></p></div>
@@ -110,7 +110,7 @@ const FORM_ROUTE: readonly GateStop[] = [
   { label: AUTH_COPY.recoveryStops.setNewPassword, state: 'current' },
   { label: GATE_COPY.stops.signIn, state: 'upcoming' },
 ];
-/** A used, expired or unknown link: asking for a new one is where the person is again (design review I-6). */
+/** A used, expired or unknown link: asking for a new one is where the person is again. */
 const UNUSABLE_ROUTE: readonly GateStop[] = [
   { label: AUTH_COPY.recoveryStops.askForLink, state: 'current' },
   { label: AUTH_COPY.recoveryStops.setNewPassword, state: 'upcoming' },
@@ -162,7 +162,7 @@ export function ResetPasswordClient() {
   const [showPassword, setShowPassword] = useState(false);
   const [state, setState] = useState<ResetState>({ kind: 'idle' });
   const hydrated = useHydrated();
-  // The heading and the route follow the link's state (design review I-6); back to the form's when this page is left.
+  // The heading and the route follow the link's state; back to the form's when this page is left.
   const unusable = token === null || state.kind === 'unusable';
   useEffect(() => { resetStep.set(unusable ? 'unusable' : 'form'); }, [unusable]);
   useEffect(() => () => resetStep.set('form'), []);

@@ -56,7 +56,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
     { value: 'generative_ai', label: 'Generative AI' },
     { value: 'other', label: 'Other' },
   ] as const),
-  /** The two sections of the form (plan 1B Task 13). */
+  /** The two sections of the form. */
   sectionAbout: 'About the project',
   sectionDetails: 'More details (optional)',
   /** The toggle of the optional details, by its state (defect 22): closed, then open. */
@@ -78,7 +78,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
    * Save's "It will not be saved twice" is true because the same form sent again keeps its request id
    * (lib/client/retrySafeWrite.ts requestIdFor) and the route answers a repeated id with the first result
    * (lib/data/idempotency.ts receiptWrite). Create makes no such promise: a create form edited before it is sent
-   * again gets a new request id (the coordinator's rule; review finding I-2).
+   * again gets a new request id.
    */
   noReply: Object.freeze({
     create: `Not created yet. We did not get a reply in time, so the project may already be created. Select ${CREATE} again.`,

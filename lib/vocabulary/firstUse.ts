@@ -1,5 +1,5 @@
 /**
- * Plan 1A, Task 9: a screen's first use of a defined term sits beside its definition. Pure: the browser spec
+ * A screen's first use of a defined term sits beside its definition. Pure: the browser spec
  * e2e/vocabulary-first-use.spec.ts imports it into Playwright, so it imports nothing from React, the DOM, `server-only`
  * or data access.
  *

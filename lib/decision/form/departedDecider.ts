@@ -102,7 +102,7 @@ export function panelWithLatestNames(panel: QuestionPanelData, names: readonly N
  * - `chosen`, the decider the form's answer holds. A draft holds an account id only, so after a page load that restores one,
  *   no version the form knows may name them;
  * - `held`, the account ids of departed deciders the form has shown as the chosen one since it was last drawn from saved data
- *   (DecisionForm `heldDeciders`): one pick of someone else does not take them off the list (ruling P58);
+ *   (DecisionForm `heldDeciders`): one pick of someone else does not take them off the list;
  * - everyone the page names as having decided an earlier version of this question and since left (`data.formerDeciders`), in
  *   every state of the page (DEP-LIST, owner 27 Nov 2026), which replaces ruling P38's narrower list after "Discard my version".
  * Each is named by the latest name the server sent for that account in this tab: `names` (DecisionForm, `heardNames`), then the

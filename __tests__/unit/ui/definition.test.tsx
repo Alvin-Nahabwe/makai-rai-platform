@@ -4,7 +4,7 @@ import { Definition, Term } from '@/components/ui/Definition';
 import { TERM_FINDING, TERM_PROJECT, TERM_TEAM, TERM_DASHBOARD } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
 
-/** Plan 1A, Task 7: Definition and Term (plan "Definition" and "Term" rows). */
+/** Definition and Term (plan "Definition" and "Term" rows). */
 
 afterEach(() => { vi.unstubAllEnvs(); });
 

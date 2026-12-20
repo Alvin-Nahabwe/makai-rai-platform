@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 /**
- * Lead's ruling L5-24 (silent-failure review d1-sfh-r1, F2): when the draft store's chunk loads but refuses to open (its
+ * Lead's ruling L5-24: when the draft store's chunk loads but refuses to open (its
  * probe write fails: storage full, or blocked writes), signOutClearingDrafts still removes this account's drafts, with
  * the same direct sweep it uses when the chunk cannot load. M-41 promised that deletion before the press.
  */

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { textOf } from '@/__tests__/helpers/markup';
 
-/** Plan 1A Task 6: StatusRegion, the always-mounted line that announces a result (WCAG 4.1.3; decision B5 for errors). */
+/** StatusRegion, the always-mounted line that announces a result (WCAG 4.1.3; decision B5 for errors). */
 
 const CSS = readFileSync('components/ui/StatusRegion.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 

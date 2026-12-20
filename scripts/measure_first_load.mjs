@@ -56,7 +56,7 @@ const ROUTE_BUDGET_KB = new Map([
 // is not S-05 and keeps 190 KB.
 const PUBLIC_OUTSIDE_PUBLIC_GROUP = [
   '(gate)/acceptances',
-  // Help (plan 1A Task 12): a public page outside (public) that shows the whole shell to a signed-in person, as S-05 does.
+  // Help: a public page outside (public) that shows the whole shell to a signed-in person, as S-05 does.
   'help',
 ];
 const MANIFEST_NAME = 'page_client-reference-manifest.js';

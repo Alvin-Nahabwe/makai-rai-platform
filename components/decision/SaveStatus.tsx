@@ -26,7 +26,7 @@ export type SaveStatusProps = { status: SaveStatusValue | null; draftSavedAt: Ut
  * so the first change is announced (a live region added with its text is often not read). Only the region of the
  * current message holds text, so each message is announced once. When the browser cannot keep drafts, a line that would
  * say the text is kept reads its no-storage form, and a failure's announcement carries the no-storage sentence too. The
- * no-storage line is plain text beside them. The unsaved line (plan line 925's sentence) is announced once (plan 1C C7): it
+ * no-storage line is plain text beside them. The unsaved line (plan line 925's sentence) is announced once: it
  * sits in a polite, atomic live span that is always in the markup and holds only the sentence, so the span is there before
  * the line appears and its words, the same on every key, change once. No `role` on it: `role="status"` stays one element
  * (e2e/helpers/session.ts `saveStatus`). The sentence carries no time today, so there is no time span beside it.

@@ -19,7 +19,7 @@ export type ReviewPageHeaderProps = {
 };
 
 /**
- * The top of the stage review screens with their first-use definitions (spec 6; lane 6, B4): the kit's page header
+ * The top of the stage review screens with their first-use definitions: the kit's page header
  * (components/ui/PageHeader.tsx, the same classes and order) with two differences. The `h1` marks the terms its title
  * holds with `Term` and names their definitions with `aria-describedby`; and a `TermList` under the heading holds those
  * definitions, then the `moreTerms`. The kit's `PageHeader` takes its title as plain text and has no place for the

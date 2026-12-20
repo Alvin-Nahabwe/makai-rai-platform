@@ -10,7 +10,7 @@ import type { Stage } from '../../types/record';
  *   - text inside an element carrying `data-claims-allowed="<reason>"` is skipped by every text and
  *     shape check (FR-RM-01's allow-list "by element id", SRS line 451; PUB marks those elements);
  *   - a percentage inside an element carrying `data-source-note` (a cited study's note, ReferencesList) is not a
- *     finding: SRS 7.5.3 bans a percentage "next to the team's items", and a cited figure is not one (coordinator
+ *     SRS 7.5.3 bans a percentage "next to the team's items", and a cited figure is not one (coordinator
  *     ruling 2, unit/cnt). Only the percentage check skips it; score words there are still checked;
  *   - a status mark is any `.ui-mark`, `.ui-mark__shape` or `[data-mark-kind]` element; a legacy status label is a
  *     `.status-label` element, read until its screen is rebuilt (expectStatusMarksInk);

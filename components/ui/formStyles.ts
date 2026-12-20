@@ -7,7 +7,7 @@
  * Icon.css and globals.css, loaded by the same entries, are two files. The built page is the check: the stylesheet
  * count and contents in e2e/invitation-name-transfer.spec.ts and the byte limits there and in
  * e2e/first-visit-transfer.spec.ts. Every kit form part imports this module; a file outside components/ui/ whose native
- * element wears a kit class imports the entry ('@/components/ui/formStyles'), never a sheet (ruling X-6). The import
+ * element wears a kit class imports the entry ('@/components/ui/formStyles'), never a sheet. The import
  * rules are checked by __tests__/lint/kit-styles-entries.test.ts.
  */
 import './TextInput.css';

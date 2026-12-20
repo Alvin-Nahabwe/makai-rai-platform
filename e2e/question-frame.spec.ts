@@ -122,7 +122,7 @@ test('the column starts at 72.5rem: at 1160 the main column keeps 30rem beside a
 test('at 375 by 812 the page is one column in reading order: heading, the decision card, guidance; nothing scrolls sideways; the end of the page clears the fixed save bar', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openQuestion(page, 'assessor', Q, baseURL!);
-  // The merged card (lane 2) holds the current decision, the form and, after a save, the finding link: one region.
+  // The merged card holds the current decision, the form and, after a save, the finding link: one region.
   await expect(page.locator('section[data-region="current-decision"], section[data-region="finding-link"]')).toHaveCount(0);
   const order = [heading(page), form(page), aside(page)];
   const boxes = await Promise.all(order.map(box));
@@ -174,7 +174,7 @@ test('a Viewer sees the same frame with no form controls', async ({ page, baseUR
   await expect(page.getByRole('complementary', { name: QUESTION_COPY.content.goodPractice })).toBeVisible();
   // From 1160 the breadcrumb leads back to the stage's questions (on narrow screens the top bar does).
   await expect(page.getByRole('navigation', { name: UI_COPY.breadcrumbLabel }).getByRole('link', { name: 'Pre-processing', exact: true })).toBeVisible();
-  // The read-only view (plan 1C Task 7; lane 1 Task 3): no answer-form region; the one line sits in the reader's aside at the
+  // The read-only view: no answer-form region; the one line sits in the reader's aside at the
   // top of the guidance column, and the main column holds no control.
   const main = page.locator('.question-workspace__main');
   await expect(form(page)).toHaveCount(0);
@@ -214,7 +214,7 @@ for (const role of ['viewer', 'reviewer'] as const) {
       const raised = await box(raise);
       expect(raised.y, 'the raise link comes after what is still open').toBeGreaterThanOrEqual(stillOpen.y + stillOpen.height);
     }
-    // The open finding is listed once, in the main column, not again in the aside (review M2); what is still open closes the
+    // The open finding is listed once, in the main column, not again in the aside; what is still open closes the
     // column, and the way on is the reader's aside's one primary link (lane 1 Task 3, viewer-reading.png).
     await expect(page.getByRole('link', { name: QUESTION_COPY.findingLink.view })).toHaveCount(0);
     await expect(page.locator('.question-workspace__main > :last-child')).toHaveAttribute('data-region', role === 'reviewer' ? 'finding-link' : 'open-work');
@@ -280,7 +280,7 @@ for (const [width, height] of [[1280, 900], [375, 812]] as const) {
     // A clean save moves on to the next unanswered question (answer cost), whose card carries the Next link measured here.
     await expectMovedOn(page, Q);
     await expect(page.locator('#question-heading + .question-frame__code')).toHaveText(/^Q-PP-02 \u00b7 /);
-    // The way on is the merged card's "Next: <question>" link in its Save row (lane 2); the old foot is gone. On a phone the link
+    // The way on is the merged card's "Next: <question>" link in its Save row; the old foot is gone. On a phone the link
     // reads, and is named, "Next question" (the owner's "'Next question', no cut", 25 Nov 2026).
     await expect(wayOn(page)).toHaveCount(0);
     const label = width >= 769 ? DECISION_FORM_COPY.card.next('') : DECISION_FORM_COPY.card.nextQuestion;

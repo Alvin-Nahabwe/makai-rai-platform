@@ -240,7 +240,7 @@ test('fix round 3 (S3-N1): with the personal data question answered and every ki
 });
 
 /**
- * Screenshots for the lane's own look and the finish review (lane 1 Task 2): the question page's column and the stage
+ * Screenshots for the lane's own look and the finish review: the question page's column and the stage
  * page at 1280 by 800, 1440 by 900 and 375 by 812, on a project with a few decisions and an unsaved draft. Only on
  * request (CAPTURE=1 in the environment of the Playwright run); written to test-results/route-shots/, asserting nothing
  * beyond the pages having loaded.

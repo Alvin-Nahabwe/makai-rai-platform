@@ -276,7 +276,7 @@ export function listInvitations(ctx: OrgContext, now: Date): Promise<InvitationV
 /**
  * The member invitation `invitationId` of this organisation, for a resend or a revoke. Not found, another
  * organisation's (row-level security hides it) and a `first_owner` invitation (ORG's, FR-ORG-02) are the one
- * `NotFoundError`, answered 404 `not_found` (finding SEC-03). Revoking or resending an owner invitation needs
+ * `NotFoundError`, answered 404 `not_found`. Revoking or resending an owner invitation needs
  * `member:grant_owner` (obligation M1), which an administrator of the organisation does not hold.
  */
 async function memberInvitationOf(tx: TenantTx, ctx: OrgContext, invitationId: string) {

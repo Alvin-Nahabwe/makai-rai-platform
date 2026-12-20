@@ -16,9 +16,9 @@ const KEYS = ['requestId', 'stage', 'preparedFor'] as const;
 /**
  * The body is exactly `OpenReviewRequest` (obligation B2): any other key, such as a name, a number or an opener, is
  * refused on its field, since the platform names the review, numbers it and takes the opener from the session
- * (FR-REV-01, R-70). Types only here; the note's length is the service's rule.
+ * (FR-REV-01). Types only here; the note's length is the service's rule.
  */
-/** Exported for the unit test of its messages (lane 6, FX3); not part of the route's contract. */
+/** Exported for the unit test of its messages; not part of the route's contract. */
 export function parseOpenReviewRequest(body: unknown): OpenReviewRequest {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new ValidationFailed([{ field: 'body', message: HTTP_COPY.unreadable }]);

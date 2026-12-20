@@ -4,7 +4,7 @@ import { buildTwoOrgFixture, FIXTURE_ROLES, type TwoOrgFixture } from '../helper
 import { fixtureLegalTexts } from '../helpers/legalStub';
 
 /**
- * Task 10: the shared fixture the next task's exhaustive role-vs-ownership
+ * The shared fixture the next task's exhaustive role-vs-ownership
  * matrix runs against. These tests prove the three properties the brief
  * names explicitly:
  *

@@ -5,7 +5,7 @@ import type { PerfManifest } from '../../scripts/load/seed-perf-fixture';
 import { signInWith } from '../helpers/session';
 
 /**
- * The image config's setup step (V Task 3 Step 2): signs in the owner seat of scripts/load/seed-perf-fixture.ts's manifest
+ * The image config's setup step: signs in the owner seat of scripts/load/seed-perf-fixture.ts's manifest
  * on the served build and keeps its storage state, which e2e/first-visit-transfer.spec.ts's image run measures with. The
  * default config never runs this file: no project there matches a name ending `.image.ts` (playwright.config.ts: `setup`
  * matches auth.setup.ts, `chromium` the default .spec/.test names). The storage state holds a live session, so it is made

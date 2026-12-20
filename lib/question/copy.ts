@@ -3,7 +3,7 @@
  * Task 17): its navigation, its region headings, the earlier-wording disclosure, the current decision, the question's
  * content and the finding link; the stage page's and the history page's own words, with DecisionHistoryList's. SERVER
  * ONLY: the pages, CurrentDecision, DecisionHistoryList, QuestionContent and QuestionFindingLink, all server components,
- * import it; no 'use client' file does (ruling X-2), so these words are not shipped to the browser.
+ * import it; no 'use client' file does, so these words are not shipped to the browser.
  */
 export const QUESTION_COPY = Object.freeze({
   nav: Object.freeze({
@@ -128,7 +128,7 @@ export const QUESTION_COPY = Object.freeze({
     notAssignedYet: 'Not assigned yet',
     /** After the word Overdue and a separator the page draws. */
     wasDue: (day: string): string => `was due ${day}`,
-    /** The term before its definition in the reading view (design review S4-1): the vocabulary's word, capitalised. */
+    /** The term before its definition in the reading view: the vocabulary's word, capitalised. */
     defTerm: (term: string): string => `${term.charAt(0).toUpperCase()}${term.slice(1)}:`,
     sealedHeading: 'In a sealed copy',
     /** One per review, its highest seal holding the current version (spec 9.7 "Sealed copy exists"). */
@@ -158,7 +158,7 @@ export const QUESTION_COPY = Object.freeze({
      */
     allQuestionsInStage: 'All questions in this stage',
     /**
-     * Under the column's heading and the stage's meaning (lane 1 Task 2). The sketch's "Each stop is a question. Go to any
+     * Under the column's heading and the stage's meaning. The sketch's "Each stop is a question. Go to any
      * one." uses a word the interface never says (spec principle 4); this is the nearest true sentence, listed for the owner.
      */
     routeIntro: 'Each mark is a question. Open any one.',

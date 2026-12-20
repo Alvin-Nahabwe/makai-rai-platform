@@ -29,7 +29,7 @@ const noteLength = (s: string) => [...s.normalize('NFC').trim()].length;
 
 export type OpenReviewFormProps = {
   orgSlug: string; projectId: string;
-  /** The signed-in account: the stored request id is this account's only (C4 round 3, F1). */
+  /** The signed-in account: the stored request id is this account's only. */
   userId: string;
   /** The stage the form was opened for (`?stage=`), or null for a select. */
   fixedStage: Stage | null;

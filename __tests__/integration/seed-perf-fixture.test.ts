@@ -15,14 +15,14 @@ import {
 } from '../../scripts/load/seed-perf-fixture';
 
 /**
- * NFR-PERF-04's fixture (SRS line 3208), read per project (ruling R17-10): one organisation, 3 projects, every question
+ * NFR-PERF-04's fixture (SRS line 3208), read per project: one organisation, 3 projects, every question
  * of the running content answered with 5 versions, 60 findings, 40 evidence files and 3 seals in each stage, and the ten
  * seats of the load script (one owner, nine admins; R17-1 (d)). The seeder writes the record through the app's own data
  * functions and refuses any database that is not on a loopback host (NFR-SEC-17, K-10). The always-on cases use a reduced
  * scale (R17-15: CI's verify job has a 15-minute limit, NFR-MNT-02); the full count runs with PERF_FIXTURE_TEST=1.
  */
 
-// The CLI's stderr is matched, so the child runs colourless and its output is stripped (round 13, R13-2). It runs tsx's own
+// The CLI's stderr is matched, so the child runs colourless and its output is stripped. It runs tsx's own
 // binary, not `npx tsx`: npm 12 prints `npm notice run '<cmd>' <args>` to stderr for every npx run, which would echo the
 // --database-url (and its password) and make the "no password on stderr" check fail on npm's line, not the seeder's.
 // spawnSync blocks the event loop, so vitest's timeout cannot stop a hung child: the child gets its own.

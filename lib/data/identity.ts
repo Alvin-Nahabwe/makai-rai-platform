@@ -329,7 +329,7 @@ export const identityDb: NonTenantClient = hmrSingleton('identityDb', createIden
  * are fine — no join required), then calls this function on the identity
  * connection, then merges client-side.
  *
- * **Name only, deliberately** (fix round 1, Important finding 2). The
+ * **Name only, deliberately**. The
  * pre-port code this task replaced selected `createdBy: { select: { name:
  * true } }` — name only, never email. An earlier version of this function
  * returned `{ name, email }` unconditionally, which meant every one of its

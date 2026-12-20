@@ -27,7 +27,7 @@ import { runJourney } from '../../scripts/synthetic-journey.mjs';
  * the credentials, and really sends the session cookie back on every later step.
  *
  * What no test here can prove is that production's real NextAuth behaves as the stand-in
- * does. The first run of the workflow against makrai.org is that proof (Task 20 step 5).
+ * does. The first run of the workflow against makrai.org is that proof.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stand-in bodies are untyped JSON

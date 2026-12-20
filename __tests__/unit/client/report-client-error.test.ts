@@ -6,7 +6,7 @@ import { BoundaryErrorReport, listenForBrowserErrors } from '@/components/observ
 import ErrorPage from '@/app/error';
 
 /**
- * D-430 Task 2: the browser reporter. vitest runs in the `node` environment with no DOM library, so the browser's
+ * The browser reporter. vitest runs in the `node` environment with no DOM library, so the browser's
  * globals (`window`, `location`, `navigator`) are stubbed one by one; what a real browser does with the beacon is
  * driven by e2e/error-report.spec.ts.
  */

@@ -65,7 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     if (nameError) throw new ValidationFailed([{ field: 'name', message: nameError.message }]);
     const descResult = validateString(description, 'Description', 2000, false, 'description');
     if (descResult.error) throw new ValidationFailed([{ field: 'description', message: descResult.error.message }]);
-    // IMPORTANT-2 (final Plan 1b review): validate the metadata keys against the real `ProjectMetadata` schema
+    // IMPORTANT-2: validate the metadata keys against the real `ProjectMetadata` schema
     // BEFORE they reach Prisma, shared with the PATCH route (lib/validate.ts) so the two cannot drift.
     const metadataResult = validateMetadataFields(metadataFields);
     if (metadataResult.error) throw new ValidationFailed([{ field: metadataResult.error.field, message: metadataResult.error.message }]);

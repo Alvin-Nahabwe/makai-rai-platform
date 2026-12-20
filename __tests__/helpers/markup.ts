@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Static markup as a reader hears it, for the components/ui tests (plan 1A): tags dropped and React's entity escapes
+ * Static markup as a reader hears it, for the components/ui tests: tags dropped and React's entity escapes
  * decoded. React escapes exactly these five characters in text and attributes (react-dom/server `escapeTextForBrowser`).
  */
 const ENTITIES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#x27;': "'" };

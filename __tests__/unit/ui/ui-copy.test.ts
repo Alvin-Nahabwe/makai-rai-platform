@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIELD_COPY } from '@/lib/ui/field/copy';
 import { SORT_WORDS, STATUS_MARK_COPY, UI_COPY, positionWords, tallyWords } from '@/lib/ui/copy';
 
-/** Plan 1A Task 3, spec 7.2: the words of the marks, the tally and the position. */
+/** The words of the marks, the tally and the position. */
 
 describe('STATUS_MARK_COPY (spec 7.2)', () => {
   it('holds the spec\'s exact words', () => {

@@ -233,7 +233,7 @@ export function parseFindingEvent(body: unknown): FindingEventRequest {
   return { requestId: b.requestId as string, reason: clean(b.reason as string), eventCode: null };
 }
 
-/** The most lines one area finding's close names (ruling PR-7), tied to content by `checkAreaLineCap` (lib/content/findingFields.ts). */
+/** The most lines one area finding's close names, tied to content by `checkAreaLineCap` (lib/content/findingFields.ts). */
 export { AREA_LINES_MAX } from '@/lib/content/findingFields';
 
 /** An area finding's line set (design §6.5): 1 to `AREA_LINES_MAX` items, each exactly a question id and a decision version id, no question twice. */
@@ -251,7 +251,7 @@ function areaLines(v: unknown): AreaLineRef[] | null {
 
 /**
  * Route 11's body is exactly one of two shapes: `{ requestId, decisionVersionId }` for a shortfall (earlier) finding, or
- * `{ requestId, lines }` for an area finding (findings release design §6.5, PR-7). A body carrying `lines` at all is read as
+ * `{ requestId, lines }` for an area finding. A body carrying `lines` at all is read as
  * the second shape, so one naming both is refused on `lines`; which shape a finding takes is the service's check.
  */
 export function parseCloseByDecision(body: unknown): CloseByDecisionRequest {

@@ -1,5 +1,5 @@
 /**
- * The "Copy address" press (D-014): writes the help address to the clipboard and says whether it worked. The clipboard is
+ * The "Copy address" press: writes the help address to the clipboard and says whether it worked. The clipboard is
  * passed in so the caller hands over `navigator.clipboard`, which is missing on a page that is not a secure context and
  * refuses a write when permission is denied; either answer is `'failed'`, never a throw.
  */

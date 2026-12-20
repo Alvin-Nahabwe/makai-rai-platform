@@ -6,7 +6,7 @@ import type { Identity } from '@/lib/auth/identity';
 /**
  * Plan 1A Task 11 (ruling L2-50; security obligations T1, T2, T3): what the signed-in layout reads for the shell. One read of
  * the person's own memberships, one role label per organisation and one for the platform, and only the slug and name of each
- * organisation reach the client. The account's platform role field never does (D-10).
+ * organisation reach the client. The account's platform role field never does.
  */
 
 const membershipsMock = vi.hoisted(() => vi.fn());

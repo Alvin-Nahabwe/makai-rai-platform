@@ -65,7 +65,7 @@ export function ReadingAside({ seals, versionNumber, note, next, stageTitle, sta
   return (
     <div className="reading-aside" data-region="reading-aside">
       {sealed.length > 0 && versionNumber !== null ? (
-        // A part of the reader's aside, not a landmark of its own (review M7).
+        // A part of the reader's aside, not a landmark of its own.
         <div className="reading-aside__seal">
           <h2>{R.sealedHeading}</h2>
           {sealed.map((s) => <p key={s.reviewId}>{R.sealKeeps(s.sealNumber, s.reviewName, versionNumber)}</p>)}

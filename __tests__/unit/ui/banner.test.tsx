@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import type { IconName } from '@/components/ui/types';
 import { textOf } from '@/__tests__/helpers/markup';
 
-/** Plan 1A Task 6: Banner, a page-wide notice (offline, archived, session, information). */
+/** Banner, a page-wide notice (offline, archived, session, information). */
 
 /**
  * The banner's rules are a block of app/globals.css (follow-up B of plan 1A, NFR-PERF-02): from its own comment to the

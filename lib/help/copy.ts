@@ -2,7 +2,7 @@ import { TERM_PRODUCT } from '@/lib/vocabulary/terms';
 
 /**
  * The words of Help, `/help` (plan 1A Task 12, ruling L2-69; the coordinator's answers on wording). Only the server Help
- * page and the review page import it: no client component does (ruling X-2), so none of it reaches a browser bundle. The
+ * page and the review page import it: no client component does, so none of it reaches a browser bundle. The
  * vocabulary's terms and definitions are not copy: lib/help/vocabulary.ts reads them from data/vocabulary.json.
  */
 export const HELP_COPY = Object.freeze({
@@ -10,7 +10,7 @@ export const HELP_COPY = Object.freeze({
   words: Object.freeze({
     heading: 'Words used on the platform',
     /**
-     * Help's own heading for a vocabulary group whose name holds a defined term (B5, ruling D5): under the vocabulary's
+     * Help's own heading for a vocabulary group whose name holds a defined term: under the vocabulary's
      * name the heading would be the term's first use on the page, before the term's own entry. A group not listed here
      * is shown under its vocabulary name. The vocabulary's data is unchanged.
      */

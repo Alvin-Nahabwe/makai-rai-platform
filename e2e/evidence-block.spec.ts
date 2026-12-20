@@ -94,7 +94,7 @@ test('UX-30 NFR-PERF-06 C5: under the Poor profile the line shows changing byte 
   await page.waitForTimeout(3000);
   expect(await uploadLine(page, 'costing.pdf')).not.toBe(first);
   expect(first).toMatch(/^Uploading costing\.pdf: \d\.\d of 2\.4 MB\.$/);
-  // Plan 1C C5: the file's own native progress element, inside [data-upload-progress], and no other.
+  // The file's own native progress element, inside [data-upload-progress], and no other.
   await expect(page.locator('[data-upload-progress] > progress')).toHaveCount(1);
   await expect(page.locator('progress, [role="progressbar"]')).toHaveCount(1);
 });

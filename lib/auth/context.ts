@@ -22,7 +22,7 @@ import { requireIdentityForApi, type Identity } from './identity';
  * every call, and this function is written the same way — no memoization,
  * nothing carried across requests.
  *
- * `lastActiveOrgId` never appears here, deliberately (D-069): it is an
+ * `lastActiveOrgId` never appears here, deliberately: it is an
  * unconstrained, FK-less column that can name an org the user was removed
  * from, suspended in, or never joined, so it is not a legitimate input to an
  * authorization decision. It may select which slug to try first; nothing
@@ -107,7 +107,7 @@ export async function requireOrgContextWithIdentity(
 }
 
 /**
- * Task 11 (O-12). Every `OrgContext` `userId` currently holds an ACTIVE
+ * Task 11. Every `OrgContext` `userId` currently holds an ACTIVE
  * membership for — the one caller that needs to read the same user's own
  * data across every org they belong to, rather than one org named by a URL
  * slug (`app/api/users/me/export/route.ts`): a user's own uploaded evidence
@@ -116,7 +116,7 @@ export async function requireOrgContextWithIdentity(
  * request-supplied slug to scope by.
  *
  * Reuses `createOrgContext` from INSIDE this file — the one place ESLint's
- * `createOrgContextBanPattern` (D-089) permits it — on exactly the same
+ * `createOrgContextBanPattern` permits it — on exactly the same
  * trust basis `requireOrgContextFor`'s steps 3-4 already use: an ACTIVE
  * `Membership` row, read fresh from the database via `membershipsForUser`
  * (which already filters `status: 'active'` and `org.deletedAt: null`).

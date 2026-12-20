@@ -4,7 +4,7 @@ import { POST } from '@/app/api/client-error/route';
 import * as route from '@/app/api/client-error/route';
 
 /**
- * POST /api/client-error (D-430): public, same-origin, 2048 bytes at most, one APP_ERROR line on accept and
+ * POST /api/client-error: public, same-origin, 2048 bytes at most, one APP_ERROR line on accept and
  * nothing at all on a reject. The line goes out on `console.info` (stdout, journal priority info), so the
  * `-p err` checks of runbook 8.4 and 9.2 and the rotation check never see a browser report; the route never
  * writes on `console.error`, `warn` or `log`.

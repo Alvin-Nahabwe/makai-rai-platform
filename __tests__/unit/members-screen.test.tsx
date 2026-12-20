@@ -47,7 +47,7 @@ describe('CopyLinkFallback', () => {
   });
 });
 
-// ── S-22 (Task 7) ──────────────────────────────────────────────────────────────────────────────────────────────────
+// ── S-22 ──────────────────────────────────────────────────────────────────────────────────────────────────
 const m = (userId: string, name: string, role: MemberView['role'], createdFromShownLink = false): MemberView =>
   ({ userId, name, role, joinedAt: '2026-10-01T00:00:00.000Z', createdFromShownLink });
 const m1 = m('u-owner', 'Nakato Sarah', 'owner');
@@ -125,7 +125,7 @@ describe('S-22 MembersManager', () => {
     const html = renderToStaticMarkup(<MembersManager {...ownerProps} />);
     const box = tagsOf(html, 'input').find((a) => a.type === 'checkbox' && a['aria-describedby'])!;
     expect(box).toBeDefined();
-    // The kit's Checkbox writes its hint as a div (plan 1A Task 19); the property is the description, not the tag.
+    // The kit's Checkbox writes its hint as a div; the property is the description, not the tag.
     expect(html).toMatch(new RegExp(`<(p|div)[^>]*id="${box['aria-describedby']}"[^>]*>${escapeRe(MEMBERS_COPY.invite.showLinkHint)}</(p|div)>`));
   });
 

@@ -1,5 +1,5 @@
 // Moves the `Expires` field of public/.well-known/security.txt out to a year from today when
-// fewer than 30 days remain, and leaves the file alone otherwise (G2-22, G2-10, D-06).
+// fewer than 30 days remain, and leaves the file alone otherwise.
 //
 // RFC 9116 section 2.5.5 treats a security.txt past its `Expires` as stale, so a date that is
 // only ever moved by hand lapses on the one day nobody remembers. The daily `security-txt-renewal`

@@ -78,7 +78,7 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
   it('FR-MEM-01 NFR-SEC-11: the organisation and inviter names are rendered as text', async () => {
     vi.mocked(invitationByToken).mockResolvedValue({ ...pendingInvitation, org: { name: '<script>alert(1)</script>', slug: 'lab' }, invitedBy: { name: '"><img src=x onerror=alert(1)>' } });
     const markup = html(await InvitationPage({ params: Promise.resolve({ token: 't'.repeat(64) }) }));
-    // The one <img> is the gate frame's own logo (plan 1B Task 6): the hostile names arrive as escaped text, never as elements.
+    // The one <img> is the gate frame's own logo: the hostile names arrive as escaped text, never as elements.
     expect(markup).not.toMatch(/<script|<img(?![^>]*class="gate__logo")/);
     expect(markup.match(/<img/g)).toHaveLength(1);
   });

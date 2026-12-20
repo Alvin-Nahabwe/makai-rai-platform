@@ -31,7 +31,7 @@ describe('OfflineBanner', () => {
     expect(online).toBe('<div role="status" class="offline-banner-region"></div>');
     expect(renderToStaticMarkup(<OfflineBanner />)).toBe(online);
     const offline = renderToStaticMarkup(<OfflineBannerView offline />);
-    // The kit's Banner (plan 1A Task 6) inside the region, holding M-40 as its body; it adds no live region of its own.
+    // The kit's Banner inside the region, holding M-40 as its body; it adds no live region of its own.
     expect(offline).toMatch(/^<div role="status" class="offline-banner-region"><div class="ui-banner ui-banner--offline">.*<\/div><\/div>$/);
     expect(offline).toContain(`<div class="ui-banner__body">${M40}</div>`);
     expect(offline.match(/role="status"/g)).toHaveLength(1);

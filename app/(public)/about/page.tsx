@@ -13,10 +13,10 @@ import './AboutPage.css';
 /**
  * S-28, the public About page. It says what the platform is and is not,
  * credits GIZ, and gives Help and contact. What a seal does and does not show
- * is on Help (plan 1A Task 12, ruling R10); this page links there.
+ * is on Help; this page links there.
  *
  * Each defined term (spec 6) is first used beside its definition: the stage names in the stage list, the four words of
- * what can follow a decision in their own list, and "risk areas" in the principles' lead (lane 6 B5).
+ * what can follow a decision in their own list, and "risk areas" in the principles' lead.
  *
  * Section ids are linked from other pages and are part of the contract:
  * `credit`, `help-and-contact` and `principle-<slug>`.

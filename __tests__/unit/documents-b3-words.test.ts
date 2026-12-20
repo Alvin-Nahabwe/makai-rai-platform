@@ -15,7 +15,7 @@ import { parseDocumentRequest } from '@/lib/data/documents';
 import { ValidationFailed } from '@/lib/http/errors';
 
 /**
- * Lane 6, builder B3 (plan 1A Task 20): the words documents and downloaded records print, as the sweep rules them. Printed words
+ * Lane 6, builder B3: the words documents and downloaded records print, as the sweep rules them. Printed words
  * change only for documents issued from now on: an issued PDF is stored and never rendered again.
  */
 

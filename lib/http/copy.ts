@@ -33,7 +33,7 @@ export const HTTP_COPY = Object.freeze({
     return `Too many attempts. Wait ${minutes === 1 ? '1 minute' : `${minutes} minutes`}, then try again.`;
   },
   /**
-   * 429 `export_busy` (E-API-10, review B2 I1): the platform already holds `MAX_RUNNING_EXPORTS` (2) exports, whoever
+   * 429 `export_busy` (E-API-10): the platform already holds `MAX_RUNNING_EXPORTS` (2) exports, whoever
    * started them (lib/data/export.ts), so it is not this person's attempts, and its 60 seconds are a guess, not a time a
    * slot is sure to be free. S-20's ruled sentence for the same refusal (`EXPORT_COPY.panel.refused.export_busy`),
    * written here because client files reach this module and lib/export/copy.ts holds S-20's words (X-2); a unit test

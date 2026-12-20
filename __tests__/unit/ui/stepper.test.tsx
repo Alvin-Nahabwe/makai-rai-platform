@@ -5,7 +5,7 @@ import { Stepper, type StepperProps } from '@/components/ui/Stepper';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 5: Stepper. A labelled <ol>; the current step says aria-current="step"; a done step is a filled disc and
+ * Stepper. A labelled <ol>; the current step says aria-current="step"; a done step is a filled disc and
  * the visually hidden word "(done)", never a tick. A list of steps, never a filled track or a progress element.
  */
 

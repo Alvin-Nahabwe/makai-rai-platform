@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 
 /**
- * Plan 1B Task 13: the project form's two sections, the toggle's two names, the Other text, the two dates as the kit's
+ * The project form's two sections, the toggle's two names, the Other text, the two dates as the kit's
  * DateField, the client's own check and the actions. The unit environment has no DOM: behaviour is shown through the pure
  * functions the form's module exports (the submission, the summary's link target) and through static markup; clicking
  * and focus are e2e/prj-screens.spec.ts.

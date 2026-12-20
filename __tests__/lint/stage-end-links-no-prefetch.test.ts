@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 /**
- * Fix wave item 14 (final review M10): the stage end screen (`/stages/<stage>/end`) reads the whole draft record, as the working report
+ * Fix wave item 14: the stage end screen (`/stages/<stage>/end`) reads the whole draft record, as the working report
  * does, so a link to it is never prefetched: a prefetch from every question page would run that read unseen. The rail's report link
  * opts out for the same reason (components/layout/ShellProject.tsx, RailProjectBlock). Every `<Link>` whose href is `stageEndHref(...)` says
  * `prefetch={false}`.

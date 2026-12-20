@@ -52,7 +52,7 @@ export interface LineItem {
   answer: StoredDecisionStatus | null; status: LineState['status'];
   /** The current answer in the question's own words in running content (Task 7: S-14 and S-15 print it); null with no answer. */
   answerWord: string | null;
-  /** Design §5, PR-5: no control covers this practice, so its line says so instead of offering the area's controls (G4). */
+  /** No control covers this practice, so its line says so instead of offering the area's controls (G4). */
   noControlCovers: boolean;
   /** Design §7 S-15, Review Focus 2: a checklist line's options its current answer leaves unticked; null for any other line, and on S-14. */
   unticked: string[] | null;
@@ -67,7 +67,7 @@ export interface FindingListItem {
   decisionVersionId: string | null; closeReason: 'decision_done' | 'decision_withdrawn' | 'gate_no' | 'area_in_place' | null;
   closeLines: AreaLineRef[] | null;
   openMitigations: number; overdueMitigations: number; raisedAt: string;
-  /** Round 2, N3: no mitigation at all, as S-14's "no mitigation yet" subgroup reads it (`FindingView.hasNoMitigation`). */
+  /** No mitigation at all, as S-14's "no mitigation yet" subgroup reads it (`FindingView.hasNoMitigation`). */
   hasNoMitigation: boolean;
   /** Design §6.1: an area finding, an earlier (shortfall) finding, or a team finding. */
   kind: 'area' | 'earlier' | 'team';
@@ -427,7 +427,7 @@ export async function loadFindingsPage(
     acceptedRisksToLookAgain(ctx, a.projectId, today),
   ]);
   const inScope = <T extends { stage: Stage }>(xs: readonly T[]) => (a.stage === null ? [...xs] : xs.filter((x) => x.stage === a.stage));
-  // B2 (ruling R1): a finding with a mitigation Planned or In progress is blocked, so it is not offered for closing; it stays in its
+  // B2: a finding with a mitigation Planned or In progress is blocked, so it is not offered for closing; it stays in its
   // stage's group. An area finding is offered only with no open work already (design §6.5, `findingsToCloseByDecision`).
   const toClose = inScope(toCloseAll).filter((f) => f.openMitigations === 0);
   const lookAgain = inScope(lookAgainAll);
@@ -465,7 +465,7 @@ export async function loadFindingsPage(
   const canRaise = can(ctx.role, 'finding:raise') && !project.archived;
   // G7 (design §7 S-14): findings never read applicability (recon §10); the page only says why a stage that does not apply holds some.
   const applies = stagesThatApply(running, project.developmentStage, a.projectId);
-  // Only findings that came from answers (fix round 1, task M2): a team finding is not "from answers given before".
+  // Only findings that came from answers: a team finding is not "from answers given before".
   const notApplying = STAGES.filter((st) => !applies.has(st) && listed.some((f) => f.stage === st && f.source !== 'team'));
   return {
     orgSlug: project.orgSlug, orgId: ctx.orgId, projectId: a.projectId, projectName: project.name, archived: project.archived,
@@ -518,7 +518,7 @@ export interface FindingPageData {
   ownerCannotAct: string[];
   owners: UserRef[];
   members: UserRef[];
-  /** The controls a new mitigation of this finding may follow: `controlChoice`, the list the server accepts (ruling T4-R2). */
+  /** The controls a new mitigation of this finding may follow: `controlChoice`, the list the server accepts. */
   controls: Array<{ id: string; name: string }>;
   /** Every control of the running content, by id, to name a stored `followsControl` outside `controls` (it is kept on update). */
   controlNames: Array<{ id: string; name: string }>;
@@ -533,7 +533,7 @@ export interface FindingPageData {
     status: StoredDecisionStatus | null;
   } | null;
   /**
-   * B2 (ruling R1): the close box shows, with no button, the sentence that the finding stays open while a mitigation is
+   * B2: the close box shows, with no button, the sentence that the finding stays open while a mitigation is
    * Planned or In progress. True when the finding is blocked (`closeBlocked`) and the person could close it today.
    */
   closeBlocked: boolean;
@@ -546,7 +546,7 @@ export interface FindingPageData {
   controlCoverage: ControlCoverage;
   /** Design §6.5: an area finding's close box: the line set route 11 is sent, when it can be closed by decision now and the person may. */
   closeArea: { lines: AreaLineRef[] } | null;
-  /** Fix round 1, task M7: an earlier finding's gap sentence in running content, its S-15 heading (as S-14's link reads); null otherwise. */
+  /** An earlier finding's gap sentence in running content, its S-15 heading (as S-14's link reads); null otherwise. */
   gapSentence: string | null;
   /** Design §7 S-15: an area finding's earlier findings (placed in its area and stage by running content), each linking to its own page. */
   areaEarlier: Array<{ findingId: string; title: string; state: FindingState; gapSentence: string | null }>;
@@ -572,14 +572,14 @@ async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running
     return placed.map(({ finding: f, state }) => ({
       findingId: f.id, state,
       title: titleOf({ ...f, source: 'shortfall' }, f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId)),
-      // Round 2, N2: the words that head its own page (as S-14's link reads).
+      // The words that head its own page (as S-14's link reads).
       gapSentence: running.questions.get(f.questionId as string)?.gapSentence ?? null,
     }));
   });
 }
 
 /**
- * B2 (ruling R1): an open finding is blocked when a current mitigation is planned or in progress and either a decision
+ * B2: an open finding is blocked when a current mitigation is planned or in progress and either a decision
  * closure is available or it already holds a closing record above R (a non-`action` mitigation with exactly one version,
  * whose `findingSeq` is above the latest reopen). Closing it would write a record and leave the finding open.
  */

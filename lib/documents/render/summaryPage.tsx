@@ -8,7 +8,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { footerLinesOf, framedPage, newPrinter, pageHead, styles } from './frame';
 
 /**
- * Page 1 of the working report, "Where this project stands" (path to outputs, Task 8; design G1). It is the same page the three documents
+ * Page 1 of the working report, "Where this project stands". It is the same page the three documents
  * share (fixed header and footer, title, organisation and project, then sections), laid out as they are: the section is the 14 pt heading,
  * a risk area the 11.5 pt line under it, an item a label with its facts under it in the body size, and the item's place in the 8.5 pt gray
  * line the other documents give provenance. No new type size, colour or rule. Team text reaches the PDF only through `<Text>` children.

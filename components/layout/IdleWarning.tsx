@@ -72,7 +72,7 @@ export function IdleEndedNotice({ signInHref, reason }: { signInHref: string; re
  * none).
  *
  * When the deadline arrives the dialog closes and the signed-out notice takes its place, once per ending, with the
- * reason endReason gives (plan 1B Task 4, C12). No request, no navigation, no purge. The one storage access is the
+ * reason endReason gives. No request, no navigation, no purge. The one storage access is the
  * signed-out hint in this tab's sessionStorage (lib/auth/idle.ts SIGNED_OUT_HINT_KEY, never a draft key): written at an
  * ending the clock explains, so S-01 can say why, and removed at mount and on an extension, when the session is known to
  * be alive. The server has ended the session; the next Save shows M-08 and the next navigation reaches /login, and an

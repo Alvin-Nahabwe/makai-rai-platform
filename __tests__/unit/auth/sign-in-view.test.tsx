@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Plan 1B Task 2: S-01 Sign in in the gate frame (F17 autofill, C12 the signed-out line, 9.7 the wait in words), and the
+ * S-01 Sign in in the gate frame (F17 autofill, C12 the signed-out line, 9.7 the wait in words), and the
  * signed-out hint's reader (T2.1). Markup through react-dom/server, as __tests__/unit/auth-pages.test.tsx reads it; what a
  * click does in a browser is e2e/account.spec.ts's.
  */
@@ -98,7 +98,7 @@ describe('S-01 in the gate frame (plan 1B Task 2)', () => {
     expect(form.indexOf('type="submit"')).toBeGreaterThan(-1);
     expect(form.indexOf('<div role="alert"')).toBeGreaterThan(form.indexOf('type="submit"'));
     expect(form).toMatch(/<div role="alert"[^>]*>.*E-TEXT/);
-    // The region exists before its text (ruling T16-6).
+    // The region exists before its text.
     expect(/<form[^>]*>([\s\S]*?)<\/form>/.exec(html(<LoginView {...BASE} />))?.[1]).toMatch(/<div role="alert" class="ui-status ui-status--error"><\/div>/);
   });
 

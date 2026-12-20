@@ -1,5 +1,5 @@
 /*
- * The answer form's own elements (plan 1A Task 17), in the kit's colour roles.
+ * The answer form's own elements, in the kit's colour roles.
  *
  * The error summary stays the form's own element (it is role="alert", lists a refusal that has no field, and protected
  * tests pin its markup), so it takes the look of the kit's ErrorSummary here: a 2 px ink border on the surface, never red
@@ -57,7 +57,7 @@
   }
 }
 
-/* The save bar takes focus after a send removed its focused control (D-398 item 4): a programmatic focus shows no
+/* The save bar takes focus after a send removed its focused control: a programmatic focus shows no
    :focus-visible ring, so the bar draws one, as the summary's first line does. */
 .decision-save-bar:focus {
   outline: var(--focus-width) solid var(--color-focus);
@@ -108,7 +108,7 @@
     scroll-padding-block-end: var(--decision-save-bar-h, 8rem);
   }
 
-  /* Register D-398 item 1: an in-place confirmation open in the answer region (the withdrawal under More) can be taller
+  /* An in-place confirmation open in the answer region (the withdrawal under More) can be taller
      than the space above the fixed bar (506 px of 481 at 320 by 568). While one is shown the bar returns to the flow at
      the form's end, still reachable, and the page stops reserving its height, so the confirmation can be wholly seen.
      "Shown" is the open menu: a confirmation left open inside a closed More is still in the DOM but not on screen, and

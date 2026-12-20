@@ -28,7 +28,7 @@ export function listenForBrowserErrors(target: Pick<EventTarget, 'addEventListen
 }
 
 /**
- * Mounted once, by the root layout (D-430). Draws nothing: it only reports browser errors to POST /api/client-error
+ * Mounted once, by the root layout. Draws nothing: it only reports browser errors to POST /api/client-error
  * for the host's error watch. The listeners are added after hydration and removed on unmount, so a development
  * remount does not leave two sets behind.
  */

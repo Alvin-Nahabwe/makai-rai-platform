@@ -31,7 +31,7 @@ test.afterEach(closeOpenedContexts);
  * The organisation is this file's own: lowering a role and archiving a project would break the shared fixture seats of
  * every spec that runs after this one. The counts are scoped to it, so a spec running in another worker does not move them.
  */
-/** S-12's own lines (plan 1A Task 17); the mitigation form's upload and the document's issue keep their screens' words. */
+/** S-12's own lines; the mitigation form's upload and the document's issue keep their screens' words. */
 const S12_M12 = DECISION_OUTCOME_COPY.save.archived;
 const S12_M09 = DECISION_OUTCOME_COPY.save.forbidden;
 /**

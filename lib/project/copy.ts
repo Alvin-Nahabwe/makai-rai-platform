@@ -4,7 +4,7 @@ import { WORKING_REPORT_PAGE } from '@/lib/documents/copy';
 /**
  * The words of the project screens (audit B, as plan 1A Task 17 rules them): Projects (S-32), the project page (S-10)
  * with its stage columns and follow-up lists, and the follow-up words Home shares with it. Server only: no file with
- * 'use client' imports it (ruling X-2); the form's words are lib/project/form/copy.ts, Archive's and Unarchive's
+ * 'use client' imports it; the form's words are lib/project/form/copy.ts, Archive's and Unarchive's
  * lib/project/write/copy.ts.
  */
 /**
@@ -20,7 +20,7 @@ const ARCHIVED_BANNER = Object.freeze({
 export const PROJECT_COPY = Object.freeze({
   titles: Object.freeze({ project: 'Project', editProject: 'Edit project', workingReport: 'Working report' }),
   /**
-   * The working report page and its rail entry (path to outputs, Task 10; design G1). The page's other words are the PDF's
+   * The working report page and its rail entry. The page's other words are the PDF's
    * (lib/documents/copy.ts: WORKING_REPORT_PAGE, draftLine, DOCUMENT_TITLES), so the screen and the download say the same things.
    * "Working report" in the rail is fixed copy.
    */
@@ -37,7 +37,7 @@ export const PROJECT_COPY = Object.freeze({
     /** Where an open item sits: page 1's one wording (lib/documents/copy.ts), shared with the PDF. */
     placeOf: WORKING_REPORT_PAGE.placeOf,
   }),
-  /** S-10's one primary action (plan 1C C11): after a save of the person's in this project, and before one. */
+  /** S-10's one primary action: after a save of the person's in this project, and before one. */
   continue: 'Continue recording',
   start: 'Start recording',
   /**
@@ -81,7 +81,7 @@ export const PROJECT_COPY = Object.freeze({
   whatMeans: (term: string) => `What does "${term}" mean?`,
   /** S-32 reached from the rail's Findings link with no project to go to (plan 1A Task 12, L2-65). */
   chooseForFindings: 'Choose a project to see its findings.',
-  /** S-32, Projects: one list, active and archived (plan 1B Task 12; spec 8, rule C8). The key keeps its 1A name. */
+  /** S-32, Projects: one list, active and archived. The key keeps its 1A name. */
   allProjects: Object.freeze({
     heading: 'Projects',
     newProject: 'New project',
@@ -91,7 +91,7 @@ export const PROJECT_COPY = Object.freeze({
     /** A plate's line of state: the word, and for an archived project the archive icon before it. */
     active: 'Active',
     archived: 'Archived',
-    /** No project at all: the title, then TERM_PROJECT's definition and one of the two sentences (plan 1B Task 12). */
+    /** No project at all: the title, then TERM_PROJECT's definition and one of the two sentences. */
     empty: Object.freeze({
       title: 'No projects yet',
       create: 'Create a project to start.',

@@ -1,4 +1,4 @@
-/* The inline confirmation (plan 1A Task 6, UX-29): a surface panel with a container border, in place, never a modal. Its
+/* The inline confirmation (UX-29): a surface panel with a container border, in place, never a modal. Its
    buttons wrap, Cancel first on every width; nothing about it moves. Forced colours keep the border and the buttons'. */
 .ui-confirm {
   margin: 0 0 var(--space-6);

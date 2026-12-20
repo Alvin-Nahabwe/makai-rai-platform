@@ -9,7 +9,7 @@ import { EMAIL_SHAPE_SOURCE } from '../../lib/redact';
 import { main as seedMain } from '../../prisma/seed';
 
 /**
- * T7d (final Plan 1b whole-branch review, 2026-08-05): `prisma/seed.ts`
+ * T7d: `prisma/seed.ts`
  * printed "Admin user already exists ✅" and returned as soon as
  * `ADMIN_EMAIL` matched an existing row — WITHOUT checking or setting
  * `role: 'admin'`. If that row got there by registering through the UI

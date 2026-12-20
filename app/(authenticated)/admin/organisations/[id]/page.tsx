@@ -34,7 +34,7 @@ const load = cache(async (id: string) => {
 });
 
 /**
- * The tab title (ruling L5-13, spec 7.5): "Organisation · {name} · " and the product name, for the administrator on an
+ * The tab title: "Organisation · {name} · " and the product name, for the administrator on an
  * organisation that exists; the static "Organisation · " and the product name for anyone else and for an unknown id, so
  * the title says nothing the page would not.
  */

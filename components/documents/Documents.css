@@ -163,7 +163,7 @@
   color: var(--color-ink-muted);
 }
 
-/* An issued document's facts (lane 6 row S9): label above value, the four side by side where they fit and wrapping on a phone. The
+/* An issued document's facts: label above value, the four side by side where they fit and wrapping on a phone. The
    value's own lines stack, so a definition under the fingerprint sits on its own line. */
 .documents-issued__facts {
   display: flex;

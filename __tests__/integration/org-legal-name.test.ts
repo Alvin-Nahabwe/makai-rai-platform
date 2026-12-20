@@ -12,7 +12,7 @@ import { listOrganisationsForAdmin, organisationForAdmin } from '../../lib/data/
 import type { CreateOrganisationResponse } from '../../types/api';
 
 /**
- * v0.6.1, Task 1: the institution's legal name is a column of `organizations`, not a field of an agreement record.
+ * The institution's legal name is a column of `organizations`, not a field of an agreement record.
  * Route 41 creates an organisation with it and no agreement; route 42 corrects the name or the legal name through a
  * definer function that keeps the earlier value in an `organisation_events` row. The migration is expand-only: the
  * old 15-argument create function still runs, and nothing is revoked.

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { load } from 'js-yaml';
 
 /**
- * D-429: a staging copy shows one notice on every page, so nobody takes its test data for real data. It shows only for the
+ * A staging copy shows one notice on every page, so nobody takes its test data for real data. It shows only for the
  * exact value `staging` of MAKRAI_ENVIRONMENT. The component is a server component with no client JavaScript; the root
  * layout puts it straight after the offline notice, the frame's second box before the shell (shell.css).
  */

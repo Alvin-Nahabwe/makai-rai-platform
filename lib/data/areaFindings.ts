@@ -51,7 +51,7 @@ export async function lockArea(tx: TenantTx, projectId: string, stage: Stage, ar
 
 /**
  * Design §6.3, inside the decision save's transaction after the version insert, for content that uses area findings. Only a
- * Partly or Not yet save takes the area key (ruling PR-6); any other status raises nothing and takes no lock. Holding the key
+ * Partly or Not yet save takes the area key; any other status raises nothing and takes no lock. Holding the key
  * of the question's `primaryArea` in `content`, then the `finding:<id>` lock of each finding the steps read, in id order:
  *  1. the question has an open earlier (shortfall) finding: nothing;
  *  2. L, the latest by raising version number of the question's earlier findings and of the area findings holding a line of
@@ -85,7 +85,7 @@ export async function raiseAreaLine(
   const earlier = await loadRecords(tx, earlierWhere);
   if (earlier.some((r) => r.state === 'open')) return null;
 
-  // 2. The acceptance stands (PR-4).
+  // 2. The acceptance stands.
   const latest = await latestByRaisingVersion(tx, projectId, questionId, earlier, await loadRecords(tx, holdingWhere));
   if (latest !== null && latest.state === 'closed_accepted_risk' && !(await raisesAfterAcceptance(tx, version, latest))) return null;
 
@@ -119,7 +119,7 @@ export async function raiseAreaLine(
 }
 
 /**
- * PR-4's L: of the question's earlier findings (raised by their own decision version) and the area findings holding a line of
+ * Of the question's earlier findings (raised by their own decision version) and the area findings holding a line of
  * the question (raised, for this purpose, by that line's decision version), the one with the highest raising version number.
  */
 async function latestByRaisingVersion(
@@ -219,7 +219,7 @@ export async function openEarlierAreas(tx: TenantTx, projectId: string): Promise
 }
 
 /**
- * Design §6.5 (re-review M-6): an area action that would leave the area finding of (project, stage, `areaId`) closed is
+ * Design §6.5: an area action that would leave the area finding of (project, stage, `areaId`) closed is
  * refused while an earlier finding shown in that area is open: 409 `earlier_finding_open` with the design's sentence.
  */
 export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string, stage: Stage, areaId: string): Promise<void> {

@@ -13,7 +13,7 @@ export function ShellPlace({ name, children }: { name: ShellPlaceName; children:
 }
 
 /**
- * The project slot's one client part (owner ruling R4). The signed-in layout renders the slot's element twice, once in the
+ * The project slot's one client part. The signed-in layout renders the slot's element twice, once in the
  * rail and once in the top bar, and each copy shows the piece made for its place: the rail block in the rail, the bar
  * context in the bar. Both pieces are server-rendered elements; this component only chooses between them, so the project
  * reaches the browser as the markup of those two pieces and nothing else (S5). Outside both places it renders nothing, on

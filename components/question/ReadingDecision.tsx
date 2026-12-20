@@ -52,7 +52,7 @@ export type ReadingDecisionProps = {
  */
 /**
  * The platform's own public origin, or null when none is configured. A link to that host stays on the platform, so the
- * page does not call it another site (coordinator's ruling, lane 2's review). publicOrigin() throws without AUTH_URL or
+ * page does not call it another site. publicOrigin() throws without AUTH_URL or
  * NEXTAUTH_URL (lib/publicOrigin.ts refuses to guess); then no link is treated as own and every one keeps the
  * "opens another site" warning: the safe side for a reader deciding whether to follow it.
  */

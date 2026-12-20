@@ -1,8 +1,8 @@
 import type { AcceptedKind } from '@/types/legal';
 
-/** The words of the legal-text screens that only server code shows (plan 1A Task 16b); no client file may import this module. */
+/** The words of the legal-text screens that only server code shows; no client file may import this module. */
 export const LEGAL_COPY = Object.freeze({
-  /** S-05 when a text the person accepted before has a newer version (plan 1B Task 7; spec 9.8). */
+  /** S-05 when a text the person accepted before has a newer version. */
   changes: Object.freeze({
     heading: 'The terms have changed',
     /** "Terms of service: version 1 is now version 2"; `name` is LEGAL_KIND_NAMES' lower-case name. */
@@ -50,7 +50,7 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
 });
 
 /**
- * What changed in each published version after version 1 of an accepted kind, by version (plan 1B Task 7, ruling L5-16): the
+ * What changed in each published version after version 1 of an accepted kind, by version: the
  * owner-approved summaries (O7, 15 Nov 2026), copied exactly from records/plans/2026-11-11-ux-redesign/legal-v2/
  * change-summaries.md, one paragraph per text, except privacy '3': that one is the owner's approval of 4 December 2026
  * (D-431), recorded in `Claude outputs/2026-11-29-findings-release-decisions.md`, not part of the 15 Nov pack. Plain summaries, not quoted legal text, so they are not wrapped in

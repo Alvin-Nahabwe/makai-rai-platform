@@ -1,7 +1,7 @@
 import { databaseReachable } from '@/lib/data/health';
 
 /**
- * Liveness for the uptime monitor and the container's own healthcheck (INFRA-12, D-236).
+ * Liveness for the uptime monitor and the container's own healthcheck.
  *
  * `{"status":"ok"}` with 200 when the database answers, `{"status":"unavailable"}` with 503
  * when it does not or does not answer in time. Nothing else is ever in the body: no version,

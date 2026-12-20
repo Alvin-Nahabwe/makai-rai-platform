@@ -1,4 +1,4 @@
-// The vocabulary generator (plan 1A, Task 7).
+// The vocabulary generator.
 //
 //   node scripts/vocabulary/generate.mjs <CONSOLIDATED.md> [--allow-missing-rules] [--out-dir <dir>]
 //

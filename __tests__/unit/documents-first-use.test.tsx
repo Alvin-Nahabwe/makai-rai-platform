@@ -18,7 +18,7 @@ import { firstUseProblems } from '../helpers/firstUseMarkup';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }) }));
 
 /**
- * Lane 6, builder B3 (spec 6, plan 1A Task 9): each checked term's first use on the documents page (S-18) and on both download-records
+ * Lane 6, builder B3: each checked term's first use on the documents page (S-18) and on both download-records
  * pages (S-20) sits beside its definition. The page components read the database, so each test renders the page's parts in the page's
  * order (app/(authenticated)/orgs/[slug]/projects/[id]/reviews/[reviewId]/documents/page.tsx and the two export pages) and applies the
  * crawl's own rule (lib/vocabulary/firstUse.ts) to the markup. The help lines are the e2e fixture content's, which the crawl reads.

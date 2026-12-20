@@ -6,7 +6,7 @@ import { escapeHtml } from '../../lib/email/escape';
 import { formatDay } from '../../lib/format/dates';
 
 /**
- * Task 9: `lib/email/templates.ts` holds the invitation body as a pure
+ * `lib/email/templates.ts` holds the invitation body as a pure
  * function — no I/O, no network, no env reads — so it is testable without
  * touching the real Resend transport at all. These tests exercise the
  * template directly, mirroring how `resolveOrgDispatch`

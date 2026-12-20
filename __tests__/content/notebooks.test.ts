@@ -809,7 +809,7 @@ describe('the linked-content generator', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Release (Task 17): the owner's pass is recorded, and only passed notebooks are served
+// Release: the owner's pass is recorded, and only passed notebooks are served
 // ---------------------------------------------------------------------------
 
 describe('release of the reviewed notebooks', () => {
@@ -817,7 +817,7 @@ describe('release of the reviewed notebooks', () => {
   const PUBLIC = join(ROOT, 'public', 'notebooks');
   const sha256 = (buf: Buffer): string => createHash('sha256').update(buf).digest('hex');
   const entryFor = (c: Control) => resources.notebooks.find((n) => n.controlId === c);
-  /** What a review record says about the domain review (Task 16 Step 2). `reviewed` is false without that section. */
+  /** What a review record says about the domain review. `reviewed` is false without that section. */
   function record(c: Control): { reviewed: boolean; reviewer?: string; qualifier?: string; date?: string; outcome?: string; sha?: string; body: string } {
     const whole = readFileSync(join(ROOT, 'docs', 'content', 'notebooks-review', `${c}.md`), 'utf8');
     const at = whole.lastIndexOf('## Domain review');

@@ -1,4 +1,4 @@
-/* Empty states (plan 1A Task 6). A quiet panel with a dashed container border: the place exists and is waiting, not
+/* Empty states. A quiet panel with a dashed container border: the place exists and is waiting, not
    broken. Words in ink at reading size; the action sits under them. Forced colours keep the border. */
 .ui-empty {
   margin: 0 0 var(--space-6);

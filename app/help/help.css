@@ -1,5 +1,5 @@
 /*
- * Help, /help (plan 1A Task 12, ruling L2-69): a reading page. One column no wider than the reading measure, headings on
+ * Help, /help: a reading page. One column no wider than the reading measure, headings on
  * the type ramp, each term and its definition read as one item, more space between groups than between items. Only the
  * tokens of app/globals.css; no card, no icon, no colour beyond ink and the link colour, no motion. It sits under the
  * public header (inside .public-layout, which centres its child in a flex row) and inside the shell's main. Sizes, weights,

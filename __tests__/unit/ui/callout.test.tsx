@@ -5,7 +5,7 @@ import { Callout } from '@/components/ui/Callout';
 import { Icon } from '@/components/ui/Icon';
 import { textOf } from '@/__tests__/helpers/markup';
 
-/** Plan 1A Task 6: Callout, a note or a caution inside the content. Not a live region. */
+/** Callout, a note or a caution inside the content. Not a live region. */
 
 const CSS = readFileSync('components/ui/Callout.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));

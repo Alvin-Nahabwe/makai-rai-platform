@@ -4,7 +4,7 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 
 /**
- * H-S7 and H-S9 (00-master.md E2). Every address a Playwright file uses comes
+ * H-S7 and H-S9. Every address a Playwright file uses comes
  * from the configured `baseURL`, which comes from E2E_PORT. A literal port in
  * a spec would send that spec to whichever server owns the port, which on a
  * shared machine can be another builder's.

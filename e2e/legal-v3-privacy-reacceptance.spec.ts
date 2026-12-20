@@ -13,7 +13,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * D-431: version 3 of the privacy notice adds the usage-count purpose and is `acceptance: required`. An account that
+ * Version 3 of the privacy notice adds the usage-count purpose and is `acceptance: required`. An account that
  * accepted version 2 of all three texts is asked about the privacy notice alone, sees the approved summary of what
  * changed, ticks one box and continues. The terms and the consent to storage abroad stay at version 2 and are not asked again.
  * Each context signs in from its own client address, as legal-v2-reacceptance.spec.ts does.

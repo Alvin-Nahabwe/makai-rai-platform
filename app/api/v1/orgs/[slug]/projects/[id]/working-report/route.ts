@@ -8,14 +8,14 @@ import { publicOrigin } from '@/lib/publicOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * GET the working report of a project as a draft PDF (path to outputs, Task 9; design G1, §5, §7). `?part=` is one of the report's
+ * GET the working report of a project as a draft PDF. `?part=` is one of the report's
  * parts (absent: the whole report); anything else answers 422 on `part`, and a stage's plan for a stage with no answers 404. Every
  * member who can read the record may download it, an archived project's too; nothing is stored (anti-goal 5) and the response is
  * `no-store`, so no cache keeps a draft. The gate runs before the part is read, so a non-member learns nothing from a bad part. The
  * refusals are route 17's (`documents/[documentId]/pdf`): 404 alike for a missing and a foreign project. The name in
  * `Content-Disposition` is the service's, from the part and the date, so it holds no team text.
  *
- * Under load (Task 16 fix, round 2): a download that gets no render lane in time answers 503 `report_busy` with `Retry-After`. One
+ * Under load: a download that gets no render lane in time answers 503 `report_busy` with `Retry-After`. One
  * whose client has gone while it waited answers 499 (nginx's "client closed request") with no body and no failure logged: nobody
  * is there to read it, and it is not a fault.
  *

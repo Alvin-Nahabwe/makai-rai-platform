@@ -18,7 +18,7 @@ describe('the slots the shell carries (ported unchanged from the sidebar test)',
   });
 
   it('M-39: the notice renders nothing for an account offered no newer text', async () => {
-    // ACC-a filled the slot (Task 12); an account with no acceptance row is offered nothing (lib/data/acceptances.ts).
+    // ACC-a filled the slot; an account with no acceptance row is offered nothing (lib/data/acceptances.ts).
     expect(await NewerLegalTextNotice({ userId: 'u1' })).toBeNull();
   });
 

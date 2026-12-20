@@ -1,7 +1,7 @@
 /**
  * The words of signing in and passwords. `AUTH_COPY` is read by server components (the pages); each client component
  * reads its own screen's constant below. The bundler ships this module whole to every page whose client code imports
- * it, separate constants included (ruling T16-18), so the constants are for reading, not for weight: every word here
+ * it, separate constants included, so the constants are for reading, not for weight: every word here
  * reaches the browser. Words only the server prints do not belong here (the password route's answers are
  * `PASSWORD_ROUTE_COPY` in `lib/http/api/copy.ts`).
  */
@@ -14,7 +14,7 @@ const PASSWORD_HINT = (min: number): string => `At least ${min} characters.`;
 /**
  * The admission's 429 (spec 9.7: the wait in words, beside the action), in whole minutes rounded up. It counts every
  * sign-in from a browser it does not know, across the platform (lib/auth/signInAdmission.ts, never per person or
- * address), so the words say that many people are signing in, not that this person tried too often (ruling L5-9). A
+ * address), so the words say that many people are signing in, not that this person tried too often. A
  * locked account answers M-20 instead.
  */
 const TOO_MANY_SIGN_INS = (minutes: number): string =>
@@ -23,7 +23,7 @@ const TOO_MANY_SIGN_INS = (minutes: number): string =>
     : `Too many people are signing in right now. Wait ${minutes} minutes, then try again.`;
 
 export const AUTH_COPY = Object.freeze({
-  /** The session's warning and notice words (UX-43, plan 1B Task 4), the same as IdleWarning's. */
+  /** The session's warning and notice words (UX-43), the same as IdleWarning's. */
   ...IDLE_TEXTS,
   titles: Object.freeze({
     signIn: 'Sign in',
@@ -32,7 +32,7 @@ export const AUTH_COPY = Object.freeze({
     changePassword: 'Change your password',
   }),
   /**
-   * S-02 and S-03's route stops in the gate frame (ruling L5-6): ask for the link, set the new password, then GATE_COPY's
+   * S-02 and S-03's route stops in the gate frame: ask for the link, set the new password, then GATE_COPY's
    * Sign in. Kept here, not in GATE_COPY: lib/shell/copy.ts is in every public page's first visit through PublicHeader,
    * S-04's included, whose weight may not grow (lead's weight rule); these two pages load this module already.
    */
@@ -40,7 +40,7 @@ export const AUTH_COPY = Object.freeze({
     askForLink: 'Ask for a link',
     setNewPassword: 'Set a new password',
   }),
-  /** S-01's route while D16 asks (ruling L5-27): Sign in is done, and the question is the current stop. */
+  /** S-01's route while D16 asks: Sign in is done, and the question is the current stop. */
   loginStops: Object.freeze({
     unsavedText: 'Unsaved text in this browser',
   }),
@@ -49,14 +49,14 @@ export const AUTH_COPY = Object.freeze({
   /** The heading of the forgot-password page: the action, not the problem (audit A 138). */
   resetHeading: 'Reset your password',
   backToSignIn: 'Back to sign in',
-  /** S-03's heading when its link is used, expired or unknown (design review I-6), with M-22 under it. */
+  /** S-03's heading when its link is used, expired or unknown, with M-22 under it. */
   linkUnusableHeading: 'This link cannot be used',
   showPassword: SHOW_PASSWORD,
   /** S-01's footer (A page verdict, S-01): accounts come only from an invitation; "Owner" is the role's name (§2). */
   noAccount: 'No account? You need an invitation. Ask an Owner of your organisation to invite you.',
   /** S-01 after the idle sign-out (C12), read from the hint IdleWarning leaves (lib/auth/idle.ts): the notice's sentence. */
   signedOutIdle: IDLE_TEXTS.endedIdle,
-  /** S-01 after the 7-day limit (C12): the in-page notice's sentence, one sentence per fact (design review M-5). */
+  /** S-01 after the 7-day limit (C12): the in-page notice's sentence, one sentence per fact. */
   signedOutAbsolute: IDLE_TEXTS.endedAbsolute,
   /** Under either signed-out line. */
   signedOutKept: 'Sign in again to carry on. Unsaved decisions and mitigations you typed in this browser come back when you open them again.',

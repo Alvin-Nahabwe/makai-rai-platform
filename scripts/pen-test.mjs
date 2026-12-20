@@ -281,7 +281,7 @@ async function testMethodCheck() {
 }
 
 // ---------------------------------------------------------------------------
-// Evidence upload attack surface (Task 11, O-19). This phase added the first
+// Evidence upload attack surface. This phase added the first
 // byte-accepting endpoint in the product (POST .../assessments/[id]/evidence)
 // — everything above this line is unauthenticated. These three cases need a
 // REAL session, so this section also adds the plumbing to get one.

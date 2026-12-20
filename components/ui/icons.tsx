@@ -1,5 +1,5 @@
 /**
- * The icon drawings of the components/ui kit (plan 1A B7): Lucide (https://lucide.dev), ISC licence, whose full text
+ * The icon drawings of the components/ui kit: Lucide (https://lucide.dev), ISC licence, whose full text
  * is components/ui/LICENSE-lucide.txt. One entry per icon, keyed by the plan's name; each entry is the list of the
  * drawing's child elements, copied unchanged from the upstream file. Every upstream file has the same root: viewBox
  * 0 0 24 24, fill none, stroke currentColor, stroke-width 2, round caps and joins, which components/ui/Icon.tsx writes.

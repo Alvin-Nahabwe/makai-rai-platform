@@ -34,7 +34,7 @@ const RULED_LABELS: Array<{ documentType: DocumentType; fieldId: string; in: 'ba
   // SRS 7.5.3 (line 2472): forms of "fail" never appear in documents; AL-7 covers question texts only (C4 RE-1, owner copy queued).
   { documentType: 'model_card', fieldId: 'MC-26', in: 'final', from: 'Known limitations and failure modes',
     label: 'Known limitations and conditions where the model should not be relied on' },
-  // Plan 1A Task 18c: the copy audit's RULED TEXT (C#371, C#372, C#374, C#375, C#377 to C#382; DC-07 by the lead's brief, X-1).
+  // The copy audit's RULED TEXT (C#371, C#372, C#374, C#375, C#377 to C#382; DC-07 by the lead's brief, X-1).
   { documentType: 'data_card', fieldId: 'DC-07', in: 'final', from: 'Is this a sample or complete collection? How was sampling done?',
     label: 'Is this a sample or complete collection? How was the sample chosen?' },
   { documentType: 'data_card', fieldId: 'DC-23', in: 'final', from: 'Could the dataset composition negatively affect future uses? Which bias checks were run, and their results',

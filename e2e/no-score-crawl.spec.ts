@@ -282,7 +282,7 @@ test('FR-RM-01 FR-RM-04: no page a crawled seat can reach shows a score shape', 
   const manifest = readManifest();
   const slug = manifest.orgs[0].slug;
 
-  // The crawl's OWN project (D-422 review I1), made over the app's own API before anything is crawled, with a decision, a
+  // The crawl's OWN project, made over the app's own API before anything is crawled, with a decision, a
   // finding and an opened and sealed stage review (e2e/helpers/crawlProject.ts), and the only project the crawl follows. Before
   // the e2e suite was sharded the crawl followed whatever projects earlier spec files had left in the organisation, so which
   // finding, review and seal pages it checked depended on the order the files ran in; in a shard it reached none of them.
@@ -296,7 +296,7 @@ test('FR-RM-01 FR-RM-04: no page a crawled seat can reach shows a score shape', 
   const follows = (pathname: string) => ownProject(pathname, crawlProject);
   const checked: string[] = [];
 
-  // The five role seats, then the platform administrator (units/ORG.md Task 8b), who must reach S-23 and S-25.
+  // The five role seats, then the platform administrator, who must reach S-23 and S-25.
   for (const seat of [...oneSeatPerRole(), adminSeat()]) {
     const mustReach = 'mustReach' in seat ? seat.mustReach : ['/admin/organisations', '/admin/accounts'];
     const context = await browser.newContext({ baseURL, storageState: seat.storageStatePath });

@@ -28,7 +28,7 @@ test.afterEach(closeOpenedContexts);
  *
  * 0.0.3-fixture: Q-PP-04 (good practice), Q-PP-05 (must-have), Q-PP-06 (good practice) and Q-PP-11 (must-have) have primary
  * area PP-03; Q-PP-01 and Q-PP-07 PP-01; Q-PP-17 is a must-have checklist of PP-02. Earlier findings are shortfall rows raised
- * from 0.0.1-fixture versions, as a pilot project's are (PR-1).
+ * from 0.0.1-fixture versions, as a pilot project's are.
  */
 const AREAS = process.env.E2E_CONTENT === 'areas';
 test.skip(!AREAS, 'needs E2E_CONTENT=areas (a server running 0.0.3-fixture); run this file alone with it set');
@@ -77,7 +77,7 @@ const openArea = (projectId: string, area: string) => testDb.finding.findFirstOr
 const s14 = (projectId: string) => `/orgs/${fx.org.slug}/projects/${projectId}/findings`;
 const s15 = (projectId: string, id: string) => `${s14(projectId)}/${id}`;
 /**
- * Task 13 re-review m1: a focused outcome scrolled into view stops clear of the viewport's bottom edge, with its focus ring whole
+ * A focused outcome scrolled into view stops clear of the viewport's bottom edge, with its focus ring whole
  * and a visible gap under it (at least --space-6, 24 px), not flush with the edge. Polled: at 375 px the document scrolls smoothly.
  */
 const ROOM_BELOW = 24;
@@ -87,7 +87,7 @@ async function expectRoomBelow(page: Page, line: Locator): Promise<void> {
     return box === null ? -1 : (page.viewportSize()?.height ?? 0) - (box.y + box.height);
   }, { message: 'the gap under the focused line, in px' }).toBeGreaterThanOrEqual(ROOM_BELOW);
 }
-/** S-14's "Accept the risk" link (ruling T13-R2): the accept opener in the query, the section in the hash. */
+/** S-14's "Accept the risk" link: the accept opener in the query, the section in the hash. */
 const acceptAt = (projectId: string, id: string) => `${s15(projectId, id)}?accept=1#f-close`;
 
 test.beforeAll(async ({ browser }) => {
@@ -180,7 +180,7 @@ test('AC 6: with an open earlier finding in the area, accepting the risk on the 
   await page.getByRole('button', { name: FINDINGS_COPY.acceptRisk.submit }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText(FINDINGS_COPY.failures.earlierFindingOpen);
   expect(await testDb.acceptedRisk.count({ where: { findingId: area.id } })).toBe(0);
-  // Round 2, N2: the area finding links its earlier finding by the gap sentence, and that page's heading and tab say the same.
+  // The area finding links its earlier finding by the gap sentence, and that page's heading and tab say the same.
   const earlierLink = page.locator('section[aria-labelledby="f-earlier"] a').first();
   await expect(earlierLink).toHaveText(gap('Q-PP-01'));
   await earlierLink.click();
@@ -326,7 +326,7 @@ test('keyboard (fix round 1, task ⚠️ 6; round 2 item 5): S-14 and S-15 main 
   await page.keyboard.press('Enter');
   // The link goes to ?accept=1#f-close; the page takes both out once it has honoured them (R3-1, T13-R2), so the path is waited on.
   await page.waitForURL((u) => u.pathname.endsWith(area.id) && u.search === '' && u.hash === '');
-  // Round 3: focus lands on the accept form's first field, not only the address's hash.
+  // Focus lands on the accept form's first field, not only the address's hash.
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
   await page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy).selectOption({ index: 1 });
   await tabTo(page, FINDINGS_COPY.acceptRisk.reason);
@@ -344,7 +344,7 @@ test('round 2 N1: after an opener has opened the form, a save that closes the fi
   await page.goto(`${s15(p.id, area.id)}?add=1#f-mitigations`);
   await expect.poll(() => focusInForm(page)).toBe(true);
   await expect.poll(() => new URL(page.url()).search).toBe('');
-  // Round 3: clearing the address leaves focus where it was, in the form.
+  // Clearing the address leaves focus where it was, in the form.
   expect(await focusInForm(page)).toBe(true);
   const form = page.getByRole('region', { name: FINDINGS_COPY.finding.mitigations }).locator('form');
   await form.getByRole('radio', { name: 'Done', exact: true }).check();
@@ -362,7 +362,7 @@ test('round 2 N1: after an opener has opened the form, a save that closes the fi
   await expect(form).toHaveCount(0);
   await expect(page.locator('#f-form-request')).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('f-form-request');
-  // Round 3 (ruling X-4): the closing save lands focus on the mitigations heading.
+  // Round 3: the closing save lands focus on the mitigations heading.
   await expect(page.locator('#f-mitigations')).toBeFocused();
   // The cause: the opener is taken out of the address once honoured (the hash kept), so the refresh has none to refuse.
   expect(new URL(page.url()).search).toBe('');

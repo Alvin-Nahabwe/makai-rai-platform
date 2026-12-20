@@ -243,7 +243,7 @@ describe('loadContinueTarget', () => {
 });
 
 /**
- * Plan 1B Task 9 (the rest): `loadHome`, Home's data for every role and state (spec 9.1), the variant chosen in review
+ * Plan 1B Task 9 (the rest): `loadHome`, Home's data for every role and state, the variant chosen in review
  * M13's order from `ctx.role`. Records come from the record fixture builder; the loader runs as the app role.
  */
 describe('loadHome', () => {

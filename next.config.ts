@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
    * unconditionally via `docker/Dockerfile:18`'s `COPY . .`) and
    * `package.json`'s `postbuild` script (`rm -rf .next/standalone/.env*`,
    * a second, independent layer for routes this file cannot anticipate).
-   * Register row D-149 (`docs/DEFERRED_REGISTER.md`) has the full
+   * Register row D-149 has the full
    * investigation, both rounds.
    */
   outputFileTracingExcludes: {

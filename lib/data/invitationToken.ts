@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
  * a future edit.
  *
  * sha256 hex digest, matching `invitations.tokenHash`'s
- * `invitations_tokenHash_is_sha256_hex` CHECK constraint (D-097).
+ * `invitations_tokenHash_is_sha256_hex` CHECK constraint.
  */
 export function hashInvitationToken(rawToken: string): string {
   return createHash('sha256').update(rawToken).digest('hex');

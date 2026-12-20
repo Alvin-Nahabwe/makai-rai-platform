@@ -1,5 +1,5 @@
 /**
- * The owner's sign-off records of content 5.0.0 (CW-04, FR-CNT-02; units/C-TXT.md Task 10). The hash match itself is
+ * The owner's sign-off records of content 5.0.0 (FR-CNT-02). The hash match itself is
  * CNT's check (`__tests__/unit/content-signoffs.test.ts`, `__tests__/unit/content-release.test.ts`); this file checks
  * what that one does not: every record has an approver and a time inside the sittings.
  *

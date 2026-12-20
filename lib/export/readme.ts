@@ -6,9 +6,9 @@
  * finding events are only `reopened` or `withdrawn`, and document events only `withdrawn`, with a reason
  * (migration 20261030000300_v060_03_tenant); `evidence/` and `documents/` hold only files whose bytes are
  * still stored; erased values are null and each erasure has a row under `tombstones`; a decision's reason is also null when
- * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0), and has no such row (I-2, D-425 row). C 401's last
+ * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0), and has no such row. C 401's last
  * sentence ("MAK-AI can send the format description on request") is left out: no code can show it true. The answerLabel
- * sentences (Task 6 Step B, design §7.2) match `lib/export/answerLabel.ts`: null for a withdrawal and for the gate, whose status is null.
+ * sentences match `lib/export/answerLabel.ts`: null for a withdrawal and for the gate, whose status is null.
  */
 export const README_TEXT = `MAK-AI RAI Platform: downloaded records
 

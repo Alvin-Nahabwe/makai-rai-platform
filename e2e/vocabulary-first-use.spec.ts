@@ -20,7 +20,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Plan 1A, Task 9: a screen's first use of a defined term sits beside its definition (lib/vocabulary/firstUse.ts holds
+ * A screen's first use of a defined term sits beside its definition (lib/vocabulary/firstUse.ts holds
  * the rule and its unit tests). Signed in as one seat of each role of the first fixture organisation, and as the platform
  * administrator, the crawl walks the pages reachable by links (e2e/helpers/reachablePages.ts, the claims crawl's
  * discovery) and, on each page, reads the visible text nodes of `main` outside `nav` in document order.
@@ -48,7 +48,7 @@ test.afterEach(closeOpenedContexts);
 
 const MAX_PAGES = 60;
 
-/** The elements that make a block: a term's definition must sit beside it (plan 1A Task 9; ruling L2-29). */
+/** The elements that make a block: a term's definition must sit beside it. */
 const BLOCK_SELECTOR = 'p, li, dt, dd, label, legend, th, td, h1, h2, h3, h4, h5, h6, .ui-field, .ui-callout';
 
 /** Every concept of the vocabulary; the rule checks those whose `defineOnFirstUse` is true. */

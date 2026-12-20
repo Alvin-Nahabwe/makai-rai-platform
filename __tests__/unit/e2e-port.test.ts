@@ -12,7 +12,7 @@ import { e2ePort, e2eBaseURL } from '../../e2e/helpers/port';
 const asEnv = (env: Record<string, string>) => env as NodeJS.ProcessEnv;
 
 /**
- * H-S7 (00-master.md E2): a Playwright run must never attach to another
+ * H-S7: a Playwright run must never attach to another
  * builder's server. The first two tests pin the helper; the `describe` below
  * pins the property itself, which is about `playwright.config.ts` as it loads:
  * a helper that throws proves nothing if the config never calls it.

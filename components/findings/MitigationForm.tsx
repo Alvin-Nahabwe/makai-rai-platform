@@ -143,7 +143,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const [evidenceKey, setEvidenceKey] = useState(0);
   // Each answer's text is a new node (B2), so a Retry that fails the same way is announced again.
   const [answers, setAnswers] = useState(0);
-  // A Retry answered by a refusal Retry cannot fix removes the focused Retry: focus goes to the alert (B1, ruling L5-4).
+  // A Retry answered by a refusal Retry cannot fix removes the focused Retry: focus goes to the alert.
   const [focusAlert, setFocusAlert] = useState(0);
   const alertBox = useRef<HTMLParagraphElement>(null);
   const upload = useMemo(() => activeUpload(value.status, rawUpload), [value.status, rawUpload]);   // the evidence block is gone, with its uploads, unless the status is Done
@@ -170,7 +170,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     if (store.current === null) { setCannotKeep(true); restored.current = true; return; }
     const r = restoreMitigationDraft(store.current, key, new Date(), p.base);
     if (r.kind === 'restored') {
-      // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said (fix round 1).
+      // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said.
       const added = p.base === null ? addFormControl(r.value, p.initialControl ?? null, p.controls) : { value: r.value, notice: null };
       setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
@@ -198,7 +198,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const kept = cannotKeep ? KEPT_IN_FORM : KEPT_ON_DEVICE;
   /**
    * Sends route 6 or 7. A Retry keeps the alert, and so the Retry button itself, mounted while its own request is in
-   * flight (busy, with its focus), until the answer replaces the alert or, on a save, removes it (ruling X-4). While a
+   * flight (busy, with its focus), until the answer replaces the alert or, on a save, removes it. While a
    * Retry is in flight the alert says "Saving..." in place of the failure it answers, so no stale "Not saved" line sits
    * on the page (B2); the answer is a new text node, so the same failure again is announced again.
    */
@@ -288,7 +288,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const shown = linkUnadded ? errors : errors.filter((e) => e.message !== EVIDENCE_COPY.link.typedNotAdded);
   const err = (f: string) => shown.find((e) => e.field === f)?.message ?? null;
   // The control picker's list (`controlOptions`): the finding's controls, plus the form's own chosen control when it is outside
-  // them, on an add form too, so a choice the finding stopped offering while the form was open (ruling T9-R3) stays visible and
+  // them, on an add form too, so a choice the finding stopped offering while the form was open stays visible and
   // can be set back to none instead of being sent unseen.
   const controlChoices = controlOptions(p.controls, value.followsControl, p.controlNames ?? []);
   const picker = controlPickerKept(pickerShown, controlChoices.length);

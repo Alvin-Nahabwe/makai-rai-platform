@@ -9,7 +9,7 @@ import { STAGES } from '@/types/record';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 
 /**
- * `defineTerms` (ruling X-5): the marker can repeat on a page, so the page sets it on the marker that holds the page's
+ * `defineTerms`: the marker can repeat on a page, so the page sets it on the marker that holds the page's
  * first use of "seal" and of the stage name. That marker's first item then marks both with `Term` and shows their
  * definitions in the same item; every other item, and every marker without it, is plain text.
  */

@@ -11,7 +11,7 @@ import './shell.css';
 const LIST_ID = 'shell-org-list';
 
 /**
- * The organisation switcher (plan 1A Task 11, ruling L2-53). One organisation is its name, with no control. Two or more are a
+ * The organisation switcher. One organisation is its name, with no control. Two or more are a
  * disclosure: a button naming the open organisation, and a list of the person's organisations under it, in the rail's flow.
  * Switching is a navigation to the other organisation's address, never a change of state, so browser tabs stay independent.
  *

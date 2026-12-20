@@ -24,7 +24,7 @@ type Recorder = Extract<HomeData, { variant: 'recorder' }>;
 /**
  * The person who records (spec 9.1; sketch home.png), in two columns from 1024 px, laid out by `recorderColumns`: with a
  * next step, the sketch's composition (left: next step, "Assigned to you", "Since…"; right: an Owner's or Admin's lists,
- * then the project's stages); without one, the stages and the lead lists take the left, main column (fix round 2, #8).
+ * then the project's stages); without one, the stages and the lead lists take the left, main column.
  * The document order is the reading order at every width; on a narrow screen the second column follows the first.
  */
 function RecorderHome({ data, uses }: { data: Recorder; uses: FirstUses }): ReactElement {
@@ -72,7 +72,7 @@ function leadOf(data: HomeData): string | null {
 }
 
 /**
- * Home (spec 9.1, plan 1B Task 10): per organisation and per role, chosen on the server (`loadHome`, T9.5). Every variant
+ * Home: per organisation and per role, chosen on the server (`loadHome`, T9.5). Every variant
  * opens with the welcome as the page's one h1 ("Welcome back, <name>.", or after joining the welcome line with the role's
  * sentence), then this browser's unsaved-changes line, then the variant's own content. A server component; the unsaved
  * line is the one client island.

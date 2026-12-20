@@ -76,7 +76,7 @@ import { readFileSync } from 'node:fs';
  * match before and after stripping); it is a stated limitation of the
  * heuristic, not a claim of a full lexer.
  *
- * Non-vacuity (O-7): proven by hand, not merely asserted. Added
+ * Non-vacuity: proven by hand, not merely asserted. Added
  * `const blended = (score.maturity + score.practices.inPlace) / 2;` to
  * `components/report/useFindingsData.ts` after the existing `const pct =
  * score.maturity;` line, re-ran, and confirmed the failure names that

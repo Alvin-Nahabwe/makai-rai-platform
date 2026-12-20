@@ -12,7 +12,7 @@ export type VersionEvidenceListProps = { orgSlug: string; items: EvidenceItemVie
 /**
  * The platform's configured public origin, read on the SERVER (it reads AUTH_URL or NEXTAUTH_URL, which the browser does
  * not have), or null when none is configured: then no link is called the platform's own and every web link keeps "opens
- * another site" (coordinator, T3c item 8). A client tree is handed the value as a prop, never reads it itself, so the
+ * another site". A client tree is handed the value as a prop, never reads it itself, so the
  * server's render and the browser's agree.
  */
 export function platformOrigin(): string | null {

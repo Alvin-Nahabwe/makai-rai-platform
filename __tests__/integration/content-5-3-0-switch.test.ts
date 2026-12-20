@@ -15,7 +15,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Findings release Task 12: once content 5.3.0 runs (`fv_5_3_0`, the registry row its migration inserts), an answer saved under
+ * Once content 5.3.0 runs (`fv_5_3_0`, the registry row its migration inserts), an answer saved under
  * 5.2.1 in production (`fv_5_2_1`) keeps its 5.2.1 label, raises no "good practice changed" marker (5.3.0 lists 5.2.1 in
  * `practiceSameAs`), keeps 5.2.1's words in its history, and the page names the question's primary area for the consequence
  * sentence; and a Partly save under 5.3.0 opens an area finding on the question's primary area, with no shortfall finding

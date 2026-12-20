@@ -117,7 +117,7 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     expect(plainText.indexOf(`${W.controls}:`)).toBeGreaterThan(plainText.indexOf('Open item 2'));
   });
 
-  // Task 13 re-review m2: the screen checks `controlsShown` itself, as the PDF and StageEnd do, rather than trusting the summary
+  // The screen checks `controlsShown` itself, as the PDF and StageEnd do, rather than trusting the summary
   // builder to leave the area's list empty when page 1 hides controls.
   it('on screen: page 1 hiding controls hides the area\'s list too, whatever the group holds', () => {
     const h = render(summary([byArea([item(1), item(2)])], false));

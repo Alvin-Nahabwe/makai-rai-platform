@@ -37,7 +37,7 @@ interface Props {
   members: MemberView[];
   /** Pending invitations; the page gives an empty list to a role without `member:invite` (obligation M10). */
   invitations: InvitationView[];
-  /** The five roles' words, from the server's one map (ruling L5-9): words only, never a decision. */
+  /** The five roles' words, from the server's one map: words only, never a decision. */
   roleWords: MemberRoleWords;
 }
 
@@ -67,7 +67,7 @@ export function invitedWords(response: InviteMemberResponse): string {
  * changed one a new id (UX-27, NFR-INT-02). Hiding a control a role may not use is a courtesy; each route checks
  * the role again (lib/authz/policy.ts).
  *
- * Focus (ruling X-4, register D-398 items 3 and 9): a confirmation opens on its first button (Cancel, or "Keep
+ * Focus: a confirmation opens on its first button (Cancel, or "Keep
  * invitation"); cancelling gives focus back to the control that opened it; its confirm button is the kit's
  * destructive one and is busy, keeping focus, while its own request is sent. After a result the status line takes
  * focus. The in-flight guard (`idle`) stays as the second line of defence against a second press.

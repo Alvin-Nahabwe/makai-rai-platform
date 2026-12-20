@@ -231,7 +231,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       <AreaLines d={d} />
       <AreaCloseBox d={d} />
       {d.closeBlocked ? (
-        // B2 (ruling R1): the finding stays open while a mitigation is Planned or In progress, so no button; the cause, when
+        // B2: the finding stays open while a mitigation is Planned or In progress, so no button; the cause, when
         // a closure is available, then the way on. Not named "Can be closed now": it cannot be.
         <section className="finding-close-box">
           {closing === null ? null : (

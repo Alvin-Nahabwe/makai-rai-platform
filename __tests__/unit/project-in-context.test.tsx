@@ -4,7 +4,7 @@ import type { Identity } from '@/lib/auth/identity';
 import type { ShellProject } from '@/lib/shell/types';
 
 /**
- * components/layout/ProjectInContext.tsx: the `@project` slot's renderer (owner ruling R4). Code review M5 (fix round 2):
+ * components/layout/ProjectInContext.tsx: the `@project` slot's renderer. Code review M5:
  * an address whose stage segment names no stage is the page's 404, so the slot shows no project block there either, and it
  * reads nothing for it.
  */
