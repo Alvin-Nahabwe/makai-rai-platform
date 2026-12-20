@@ -7,7 +7,8 @@ import { ROOT, repoFiles } from './helpers/repo-files';
  * A document that names a file names one that is in the repository. Two forms are checked in every Markdown file
  * that `repoFiles()` returns (tracked, or untracked and not ignored) outside the dated records: a relative Markdown
  * link or image, and a path in backticks that starts at a top-level directory of the repository. A backticked path
- * that starts with `../` is not checked. A reader who follows either form should land on a file.
+ * that starts with `../` is not checked, and fenced code, URLs and links that are only an anchor are skipped. A
+ * reader who follows either form should land on a file.
  *
  * Dated records (docs/adr, docs/releases, docs/content and docs/security) are left out because they describe the
  * tree as it stood on their date. A path with a wildcard or a placeholder is a pattern, not a file. A path with no
