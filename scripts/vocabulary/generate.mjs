@@ -90,16 +90,21 @@ function onlyKeys(object, allowed, where) {
  */
 export function readProperNames(root) {
   const indexFile = 'data/content/index.json';
-  const running = readJson(root, indexFile).running;
+  const index = readJson(root, indexFile);
+  const running = isPlainObject(index) ? index.running : undefined;
   if (!isText(running)) throw new VocabularyError(`${indexFile}: "running" is not a version string`);
   const file = `data/content/${running}/assessmentAreas.json`;
   const areas = readJson(root, file);
-  if (!Array.isArray(areas.controls)) throw new VocabularyError(`${file}: "controls" is not a list`);
+  if (!isPlainObject(areas) || !Array.isArray(areas.controls)) throw new VocabularyError(`${file}: "controls" is not a list`);
   const names = [];
   const seen = new Set();
   areas.controls.forEach((control, i) => {
+    if (!isPlainObject(control)) throw new VocabularyError(`${file}: controls[${i}] is not an object`);
+    if (control.resources !== undefined && !Array.isArray(control.resources)) {
+      throw new VocabularyError(`${file}: controls[${i}].resources is not a list`);
+    }
     (control.resources ?? []).forEach((resource, j) => {
-      if (!isText(resource.title)) throw new VocabularyError(`${file}: controls[${i}].resources[${j}] has no title`);
+      if (!isPlainObject(resource) || !isText(resource.title)) throw new VocabularyError(`${file}: controls[${i}].resources[${j}] has no title`);
       if (seen.has(resource.title)) return;
       seen.add(resource.title);
       names.push({ text: resource.title, source: `${file}:controls[${i}].resources[${j}].title` });

@@ -346,6 +346,52 @@ describe('build checks the vocabulary and derives the files', () => {
   });
 });
 
+describe('the content files of the wrong shape', () => {
+  const SHAPES: Array<[name: string, areas: unknown, needle: string]> = [
+    ['areas is null', null, '"controls" is not a list'],
+    ['a control is null', { controls: [null] }, 'controls[0] is not an object'],
+    ['a control is a text', { controls: [{ resources: [] }, 'C-2'] }, 'controls[1] is not an object'],
+    ['resources is an object', { controls: [{ resources: {} }] }, 'controls[0].resources is not a list'],
+    ['resources is null', { controls: [{ resources: null }] }, 'controls[0].resources is not a list'],
+    ['a resource is null', { controls: [{ resources: [{ title: 'Fine' }, null] }] }, 'controls[0].resources[1]'],
+  ];
+  const content = (areas: unknown, index: unknown) => (root: string) => {
+    mkdirSync(join(root, 'data/content/9.9.9'), { recursive: true });
+    writeFileSync(join(root, 'data/content/index.json'), JSON.stringify(index));
+    writeFileSync(join(root, 'data/content/9.9.9/assessmentAreas.json'), JSON.stringify(areas));
+  };
+
+  it('readProperNames fails with a VocabularyError naming the path, one case per shape', () => {
+    const cases = [...SHAPES.map(([name, areas, needle]) => ({ name, areas, index: { running: '9.9.9' }, needle })),
+      { name: 'index.json is null', areas: { controls: [] }, index: null, needle: 'data/content/index.json' }];
+    for (const { name, areas, index, needle } of cases) {
+      const root = mkdtempSync(join(tmpdir(), 'vocab-'));
+      try {
+        content(areas, index)(root);
+        try { fails(() => readProperNames(root), needle); } catch (e) { throw new Error(`${name}: ${(e as Error).message}`); }
+      } finally { rmSync(root, { recursive: true, force: true }); }
+    }
+  });
+
+  it('the command exits 2 with "vocabulary: <path>: <reason>", not a stack trace, and writes nothing', () => {
+    for (const [name, areas] of SHAPES) {
+      const root = tree((r) => {
+        const running = JSON.parse(read(join(r, 'data/content/index.json'))).running;
+        writeFileSync(join(r, `data/content/${running}/assessmentAreas.json`), JSON.stringify(areas));
+        for (const f of OUTPUTS.slice(1)) writeFileSync(join(r, f), 'stale\n');
+      });
+      try {
+        const before = snapshot(root);
+        const r = spawnSync(process.execPath, [join(root, 'scripts/vocabulary/generate.mjs')], { encoding: 'utf8', cwd: root });
+        expect(r.status, `${name}: ${r.stderr}`).toBe(2);
+        expect(r.stderr, name).toMatch(/^vocabulary: data\/content\/[^:]+\/assessmentAreas\.json: /);
+        expect(r.stderr, name).not.toContain('    at ');
+        expect(snapshot(root), name).toEqual(before);
+      } finally { rmSync(root, { recursive: true, force: true }); }
+    }
+  });
+});
+
 describe('the command', () => {
   const run = (root: string, args: string[] = [], script = join(root, 'scripts/vocabulary/generate.mjs')) =>
     spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', cwd: root });
