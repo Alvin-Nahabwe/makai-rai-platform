@@ -9,8 +9,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * The reading view for a Reviewer and a Viewer (lane 1 Task 3 of the Route rebuild, to
- * directions/surfaces/viewer-reading.png): one decision with a file and a link, in a seal, with an open finding whose
+ * The reading view for a Reviewer and a Viewer: one decision with a file and a link, in a seal, with an open finding whose
  * mitigation is overdue. Each reader sees the card, the evidence (a Download button; a link that says it opens another
  * site and never shows its address), what is still open with the overdue phrase, the sealed copy and the way on, with no
  * form; at 1440, 1280 and 375 the page is captured into test-results/reading-view/ for the design review.
@@ -106,7 +105,7 @@ for (const role of ['viewer', 'reviewer'] as const) {
 
     const aside = page.locator('[data-region="reading-aside"]');
     await expect(aside.getByRole('heading', { level: 2, name: R.sealedHeading })).toBeVisible();
-    // Every term-and-definition line is small print, under Still open and in the sealed copy alike (design review 3 S4-N8).
+    // Every term-and-definition line is small print, under Still open and in the sealed copy alike.
     const defSizes = await page.locator('.reading-def').evaluateAll((els) => els.map((e) => getComputedStyle(e).fontSize));
     expect(defSizes).toEqual(['14px', '14px', '14px', '14px']);
     await expect(aside.getByRole('link', { name: R.next(2) })).toBeVisible();

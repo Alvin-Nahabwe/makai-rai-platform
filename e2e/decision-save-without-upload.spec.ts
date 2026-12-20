@@ -5,7 +5,7 @@ import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { M11 } from '../lib/decision/copy';
 
 /**
- * Review B I-r4-1: "Save without this file" while a file is uploading saves the decision without it and says "When the
+ * "Save without this file" while a file is uploading saves the decision without it and says "When the
  * upload has finished, save again to add it." That promise holds only if the upload keeps going after the save: the new
  * version the save makes must not replace the evidence block (whose unmount aborts its uploads and drops an aborted one from
  * the list without a word). These cases hold the upload with page.route across the save and the new version's arrival.
@@ -79,7 +79,7 @@ test('I-r4-1: when the upload left out then fails, nothing waits forever: Save w
   await expect(page.locator('[data-upload-progress]')).toHaveCount(0);
   await page.locator('.decision-save-bar').getByRole('button', { name: F.save, exact: true }).click();
   const wait = page.locator('[data-upload-wait]');
-  // The owner's words of 14:30 for a failed file: it will not finish by itself.
+  // The words for a failed file: it will not finish by itself.
   await expect(wait).toContainText(`left-out-fails.pdf${F.waiting.failed}`);
   const sent = page.waitForRequest(isDecisionPost);
   await wait.getByRole('button', { name: F.saveWithout(1) }).click();

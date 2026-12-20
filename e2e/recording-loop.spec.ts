@@ -10,8 +10,8 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Plan 1C Task 3, All questions (page variant): the "Show" filter as chips with JavaScript off and on, the 28-question
- * stage reflowing at 320 px (Review Focus 4), and a browser that blocks storage (Review Focus 5). Every project is new,
+ * All questions (page variant): the "Show" filter as chips with JavaScript off and on, the 28-question
+ * stage reflowing at 320 px, and a browser that blocks storage. Every project is new,
  * so every question has no decision. Question counts are 0.0.1-fixture's: post-processing holds 28.
  */
 test.beforeEach(async ({ page }) => { failOnDialog(page); });

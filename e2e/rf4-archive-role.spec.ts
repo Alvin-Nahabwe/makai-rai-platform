@@ -18,15 +18,16 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Review Focus RF-4 (FR-PRJ-03, FR-MEM-03): a write refused on a page that was already open is refused on the server too,
+ * FR-PRJ-03, FR-MEM-03: a write refused on a page that was already open is refused on the server too,
  * and the page says so in the message the SRS gives. Member B (an admin, the one role that can save, upload, seal and
  * generate, FR-AUTHZ-01) holds four pages open: S-12 with a typed reason, S-15's mitigation form ready to save and to take
- * a file, S-17's seal button, and S-18's preview. Owner A then archives the project (route 21), or lowers B to viewer (route 26), and B presses
- * each control. Each page shows its refusal, and the rows of the five record tables of this organisation are unchanged:
- * the property is the row counts, not only the message (obligation VP-S6).
+ * a file, S-17's seal button, and S-18's preview. Owner A then archives the project
+ * (POST /api/v1/orgs/<slug>/projects/<id>/archive), or lowers B to viewer (PATCH /api/v1/orgs/<slug>/members/<userId>),
+ * and B presses each control. Each page shows its refusal, and the rows of the five record tables of this organisation
+ * are unchanged: the property is the row counts, not only the message.
  *
- * S-18 (DOC-a) is the fourth page: B has pressed Generate before the change, which shows the preview and writes nothing
- * (route 15), and presses **Issue this document** (route 16, the write) after it.
+ * S-18 is the fourth page: B has pressed Generate before the change, which shows the preview and writes nothing, and
+ * presses **Issue this document** (the write) after it.
  *
  * The organisation is this file's own: lowering a role and archiving a project would break the shared fixture seats of
  * every spec that runs after this one. The counts are scoped to it, so a spec running in another worker does not move them.
@@ -35,8 +36,8 @@ test.afterEach(closeOpenedContexts);
 const S12_M12 = DECISION_OUTCOME_COPY.save.archived;
 const S12_M09 = DECISION_OUTCOME_COPY.save.forbidden;
 /**
- * S-17's seal refusals are not M-12 and M-09: REV-b's C4 ruling CR-6 (owner copy, components/review/reviewText.ts:111-112)
- * gives a seal its own sentences, because a seal keeps nothing on the device. The spec checks the words the page shows.
+ * S-17's seal refusals are not M-12 and M-09: a seal has its own sentences (REVIEW_COPY.confirm),
+ * because a seal keeps nothing on the device. The spec checks the words the page shows.
  */
 const SEAL_ARCHIVED = REVIEW_COPY.confirm.archived;
 const SEAL_ROLE = REVIEW_COPY.confirm.roleChanged;

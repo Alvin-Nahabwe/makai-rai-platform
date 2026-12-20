@@ -9,8 +9,7 @@ export type ProjectList = () => Promise<Array<{ name: string; description: strin
  * `readWords` collapses it. It fails when the list is empty, because an empty list would pass for an
  * organisation with nothing in it (the crawl creates a project first, so there is one).
  *
- * Moved unchanged from e2e/claims-crawl.spec.ts so that e2e/vocabulary-first-use.spec.ts skips the same team-typed texts
- * (ruling X-1 (3)).
+ * Moved unchanged from e2e/claims-crawl.spec.ts so that e2e/vocabulary-first-use.spec.ts skips the same team-typed texts.
  */
 export async function projectTexts(list: ProjectList): Promise<string[]> {
   const projects = await list();

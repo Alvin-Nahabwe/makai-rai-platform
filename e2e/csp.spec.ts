@@ -21,7 +21,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * P5: every page route loads and hydrates under the PRODUCTION Content-Security-Policy
+ * Every page route loads and hydrates under the PRODUCTION Content-Security-Policy
  * with zero violations.
  *
  * Why a route sweep and not a fixture in each spec: CI serves the app with `next start`
@@ -43,7 +43,7 @@ test.afterEach(closeOpenedContexts);
  * invitation token), so this spec makes them over the app's own API in
  * `beforeAll`, the way `role-matrix.spec.ts` does. It touches nothing in the shared setup.
  * The `/admin/*` pages render only for the platform administrator, so they are visited with the e2e run's one
- * administrator seat (`adminSeat()`, written by the setup project; units/ORG.md Task 8b): the database keeps a single
+ * administrator seat (`adminSeat()`, written by the setup project): the database keeps a single
  * administrator (NFR-SEC-19), so the spec builds none of its own.
  */
 
@@ -51,8 +51,8 @@ test.afterEach(closeOpenedContexts);
 // a database is needed. CI is where this has a server and a database.
 test.skip(!process.env.CI, 'needs npm run start');
 
-/** The sign-in check's login is rate limited per client address, so it gets its own,
- * the same way `auth.setup.ts` gives each seat one. */
+/** The sign-in check's login gets its own client address, the same way `auth.setup.ts` gives each seat one;
+ * sign-in is not limited by that address (proxy.ts). */
 const ADMIN_CLIENT_IP = '10.43.0.1';
 /** The same, for the account that signs in to reach S-05 (below). */
 const UNACCEPTED_CLIENT_IP = '10.43.0.2';
@@ -99,7 +99,7 @@ const NO_LINK_TO_FOLLOW: Record<string, string> = {};
 
 /**
  * Pages whose data loader is still a typed stub that throws, so the page answers 500 by design until its
- * producer fills the loader (the K0b shell of S-12). While the stub's `// CONTRACT_STUB: <producer>` marker sits
+ * producer fills the loader (the shell of S-12). While the stub's `// CONTRACT_STUB: <producer>` marker sits
  * directly above its export (the check `__tests__/lint/no-contract-stubs.test.ts` uses), the sweep expects exactly
  * a 500 from the page and skips the CSP and hydration checks for that page only. The producer deletes the marker
  * in the commit that fills the stub, and the page then goes through every check like any other, so this entry
@@ -146,9 +146,9 @@ type DynamicValues = {
    * in one place and a different record in another. */
   ids: Record<string, string | undefined>;
   token?: string;
-  /** A stage review of the project (route 12), for S-16 and S-17's `[reviewId]`. */
+  /** A stage review of the project (`POST .../reviews`), for S-16 and S-17's `[reviewId]`. */
   reviewId?: string;
-  /** S-15 only: a finding of the sweep's project (route 5 raises one). */
+  /** S-15 only: a finding of the sweep's project (`POST .../findings` raises one). */
   findingId?: string;
 };
 
@@ -187,7 +187,7 @@ function whoFor(file: string): Who {
   throw new Error(`${file}: not under a route group this spec knows how to sign in for`);
 }
 
-/** Page files that only redirect permanently (ACC-a Task 13): the sweep follows them and checks S-06 where they land. */
+/** Page files that only redirect permanently: the sweep follows them and checks S-06 where they land. */
 const REDIRECTS_TO: Record<string, string> = { '/terms': '/legal/terms', '/privacy': '/legal/privacy' };
 
 function buildRoutes(values: DynamicValues): Route[] {
@@ -404,7 +404,7 @@ test.beforeAll(async () => {
       'invitation create',
     );
 
-    // S-16 and S-17 need a review of the project: opened through route 12, as a team opens one.
+    // S-16 and S-17 need a review of the project: opened through `POST .../reviews`, as a team opens one.
     const review = await ok(
       await api.post(`/api/v1/orgs/${org.slug}/projects/${project.id}/reviews`, {
         data: { requestId: randomUUID(), stage: 'pre-processing', preparedFor: null },
@@ -412,7 +412,7 @@ test.beforeAll(async () => {
       'stage review open',
     );
 
-    // S-15 needs a finding to open: a team finding raised through route 5 (the same origin as the page).
+    // S-15 needs a finding to open: a team finding raised through `POST .../findings` (the same origin as the page).
     const finding = await ok(
       await api.post(`/api/v1/orgs/${org.slug}/projects/${project.id}/findings`, {
         headers: { origin: String(test.info().project.use.baseURL) },
@@ -430,9 +430,9 @@ test.beforeAll(async () => {
         '/orgs/[slug]/projects/[id]/findings': project.id,
         '/orgs/[slug]/projects/[id]/findings/[findingId]': project.id,
         '/orgs/[slug]/projects/[id]': project.id,
-        '/orgs/[slug]/projects/[id]/export': project.id,   // S-20 for one project (EXP)
+        '/orgs/[slug]/projects/[id]/export': project.id,   // S-20 for one project
         '/orgs/[slug]/projects/[id]/stages/[stage]': project.id,
-        '/orgs/[slug]/projects/[id]/stages/[stage]/end': project.id,   // G3, the stage's end screen
+        '/orgs/[slug]/projects/[id]/stages/[stage]/end': project.id,   // the stage's end screen
         '/orgs/[slug]/projects/[id]/stages/[stage]/next': project.id,   // UX-44, redirect-only: lands on a question or the end screen
         '/orgs/[slug]/projects/[id]/report': project.id,   // the project's working report on screen
         '/orgs/[slug]/projects/[id]/edit': project.id,
@@ -440,9 +440,9 @@ test.beforeAll(async () => {
         '/orgs/[slug]/projects/[id]/reviews/new': project.id,
         '/orgs/[slug]/projects/[id]/reviews/[reviewId]': project.id,
         '/orgs/[slug]/projects/[id]/reviews/[reviewId]/seal': project.id,
-        '/orgs/[slug]/projects/[id]/reviews/[reviewId]/documents': project.id,   // S-18 (DOC-a)
+        '/orgs/[slug]/projects/[id]/reviews/[reviewId]/documents': project.id,   // S-18
         '/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/history': project.id,
-        '/admin/organisations/[id]': org.id,   // S-24 detail of a fixture organisation (ORG)
+        '/admin/organisations/[id]': org.id,   // S-24 detail of a fixture organisation
       },
     };
   } finally {
@@ -483,7 +483,7 @@ test('every page route hydrates under the production CSP', async ({ browser }) =
   const pendingPages: string[] = [];
   try {
     // The sign-in form is submitted under the same policy, so the sign-in flow is covered too: by the owner seat 0
-    // (the administrator's password is not in the manifest, units/ORG.md Task 8b) in a context of its own, and by the
+    // (the administrator's password is not in the manifest) in a context of its own, and by the
     // account that reaches S-05. If one fails it is reported; the rest of the sweep still runs.
     const signIn = await policedContext(browser, csp, { clientIp: ADMIN_CLIENT_IP });
     for (const [who, account, context] of [['owner seat 0', owner, signIn], ['unaccepted', unacceptedUser, contexts.unaccepted]] as const) {

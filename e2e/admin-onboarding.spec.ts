@@ -24,7 +24,7 @@ test.afterEach(closeOpenedContexts);
  * name and first owner (S-24), correct the legal name, recover the first owner (resend, revoke, issue again with the controller's request reference), and
  * see it on S-23; the administrator pages hold no record content (FR-ORG-03, NFR-SEC-04 (c)); an organisation address
  * gives the administrator the same S-31 as a non-member (UX-05); the removed creation paths answer 404 (FR-ORG-04);
- * keyboard, axe and reflow (NFR-A11Y-02, NFR-A11Y-05). The administrator is the run's one seat (adminSeat(), Task 8b).
+ * keyboard, axe and reflow (NFR-A11Y-02, NFR-A11Y-05). The administrator is the run's one seat (adminSeat()).
  */
 
 const CREATE = ADMIN_FORMS_COPY.create;
@@ -87,7 +87,7 @@ test('FR-ORG-01 FR-ORG-02 UX-23: the administrator creates an organisation and r
   // The e2e server has no mail sender, so this is UX-23's failure branch: the sentence in the status region, the link.
   const createStatus = page.getByRole('main').getByRole('status').first();
   await expect(createStatus).toHaveText(`${CREATE.createdPrefix} ${COPY_LINK_COPY.emailFailed}`);
-  // The pressed button went with the form: focus is on the status line that holds the result (rulings X-4, L5-14).
+  // The pressed button went with the form: focus is on the status line that holds the result.
   await expect(createStatus).toBeFocused();
   await expect(page.getByRole('button', { name: COPY_LINK_COPY.copy })).toBeEnabled();
   await expect(page.getByLabel(COPY_LINK_COPY.linkLabel, { exact: true })).toHaveValue(/\/invitations\/[0-9a-f]{64}$/);
@@ -120,7 +120,7 @@ test('FR-ORG-01 FR-ORG-02 UX-23: the administrator creates an organisation and r
   await page.getByLabel(OWNER.emailLabel).fill(`second-${ownerEmail}`);
   await page.getByLabel(OWNER.referenceLabel).fill('CTRL-J01');
   await page.getByRole('button', { name: OWNER.submit, exact: true }).click();
-  // No link was asked for: the sentence names the link box's button (answer Q21).
+  // No link was asked for: the sentence names the link box's button.
   await expect(page.getByText(`${OWNER.createdPrefix} ${COPY_LINK_COPY.emailFailedNoLink}`)).toBeVisible();
   await expect(page.getByRole('button', { name: COPY_LINK_COPY.resend })).toBeVisible();
   await page.reload();
@@ -165,7 +165,7 @@ test('UX-23 FR-ORG-02: with the email failed and no link shown, Resend and show 
   await page.goto('/admin/organisations/new');
   await fillCreate(page, name, `nolink-${randomUUID().slice(0, 8)}@fixture.test`);
   await page.getByRole('button', { name: CREATE.submit }).click();
-  // No link on the screen: the sentence names the button the link box offers (answer Q21).
+  // No link on the screen: the sentence names the button the link box offers.
   await expect(page.getByRole('main').getByRole('status').first()).toHaveText(`${CREATE.createdPrefix} ${COPY_LINK_COPY.emailFailedNoLink}`);
   await expect(page.getByLabel(COPY_LINK_COPY.linkLabel, { exact: true })).toHaveCount(0);
   const resendWithLink = page.getByRole('button', { name: COPY_LINK_COPY.resend });
@@ -173,7 +173,7 @@ test('UX-23 FR-ORG-02: with the email failed and no link shown, Resend and show 
   // The link is on the screen now: the sentence says to send it another way.
   await expect(page.getByRole('main').getByRole('status').first()).toHaveText(`${OWNER.resentPrefix} ${COPY_LINK_COPY.emailFailed}`);
   await expect(resendWithLink).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('status').first()).toBeFocused();   // the pressed button is gone (X-4, L5-14)
+  await expect(page.getByRole('main').getByRole('status').first()).toBeFocused();   // the pressed button is gone
   const link = await page.getByLabel(COPY_LINK_COPY.linkLabel, { exact: true }).inputValue();
   expect(link).toMatch(/\/invitations\/[0-9a-f]{64}$/);
   const outsider = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -247,7 +247,7 @@ test('SC 2.4.11 (D-349): a refresh that adds the resent invitation\'s row after 
     await expect(confirm).toBeInViewport({ ratio: 1 });
   } finally {
     // Released and removed whatever happened above, so a failure cannot leave the held request waiting for ever. The
-    // unroute waits for a handler still running (register D-382's repair): released, it may still call continue().
+    // unroute waits for a handler still running: released, it may still call continue().
     release();
     await page.unrouteAll({ behavior: 'wait' });
   }
@@ -400,7 +400,7 @@ test('NFR-A11Y-02 NFR-A11Y-05: J-01 by keyboard; S-07 and S-23 to S-25 pass axe 
   await expectFocusVisibleAndUncovered(page);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main').getByRole('status').first()).toHaveText(/^Created\./);
-  // J-01's recovery by keyboard alone, on the detail page: Resend, Cancel and its confirmation, Send a new one (C4 SPEC-2).
+  // J-01's recovery by keyboard alone, on the detail page: Resend, Cancel and its confirmation, Send a new one.
   await tabTo(page, page.getByRole('link', { name: CREATE.open }));
   await expectFocusVisibleAndUncovered(page);
   await page.keyboard.press('Enter');

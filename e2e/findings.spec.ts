@@ -28,8 +28,8 @@ test.afterEach(closeOpenedContexts);
 
 /**
  * S-14 and S-15 in the browser (FR-FND-02 to FR-FND-08, UX-14 to UX-17, UX-29, UX-06, UX-07, NFR-A11Y-02, NFR-A11Y-05, NFR-SEC-11).
- * The spec builds its own organisation with K0a's record fixture (so the findings it opens are its own), signs each role in once
- * through the login form, and keeps the sessions for the tests. The S-12 case needs DEC-b's page and skips while S-12 is a stub
+ * The spec builds its own organisation with the record fixture (so the findings it opens are its own), signs each role in once
+ * through the login form, and keeps the sessions for the tests. The S-12 case skips while S-12 is a stub
  * (never under RELEASE_CANDIDATE=1).
  */
 const ROLES: readonly OrgRole[] = ['owner', 'admin', 'assessor', 'reviewer', 'viewer'];
@@ -168,7 +168,7 @@ test('UX-17 FR-FND-05: the admin accepts a risk and the sentence follows the cho
   await expect(page.getByText(AR.willShow('Ethics committee'))).toBeVisible();
   await page.getByLabel(AR.reason).fill('Minutes of 30 Oct 2026, item 4.');
   await page.getByRole('button', { name: AR.submit }).click();
-  // A3: the header names the role alone, exactly as the form's sentence said it would.
+  // The header names the role alone, exactly as the form's sentence said it would.
   await expect(page.getByText(new RegExp(`^${literal(FINDINGS_COPY.finding.acceptedHeaderStart)}Ethics committee\\) on `))).toBeVisible();
 });
 
@@ -194,7 +194,7 @@ test.describe('UX-06 UX-07 FR-RM-04: sentinel counts on S-14 and S-15 (round 12,
     const base = `/orgs/${fx.org.slug}/projects/${project.id}/findings`;
     await page.goto(base);
     for (const [name, n] of [['Pre-processing', 41], ['In-processing', 29], ['Post-processing', 13]] as const) {
-      await expect(page.getByRole('heading', { name: `${name}: ${n} findings` })).toBeVisible();          // R13-9: the count each stage group carries
+      await expect(page.getByRole('heading', { name: `${name}: ${n} findings` })).toBeVisible();          // the count each stage group carries
     }
     expect(await page.locator('.status-label').count()).toBeGreaterThan(0);
     await expectNoCrossStageTotal(page, { 'pre-processing': [41], 'in-processing': [29], 'post-processing': [13] });
@@ -219,7 +219,7 @@ test('UX-29 UX-42: withdrawing a team finding confirms in place, takes focus, an
   await page.goto(s15.team);
   const trigger = page.getByRole('button', { name: ACT.withdrawTrigger });
   await trigger.click();
-  // Ruling X-4: the confirmation's first field takes focus, never its confirm button.
+  // The confirmation's first field takes focus, never its confirm button.
   const group = page.getByRole('group', { name: new RegExp(`^${literal(ACT.objectName(''))}`) });
   await expect(group.getByLabel(ACT.reason)).toBeFocused();
   await group.getByRole('button', { name: ACT.cancel }).click();   // the confirmation is a role=group; the accept form has a Cancel of its own
@@ -373,7 +373,7 @@ test('B2 (stuck): a finding whose close was pressed while a mitigation was Plann
   failOnDialog(page);
   const url = `/orgs/${fx.org.slug}/projects/${project.id}/findings/${f.id}`;
   await page.goto(url);
-  // The close an earlier page (v0.6.2) sent while the mitigation was Planned: the server now refuses it (route decision R11).
+  // The close an earlier page (v0.6.2) sent while the mitigation was Planned: the server now refuses it.
   const pressed = await page.request.post(`/api/v1${url}/close-by-decision`, {
     data: { requestId: crypto.randomUUID(), decisionVersionId: done.id }, headers: { origin: new URL(page.url()).origin },
   });
@@ -393,7 +393,7 @@ test('B2 (stuck): a finding whose close was pressed while a mitigation was Plann
   await expect(page.locator('.finding-close-box')).toHaveCount(0);
 });
 
-/** A project with one shortfall finding on `questionId` from a Not yet decision, then the decision that closes it (R2, R3 paths). */
+/** A project with one shortfall finding on `questionId` from a Not yet decision, then the decision that closes it. */
 async function closablePath(name: string, to: 'done' | 'withdrawn' | 'gate'): Promise<{ url: string; question: string }> {
   const content = await testDb.frameworkVersion.findFirstOrThrow({ where: { semver: '0.0.1-fixture' } });
   const project = await addProject(fx, { name });

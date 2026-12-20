@@ -9,9 +9,9 @@ import { QUESTION_COPY } from '../lib/question/copy';
 import { UI_COPY } from '../lib/ui/copy';
 
 /**
- * The question page's frame (lane 1 Task 1, the Route sketch): the question in words is the h1, the decision follows it
+ * The question page's frame: the question in words is the h1, the decision follows it
  * in the main column, and the guidance is an aside, below the decision from 72.5rem with the stage's questions as a column
- * on the left, beside it from 90rem, and after it on a narrow one (owner's decision "Route column", 14 November 2026). From
+ * on the left, beside it from 90rem, and after it on a narrow one. From
  * 72.5rem the top strip (breadcrumb and tally) runs across; under it the position strip. e2e/question-frame-route.spec.ts
  * holds the strips, the 1280 by 800 gate, the focus ring and the frame's states.
  * Every project is new, so no question has a decision. Q-PP-01 has the longest text of the fixture bundle the server
@@ -53,7 +53,7 @@ const lastStatus = (page: Page) => page.locator('.ui-radio-card:has(#decision-st
 
 /** The status choice is wholly in the first view: nothing has scrolled, and its last option's card ends above the fold. */
 async function expectStatusInFirstView(page: Page, height: number, what: string): Promise<void> {
-  // From 1024 px the content's scroller is the root layout's frame (the shell's fix round 4, D23; main before it). Every
+  // From 1024 px the content's scroller is the root layout's frame (main before it). Every
   // page has the frame, so a missing one throws rather than reading as "not scrolled".
   const scrolled = await page.evaluate(() => window.scrollY + document.querySelector('.page-frame')!.scrollTop);
   expect(scrolled, `${what}: the page has not scrolled`).toBe(0);
@@ -107,11 +107,11 @@ test('the column starts at 72.5rem: at 1160 the main column keeps 30rem beside a
   const guide3 = await box(page.locator('.question-workspace__guide'));
   expect(main3.width, 'the main column at 1440').toBeGreaterThanOrEqual(480);
   expect(route3.width).toBeGreaterThanOrEqual(256);
-  // The sketch's 240px guidance column from 1440 (design fix S1a-2).
+  // The 240px guidance column from 1440.
   expect(guide3.width).toBeGreaterThanOrEqual(232);
   expect(main3.x).toBeGreaterThanOrEqual(route3.x + route3.width);
   expect(guide3.x).toBeGreaterThanOrEqual(main3.x + main3.width);
-  // The ways teams address this are one folded control at every width (spec 9.3): closed until pressed.
+  // The ways teams address this are one folded control at every width: closed until pressed.
   await expect(page.locator('details.question-content__ways')).not.toHaveAttribute('open', /.*/);
   await page.setViewportSize({ width: 1430, height: 900 });
   const main4 = await box(page.locator('.question-workspace__main'));
@@ -186,7 +186,7 @@ test('a Viewer sees the same frame with no form controls', async ({ page, baseUR
 });
 
 /**
- * Plan 1C Task 7 (decision C12): a Reviewer and a Viewer read what the team decided and what is still open on the question.
+ * A Reviewer and a Viewer read what the team decided and what is still open on the question.
  * An Assessor saves Q-PP-01 as Partly with a reason, so the platform raises a finding for it.
  */
 for (const role of ['viewer', 'reviewer'] as const) {
@@ -204,8 +204,8 @@ for (const role of ['viewer', 'reviewer'] as const) {
     await expect(page.locator('form:not(.route-column__filter)')).toHaveCount(0);
     await expect(page.locator('[data-region="answer-form"]')).toHaveCount(0);
     await expect(page.locator('.decision-save-bar')).toHaveCount(0);
-    // Coordinator's ruling on review S1a-4 and design fix S4-N2: a Reviewer's raise link sits in the main column after what
-    // is still open (spec 9.3: open findings directly under the decision); none in the guidance column; a Viewer has none.
+    // A Reviewer's raise link sits in the main column after what
+    // is still open (open findings directly under the decision); none in the guidance column; a Viewer has none.
     const raise = page.getByRole('link', { name: QUESTION_COPY.findingLink.raise });
     await expect(raise).toHaveCount(role === 'reviewer' ? 1 : 0);
     await expect(page.locator('.question-workspace__guide [data-region="finding-link"]')).toHaveCount(0);
@@ -215,7 +215,7 @@ for (const role of ['viewer', 'reviewer'] as const) {
       expect(raised.y, 'the raise link comes after what is still open').toBeGreaterThanOrEqual(stillOpen.y + stillOpen.height);
     }
     // The open finding is listed once, in the main column, not again in the aside; what is still open closes the
-    // column, and the way on is the reader's aside's one primary link (lane 1 Task 3, viewer-reading.png).
+    // column, and the way on is the reader's aside's one primary link.
     await expect(page.getByRole('link', { name: QUESTION_COPY.findingLink.view })).toHaveCount(0);
     await expect(page.locator('.question-workspace__main > :last-child')).toHaveAttribute('data-region', role === 'reviewer' ? 'finding-link' : 'open-work');
     await expect(page.locator('[data-region="reading-aside"] .ui-button--primary')).toHaveCount(1);
@@ -233,11 +233,11 @@ for (const role of ['viewer', 'reviewer'] as const) {
   });
 }
 
-// ─── Workshop walk S3 and S9: the switched-off question says so, the position is true, and the foot gives a way on ──
+// ─── The switched-off question says so, the position is true, and the foot gives a way on ──
 
 const GATE = 'Q-PP-GATE-SENSITIVE';
 
-/** The Assessor answers the personal data question No through route 1 (the gate takes a scope answer, no status). */
+/** The Assessor answers the personal data question No through POST /api/v1/orgs/<slug>/projects/<id>/decisions (the gate takes a scope answer, no status). */
 async function answerGateNo(baseURL: string, projectId: string): Promise<void> {
   const ctx = await seatRequest(baseURL, 'assessor');
   try {
@@ -277,11 +277,11 @@ for (const [width, height] of [[1280, 900], [375, 812]] as const) {
     await openQuestion(page, 'assessor', Q, baseURL!);
     await fillValid(page);
     await page.getByRole('button', { name: 'Save decision', exact: true }).click();
-    // A clean save moves on to the next unanswered question (answer cost), whose card carries the Next link measured here.
+    // A clean save moves on to the next unanswered question, whose card carries the Next link measured here.
     await expectMovedOn(page, Q);
     await expect(page.locator('#question-heading + .question-frame__code')).toHaveText(/^Q-PP-02 \u00b7 /);
     // The way on is the merged card's "Next: <question>" link in its Save row; the old foot is gone. On a phone the link
-    // reads, and is named, "Next question" (the owner's "'Next question', no cut", 25 Nov 2026).
+    // reads, and is named, "Next question".
     await expect(wayOn(page)).toHaveCount(0);
     const label = width >= 769 ? DECISION_FORM_COPY.card.next('') : DECISION_FORM_COPY.card.nextQuestion;
     const next = page.locator('.decision-save-bar').getByRole('link', { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
@@ -311,7 +311,7 @@ test('S3: Q-PP-13 after the No has no serious accessibility violation and nothin
 });
 
 /**
- * Lane 8 I2: from 1024 px the root layout's frame is the content's one scroller, so on the writer's page (the form, with the
+ * From 1024 px the root layout's frame is the content's one scroller, so on the writer's page (the form, with the
  * evidence uploader's clipped file input and its label) the window itself does not scroll: nothing in the frame's content
  * reaches past the window into the document, and the frame still scrolls this long page. Answered and empty, as the
  * captures that found it.

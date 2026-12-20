@@ -14,7 +14,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * The shell in a browser (the lead's additions, section 8). Each case says where a thing is, not only that
+ * The shell in a browser. Each case says where a thing is, not only that
  * it is there: the rail's column from 1024 px, the top bar and its Menu panel below, the panel with JavaScript off, long
  * names at 320 px, the organisation switcher, the theme switch, the skip link, axe in both themes, the session dialogs,
  * signing out with a draft, print, and targets and focus in the open panel.
@@ -269,8 +269,8 @@ for (const width of [1023, 375]) {
       await railLinks(page).filter({ hasText: 'Projects' }).click();
       await page.waitForURL((url) => url.pathname === `/orgs/${slug}/projects`);
 
-      // A link that keeps the pathname closes the panel too: Findings (?for=findings), then the current item. Since plan 1A
-      // Task 12 the Projects page sends Findings straight to a project's findings when the organisation has one project, so
+      // A link that keeps the pathname closes the panel too: Findings (?for=findings), then the current item. The
+      // Projects page sends Findings straight to a project's findings when the organisation has one project, so
       // the press ends on either address; the panel must close on both (on the kept pathname, or on the navigation).
       await menu.click();
       await expect(panel).toBeVisible();
@@ -385,7 +385,7 @@ test('1A Task 11 (3) Review Focus 5: with JavaScript off the Menu button opens t
     await railLinks(page).filter({ hasText: 'Projects' }).click();
     await page.waitForURL((url) => url.pathname === `/orgs/${slug}/projects`);
 
-    // L2-45's assumption: author CSS shows a closed [popover] in flow. With no script nothing could open it.
+    // Author CSS shows a closed [popover] in flow. With no script nothing could open it.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/orgs/${slug}/dashboard`);
     expect(await page.evaluate(() => document.querySelectorAll(':popover-open').length)).toBe(0);
@@ -597,7 +597,7 @@ test('S4 rule 2: after switching from organisation A to B, My account\'s rail li
     await page.locator('.shell-org__list a').filter({ hasText: p.b.org.name }).click();
     await page.waitForURL((url) => url.pathname === `/orgs/${p.b.org.slug}/dashboard`);
     // Opening B's page stored B as the last active organisation. Put the stored answer back to A, so that only the
-    // organisation remembered in the mounted shell (rule 2) can give B below: the server's answer alone would give A.
+    // organisation remembered in the mounted shell can give B below: the server's answer alone would give A.
     await testDb.user.update({ where: { id: p.account.userId }, data: { lastActiveOrgId: p.a.org.id } });
     // A client navigation inside the signed-in layout: the shell (and its ShellData) stays mounted.
     await railLinks(page).filter({ hasText: /^My account$/ }).click();

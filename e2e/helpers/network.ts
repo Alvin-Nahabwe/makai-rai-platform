@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 /**
- * NFR-PERF-03 (harness): the two network conditions of SRS line 2852, through Chrome's own network
+ * NFR-PERF-03 (harness): the two network conditions of the SRS, through Chrome's own network
  * emulation (CDP `Network.emulateNetworkConditions`), so the page's real requests are slowed, not a
  * stub of them. Chromium only; a run on another engine fails at the CDP session.
  *

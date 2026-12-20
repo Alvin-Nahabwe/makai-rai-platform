@@ -13,8 +13,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * The question page's column (owner's decision "Route column", 14 November 2026; owner's answer R1, 15 November 2026: the
- * stage's questions as one line, lane 1 Task 2): the questions on one line in stage order, the open one "You are here" in
+ * The question page's column: the questions on one line in stage order, the open one "You are here" in
  * the ring, the next one named, the others folded into runs that open in place, and the filter as a small select above
  * the line. Every project is new. Pre-processing holds 24 questions in 0.0.1-fixture, post-processing 28.
  */
@@ -46,7 +45,7 @@ test('at 1280 the column is left of the form: the open question "You are here", 
   // leads to the stage page, and the column is named by the stage.
   await expect(page.getByRole('navigation', { name: QUESTION_COPY.nav.label, exact: true })).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true }).getByRole('link', { name: 'Pre-processing', exact: true })).toHaveCount(1);
-  // The column adds no "All questions" (the decision's way on has its own, workshop walk S9).
+  // The column adds no "All questions" (the decision's way on has its own).
   await expect(col.getByRole('link', { name: QUESTION_COPY.nav.allQuestions, exact: true })).toHaveCount(0);
   await expect(col.getByRole('link', { name: QUESTION_COPY.stage.allQuestionsInStage, exact: true })).toBeVisible();
 
@@ -240,7 +239,7 @@ test('fix round 3 (S3-N1): with the personal data question answered and every ki
 });
 
 /**
- * Screenshots for the lane's own look and the finish review: the question page's column and the stage
+ * Screenshots of the question page's column and the stage
  * page at 1280 by 800, 1440 by 900 and 375 by 812, on a project with a few decisions and an unsaved draft. Only on
  * request (CAPTURE=1 in the environment of the Playwright run); written to test-results/route-shots/, asserting nothing
  * beyond the pages having loaded.
@@ -270,14 +269,14 @@ test('screenshots of the column and the stage page at 1280, 1440 and 375, dark, 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(stagePath(projectId, 'pre-processing'));
   await page.screenshot({ path: `${dir}/stage-320-full.png`, fullPage: true });
-  // The marks on the line in dark mode too (design fix round 1, S2-1: the halo in light and dark).
+  // The marks on the line in dark mode too (the halo in light and dark).
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(questionPath(projectId, 'Q-PP-04'));
   await expect(column(page)).toBeVisible();
   await column(page).screenshot({ path: `${dir}/column-1440-dark.png` });
   await page.emulateMedia({ colorScheme: 'light' });
-  // "Save all n now" (design fix round 1, CAPTURE): two saves pressed while the server is unreachable, as
+  // "Save all n now": two saves pressed while the server is unreachable, as
   // e2e/stage-workspace.spec.ts makes them, then the stage page at 1280 and 375.
   await page.route('**/decisions', (r) => r.abort('failed'));
   for (const [q, reason] of [['Q-PP-06', 'First'], ['Q-PP-07', 'Second']] as const) {

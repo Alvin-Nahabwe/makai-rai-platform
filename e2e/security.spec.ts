@@ -8,7 +8,7 @@ test.describe('Security Hardening E2E', () => {
 
   test.describe('Authentication Security', () => {
     test('unauthenticated access redirects to login', async ({ page }) => {
-      // `/dashboard` no longer exists (Task 6: the active org is a URL
+      // `/dashboard` no longer exists (the active org is a URL
       // segment) — `/` is the new entry point every authenticated session
       // lands on, and it redirects unauthenticated callers to `/login` via
       // the same requireIdentity() check the old `/dashboard` used.
@@ -51,7 +51,7 @@ test.describe('Security Hardening E2E', () => {
       expect(headers['x-ratelimit-remaining']).toBeDefined();
     });
 
-    // nginx is the single source of every security header (P3). This server runs
+    // nginx is the single source of every security header. This server runs
     // without nginx, so it must send none of them, and no framework banner either.
     // The headers themselves are guarded in the nginx config by
     // __tests__/lint/security-headers.test.ts, and on the live site by the

@@ -3,10 +3,10 @@ import { actAsSeat, openQuestionIn } from './helpers/session';
 
 /**
  * UX-42 (FocusOnArrival): on arriving at a question its heading takes focus. On a fresh load the page starts at its top,
- * so the focus does not scroll, and a person who scrolled before the page's effects ran stays where they are (the D23
- * race). Every other arrival scrolls: after Next or a link the page frame keeps its scroll (it lives in the root layout;
- * measured with preventScroll, the frame stayed at 1076 px and the heading was off screen), and after a reload or
- * back/forward the browser may have restored an old scroll (the owner's choice: the heading is scrolled into view).
+ * so the focus does not scroll, and a person who scrolled before the page's effects ran stays where they are. Every
+ * other arrival scrolls: after Next or a link the page frame keeps its scroll (it lives in the root layout; measured
+ * with preventScroll, the frame stayed at 1076 px and the heading was off screen), and after a reload or
+ * back/forward the browser may have restored an old scroll (the heading is scrolled into view).
  */
 
 /** Records, for every focus() on the question's heading, whether it was asked not to scroll. */

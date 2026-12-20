@@ -106,8 +106,7 @@ test('R5 at 1280 px: the three lines side by side, each stop on the same row acr
 });
 
 /**
- * The page's one primary action: "Open the working report" (G5, owner-approved 19 Nov 2026), which supersedes ruling C3 of
- * 15 Nov ("the primary carries the next question"). Each stage's own link, "Next: Question N · Continue", is a plain link.
+ * The page's one primary action: "Open the working report". Each stage's own link, "Next: Question N · Continue", is a plain link.
  */
 for (const [width, height] of [[1280, 800], [1440, 900], [375, 812]] as const) {
   test(`G5 (supersedes C3): at ${width} px exactly one primary action, Open the working report, is in the accessibility tree and inside the first view, under the what-you-get line`, async ({ browser }) => {
@@ -123,11 +122,11 @@ for (const [width, height] of [[1280, 800], [1440, 900], [375, 812]] as const) {
     expect(box!.y + box!.height, `the button's foot (${Math.round(box!.y + box!.height)} px) is inside the ${height} px first view`).toBeLessThanOrEqual(height);
     const line = await page.getByText(PROJECT_COPY.overview.whatYouGet, { exact: true }).boundingBox();
     expect(line!.y).toBeLessThan(box!.y);
-    // G4: every stage has its bar, named in words, and a plain link to its next question.
+    // Every stage has its bar, named in words, and a plain link to its next question.
     for (const s of STAGES) {
       const bar = page.locator(`#${s} [data-stage-bar] progress`);
       await expect(bar).toHaveCount(1);
-      // M4: named by the visible words (aria-labelledby), so the sentence is announced once, not twice.
+      // Named by the visible words (aria-labelledby), so the sentence is announced once, not twice.
       await expect(bar).toHaveAccessibleName(/^\d+ of \d+ questions recorded$/);
       await expect(bar).not.toHaveAttribute('aria-label');
       await expect(page.locator(`#${s}`).getByRole('link', { name: /^Next: Question \d+ · Continue$/ })).toHaveCount(1);
@@ -136,7 +135,7 @@ for (const [width, height] of [[1280, 800], [1440, 900], [375, 812]] as const) {
 }
 
 test('I4 (owner 15 Nov 19:20, count not names): at 1440x900 the actions row and every line\'s end stop are inside the first view, with the page scrolled to 0', async ({ browser }) => {
-  // A project of its own with nothing recorded yet, as the finish review captured it: every stage shows its full row of
+  // A project of its own with nothing recorded yet: every stage shows its full row of
   // marks, the first-use definitions and the empty Reviews stop.
   const fresh = await addProject(fx, { name: `Lines fit ${RUN}` });
   const page = await signedIn(browser, fx.members.assessor);
@@ -202,7 +201,7 @@ test('owner\'s ruling 11:05: each status word\'s (i), once on the page in the fi
     await expect(tip.locator(`[data-definition="${term.id}"]`)).toHaveText(term.definition);
     await expect(button).toHaveAccessibleDescription(term.definition);
     await expect(tip).toBeHidden();
-    // Keyboard (a toggletip, lane 1's 6eb9f584): Tab onto the button opens nothing; Enter (Space on the first) opens the
+    // Keyboard (a toggletip): Tab onto the button opens nothing; Enter (Space on the first) opens the
     // sentence; Escape closes it and focus stays on the button.
     await button.evaluate((el) => {
       const all = Array.from(document.querySelectorAll<HTMLElement>('a[href], button, [tabindex]:not([tabindex="-1"])'));
@@ -257,7 +256,7 @@ test('K2: at 320 px no count parts from its word, the (i) stays beside the word,
   }
   await expectNoHorizontalScroll(page);
 
-  // M4: with only the text enlarged to 200% (the root font size), no tally item overlaps another, and within an item the
+  // With only the text enlarged to 200% (the root font size), no tally item overlaps another, and within an item the
   // count's unit and the caveat do not overlap: the line height is unitless and the 24 px is a minimum.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -305,7 +304,7 @@ test('NFR-A11Y-02 FR-PRJ-03: by keyboard from the last line, Archive in the "Thi
   await expect(page.getByText(PROJECT_COPY.archivedBanner)).toBeVisible();
   await expect(page.locator('.archive-control')).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: PROJECT_WRITE_COPY.archive.archived })).toBeVisible();
-  // The one primary is the working report (G5), which an archived project keeps: reading it writes nothing.
+  // The one primary is the working report, which an archived project keeps: reading it writes nothing.
   await expect(page.locator('main .ui-button--primary')).toHaveText(PROJECT_COPY.overview.openReport);
 });
 

@@ -17,7 +17,7 @@ import { isRouterPrefetch, prefetchSplit } from './helpers/prefetchSplit';
 test.afterEach(closeOpenedContexts);
 
 /**
- * NFR-PERF-02 (SRS line 3195): the full first-visit transfer (HTML, page data, CSS, JavaScript, fonts, images) is at
+ * NFR-PERF-02: the full first-visit transfer (HTML, page data, CSS, JavaScript, fonts, images) is at
  * most 300 KB for S-11 and S-12 with a stage of 28 questions, and at most 220 KB for every public page; KB is decimal
  * (SRS 7.5.8), so 300000 and 220000 bytes.
  *
@@ -25,8 +25,7 @@ test.afterEach(closeOpenedContexts);
  * count is every byte the browser received for the page itself: CDP `Network.loadingFinished` `encodedDataLength` for a
  * request that finished (headers included), and, for one that ended without finishing, the bytes it did receive (its
  * `responseReceived` header bytes and `dataReceived` chunks). Responses for pages prefetched in the background are not
- * part of it (NFR-PERF-02's clause, the owner's decision of 27 Nov 2026, "Exclude prefetches, back to 300 KB
- * (Recommended)"): a request the Next.js router sends with its `next-router-prefetch` header, both a link's route-tree
+ * part of it (NFR-PERF-02's clause): a request the Next.js router sends with its `next-router-prefetch` header, both a link's route-tree
  * request and its page prefetch, is left out of the count and reported beside it (`prefetch_bytes_not_counted`); a
  * router request without that header stays counted. The split is e2e/helpers/prefetchSplit.ts, shared with
  * e2e/invitation-name-transfer.spec.ts. Every request left out must carry the header with the router's value `1` and the
@@ -37,34 +36,31 @@ test.afterEach(closeOpenedContexts);
  * counted and a bodies-only figure are printed beside it. A background request to a shell link whose page is not built
  * yet (e2e/helpers/pendingLinks.ts) is aborted by the spec, as every networkidle spec does.
  *
- * Budgets as the owner ruled them (owner-questions.md, decision of 6 Nov, verbatim "Production + 1 KB (Recommended)",
- * which supersedes the earlier figures): 220000 for every public page with the fixture's plain names; S-04 with an
+ * Budgets: 220000 for every public page with the fixture's plain names; S-04 with an
  * accented organisation name (set in Overpass, which then fetches its latin_rest file) and S-05 are accepted risks with
  * their own limits, below (LIMITS). S-05 is not a public page (it renders only for a signed-in account missing an
- * acceptance), so no SRS budget binds it; the owner's limit does.
+ * acceptance), so no SRS budget binds it; its own limit does.
  *
  * Run on the production build (`npm run build`, then Playwright with CI=1, which serves `next start`); a dev build's
  * bundles are not what ships. Each case first checks the page it landed on, so a redirect to /login cannot pass a
- * budget (R16-1). The same file runs behind the production nginx configuration under playwright.perf-nginx.config.ts
+ * budget. The same file runs behind the production nginx configuration under playwright.perf-nginx.config.ts
  * (baseURL https://makrai.org, mapped to the local nginx by the browser), which counts what nginx sends; the log line
  * names the document's protocol (h2 once default.conf enables HTTP/2 on 443). So that no request can leave the machine
  * by resolving makrai.org through DNS, every request here goes through the browser, the setup calls included (`apiPost`).
  */
 
 const S11_BUDGET = 300_000;
-// S-12, the question page, is back on the SRS's 300,000 B. The owner's decision of 27 Nov 2026 (question box, "Exclude
-// prefetches, back to 300 KB (Recommended)"): "The test counts only what the page itself needs (294,87x B, the same every
-// run), against the SRS's own 300,000 B, so your 318,000 exception is no longer needed. ... Prefetches still happen; they
-// are just not counted." It retires the exceptions of 15 Nov (315,000 B) and 23 Nov (318,000 B). Counting the page's link
+// S-12, the question page, is on the SRS's 300,000 B. The test counts only what the page itself needs (294,87x B, the same
+// every run); prefetches still happen, they are just not counted. Counting the page's link
 // prefetches made S-12 read one of three levels about 750 B apart (316,7xx, 317,4xx, 318,26x at fc8dec65), because
 // Next.js sends or skips a link's route-tree prefetch by which of several near-simultaneous responses it handles first.
 const S12_BUDGET = 300_000;
 const PUBLIC_BUDGET = 220_000;
-/** S-04's own first-visit limit, plain names: owner's ruling of 15 Nov 2026 15:35 (box: "Raise the limit ~4 KB"): 224,000 B. */
+/** S-04's own first-visit limit, plain names: 224,000 B. */
 const S04_BUDGET = 224_000;
-/** The /help page's own first-visit limit: owner's ruling of 15 Nov 2026 18:28: 223,000 B. */
+/** The /help page's own first-visit limit: 223,000 B. */
 const HELP_BUDGET = 223_000;
-/** The sign-in rate limit keys on the client address (e2e/fixtures/auth.setup.ts), so these sign-ins get their own. */
+/** Each of these sign-ins gets its own client address, as e2e/fixtures/auth.setup.ts does; sign-in is not limited by it (proxy.ts). */
 const SIGN_IN_IP = '10.47.0.1';
 const ACCEPTANCES_IP = '10.47.0.2';
 const ACCENTS_IP = '10.47.0.3';
@@ -73,16 +69,16 @@ const PUBLIC_OWNER_IP = '10.47.0.4';
 const SIGNED_IN = /^\/(orgs\/[^/]+\/dashboard)?$/;
 
 /**
- * The accepted-risk limits (owner-questions.md, decision of 6 Nov 2026, verbatim "Production + 1 KB (Recommended)").
- * The production limits are the owner's: through nginx on HTTP/2, S-04 with an accented organisation name up to 243700 B
+ * The accepted-risk limits. The production limits, through nginx on HTTP/2: S-04 with an accented organisation name up to 243700 B
  * (measured 242652 B) and S-05 up to 227800 B (measured 226715 B), each the production figure plus 1 KB for run-to-run
  * spread. The nginx run (playwright.perf-nginx.config.ts, project `perf-nginx`) asserts them. CI's direct run to next
- * start cannot pass through nginx, so it holds the same pages to the direct figures plus 1 KB, 237700 B and 221500 B, as a
- * regression guard (the controller's implementation of the same ruling); those are not the owner's limits.
+ * start cannot pass through nginx, so it holds the same pages, as a regression guard, to 241500 B for S-04 accented (the
+ * direct figure plus 1 KB, then raised by about 4 KB) and 221500 B for S-05 (the direct figure plus 1 KB); those are not the
+ * production limits.
  */
 const LIMITS = {
-  nginx: { s04Accented: 243_700, s05: 227_800 },     // the owner's production limits, through nginx on HTTP/2 (6 Nov)
-  direct: { s04Accented: 241_500, s05: 221_500 },    // regression guard for the direct run; S-04 accented raised by the owner, 15 Nov 15:35 (box: Raise the limit ~4 KB); S-05 as of 6 Nov
+  nginx: { s04Accented: 243_700, s05: 227_800 },     // the production limits, through nginx on HTTP/2
+  direct: { s04Accented: 241_500, s05: 221_500 },    // regression guard for the direct run
 } as const;
 /** S-04 rendered the invitation: its heading, not the "Invitation" page of an unusable link (app/(public)/invitations/[token]/page.tsx). */
 async function invitedHeading(page: Page): Promise<void> {
@@ -90,8 +86,8 @@ async function invitedHeading(page: Page): Promise<void> {
 }
 
 /**
- * A failure of the S-04 accented or S-05 case against these limits is a page-weight change, which goes to the owner; it is
- * not a flake to retry or a limit to raise (the ruling above).
+ * A failure of the S-04 accented or S-05 case against these limits is a page-weight change; it is
+ * not a flake to retry or a limit to raise.
  */
 /** The limits for the run in progress: the nginx config's project, or any other (the direct run). */
 const limits = () => (test.info().project.name === 'perf-nginx' ? LIMITS.nginx : LIMITS.direct);
@@ -123,7 +119,7 @@ async function apiPost(context: BrowserContext, path: string, data: unknown): Pr
   }
 }
 
-/** An invitation over route 25 from `context` (an owner's session); the raw token is only in the create response. */
+/** An invitation over `POST /api/v1/orgs/<slug>/members` from `context` (an owner's session); the raw token is only in the create response. */
 async function invitationPath(context: BrowserContext, slug: string, label: string): Promise<string> {
   const res = await apiPost(context, `/api/v1/orgs/${slug}/members`,
     { requestId: randomUUID(), email: `${label}-${Date.now()}@fixture.test`, role: 'viewer', showLink: true });
@@ -137,8 +133,8 @@ async function invitationPath(context: BrowserContext, slug: string, label: stri
 
 /**
  * Whether a failed request is a Link prefetch the browser aborted: `net::ERR_ABORTED`, and either the router's own
- * `next-router-prefetch` header or the `_rsc` query every router request carries. The same rule as PERF's
- * e2e/invitation-name-transfer.spec.ts (unit/perf-ci 127f1b4); a spec file cannot be imported without running its tests.
+ * `next-router-prefetch` header or the `_rsc` query every router request carries. The same rule as
+ * e2e/invitation-name-transfer.spec.ts; a spec file cannot be imported without running its tests.
  */
 function isAbandonedPrefetch(url: string, headers: Record<string, string>, errorText: string | undefined): boolean {
   if (errorText !== 'net::ERR_ABORTED') return false;
@@ -278,7 +274,7 @@ test.describe('the signed-in budget', () => {
       s12 = process.env.PERF_S12_PATH;
       return;
     }
-    // The default run: a fixture organisation on the fixture content, whose 28-question stage is post-processing (SRS line 365).
+    // The default run: a fixture organisation on the fixture content, whose 28-question stage is post-processing.
     const fx = await buildOrg({ label: 'first-visit' });
     const project = await addProject(fx, { name: 'First visit' });
     storageState = 'test-results/first-visit-owner.json';
@@ -301,7 +297,7 @@ test.describe('the signed-in budget', () => {
 });
 
 test.describe('the public budget', () => {
-  /** Page files that answer with a permanent redirect; the visit lands on the target (ACC-a). */
+  /** Page files that answer with a permanent redirect; the visit lands on the target. */
   const REDIRECTS_TO: Record<string, string> = { '/terms': '/legal/terms', '/privacy': '/legal/privacy' };
   const S05 = 'app/(gate)/acceptances/page.tsx';
   let token: string;
@@ -328,7 +324,7 @@ test.describe('the public budget', () => {
 
   test.beforeAll(async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL!;
-    // [token]: an invitation made over route 25 by this file's own fixture owner (plain ASCII names).
+    // [token]: an invitation made over `POST /api/v1/orgs/<slug>/members` by this file's own fixture owner (plain ASCII names).
     const fx = await buildOrg({ label: 'first-visit-public' });
     const ownerState = 'test-results/first-visit-public-owner.json';
     await signInAndSave(browser, baseURL, fx.members.owner, ownerState, PUBLIC_OWNER_IP, SIGNED_IN);
@@ -354,8 +350,7 @@ test.describe('the public budget', () => {
       // S-04 must be the invitation itself, not its "Invitation" error page, which renders at the same address.
       const check = path.startsWith('/invitations/') ? invitedHeading : undefined;
       const m = await measure(browser, baseURL, path, undefined, check);
-      // S-04 has its own limit, raised by the owner (15 Nov 15:35, box: Raise the limit ~4 KB), and /help has its own
-      // (owner's ruling of 15 Nov 2026 18:28, 223,000 B); every other page keeps 220,000.
+      // S-04 has its own limit, and /help has its own (223,000 B); every other page keeps 220,000.
       const budget = path.startsWith('/invitations/') ? S04_BUDGET : path === '/help' ? HELP_BUDGET : PUBLIC_BUDGET;
       report(shown, m, budget);
       expectRendered(m, path, REDIRECTS_TO[path] ?? path, shown);
@@ -366,8 +361,8 @@ test.describe('the public budget', () => {
 
   test('NFR-PERF-02 (ACCEPTED-RISK): S-05, signed in without a v1 acceptance, stays within the owner\'s limit on first visit', async ({ browser }) => {
     // NFR-PERF-02 binds S-11, S-12 and the public pages; S-05 is a signed-in page, so the SRS gives it no transfer budget
-    // (NFR-PERF-01's 160 KB first-load JavaScript does, scripts/measure_first_load.mjs). The owner's ruling of 6 Nov
-    // ("Production + 1 KB (Recommended)") gives it one: 227800 B through nginx on HTTP/2; 221500 B on the direct run (LIMITS).
+    // (NFR-PERF-01's 160 KB first-load JavaScript does, scripts/measure_first_load.mjs). It has a limit of its own:
+    // 227800 B through nginx on HTTP/2; 221500 B on the direct run (LIMITS).
     const baseURL = test.info().project.use.baseURL!;
     const path = pathFor(S05);
     const m = await measure(browser, baseURL, path, acceptancesState);
@@ -382,8 +377,8 @@ test.describe('S-04 with accented names, against the accepted risk', () => {
   test('NFR-PERF-02 (ACCEPTED-RISK): S-04 with an accented organisation name and a Latin-1 plus latin-ext inviter name stays within the owner\'s limit', async ({ browser }) => {
     test.setTimeout(120_000);
     const baseURL = test.info().project.use.baseURL!;
-    // The owner's ruling names "José Nnaŋŋa" (U+00E9 from Latin-1, U+014B from the common latin-ext face); the organisation
-    // name carries Latin-1 letters too, so both strings S-04 shows are non-ASCII (queue item PERF-SF-1).
+    // The inviter's name is "José Nnaŋŋa" (U+00E9 from Latin-1, U+014B from the common latin-ext face); the organisation
+    // name carries Latin-1 letters too, so both strings S-04 shows are non-ASCII.
     const fx = await buildOrg({ label: 'first-visit-accents' });
     await testDb.organization.update({ where: { id: fx.org.id }, data: { name: 'Coopérative Agrícola de Mbarara' } });
     await testDb.user.update({ where: { id: fx.members.owner.userId }, data: { name: 'José Nnaŋŋa' } });
@@ -397,8 +392,7 @@ test.describe('S-04 with accented names, against the accepted risk', () => {
       await owner.close();
     }
     const m = await measure(browser, baseURL, path, undefined, invitedHeading);
-    // The owner's ruling of 6 Nov ("Production + 1 KB (Recommended)"): 243700 B through nginx on HTTP/2; 237700 B on the
-    // direct run as a regression guard (LIMITS).
+    // 243700 B through nginx on HTTP/2; 241500 B on the direct run as a regression guard (LIMITS).
     const limit = limits().s04Accented;
     report('/invitations/[token] (accented names)', m, limit);
     expectRendered(m, path, path, '/invitations/[token] (accented names)');

@@ -19,7 +19,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Area findings in the browser (findings release Task 7; design §7, AC 1, 2, 3, 6, 9, AC 13's payload rule, Review Focus 2 and 4).
+ * Area findings in the browser.
  *
  * The server must run 0.0.3-fixture, the fixture content that uses area findings: run this file alone with `E2E_CONTENT=areas`
  * (playwright.config.ts serves `__tests__/fixtures/content/running-0.0.3`). Under any other content it is skipped with that
@@ -63,7 +63,7 @@ async function as(browser: Browser, role: OrgRole, width?: number): Promise<Page
   return context.newPage();
 }
 
-/** A save through the decisions service, as route 1 makes it, by the owner. */
+/** A save through the decisions service, as `POST .../decisions` makes it, by the owner. */
 async function decide(projectId: string, questionId: string, status: 'partly' | 'not_yet' | 'done', o: { options?: string[]; st?: 'pre-processing' | 'in-processing'; reason?: string } = {}) {
   const base = await testDb.decisionVersion.count({ where: { projectId, questionId } });
   const b: SaveDecisionRequest = {
@@ -114,7 +114,7 @@ test('AC 1: three Partly answers in one area show as one area finding with three
   await expect(area.locator('[data-line]')).toHaveCount(3);
   for (const q of ['Q-PP-04', 'Q-PP-05', 'Q-PP-06']) await expect(area).toContainText(gap(q));
   await expect(area).toContainText(A.tierWord['must-have']);
-  // Nothing on the page repeats a question's text back as a finding's name (feedback line 5).
+  // Nothing on the page repeats a question's text back as a finding's name.
   await expect(page.getByText(content().questions.get('Q-PP-04')?.text as string, { exact: true })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page, 'S-14 with an area finding');
 });
@@ -324,7 +324,7 @@ test('keyboard (fix round 1, task ⚠️ 6; round 2 item 5): S-14 and S-15 main 
   await page.goto(s14(p.id));
   await tabTo(page, A.namedAction(A.acceptRisk, name));
   await page.keyboard.press('Enter');
-  // The link goes to ?accept=1#f-close; the page takes both out once it has honoured them (R3-1, T13-R2), so the path is waited on.
+  // The link goes to ?accept=1#f-close; the page takes both out once it has honoured them, so the path is waited on.
   await page.waitForURL((u) => u.pathname.endsWith(area.id) && u.search === '' && u.hash === '');
   // Focus lands on the accept form's first field, not only the address's hash.
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeFocused();
@@ -362,7 +362,7 @@ test('round 2 N1: after an opener has opened the form, a save that closes the fi
   await expect(form).toHaveCount(0);
   await expect(page.locator('#f-form-request')).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('f-form-request');
-  // Round 3: the closing save lands focus on the mitigations heading.
+  // The closing save lands focus on the mitigations heading.
   await expect(page.locator('#f-mitigations')).toBeFocused();
   // The cause: the opener is taken out of the address once honoured (the hash kept), so the refresh has none to refuse.
   expect(new URL(page.url()).search).toBe('');
@@ -443,10 +443,10 @@ test('round 3 R3-1: after arriving at #f-close and accepting the risk, a reopen 
   await page.getByRole('button', { name: ACT.reopenSubmit }).click();
   const reopened = page.getByRole('status').filter({ hasText: ACT.reopenedDone });
   await expect(reopened).toBeVisible();
-  // The finding is open again, so the accept form is back; focus stays on the outcome, not in that form (R3-1).
+  // The finding is open again, so the accept form is back; focus stays on the outcome, not in that form.
   await expect(page.getByLabel(FINDINGS_COPY.acceptRisk.acceptedBy)).toBeVisible();
   await expect(reopened).toBeFocused();
-  // Task 13 fix wave, I-1: the refresh draws the accept form above the line, and the line is still on screen (WCAG 2.4.3).
+  // The refresh draws the accept form above the line, and the line is still on screen (WCAG 2.4.3).
   await expect(reopened).toBeInViewport({ ratio: 1 });
   await expectRoomBelow(page, reopened);
   // Neither refresh (after the accept, after the reopen) brought the hash back.
@@ -485,7 +485,7 @@ test('round 3 R3-1: arriving at #f-close on a finding already closed by acceptan
   expect(new URL(page.url()).hash).toBe('');
 });
 
-// Task 13 fix wave, I-1 (screen and react reviews; 13b's A1): the refresh after a reopen draws the open finding's accept form
+// The refresh after a reopen draws the open finding's accept form
 // above the status line, which held focus off screen. At both widths, by mouse and by keyboard, "Reopened." keeps focus and
 // stays wholly in view.
 for (const [width, via] of [[1280, 'mouse'], [1280, 'keyboard'], [375, 'mouse'], [375, 'keyboard']] as const) {
@@ -522,7 +522,7 @@ for (const [width, via] of [[1280, 'mouse'], [1280, 'keyboard'], [375, 'mouse'],
   });
 }
 
-// Task 13 re-review m3 (sfh review M7): an add form whose chosen control the finding stopped offering while it was open lists only
+// An add form whose chosen control the finding stopped offering while it was open lists only
 // that control. Setting it to none must keep the picker drawn and focused (`controlPickerKept`, set during render in MitigationForm),
 // not unmount the select under focus. The finding stops offering controls when its one covered line closes, and another form's
 // save refreshes the page under the open add form.
@@ -555,7 +555,7 @@ test('sfh M7: an add form whose chosen control is no longer offered keeps its pi
   await expect(picker).toBeFocused();
 });
 
-// Ruling T13-R2 (react review M-2, reproduced on the production build): a full load at S-14's accept link, then a return to the
+// Reproduced on the production build: a full load at S-14's accept link, then a return to the
 // same finding by client navigation within the route cache's stale time. Next kept the first load's address, hash included, as the
 // cached address of the bare path and pushed `#f-close` again, so the arrival fired twice. The return must not put the hash back in
 // the address or move focus into the accept form.
@@ -592,8 +592,8 @@ test('T9-R3: an area finding whose open lines no control covers shows no control
   await expect(page.locator('#f-ways')).toHaveCount(0);
   await expect(page.getByRole('link', { name: new RegExp(`^${A.useControl}`) })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page, 'S-15 with only a line no control covers, at 375 px');
-  // The owner's answers of 1 Dec 2026 ("Hide them in the form too"; "Point to writing one"): "Use this control" for one of the
-  // area's controls is refused in words that point to writing one, and the add form has no control picker.
+  // "Use this control" for one of the area's controls is refused in words that point to writing one, and the add form
+  // has no control picker.
   const pp01 = [...(content().areas.get('PP-01')?.controls ?? [])];
   await page.goto(`${s15(p.id, area.id)}?control=${pp01[0]}#f-mitigations`);
   await expect(page.locator('#f-form-request')).toBeFocused();

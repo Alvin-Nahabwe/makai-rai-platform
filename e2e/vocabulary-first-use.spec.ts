@@ -34,13 +34,12 @@ test.afterEach(closeOpenedContexts);
  * Two tests in a serial block, so that an expected failure cannot hide a broken crawl: the first crawls and collects and
  * must pass (its floors: the claims crawl's must-reach lists, the page-file gate, a text node on every page, all 26
  * first-use concepts in the list the rule reads), and prints the worklist; only the second, which asserts that no page has
- * a violation and that some collected text was inside `[data-decision-version]` (review B1 I-1: otherwise
- * `version-of-a-decision` was never checked), is marked `test.fail()`. No screen uses Term and Definition yet, so it
- * fails until the copy tasks do; Task 20 removes the mark (the same deferral as the vocabulary lint's worklist case in
- * __tests__/lint/vocabulary.test.ts). With VOCABULARY_HITS_DIR set, the worklist is also written to
+ * a violation and that some collected text was inside `[data-decision-version]` (otherwise
+ * `version-of-a-decision` was never checked), is marked `test.fail()`, the same deferral as the vocabulary lint's
+ * worklist case in __tests__/lint/vocabulary.test.ts. With VOCABULARY_HITS_DIR set, the worklist is also written to
  * vocabulary-first-use-hits.txt in that directory.
  *
- * Ruling X-1 (3): a text node whose whole text is what the team typed (a project's name or description, read as the claims
+ * A text node whose whole text is what the team typed (a project's name or description, read as the claims
  * crawl reads it, e2e/helpers/projectTexts.ts, for pages under `/orgs/` only), a framework area or control name
  * (`readFrameworkNames`) or a source title is not read. Names and titles come from the running version of both content
  * roots, data/content and the fixture bundle the test server serves (playwright.config.ts, MAKRAI_CONTENT_ROOT).
@@ -68,7 +67,7 @@ function sourceTitles(file: string): string[] {
 
 /**
  * The framework's area and control names and the source titles of both content roots, cleaned as a text node is: a node
- * whose whole text is one of them is not read (ruling X-1 (3)).
+ * whose whole text is one of them is not read.
  */
 const CONTENT_NAMES: ReadonlySet<string> = new Set(CONTENT_ROOTS.flatMap((root) => {
   const file = runningFrameworkFile(root);
@@ -106,17 +105,17 @@ function worklist(hits: readonly Hit[]): string[] {
 /**
  * Runs in the page (page.evaluate), so it imports nothing. The text nodes of the first `main`, in document order,
  * whitespace collapsed, empty ones dropped, `null` when the page has no `main`. Not collected: a node inside `nav`, a
- * script or a style; one the reader cannot see (its parent fails `checkVisibility({ visibilityProperty: true })`,
- * L2-30, L2-30a); a definition's own text (inside `[data-definition]`, L2-27); and, on S-06's legal routes only, the
- * quoted legal text (`[data-legal-text]`, L2-25). Each node records whether it is inside `[data-role-choice]` and inside
- * `[data-decision-version]` (ruling X-1 (2)). A definition element D counts for a node whose closest block is B
- * only when D is inside `main` and visible (L2-30a), and one of these holds (L2-29a): D is B, or D's nearest block
+ * script or a style; one the reader cannot see (its parent fails `checkVisibility({ visibilityProperty: true })`); a
+ * definition's own text (inside `[data-definition]`); and, on S-06's legal routes only, the quoted legal text
+ * (`[data-legal-text]`). Each node records whether it is inside `[data-role-choice]` and inside
+ * `[data-decision-version]`. A definition element D counts for a node whose closest block is B
+ * only when D is inside `main` and visible, and one of these holds: D is B, or D's nearest block
  * ancestor is B; D is the element right after B, or that element's first element child; D is a direct child of B's
  * closest `.ui-field` or `.ui-callout`, or its nearest block ancestor is that element; D's id is named by
  * `aria-describedby` on B, on a control inside B, or on a label's control (`for`/`id`). A node in no block has no
  * definitions and a key of its own.
  *
- * The owner's ruling of 15 November 2026, 11:00 (components/ui/TermTip.tsx): a toggletip counts as beside its term, its
+ * A toggletip (components/ui/TermTip.tsx) counts as beside its term, its
  * popover closed or open. A definition D inside a `.ui-term-tip` T counts, even when D cannot be seen, only when T is
  * visible and inside `main`, and D's text is exactly `definitions[id]` (data/vocabulary.json's sentence for D's id); and
  * then where a visible definition would (the rules above), or when T is the next element sibling of the node's closest
@@ -260,7 +259,7 @@ test('vocabulary first use (helper): a node that equals a framework or source na
 test('vocabulary first use (helper): a definition is beside its term in the block, the next element or its first child, the field or callout, or by aria-describedby; nowhere else (L2-29a)', async ({ page }) => {
   const idsOf = async (html: string) => (await collect(page, `<main>${html}</main>`))![0].definitionIdsInBlock;
   const term = '<span data-term="seal">Seal</span>';
-  // (a) In the block, as the plan has it; not deep in a nested block of it.
+  // (a) In the block; not deep in a nested block of it.
   expect.soft(await idsOf(`<p>${term} <span data-definition="seal">d</span></p>`)).toEqual(['seal']);
   expect.soft(await idsOf(`<ul><li>${term}<ul><li><span data-definition="seal">d</span></li></ul></li></ul>`)).toEqual([]);
   // (b) The element right after the block, or that element's first element child: a heading and its hint line.
@@ -353,7 +352,7 @@ test.describe.serial('vocabulary first use', () => {
     // seeding posts go out as absolute URLs on the test server with maxRedirects: 0.
     const post: Pick<typeof api, 'post'>['post'] = (url, options) => api.post(new URL(url, baseURL).href, { ...options, maxRedirects: 0 });
     const crawlProject = await seedCrawlProject({ post }, baseURL, slug, `Vocabulary first-use crawl project ${Date.now()}`);
-    // Ruling X-1 (3): what the organisation's people typed, read as the claims crawl reads it, over the same owner's API.
+    // What the organisation's people typed, read as the claims crawl reads it, over the same owner's API.
     const list: ProjectList = async () => {
       const response = await api.get(new URL(`/api/v1/orgs/${slug}/projects`, baseURL).href, { maxRedirects: 0 });
       expect(response.status(), 'listing the projects of the organisation').toBe(200);
@@ -361,7 +360,7 @@ test.describe.serial('vocabulary first use', () => {
     };
 
     // The crawl reads one page per route pattern, the first it meets. S-10 names its questions with no decision, as links, before
-    // anything else that leads to a question (Route R5), so the decided question (Q-PP-01, e2e/helpers/crawlProject.ts), whose page links its history (S-13),
+    // anything else that leads to a question, so the decided question (Q-PP-01, e2e/helpers/crawlProject.ts), whose page links its history (S-13),
     // is a start of its own: otherwise the question pattern is read on a question with no history to link.
     const decided = `/orgs/${slug}/projects/${crawlProject.id}/stages/pre-processing/questions/Q-PP-01`;
     const starts = ['/', decided, `/orgs/${slug}/projects/${crawlProject.id}`, ...staticPagesIn('(authenticated)').filter((p) => !(p in NOT_CRAWLED))];
@@ -441,7 +440,7 @@ test.describe.serial('vocabulary first use', () => {
   test('vocabulary first use (worklist until Task 20)', () => {
     test.skip(!crawled, 'the crawl test did not finish, so there is nothing to judge');
     test.fail();
-    // Review B1 I-1: a floor once the mark goes. Until a screen marks a decision's version, `version-of-a-decision` can
+    // A floor once the mark goes. Until a screen marks a decision's version, `version-of-a-decision` can
     // match nowhere, and a crawl with no hits would still not have checked it.
     expect.soft(decisionVersionNodes, 'no collected text was inside [data-decision-version], so version-of-a-decision was never checked: lanes 1 and 2 put the attribute where a screen states a decision\'s version').toBeGreaterThan(0);
     expect(hits.length, `first uses not beside their definition:\n${worklist(hits).join('\n')}`).toBe(0);
@@ -450,8 +449,8 @@ test.describe.serial('vocabulary first use', () => {
 
 /**
  * The first-use rule on the three pages of the path to outputs that show the working report's words, asserted outright: these do
- * NOT read the worklist above, whose last test is marked `test.fail()` until Task 20 and so cannot fail for a term these pages
- * leave undefined. The controller's ruling on Task 14's review: the end screen (`working report`, `risk area`, `control` when
+ * NOT read the worklist above, whose last test is marked `test.fail()` and so cannot fail for a term these pages
+ * leave undefined. The end screen (`working report`, `risk area`, `control` when
  * shown, `finding`), the project page (`working report`, `risk area`) and the working report (`risk area`, `control`) define
  * those terms at first use. The project has one team finding with no risk area (so the "no risk area" heading shows on the end
  * screen and the report) whose title uses none of the terms. A page that shows none of a term is not a pass: the floors name the

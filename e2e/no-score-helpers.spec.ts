@@ -44,8 +44,8 @@ const FILLS = [
 ];
 
 test('FR-RM-01 (helper): score words, progress bars, meters and drawn charts fail; allowed sentences and decorative icons pass', async ({ page }) => {
-  // SRS line 451's regex, with its `score:` alternative outside the word-boundary group so that
-  // 'Score: 3' matches (owner default B39).
+  // FR-RM-01's regex, with its `score:` alternative outside the word-boundary group so that
+  // 'Score: 3' matches.
   for (const s of ['Maturity: 3', 'Level 2 band', 'Overall score: 80', 'Assessment scores', 'Readiness score 80', 'Score: 3', 'score:3', 'Score : 3']) {
     expect(SCORE_WORDS.test(s), s).toBe(true);
   }
@@ -105,7 +105,7 @@ test('FR-RM-01 (helper): score words, progress bars, meters and drawn charts fai
 });
 
 test('FR-RM-01 FR-RM-04 (amended 2026-11): a data-stage-bar progress element on the project page passes; the same element on another page fails; a % inside it fails', async ({ page }) => {
-  // Owner, 19 Nov 2026: "Allow progress display". The page URL matters, so each synthetic page is served at a real path.
+  // The page URL matters, so each synthetic page is served at a real path.
   const serve = async (path: string, body: string) => {
     await page.route(`**${path}`, (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><body>${body}</body></html>` }));
     await page.goto(path);
@@ -231,7 +231,7 @@ const DISC = '<circle cx="12" cy="12" r="8" fill="currentColor"/>';
 const HALF = '<path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>';
 const RING_SLASH = '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor"/><line x1="6" y1="18" x2="18" y2="6" stroke="currentColor"/>';
 const TICK_PATH = '<path d="M8 12.5l2.7 2.7L16 9.8" fill="none" stroke="currentColor"/>';
-// Done's filled green check as the kit draws it (R8, owner 15 Nov 2026): StatusMark.css paints the two classes.
+// Done's filled green check as the kit draws it: StatusMark.css paints the two classes.
 const DONE_CHECK = (disc = 'var(--color-saved)', check = 'var(--color-surface)') =>
   `<circle class="ui-mark__done-disc" cx="12" cy="12" r="9" style="fill: ${disc}"/>` +
   `<path class="ui-mark__done-check" d="M8 12.5l2.7 2.7L16 9.8" fill="none" stroke-width="2.2" style="stroke: ${check}"/>`;
@@ -289,12 +289,12 @@ test('spec 7.2 R8 NFR-A11Y-05 (helper): a status mark is a shape and words in in
     ['tick polyline', page_(mark('<polyline points="8,12.5 10.7,15.2 16,9.8" fill="none" stroke="currentColor"/>')), /tick-shaped polyline/],
     ['tick polyline with a repeated point', page_(mark('<polyline points="8,12.5 10.7,15.2 10.7,15.2 16,9.8" fill="none" stroke="currentColor"/>')), /tick-shaped polyline/],
     ['tick character', page_(mark(DISC, '\u2713 Done')), /tick character/],
-    // R8: only Done's two graphics are exempt, and only with their own paints.
+    // Only Done's two graphics are exempt, and only with their own paints.
     ['R8: Done\'s disc in another green', page_(mark(DONE_CHECK(GREEN))), /fill rgb\(22, 163, 74\) of Done's disc is not --color-saved/],
     ['R8: Done\'s check in ink', page_(mark(DONE_CHECK(undefined, 'rgb(27, 27, 31)'))), /stroke rgb\(27, 27, 31\) of Done's check is not --color-surface/],
     ['R8: a tick without the class is still a tick', page_(mark(`<circle class="ui-mark__done-disc" cx="12" cy="12" r="9" style="fill: var(--color-saved)"/>${TICK_PATH}`)), /tick-shaped path/],
     ['R8: a green mark colour is still green', page_(mark(DONE_CHECK(), 'Done', ' style="color: rgb(31, 122, 77)"')), /color rgb\(31, 122, 77\) is green in/],
-    // R8 belongs to Done alone: a Partly mark drawn with Done's check and paints (a kind-mapping slip) is green and a tick.
+    // The exemption belongs to Done alone: a Partly mark drawn with Done's check and paints (a kind-mapping slip) is green and a tick.
     ['R8: a Partly mark drawn with Done\'s check', page_(`<span class="ui-mark ui-mark--partly" data-mark-kind="partly">${shape(DONE_CHECK(), 'partly')}<span class="ui-mark__words">Partly</span></span>`), /tick-shaped path in <path class="ui-mark__done-check"/],
     ['R8: a shape drawn for Done inside a Partly mark', page_(`<span class="ui-mark ui-mark--partly" data-mark-kind="partly">${shape(DONE_CHECK(), 'done')}<span class="ui-mark__words">Partly</span></span>`), /tick-shaped path in <path class="ui-mark__done-check"/],
     ['unreadable path', page_(mark('<path d="M2 2c1 1 2 2 3 3m2 2 2 2 4-4" fill="none" stroke="currentColor"/>')), /cannot read path/],

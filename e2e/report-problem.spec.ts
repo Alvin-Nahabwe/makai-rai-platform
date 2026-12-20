@@ -8,7 +8,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * D-014, "Report a problem" in the signed-in shell, in a browser:
+ * "Report a problem" in the signed-in shell, in a browser:
  *  - at 1280 px the rail's icon button (named "Report a problem") opens a modal dialog with the help address and Cancel focused; Open email links to the
  *    help address with the page's address, without its query, in the body; Escape closes it and focus is back on the trigger;
  *  - at 375 px the trigger is inside the Menu panel (a popover) and the dialog must open and STAY open (showModal() closes an

@@ -14,7 +14,7 @@ import { expectNoHorizontalScroll } from './helpers/reflow';
 /**
  * J-09 for the data card (FR-DOC-01, FR-DOC-04, FR-DOC-08; UX-20, UX-27, M-35; NFR-A11Y-02, NFR-A11Y-05, NFR-SEC-11). The
  * fixture organisation of e2e/fixtures/manifest.ts; the decisions, the review and the seal are made through the real routes with
- * each seat's own session, so the seal is REV-a's and the document DOC-a's.
+ * each seat's own session.
  */
 const HOSTILE = '<script>alert(1)</script>';
 
@@ -29,7 +29,7 @@ async function api<T>(baseURL: string, role: OrgRole, path: string, data: Record
   }
 }
 
-/** A project with one decision, one pre-processing review and its seal 1 (REV-a's route). */
+/** A project with one decision, one pre-processing review and its seal 1. */
 async function sealedReview(baseURL: string): Promise<{ projectId: string; reviewId: string; sealId: string }> {
   const p = await api<{ id: string }>(baseURL, 'owner', `/api/v1/orgs/${org.slug}/projects`, { requestId: randomUUID(), name: `J-09 ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
   await api(baseURL, 'assessor', `/api/v1/orgs/${org.slug}/projects/${p.id}/decisions`, {
@@ -67,7 +67,7 @@ test('FR-DOC-08 FR-DOC-04 FR-DOC-01 NFR-A11Y-02 NFR-A11Y-05 NFR-SEC-11: generate
   await expect(preview).toContainText('Not recorded');
   await expect(preview).toContainText(`CC BY 4.0 ${HOSTILE}`);
   expect(await page.locator('main script').count()).toBe(0);
-  // R10-3: the AL-1 sentence is the only line of the preview inside a data-claims-allowed element.
+  // The AL-1 sentence is the only line of the preview inside a data-claims-allowed element.
   const allowed = page.locator('.document-preview [data-claims-allowed]');
   await expect(allowed).toHaveCount(1);
   expect(await allowed.getAttribute('data-claims-allowed')).toMatch(/^AL-1\b/);
@@ -85,9 +85,9 @@ test('FR-DOC-08 FR-DOC-04 FR-DOC-01 NFR-A11Y-02 NFR-A11Y-05 NFR-SEC-11: generate
   await page.keyboard.press('Enter');
   await expect(issuedStatus(page)).toHaveText(/^Issued\. Fingerprint [0-9a-f]{4} [0-9a-f]{4} \.\.\. [0-9a-f]{4}\.$/);
   await expect(issuedStatus(page)).toBeFocused();
-  // N3: router.refresh() after the Issue brings the new document into the list below with no reload.
+  // router.refresh() after the Issue brings the new document into the list below with no reload.
   await expect(page.getByText('No documents issued from this review yet.')).toHaveCount(0);
-  // Lane 6 S9: the issued list states its facts as a description list under the document's title.
+  // The issued list states its facts as a description list under the document's title.
   const issued = page.locator('.documents-issued__title', { hasText: /^Data card$/ });
   await expect(issued).toBeVisible();
   await expect(page.locator('.documents-issued__facts').first()).toContainText('1');
@@ -96,7 +96,7 @@ test('FR-DOC-08 FR-DOC-04 FR-DOC-01 NFR-A11Y-02 NFR-A11Y-05 NFR-SEC-11: generate
   const downloads = page.getByRole('link', { name: /^Download PDF \(\d+ KB\)$/ });
   await expect(downloads).toHaveCount(2);
   expect(await downloads.evaluateAll((els) => new Set(els.map((e) => e.getAttribute('href'))).size)).toBe(1);
-  // CONSOLIDATED section 4: no country table below the documents (the UNCST table was removed).
+  // No country table below the documents (the UNCST table was removed).
   await expect(page.getByText(/UNCST|AI protocol issues/)).toHaveCount(0);
   await settleHover(page);
   await expectNoSeriousA11yViolations(page, 'S-18 issued');
@@ -114,7 +114,7 @@ test('FR-DOC-08 FR-DOC-04 FR-DOC-01 NFR-A11Y-02 NFR-A11Y-05 NFR-SEC-11: generate
   expect(row.sealId).toBe(sealId);
 
   // UX-32 and NFR-A11Y-05: the three states in light and dark at 1280 and 360 wide, and no sideways scroll at 320.
-  // The reviewer seat holds document:generate too; it carries this loop so the admin seat keeps most of its ten previews and issues an hour (C4 M3).
+  // The reviewer seat holds document:generate too; it carries this loop so the admin seat keeps most of its ten previews and issues an hour.
   await signIn(page, 'reviewer');
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -123,7 +123,7 @@ test('FR-DOC-08 FR-DOC-04 FR-DOC-01 NFR-A11Y-02 NFR-A11Y-05 NFR-SEC-11: generate
       await page.goto(s18);
       await expectNoSeriousA11yViolations(page, `S-18 form and issued list, ${scheme}, ${width}`);
       await expect(page.locator('#typed-DC-25')).toHaveValue(`CC BY 4.0 ${HOSTILE}`);   // the draft kept for next time
-      // The form with the issued list is the page above; the preview is the state a Generate leaves. (C4 SC-1)
+      // The form with the issued list is the page above; the preview is the state a Generate leaves.
       await page.getByRole('button', { name: DOCUMENTS_COPY.form.previewButton }).click();
       await expect(page.getByRole('heading', { name: /^Preview: Data card/ })).toBeFocused();
       await settleHover(page);
@@ -154,7 +154,7 @@ test('FR-DOC-08 FR-DOC-04 FR-DOC-01 NFR-A11Y-02 NFR-A11Y-05 NFR-SEC-11: generate
 test('UX-20 UX-27: a lost Issue says it may have arrived, with [Retry], and Retry resends the same request id', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   failOnDialog(page);
-  // The documents routes allow ten previews and issues an hour per user; the first test above, with the C4 SC-1 axe loop, uses nine for the admin seat, so these two sign in as the owner.
+  // The documents routes allow ten previews and issues an hour per user; the first test above, with the axe loop, uses nine for the admin seat, so these two sign in as the owner.
   const { projectId, reviewId } = await sealedReview(baseURL!);
   await signIn(page, 'owner');
   await page.goto(`/orgs/${org.slug}/projects/${projectId}/reviews/${reviewId}/documents`);

@@ -10,11 +10,10 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * UX-43 (SRS 7.6.1, line 2645; WCAG 2.2.1): two minutes before the session cookie's expiry the
+ * UX-43 (SRS 7.6.1; WCAG 2.2.1): two minutes before the session cookie's expiry the
  * page warns, "Stay signed in" extends the session, and ignoring the warning leaves the page as it
  * is. The warning follows the cookie's own expiry, which only sign-in and a read of
- * GET /api/auth/session move (reviews/fix-r11.md R11-1), not page load or page activity (owner
- * default B33).
+ * GET /api/auth/session move, not page load or page activity.
  *
  * Cases 1 to 10 run on the normal 12-hour server. page.clock moves only the page's own timers and
  * Date, so no cookie or server clock changes: `toBefore` puts the page's clock a given number of
@@ -24,7 +23,7 @@ test.afterEach(closeOpenedContexts);
  * older than 180 s by then. The warning counts the deadline 5 s early, so the cases leave 10 s of
  * room and every assertion about the dialog retries for 10 s.
  *
- * The obligation that the warning sends no request while waiting (U-S7) is also in
+ * The check that the warning sends no request while waiting is also in
  * e2e/shell-checks.spec.ts, with the harness helpers.
  */
 
@@ -406,7 +405,7 @@ test.describe('idle-sign-out warning on the 12-hour server', () => {
   });
 
   test("UX-43: an extension from another tab clears the signed-out notice and the warning works again", async ({ browser }) => {
-    // Tab A learned the session had ended (B35). The person signs in again and stays signed in in tab B, which tells tab A: the
+    // Tab A learned the session had ended. The person signs in again and stays signed in in tab B, which tells tab A: the
     // notice is stale, and tab A must warn again at the new deadline instead of staying silent with the notice still on top.
     const { slug, context, page } = await ownerPage(browser);
     try {
@@ -442,7 +441,7 @@ test.describe('idle-sign-out warning on the 12-hour server', () => {
     browser,
     request,
   }) => {
-    // R11-5: UX-43 says every signed-in page, S-31 and the second organisation's 404 included.
+    // UX-43 says every signed-in page, S-31 and the second organisation's 404 included.
     const { slug, context } = await ownerPage(browser);
     try {
       for (const [url, status] of [
