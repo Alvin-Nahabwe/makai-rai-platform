@@ -18,8 +18,8 @@ import {
  *   (4) `lib/email/templates.ts`, `lib/email/templates/*.ts` literals and `ops/host/break-glass-notice.txt`;
  *   (5) `public/templates/*.html` text nodes (report-only until stage 3);
  *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only until stage 3).
- * A `review` item is never linted: a reader checks it. The patterns are read from `data/vocabulary.json` (generated
- * from `scripts/vocabulary/lint-rules.json`), so the lint and the generated data cannot disagree.
+ * A `review` item is never linted: a reader checks it. The patterns are read from `data/vocabulary.json`, where each
+ * retired item carries its own rule, so the lint and the vocabulary cannot disagree.
  * A third-party product name (`properNames`: exact resource titles of the running content) is masked, span by span,
  * before the patterns run, so the rest of the same string is still linted.
  * `data/legal/**` and `data/credit.json` are the quoted texts and are not scanned. There is no allow-list file.
