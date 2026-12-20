@@ -337,6 +337,10 @@ describe('build checks the vocabulary and derives the files', () => {
       fails(() => readProperNames(root), 'assessmentAreas.json');
       writeFileSync(areas, JSON.stringify({ controls: [{ id: 'C-1', resources: [{ title: 'Fine' }, { title: 'Fine' }] }] }));
       expect(readProperNames(root)).toEqual([{ text: 'Fine', source: 'data/content/9.9.9/assessmentAreas.json:controls[0].resources[0].title' }]);
+      writeFileSync(areas, JSON.stringify({ controls: {} }));
+      fails(() => readProperNames(root), 'assessmentAreas.json', '"controls" is not a list');
+      writeFileSync(join(root, 'data/content/index.json'), JSON.stringify({ running: '' }));
+      fails(() => readProperNames(root), 'data/content/index.json', '"running"');
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });
