@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes __tests__/lint/protected-tests.json: the test files kept unchanged while the interface is reworded.
+ * Writes __tests__/lint/protected-tests.json: the test files that change only where a message literal became a copy constant.
  *
  *   node scripts/redesign/protected-tests.mjs [out.json]
  *

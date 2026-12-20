@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { resetRateLimitStore, RATE_LIMITS } from '../../lib/rate-limit';
 
 /**
- * A security event nothing emitted. `RATE_LIMIT_EXCEEDED` was declared
+ * `RATE_LIMIT_EXCEEDED` was declared
  * in `lib/security-logger.ts`'s `SecurityEvent` union and emitted by
  * nothing. `proxy.ts` built the 429 and returned it without logging -- in a
  * file that already imports `logSecurityEvent` and calls it two blocks
@@ -129,8 +129,8 @@ describe('proxy emits RATE_LIMIT_EXCEEDED when it returns a 429', () => {
 
 /**
  * NFR-OBS-01, NFR-PRIV-03 (FIX-16 in docs/releases/v0.6.0-live-run.md): an invitation link carries a bearer token in
- * the path, and a log line holds
- * ids only. nginx masks the same segment in its access log (docker/nginx/default.conf `$log_uri`).
+ * the path, and a log line holds ids only. nginx masks the same segment in its access log
+ * (docker/nginx/default.conf `$log_uri`).
  */
 describe('proxy masks the invitation token and logs no address (NFR-OBS-01, NFR-PRIV-03)', () => {
   const TOKEN = 'PROBETOKENabc123XYZ';

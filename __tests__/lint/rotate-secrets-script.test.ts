@@ -21,7 +21,7 @@ import {
  * `ops/host/makrai-rotate-secrets.sh` rotates the production secrets an AI-run process held:
  * NEXTAUTH_SECRET, the owner role's password, makrai_app's password, BACKUP_PASSPHRASE, and optionally
  * ADMIN_PASSWORD. It replaces a pasted runbook, so what that runbook required is held here. The step
- * names (A1, A6, A7, B7, W2, W4 and the others) are the script's own; ops/host/README.md lists them.
+ * names (A1, A6, A7, B7, W2, W4 and the others) are the script's own; ops/host/README.md uses all but A2a and A2b.
  *
  * TWO KINDS OF TEST. The static ones read the script as text and pin the properties that keep a value out
  * of argv, off the screen and out of an environment (and the facts it shares with other files: the

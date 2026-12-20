@@ -5,8 +5,8 @@ import { redactPathForLog } from '../../lib/redact';
 
 /**
  * NFR-OBS-01, NFR-PRIV-03 (FIX-16 in docs/releases/v0.6.0-live-run.md): an invitation link carries a bearer
- * token in the path. A log line
- * names the route, never the token. The rule is nginx's `$log_uri` map (docker/nginx/default.conf).
+ * token in the path. A log line names the route, never the token. The rule is nginx's `$log_uri` map
+ * (docker/nginx/default.conf).
  */
 describe('redactPathForLog (NFR-OBS-01, NFR-PRIV-03)', () => {
   it.each([

@@ -3,8 +3,8 @@
  * `__Secure-` prefix, so that `proxy.ts`'s standalone `getToken()` looks for
  * the cookie `lib/auth.ts`'s `NextAuth()` actually wrote.
  *
- * `getToken` derives BOTH
- * the cookie name it reads AND the salt it decrypts with from one input:
+ * `getToken` derives BOTH the cookie name it reads AND the salt it decrypts
+ * with from one input:
  * `node_modules/@auth/core/jwt.js:86` --
  *   `cookieName = defaultCookies(secureCookie ?? false).sessionToken.name`
  * and then `salt = cookieName`. Called with no `secureCookie` it looks for
