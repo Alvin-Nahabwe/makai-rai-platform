@@ -12,8 +12,8 @@ import { databaseReachable } from '@/lib/data/health';
  * is still `proxy.ts`'s, as for every `/api/*` route.
  *
  * `dynamic = 'force-dynamic'` states that the answer is made per request. Next 16 does not
- * cache a GET handler by default (node_modules/next/dist/docs/01-app/01-getting-started/
- * 15-route-handlers.md, "Caching"), so today the export changes nothing: `next build` lists
+ * cache a GET handler by default (node_modules/next/dist/docs/app/getting-started/
+ * route-handlers.md, "Caching"), so today the export changes nothing: `next build` lists
  * the route as dynamic with or without it. It is here so the intent is pinned. A
  * `force-static` in its place is measured to make the build run the handler once and write
  * `{"status":"ok"}` to `.next/server/app/api/health.body`, which a monitor can then read

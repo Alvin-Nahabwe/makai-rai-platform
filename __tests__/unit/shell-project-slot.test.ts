@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The signed-in layout's `@project` slot. On a client-side navigation Next.js keeps a slot's last page
- * when the new address matches nothing in the slot (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/
+ * when the new address matches nothing in the slot (node_modules/next/dist/docs/app/api-reference/file-conventions/
  * parallel-routes.md, "Behavior"), so a project's block would stay in the rail after leaving the project. The slot therefore
  * mirrors app/(authenticated) page for page: a project's pages read the project, every other page renders nothing.
  *

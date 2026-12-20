@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
    * (`lib/framework/bundleHash.ts`) was removed in 0.6.0; the directive is
    * kept as an explicit, documented guarantee for the content readers that
    * remain. Verified live by building and listing `.next/standalone/data/` -- see
-   * node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/output.md:80-96
+   * node_modules/next/dist/docs/app/api-reference/config/next-config-js/output.md:80-96
    * for the option itself.
    *
    * `data/legal/**` holds the legal texts (`lib/legal/registry.ts`), read at

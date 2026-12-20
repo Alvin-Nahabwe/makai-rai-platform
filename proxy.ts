@@ -38,7 +38,7 @@ import { redactPathForLog } from '@/lib/redact';
  * sentence stays checked rather than trusted.
  *
  * The split is not forced by the runtime. Proxy does not run on the edge
- * runtime: `node_modules/next/dist/docs/01-app/02-guides/upgrading/
+ * runtime: `node_modules/next/dist/docs/app/guides/upgrading/
  * version-16.md` says "The edge runtime is NOT supported in `proxy`. The
  * `proxy` runtime is `nodejs`, and it cannot be configured." `middleware`
  * (edge-capable) was renamed to `proxy` (Node.js-only) in v16; this file is

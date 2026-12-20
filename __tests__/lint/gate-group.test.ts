@@ -6,7 +6,7 @@ import { routeFiles, routeLabel } from '../../scripts/redesign/screen-stages.mjs
 /**
  * Plan 1B Task 1 (C1, T1.1 to T1.7): the signed-in pages that live outside the shell (S-05 acceptances, S-29 change
  * password, S-07 the organisation chooser at `/`) form the route group app/(gate), rendered in the gate frame. A route
- * group changes no address (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/route-groups.md:12),
+ * group changes no address (node_modules/next/dist/docs/app/api-reference/file-conventions/route-groups.md:12),
  * so every address of v0.6.0 is still served, and the gates run in each page as before.
  */
 

@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * S-15, one finding of a project (FR-FND-01, 03 to 07; SRS 7.4.2 S-15 row). The gate is `record:read`, every role's, so this refuses
  * only a person who is not a member (404, ADR-0001). A finding of another project or organisation reads as not found (NFR-SEC-02):
  * `findingDetail` asks for the route's own project. A role that cannot act gets the page with the action absent or its M-26 line
- * (owner question B21). `params` is a Promise (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/page.md).
+ * (owner question B21). `params` is a Promise (node_modules/next/dist/docs/app/api-reference/file-conventions/page.md).
  */
 export default async function FindingPage({ params, searchParams }: { params: Params; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { slug, id, findingId } = await params;

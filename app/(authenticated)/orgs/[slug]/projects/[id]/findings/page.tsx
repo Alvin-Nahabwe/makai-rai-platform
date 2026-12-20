@@ -60,7 +60,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
  * S-14, the findings of a project (UX-15; SRS 7.4.2). The gate is `record:read`, every role's, so this refuses only a person
  * who is not a member (404, ADR-0001; NFR-SEC-02). `?stage=` filters to one stage; `?raise=1&stage=&questionId=&versionId=` is the
  * link S-12 sends a reviewer by (UX-14), and then `stage` fills the form and filters nothing. `?shown=` pages every list (UX-40).
- * `params` and `searchParams` are Promises (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/page.md).
+ * `params` and `searchParams` are Promises (node_modules/next/dist/docs/app/api-reference/file-conventions/page.md).
  */
 export default async function FindingsPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { slug, id } = await params;

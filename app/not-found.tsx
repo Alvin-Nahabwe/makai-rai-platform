@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: pageTitle(NOT_FOUND_COPY.title) };
  * readSessionDeadlines(await headers()), which return numbers about the
  * visitor's own session and nothing about the address. Next sends status 404
  * before streaming starts
- * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/
+ * (node_modules/next/dist/docs/app/api-reference/file-conventions/
  * not-found.md), and this page renders inside the root layout, so the skip
  * link and the footer are on it.
  *

@@ -1,6 +1,6 @@
 /**
  * Next.js calls `register()` once when a server instance starts
- * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/instrumentation.md).
+ * (node_modules/next/dist/docs/app/api-reference/file-conventions/instrumentation.md).
  * Next skips it during `next build` itself (instrumentation-globals.external.js returns
  * early when NEXT_PHASE is 'phase-production-build'), so the build needs no database.
  *

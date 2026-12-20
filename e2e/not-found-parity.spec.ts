@@ -16,7 +16,7 @@ test.afterEach(closeOpenedContexts);
  * M-27's text is pinned by UI's and ORG's own S-31 tests.
  *
  * The status matters: Next 16 sends 404 only "before streaming starts"
- * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/not-found.md:15), so a page that
+ * (node_modules/next/dist/docs/app/api-reference/file-conventions/not-found.md:15), so a page that
  * streams before its gate would answer 200 and fail here.
  */
 
