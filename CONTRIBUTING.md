@@ -48,7 +48,7 @@ Prisma client of your own. Identity data that belongs to no tenant has its own l
 `OrgContext`, which is trustworthy only when one of the `requireOrgContext*` functions in
 `lib/auth/context.ts` made it. `createOrgContext` is exported but is not yours to call.
 
-`eslint.config.mjs` enforces this in three parts:
+`eslint.config.mjs` enforces this:
 
 - One `no-restricted-imports` block covers `app/**/*.{ts,tsx}` and `lib/**/*.{ts,tsx}` and carries
   three ban groups at once: any import of a `db` module (`@/lib/db`, `**/lib/db`, `**/db`, `./db`,

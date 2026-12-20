@@ -20,8 +20,10 @@ The questions, risk areas and controls are data, not code. They live in versione
 serves. Every recorded decision keeps the content version it was made against, so the older
 bundles stay in the repository. A change to content is a new version, never an edit to a
 published one ([ADR-0018](docs/adr/0018-versioned-content-directory.md)). The application
-compares the hash of the content it is serving with the published record of that version, and
-stops accepting saves when they differ (`resolveRunningContentVersion`, `lib/data/framework.ts`). The published legal
+compares the content it is serving with the published record of that version. When the hash
+differs, or the version is not marked published, saving a decision, sealing a review, issuing a
+document and reading the working report all answer 503 until the version is published
+(`resolveRunningContentVersion`, `lib/data/framework.ts`). The published legal
 texts under `data/legal/` follow the same rule.
 
 ## Running it locally
@@ -86,7 +88,7 @@ npm run dev
 | `E2E_PORT=<port> npm run test:e2e` | The end-to-end tests (Playwright, Chromium) | `npx playwright install chromium`. Set `E2E_PORT` to a free port; outside CI an unset value stops the run with a message. Playwright starts and owns the server, so do not start one first |
 | `E2E_PORT=<port> npm run test:e2e:firefox` | The report focus tests in Firefox | As above, with `npx playwright install firefox` |
 | `npm run build` | The production build | Nothing |
-| `npm run test:security` | HTTP probes of a running application (`scripts/pen-test.mjs`): the removed sign-up route, the sign-in rate limit and injection attempts on an invitation link. Its lockout, security-header and evidence-upload cases report a skip unless their preconditions are met | An application serving on `localhost:3000`, or `TEST_URL` set to its address. Never point it at a live site. It is not part of `verify` or CI |
+| `npm run test:security` | HTTP probes of a running application (`scripts/pen-test.mjs`): the removed sign-up route, the sign-in rate limit, injection attempts on an invitation link and one unsupported method. The lockout case skips unless `PENTEST_LOCKOUT_EMAIL` and `PENTEST_LOCKOUT_PASSWORD` name an account, the security-header case skips on the bare local port, and the three evidence-upload cases always skip, because their setup uses the sign-up route that no longer exists | An application serving on `localhost:3000`, or `TEST_URL` set to its address. Never point it at a live site. It is not part of `verify` or CI |
 
 `npm run verify` runs lint, the Vitest suite and the build. It runs neither the type check nor
 the end-to-end tests. CI runs all of them on every push and pull request
