@@ -9,7 +9,8 @@ const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('
 
 /**
  * The content half of the check (a released notebook's served bytes equal the reviewed ones): data/resources.json
- * releases ten notebooks, and the loop below checks each of them. The executor half is exercised by __tests__/lint/notebook-workflow.test.ts on temporary roots.
+ * releases ten notebooks, and the loop below checks each of them. The executor half is exercised by
+ * __tests__/lint/notebook-workflow.test.ts on temporary roots.
  */
 describe('served templates and notebooks', () => {
   it('FR-SUG-05: every released notebook file matches its SHA-256 and size, with a requirements file and a passed review', () => {
