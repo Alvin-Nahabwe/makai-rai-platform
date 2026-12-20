@@ -12,9 +12,10 @@ export const FINDING_TIERS: readonly FindingTier[] = ['must-have', 'good-practic
 export const GAP_SENTENCE_MAX_WORDS = 15;
 
 /**
- * The most lines one area finding can hold that route 11 can name in a close. An area finding holds at most one
- * line per question whose primary area it is, so the content check (lib/content/validate.ts `checkAreaLineCap`) refuses an
- * area that is the primary area of more non-gate questions; lib/findings/validate.ts caps `lines` with this same constant.
+ * The most lines one area finding can hold that closing by decision (POST .../findings/[findingId]/close-by-decision)
+ * can name. An area finding holds at most one line per question whose primary area it is, so the content check
+ * (lib/content/validate.ts `checkAreaLineCap`) refuses an area that is the primary area of more non-gate questions;
+ * lib/findings/validate.ts caps `lines` with this same constant.
  */
 export const AREA_LINES_MAX = 66;
 

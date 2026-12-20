@@ -204,7 +204,7 @@ describe('Table', () => {
   });
 
   it('the type refuses a sortable column without its words, and words on a column that is not sortable', () => {
-    // @ts-expect-error sortable: true needs sortWords (the owner's decision: every sortable column says its own words)
+    // @ts-expect-error sortable: true needs sortWords: every sortable column says its own words
     const refused: TableColumn = { key: 'opened', label: 'Opened', sortable: true };
     // @ts-expect-error sortWords without sortable: true
     const wordsAlone: TableColumn = { key: 'opened', label: 'Opened', sortWords: SORT_WORDS.date };

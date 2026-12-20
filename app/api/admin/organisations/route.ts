@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       tokenHash: hashInvitationToken(rawToken), expiresAt, linkShown: body.showLink, requestId: body.requestId, digest,
     });
     if (replayed) {
-      // The first call's organisation and invitation, with no link (the token is never kept) and no email (route 45's way).
+      // The first call's organisation and invitation, with no link (the token is never kept) and no email (as the owner-invitations route does).
       const invitation = await ownerInvitationViewOf(orgId, invitationId);
       return NextResponse.json({ orgId, slug: await organisationSlugForAdmin(orgId), invitation, acceptUrl: null, emailSent: false } satisfies CreateOrganisationResponse, { status: 200 });
     }

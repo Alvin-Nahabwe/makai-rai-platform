@@ -120,7 +120,7 @@ export const RETRY_KEYED_WRITES: Readonly<Record<string, readonly Method[]>> = {
  * The write methods that carry no request id, each with its reason. The reasons are exactly three:
  *  - 'writes nothing': the document preview creates no row;
  *  - 'removed by RM': the legacy assessment writes, deleted with their routes;
- *  - 'keyed by MEM or PRJ (owner answer A1)': routes that use the receipt mode of `idempotentWrite`. Each moves to
+ *  - 'keyed by MEM or PRJ': routes that use the receipt mode of `idempotentWrite`. Each moves to
  *    `RETRY_KEYED_WRITES` in the commit that makes the route take a `requestId` and adds its replay case.
  *    No such reason remains at the release candidate.
  */

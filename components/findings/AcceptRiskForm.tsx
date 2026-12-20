@@ -44,7 +44,7 @@ const decode = (v: string): Decider | null => {
  * "Accept the risk" (W-6; FR-FND-05, UX-17): who accepted it and why, with an optional date to look at it again, and the
  * sentence the finding will show, above the buttons. Only Owners and Admins are given this form (the page does not render it
  * for anyone else; the route re-checks). `mode: 'keep_accepted'` is "Keep the risk accepted" for an accepted risk whose
- * date has come: it also asks what was checked. Posts route 8 with a request id kept for Retry. The summary is the legacy
+ * date has come: it also asks what was checked. Posts to .../findings/[findingId]/accepted-risks with a request id kept for Retry. The summary is the legacy
  * one (`ErrorSummary` of FindingActions.tsx): a server answer can name a field this form does not show.
  */
 export function AcceptRiskForm(p: AcceptRiskFormProps): ReactElement {

@@ -32,7 +32,7 @@ const unsavedLive = (page: Page) => page.locator('.save-status .save-status__uns
 /** The address a clean Save of `saved` leaves: the next question's, with `saved` naming the question just answered. */
 const withSaved = (projectId: string, next: string, saved: string): RegExp => new RegExp(`${questionPath(projectId, next)}\\?saved=${saved}$`);
 
-/** The question's current version, as the Assessor reads it through route 1's GET. */
+/** The question's current version, as the Assessor reads it through GET .../questions/[questionId]/decision. */
 async function current(page: Page, projectId: string, questionId: string): Promise<Record<string, unknown>> {
   const res = await page.request.get(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/questions/${questionId}/decision?stage=${STAGE}`);
   expect(res.status(), `reading ${questionId}`).toBe(200);

@@ -5,7 +5,7 @@ import { buildOrg } from '../helpers/recordFixture';
 import { sessionFor, clearSession } from '../helpers/authSession';
 
 /**
- * Route 37, PATCH /api/users/me/preferences (contract Routes row 37; FR-FUP-06): the signed-in
+ * PATCH /api/users/me/preferences (FR-FUP-06): the signed-in
  * account turns reminder emails off or on. It writes `reminderEmails` of the caller's own row
  * and nothing else.
  */

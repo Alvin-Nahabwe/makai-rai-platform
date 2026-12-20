@@ -183,7 +183,7 @@ export type SignedOutReason = 'idle' | 'absolute';
 
 const HINT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
-/** The hint's text as one of the two words, or null; it has no path that throws (silent-failure review d2-sfh-1, finding 4). */
+/** The hint's text as one of the two words, or null; it has no path that throws. */
 function decodeSignedOutHint(text: string, now: number): SignedOutReason | null {
   let v: unknown;
   try {
@@ -294,7 +294,7 @@ export function LoginView(v: LoginViewProps) {
 export const loginStep = createDoorStep<'signIn' | 'confirm'>('signIn');
 
 const SIGN_IN_ROUTE: readonly GateStop[] = [{ label: GATE_COPY.stops.signIn, state: 'current' }];
-/** While D16 asks, the sign-in has worked: Sign in is done and the question is where the person is (ruling L5-27). */
+/** While D16 asks, the sign-in has worked: Sign in is done and the question is where the person is. */
 const QUESTION_ROUTE: readonly GateStop[] = [
   { label: GATE_COPY.stops.signIn, state: 'done' },
   { label: AUTH_COPY.loginStops.unsavedText, state: 'current' },
@@ -368,7 +368,7 @@ export function LoginForm() {
       purgeDraftsAfterSignIn(undefined, userId);
     } catch {
       // Without an id the purge lists storage with no guard of its own; storage that refuses it must not hold the person
-      // on "Signing in..." once signed in (d2-sfh-1 finding 6). Nothing could be listed, so none was removed.
+      // on "Signing in..." once signed in. Nothing could be listed, so none was removed.
       console.warn('S-01: the drafts of this browser could not be listed after sign-in; none was removed');
     }
     router.push(callbackUrl);

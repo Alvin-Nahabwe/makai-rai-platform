@@ -18,7 +18,7 @@
 # this file, the `postgres:*` branch of the scan loop, and the tests that read them.
 vulnerabilities:
   # Added: 2026-10-21
-  # Disposition: not-affected (vulnerable_code_not_present). Ruling T18-S2, which supersedes T18-S1.
+  # Disposition: not-affected (vulnerable_code_not_present).
   - id: CVE-2025-68121
     paths:
       - usr/local/bin/gosu

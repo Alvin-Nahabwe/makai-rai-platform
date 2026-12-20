@@ -45,7 +45,7 @@ const A_ROLE = (role: OrgRole) => memberRoleWords()[role].withArticle;
 let VIEWER_NAME = '';
 let ASSESSOR_NAME = '';
 let OWNER_NAME = '';
-/** A member made for this spec (invited with Show link, registered through route 31), so J-14 can change and remove one for real. */
+/** A member made for this spec (invited with Show link, registered through POST /api/v1/invitations/[token]/register), so J-14 can change and remove one for real. */
 const DISPOSABLE_NAME = `Members Spec Disposable ${Date.now()}`;
 const PENDING_EMAIL = `members-spec-pending-${Date.now()}@fixture.test`;
 const RESEND_EMAIL = `members-spec-resend-${Date.now()}@fixture.test`;

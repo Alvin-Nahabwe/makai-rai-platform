@@ -5,8 +5,8 @@ import { requestDigest } from '../../lib/data/idempotency';
 import type { OrgContext } from '../../lib/data/tenant';
 
 /**
- * Issues a member invitation through the member service (the receipt-mode write of route 25), for tests that need a
- * pending invitation and its token without going through the route. Returns what those tests read.
+ * Issues a member invitation through the member service (the write behind POST /api/v1/orgs/[slug]/members), for
+ * tests that need a pending invitation and its token without going through the route. Returns what those tests read.
  */
 export async function createInvitation(input: { ctx: OrgContext; email: string; role: OrgRole; invitedById: string }) {
   const body = { requestId: randomUUID(), email: input.email, role: input.role, showLink: false };

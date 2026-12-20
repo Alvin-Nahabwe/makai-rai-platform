@@ -18,7 +18,8 @@ import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../h
  * history and nothing else: no former member who never decided a version of it, no decider of another question, no email, no other
  * organisation's people. A deleted account reads as the server holds it after the deletion (FR-EXP-03).
  *
- * People leave through the real paths: `removeMember` (route 26) and `deleteAccount` (route 39).
+ * People leave through the real paths: `removeMember` (DELETE /api/v1/orgs/[slug]/members/[userId]) and
+ * `deleteAccount` (DELETE /api/users/me).
  */
 let fx: OrgFixture;
 let project: { id: string };

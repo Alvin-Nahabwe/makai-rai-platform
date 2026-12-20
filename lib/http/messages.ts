@@ -4,7 +4,7 @@ import { INVITATION_PAGE_COPY } from '../org/copy';
 
 /**
  * M-23 (SRS 7.5.7): one text for every unusable invitation (expired, used, revoked, replaced or
- * unknown), so neither S-04 nor routes 31 and 32 reveal which case a token is in.
+ * unknown), so neither S-04 nor POST /api/v1/invitations/[token] and its /register reveal which case a token is in.
  */
 export const M23 = INVITATION_PAGE_COPY.unusable;
 
@@ -13,7 +13,7 @@ export const M23 = INVITATION_PAGE_COPY.unusable;
  */
 export const M20 = AUTH_MESSAGE_COPY.wrongCredentials;
 
-/** M-21 (SRS 7.5.7): S-02's and route 33's one answer, whatever the address (FR-ACC-06). */
+/** M-21 (SRS 7.5.7): S-02's and POST /api/password-reset's one answer, whatever the address (FR-ACC-06). */
 export const M21 = AUTH_MESSAGE_COPY.resetLinkSent;
 
 /** M-22 (SRS 7.5.7): a reset link that is used, expired, voided or unknown, and S-03 opened with no link (FR-ACC-06). */

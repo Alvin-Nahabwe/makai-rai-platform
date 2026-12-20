@@ -495,8 +495,8 @@ describe('deployment.md 12.2 and ops/host/README.md: no agent connects to the pr
     // The synthetic install that 8.5 step 11 runs says to "report" and "show" output; wherever the README says it, it stays with the owner.
     expect(rule).toContain('Wherever this file says to report, show or hand over what a host command printed, the owner notes it and it stays with the owner.');
     // Every README heading that 8.5 sends the owner to is a heading line (or a bold lead-in) in that file, inside the
-    // section 8.5 names it under, so a rename of one turns this red. "Installing it" also exists under Task 22, so it
-    // is looked for only inside the Task 24 section.
+    // section 8.5 names it under, so a rename of one turns this red. "Installing it" also exists under another heading, so it
+    // is looked for only inside the secret-rotation section.
     const cited: Array<{ name: string; parent: string | null }> = [
       { name: 'Hourly synthetic journey (Task 20b)', parent: null },
       { name: 'The check', parent: 'Hourly synthetic journey (Task 20b)' },

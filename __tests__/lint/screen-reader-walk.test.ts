@@ -53,7 +53,7 @@ export const WALK_CASE = 'NFR-A11Y-07 screen-reader-walk';
 /**
  * What the release check holds against the walk sheet: the problems with the record of the walk and the open serious
  * findings, or none when `waiver` is the owner's complete waiver of WALK_CASE for this release that covers SHEET. Any other waiver counts for nothing. A waiver skips only
- * those two assertions; the sheet's rows (the first case) are checked whatever the owner decided.
+ * those two assertions; the sheet's rows (the first case) are checked with or without a waiver.
  */
 export function walkReleaseProblems(text: string, waiver: ReleaseWaiver | undefined): string[] {
   if (waiver?.case === WALK_CASE && waiver.covers.includes(SHEET)) return [];
