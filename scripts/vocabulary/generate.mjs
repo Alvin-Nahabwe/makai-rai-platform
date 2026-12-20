@@ -16,7 +16,8 @@
 //   { id, group, concept, term, definition, ownerDecision, defineOnFirstUse, historical?, retired }
 // and the rules are:
 //   - id: kebab case (`^[a-z0-9]+(-[a-z0-9]+)*$`), unique in the file;
-//   - group, concept, term: non-empty texts;
+//   - group, concept, term: non-empty texts; a term holds no `(`, `"` or `:`, and a `;` only where the concept is one of
+//     TWO_LABEL_IDS, the three terms that are two labels joined by "; ";
 //   - definition: a non-empty text of at most 20 words, or null; a concept with defineOnFirstUse true needs a text;
 //   - ownerDecision, defineOnFirstUse: booleans; historical: absent or true (a concept kept for records that predate
 //     a change; Help leaves it out);
@@ -42,6 +43,8 @@ const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_DEFINITION_WORDS = 20;
 const FILE_KEYS = ['concepts', 'properNames'];
 const CONCEPT_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'historical', 'retired'];
+/** The concepts whose term is two labels joined by "; ", each label shown on its own on a screen. */
+export const TWO_LABEL_IDS = ['decided-by-entered-by', 'withdraw-reopen-a-finding', 'follow-up-list'];
 const REQUIRED_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'retired'];
 
 /**
@@ -147,6 +150,10 @@ function checkConcept(value) {
     if (!isText(c.definition)) throw new VocabularyError(`${name}: the definition must be a non-empty text or null`);
     const words = c.definition.trim().split(/\s+/).length;
     if (words > MAX_DEFINITION_WORDS) throw new VocabularyError(`${name}: the definition has ${words} words, over ${MAX_DEFINITION_WORDS}`);
+  }
+  if (/[(":]/.test(c.term)) throw new VocabularyError(`${name}: the term must not hold ( " or :`);
+  if (c.term.includes(';') && !TWO_LABEL_IDS.includes(c.id)) {
+    throw new VocabularyError(`${name}: the term holds ";", which only the terms of ${TWO_LABEL_IDS.join(', ')} may`);
   }
   for (const key of ['ownerDecision', 'defineOnFirstUse']) {
     if (typeof c[key] !== 'boolean') throw new VocabularyError(`${name}: ${key} must be true or false`);

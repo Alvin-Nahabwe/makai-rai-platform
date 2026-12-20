@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { build, outputsFor, readProperNames, VocabularyError } from '../../scripts/vocabulary/generate.mjs';
+import { build, outputsFor, readProperNames, TWO_LABEL_IDS, VocabularyError } from '../../scripts/vocabulary/generate.mjs';
 import * as terms from '@/lib/vocabulary/terms';
 import { VOCABULARY_IDS } from '@/lib/vocabulary/ids';
 import { verbatim } from '@/lib/vocabulary/verbatim';
@@ -26,12 +26,12 @@ const byId = (id: string) => {
   return c;
 };
 
-/** The only terms that are two labels joined by "; ", each label shown on its own on a screen. */
-const TWO_LABELS: Record<string, string[]> = {
-  'decided-by-entered-by': ['Decided by', 'Entered by'],
-  'withdraw-reopen-a-finding': ['Withdraw this finding', 'Reopen this finding'],
-  'follow-up-list': ['Mitigations assigned to me', 'Mitigations to follow up'],
-};
+/** The terms of TWO_LABEL_IDS, in its order: two labels joined by "; ", each label shown on its own on a screen. */
+const TWO_LABEL_TERMS = [
+  'Decided by; Entered by',
+  'Withdraw this finding; Reopen this finding',
+  'Mitigations assigned to me; Mitigations to follow up',
+];
 /** The product terms a new reader would not know: the concepts with defineOnFirstUse true. */
 const PLAN_DEFINE_ON_FIRST_USE = [
   'finding', 'mitigation', 'accepted-risk', 'stage-review', 'seal', 'control', 'risk-area', 'fingerprint',
@@ -134,9 +134,9 @@ describe('the committed vocabulary', () => {
   it('no term carries a usage note: none holds ( " or :, and a ; only in the three terms that are two labels', () => {
     for (const c of COMMITTED.concepts as Concept[]) {
       expect(c.term, c.id).not.toMatch(/[(":]/);
-      if (c.term.includes(';')) expect(Object.keys(TWO_LABELS), c.id).toContain(c.id);
+      if (c.term.includes(';')) expect(TWO_LABEL_IDS, c.id).toContain(c.id);
     }
-    for (const [id, labels] of Object.entries(TWO_LABELS)) expect(byId(id).term).toBe(labels.join('; '));
+    expect(TWO_LABEL_IDS.map((id) => byId(id).term)).toEqual(TWO_LABEL_TERMS);
   });
 
   it('exactly the ids listed under defineOnFirstUse are true; plain words are false', () => {
@@ -215,6 +215,16 @@ describe('build checks the vocabulary and derives the files', () => {
 
   it('a retired item with no lint rule fails, naming the id and the item', () => {
     fails(() => one({ retired: [{ text: 'foo' }] }), 'dash', 'foo');
+  });
+
+  it('a term that holds ( " or : fails, and so does a ; unless the concept is one of the three two-label terms', () => {
+    for (const term of ['team (the people)', 'team "x"', 'team: x', 'team; group']) fails(() => one({ term }), 'dash', 'term');
+    expect(TWO_LABEL_IDS).toHaveLength(3);
+    for (const id of TWO_LABEL_IDS) {
+      expect(Object.keys(one({ id, term: 'First label; Second label' }))).toHaveLength(3);
+      fails(() => one({ id, term: 'First label; Second label (note)' }), id, 'term');
+    }
+    expect(Object.keys(one({ term: 'plain words, a dash - and a slash/too' }))).toHaveLength(3);
   });
 
   it('a defineOnFirstUse concept needs a non-empty definition', () => {
@@ -372,6 +382,25 @@ describe('the command', () => {
       expect(r.stderr).not.toContain('    at ');
       expect(snapshot(root)).toEqual(before);
     } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it('a term that breaks the term rule exits 2 with a message naming the id; nothing is written', () => {
+    for (const term of ['team; group', 'team (the people)', 'team "x"', 'team: x']) {
+      const root = tree((r) => {
+        const v = JSON.parse(read(join(r, 'data/vocabulary.json')));
+        v.concepts.find((c: Concept) => c.id === 'team').term = term;
+        writeFileSync(join(r, 'data/vocabulary.json'), JSON.stringify(v));
+        for (const f of OUTPUTS.slice(1)) writeFileSync(join(r, f), 'stale\n');
+      });
+      try {
+        const before = snapshot(root);
+        const r = run(root);
+        expect(r.status, term).toBe(2);
+        expect(r.stderr, term).toMatch(/^vocabulary: .*concept "team"/);
+        expect(r.stderr).not.toContain('    at ');
+        expect(snapshot(root)).toEqual(before);
+      } finally { rmSync(root, { recursive: true, force: true }); }
+    }
   });
 
   for (const args of [['--out-dir', '/x'], ['--frobnicate'], ['source.md'], ['']]) {
