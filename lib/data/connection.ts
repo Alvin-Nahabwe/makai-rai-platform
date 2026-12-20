@@ -249,7 +249,7 @@ const instances = new Map<string, object>();
  * omission visible at the call site instead of relying on the next author
  * remembering three lines of boilerplate.
  *
- * LAZY.
+ * Construction is lazy.
  * NOTE: fix round 4 is what makes the sentence below about "reuses the cached
  * real instance" true in production as well as in dev. Before it, that clause
  * described the intent rather than the behaviour. `create` used to run the

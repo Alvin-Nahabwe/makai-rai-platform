@@ -99,7 +99,7 @@ export interface AcceptRiskRequest {
   lookAgainOn: CalendarDate | null; lookAgainNote: string | null;
 }
 export interface FindingEventRequest { requestId: string; reason: string; eventCode: string | null }
-/** One line of an area finding as the person saw it: its question and that question's current decision version. */
+/** One line of an area finding as the person saw it: its question and that question's current decision version (route 11). */
 export interface AreaLineRef { questionId: string; decisionVersionId: string }
 /**
  * Route 11's body: for a shortfall (earlier) finding, the decision version that closes it; for an area finding (findings

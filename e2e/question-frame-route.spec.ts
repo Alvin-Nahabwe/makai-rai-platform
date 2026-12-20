@@ -13,7 +13,7 @@ import { TERM_FINDING } from '../lib/vocabulary/terms';
  * folded list), print, the frame's states, and the 1280 by 800 gate (spec 9.3 item 7, joint with lane 2): the decision
  * slot must start at or above 230px with a long real question in the heading. The save bar is pinned to the window's bottom
  * wherever the slot starts, so "Save decision" is in view at 800 either way; the gate measures how much of the card shows
- * above the pinned save bar in the first view. Screenshots go to this test's output folder (fetched with `remote.sh --fetch`). Since the join the
+ * above the pinned save bar in the first view. Screenshots go to this test's output folder (fetched with `remote.sh --fetch`). The
  * slot holds the decision card alone, `[data-region="answer-form"]`, so the slot's top is the card's top; a reader gets no
  * card.
  */
