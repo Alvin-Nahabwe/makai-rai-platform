@@ -1,4 +1,4 @@
-// Generated; do not edit by hand. Command: node scripts/vocabulary/generate.mjs <CONSOLIDATED.md> [--allow-missing-rules]
+// Derived from data/vocabulary.json; do not edit by hand. Command: node scripts/vocabulary/generate.mjs
 
 import type { VocabularyEntry } from './types';
 

@@ -1,9 +1,4 @@
 {
-  "_generated": "Generated; do not edit by hand. Command: node scripts/vocabulary/generate.mjs <CONSOLIDATED.md> [--allow-missing-rules]",
-  "source": "records/plans/2026-11-11-ux-redesign/copy-audit/CONSOLIDATED.md",
-  "sourceSha256": "53142dcd8c78b24f4b66775fda62ec02596c2da6be19c7bcaafae5992cd78a46",
-  "overrides": "scripts/vocabulary/overrides.json",
-  "lintRules": "scripts/vocabulary/lint-rules.json",
   "concepts": [
     {
       "id": "product",
@@ -1876,8 +1871,7 @@
       "definition": "The full legal name of the institution responsible for an organisation, recorded by MAK-AI when it creates the organisation.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
-      "retired": [],
-      "source": "stage-0-legal-two-texts-plan.md Part 1, decision 2"
+      "retired": []
     },
     {
       "id": "working-report",
@@ -1887,8 +1881,7 @@
       "definition": "A summary of where the project stands, with draft documents, made from current answers. Not sealed.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
-      "retired": [],
-      "source": "2026-11-19-path-to-outputs-design.md, owner 19 Nov 2026: \"Approve as written\""
+      "retired": []
     }
   ],
   "properNames": [

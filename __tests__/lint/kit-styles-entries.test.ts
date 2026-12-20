@@ -6,7 +6,7 @@ import {
 } from './helpers/kit-styles';
 
 /**
- * NFR-PERF-02 (SRS line 3195), the lane rulings X-6 and L6-2 of follow-up C: the kit's stylesheets reach pages through
+ * NFR-PERF-02: the kit's stylesheets reach pages through
  * styles entries (components/ui/<part>Styles.ts), so that sheets the bundler serves as one file keep the same
  * importers. Measured, not derived: in every build so far a page that loaded one sheet of a joined pair without the
  * other split the file in two for every page (one more request on S-04's first visit), and sheets that arrive only
@@ -14,13 +14,13 @@ import {
  * e2e/invitation-name-transfer.spec.ts (its stylesheet count and contents) and by the byte limits of that spec and
  * e2e/first-visit-transfer.spec.ts.
  *
- *  (a) X-6: no file outside components/ui/ imports a kit stylesheet. It imports the styles entry instead
+ *  (a) No file outside components/ui/ imports a kit stylesheet. It imports the styles entry instead
  *      (`import '@/components/ui/formStyles';`), or the kit component. Scanned: every file a bundle can include outside
  *      the kit (each .ts, .tsx, .js, .jsx, .mjs, .cjs, .mts, .cts and .css file the repository holds, wherever it is, but
  *      __tests__/ and e2e/); every import form (`from '…'`, a bare `import '…'`, `import('…')` with any arguments,
  *      `require('…')`, a comment allowed before the string, a `?query` or `#fragment` allowed after it) by alias, by
  *      relative path, or any path naming components/ui/; and every stylesheet's `@import`, in any spelling.
- *  (b) L6-2: a styles entry holds only imports of stylesheets and of other styles entries, and comments; each sheet it
+ *  (b) A styles entry holds only imports of stylesheets and of other styles entries, and comments; each sheet it
  *      names exists and has exactly one importer in the same files, that entry; every entry is imported.
  *  A relative or `@/` import that names no file fails the scan ("cannot resolve"), unless it sits inside a comment
  *  or a string (scripts/vocabulary/generate.mjs writes one out as text).
@@ -29,12 +29,12 @@ import {
  * __tests__/ and e2e/ are not bundled, and they hold the fixture strings below.
  */
 
-/** The files X-6 governs: every file a bundle can include, outside the kit. */
+/** The files rule (a) governs: every file a bundle can include, outside the kit. */
 const outsideKitFiles = (files: readonly string[]) => files.filter((f) => !f.startsWith(`${KIT}/`));
 
 type Text = { path: string; src: string };
 
-/** Each X-6 offence in `files` (path and text), with the line to write instead. */
+/** Each offence against rule (a) in `files` (path and text), with the line to write instead. */
 function x6Offences(files: readonly Text[], sheetEntry: Map<string, string>): string[] {
   return files.flatMap(({ path, src }) => specifiers(path, src)
     .map((s) => ({ ...s, target: resolveOf(path, s) }))
@@ -72,7 +72,7 @@ describe('NFR-PERF-02 X-6: no file outside components/ui/ imports a kit styleshe
       ['components/x/B.tsx', `import 'components/ui/PageHeader.css';`],
       ['app/x/x.css', `@import '../../components/ui/Breadcrumb.css';`],
       ['app/x/x.css', `@import url(../../components/ui/Dialog.css);`],
-      // Fix round 1 (F2): a comment before the string, a second argument or a trailing comma, a query or a fragment,
+      // A comment before the string, a second argument or a trailing comma, a query or a fragment,
       // and CSS's @import with no space or in capitals.
       ['components/x/B.tsx', `const m = await import(/* webpackChunkName: "x" */ '@/components/ui/Callout.css');`],
       ['scripts/x.mjs', `require(/* c */ '../components/ui/Table.css');`],

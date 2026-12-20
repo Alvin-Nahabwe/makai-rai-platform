@@ -369,10 +369,10 @@ What is built and stays: counts are words and numerals for one stage, with no pe
 
 ## Voice and vocabulary
 
-- **The words are the vocabulary's.** `data/vocabulary.json` is generated from `records/plans/2026-11-11-ux-redesign/copy-audit/CONSOLIDATED.md` section 2 by `scripts/vocabulary/generate.mjs`; it holds 116 concepts, each with a term, a definition of at most 20 words and the terms to retire, and its lint rules are in `scripts/vocabulary/lint-rules.json`. The typed form is `lib/vocabulary/terms.ts`. `__tests__/lint/vocabulary.test.ts` fails when a retired term appears in copy.
+- **The words are the vocabulary's.** `data/vocabulary.json` holds 116 concepts, each with a term, a definition of at most 20 words where it has one and the terms to retire, each retired term with its lint rule. It is edited by hand; `node scripts/vocabulary/generate.mjs` checks it and writes the typed form, `lib/vocabulary/terms.ts` and `lib/vocabulary/ids.ts`. `__tests__/lint/vocabulary.test.ts` fails when a retired term appears in copy.
 - **A term is defined where it is first met**, in the same sentence every time: `<Term>` marks the use and `<Definition>` or `<TermTip>` gives the sentence.
 - **Copy lives in modules.** Each area keeps its strings in `lib/<area>/copy.ts` (for example `lib/ui/copy.ts`, `lib/shell/copy.ts`, `lib/project/copy.ts`, `lib/errors/copy.ts`); components and tests read the same constants. `__tests__/lint/copy-modules.test.ts` and `no-inline-copy.test.ts` hold this.
-- **Voice rules** are the twelve rules of `CONSOLIDATED.md` section 3. Not restated here.
+- **Voice rules** are twelve rules kept in the copy audit's working document, which is not in this repository. Not restated here.
 - **Claims.** The claim-word bans (compliance, certified, approved, audit-ready, aligned with) stay, and "The team decides; the platform records" is the no-score principle in words (spec section 6).
 - **Dates and times** are written in the reader's time zone without a zone name ("11 Nov 2026, 11:23"); `<LocalTime>` does it.
 
