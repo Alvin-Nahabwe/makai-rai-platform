@@ -10,7 +10,7 @@ import { useFixtureContent } from '../helpers/content';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * NFR-PERF-04 (SRS line 3207), FIX-14, beside the protected count in save-statements.test.ts: the statements a save sends
+ * NFR-PERF-04, FIX-14, beside the protected count in save-statements.test.ts: the statements a save sends
  * under content that uses area findings. Counted the same way, at the `pg` client, so BEGIN and COMMIT count too.
  */
 
@@ -76,11 +76,11 @@ const save = (role: OrgRole, b: SaveDecisionRequest) => saveDecision(ctxFor(fx, 
   { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b }));
 
 /**
- * Findings release Task 13a: the same count under content that uses area findings
+ * The same count under content that uses area findings
  * (0.0.3-fixture, shaped as 5.3.0: every non-gate question has a primary area). A Partly save of Q-PP-04 is the first into
  * its primary area PP-03 here, so it opens the area finding and adds the first line. Beside the 13 statements above it
- * looks up the open areas holding the question's lines (T4-R8), takes its primary area's key under the READ COMMITTED check
- * (T3-R4) and writes the area finding and its line. Pinned so a change to that path is seen, not found late
+ * looks up the open areas holding the question's lines, takes its primary area's key under the READ COMMITTED check
+ * and writes the area finding and its line. Pinned so a change to that path is seen, not found late
  * as a slower save.
  */
 describe('NFR-PERF-04 FIX-14: the statements of a save under area findings', () => {
@@ -100,12 +100,12 @@ describe('NFR-PERF-04 FIX-14: the statements of a save under area findings', () 
       'SELECT decision_versions', 'SELECT projects', 'SELECT framework_versions', 'SELECT clock',
       'SELECT memberships', 'SELECT organisation_events', 'SELECT decision_versions',
       'INSERT decision_versions',
-      'SELECT findings',                    // the open areas holding the question's lines (T4-R8)
-      'SELECT isolation', 'LOCK area',      // the primary area's key, under the READ COMMITTED check (T3-R4)
+      'SELECT findings',                    // the open areas holding the question's lines
+      'SELECT isolation', 'LOCK area',      // the primary area's key, under the READ COMMITTED check
       'SELECT decision_versions', 'SELECT framework_versions',   // the saved version and its content, for the area line
-      'SELECT isolation', 'LOCK area',      // the primary area's key again, as the line is raised (Task 4: a Partly save keys it twice)
+      'SELECT isolation', 'LOCK area',      // the primary area's key again, as the line is raised (a Partly save keys it twice)
       'SELECT findings',                    // the findings to lock, by id (none exist yet, so no finding lock follows)
-      'SELECT findings', 'SELECT findings', 'SELECT findings',   // design §6.3: the question's earlier findings, the area findings holding it, the area's open one
+      'SELECT findings', 'SELECT findings', 'SELECT findings',   // the question's earlier findings, the area findings holding it, the area's open one
       'INSERT findings', 'INSERT finding_lines',
       'SELECT users', 'SELECT decision_versions',
       'COMMIT',

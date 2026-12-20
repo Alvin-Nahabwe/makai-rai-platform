@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 /**
- * D-012 was closed once while the feature was still half-present, and the
+ * Quick mode was once declared removed while the feature was still half-present, and the
  * remnants then survived three weeks because nothing enumerated them. This
  * asserts the property ("no quick mode anywhere") rather than a list of the
  * files that had it, so a reintroduction fails here rather than being noticed
@@ -16,10 +16,10 @@ import { readFileSync } from 'node:fs';
  * assertion needs, nothing else: a file exempted wholesale could reintroduce
  * any OTHER retired identifier and this guard would stay green, which is the
  * same "closed while still half-present, nothing enumerated the remnants"
- * failure D-012 already produced once. See JUSTIFIED_SELF_REFERENCES below.
+ * failure that already happened once. See JUSTIFIED_SELF_REFERENCES below.
  */
 
-/** Every identifier D-012's cleanup was responsible for retiring, checked independently. */
+/** Every identifier the quick-mode cleanup was responsible for retiring, checked independently. */
 const RETIRED_IDENTIFIERS: { name: string; pattern: RegExp }[] = [
   { name: 'QuickAssessment', pattern: /QuickAssessment/ },
   { name: 'getQuickScore', pattern: /getQuickScore/ },
@@ -45,8 +45,8 @@ const JUSTIFIED_SELF_REFERENCES: Record<string, string[]> = {
 
 describe('quick assessment mode is gone', () => {
   it('leaves no source reference to quick mode', () => {
-    // Task 3 (2026-08-26) dropped assessments.mode and the AssessmentMode
-    // enum, so schema.prisma no longer legitimately declares it -- scope now
+    // assessments.mode and the AssessmentMode enum were dropped on 2026-08-26,
+    // so schema.prisma no longer legitimately declares it -- scope now
     // includes it. prisma/migrations/ stays excluded permanently: an applied
     // migration is immutable history, and the enum genuinely existed when
     // 20260629133510_init ran.

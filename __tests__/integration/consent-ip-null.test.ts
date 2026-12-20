@@ -8,10 +8,9 @@ import { testDb, resetDb } from '../helpers/db';
 import { buildOrg } from '../helpers/recordFixture';
 
 /**
- * consent_records never stores a client address, whoever inserts (SRS 9.5 step 6, line 3690): a
+ * consent_records never stores a client address, whoever inserts (SRS 9.5 step 6): a
  * BEFORE INSERT trigger, ENABLE ALWAYS, sets "ipAddress" to null. A trigger and not a CHECK,
- * because a new CHECK on a table v0.5.0 writes would refuse a rolled-back v0.5.0 (NFR-REL-07,
- * SRS line 3166).
+ * because a new CHECK on a table v0.5.0 writes would refuse a rolled-back v0.5.0 (NFR-REL-07).
  */
 
 const MIGRATIONS = 'prisma/migrations';
@@ -24,7 +23,7 @@ async function query(c: Client, sql: string): Promise<unknown[]> {
 const asOwner = (sql: string) => query(owner, sql);
 const asIdentity = (sql: string) => query(identity, sql);
 
-/** The SQL of the migration folder whose name ends `_<name>`, with comments removed as K0a's expand-only lint removes them. */
+/** The SQL of the migration folder whose name ends `_<name>`, with comments removed as the expand-only lint removes them. */
 function readMigration(name: string): string {
   const dirs = readdirSync(MIGRATIONS).filter((d) => d.endsWith(`_${name}`));
   expect(dirs).toHaveLength(1);
@@ -75,7 +74,7 @@ describe('consent_records stores no client address (SRS 9.5 step 6)', () => {
 
   it('NFR-REL-07 FR-ACC-03: the trigger fires always, and the migration (comments removed) adds no CHECK, NOT NULL, column, DROP or RENAME', async () => {
     expect(await asOwner(`SELECT tgenabled FROM pg_trigger WHERE tgname = 'consent_records_null_ip'`)).toEqual([{ tgenabled: 'A' }]);
-    const sql = readMigration('v060_consent_ip_null');   // comments removed, as K0a's expand-only lint reads it
+    const sql = readMigration('v060_consent_ip_null');   // comments removed, as the expand-only lint reads it
     expect(sql).toMatch(/CREATE TRIGGER consent_records_null_ip BEFORE INSERT ON "consent_records"/);   // the scan below ran over real statements, not an empty string
     expect(sql).toMatch(/ENABLE ALWAYS TRIGGER consent_records_null_ip/);
     expect(sql).not.toMatch(/\bCHECK\b|ADD\s+CONSTRAINT|NOT\s+NULL|ADD\s+COLUMN|\bDROP\b|\bRENAME\b/i);

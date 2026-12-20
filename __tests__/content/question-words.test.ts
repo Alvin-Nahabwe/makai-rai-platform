@@ -5,10 +5,10 @@ import type { ContentIndexFile } from '@/types/content';
 import { readFileSync } from 'node:fs';
 
 /**
- * Per-question wording, the owner's length rule of 25 November 2026 ("Never longer, read aloud"): no question of a version
+ * Per-question wording, the length rule ("Never longer, read aloud"): no question of a version
  * whose questions carry answerPrompts is longer than its own 5.1.0 text. A question's length is words(text) +
  * words(expectedPractice) + words(whyAsked) + words(the longest answerPrompt, or reasonPrompt for the gate), split on single
- * spaces as in audit B section 8, whose median for 5.1.0 is 121. The medians are measured and shown at the sittings; they are
+ * spaces; the median for 5.1.0 is 121. The medians are measured and shown at the sittings; they are
  * not tested. The read-aloud check is the copy skills' and is not a test either.
  */
 
@@ -67,12 +67,10 @@ describe('questionWords and medianQuestionWords', () => {
     expect(logs).toContain('longer than 5.1.0: none');
   });
 
-  // The owner's allowances, each a named question of 5.2.1 and the words it may be over its 5.1.0 text (owner's answers, 28 Nov 2026):
-  // Q-PO-06 1 ("The where-ask, allow 1 word (Recommended)", 100 of 99); Q-PP-24 2 ("Allow your prompt (+2 words) (Recommended)", 132 of 130);
-  // Q-IP-14 1 ("Allow your stem (+1 word) (Recommended)", 94 of 93); Q-PO-11 1 ("Allow your stem (+1 word) (Recommended)", 120 of 119);
-  // Q-PO-15 5 ("Allow your stem (+5 words) (Recommended)", 131 of 126).
+  // The allowances, each a named question of 5.2.1 and the words it may be over its 5.1.0 text:
+  // Q-PO-06 1 (100 of 99); Q-PP-24 2 (132 of 130); Q-IP-14 1 (94 of 93); Q-PO-11 1 (120 of 119); Q-PO-15 5 (131 of 126).
   const ALLOWED = new Map([['Q-PO-06', 1], ['Q-PP-24', 2], ['Q-IP-14', 1], ['Q-PO-11', 1], ['Q-PO-15', 5]]);
-  // Ruling T9-R6 (30 Nov 2026): a version after 5.2.1 keeps a question's allowance only where every text the count reads is
+  // A version after 5.2.1 keeps a question's allowance only where every text the count reads is
   // identical to 5.2.1's; a changed text gets no allowance.
   const MEASURED = ['text', 'expectedPractice', 'whyAsked', 'answerPrompts', 'reasonPrompt'] as const;
   type Measured = Partial<Record<(typeof MEASURED)[number], unknown>>;

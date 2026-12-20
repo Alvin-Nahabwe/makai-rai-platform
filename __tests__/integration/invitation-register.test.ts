@@ -15,8 +15,8 @@ import { API_COPY } from '@/lib/http/api/copy';
 import { EMAIL_COPY } from '@/lib/email/copy';
 
 /**
- * Route 31, POST /api/v1/invitations/[token]/register (FR-ACC-01, FR-ACC-03, FR-ACC-10; contract
- * Routes row 31): an account is created only from a pending, unexpired invitation, with all three
+ * POST /api/v1/invitations/[token]/register (FR-ACC-01, FR-ACC-03, FR-ACC-10):
+ * an account is created only from a pending, unexpired invitation, with all three
  * acceptances, and its user row, acceptance rows and membership commit together or not at all.
  * Under vitest the registry is the stub of __tests__/setup/legal.ts.
  */
@@ -242,7 +242,7 @@ describe('route 31: an account only from an invitation, with its acceptances (FR
   });
 
   it('FR-ACC-01 FR-ACC-03: a refusal by the database function inside the transaction answers the same 410 M-23 and leaves no user or row', async () => {
-    // The invitation is revoked after route 31 read it and before its transaction: accept_invitation refuses it.
+    // The invitation is revoked after the route read it and before its transaction: accept_invitation refuses it.
     const { raw, inv } = await invitationRow(fx, { email: 'race@fixture.test', role: 'viewer' });
     const stale = await invitationByToken(raw);
     await testDb.invitation.update({ where: { id: inv.id }, data: { status: 'revoked' } });
@@ -281,7 +281,7 @@ describe('route 31: an account only from an invitation, with its acceptances (FR
   });
 
   it('FR-ACC-10 NFR-OBS-01: with no provider key E-06 is not attempted, and the error line says api_key_unset', async () => {
-    // A permanent misconfiguration must not read like a provider's passing failure (SFH-4).
+    // A permanent misconfiguration must not read like a provider's passing failure.
     const { raw } = await invitationRow(fx, { email: 'nokey@fixture.test', role: 'viewer' });
     vi.stubEnv('RESEND_API_KEY', '');
     const { result, lines } = await captureLogs(() => register(raw, bodyA));
@@ -307,7 +307,7 @@ describe('route 31: an account only from an invitation, with its acceptances (FR
   });
 
   it('NFR-A11Y-04 (helper): the minimum length the form shows is the validator\'s', () => {
-    expect(PASSWORD_MIN_LENGTH).toBe(12); // NFR-SEC-18 (ACC-b raised it from ACC-a's 8)
+    expect(PASSWORD_MIN_LENGTH).toBe(12); // NFR-SEC-18
     expect(validatePassword('a'.repeat(PASSWORD_MIN_LENGTH - 1))).not.toBeNull();
     expect(validatePassword('a'.repeat(PASSWORD_MIN_LENGTH))).toBeNull();
     expect(validatePassword('a'.repeat(PASSWORD_MIN_LENGTH - 1))?.message).toBe(VALIDATION_COPY.passwordTooShort(PASSWORD_MIN_LENGTH));

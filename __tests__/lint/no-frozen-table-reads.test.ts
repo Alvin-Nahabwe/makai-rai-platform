@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 /**
- * PRJ Task 1b (SRS 11.2, FR-PRJ-02, NFR-MNT-01): `assessments` and `remediation_items` are kept and frozen, and
+ * SRS 11.2, FR-PRJ-02, NFR-MNT-01: `assessments` and `remediation_items` are kept and frozen, and
  * "no code reads it". The property is asserted over the tree, so a read that returns anywhere under app, components
  * or lib fails here. A line whose trimmed text starts with //, * or a block-comment opener is dropped before
  * matching, so a comment that names a table is not a read.
@@ -53,7 +53,7 @@ describe('the frozen tables are not read', () => {
   });
 
   it('SRS 11.2 FR-PRJ-03: the one ruled read of assessments is projectHasRecords, and nothing else names the table as a string', () => {
-    // Controller ruling, 5 Nov: a project that still holds legacy assessment rows is not deleted (the foreign key would
+    // A project that still holds legacy assessment rows is not deleted (the foreign key would
     // cascade them away), which outweighs "no code reads it". The SQL builds the table name from a list, so the scan above
     // cannot see it; this case names the exception, so a later reader of the lint can find it.
     expect(filesWithCodeMatching(['app', 'components', 'lib'], /['"`]assessments['"`]/)).toEqual(['lib/data/projects.ts']);

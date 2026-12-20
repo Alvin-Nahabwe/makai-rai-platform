@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 import { routeFiles, routeLabel } from '../../scripts/redesign/screen-stages.mjs';
 
 /**
- * Plan 1B Task 1 (C1, T1.1 to T1.7): the signed-in pages that live outside the shell (S-05 acceptances, S-29 change
+ * The signed-in pages that live outside the shell (S-05 acceptances, S-29 change
  * password, S-07 the organisation chooser at `/`) form the route group app/(gate), rendered in the gate frame. A route
  * group changes no address (node_modules/next/dist/docs/app/api-reference/file-conventions/route-groups.md:12),
  * so every address of v0.6.0 is still served, and the gates run in each page as before.
@@ -121,7 +121,7 @@ describe('the (gate) route group (plan 1B Task 1)', () => {
   });
 
   it('T1.4: the (gate) pages and the frame read no tenant data: every module they import from lib, Prisma or a relative path is on an allow-list', () => {
-    // Review R1-2: an allow-list, not a block-list, so any new reader (a data module, a loader, a guard) fails here until it
+    // An allow-list, not a block-list, so any new reader (a data module, a loader, a guard) fails here until it
     // is looked at. The data readers among them are the identity lane's own four.
     const ALLOWED = [
       './ChangePasswordForm', '@/lib/auth/copy', '@/lib/auth/identity', '@/lib/auth/idle', '@/lib/auth/idleDeadline',
@@ -162,7 +162,7 @@ describe('the (gate) route group (plan 1B Task 1)', () => {
     const m41 = '"/account#drafts-on-this-device"';
     expect(code('components/layout/GateSignOut.tsx').split(m41)).toHaveLength(2);
     // And S-21's voluntary change: Back to My account, in the view's footer only when the identity is
-    // not flagged (`forced` is identity.mustChangePassword, read by the page on the server, T3.1).
+    // not flagged (`forced` is identity.mustChangePassword, read by the page on the server).
     const back = '<Link href="/account">';
     const form = `${GATE}/change-password/ChangePasswordForm.tsx`;
     expect(code(form).split(back)).toHaveLength(2);

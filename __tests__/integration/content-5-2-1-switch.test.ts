@@ -11,7 +11,7 @@ import { resetDb } from '../helpers/db';
 import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Review Focus 1 and 2 (skills redo Task 10): once content 5.2.1 runs, an answer saved under 5.2.0 in production
+ * Once content 5.2.1 runs, an answer saved under 5.2.0 in production
  * (`fv_5_2_0`, the registry row its migration inserted) shows the 5.2.1 label on the question page, raises no "good
  * practice changed" marker where the 5.2.1 question lists 5.2.0 in `practiceSameAs`, and keeps 5.2.0's words in its
  * history. It reads the real content bundle (data/content), not the fixture one, because the switch under test is the
@@ -58,12 +58,12 @@ describe('content 5.2.1 words running (5.3.0 keeps them), an answer saved under 
     // The page names the answer with the running question's label (ReadingDecision and the decision card read runningQuestion).
     expect(page.current?.status).toBe('done');
     expect(answerLabel(page.runningQuestion, 'done')).toBe(label);
-    // Review Focus 1: no marker, as the page decides it. The page's question must be the answered (5.2.0) version, or the
+    // No marker, as the page decides it. The page's question must be the answered (5.2.0) version, or the
     // check below compares 5.2.1 with itself (the panel falls back to the running question when the lookup misses).
     expect(page.question.expectedPractice).toBe(before.expectedPractice);
     expect(isReworded(page.question, page.current!.content.semver, page.runningQuestion)).toBe(false);
 
-    // Review Focus 2: the history entry carries 5.2.0's own words.
+    // The history entry carries 5.2.0's own words.
     const history = await loadHistoryPage(ctxFor(fx, 'assessor'), fx.members.assessor.userId, { projectId: project.id, stage, questionId });
     expect(history?.entries[0].wording).toEqual({ text: before.text, expectedPractice: before.expectedPractice, answerLabels: before.answerLabels });
     expect(history?.entries[0].wording?.answerLabels?.done).not.toBe(label);

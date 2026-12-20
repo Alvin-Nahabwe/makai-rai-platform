@@ -5,7 +5,7 @@ import { acceptInvitationViaDefiner } from '../../lib/data/definer';
 import { resetDb } from '../helpers/db';
 
 /**
- * NFR-SEC-04 (d) (SRS line 2920) and NFR-SEC-19 (line 3003): the platform administrator holds
+ * NFR-SEC-04 (d) and NFR-SEC-19: the platform administrator holds
  * no membership, and no member holds the platform role. Two ENABLE ALWAYS triggers refuse
  * both directions for every role, the owner included; each locks the user row FOR SHARE before
  * it checks, so a membership insert and a role grant racing on one account cannot both commit.
@@ -124,7 +124,7 @@ describe('the membership lock (NFR-SEC-04 (d))', () => {
         .rejects.toThrow(/permission denied for table memberships/);
       await expect(asOwner(`INSERT INTO memberships (id,"orgId","userId",role) VALUES (gen_random_uuid()::text,$1,$2,'owner')`, [org, admin]))
         .rejects.toThrow(/membership refused for a platform administrator/);
-      // Step 8 (migration *_v060_identity_revoke, ORG) revoked the identity lane's INSERT on memberships: only
+      // Step 8 (migration *_v060_identity_revoke) revoked the identity lane's INSERT on memberships: only
       // accept_invitation creates one now (last case below). The member is made through the owner role instead.
       const plain = await makeUser();
       await expect(identity.query(`INSERT INTO memberships (id,"orgId","userId",role) VALUES (gen_random_uuid()::text,$1,$2,'owner')`, [org, plain]))
@@ -151,7 +151,7 @@ describe('the membership lock (NFR-SEC-04 (d))', () => {
     }
   });
 
-  // Finding R2-07: inside accept_invitation the lock runs as makrai_definer, whose column grant
+  // Inside accept_invitation the lock runs as makrai_definer, whose column grant
   // on users is what lets it take the FOR SHARE lock.
   it('NFR-SEC-04: a membership created through acceptInvitationViaDefiner as makrai_identity succeeds, and is refused for an administrator', async () => {
     const platformAdmin = await makeUser('admin');

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
  * one worker. Each shard has its own Postgres service and builds its own fixture (the steps are the job's own). Playwright
  * is given the total from `strategy.job-total`, so changing the matrix cannot drop a slice of the specs. The
  * single-run steps (the idle sign-out spec and the nginx-in-front specs) run on one shard only. An aggregate job named
- * `e2e` keeps the check name branch protection has required since D-203, and is green only when every shard is.
+ * `e2e` keeps the check name branch protection has required, and is green only when every shard is.
  */
 
 interface Step { name?: string; run?: string; if?: string; uses?: string; with?: Record<string, unknown>; env?: Record<string, string> }

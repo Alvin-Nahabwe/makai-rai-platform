@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
  * edge collapses into a single rate-limit bucket with no error anywhere.
  *
  * The list is duplicated across repositories -- here and
- * `HETZNER_FIREWALL_SETUP.md` §4 in toolkit-process, which feeds the Hetzner
+ * the firewall setup document of a second repository, which feeds the Hetzner
  * firewall. Nothing can compare them in CI, since neither repository checks the
  * other out. That is stated rather than hidden; this file guards the half that
  * is reachable.

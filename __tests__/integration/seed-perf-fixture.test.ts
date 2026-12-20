@@ -15,11 +15,11 @@ import {
 } from '../../scripts/load/seed-perf-fixture';
 
 /**
- * NFR-PERF-04's fixture (SRS line 3208), read per project: one organisation, 3 projects, every question
+ * NFR-PERF-04's fixture, read per project: one organisation, 3 projects, every question
  * of the running content answered with 5 versions, 60 findings, 40 evidence files and 3 seals in each stage, and the ten
- * seats of the load script (one owner, nine admins; R17-1 (d)). The seeder writes the record through the app's own data
+ * seats of the load script (one owner, nine admins). The seeder writes the record through the app's own data
  * functions and refuses any database that is not on a loopback host (NFR-SEC-17, K-10). The always-on cases use a reduced
- * scale (R17-15: CI's verify job has a 15-minute limit, NFR-MNT-02); the full count runs with PERF_FIXTURE_TEST=1.
+ * scale (CI's verify job has a 15-minute limit, NFR-MNT-02); the full count runs with PERF_FIXTURE_TEST=1.
  */
 
 // The CLI's stderr is matched, so the child runs colourless and its output is stripped. It runs tsx's own
@@ -42,7 +42,7 @@ it('NFR-PERF-04 NFR-SEC-17: the seeder refuses a database that is not on a loopb
   for (const bad of ['postgresql://makrai:pw@db.example.org:5432/makrai', 'postgresql://makrai:pw@10.0.0.5:5432/makrai',
     'postgresql://makrai:pw@postgres:5432/makrai', 'postgresql://makrai:pw@127.0.0.2:5432/makrai',
     'postgresql://makrai:pw@localhost.example.org:5432/makrai', 'not a url',
-    // R17-9: node-postgres reads host and hostaddr from the query string and lets them replace the url's host
+    // node-postgres reads host and hostaddr from the query string and lets them replace the url's host
     'postgresql://makrai:pw@127.0.0.1:5460/makrai?host=db.example.org', 'postgresql://makrai:pw@localhost:5460/makrai?hostaddr=10.0.0.5',
     'postgresql://makrai:pw@127.0.0.1:5460/makrai?sslmode=disable&host=%2Fvar%2Frun%2Fpostgresql'])
     expect(() => assertLoopbackDatabaseUrl(bad), bad).toThrow(/loopback/);
@@ -50,7 +50,7 @@ it('NFR-PERF-04 NFR-SEC-17: the seeder refuses a database that is not on a loopb
   for (const bad of ['postgresql://makrai:s3cret@db.example.org:5432/makrai', 'postgresql://makrai:s3cret@127.0.0.1:5460/makrai?host=db.example.org']) {
     const r = cli(['--database-url', bad, '--out', out]);
     expect(r.status).toBe(2);
-    expect(r.stderr).toMatch(/--database-url must name a loopback host/);     // R17-8: the CLI names the flag, not DATABASE_URL
+    expect(r.stderr).toMatch(/--database-url must name a loopback host/);     // the CLI names the flag, not DATABASE_URL
     expect(r.stderr).not.toContain('s3cret');
     expect(r.stderr, 'the refusal names no part of the url').not.toMatch(/db\.example\.org|makrai:|5432/);
     expect(existsSync(out)).toBe(false);
@@ -116,13 +116,13 @@ it('NFR-PERF-04 NFR-SEC-17: a failure after the manifest is created removes it a
 
 /**
  * The findings one project holds: under content without area findings, one shortfall finding per Partly save and no line;
- * under content that uses them (findings release, design §6.9), one area finding per primary area those saves name, and one
+ * under content that uses them, one area finding per primary area those saves name, and one
  * line per save. A case on area content passes its literal counts.
  */
 type FindingCounts = { source: 'shortfall' | 'area'; findingsPerProject: number; linesPerProject: number };
 const shortfallCounts = (scale: PerfScale): FindingCounts => ({ source: 'shortfall', findingsPerProject: scale.findingsPerProject, linesPerProject: 0 });
 
-// The checks of one seeded fixture, whatever its scale; the full-count test adds the literal counts of SRS line 3208.
+// The checks of one seeded fixture, whatever its scale; the full-count test adds the literal counts.
 async function checkFixture(r: PerfSeedResult, out: string, scale: PerfScale, expected: FindingCounts = shortfallCounts(scale)) {
   const content = runningContent();
   const inScale = (s: Stage) => scale.stages.includes(s);
@@ -149,7 +149,7 @@ async function checkFixture(r: PerfSeedResult, out: string, scale: PerfScale, ex
   const m = JSON.parse(readFileSync(out, 'utf8')) as PerfManifest;
   expect(statSync(out).mode & 0o777).toBe(0o600);
   expect(m.orgs).toEqual([{ id: org, slug }]);
-  // R17-1 (d): ten seats for ten virtual users, one owner and nine admin, each its own account, all with the run's one password
+  // Ten seats for ten virtual users, one owner and nine admin, each its own account, all with the run's one password
   expect(m.users).toHaveLength(10);
   expect(m.users.map((u) => u.role).sort()).toEqual([...Array(9).fill('admin'), 'owner']);
   for (const key of ['userId', 'email', 'storageStatePath'] as const) expect(new Set(m.users.map((u) => u[key])).size, key).toBe(10);
@@ -225,7 +225,7 @@ describe('NFR-PERF-04 (findings release AC 14): the fixture builds on 0.0.3-fixt
   }, 120_000);
 });
 
-// R17-15: the full count of SRS line 3208. Run with PERF_FIXTURE_TEST=1 (V-prog Step 4, V Task 3 Step 2 (a)); it empties the database first.
+// The full count. Run with PERF_FIXTURE_TEST=1; it empties the database first.
 describe.runIf(process.env.PERF_FIXTURE_TEST === '1')('NFR-PERF-04: the seeded fixture at the full count of SRS line 3208', () => {
   let out: string; let full: PerfSeedResult;
   beforeAll(async () => {
@@ -235,7 +235,7 @@ describe.runIf(process.env.PERF_FIXTURE_TEST === '1')('NFR-PERF-04: the seeded f
 
   it('NFR-PERF-04: one run writes the full fixture, with the question count read from the running content', async () => {
     const { q } = await checkFixture(full, out, PERF_FIXTURE);
-    expect(q).toBe(78);                                   // 0.0.1-fixture (G-17): 24 + 26 + 28; the seeder reads it, the test checks the reading
+    expect(q).toBe(78);                                   // 0.0.1-fixture: 24 + 26 + 28; the seeder reads it, the test checks the reading
     expect(summaryLines(full)[0]).toMatch(/projects=3 questions=78 decision_versions=1170 findings=180 evidence=120 seals=27$/);
     expect(full.s11Path).toMatch(/\/stages\/post-processing$/);    // 28 questions, the largest
     expect(full.s12Path).toMatch(/\/questions\/Q-PO-01$/);

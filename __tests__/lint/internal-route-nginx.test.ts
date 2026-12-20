@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { parseNginx, type NginxNode } from './helpers/nginx-conf';
 
 /**
- * NFR-SEC-13, FR-OPS-02 (SRS line 1149; line 1434): nginx refuses /api/internal/ in the server that
+ * NFR-SEC-13, FR-OPS-02: nginx refuses /api/internal/ in the server that
  * proxies the app, so the reminder route can be reached from inside the container only. Structural, like
  * nginx-origin.test.ts: where the location sits is the property, so the file is parsed, not grepped.
  * `^~` is what stops a regex location from winning over the prefix (nginx documentation of `location`;
  * the file has none today, and this test pins that too).
  *
- * Also pins two directives of the same server that OPS owns: `proxy_set_header X-Pathname ""` (defence in
+ * Also pins two directives of the same server: `proxy_set_header X-Pathname ""` (defence in
  * depth next to proxy.ts, which overwrites the header on pages and drops it on /api/*), and HTTP/2 on the
  * TLS listener (NFR-PERF-02: it lowers per-response header bytes; Cloudflare to the origin is unaffected).
  */

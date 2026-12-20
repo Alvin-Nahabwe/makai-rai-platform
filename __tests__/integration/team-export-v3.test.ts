@@ -12,7 +12,7 @@ import { useFixtureContent } from '../helpers/content';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * AC 11 (findings release design §6.8): the team export of an organisation holding area findings validates against
+ * The team export of an organisation holding area findings validates against
  * team-export-3.json, and carries each project's finding_lines rows as stored, and no other organisation's.
  */
 let fx: OrgFixture;

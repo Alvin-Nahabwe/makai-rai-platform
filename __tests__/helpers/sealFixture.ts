@@ -4,11 +4,11 @@ import { sealStageReview } from '@/lib/data/seals';
 import { ctxFor, type OrgFixture } from './recordFixture';
 
 /**
- * A real seal of a stage review for a document test (DOC-a; test-only): REV-a's `sealStageReview` run as `by` (default the owner),
+ * A real seal of a stage review for a document test (test-only): `sealStageReview` run as `by` (default the owner),
  * so the stored bytes are the platform's own manifest and `checkSealRows` accepts them. The seal holds the stage's rows as they are
  * when it is called, so a test makes its sealed state first and changes the record after sealing to show it is not read. The running
- * content version must be published (`useFixtureContent`). Document generation compares every seal it uses with the rows it names
- * (M13), which a hand-made manifest cannot pass. Nothing about the manifest is a parameter: it is whatever the stage holds.
+ * content version must be published (`useFixtureContent`). Document generation compares every seal it uses with the rows it names,
+ * which a hand-made manifest cannot pass. Nothing about the manifest is a parameter: it is whatever the stage holds.
  */
 export async function sealFixture(
   fx: OrgFixture, reviewId: string, a: { projectId: string; by?: OrgRole },

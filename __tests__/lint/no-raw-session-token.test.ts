@@ -4,7 +4,7 @@ import { extname, join } from 'node:path';
 import ts from 'typescript';
 
 /**
- * NFR-SEC-07 (SRS line 2937) and ADR-0002 (docs/adr/0002-identity-and-account-linking.md): the raw
+ * NFR-SEC-07 and ADR-0002 (docs/adr/0002-identity-and-account-linking.md): the raw
  * session is unreachable from application code. `getToken` and `decode` from `next-auth/jwt` (a
  * re-export of `@auth/core/jwt`) decrypt the session cookie and hand back every claim in it,
  * among them the `id` and `sessionEpoch` that `resolveIdentity` checks against the database. If

@@ -7,7 +7,7 @@ import { sessionFor } from '../helpers/authSession';
 import { addProject, buildOrg, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * The Projects page under `?for=findings` (plan 1A Task 12, ruling L2-65; security obligations S1 to S3): the rail's
+ * The Projects page under `?for=findings`: the rail's
  * Findings link. A `last` that is one of the organisation's own projects goes to that project's findings; anything else
  * (another organisation's project, a deleted one, not a UUID, repeated, or an upper-case copy of a real id, which isUuid
  * accepts but which equals no row's id, as row ids are lower case) gives exactly what no `last` gives.
@@ -93,7 +93,7 @@ describe('S-32 under ?for=findings', () => {
     const out = await open(fx, { for: 'findings' });
     if (!('html' in out)) throw new Error(JSON.stringify(out));
     expect(PROJECT_COPY.chooseForFindings).toBe('Choose a project to see its findings.');
-    // the line is the lead of the kit's page header, right under the h1 (F6 b: the header's own bottom margin separates it from Active)
+    // the line is the lead of the kit's page header, right under the h1 (the header's own bottom margin separates it from Active)
     expect(out.html).toContain(`<h1 class="ui-page-header__title">${PROJECT_COPY.allProjects.heading}</h1></div><div class="ui-page-header__lead"><p>${PROJECT_COPY.chooseForFindings}</p></div>`);
     for (const p of [one, two, shelved]) expect(out.html).toContain(`href="/orgs/${fx.org.slug}/projects/${p.id}/findings"`);
     expect(out.html).not.toMatch(new RegExp(`href="/orgs/${fx.org.slug}/projects/[0-9a-f-]{36}"`));

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 
 /**
- * One source each for the texts S-04 and S-05 share (C4 SI-1 to SI-3): M-23, M-25, the not-created
- * copy of 7.4.2 row S-04 / S-05, and the guard that reads the acceptances of routes 30 and 31. A
- * copy kept in step by hand is how two pages come to say different things for one SRS row.
+ * One source each for the texts S-04 and S-05 share: M-23, M-25, the not-created
+ * copy of 7.4.2 row S-04 / S-05, and the guard that reads the acceptances of POST /api/acceptances
+ * and POST /api/v1/invitations/[token]/register. A copy kept in step by hand is how two pages come
+ * to say different things for one SRS row.
  *
  * `git grep` over the tracked files of app, lib and components, run with NO_COLOR=1 and no
  * FORCE_COLOR, escape sequences stripped (as user-insert-sites.test.ts does).
@@ -32,7 +33,7 @@ describe('S-04 and S-05 take their shared texts from one place', () => {
   });
 
   it('7.4.2 S-04 / S-05: the not-created copy is written in one component', () => {
-    // S-24 (ORG) takes its create form's lost-reply sentence from the administrator forms' copy module (the Retry
+    // S-24 takes its create form's lost-reply sentence from the administrator forms' copy module (the Retry
     // replays the same request id); S-04 and S-05 take theirs from the acceptances copy module,
     // one text per kind of send.
     expect(filesMatching('Not created yet. We did not get a reply, so the organisation may already be created.')).toEqual(['lib/admin/forms/copy.ts']);

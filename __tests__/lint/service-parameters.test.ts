@@ -6,14 +6,14 @@ import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 
 /**
- * Service parameters and security.txt (G2-22, G2-10, M0-01).
+ * Service parameters and security.txt.
  *
- * M0's first condition cannot be evaluated without a published patch window, so the Gate 2
- * values are published as `/service-parameters.json`, and the security contact as RFC 9116's
+ * A condition on the patch window cannot be evaluated until the window is published, so the
+ * decided values are published as `/service-parameters.json`, and the security contact as RFC 9116's
  * `/.well-known/security.txt`, whose `Contact` is a role address on the project domain rather
- * than a personal inbox (G2-10 (b)).
+ * than a personal inbox.
  *
- * Three obligations ride on these files:
+ * Three things ride on these files:
  *   1. the JSON carries exactly the decided values;
  *   2. security.txt names the role contact and has an `Expires` that is valid today;
  *   3. a scheduled CI job keeps (2) true. RFC 9116 treats a file past its `Expires` as stale, and
@@ -418,8 +418,8 @@ describe('a scheduled job renews Expires', () => {
       expect(s['continue-on-error'], `step "${s.name}"`).toBeUndefined();
       expect(s.run ?? '', `step "${s.name}" does not swallow a failure`).not.toMatch(/\|\|\s*(true|:|exit 0)\b/);
     }
-    // A failed scheduled run of this workflow is what Task 33's red-main issue watches. The job
-    // is in the CI workflow on purpose, and not in a workflow of its own that nothing watches.
+    // A failure here shows as a failed scheduled run of the CI workflow: the job
+    // is in that workflow on purpose, and not in a workflow of its own that nothing watches.
     expect(job['timeout-minutes'], 'a hang fails loudly too').toBeLessThanOrEqual(10);
   });
 });

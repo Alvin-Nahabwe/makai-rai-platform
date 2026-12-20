@@ -1,9 +1,8 @@
 /**
  * Content 5.3.0 (the findings release) is 5.2.1 with the four finding fields on every non-gate question (`primaryArea`, `tier`,
  * `gapSentence`, and `noControlCovers` where no control covers the question), the owner's area and control lists, and
- * `controlSuggestionsApproved` in `projectConfig.json` (plan Task 12; decisions F4 and F13). The owner signed all eight batches,
- * `risk-mapping` among them (`data/content/5.3.0/signoffs.json`, 1 Dec 2026: "Sign all eight (Recommended)"), and 5.3.0 is the
- * running version.
+ * `controlSuggestionsApproved` in `projectConfig.json`. The owner signed all eight batches,
+ * `risk-mapping` among them (`data/content/5.3.0/signoffs.json`), and 5.3.0 is the running version.
  *
  * The question words are 5.2.1's, unchanged: this release adds fields, it rewords nothing. So every question lists 5.2.1 in
  * `practiceSameAs`, and an answer saved under 5.2.1 shows no "good practice changed" marker (content-5-3-0-switch.test.ts).
@@ -47,7 +46,7 @@ describe('content 5.3.0, signed and running', () => {
   });
 
   it("holds the owner's eight sign-offs, risk-mapping among them", () => {
-    // The owner's answer, 1 Dec 2026: "Sign all eight (Recommended)" (10:32 EAT). Each hash is rechecked by the content check.
+    // All eight were signed on 1 Dec 2026 at 10:32 EAT. Each hash is rechecked by the content check.
     const records = read(NEW, 'signoffs.json').records as Json[];
     expect(records.map((r) => r.batch)).toEqual([...STAGES, 'help-and-reason-codes', 'risk-mapping', ...STAGES.map((s) => `question-set:${s}`)]);
     for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-12-01T10:32:00+03:00']);

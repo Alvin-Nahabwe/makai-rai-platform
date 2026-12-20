@@ -22,8 +22,8 @@ import { captureLogs } from '../helpers/logCapture';
 import { rememberFixtureRow } from '../setup/content';
 
 /**
- * Task 6 (path to outputs): the draft record is built from the rows a seal of each stage would name now, never from a seal, and the
- * one resolver prints it (ADR 0023). Anti-goals 2 and 5, Review Focus 1 to 5, conflicts 3, 16 and 23.
+ * The draft record is built from the rows a seal of each stage would name now, never from a seal, and the
+ * one resolver prints it (ADR 0023).
  */
 
 const FIXTURE = join(process.cwd(), '__tests__', 'fixtures', 'content', '0.0.1-fixture');
@@ -52,11 +52,11 @@ const DRAFTS: Array<{ type: DocumentType; stage: Stage }> = [
 ];
 const ANSWER_KINDS = new Set(['record', 'record_option', 'findings', 'mitigations', 'accepted_risks', 'project']);
 const ANSWER_META = new Set(['deciders', 'no_decision', 'not_applicable']);
-/** The fields anti-goal 2 binds: every source filled from answers, project, findings, or answer-derived meta. */
+/** The fields whose sources are all answers, the project or findings, or that have an answer-derived meta source. */
 const answerFields = (type: DocumentType): string[] => loadFieldMap(type).fields
   .filter((e) => e.sources.every((s) => ANSWER_KINDS.has(s.kind)) || e.sources.some((s) => s.kind === 'meta' && ANSWER_META.has(s.item)))
   .map((e) => e.fieldId);
-/** The one deliberate difference on those fields: the line under a project value (anti-goal 1, ADR 0023). */
+/** The one deliberate difference on those fields: the line under a project value (ADR 0023). */
 const asDraft = (t: string | null): string | null => (t === null ? null : t.split(PROJECT_MARK).join(DRAFT_PROJECT_MARK));
 const textOf = (r: ReturnType<typeof resolveFields>, id: string) => r.fields.find((f) => f.fieldId === id);
 
@@ -325,7 +325,7 @@ describe('the draft record (Task 6)', () => {
     const second = await captureLogs(() => readDraft());
     expect(second.lines.filter((l) => l.includes('DRAFT_ORPHAN_DECISION'))).toEqual([]);
     expect(second.result.omittedAnswers).toBe(1);
-    // Fix wave item 10: the count per stage, which a stage's plan and end screen print.
+    // The count per stage, which a stage's plan and end screen print.
     expect(second.result.omittedByStage).toEqual({ 'pre-processing': 1, 'in-processing': 0, 'post-processing': 0 });
   });
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 /**
- * NFR-SEC-11, E14 (Trojan Source, CVE-2021-42574): a raw bidirectional control in source makes the code read
+ * NFR-SEC-11 (Trojan Source, CVE-2021-42574): a raw bidirectional control in source makes the code read
  * differently from how it runs. Written as `\uXXXX` escapes, a character class or a test string is checkable by eye.
  * This file builds its pattern from escapes, so it holds no raw control itself.
  */
@@ -19,7 +19,7 @@ export function rawBidiLines(file: string, text: string): string[] {
 export function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     if (e.name === 'node_modules' || e.name === '.next' || e.name === '.auth') return [];
-    // A link is scanned where it leads (the area content root's version folders link to their own copies; findings release Task 7).
+    // A link is scanned where it leads (the area content root's version folders link to their own copies).
     if (e.isSymbolicLink()) return [];
     const p = join(dir, e.name);
     if (e.isDirectory()) return sourceFiles(p);

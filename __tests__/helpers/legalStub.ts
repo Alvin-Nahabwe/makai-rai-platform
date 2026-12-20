@@ -14,7 +14,7 @@ export const STUB_LEGAL_TEXTS: readonly LegalTextVersion[] = ACCEPTED_KINDS.map(
  * The legal texts a fixture account accepts: the registry's current version of each accepted kind.
  * Under vitest, __tests__/setup/legal.ts mocks the registry with STUB_LEGAL_TEXTS, so this is
  * STUB_LEGAL_TEXTS there; in a Playwright process, which has no vi.mock, it is the real registry's
- * texts, so the e2e fixture accounts pass the real gate (00-contract.md, Test harness API).
+ * texts, so the e2e fixture accounts pass the real gate.
  */
 export function fixtureLegalTexts(): readonly LegalTextVersion[] {
   return ACCEPTED_KINDS.map((k) => currentLegalText(k));
@@ -25,8 +25,9 @@ function isAcceptedKind(kind: LegalTextKind): kind is AcceptedKind {
 }
 
 /**
- * The `acceptances` a client posts to routes 30 and 31 for `kinds`: each kind with the version it
- * was shown, here the registry's current one (FR-ACC-03, threat A5).
+ * The `acceptances` a client posts to `app/api/acceptances/route.ts` and
+ * `app/api/v1/invitations/[token]/register/route.ts` for `kinds`: each kind with the
+ * version it was shown, here the registry's current one (FR-ACC-03).
  */
 export function currentAcceptances(kinds: readonly AcceptedKind[] = ACCEPTED_KINDS): Array<{ kind: AcceptedKind; version: string }> {
   return kinds.map((kind) => ({ kind, version: currentLegalText(kind).version }));

@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * SECURITY.md says what a reporter may test and where to send it. Until Task 19 it said the
+ * SECURITY.md says what a reporter may test and where to send it. It used to say the
  * opposite of the truth about the host: "nothing is deployed", "no users and no deployment",
  * "Hosted infrastructure -- none exists to test". The production host IS live, so a reporter
  * who read that would conclude there was nothing to report against, or, worse, would not know
  * which hostname the project answers for.
  *
  * Markdown wraps its lines, so every phrase is matched on the text with its whitespace
- * collapsed. The release-process wording Task 18 added is pinned too, so rewriting the scope
+ * collapsed. The release-process wording is pinned too, so rewriting the scope
  * cannot quietly drop it.
  */
 

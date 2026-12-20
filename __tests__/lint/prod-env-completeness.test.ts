@@ -18,12 +18,12 @@ import { execSync } from 'node:child_process';
  *
  * None of that was visible from either file alone. It lives in the gap between
  * a `process.env` read and a compose `environment:` block, which is exactly the
- * shape AGENTS.md §3 describes: a control whose enforcement point and whose
- * trigger drifted apart. This is the mechanism §0.4 asks for in place of
+ * shape of a control whose enforcement point and whose
+ * trigger drifted apart. This is the mechanism that replaces
  * remembering to keep two lists in step.
  *
  * The list is GENERATED from the source on every run rather than written down
- * here, per §3 -- a hand-written copy would be a latent defect with a timestamp
+ * here -- a hand-written copy would be a latent defect with a timestamp
  * on it, and would need editing every time a new variable is introduced, which
  * is precisely the moment nobody remembers to.
  */
@@ -156,7 +156,7 @@ describe('the production container is given every variable the code reads', () =
   });
 
   it('reads something, so a scan that silently found nothing fails instead of passing', () => {
-    // Guards the shape D-216 catalogues: an assertion that holds vacuously
+    // Guards against an assertion that holds vacuously
     // because its input was empty. If the git ls-files call or either regex
     // ever stops matching, the test above would pass by finding no reads at
     // all. This fired for real on first run -- the count came back at exactly
@@ -167,7 +167,7 @@ describe('the production container is given every variable the code reads', () =
   });
 
   /**
-   * ADR-0009, obligation P1: the web process holds no superuser credential. The owner
+   * ADR-0009: the web process holds no superuser credential. The owner
    * role's password reaches a container only through this file, so the property is a
    * statement about the `nextjs` block: no `DATABASE_URL`, no value built from
    * `POSTGRES_PASSWORD`, and no `env_file:` that would hand over the whole `.env`
@@ -221,13 +221,9 @@ describe('the production container is given every variable the code reads', () =
  * This is the APP_DATABASE_URL shape again, arriving from the other direction.
  * There, the read was inside our tree but written in a form one lens could not
  * see. Here it is written in the most ordinary form there is and simply lives
- * outside the tree we searched. AGENTS.md §3 names exactly this: "vary the
- * search ROOT, not only the predicate" -- and `node_modules` is the root the
+ * outside the tree we searched. Vary the
+ * search ROOT, not only the predicate -- and `node_modules` is the root the
  * first version of this file never left `app/` and `lib/` to reach.
- *
- * Found as DEP-03 by the 2026-08-17 platform audit, which reproduced it live and
- * rated it Critical. It was never converted into a register row, and was still
- * unfixed twelve days later with a production deploy in progress.
  */
 const REQUIRED_BY_DEPENDENCIES: Record<string, string> = {
   // @auth/core computes its trustHost default as

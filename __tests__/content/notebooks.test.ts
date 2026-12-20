@@ -11,15 +11,14 @@ import { writeLinkedContent } from '../../notebooks/tools/writeLinkedContent';
 /**
  * Checks on the ten technical notebooks (SRS 10.5) and their locked
  * environment. Every check reads files with `fs`; none starts a server or a
- * database (content unit, no slot). A test that reads the running content
- * bundle names no question id literal (contract "Content bundle", gap G088).
- * The when-to-use and claims tests here use lib/claims/pattern.ts: a unit that
- * widens that list should run this file.
+ * database. A test that reads the running content bundle names no question id
+ * literal. The when-to-use and claims tests here use lib/claims/pattern.ts: a
+ * change that widens that list should run this file.
  */
 const ROOT = process.cwd();
 const LOCK = join(ROOT, 'notebooks', 'requirements.txt');
 const PINS = join(ROOT, 'notebooks', 'requirements.in');
-/** The running content version, read from the index (RE-3): no version is written in this file. */
+/** The running content version, read from the index: no version is written in this file. */
 const RUNNING = (JSON.parse(readFileSync(join(ROOT, 'data', 'content', 'index.json'), 'utf8')) as { running: string }).running;
 
 /** Normalise a PyPI name the way pip does, so `scikit_learn` equals `scikit-learn`. */
@@ -83,7 +82,7 @@ describe('locked notebook environment', () => {
 
 // ---------------------------------------------------------------------------
 // The ten notebooks (SRS 10.5.2). One entry per control; a missing file fails
-// its tests by name, so a half-written unit cannot pass.
+// its tests by name, so a half-written set of notebooks cannot pass.
 // ---------------------------------------------------------------------------
 
 const TECHNICAL = join(ROOT, 'notebooks', 'technical');
@@ -103,7 +102,7 @@ const FILES = {
 type Control = keyof typeof FILES;
 const CONTROLS = Object.keys(FILES) as Control[];
 
-/** Closed tag set of the skeleton (SRS lines 4623-4633) plus `optional` (cells CI skips). */
+/** Closed tag set of the skeleton plus `optional` (cells CI skips). */
 const SKELETON = [
   'title',
   'linked-content',
@@ -175,7 +174,7 @@ describe('NB-AC-01: sources carry no outputs, execution counts or widget state',
     const nb = readNotebook(c);
     expect(nb.nbformat).toBe(4);
     expect(nb.metadata.widgets, 'notebook metadata.widgets').toBeUndefined();
-    // Nothing else rides along: no local path, user name, timestamp or attachment (N3, SO-4).
+    // Nothing else rides along: no local path, user name, timestamp or attachment.
     expect(Object.keys(nb.metadata).filter((k) => !['kernelspec', 'language_info'].includes(k)), 'notebook metadata keys').toEqual([]);
     for (const [i, cell] of nb.cells.entries()) {
       expect(Object.keys(cell.metadata).filter((k) => k !== 'tags'), `cell ${i} metadata keys`).toEqual([]);
@@ -334,7 +333,7 @@ describe('NB-AC-08: no import outside requirements.txt and the standard library,
   });
 });
 
-/** Constructs a notebook must not use on a file it downloaded or on any text (N2, N3). */
+/** Constructs a notebook must not use on a file it downloaded or on any text. */
 const UNSAFE = /\b(pickle|read_pickle|joblib\.load|eval|exec|os\.system|subprocess|__import__)\s*[(.]/;
 
 describe('NB-AC-03: every dataset fetch is https with a sha256 check, or seeded synthetic', () => {
@@ -353,7 +352,7 @@ describe('NB-AC-03: every dataset fetch is https with a sha256 check, or seeded 
       expect(body, 'hash computed before use').toMatch(/hashlib\.sha256\(/);
       expect(body, 'a hash mismatch stops the notebook').toMatch(/!=[^\n]*:\s*\n\s*raise\s+\w*Error/);
       expect(body, 'cache folder').toContain("'.cache' / 'makrai-notebooks'");
-      // The bytes the notebook uses are the checked bytes (SF-7): they come from fetch_checked, and only it opens a connection.
+      // The bytes the notebook uses are the checked bytes: they come from fetch_checked, and only it opens a connection.
       expect(body, 'the data is read from fetch_checked').toMatch(/=\s*fetch_checked\(/);
       const outside = body.replace(/def fetch_checked[\s\S]*?\n {4}return data\n/, '');
       expect(outside, 'a connection opened outside fetch_checked').not.toMatch(/urlopen\(/);
@@ -371,7 +370,7 @@ describe('NB-AC-03: every dataset fetch is https with a sha256 check, or seeded 
   });
 });
 
-/** Lines where a dataset hash is assigned; a hash is not a key (N5). The only lines the key scan skips. */
+/** Lines where a dataset hash is assigned; a hash is not a key. The only lines the key scan skips. */
 const DATASET_HASH_LINE = /^\s*DATA_SHA256\w*\s*=/;
 
 /** Hex or base64 literals of 32 or more characters in the code, outside the dataset-hash assignments. */
@@ -623,7 +622,7 @@ const readJson = <T>(...parts: string[]): T => JSON.parse(readFileSync(join(ROOT
 
 describe('NB-AC-06: the linked content', () => {
   it('NB-AC-06: linkedContentMarkdown reproduces the 10.5.2 index on the v0.5.0 mapping', () => {
-    // The fixture bundle copies v0.5.0's mapping. The ids are those of the SRS 10.5.2 index table (lines 4656-4669).
+    // The fixture bundle copies v0.5.0's mapping. The ids are those of the SRS 10.5.2 index table.
     const dir = ['__tests__', 'fixtures', 'content', '0.0.1-fixture'];
     const bank = readJson<QuestionBankFile>(...dir, 'questionBank.json');
     const areas = readJson<AreasFile>(...dir, 'assessmentAreas.json');
@@ -674,7 +673,6 @@ describe('NB-AC-06: the linked content', () => {
 
 // ---------------------------------------------------------------------------
 // No cell may name a question that is gone from the running content or that its control does not reach
-// (coordinator ruling, 5 Nov 2026; every cell, fix round 1)
 // ---------------------------------------------------------------------------
 
 /** A question id: Q, a stage, then one or more parts (Q-IP-24, Q-IP-EXTRA-01, Q-PP-GATE-SENSITIVE). */
@@ -729,7 +727,7 @@ describe('NB-AC-06: every question a cell names is real and linked', () => {
 });
 
 // ---------------------------------------------------------------------------
-// No claim in the words of the notebook (CC-3)
+// No claim in the words of the notebook
 // ---------------------------------------------------------------------------
 
 describe('NB-AC-09: no non-code cell makes a claim the platform may not make', () => {
@@ -765,7 +763,7 @@ describe('NB-AC-09: no non-code cell makes a claim the platform may not make', (
 });
 
 // ---------------------------------------------------------------------------
-// The generator (SC-3, SF-10)
+// The generator
 // ---------------------------------------------------------------------------
 
 describe('the linked-content generator', () => {
@@ -823,7 +821,7 @@ describe('release of the reviewed notebooks', () => {
     const at = whole.lastIndexOf('## Domain review');
     const body = at === -1 ? '' : whole.slice(at);
     const line = /^- Reviewer: (.+)$/m.exec(body)?.[1];
-    // The Reviewer line is the name, and may end in a note in brackets (C-10: as the privacy-competent reviewer, OD-03).
+    // The Reviewer line is the name, and may end in a note in brackets (C-10: as the privacy-competent reviewer).
     const note = /\s*\(([^)]*)\)\s*$/.exec(line ?? '');
     return {
       reviewed: at !== -1,

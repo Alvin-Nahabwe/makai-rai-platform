@@ -1,9 +1,9 @@
 import { inflateSync } from 'node:zlib';
 
 /**
- * The text of a PDF as a reader's tool would take it out (NFR-A11Y-06 "selectable text"; contract row `pdfText.ts`,
- * gap G071, round 4 wording): every text-show operation of every page, pages in page-tree order, each content stream
- * inflated with `node:zlib` when it is FlateDecode. A `Tj` or `TJ` string is decoded through the `/ToUnicode` CMap of
+ * The text of a PDF as a reader's tool would take it out (NFR-A11Y-06 "selectable text"): every text-show operation
+ * of every page, pages in page-tree order, each content stream inflated with `node:zlib` when it is FlateDecode. A
+ * `Tj` or `TJ` string is decoded through the `/ToUnicode` CMap of
  * the font the last `Tf` selected (its `bfchar` entries and its `bfrange` entries, whose destination is a start code
  * or an array), and with `windows-1252` when that font has none. One operation is one entry: react-pdf writes one
  * `TJ` per printed line. Test-only: nothing under `app/` or `lib/` imports it.

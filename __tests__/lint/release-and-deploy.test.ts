@@ -6,10 +6,9 @@ import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 
 /**
- * Releases are built in CI and deployed by digest (M0 "digest equals tagged
- * release", M0-01, INFRA-13, G2-15).
+ * Releases are built in CI and deployed by digest.
  *
- * Until this task the production host built its own image from a checkout
+ * The production host used to build its own image from a checkout
  * (`docker compose up -d --build`), so what ran was whatever the host's cache,
  * registry and network produced that minute, and no digest said which commit it
  * was. Now `release.yml` builds the `runner` and `migrator` targets on a tag,
@@ -20,7 +19,7 @@ import { load as loadYaml } from 'js-yaml';
  *
  * Five obligations ride on the workflows, and each has a test below:
  *   P1  only the release job can write packages and contents, bar one named exception
- *       (ci.yml#security-txt-renewal, Task 19).
+ *       (ci.yml#security-txt-renewal).
  *   P2  every action is pinned by commit SHA.
  *   P3  a release builds only when the tag equals package.json's version and the
  *       tagged commit is on main.
@@ -207,9 +206,9 @@ function stepRunning(job: Job, pattern: RegExp, what: string): Step {
 // The permissions audit and the exact trigger checks run on `yaml.load`, which
 // resolves quoting, `key :`, flow style, anchors and aliases, merge keys and a
 // value on the next line, and throws on a duplicate key. Reading permissions
-// from the text with regular expressions missed fifteen valid spellings in two
-// review rounds; a parse cannot miss a spelling the parser accepts. One known
-// difference remains between js-yaml and GitHub's parser (YamlDotNet, YAML 1.1):
+// from the text with regular expressions missed fifteen valid spellings; a parse
+// cannot miss a spelling the parser accepts. One known difference remains between
+// js-yaml and GitHub's parser (YamlDotNet, YAML 1.1):
 // GitHub also ends a line at U+0085, U+2028 and U+2029, so one of those inside a
 // comment would start a line that js-yaml never sees. FOREIGN_BREAK refuses them.
 const FOREIGN_BREAK = /[\u0085\u2028\u2029]/;
@@ -831,7 +830,7 @@ describe('the permissions audit (P1) fails closed', () => {
   });
 
   // The shapes a text scan misses and a parse does not. The first six are the plain ones; the next
-  // five are the earlier survivors; the last ten are the ones the second review found.
+  // five are the earlier survivors; the last ten are the ones found afterwards.
   it.each([
     ['write-all at workflow level', 'permissions: write-all', JOB_A, ['fixture.yml (workflow level)']],
     ['a flow map with write at workflow level', 'permissions: { contents: write }', JOB_A, ['fixture.yml (workflow level)']],
@@ -884,7 +883,7 @@ describe('the permissions audit (P1) fails closed', () => {
 });
 
 describe('the one named exception to P1: ci.yml#security-txt-renewal', () => {
-  // Task 19. A scheduled job renews security.txt's `Expires` and opens a PR, which needs `contents: write`
+  // A scheduled job renews security.txt's `Expires` and opens a PR, which needs `contents: write`
   // (to push the branch) and `pull-requests: write` (to open the PR). The exception is a name, a pair of
   // scopes and a condition, all three at once, in ci.yml and nowhere else. It is not a category: a second
   // writer, a wider grant, a missing condition or the same job in another file is still refused.
@@ -1096,7 +1095,7 @@ describe('image-scan.yml', () => {
     const { scan, text } = load();
     const step = stepRunning(scan, /docker run/, 'runs Trivy');
     expect(step.run).toContain('"$TRIVY_IMAGE"');
-    // The brief's flags, in its order and with nothing between them (`CRITICAL,HIGH` fails this).
+    // The flags, in this order and with nothing between them (`CRITICAL,HIGH` fails this).
     expect(step.run).toContain('--severity CRITICAL --ignore-unfixed --exit-code 1');
     expect(step.run, 'the secret call, with its flags in this order').toContain('--scanners secret --severity HIGH,CRITICAL --exit-code 1');
     expect(step.run, 'the vulnerability call takes its own list, not $SCANNERS whole').toMatch(/--scanners "\$\{?(?!SCANNERS\b)[A-Za-z_]+\}?"/);
@@ -1145,8 +1144,8 @@ describe('image-scan.yml', () => {
   it('reads the postgres and nginx digests from the compose file at run time (D-13)', () => {
     const { w, scan } = load();
     // Absence is checked on the raw file, comments included: a digest pasted into a comment is a
-    // second copy that goes stale, which is the thing D-13 forbids. (Presence checks, elsewhere,
-    // read the file without its comments.)
+    // second copy that goes stale, and only the compose file may hold the postgres and nginx digests.
+    // (Presence checks, elsewhere, read the file without its comments.)
     const raw = read(IMAGE_SCAN);
     const digests = raw.match(/sha256:[0-9a-f]{64}/g) ?? [];
     expect(digests, 'Trivy is the only digest the workflow may carry').toEqual([w.env.TRIVY_IMAGE.split('@')[1]]);
@@ -1327,7 +1326,7 @@ describe('image-scan.yml', () => {
   }
 
   describe('the postgres exception file', () => {
-    // The one vulnerability disposition the daily scan carries (ruling T18-S2, which supersedes T18-S1):
+    // The one vulnerability disposition the daily scan carries:
     // CVE-2025-68121 in gosu, the Go helper of the pinned postgres image, recorded as not affected. Every
     // entry must name the file it applies to, carry its date and its OpenVEX justification directly above
     // it, say "Not affected." and when to re-assess, and have no `expired_at`: it holds while its evidence

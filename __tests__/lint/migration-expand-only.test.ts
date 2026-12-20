@@ -4,11 +4,10 @@ import path from 'node:path';
 
 /**
  * NFR-REL-07: the v0.5.0 image must keep running against the v0.6.0 schema, so an
- * application-only rollback needs no database restore (SRS lines 3165-3169). The
+ * application-only rollback needs no database restore. The
  * lint refuses, in every v0.6.0 migration file, a DROP or RENAME, a NOT NULL added
  * without a DEFAULT to a table v0.5.0 writes, and a new CHECK constraint on such a
- * table, except the four constraints the contract allow-lists (00-contract.md, Data
- * model, "NFR-REL-07 against 9.5"; owner question 6).
+ * table, except the constraints allow-listed below.
  *
  * Plain string parsing of the SQL. Comments are stripped first, so a word inside a
  * comment is never read as DDL; function bodies are NOT stripped, so a DROP inside
@@ -23,12 +22,11 @@ const V060_FIRST = '20261030';
 const V050_WRITTEN = ['users', 'consent_records', 'organizations', 'memberships', 'invitations', 'projects',
   'project_metadata', 'assessments', 'remediation_items', 'evidence', 'evidence_blobs'];
 /**
- * Tables the running v0.12.0 image writes that the findings release changes (design §3): a CHECK added to either must be
+ * Tables the running v0.12.0 image writes that the findings release changes: a CHECK added to either must be
  * one every v0.12.0 row and write meets, so the CHECK rule below covers them too.
  */
 const FINDINGS_RELEASE_WRITTEN = ['findings', 'finding_lines'];
 
-/** The reading of NFR-REL-07 recorded in the contract (Data model, "NFR-REL-07 against 9.5"; owner question 6). */
 const T03 = '20261030000300_v060_03_tenant';
 const V061 = '20261112000000_v061_organisation_legal_name';
 const FINDINGS_AREA = '20261130100000_findings_area_lines';
@@ -44,7 +42,7 @@ const ALLOWED = [
   // v0.6.1 (V061): both keep every v0.5.0 and v0.6.0 write valid.
   { table: 'organisation_events', constraint: 'organisation_events_action_check', file: V061, why: 'dropped and added back with one more action; every earlier action stays allowed' },
   { table: 'organizations', constraint: 'organizations_legalName_chk', file: V061, why: 'on a new nullable column: no old write sets it, and NULL passes' },
-  // Findings release (content 5.3.0), design §3: v0.12.0 writes only 'shortfall' and 'team', which the wider CHECK keeps.
+  // Findings release (content 5.3.0): v0.12.0 writes only 'shortfall' and 'team', which the wider CHECK keeps.
   { table: 'findings', constraint: 'findings_source_check', file: FINDINGS_AREA, why: "replaced by a wider CHECK (adds 'area') every v0.12.0 row and write meets" },
   { table: 'findings', constraint: 'findings_area_check', file: FINDINGS_AREA, why: "binds only source 'area', which no v0.12.0 row or write has" },
 ];
@@ -187,7 +185,7 @@ describe('NFR-REL-07 migration lint (expand only)', () => {
       const other = sql(e).replaceAll(`"${e.table}"`, '"projects"');
       expect(found([{ name: e.file, sql: other }]).filter((f) => !isAllowed(f)).length, `${e.constraint} on another table`).toBe(2);
     }
-    // The case the review named: a stricter CHECK of the v0.6.1 name in a later migration is refused.
+    // A stricter CHECK of the v0.6.1 name in a later migration is refused.
     const stricter = stripComments(`ALTER TABLE "organizations" ADD CONSTRAINT "organizations_legalName_chk" CHECK ("legalName" IS NOT NULL);`);
     expect(addedChecks([{ name: '20270101000000_later', sql: stricter }], V050_WRITTEN).filter((c) => !isAllowed(c)).map((c) => c.name)).toEqual(['organizations_legalName_chk']);
   });

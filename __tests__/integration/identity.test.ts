@@ -7,7 +7,7 @@ import { lookupUserNames } from '../../lib/data/identity';
 
 beforeEach(resetDb);
 
-/** An organisation's owner (K0a's buildOrg) with this email, the name 'Test User' and hash 'x'. */
+/** An organisation's owner (buildOrg) with this email, the name 'Test User' and hash 'x'. */
 async function makeUser(email: string) {
   const fx = await buildOrg();
   const userId = fx.members.owner.userId;
@@ -17,14 +17,10 @@ async function makeUser(email: string) {
 
 // A fresh, valid `sessionIssuedAt` — used on every token below that is
 // meant to reach the epoch/inactive/DB checks rather than short-circuit on
-// the absolute-age check first. NOT part of the brief's literal test
-// snippet (which wrote bare `{ id: userId, sessionEpoch: 0 }`): that
-// snippet was written against a version of resolveIdentity where a MISSING
-// `sessionIssuedAt`/`iat` silently skipped the absolute-age check —
-// `pr-review-toolkit:silent-failure-hunter` flagged that as a fail-open
-// (a token predating the field, or simply malformed, would bypass the
-// 7-day cap forever) and it was fixed to reject on a missing claim. Without
-// this addition, the epoch/inactive/role tests below would still pass, but
+// the absolute-age check first. resolveIdentity rejects a token with a
+// MISSING `sessionIssuedAt`/`iat` (a token predating the field, or simply
+// malformed, would otherwise bypass the 7-day cap forever). Without this
+// field, the epoch/inactive/role tests below would still pass, but
 // vacuously — for "missing sessionIssuedAt", not for the behaviour their
 // names describe.
 const freshIssuedAt = () => Math.floor(Date.now() / 1000);

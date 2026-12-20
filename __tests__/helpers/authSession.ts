@@ -6,15 +6,10 @@
  * a real browser/cookie jar (see `__tests__/integration/permission-matrix.
  * test.ts`'s own comment, which established this pattern first).
  *
- * Factored out at the final Plan 1b review's simplify pass: the
- * `currentSession` var + `vi.mock('../../lib/auth', ...)` + `sessionFor()`
- * triad had been copy-pasted verbatim into four test files
- * (permission-matrix.test.ts, password-gate.test.ts, and two new files in
- * this fix wave) with no shared helper, despite each file's own comments
- * noting it was reusing "the same seam". This module is a NEW consumer for
- * new tests only — the two pre-existing files are left as they are
- * (out of this fix wave's scope; refactoring already-passing, unrelated
- * test files is not one of the four findings this wave closes).
+ * The `currentSession` var + `vi.mock('../../lib/auth', ...)` + `sessionFor()`
+ * triad is written out, with no shared helper, in three test files that keep
+ * their own copy: permission-matrix.test.ts, password-gate.test.ts and
+ * export-evidence.test.ts. This module serves new tests.
  *
  * NOTE ON vi.mock HOISTING: a bare `vi.mock(...)` call is normally hoisted
  * to the top of the FILE THAT CONTAINS IT by Vitest's transform, so a mock

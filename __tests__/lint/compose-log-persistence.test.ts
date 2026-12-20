@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
  * Every service in the production compose file must send its output to the
  * host journal, not to a container-owned file.
  *
- * Opened 2026-09-01 for DEP-07. `lib/security-logger.ts` writes the audit
+ * `lib/security-logger.ts` writes the audit
  * trail -- logins, lockouts, admin actions, membership changes, evidence
  * uploads -- as JSON to stdout, and nothing collected it. Docker's default
  * `json-file` driver stores that stream at
@@ -37,9 +37,9 @@ import { readFileSync } from 'node:fs';
  * This test guards the half that lives in the repository: that the compose
  * file keeps directing output there.
  *
- * The service list is GENERATED from the file rather than written down, per
- * AGENTS.md §3. A hand-written list would pass vacuously for the next service
- * someone adds, which is precisely the service whose logs nobody thought about.
+ * The service list is GENERATED from the file rather than written down. A
+ * hand-written list would pass vacuously for the next service someone adds,
+ * which is precisely the service whose logs nobody thought about.
  */
 
 const COMPOSE_PATH = 'docker/docker-compose.prod.yml';
@@ -50,7 +50,7 @@ const COMPOSE_PATH = 'docker/docker-compose.prod.yml';
  * Deliberately NOT js-yaml: when this was written it was a transitive dependency
  * with no bundled type declarations, so importing it failed `npm run verify` at the
  * typecheck step (learned the hard way in `__tests__/lint/ci-env-completeness.test.ts`).
- * Since Task 18 it is a direct devDependency with a local type shim.
+ * It is now a direct devDependency with a local type shim.
  * Adding a parser plus its @types to reach four `logging:` blocks is a poor
  * trade; reading the indentation directly is enough and has no dependencies.
  */
@@ -85,8 +85,7 @@ describe('production compose log persistence', () => {
 
   it('finds the services it is meant to be checking', () => {
     // Guards against the parser silently matching nothing and every assertion
-    // below passing over an empty set -- the vacuous-pass shape AGENTS.md §2
-    // makes a trigger in its own right.
+    // below passing over an empty set -- the vacuous-pass shape.
     expect(services.size).toBeGreaterThanOrEqual(4);
     expect([...services.keys()]).toEqual(
       expect.arrayContaining(['nextjs', 'postgres', 'nginx', 'migrator']),

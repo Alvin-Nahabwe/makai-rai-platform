@@ -4,8 +4,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * D-192 (opened 2026-08-08 while building CI for D-146; ruled on 2026-08-10).
- *
  * Three numbers described one application — `docker/Dockerfile`'s
  * `FROM node:20-alpine`, `.github/workflows/ci.yml`'s `node-version: '22'`,
  * and the v22.22.3 the project is actually developed against — with
@@ -26,13 +24,12 @@ import { join } from 'node:path';
  * That restatement is irreducible, so the copy has to be pinned by
  * something. This is that something.
  *
- * SITES ARE DISCOVERED, NOT LISTED (AGENTS.md §3, "where a list must be
- * complete, generate it rather than writing it"). The scan walks
+ * SITES ARE DISCOVERED, NOT LISTED. The scan walks
  * `git ls-files`, so a second Dockerfile or a new workflow is in scope the
  * moment it is tracked — a hand-written list of two paths would have gone
  * stale at the first addition and passed while doing so.
  *
- * WHAT THIS DOES AND DOES NOT ESTABLISH (AGENTS.md §2, the D-191 check).
+ * WHAT THIS DOES AND DOES NOT ESTABLISH.
  * The PROPERTY is "the Node major version declared for this project cannot
  * silently diverge across the places that declare it". What these tests
  * CAUSE is: every tracked workflow and Dockerfile is parsed for a Node
@@ -47,8 +44,7 @@ import { join } from 'node:path';
  *
  * Non-vacuity, proven by hand rather than asserted: written before the
  * fix, against the divergent tree, and watched to fail — `.nvmrc` absent,
- * Dockerfile major 20 vs CI major 22, `engines` undefined. See the commit
- * message for the recorded output.
+ * Dockerfile major 20 vs CI major 22, `engines` undefined.
  */
 
 const REPO_ROOT = join(__dirname, '../..');

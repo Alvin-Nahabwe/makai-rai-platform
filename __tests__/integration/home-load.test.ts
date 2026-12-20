@@ -15,7 +15,7 @@ import { sealFixture } from '../helpers/sealFixture';
 import { addDecision, addFinding, addFindingEvent, addMitigationVersion, addProject, addStageReview, buildOrg, ctxFor, type FixtureDecision, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Plan 1B Task 9 (slice 3): `loadNextStep`, Home's "Your next step" for a person who records (rule C2). Records come from
+ * `loadNextStep`, Home's "Your next step" for a person who records. Records come from
  * the record fixture builder; the loader runs as the app role, under row-level security. Content: 0.0.1-fixture.
  */
 let fx: OrgFixture;
@@ -171,7 +171,7 @@ describe('loadNextStep', () => {
   });
 });
 
-/** Plan 1C C11 (cut), step 3: `loadContinueTarget`, the project page's primary action, on Home's rule. */
+/** `loadContinueTarget`, the project page's primary action, on Home's rule. */
 describe('loadContinueTarget', () => {
   const target = (role: OrgRole, p: { id: string; archived?: boolean }, f: OrgFixture = fx) =>
     loadContinueTarget(ctxFor(f, role), f.members[role].userId, { id: p.id, archived: p.archived ?? false });
@@ -243,8 +243,8 @@ describe('loadContinueTarget', () => {
 });
 
 /**
- * Plan 1B Task 9 (the rest): `loadHome`, Home's data for every role and state, the variant chosen in review
- * M13's order from `ctx.role`. Records come from the record fixture builder; the loader runs as the app role.
+ * `loadHome`, Home's data for every role and state, the variant chosen from `ctx.role`.
+ * Records come from the record fixture builder; the loader runs as the app role.
  */
 describe('loadHome', () => {
   const now = new Date();
@@ -293,7 +293,7 @@ describe('loadHome', () => {
       expect('focus' in data).toBe(false);
       expect(JSON.stringify(data)).not.toMatch(/"current"/);
     }
-    // The lead's ruling on Task 2's point 4: a Viewer's stops lead to the question page, which a Viewer reads as the
+    // A Viewer's stops lead to the question page, which a Viewer reads as the
     // reading view (record:read); none is "current" and nothing records. A Reviewer's Home has no stops at all.
     expect(JSON.stringify(reviewer)).not.toMatch(/"href"|\/questions\//);
     if (viewer.variant !== 'viewer') throw new Error('expected viewer');

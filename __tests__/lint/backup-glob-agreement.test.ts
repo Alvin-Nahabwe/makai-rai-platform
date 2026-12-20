@@ -22,7 +22,7 @@ import { existsSync, readFileSync } from 'node:fs';
  * matches nothing copies nothing, and the run still exits 0.
  *
  * Several scripts, one filename convention, nothing tying them together — the
- * shape AGENTS.md §3 describes as exhaustive lists nothing checks for contact.
+ * shape of exhaustive lists nothing checks for contact.
  * This is the check for contact.
  *
  * The scripts are read from `ops/host/`, where they are tracked. They used to

@@ -1,8 +1,8 @@
 import ts from 'typescript';
 
 /**
- * The comparison behind spec 12: a protected test may change only where a message literal became a copy constant.
- * `compareSources`, `sameUnits` and `copyImportsOf` are plan 1A's interface; plan 1C's frozen-file test is
+ * The comparison behind the rule that a protected test may change only where a message literal became a copy constant.
+ * `compareSources`, `sameUnits` and `copyImportsOf` are the interface; the frozen-file test is
  * `expect(compareSources(base, head)).toEqual([])`. The rest serves the ledger tests.
  *
  * Rules, applied to one removed line and the added line it is paired with:

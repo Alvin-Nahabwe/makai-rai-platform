@@ -3,9 +3,9 @@ import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * NFR-PERF-02 (SRS line 3195), FIX-15: S-04 with accented names stays within the owner's limit (owner-questions.md,
- * decision of 6 Nov: 243700 B through nginx, 237700 B on the direct run, e2e/first-visit-transfer.spec.ts). Every byte
- * of S-04's first visit counts, so two things it downloaded without using are kept out:
+ * NFR-PERF-02: S-04 with accented names stays within the limit (243700 B through nginx, and 241500 B on the direct
+ * run as a regression guard: LIMITS in e2e/first-visit-transfer.spec.ts). Every byte of S-04's first visit counts,
+ * so two things it downloaded without using are kept out:
  *
  *  - S-05's RecordAcceptances. Turbopack ships a client module whole, used exports or not, so when it lived in
  *    components/legal/AcceptancesForm.tsx, which S-04 imports for its acceptances step, S-04 downloaded it (and the
@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
  *  - Rules for classes nothing renders. app/globals.css is one stylesheet that every page downloads; a rule whose
  *    selectors all name a class no file of the app writes is bytes on every first visit, S-04's included.
  *
- * These pin the trims; the bytes themselves are measured by the first-visit spec and V's run through nginx.
+ * These pin the trims; the bytes themselves are measured by the first-visit spec and by a run through nginx.
  */
 
 const ROOT = process.cwd();

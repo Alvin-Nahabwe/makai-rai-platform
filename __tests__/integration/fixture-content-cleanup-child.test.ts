@@ -15,7 +15,7 @@ beforeEach(resetDb);
 it('G-17 (harness): both fixture rows exist while the file runs, one of them referenced by an assessment', async () => {
   const one = await useFixtureContent('0.0.1-fixture');
   const two = await useFixtureContent('0.0.2-fixture');
-  const fx = await buildOrg();   // an organisation and its owner (K0a's buildOrg)
+  const fx = await buildOrg();   // an organisation and its owner (buildOrg)
   const boot = { orgId: fx.org.id, userId: fx.members.owner.userId };
   const project = await testDb.project.create({ data: { orgId: boot.orgId, name: 'Cleanup Project', createdById: boot.userId } });
   await testDb.assessment.create({

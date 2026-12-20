@@ -1,10 +1,10 @@
 /**
- * Content 5.0.0 holds exactly the question set the owner approved (CW-00, SRS 10.1.0 step 4; R-61), and the three
+ * Content 5.0.0 holds exactly the approved question set (SRS 10.1.0 step 4), and the three
  * question-set sign-off records cover it (FR-CNT-02).
  *
- * This file reads the real bundle (contract "Content bundle", the fixture rule: only CNT and C-TXT call loadContent on
- * it). The v0.5.0 input is `data/questionBank.json`, which the test first proves is the file the proposal revises
- * (`base.sha256`, the d13be0c bank).
+ * This file reads the real bundle, not the fixture one the test setup points the other tests at. The v0.5.0 input is
+ * `data/questionBank.json`, which the test first proves is the file the proposal revises (`base.sha256`, the d13be0c
+ * bank).
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -172,7 +172,7 @@ describe('apply-revision and sign-off, on copies', () => {
   });
 
   /**
-   * 5.0.0's questions as a version from 5.2.1 on (ruling P90: from 5.2.1 the approved proposal carries `practiceSameAs`), its bank
+   * 5.0.0's questions as a version from 5.2.1 on (from 5.2.1 the approved proposal carries `practiceSameAs`), its bank
    * giving `ids` the value `bankValue`, and the proposal giving the actions of `ids` the value `sameAs` (none when undefined). A
    * `replace` is found by its `newId`. `alsoOn` gives one more action a value, so the proposal carries the field.
    */

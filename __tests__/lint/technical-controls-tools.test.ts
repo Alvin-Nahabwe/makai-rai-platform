@@ -5,14 +5,13 @@ import { join } from 'node:path';
 
 /**
  * FR-PUB-03: every technical control links at least one free tool it applies.
- * The links are content work (content 5.0.0, C-RES); this test is the gate that
+ * The links are content work (content 5.0.0); this test is the gate that
  * says they are there.
  *
  * It reads `data/content/index.json` and the running version's
  * `assessmentAreas.json` straight from disk, not through `lib/content/root.ts`,
- * which the vitest setup points at the fixture bundle. The paths use the
- * contract's literal prefix after `process.cwd()` (Content bundle, "Static read
- * paths"), so no copy of this read can carry a computed root into `app` or
+ * which the vitest setup points at the fixture bundle. The paths use a
+ * literal prefix after `process.cwd()`, so no copy of this read can carry a computed root into `app` or
  * `lib`. The check takes the content root as a parameter only so a temporary
  * directory can stand in for it.
  *
@@ -41,7 +40,7 @@ function technicalControlProblems(contentRoot: string = REAL_ROOT): string[] | n
     const linked = (r: Resource) => r.type === 'tool' && typeof r.url === 'string' && r.url.startsWith('https://');
     if (!(c.resources ?? []).some(linked)) problems.push(`${c.id} has no resource of type "tool" with an https link`);
   }
-  // "40 resources today" (SRS line 1111): the links are kept, not replaced.
+  // "40 resources today": the links are kept, not replaced.
   const total = controls.flatMap((c) => c.resources ?? []).length;
   if (total < 40) problems.push(`expected at least 40 resources, found ${total}`);
   return problems;
@@ -64,7 +63,7 @@ describe('technical controls link a free tool', () => {
   it('FR-PUB-03: every technical control has at least one resource of type "tool"', () => {
     const problems = technicalControlProblems();
     if (problems === null) {
-      // Content 5.0.0 arrives with C-TXT and CNT.
+      // No content directory to read: allowed outside a release candidate, never on one.
       expect(process.env.RELEASE_CANDIDATE, 'RELEASE_CANDIDATE=1 and no data/content/index.json').not.toBe('1');
       return;
     }

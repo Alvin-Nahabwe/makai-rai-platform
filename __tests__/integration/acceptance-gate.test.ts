@@ -7,7 +7,7 @@ import { sessionFor, clearSession } from '../helpers/authSession';
 import { fixtureLegalTexts, STUB_LEGAL_TEXTS } from '../helpers/legalStub';
 
 /**
- * Gate 3 of SRS 7.1.2 (line 1539), FR-ACC-04 and UX-01: an account without a first acceptance of
+ * Gate 3 of SRS 7.1.2, FR-ACC-04 and UX-01: an account without a first acceptance of
  * each of the three texts reaches only S-05, S-06 and S-21 (and their routes: export, deletion,
  * password, sessions, preferences); every other page redirects to /acceptances and every other API
  * route answers 403 acceptances_required. Under vitest the registry is the stub of
@@ -114,7 +114,7 @@ describe('the acceptance gate (FR-ACC-04, UX-01, SRS 7.1.2 gate 3)', () => {
 
   it('UX-01 FR-ACC-04: only /acceptances, /account and /change-password are exempt, by exact path', async () => {
     const fx = await buildOrg({ acceptances: 'none' });
-    // /change-password (S-29, route 35's page): usable before the acceptances, as route 35 is (C4 ruling RE-5, ACC-b).
+    // /change-password (S-29, the page of POST /api/users/me/password): usable before the acceptances, as that route is.
     for (const p of ['/acceptances', '/account', '/change-password']) await expect(pageGate(fx.members.owner, p)).resolves.toBeDefined();
     for (const p of ['/orgs/x/dashboard', '/accountx', '/acceptances/x', '/', '/account/', '/ACCOUNT', '/change-password/', '/change-passwordx'])
       await expect(pageGate(fx.members.owner, p), p).rejects.toEqual(redirectTo('/acceptances'));

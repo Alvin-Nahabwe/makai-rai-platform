@@ -5,9 +5,9 @@ import path from 'node:path';
 import { releaseWaiver, type ReleaseWaiver } from '../helpers/releaseWaivers';
 
 /**
- * NFR-A11Y-07 (SRS 9.x; UX-32; call R-58): the owner walks J-05 and J-09 with a screen reader on the release
+ * NFR-A11Y-07 (SRS 9.x; UX-32): the owner walks J-05 and J-09 with a screen reader on the release
  * candidate and records the findings in docs/accessibility/screen-reader-walk-v0.6.0.md. This file checks the sheet
- * has a row for each journey step (SRS lines 368-378 and 401-405) and, at the release candidate, that the walk was
+ * has a row for each journey step and, at the release candidate, that the walk was
  * recorded: every step row has a Status, every row that did not pass has a Severity, and no row of any table is a
  * serious or critical finding still open. The walk itself is the owner's; nothing here performs it.
  */

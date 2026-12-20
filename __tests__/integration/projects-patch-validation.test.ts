@@ -5,7 +5,6 @@ import { stubAcceptanceRows } from '../helpers/legalStub';
 import { sessionFor, clearSession } from '../helpers/authSession';
 
 /**
- * IMPORTANT-2 (final Plan 1b whole-branch review, fix wave 2026-08-05):
  * `app/api/v1/orgs/[slug]/projects/route.ts` POST validates `name` (max 200)
  * and `description` (max 2000) via `validateString`. `.../projects/[id]/
  * route.ts` PATCH validated NEITHER — `...(name && { name })` accepted an
@@ -17,8 +16,7 @@ import { sessionFor, clearSession } from '../helpers/authSession';
  * validation POST does, and that an unknown body key 400s instead of 500ing.
  *
  * Same session-mocking seam as permission-matrix.test.ts /
- * remediation-patch.test.ts, factored into `../helpers/authSession` at
- * this fix wave's simplify pass.
+ * remediation-patch.test.ts, factored into `../helpers/authSession`.
  */
 
 async function patchProject(slug: string, id: string, body: unknown): Promise<Response> {
@@ -73,7 +71,7 @@ describe('PATCH .../projects/[id] — validation symmetry with POST', () => {
   });
 
   it('accepts a PATCH that sets aiSystemType — a real ProjectMetadata column POST also accepts', async () => {
-    // Self-review catch: `aiSystemType` is a legitimate `ProjectMetadata`
+    // `aiSystemType` is a legitimate `ProjectMetadata`
     // column (prisma/schema.prisma) and POST accepts it, but POST's route
     // destructures it OUT of `metadataFields` before validating, while
     // PATCH does not — so it must be a member of the shared allowlist

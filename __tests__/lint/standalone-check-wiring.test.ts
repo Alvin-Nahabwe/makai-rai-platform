@@ -6,8 +6,8 @@ import { load as loadYaml } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 
 /**
- * NFR-SEC-17, NFR-MNT-01: H0's `scripts/check-standalone.mjs` runs on every build that ships or is tested.
- * H0 wired it into the `verify` job; the image is built by docker/Dockerfile's own `npm run build`, and the
+ * NFR-SEC-17, NFR-MNT-01: `scripts/check-standalone.mjs` runs on every build that ships or is tested.
+ * It is wired into the `verify` job; the image is built by docker/Dockerfile's own `npm run build`, and the
  * `test-e2e` job builds again, so both are wired here. The Dockerfile's RUN line is executed, with the build
  * replaced, against a temporary `.next/standalone` tree: what is proved is the line's exit status, not its text.
  */
@@ -18,7 +18,7 @@ const RUNTIME = [
   'lib/auth/passwordHashWorker.js', 'node_modules/bcryptjs/package.json', 'node_modules/bcryptjs/umd/index.js', 'node_modules/bcryptjs/umd/package.json',
   'lib/documents/render/pdfWorker.mjs', 'lib/documents/render/breakPoints.mjs', 'lib/http/stackFrames.mjs', 'node_modules/@react-pdf/renderer/package.json',
   'node_modules/react/jsx-runtime.js', 'node_modules/react/cjs/react-jsx-runtime.production.js',
-  // What the PDF worker's imports resolve to in the image (Task 16 review M6, traced from an isolated copy of .next/standalone).
+  // What the PDF worker's imports resolve to in the image (traced from an isolated copy of .next/standalone).
   'node_modules/react/index.js', 'node_modules/react/cjs/react.production.js', 'node_modules/@react-pdf/renderer/lib/react-pdf.js',
 ];
 const made: string[] = [];

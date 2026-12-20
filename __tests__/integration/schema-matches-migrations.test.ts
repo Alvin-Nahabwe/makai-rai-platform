@@ -6,14 +6,14 @@ import { testDb } from '../helpers/db';
 import { colourlessEnv, stripAnsi } from '../helpers/spawnText';
 
 /**
- * NFR-MNT-01 (C4 CR-2): prisma/schema.prisma describes exactly what prisma/migrations builds, so
+ * NFR-MNT-01: prisma/schema.prisma describes exactly what prisma/migrations builds, so
  * the generated client's types and `prisma migrate dev` agree with the database.
  *
  * `prisma migrate diff --from-migrations` needs a shadow database; this Prisma takes the
  * equivalent from the migrated test database (`--from-config-datasource`), after checking that
  * the database holds exactly the migrations on disk, each finished. Exit code 0 is no difference,
  * 2 a difference (`--exit-code`). The child runs with NO_COLOR=1 and its output is stripped of
- * ANSI escapes before it is shown (C4 item 12).
+ * ANSI escapes before it is shown.
  */
 
 describe('schema.prisma matches the migrations (C4 CR-2)', () => {

@@ -20,7 +20,7 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
 /**
- * Spec 7.5 (WCAG 2.4.2): every page names itself in the browser tab as `<thing> · <project or organisation> · MAK-AI RAI
+ * WCAG 2.4.2: every page names itself in the browser tab as `<thing> · <project or organisation> · MAK-AI RAI
  * Platform`, built by `pageTitle` (lib/ui/title.ts) from a `<AREA>_COPY.titles` word. Development-only routes under
  * `app/dev/` are not product pages and are skipped.
  */
@@ -34,7 +34,7 @@ function pagesUnder(dir: string): string[] {
 }
 
 /**
- * A page inside a parallel-route slot (`@slot/`, e.g. app/(authenticated)/@project/, owner ruling R4) is not a page of its
+ * A page inside a parallel-route slot (`@slot/`, e.g. app/(authenticated)/@project/) is not a page of its
  * own: it renders beside the page the address names, which owns the title. Slot pages are held to the opposite rule below
  * (no metadata at all, so a slot can never replace the page's title).
  */

@@ -5,8 +5,6 @@ import { writeFileSync, unlinkSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * CRITICAL-1.
- *
  * ESLint flat config REPLACES a rule's options per matching config object,
  * it does NOT merge them. Two `no-restricted-imports` blocks on
  * overlapping `files` globs — one banning `lib/db`/`auth`, a second banning
@@ -26,12 +24,12 @@ import { join } from 'node:path';
  * (`git show <pre-fix-sha>:eslint.config.mjs`) makes every assertion below
  * fail — the resolved `patterns` array contains only the `createOrgContext`
  * group, so the `lib/db` and `auth` assertions find nothing. Verified by
- * hand while writing this fix, per `superpowers:test-driven-development`.
+ * hand while writing this fix.
  *
  * Also covers the four PER-FILE OVERRIDE blocks (added by the same fix, to
  * restate the subset of bans that still apply to `lib/data/**`,
  * `lib/data/tenant.ts`, `lib/auth/identity.ts`, `lib/auth/context.ts`)
- * rather than only the general case — a simplify-pass finding: the
+ * rather than only the general case: the
  * override bookkeeping is exactly where a future edit is most likely to
  * silently drop a ban for one of the sanctioned-exemption files, and a
  * suite that only pinned the general-case file would not catch that.
@@ -159,8 +157,8 @@ describe('eslint effective config — the three import bans coexist (CRITICAL-1)
     // It is therefore written where a killed run can strand it, and a stranded
     // probe is a deliberate lint violation sitting in the tracked tree: it
     // fails `npm run lint` for everyone until someone deletes it by hand. That
-    // happened, and the audit recorded it as a red gate whose cause was not
-    // the codebase (QG-1, T-09). Three defences, because `finally` alone was
+    // happened, and it showed as a red gate whose cause was not
+    // the codebase. Three defences, because `finally` alone was
     // the thing that proved insufficient:
     //   1. the name is unique per process, so concurrent runs cannot collide;
     //   2. any stale probe from an earlier crashed run is swept first, so the
@@ -195,7 +193,7 @@ describe('eslint effective config — the three import bans coexist (CRITICAL-1)
 });
 
 describe('eslint effective config — per-file override exemptions resolve as intended', () => {
-  // Simplify-pass finding: the override bookkeeping (restating the ban
+  // The override bookkeeping (restating the ban
   // subset per sanctioned-exemption file) is where a future edit is most
   // likely to silently drop coverage. Pin the RESOLVED config for each of
   // the four override files, not just the general case.
@@ -232,11 +230,11 @@ describe('eslint effective config — per-file override exemptions resolve as in
   });
 
   /**
-   * Plan 1c Task 1. `lib/data/framework.ts` is the module that reads the
+   * `lib/data/framework.ts` is the module that reads the
    * `framework_versions` table, so it must stay inside the `lib/data/**`
-   * exemption from the `lib/db` ban (Task 1 Step 1's pre-flight check,
-   * confirmed live against `eslint --print-config` before the file was
-   * created). Pinned here, separately from the `lib/data/connection.ts`
+   * exemption from the `lib/db` ban (confirmed live against
+   * `eslint --print-config` before the file was created). Pinned here,
+   * separately from the `lib/data/connection.ts`
    * "representative of lib/data/**" case above, so a future ESLint config
    * edit that narrows the glob to exclude this specific file fails a test
    * instead of silently shipping a module that cannot read its own table.

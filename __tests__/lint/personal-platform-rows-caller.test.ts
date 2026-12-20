@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 /**
  * `personal_platform_rows` (migration 20261105000000) trusts its user-id argument, as the other definer functions
  * trust their actor (ADR-0009, Definer functions): any identity-lane caller can read the platform rows of any
- * account it names. So it has one path in, pinned here (C4 EXP re-review M-1): the SQL function is named only by
+ * account it names. So it has one path in, pinned here: the SQL function is named only by
  * `personalPlatformRows` (lib/data/definer.ts); that is called only by `personalExport` (lib/data/export.ts), with
- * the id it was given; and `personalExport` is called only by route 38, with the signed-in session's own id. A
- * second caller, above all one that takes an id from a request, fails here.
+ * the id it was given; and `personalExport` is called only by `app/api/users/me/export/route.ts`, with the
+ * signed-in session's own id. A second caller, above all one that takes an id from a request, fails here.
  */
 
 const ROOTS = ['app', 'lib', 'components', 'scripts', 'prisma/seed.ts', 'proxy.ts', 'middleware.ts'].filter((p) => existsSync(p));

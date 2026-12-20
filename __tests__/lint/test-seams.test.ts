@@ -7,14 +7,14 @@ import type { ContentSemver } from '@/types/content';
 import { contentRoot, readContentBytes, readContentIndex, runningSemver } from '@/lib/content/root';
 
 /**
- * H-S1, H-S2, H-S10 and H-S11 (unit H0). `lib/content/root.ts` is the only module
+ * `lib/content/root.ts` is the only module
  * under `app/` or `lib/` that reads a content file, and it has a test seam: a
  * live test server can be pointed at the fixture bundle. The seam must never be
  * open in production, and no file that builds or deploys the production image
  * may mention its variables.
  *
  * This file tests the real module, so it removes the vitest setup file's mock
- * of it (`__tests__/setup/content.ts`, added by the fixture bundle task).
+ * of it (`__tests__/setup/content.ts`).
  */
 vi.unmock('@/lib/content/root');
 
@@ -77,7 +77,7 @@ function filesUnder(dir: string): string[] {
 
 /**
  * `src` with the job `job` of a workflow cut out: a job is a key at two spaces under `jobs:`, and the cut runs
- * from its line to the next such key or the end of the file (R11-29).
+ * from its line to the next such key or the end of the file.
  */
 function ciWithoutJob(src: string, job: string): string {
   return src.replace(new RegExp('\\n  ' + job + ':\\n[\\s\\S]*?(?=\\n  [A-Za-z0-9_-]+:\\n|$)'), '');
@@ -107,7 +107,7 @@ const PRODUCTION_JOIN_CALL = /^join\(process\.cwd\(\), 'data', 'content'/;
  * The argument text of every `join`, `readFileSync` and `realpathSync` call that is not the production
  * form. The production form (a literal prefix after `process.cwd()`, directly or as the argument of
  * `readFileSync`) is what the build tracer resolves to `data/content` alone; every other call is the
- * seam branch, whose computed arguments must be hidden from the tracer (contract, "Static read paths").
+ * seam branch, whose computed arguments must be hidden from the tracer.
  */
 function seamBranchCalls(src: string): string[] {
   const code = codeOf(src);

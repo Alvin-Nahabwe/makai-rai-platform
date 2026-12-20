@@ -7,7 +7,7 @@ import { markerFor } from '../helpers/markers';
 import { buildOrg, type OrgFixture } from '../helpers/recordFixture';
 import { callRoute, sessionAs, type Method } from '../helpers/routeDriver';
 
-/** MEM Task 6: what member actions write to the log (NFR-OBS-01, NFR-PRIV-03; obligation M6). */
+/** What member actions write to the log (NFR-OBS-01, NFR-PRIV-03). */
 const sendEmailMock = vi.hoisted(() => vi.fn(async (_m: { to: string }) => ({ id: 'msg_1' })));
 vi.mock('@/lib/email/send', () => ({ sendEmail: sendEmailMock }));
 

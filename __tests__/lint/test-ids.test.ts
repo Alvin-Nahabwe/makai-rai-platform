@@ -7,10 +7,10 @@ import { expect, it } from 'vitest';
 import { parseRequirementIds } from '../../scripts/requirements/must-ids.mjs';
 
 /**
- * NFR-MNT-03 (SRS line 3320): every MUST requirement id is named by the title of a test. `must-ids.json` holds
+ * NFR-MNT-03: every MUST requirement id is named by the title of a test. `must-ids.json` holds
  * the ids (generated from the SRS by `scripts/requirements/must-ids.mjs`, so CI needs no SRS); this file scans
  * the titles in `__tests__` and `e2e` and lists the MUST ids that no title names. Outside a release candidate
- * the list is printed, not failed, because most ids arrive with the units that build them; with
+ * the list is printed, not failed, because most ids arrive with the work that builds them; with
  * RELEASE_CANDIDATE=1 it must be empty.
  */
 
@@ -98,24 +98,24 @@ function idsNamedByTests(roots: readonly string[]): Set<string> {
  * MUST ids the SRS verifies outside any test: by a report, a nightly job or the owner, never by a test title. Each entry
  * carries the requirement's own "Verified by" line, verbatim from the SRS, and the artefact that holds the proof. They
  * are kept out of the gate below, by name, instead of being written into the title of a test that proves only part of
- * them (controller ruling on FIX-4, 7 Nov 2026). An entry without both fields, an id that is not MUST, or an id a test
+ * them. An entry without both fields, an id that is not MUST, or an id a test
  * title already names fails `the ids verified outside tests are each named with their proof`.
  */
 const VERIFIED_OUTSIDE_TESTS: Readonly<Record<string, { verifiedBy: string; artefact: string }>> = {
   'NFR-AVL-01': {
-    verifiedBy: "the uptime monitor's monthly report, read by the owner.", // SRS line 3238
+    verifiedBy: "the uptime monitor's monthly report, read by the owner.",
     artefact: 'the external uptime monitor\'s monthly report on /api/health and the sign-in page (docs/runbooks/deployment.md:509-517)',
   },
   'NFR-OBS-03': {
-    verifiedBy: "owner's post-deploy check the next morning (13.8 step 13).", // SRS line 3366
+    verifiedBy: "owner's post-deploy check the next morning (13.8 step 13).",
     artefact: "the owner's post-deploy check: each of the seven checks reported at its first scheduled time after the deploy",
   },
   'NFR-REL-01': {
-    verifiedBy: 'existing nightly jobs and their dead-man checks; the restore-test log line each morning.', // SRS line 3131
+    verifiedBy: 'existing nightly jobs and their dead-man checks; the restore-test log line each morning.',
     artefact: 'the nightly backup, off-site copy and restore-test jobs, their dead-man checks, and /srv/makrai/restore-test.log',
   },
   'NFR-SEC-16': {
-    verifiedBy: 'the review report, read by the controller (AGENTS.md §1 C6).', // SRS line 2987
+    verifiedBy: 'the review report, read by the controller (AGENTS.md §1 C6).',
     artefact: "SEC's whole-branch security review report of the release candidate (records/plans/2026-10-29-v1-plan/run/sec-report.md)",
   },
 };
@@ -139,12 +139,12 @@ it('NFR-MNT-03: the requirement list has 170 MUST ids (102 FR, 68 NFR) and 14 SH
     expect([...list].sort()).toEqual(list);
   }
   expect(IDS.must.filter((id) => IDS.should.includes(id))).toEqual([]);
-  expect(IDS.must).toContain('NFR-PERF-04'); // its block holds a table before its priority line (SRS line 3220)
+  expect(IDS.must).toContain('NFR-PERF-04'); // its block holds a table before its priority line
 });
 
 it('NFR-MNT-03 FIX-4: the ids verified outside tests are each named with their proof', () => {
-  // Exactly the four MUST ids whose SRS "Verified by" is a report, a job or the owner (SRS lines 2987, 3131, 3238, 3366):
-  // a fifth cannot be added with a made-up "Verified by" line without changing this list, in review (SFH-2, SI-1).
+  // Exactly the four MUST ids whose SRS "Verified by" is a report, a job or the owner:
+  // a fifth cannot be added with a made-up "Verified by" line without changing this list, in review.
   expect(Object.keys(VERIFIED_OUTSIDE_TESTS).sort()).toEqual(['NFR-AVL-01', 'NFR-OBS-03', 'NFR-REL-01', 'NFR-SEC-16']);
   const named = idsNamedByTests(['__tests__', 'e2e']);
   for (const [id, e] of Object.entries(VERIFIED_OUTSIDE_TESTS)) {
@@ -190,7 +190,7 @@ it('NFR-MNT-03: the title reader takes titles of every test form and nothing fro
 });
 
 it('NFR-MNT-03: the title reader is not thrown off by a regex literal that holds a quote, nor by a template that holds a call', () => {
-  // The refuter's examples: a quote inside a regex literal opened a string in a hand-written reader, and the titles that
+  // A quote inside a regex literal opened a string in a hand-written reader, and the titles that
   // followed it were lost (FR-ACC-04, FR-DEC-06, FR-MEM-04, FR-MEM-05 and FR-PRJ-03 read as having no test).
   const src = [
     'const publicOnly = /("?public"?\\.)?/;',

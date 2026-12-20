@@ -12,9 +12,9 @@ import { captureLogs } from '../helpers/logCapture';
 import { addAcceptedRisk, addDecision, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Task 3 of the findings release: from a content version that uses area
- * findings, a Partly or Not yet save adds a line to the open area finding of its question's primary area, creating that
- * area finding when none is open, under the area's advisory lock, and raises no per-question shortfall finding.
+ * From a content version that uses area findings, a Partly or Not yet save adds a line to the open area finding of its
+ * question's primary area, creating that area finding when none is open, under the area's advisory lock, and raises no
+ * per-question shortfall finding.
  *
  * 0.0.3-fixture uses area findings: Q-PP-04, Q-PP-05 and Q-PP-06 have primary area PP-03 (pre-processing). 0.0.1-fixture does
  * not, so an earlier finding is made by saving under 0.0.1-fixture and then switching to 0.0.3-fixture.
@@ -31,7 +31,7 @@ beforeEach(async () => {
 
 const assessor = () => ({ userId: fx.members.assessor.userId, role: 'assessor' as const });
 
-/** One save through DEC-a's real path, its base being the question's current version number. */
+/** One save through the real saveDecision, its base being the question's current version number. */
 async function decide(projectId: string, questionId: string, status: 'partly' | 'not_yet' | 'done') {
   const base = await testDb.decisionVersion.count({ where: { projectId, questionId } });
   const b: SaveDecisionRequest = {
@@ -107,7 +107,7 @@ describe('raising lines from a save (design §6.3)', () => {
     const areas = await areaFindings(p.id);
     expect(areas).toHaveLength(2);
     expect(areas[0].id).toBe(accepted.id);
-    expect(areas[0].lines).toHaveLength(1);                        // a closed area finding never gains a line (C1)
+    expect(areas[0].lines).toHaveLength(1);                        // a closed area finding never gains a line
     expect(areas[1].lines.map((l) => l.questionId)).toEqual(['Q-PP-04']);
   });
 

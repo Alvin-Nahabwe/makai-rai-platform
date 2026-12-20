@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 /**
- * Ruling 10 (SRS NFR-SEC-06; gap NF-1; obligation B6): nginx limited /api/auth/ per address (30 a minute, burst 5) and
+ * NFR-SEC-06: nginx limited /api/auth/ per address (30 a minute, burst 5) and
  * /api/auth/register (10 a minute), which locks a department out after a few sign-ins from its one address. No
- * per-address limit stays, not even a flood ceiling (call R-49). The invitation-path masking of the access log stays
+ * per-address limit stays, not even a flood ceiling. The invitation-path masking of the access log stays
  * (NFR-OBS-01).
  */
 describe('nginx keeps no sign-in limit', () => {

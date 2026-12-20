@@ -1,5 +1,5 @@
 /**
- * The live-run report's own check (SRS 12.2; V Task 6 Step 3). It reads docs/releases/v0.6.0-live-run.md and holds it to
+ * The live-run report's own check (SRS 12.2). It reads docs/releases/v0.6.0-live-run.md and holds it to
  * the shape the owner reads before tagging: one section per 12.2 step with a verdict, one candidate commit, and the
  * idle-dialog, RM-helper and idle-log lines. The list of data-claims-allowed markers with the allow-list id each wraps
  * is the generated docs/releases/claims-markers.md (scripts/release/claims-markers.mjs): its list is held to the tree on
@@ -32,7 +32,7 @@ describe('the v0.6.0 live-run report', () => {
       expect(section(t, n).match(/^Verdict: /gm), `step ${n}: exactly one Verdict line`).toHaveLength(1);   // a second line could satisfy a 'fails step n' check
     }
     for (const id of ['NFR-A11Y-07', 'NFR-AVL-02', 'NFR-PERF-02', 'NFR-REL-02']) expect(t).toContain(id);
-    expect(t).not.toMatch(/^Source: V-prog round/m);   // a round's row is never the evidence (V-S5)
+    expect(t).not.toMatch(/^Source: V-prog round/m);   // a round's row is never the evidence
   });
 
   // Always on: the list (file, reason, id) must match the tree, so an added, removed or re-reasoned marker fails at once,
@@ -100,9 +100,9 @@ describe('the v0.6.0 live-run report', () => {
 
   it('12.2 FR-PUB-01 FR-RM-01: alId gives each known reason its id, a leading AL-n counts, and an unknown reason has none', () => {
     expect(alId('not-an-approval-service')).toBe('AL-3');
-    expect(alId('why-no-score')).toBeUndefined();                                // its heading and marker left About (CONSOLIDATED section 4)
-    expect(alId('about-model-scores')).toBe('FR-RM-01');                          // SRS line 451 allow-lists the About page's accuracy and confidence score sentences
-    expect(alId('AL-1 document statement')).toBe('AL-1');                         // DOC-a's marker (components/documents/GenerateDocumentForm.tsx)
+    expect(alId('why-no-score')).toBeUndefined();                                // its heading and marker left About
+    expect(alId('about-model-scores')).toBe('FR-RM-01');                          // the SRS allow-lists the About page's accuracy and confidence score sentences
+    expect(alId('AL-1 document statement')).toBe('AL-1');                         // the marker in components/documents/GenerateDocumentForm.tsx
     expect(alId('AL-9 nothing')).toBeUndefined(); expect(alId('something-new')).toBeUndefined();
   });
 
@@ -110,9 +110,9 @@ describe('the v0.6.0 live-run report', () => {
     const s = section(readFileSync(REPORT, 'utf8'), 4);
     const m = /^Idle dialog: data-seconds-left=(\d+) limit=(\d+) page=\/orgs\/[^/\s]+\/dashboard via https:\/\/makrai\.org$/m.exec(s);
     expect(m, 'the Idle dialog line').not.toBeNull();
-    expect(Number(m![2])).toBe(43200);                                            // the image has no MAKRAI_TEST_IDLE_SECONDS (V-S2)
+    expect(Number(m![2])).toBe(43200);                                            // the image has no MAKRAI_TEST_IDLE_SECONDS
     expect(Number(m![1])).toBeGreaterThan(0); expect(Number(m![1])).toBeLessThanOrEqual(Number(m![2]));
-    expect(s, 'the access line').toMatch(/^Idle dialog access: --connect-to makrai\.org:443:127\.0\.0\.1:8460$/m);   // R15-1
+    expect(s, 'the access line').toMatch(/^Idle dialog access: --connect-to makrai\.org:443:127\.0\.0\.1:8460$/m);
   });
 
   it('FR-RM-04 UX-06 UX-07 12.2 step 4: the report records the RM helpers\' result for S-08, S-10, S-11 and S-14, and a failure fails step 4', () => {

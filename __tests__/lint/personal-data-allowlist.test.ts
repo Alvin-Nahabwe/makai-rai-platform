@@ -3,12 +3,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
- * NFR-PRIV-01: the system holds no personal data beyond the list in SRS 5.8 (lines
- * 1326-1337). Every column of every table v0.6.0 creates or changes appears in a
- * reviewed allow-list that maps it to a row of 5.8 or says "no personal data"; a
- * column not on the list fails CI (SRS lines 3017-3021).
+ * NFR-PRIV-01: the system holds no personal data beyond the list in SRS 5.8. Every
+ * column of every table v0.6.0 creates or changes appears in a reviewed allow-list
+ * that maps it to a row of 5.8 or says "no personal data"; a column not on the list
+ * fails CI.
  *
- * Two roots (AGENTS.md section 3): the columns of the v0.6.0 models in
+ * Two roots: the columns of the v0.6.0 models in
  * `prisma/schema.prisma`, and the columns the v0.6.0 migration files create or add.
  * A column reachable from either and missing from the list fails.
  */
@@ -17,7 +17,7 @@ const ALLOW_LIST = '__tests__/lint/personal-data-allowlist.json';
 const MIGRATIONS = 'prisma/migrations';
 const V060_FIRST = '20261030';
 
-/** The models v0.6.0 creates, and the existing ones whose columns it changes (00-contract.md, Data model names). */
+/** The models v0.6.0 creates, and the existing ones whose columns it changes. */
 const V060_MODELS = [
   // created
   'OrganisationAgreement', 'RequestReceipt', 'PasswordResetToken', 'KnownDevice', 'PlatformEvent',
@@ -26,11 +26,11 @@ const V060_MODELS = [
   'IssuedDocumentSource', 'DocumentEvent', 'DocumentDraftFields', 'ReminderLog', 'Tombstone',
   // changed
   'User', 'ConsentRecord', 'Invitation', 'Project', 'Evidence',
-  // created by the findings release (20261130100000_findings_area_lines; design §6.1)
+  // created by the findings release (20261130100000_findings_area_lines)
   'FindingLine',
 ];
 
-/** SRS 5.8, lines 1326-1337: the "Where" column. */
+/** SRS 5.8: the "Where" column. */
 const SRS_58_ROWS = ['Accounts', 'Acceptances', 'Organisation agreements', 'Records', 'Evidence', 'Logs',
   'Browser drafts', 'Email (Resend, US)'];
 

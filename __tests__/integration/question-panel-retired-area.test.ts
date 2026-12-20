@@ -11,7 +11,7 @@ import { useFixtureContent } from '../helpers/content';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Ruling T8-R3: the owner's F12 sentence names a retired area by its name alone inside the quotes, never with "(no longer in the
+ * The consequence sentence names a retired area by its name alone inside the quotes, never with "(no longer in the
  * framework)". A retired area cannot be built from the fixtures (only 0.0.3-fixture uses area findings, and its questions' primary
  * areas must exist), so the area name lookup is wrapped to report the area as retired; the name it returns is the real one.
  */

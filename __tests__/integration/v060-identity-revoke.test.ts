@@ -8,10 +8,10 @@ import { buildOrg, buildPlatformAdmin, type FixtureAccount, type OrgFixture } fr
 import { acceptInvitationViaDefiner, adminCreateOrganisation } from '../../lib/data/definer';
 
 /**
- * v0.6.0 step 8 (ORG; SRS 9.5 grant table, line 3673): the identity lane loses its direct writes to
+ * v0.6.0 step 8 (SRS 9.5 grant table): the identity lane loses its direct writes to
  * `organizations`, `memberships` and `invitations`, so only the definer functions (and their FR-ORG-09 rows)
  * create organisations and memberships and change invitations; and the platform keeps one administrator
- * (NFR-SEC-19, SRS line 3003): the `users_platform_admin_single` trigger refuses a second, and the migration
+ * (NFR-SEC-19): the `users_platform_admin_single` trigger refuses a second, and the migration
  * stops on a database that already holds two.
  */
 
@@ -132,7 +132,7 @@ describe('step 8: one platform administrator (NFR-SEC-19)', () => {
   it('NFR-SEC-19: the one-administrator trigger fires always, after the membership lock, so replica mode does not silence it', async () => {
     const rows = (await owner.query(`SELECT tgname, tgenabled FROM pg_trigger WHERE tgrelid = 'users'::regclass AND NOT tgisinternal
       AND tgname IN ('users_platform_admin_lock', 'users_platform_admin_single') ORDER BY tgname`)).rows;
-    // Triggers of one event fire in name order: the membership lock (K0a) refuses first, with its own message.
+    // Triggers of one event fire in name order: the membership lock refuses first, with its own message.
     expect(rows).toEqual([{ tgname: 'users_platform_admin_lock', tgenabled: 'A' }, { tgname: 'users_platform_admin_single', tgenabled: 'A' }]);
     await expect(inRolledBackTx(async (q) => {
       await q('SET LOCAL session_replication_role = replica');

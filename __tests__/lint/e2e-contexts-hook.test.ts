@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 
 /**
- * D-419 (PR 100, run 44891338626): a browser context left open stays alive in the worker for the rest of the run, and
+ * PR 100, run 44891338626: a browser context left open stays alive in the worker for the rest of the run, and
  * with trace 'retain-on-first-failure' every later test traces it, which filled the CI runner's disk. So every e2e file
  * that opens a browser context registers `test.afterEach(closeOpenedContexts)` (e2e/helpers/contexts.ts), or says on
  * one line, with its reason, why it does not. API request contexts (`request.newContext`) are not browser contexts:

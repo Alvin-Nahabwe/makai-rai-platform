@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * The v0.6.0 operating text (unit RB): `docs/runbooks/deployment.md` 8.5 (the owner's steps),
+ * The v0.6.0 operating text: `docs/runbooks/deployment.md` 8.5 (the owner's steps),
  * 9.5 (when to roll back), 12.2 (no agent connects to the production host), 12.6 (erasure on a
  * controller's written instruction), the one rule added to `ops/host/README.md`, and the ten ADRs
  * of the specification's section 9.7.
@@ -13,8 +13,8 @@ import { join } from 'node:path';
  * Every test reads the text a person will copy, so a property cannot be edited away without a
  * red test. The two helpers `unset_env` and the synthetic-journey pause are also RUN here, on
  * scratch copies, because a runbook line that was never executed is a claim, not a check. What no
- * test here can prove is the order of events on the real host: V-prog rehearses steps 5 to 13 and
- * 9.5 on a local copy with the release images, and the owner runs the real thing.
+ * test here can prove is the order of events on the real host: steps 5 to 13 and
+ * 9.5 are rehearsed on a local copy with the release images, and the owner runs the real thing.
  */
 
 const DEPLOYMENT = 'docs/runbooks/deployment.md';
@@ -108,7 +108,7 @@ describe('deployment.md 8.5: the owner steps of the v0.6.0 deploy', () => {
     // The order: the newline guard before the token is appended; a hidden read after a clean slate. The token
     // is made under umask 077 inside a subshell, so no bare `umask 077` is left standing in the owner's shell.
     expect(code.indexOf(newlineGuard)).toBeGreaterThan(-1);
-    expect(code.indexOf(tokenLine)).toBeGreaterThan(code.indexOf(newlineGuard)); // 64 lowercase hex under umask 077 (contract route 40 row)
+    expect(code.indexOf(tokenLine)).toBeGreaterThan(code.indexOf(newlineGuard)); // 64 lowercase hex under umask 077
     expect(code.filter((l) => /^umask\b/.test(l)), 'no bare umask persists in the owner shell').toEqual([]);
     expect(code.indexOf(readLine)).toBeGreaterThan(code.indexOf('unset_env HC_REMINDER_PING_URL'));
     expect(code.indexOf('unset_env HC_REMINDER_PING_URL')).toBeGreaterThan(-1);
@@ -214,7 +214,7 @@ describe('deployment.md 8.5: the owner steps of the v0.6.0 deploy', () => {
     expect(recovery).toContain('on the Admin > Users page of v0.5.0 (`/admin/users`), signed in as the administrator who keeps the role');
     expect(recovery).toContain('promote an existing member of that organisation');
     expect(t).toContain('step 7 names the correction, and the rehearsal confirms the screen');
-    // m-7: the paragraph of step 2 stays wrapped.
+    // The paragraph of step 2 stays wrapped.
     expect(md().split('\n').filter((l) => l.length > 110 && !l.startsWith('$') && !l.includes('```') && l.includes('step 7 names the correction'))).toEqual([]);
     expect(t).not.toContain('step 7 says how');
     // Any other migrator error: no resolve of another file, 9.2's first three commands, then 9.3 with BACKUP.
@@ -248,7 +248,7 @@ describe('deployment.md 8.5: the owner steps of the v0.6.0 deploy', () => {
     const again = 'pause (it|the journey) again with the lines of 8\\.5 step 6 \\(they save the current crontab, because step 11 removed the saved copy\\) and pause the `makrai-synthetic` check';
     expect(t.match(new RegExp(again, 'g')), 'both the application rollback and the restore say it').toHaveLength(2);
     expect(t).not.toMatch(/leave both paused/);
-    // A pause is written down (the hunter's SFH-1: a paused dead-man check never alerts), and it comes back.
+    // A pause is written down (a paused dead-man check never alerts), and it comes back.
     expect(t.match(/and write down that it is paused/g), 'both pause sentences say to write it down').toHaveLength(2);
     // The way-back block sits under the 'After returning to v0.6.x' lead-in, not before it.
     const afterReturn = s95().slice(s95().indexOf('**After returning to v0.6.x.**'));
@@ -272,7 +272,7 @@ describe('deployment.md 8.5: the owner steps of the v0.6.0 deploy', () => {
     expect(t).toContain('resume the `makrai-reminders` check too');
   });
 
-  // Ruling of 6 Nov 2026, amended by round 7 (V-prog rollback finding): v0.5.0's account deletion removes memberships as makrai_app,
+  // v0.5.0's account deletion removes memberships as makrai_app,
   // then fails on consent_records. 9.5 takes DELETE on memberships from makrai_app before the swap to v0.5.0 and gives it back right
   // after the swap back, so every window in between fails loudly in 0.6.0, never silently in v0.5.0; every restore checks it.
   it('NFR-REL-07: 9.5 revokes DELETE on memberships before the swap to v0.5.0, grants it right after the swap back, and every restore checks it', () => {
@@ -405,7 +405,7 @@ describe('deployment.md 8.5: the lines that change the host are the lines that w
       ).toEqual([]);
       // Step 6 runs on v0.5.0's live crontab, and 9.5 runs the same lines on the crontab that step 11's install chain put
       // in place, which is this release's ops/host/crontab.root: the sed must change one line in each, so a move of the
-      // 7-past line by the unit that owns the file turns this red on that unit's branch.
+      // 7-past line turns this red.
       for (const [label, source] of [['v0.5.0', v050], ['this release', readFileSync('ops/host/crontab.root', 'utf8')]] as const) {
         writeFileSync(join(dir, 'crontab.root.v060-pause'), source);
         bash(inDir(pause!), dir);
@@ -460,7 +460,7 @@ describe('deployment.md 12.2 and ops/host/README.md: no agent connects to the pr
     const s122 = flat(section('### 12.2'));
     expect(s122).toContain('No agent connects to the production host, from v0.6.0 on (NFR-SEC-17)');
     expect(s122).toContain('the owner runs the access baseline below in their own session');
-    // The record is host output: it lives where no AI session reads it.
+    // The record is host output: it lives where no agent reads it.
     expect(s122).toContain('kept outside any directory an AI session reads, never under `records/`');
     for (const v of ['MAKRAI_TEST_SEAMS', 'MAKRAI_CONTENT_ROOT', 'MAKRAI_TEST_IDLE_SECONDS']) expect(all).not.toContain(v);
     const rules = readFileSync(HOST_README, 'utf8').split('\n## Rules\n')[1];
@@ -495,8 +495,8 @@ describe('deployment.md 12.2 and ops/host/README.md: no agent connects to the pr
     // The synthetic install that 8.5 step 11 runs says to "report" and "show" output; wherever the README says it, it stays with the owner.
     expect(rule).toContain('Wherever this file says to report, show or hand over what a host command printed, the owner notes it and it stays with the owner.');
     // Every README heading that 8.5 sends the owner to is a heading line (or a bold lead-in) in that file, inside the
-    // section 8.5 names it under, so a rename by the unit that rewrites the synthetic text turns this red on its own
-    // branch. "Installing it" also exists under Task 22, so it is looked for only inside the Task 24 section.
+    // section 8.5 names it under, so a rename of one turns this red. "Installing it" also exists under Task 22, so it
+    // is looked for only inside the Task 24 section.
     const cited: Array<{ name: string; parent: string | null }> = [
       { name: 'Hourly synthetic journey (Task 20b)', parent: null },
       { name: 'The check', parent: 'Hourly synthetic journey (Task 20b)' },
@@ -578,7 +578,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     // No placeholder for the code or the reference is left in a call: they come from the prompts.
     expect(code.filter((l) => l.includes('<erasure code>') || l.includes('<instruction reference>'))).toEqual([]);
     const reads = code.filter((l) => /\bselect\b/i.test(l) && !/select (erase_|count\(\*\) from tombstones)/i.test(l));
-    expect(reads).toEqual([]); // no step reads a record field, so nothing erased is printed (RB-S7)
+    expect(reads).toEqual([]); // no step reads a record field, so nothing erased is printed
     // The only commands in 12.6 are the three calls, their three VACUUM lines, the database-wide one and the count:
     // nothing else that touches the database can be added without this list changing.
     expect(code.filter((l) => l.startsWith('$C')).sort()).toEqual([callHead, callHead, callHead, countHead, ...vacuums, vacuumAll].sort());
@@ -593,11 +593,11 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
   });
 
   it('FR-EVD-05 FR-REV-08: the argument names and order of 12.6 equal the functions the migrations define', () => {
-    // The three calls are copied by hand into a runbook; the functions are defined in SQL. If K0a or
-    // REV-b changes an argument list, or the erasure code and the instruction reference swap places
+    // The three calls are copied by hand into a runbook; the functions are defined in SQL. If a migration
+    // changes an argument list, or the erasure code and the instruction reference swap places
     // (the functions accept any non-empty text for both), the owner's copy-paste would be wrong on the
     // night, so the runbook's placeholders are compared, in order, with the migration's parameter names.
-    // erase_typed_field is REV-b's and has not merged when RB does: it is compared once its migration exists.
+    // erase_typed_field is compared once its migration exists.
     const defs = new Map<string, string[]>();
     let mentionsTyped = false;
     // Directories only (migration_lock.toml sits beside them); a directory without migration.sql throws.

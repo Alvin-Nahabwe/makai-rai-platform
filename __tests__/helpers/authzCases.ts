@@ -17,9 +17,9 @@ const PROJECT = 'app/api/v1/orgs/[slug]/projects/[id]/route.ts';
  * Calls a route and returns its answer, or null for the one permitted call known to fail: the v0.5.0 DELETE of a
  * project that holds records breaks the foreign key of a record table (evidence, decisions and the rest; Prisma
  * P2003), and toResponse (lib/http/toResponse.ts) prints that error and answers 500 internal_error with a support
- * reference. PRJ answers it 409 `project_has_records` (00-contract.md, Routes, row 24) in the commit that keys the
- * method, so this ends by itself when the method leaves UNKEYED_WRITES. Only that route and method, only a 500,
- * and only when the error printed during the call is a P2003; anything else is returned as it came. A null also
+ * reference. The `PROJECT` route's DELETE is now retry-keyed and answers that case 409 `project_has_records`; it is
+ * no longer in UNKEYED_WRITES, so this null never comes back today. Only that route and method, only a 500, and only
+ * when the error printed during the call is a P2003; anything else is returned as it came. A null also
  * shows the project was found in the caller's organisation: the delete reached a row that has children.
  */
 export async function answerOrKnownCrash(file: string, method: string, call: () => Promise<Response>): Promise<Response | null> {

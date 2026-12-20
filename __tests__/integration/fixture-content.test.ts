@@ -6,7 +6,7 @@ import { testDb, resetDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 
 /**
- * G-17 (unit H0). `useFixtureContent` makes a fixture content version the running one and puts its
+ * `useFixtureContent` makes a fixture content version the running one and puts its
  * `framework_versions` row in the database, so a decision can be recorded against it.
  */
 describe('useFixtureContent', () => {
@@ -68,7 +68,7 @@ describe('useFixtureContent', () => {
 });
 
 /**
- * G-17, NFR-SEC-17 (unit H0). `scripts/test-db/fixture-content.mjs` publishes the three fixture `framework_versions`
+ * NFR-SEC-17. `scripts/test-db/fixture-content.mjs` publishes the three fixture `framework_versions`
  * rows into the database named by `DATABASE_URL`, for a live test server that cannot use `useFixtureContent`. It
  * writes to a database, so it refuses before it connects unless the seam flag is set and the host is local.
  */

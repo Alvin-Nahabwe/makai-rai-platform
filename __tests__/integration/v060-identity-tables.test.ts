@@ -4,10 +4,9 @@ import { Client } from 'pg';
 import { testDb, resetDb } from '../helpers/db';
 
 /**
- * SRS 9.5 step 2 (line 3686): the identity-lane tables (`password_reset_tokens`,
+ * SRS 9.5 step 2: the identity-lane tables (`password_reset_tokens`,
  * `known_devices`, `platform_events`, `organization_agreements`), the `consent_records`
- * extension, the new `invitations` columns and `users.reminderEmails`, with the identity
- * rows of 00-contract.md's "Grants" table.
+ * extension, the new `invitations` columns and `users.reminderEmails`, with their table grants.
  */
 
 let owner: Client;
@@ -134,7 +133,7 @@ describe('v0.6.0 step 2: identity-lane tables and columns', () => {
     expect(rls).toEqual({ relrowsecurity: true, relforcerowsecurity: true });
     expect(await tablePrivileges('makrai_app', 'organization_agreements')).toEqual(['SELECT']);
     expect(await tablePrivileges('makrai_identity', 'organization_agreements')).toEqual(['SELECT']);
-    // INSERT only: the personal export reads agreements on the identity lane, not through the definer (C4 EXP re-review N-1).
+    // INSERT only: the personal export reads agreements on the identity lane, not through the definer.
     expect(await tablePrivileges('makrai_definer', 'organization_agreements')).toEqual(['INSERT']);
     await asOwner(`INSERT INTO organization_agreements (id, "orgId", "agreementVersion", "textHash", "acceptedOn", "controllerLegalName", "dpContactEmail", "recordedById")
       VALUES (gen_random_uuid()::text, $1, '1', $2, '2026-10-30', 'Controller Ltd', 'dpo@fixture.test', $3)`, [org, hex('b'), u]);

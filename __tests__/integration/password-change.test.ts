@@ -8,8 +8,8 @@ import { sessionFor, clearSession } from '../helpers/authSession';
 import { API_COPY, PASSWORD_ROUTE_COPY } from '@/lib/http/api/copy';
 
 /**
- * The password change on S-21 and S-29 (route 35; FR-ACC-08) and E-02 after every change and reset (FR-ACC-09;
- * obligations B12, B14, B15), through the real route handlers. `after()` is a queue `flush()` runs; the mail transport
+ * The password change on S-21 and S-29 (POST /api/users/me/password; FR-ACC-08) and E-02 after every change and
+ * reset (FR-ACC-09), through the real route handlers. `after()` is a queue `flush()` runs; the mail transport
  * is a recorder. FR-ACC-08's own cases are __tests__/integration/password-gate.test.ts, which runs unchanged.
  */
 const q = vi.hoisted(() => ({ pending: [] as Array<() => unknown> }));
@@ -80,7 +80,7 @@ describe('password change and E-02', () => {
     sessionFor(a.userId);
     const wrong = await change({ currentPassword: 'not-the-password', newPassword: 'c'.repeat(12) });
     expect([wrong.status, (await wrong.json()).error]).toEqual([400, PASSWORD_ROUTE_COPY.currentIncorrect]);
-    // Route 35's own words for a new password equal to the current one (audit A 74).
+    // The password-change route's own words for a new password equal to the current one.
     const same = await change({ currentPassword: a.password, newPassword: a.password });
     expect([same.status, (await same.json()).error]).toEqual([400, PASSWORD_ROUTE_COPY.mustDiffer]);
     await flush();

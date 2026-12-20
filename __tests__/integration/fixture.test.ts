@@ -4,15 +4,14 @@ import { buildTwoOrgFixture, FIXTURE_ROLES, type TwoOrgFixture } from '../helper
 import { fixtureLegalTexts } from '../helpers/legalStub';
 
 /**
- * The shared fixture the next task's exhaustive role-vs-ownership
- * matrix runs against. These tests prove the three properties the brief
- * names explicitly:
+ * The shared fixture the exhaustive role-vs-ownership
+ * matrix runs against. These tests prove three properties:
  *
  * 1. Exactly 2 orgs x 5 roles x 2 members = 20 users, with `index` (0|1)
  *    separating "who created" from "who acts" per (org, role) cell.
  * 2. Every user really has the Membership the fixture claims — not just an
  *    in-memory return value.
- * 3. Every seat is written by K0a's buildOrg through `testDb`
+ * 3. Every seat is written by buildOrg through `testDb`
  *    (__tests__/helpers/fixture.ts), with the acceptance rows of
  *    `fixtureLegalTexts()`; the pre-v1 bootstrap and invitation-acceptance
  *    functions it once went through are gone.
@@ -21,8 +20,7 @@ import { fixtureLegalTexts } from '../helpers/legalStub';
  * against the fixture (none mutates a Membership/Invitation/User row after
  * the build), so rebuilding a fresh 20-user fixture (and re-hashing the
  * shared password, and re-truncating the database) three times bought
- * nothing but 3x the setup cost (`simplify` efficiency + simplification
- * passes, same finding from two angles).
+ * nothing but 3x the setup cost.
  */
 describe('buildTwoOrgFixture', () => {
   let fixture: TwoOrgFixture;
@@ -59,9 +57,9 @@ describe('buildTwoOrgFixture', () => {
     }
   });
 
-  // v0.6.0 (00-contract.md, revocation table, buildTwoOrgFixture row): the fixture is built on
+  // v0.6.0: the fixture is built on
   // the record fixture builder's buildOrg, through testDb, since the preauth writers it used are
-  // removed (ACC-a, ORG) and their grants revoked (ORG's step 8).
+  // removed and their grants revoked (step 8).
   it('every seat holds exactly one membership of its role and the three acceptances of fixtureLegalTexts(), and no seat has the platform role admin', async () => {
     const owners0 = fixture.users.filter((u) => u.role === 'owner' && u.index === 0);
     expect(owners0).toHaveLength(2);

@@ -8,7 +8,7 @@ import { addDecision, addProject, buildOrg, type OrgFixture } from '../helpers/r
 import { callRoute, sessionAs } from '../helpers/routeDriver';
 
 /**
- * Task 16 fix, round 2 (the controller's ruling on review M1, the reviewer's values): a download that cannot get a render lane is
+ * A download that cannot get a render lane is
  * shed, never left hanging behind nginx's 60 s. At most 40 wait; the 41st, and one still waiting after 25 s, answer 503 with
  * `Retry-After` and a plain message. A download whose client has gone leaves the queue and is never read or rendered, and it is not
  * logged as a failure. The route's lanes live on globalThis (lib/data/workingReportPdf.ts), so each case puts its own there: a

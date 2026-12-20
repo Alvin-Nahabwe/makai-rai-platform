@@ -561,7 +561,7 @@ describe('liveness check for control resource links (CG-08)', () => {
     expect(lines[0]).toContain(`at ${acm}`);
     expect(lines[1]).toContain('[C-26]');
     expect(lines[1]).not.toContain(' at ');
-    expect(io.out[0]).toBe(`manual ${DOI} ${MANUAL_CHECK[DOI].reason}\n`); // standard output keeps the ruled format
+    expect(io.out[0]).toBe(`manual ${DOI} ${MANUAL_CHECK[DOI].reason}\n`); // standard output keeps the format
   });
 
   it('CG-08 NFR-SEC-11: a resource url that is not a string, or holds a control character, is bad input (exit 2), not a link', async () => {
