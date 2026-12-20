@@ -1,0 +1,138 @@
+{
+  "frozen": [
+    {
+      "listedIn": "__tests__/lint/protected-tests.json",
+      "why": "Protected tests: protected-tests.test.ts compares each with the stage-1-base tag and lets it change only where a message literal became a copy constant."
+    },
+    {
+      "paths": [
+        "lib/client/drafts.ts"
+      ],
+      "why": "d16-permitted-change.test.ts requires that no line of it is removed or edited since stage-1-base; it may only gain hasOtherAccounts."
+    },
+    {
+      "paths": [
+        "scripts/provision-app-db-role.sh"
+      ],
+      "why": "rotate-secrets-script.test.ts compares its sha256 with PROV_SHA256 in ops/host/makrai-rotate-secrets.sh."
+    },
+    {
+      "paths": [
+        "ops/",
+        "docker/"
+      ],
+      "why": "Deployment files, used on the host as they are; a change to them is a deployment change, so the comment pass left them alone. ops/host/makrai-lib.sh is also hash-checked by ops-host-scripts.test.ts, and ops/host/makrai-error-watch.sh by error-watch.test.ts."
+    },
+    {
+      "paths": [
+        "lib/findings/state.mjs",
+        "lib/integrity/canonical.mjs",
+        "lib/integrity/sealCheck.mjs"
+      ],
+      "why": "Their SHA-256 hashes are recorded in docs/runbooks/deployment.md (lines 2761 to 2763) and docs/releases/v0.13.0.md (lines 252 to 254), so a comment edit changes a published hash."
+    },
+    {
+      "paths": [
+        "scripts/synthetic-journey.mjs"
+      ],
+      "why": "Its SHA-256 hash is recorded in docs/releases/v0.14.0.md (line 205), so a comment edit changes a published hash."
+    }
+  ],
+  "kept": [
+    {
+      "file": "__tests__/helpers/releaseWaivers.ts",
+      "text": "/** The register row (D-<n>) that tracks what was shipped unfinished. */",
+      "why": "register_row is a field of a release waiver, an ordinary name in this code"
+    },
+    {
+      "file": "__tests__/integration/password-gate.test.ts",
+      "text": "// The target is its organisation's only active owner (makeUser), so FR-ORG-07 needs the controller's request reference.",
+      "why": "the controller is the data controller of an organisation, a role of the product (controllerLegalName)"
+    },
+    {
+      "file": "__tests__/lint/ops-host-scripts.test.ts",
+      "text": "// /home/<name>/ and `-u <name>`: scripts use $HOME, documents use <operator>.",
+      "why": "quotes the pattern /home/<name>/ that the test looks for in documents; it is not a path"
+    },
+    {
+      "file": "__tests__/lint/runbook-paths.test.ts",
+      "text": "* says `cd /home/<someone>/Downloads/...` fails on the very first line, and it",
+      "why": "quotes the line \"cd /home/<someone>/Downloads/...\" that the test rejects in runbooks; it is not a path"
+    },
+    {
+      "file": "__tests__/lint/runbook-v060.test.ts",
+      "text": "// The seal check is made by the organisation's owner, who is the controller; the platform owner has no membership.",
+      "why": "the controller is the data controller of an organisation, a role of the product (controllerLegalName)"
+    },
+    {
+      "file": "__tests__/unit/release-waivers.test.ts",
+      "text": "* owner's verbatim words, the date and the register row. Anything less, and any entry for another case, fails.",
+      "why": "the register row is the register_row field of a release waiver, an ordinary name in this code"
+    },
+    {
+      "file": "e2e/acceptances.spec.ts",
+      "text": "// Try again: the link is used now, so the register route (`/api/v1/invitations/<token>/register`) answers 410 and the screen shows M-23.",
+      "why": "\"the register route\" is the invitation register endpoint, a route of the product, not a record"
+    },
+    {
+      "file": "e2e/admin-onboarding.spec.ts",
+      "text": "* name and first owner (S-24), correct the legal name, recover the first owner (resend, revoke, issue again with the controller's request reference), and",
+      "why": "the controller is the data controller of an organisation, a role of the product (controllerLegalName)"
+    },
+    {
+      "file": "lib/data/admin.ts",
+      "text": "* (FR-ORG-07: deactivating it needs the controller's request reference). The rule is the definer's own",
+      "why": "the controller is the data controller of an organisation, a role of the product (controllerLegalName)"
+    },
+    {
+      "file": "lib/data/connection.ts",
+      "text": "* them, so `GRANT makrai TO makrai_identity` would make the lane a superuser credential",
+      "why": "\"the lane\" is the identity lane, the database connection of that name"
+    },
+    {
+      "file": "lib/data/identity.ts",
+      "text": "* texts promise that name (data/legal/privacy/2.md lines 233, 240 and 243; data/legal/terms/2.md line",
+      "why": "names lines of data/legal/ files, which are in this repository"
+    },
+    {
+      "file": "lib/data/tenant.ts",
+      "text": "/** The current role of each id that is a member of the lane's organisation; a non-member is absent (FR-FUP-05). */",
+      "why": "\"the lane\" is a database lane of the data layer, as in \"the reminder lane's methods\""
+    },
+    {
+      "file": "prisma/schema.prisma",
+      "text": "/// FR-ORG-02: reference of the controller's written request (a re-issued first owner).",
+      "why": "the controller is the data controller of an organisation, a role of the product (controllerLegalName)"
+    },
+    {
+      "file": "scripts/pen-test.mjs",
+      "text": "// As for the injection probe above: on an unknown token this proves only the 410 (the register route looks the token up first).",
+      "why": "\"the register route\" is the invitation register endpoint, a route of the product, not a record"
+    },
+    {
+      "file": "scripts/pen-test.mjs",
+      "text": "// spent those budgets. Neither limit exists now: the register route answers",
+      "why": "\"the register route\" is the invitation register endpoint, a route of the product, not a record"
+    },
+    {
+      "file": "__tests__/helpers/releaseWaivers.ts",
+      "text": "* A waiver is the owner's decision to ship with a release check failing, recorded where the check reads it: the case",
+      "why": "the waiver is the repository owner's own record of shipping with a release check failing; the code records it, the comment does not cite a decision"
+    },
+    {
+      "file": "scripts/content/sign-off.ts",
+      "text": "* from the owner's answer; the commit that adds it quotes that answer and its time.",
+      "why": "the sign-off is the content owner's approval, which this code records and checks; the comment does not cite a decision"
+    },
+    {
+      "file": "scripts/content/sign-off.ts",
+      "text": "* holds a different value, so the hash covers the value the owner approved. A version before 5.2.1 signs `practiceSameAs` from",
+      "why": "the sign-off is the content owner's approval, which this code records and checks; the comment does not cite a decision"
+    },
+    {
+      "file": "scripts/content/sign-off.ts",
+      "text": "* ids, stems and `practiceSameAs` are checked against what the owner approved.",
+      "why": "the sign-off is the content owner's approval, which this code records and checks; the comment does not cite a decision"
+    }
+  ]
+}
