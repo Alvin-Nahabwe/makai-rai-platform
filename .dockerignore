@@ -1,8 +1,8 @@
 # Docker build context exclusions.
 #
-# The build context is the repository root (docker/docker-compose.prod.yml
-# sets `context: ..`), and the builder stage of docker/Dockerfile runs
-# `COPY . .`. Without this file every file here, a local `.env` included,
+# The build context is the repository root (.github/workflows/release.yml
+# runs `docker build --file docker/Dockerfile ... .`), and the builder
+# stage of docker/Dockerfile runs `COPY . .`. Without this file every file here, a local `.env` included,
 # would enter the build. `.gitignore` gives no protection: Docker never
 # reads it.
 #
@@ -44,8 +44,12 @@ CLAUDE.md
 # `npm run build` rebuild them in the container.
 node_modules
 .next
-app/generated/prisma
 *.tsbuildinfo
+
+# --- A path this project no longer writes ---
+# The Prisma client is generated into node_modules/.prisma, not here. The
+# entry keeps a copy left by an older checkout out of the build.
+app/generated/prisma
 
 # --- Other Next.js output paths (as in .gitignore) ---
 # This project builds with `output: 'standalone'` and writes neither.

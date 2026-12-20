@@ -77,7 +77,7 @@ function resolveAdminPassword(): string {
  * promotion, an operator running this script to get their first platform
  * admin could be left with NO platform admin at all and no recovery path,
  * because promoting a user requires an existing admin to do it through
- * `/admin/users`.
+ * `/admin/accounts`.
  *
  * Exported (not just called at the bottom of this file) so
  * `__tests__/integration/seed.test.ts` can drive it directly, against the

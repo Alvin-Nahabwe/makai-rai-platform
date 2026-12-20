@@ -21,10 +21,12 @@ serves. Every recorded decision keeps the content version it was made against, s
 bundles stay in the repository. A change to content is a new version, never an edit to a
 published one ([ADR-0018](docs/adr/0018-versioned-content-directory.md)). The application
 compares the content it is serving with the published record of that version. When the hash
-differs, or the version is not marked published, saving a decision, sealing a review, issuing a
-document and reading the working report all answer 503 until the version is published
-(`resolveRunningContentVersion`, `lib/data/framework.ts`). The published legal
-texts under `data/legal/` follow the same rule.
+differs, or the version is not marked published, the application refuses to save or withdraw a
+decision, to preview or seal a review, and to build the working report, until the version is
+published; the API answers 503 `content_not_published` (`resolveRunningContentVersion`,
+`lib/data/framework.ts`). Issuing a document from a review that is already sealed is not
+affected: it reads the content versions that the sealed record names. The published legal texts
+under `data/legal/` follow the same rule.
 
 ## Running it locally
 

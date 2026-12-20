@@ -34,7 +34,7 @@ export default defineConfig({
   // 'html' alone does NOT name a quarantined (`test.fixme`) test in CI
   // stdout -- it prints only an aggregate count ("1 skipped"), with the
   // title/file:line visible solely inside the HTML report artifact, which
-  // is uploaded on failure only and never on a green run. 'list' prints the
+  // has to be downloaded and opened. 'list' prints the
   // test's title and location for every run (`-  1 <file>:<line> › <title>`
   // for a fixme), so a reader scanning raw CI logs -- not downloading an
   // artifact -- can see which test a run is skipping.

@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
    * The actual `.env` fix is TWO independent layers, neither redundant --
    * see `.dockerignore`'s header comment for why both stay: the root cause
    * (no `.dockerignore` existed, so `.env` entered the Docker build context
-   * unconditionally via `docker/Dockerfile:18`'s `COPY . .`) and
+   * unconditionally via `docker/Dockerfile:27`'s `COPY . .`) and
    * `package.json`'s `postbuild` script (`rm -rf .next/standalone/.env*`,
    * a second, independent layer for routes this file cannot anticipate).
    */

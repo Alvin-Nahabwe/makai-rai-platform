@@ -198,10 +198,10 @@ model Assessment {
  * -- referential-integrity checks from `assessments.frameworkVersionId`
  * run with the REFERENCED table's rights, not the inserting role's (verified
  * by spike 2026-08-06), so even that SELECT is not required for the FK to
- * work. It is load-bearing anyway, for two independent reasons: the report's
- * provenance line (`getPinnedVersion`), and resolving which row a NEW
- * assessment pins to at creation (`getCurrentVersionId`). See
- * ADR-0003.
+ * work. The application reads the table through `lib/data/framework.ts`:
+ * `resolveRunningContentVersion` finds the published row for the content
+ * being served, and `contentRefById` resolves the version a stored decision
+ * names. See ADR-0003.
  */
 model FrameworkVersion {
   id          String       @id
@@ -220,11 +220,7 @@ model FrameworkVersion {
 }
 
 /**
- * `evidenceLevel` is NOT a column here — it is
- * computed on every read from whether any `evidence` row exists for the
- * item (see `lib/data/evidence.ts#deriveEvidenceLevel`), the same way every
- * client-facing serializer of this model must derive it (remediation
- * GET/PATCH, assessment-detail GET, project-detail GET). It used to be
+ * `evidenceLevel` is NOT a column here. It used to be
  * a client-settable `PATCH .../remediation` field with nothing
  * behind it and nothing deriving it — a hand-settable enum asserting the
  * same fact a real evidence system already proved or disproved, able to
@@ -403,8 +399,11 @@ model Evidence {
   /// Nullable, and NOTHING IN THE PRODUCT EVER NULLS IT. It is not scrubbed on
   /// user erasure: `makrai_app` has no
   /// `UPDATE` grant on `evidence` by design (see the evidence_tables
-  /// migration), so no column on an existing evidence row can be changed at
-  /// all. User erasure scrubs the `users` row instead, so an erased uploader
+  /// migration), so the application cannot change any column of an existing
+  /// evidence row. (The operator role `makrai_operator_fn` holds `UPDATE` on
+  /// the filename, url and label columns and their salts; this column is not
+  /// among them.) User erasure
+  /// scrubs the `users` row instead, so an erased uploader
   /// resolves to 'Deleted user'. The `ON DELETE SET NULL` below is likewise
   /// latent: `identityDb` exposes no delete operation and
   /// `scrubUserOnDeactivation` never deletes a `User`.

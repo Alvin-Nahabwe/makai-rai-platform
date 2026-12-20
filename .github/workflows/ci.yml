@@ -585,7 +585,8 @@ jobs:
       # NEXTAUTH_SECRET is not set here: lib/auth/secret.ts:44-49 throws when it
       # is unset or empty, and it is generated at run time by the
       # `Generate NEXTAUTH_SECRET` step below instead of being a constant.
-      # app/api/v1/orgs/[slug]/members/route.ts:105-108 -- throws if unset.
+      #
+      # EMAIL_FROM_ADDRESS, below, is the sender the invite's send step reads.
       # An unset value here would make the invite POST short-circuit on THIS
       # check (the sender check in lib/data/members.ts) before ever reaching
       # the RESEND_API_KEY check, so the job would pass without exercising
