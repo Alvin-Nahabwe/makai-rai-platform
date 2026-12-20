@@ -16,9 +16,9 @@ import allowances from './comment-labels.json';
  * the compiler; the other kinds are scanned for their own comment marker outside quotes.
  *
  * `comment-labels.json` holds two lists. `frozen` names files this test does not read, by class and with the
- * reason (files another test compares with a fixed commit or a fixed hash). `kept` names single lines where a
+ * reason (pinned by another test, hashed in a published document, or deployment files). `kept` names single lines where a
  * pattern matches an ordinary word of the product, by file and by the text of the line, so an entry survives edits
- * elsewhere in the file. An entry that matches nothing fails: both lists can only shrink.
+ * elsewhere in the file. An entry that matches nothing fails: neither list keeps an entry that no longer applies.
  */
 
 type Frozen = { paths?: string[]; listedIn?: string; why: string };
@@ -48,13 +48,13 @@ const NOT_READ = /^(prisma\/migrations\/|data\/|docs\/|__tests__\/fixtures\/|pub
 
 /** Each kind of citation, with the pattern that finds it. */
 export const LABELS: ReadonlyArray<readonly [kind: string, pattern: RegExp]> = [
-  ['a task, plan or round number', /\b[Tt]ask \d+[a-z]?\b|\b[Pp]lan \d+[A-Za-z]?\b|\b[Rr]ound[- ]\d+\b|\bfix round\b/],
-  ['a role in the build process', /\b(the controller|coordinator|lane \d+|lane [A-Z]\b|lane lead|the lane|the brief)\b/],
-  ['who decided', /\bowner ruling\b|\bowner('s)? (ruling|decision|instruction|rule|order|choice|answer|question)\b|\bthe owner (ruled|said|chose|asked|decided|approved|wanted)\b|\b[Rr]uling [A-Z]{0,3}-?\d+\b|\bRuling [A-Z]|\bruled \d|\bOD-\d+/],
-  ['a review or audit id', /\breview finding\b|\b(review|reviewer) [A-Z]{1,3}-?\d+\b|\bIMPORTANT-\d|\bre-review\b|\bsfh\b|\baudit §|\bfinding [A-Z]{1,3}-?\d+\b|\b(WI|PR|O|R|CW|G2)-\d{1,3}\b|\bRL \d+(\.\d+)?\b/],
+  ['a task, plan or round number', /\b[Tt]ask \d+[a-z]?\b|\b[Pp]lan \d+[A-Za-z]?\b|\b[Rr]ound[- ]\d+\b|\bfix round\b|\b[Tt]asks \d+|\b[Rr]ounds \d+/],
+  ['a role in the build process', /\b(the controller|coordinator|[Ll]anes? \d+|[Ll]ane [A-Z]\b|lane lead|the lane|the brief)\b/],
+  ['who decided', /\bowner ruling\b|\bowner('s)? (ruling|decision|instruction|rule|order|choice|answer|question)\b|\bthe owner (ruled|said|chose|asked|decided|approved|wanted)\b|\b[Rr]uling [A-Z]{0,3}-?\d+\b|\bRuling [A-Z]|\bruled \d|\bOD-\d+|\bowner default\b/],
+  ['a review or audit id', /\breview finding\b|\b(review|reviewer) [A-Z]{1,3}-?\d+\b|\bIMPORTANT-\d|\bre-review\b|\b[Ss][Ff][Hh]\b|\bR\d{1,2}-\d{1,3}\b|\baudit §|\bfinding [A-Z]{1,3}-?\d+\b|\b(WI|PR|O|R|CW|G2)-\d{1,3}\b|\bRL \d+(\.\d+)?\b/],
   ['a register row, work unit or gap id', /\bD-\d{3}\b|\bregister row\b|\bthe register\b|\bDEFERRED_REGISTER\b|\bK0[a-z]\b|\b(DEC|REV|FND|ACC)-[a-z]\b|\bgap G\d+/],
-  ['a numbered row of a route table', /\b[Rr]outes? \d{1,2}\b/],
-  ['a document that is not in the repository', /(?<![\w.@-])\/home\/|\.superpowers|Claude outputs|\brecords\/|task-\d+-report|00-master\.md|00-contract|\bAGENTS\.md\b|\bCLAUDE\.md\b|\bPROVENANCE\b|\b[Dd]esign §/],
+  ['a numbered row of a route table', /\b[Rr]outes? \d{1,2}\b|\b[Rr]outes? row \d|\broute decision R\d/],
+  ['a document that is not in the repository', /(?<![\w.@-])\/home\/|\.superpowers|Claude outputs|\brecords\/|task-\d+-report|00-master\.md|00-contract|\bAGENTS\.md\b|\bCLAUDE\.md\b|\bPROVENANCE\b|\b[Dd]esign §|\b(design )?spec §|\.remember\/|toolkit-process\//],
   ['a line number in the requirements document', /\bSRS,? (lines?|l\.) ?\d|\blines? \d{3,5}\b/],
   ['a tool or agent of the build', /\b(Claude|subagent|sub-agent|superpowers)\b/],
 ];
@@ -172,6 +172,12 @@ describe('code comments cite nothing outside the repository', () => {
     expect(citationsIn('x.ts', 'run(); // as Ruling A-3 says')).toHaveLength(1);
     expect(citationsIn('x.ts', 'const x = 1; // plain')).toEqual([]);
     expect(citationsIn('x.ts', 'const a = 1; // Task 9\nconst b = 2; /* Plan 4 */ const c = 3;').map((c) => c.line)).toEqual([1, 2]);
+    expect(labelsIn('/** card and slot tests: Tasks 3 to 5 import it; rounds 2 and 3 found it */')).toEqual(['a task, plan or round number']);
+    expect(labelsIn('* Lane 6, FX2: the card repeats on a page')).toEqual(['a role in the build process']);
+    expect(labelsIn('* refusal line (owner default B21).')).toEqual(['who decided']);
+    expect(labelsIn('// fails closed to every spec (SFH-5); R11-34: the sign-ins took 26.5 s')).toEqual(['a review or audit id']);
+    expect(labelsIn('/** Contract route row 25: the owner invites; Planned or In progress (route decision R11) */')).toEqual(['a numbered row of a route table']);
+    expect(labelsIn('// as design spec §6.5 says; see .remember/now.md and toolkit-process/scripts/claims/lib/steps.mjs')).toEqual(['a document that is not in the repository']);
   });
 
   it('a route number from a table outside the repository is a citation; a route named by its path or its job is not', () => {

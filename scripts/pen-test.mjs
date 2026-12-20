@@ -290,7 +290,7 @@ async function testMethodCheck() {
 // SETUP RUNS BEFORE TEST 1, not after Test 7 where these functions are
 // defined (see the Main section at the bottom). That order dates from when
 // registration and sign-in were limited per address and the first two tests
-// spent those budgets. Neither limit exists now: the register route answers
+// spent those budgets. Neither limit exists now: /api/auth/register answers
 // 404 and sign-in has no address key (lib/rate-limit.ts).
 //
 // `redirect: 'manual'` on the credentials POST is load-bearing, not
