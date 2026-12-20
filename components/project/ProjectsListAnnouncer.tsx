@@ -30,7 +30,7 @@ export function announcedLine(pending: PendingLine | null, archivedIds: readonly
 }
 
 /**
- * The Projects list's one polite status line (design review 16; spec 8 "every 'after' state says what happened"). It is in
+ * The Projects list's one polite status line: each change to the list says what happened. It is in
  * the page from the first render, empty, so a screen reader announces the sentence when it appears. It lives in this
  * client component, above the table, so it keeps its pending sentence across the `router.refresh()` that removes the
  * Unarchive control which asked for it; the refresh hands it the new `archivedIds`, and the sentence shows then.

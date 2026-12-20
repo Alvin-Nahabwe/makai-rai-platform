@@ -248,7 +248,7 @@ export interface LoginViewProps {
 /**
  * S-01's markup for a given state (FR-ACC-05), in the gate frame's card: the heading; the signed-out line
  * when the last session in this tab ended by the clock; the success notice; the form, with the error line beside the
- * submit button (spec 9.7); then the footer. It offers no way to make an account: accounts come only from an invitation,
+ * submit button; then the footer. It offers no way to make an account: accounts come only from an invitation,
  * and the footer says so.
  */
 export function LoginView(v: LoginViewProps) {

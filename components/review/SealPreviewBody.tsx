@@ -10,7 +10,7 @@ import { markTerms, usesTerm } from './markTerms';
 import type { PreviewParts } from './reviewText';
 
 /**
- * The terms S-17 defines under its heading (spec 6): "seal" and the stage, which the heading holds, then "finding" (the
+ * The terms S-17 defines under its heading: "seal" and the stage, which the heading holds, then "finding" (the
  * statement's "open findings") and "mitigation" (the "Open mitigations" count), which the page uses before any other
  * place could define them. The four statuses are defined in their count table instead, beside each count.
  */

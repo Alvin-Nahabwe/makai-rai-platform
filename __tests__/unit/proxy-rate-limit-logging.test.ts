@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { resetRateLimitStore, RATE_LIMITS } from '../../lib/rate-limit';
 
 /**
- * C6 whole-branch review, orphan sweep. `RATE_LIMIT_EXCEEDED` was declared
+ * A security event nothing emitted. `RATE_LIMIT_EXCEEDED` was declared
  * in `lib/security-logger.ts`'s `SecurityEvent` union and emitted by
  * nothing. `proxy.ts` built the 429 and returned it without logging -- in a
  * file that already imports `logSecurityEvent` and calls it two blocks

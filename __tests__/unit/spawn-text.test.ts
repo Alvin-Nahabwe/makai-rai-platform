@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shText, stripAnsi } from '../helpers/spawnText';
 
 /**
- * C4 item 12: a test that spawns a process and matches its output runs the child with NO_COLOR=1
+ * A test that spawns a process and matches its output runs the child with NO_COLOR=1
  * and strips ANSI escapes, so a colouring environment (FORCE_COLOR=1, a TTY-like CI) cannot change
  * what the match sees.
  */

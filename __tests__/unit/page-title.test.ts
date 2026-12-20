@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_NAME, pageTitle } from '@/lib/ui/title';
 
-/** Spec 7.5: the browser-tab title of every page is `<thing> · <project or organisation> · MAK-AI RAI Platform`. */
+/** The browser-tab title of every page is `<thing> · <project or organisation> · MAK-AI RAI Platform`. */
 describe('pageTitle', () => {
   it('1A spec 7.5: a project page reads thing, project, product', () => {
     expect(pageTitle('Findings', 'Antenatal Risk Triage Model')).toBe('Findings · Antenatal Risk Triage Model · MAK-AI RAI Platform');

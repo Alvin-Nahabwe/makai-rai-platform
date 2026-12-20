@@ -3,7 +3,7 @@ import { ProjectInContext } from '@/components/layout/ProjectInContext';
 
 /**
  * The `@project` slot's page for this project address: the rail's project block and the narrow top bar's
- * project context. requireIdentity() runs here on every navigation, as on every signed-in page (A7); ProjectInContext
+ * project context. requireIdentity() runs here on every navigation, as on every signed-in page; ProjectInContext
  * passes the project page's other gates (components/layout/ProjectInContext.tsx, lib/shell/project.ts).
  */
 export default async function ProjectSlot({ params }: { params: Promise<{ slug: string; id: string; stage: string }> }) {

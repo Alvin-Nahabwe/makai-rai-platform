@@ -1,4 +1,4 @@
-/* The saved mark (spec 7.3). Green is the "Saved" confirmation's alone: the check shape is --color-saved, the words stay
+/* The saved mark. Green is the "Saved" confirmation's alone: the check shape is --color-saved, the words stay
    ink on the saved tint. Empty, the region keeps its place in the accessibility tree but draws nothing. */
 .ui-saved {
   display: grid;

@@ -17,7 +17,7 @@ export const ERRORS_COPY = Object.freeze({
 });
 
 /**
- * The paragraph of the error page (audit A 8 and 9). `hasReference` is true for a failure on the server, whose support reference
+ * The paragraph of the error page. `hasReference` is true for a failure on the server, whose support reference
  * the page shows below; without one the failure was in the browser. `footer` is false on the page that has no layout (global
  * error), where there is no footer to point at.
  */
@@ -30,7 +30,7 @@ export function errorBody(hasReference: boolean, footer: boolean): string {
   return `This page did not load. ${KEPT} Select Try again. If this keeps happening, ${where}`;
 }
 
-/** The reference line (audit A 10, KEEP). */
+/** The reference line. */
 export function supportReferenceLine(reference: string): string {
   return `Support reference: ${reference}`;
 }

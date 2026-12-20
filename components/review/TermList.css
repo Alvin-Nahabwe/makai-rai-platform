@@ -11,13 +11,13 @@
   font-size: var(--font-size-small);
 }
 
-/* Space before what follows on the page (DF I2): the page's own facts must not read as more rows of the list. The last
+/* Space before what follows on the page: the page's own facts must not read as more rows of the list. The last
    element of a header leaves the space to the header's own margin. */
 .term-list:not(:last-child) {
   margin-block-end: var(--space-6);
 }
 
-/* No one-word last line (DF M2). */
+/* No one-word last line. */
 .term-list dd {
   text-wrap: pretty;
 }
@@ -38,7 +38,7 @@
   }
 }
 
-/* One definition with its subject (TermLine, DF I5): the term as a label in the list's type, then the definition. */
+/* One definition with its subject (TermLine): the term as a label in the list's type, then the definition. */
 .term-line {
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);

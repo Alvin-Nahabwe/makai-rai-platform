@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 
-/** ErrorSummary, which the caller focuses after a failed submit (modern-web-guidance accessible-error-announcement). */
+/** ErrorSummary, which the caller focuses after a failed submit. */
 
 describe('ErrorSummary', () => {
   it('renders nothing when there are no errors', () => {

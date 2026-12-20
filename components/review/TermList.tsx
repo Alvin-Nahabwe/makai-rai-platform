@@ -4,7 +4,7 @@ import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
 import './TermList.css';
 
 /**
- * Spec 6 on the findings and review screens: the terms a page uses near its top,
+ * On the findings and review screens: the terms a page uses near its top,
  * each with its definition, in a short list under the page heading. The words are the vocabulary's
  * (lib/vocabulary/terms.ts): a label is the term with its first letter upper-cased, and the definition is the
  * `Definition` component's, never retyped.
@@ -45,7 +45,7 @@ export function TermList({ items, idPrefix }: { items: readonly TermListItem[]; 
  * One definition with its subject: the term as a label, then its `Definition`, in a paragraph of its own. For a
  * definition placed after a block whose text holds the first use (a card's description), where a bare definition would
  * read as a line about the block. The label is plain text, so the `Definition` stays the paragraph's first element and
- * the pair passes the rule's "next element or its first child" (definitions-howto.md).
+ * the pair passes the rule that a definition is the term's "next element or its first child".
  */
 export function TermLine({ of }: { of: DefinedEntry }): ReactElement {
   return <p className="term-line">{`${labelOf(of)}. `}<Definition of={of} /></p>;

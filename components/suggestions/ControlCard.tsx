@@ -60,9 +60,9 @@ export type ControlCardProps = {
   /**
    * The card repeats on a page, so it defines nothing unless the page asks. When true and the
    * description uses "model card", a line before the description names the term (marked as its first use) and gives its
-   * definition (DF I5: the definition needs its subject); the description itself stays one whole text, as the claims
+   * definition (a definition needs its subject); the description itself stays one whole text, as the claims
    * crawl allows content (FR-PUB-01). The
-   * controls page sets it on the first card whose description holds the page's first use (spec 6); S-12 and S-15 leave it off.
+   * controls page sets it on the first card whose description holds the page's first use; S-12 and S-15 leave it off.
    */
   defineModelCard?: boolean;
 };

@@ -6,7 +6,7 @@ import type { APIRequest } from '@playwright/test';
  * An image config (V's, and playwright.perf-nginx.config.ts) points the browser at `https://makrai.org` and maps that
  * name to the local nginx with Chromium's `--host-resolver-rules`. Only Chromium honours the rule. `route.fetch()`,
  * `page.request`, `context.request`, the `request` fixture and `request.newContext()` send from Node, which resolves
- * makrai.org through DNS, to the public site: in V session 1 one synthetic POST most likely went there that way.
+ * makrai.org through DNS, to the public site. One synthetic POST most likely went there that way.
  *
  * All of those reach the network through one method, `APIRequestContext._innerFetch` (playwright-core 1.64.1,
  * node_modules/playwright-core/lib/coreBundle.js: `APIRequestContext.fetch` and `Route.fetch` both call it), so the

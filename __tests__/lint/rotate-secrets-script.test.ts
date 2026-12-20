@@ -20,8 +20,8 @@ import {
 /**
  * `ops/host/makrai-rotate-secrets.sh` rotates the production secrets an AI-run process held:
  * NEXTAUTH_SECRET, the owner role's password, makrai_app's password, BACKUP_PASSPHRASE, and optionally
- * ADMIN_PASSWORD. It replaces a pasted runbook, so what the runbook and its adversarial verification
- * (`task-24-preflight.md`, defects T24-C1..C4 and T24-V1..V18) required is held here.
+ * ADMIN_PASSWORD. It replaces a pasted runbook, so what that runbook required is held here. The step
+ * names (A1, A6, A7, B7, W2, W4 and the others) are the script's own; ops/host/README.md lists them.
  *
  * TWO KINDS OF TEST. The static ones read the script as text and pin the properties that keep a value out
  * of argv, off the screen and out of an environment (and the facts it shares with other files: the
@@ -154,7 +154,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(reader).toContain('IFS= read -r __l');
     expect(reader).toContain('${__l%$\'\\r\'}');
     expect(reader).toMatch(/\[ ! -L "\$__file" \]/);
-    // A missing or unreadable file is a different answer from "the key is not there" (T24-V1).
+    // A missing or unreadable file is a different answer from "the key is not there".
     expect(reader).toContain('|| return 2');
     expect(reader).toContain('return 1');
   });
@@ -164,7 +164,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(w).toContain(`sudo -u "$OP" sh -c 'cat > "$1"' sh "$ENVF" < "$t"`);
     expect(w).toContain('[ -s "$t" ]');
     expect(w).toContain('cmp -s "$t" "$ENVF"');
-    // The temp file is in root's directory, not the operator-writable app directory (T24-C15).
+    // The temp file is in root's directory, not the operator-writable app directory.
     expect(CODE_TEXT).toContain('mktemp "$RHOME/.t24-env.XXXXXX"');
     expect(CODE_TEXT).not.toMatch(/mktemp[^\n]*\$APP/);
     // The copy is not interrupted: a signal would otherwise leave .env half-written and shred the one complete copy.
@@ -267,7 +267,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     const show = fn('compose_show');
     // SEC-AWK: the pattern is anchored at the end (only a timing suffix and spaces may follow the status word), and what is printed
     // is the matched line without its decoration, so nothing after the status word can ride along.
-    // NF-5: the pin starts at the program's first character: the pattern begins at the line's start, and only non-alphanumeric
+    // The pin starts at the program's first character: the pattern begins at the line's start, and only non-alphanumeric
     // decoration may stand before the word Container (a loosened ^.* would print a quoted value in front of it).
     expect(show).toContain("awk '/^[^A-Za-z0-9]*(Container|Network|Volume) [A-Za-z0-9_.-]+ +(Recreate|Recreated|Creating|Created|Starting|Started|Waiting|Healthy|Running|Stopping|Stopped|Removing|Removed|Error)( +[0-9.]+s)? *$/ { sub(/^[^A-Za-z0-9]*/, \"\"); print; next }");
     // The failure shapes Compose prints with no free text, and a pointer to docker's own read-only commands.
@@ -323,7 +323,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     const owner = fn('owner_alter');
     for (const s of sets) expect(owner, s).toContain(s);
     // Every SET comes before the password and the ALTER: a statement that fails with log_min_error_statement still at
-    // its default logs its text, and this is the statement that carries the value (T2).
+    // its default logs its text, and this is the statement that carries the value.
     const at = (needle: string): number => { const i = owner.indexOf(needle); expect(i, needle).toBeGreaterThan(-1); return i; };
     const lastSet = Math.max(...sets.map((x) => at(x)));
     expect(lastSet).toBeLessThan(at(`"\\\\set pw '$esc'"`));
@@ -352,9 +352,9 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(gpg[0]).toContain('3<<<"$pp"');
     expect(gpg[0]).toContain('--no-symkey-cache');
     expect(gpg[0]).toContain('2>/dev/null');
-    // The prompt is the script's own, hidden, and read as one line (T24-V3).
+    // The prompt is the script's own, hidden, and read as one line.
     expect(fn('decrypts_ok')).toContain('IFS= read -rs pp');
-    // Nothing that prints is given a variable that holds a value, wherever in a line the print is (T4). (The behaviour tests
+    // Nothing that prints is given a variable that holds a value, wherever in a line the print is. (The behaviour tests
     // below search everything the script printed, and every argument list, for the values and their first and last characters.)
     const valueVar = /\$\{?(NEWV|pp|pw|esc|lp|dec|url|lv|f|c|o|v|a|p)\b/;
     const printed = (l: string): string[] => [...l.matchAll(/(?:^|[;&{(]\s*|\b(?:then|else|do)\s+)(?:say|info|echo)\b([^;|&]*)/g)].map((m) => m[1]);
@@ -566,7 +566,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
       expect(at, branch).toBeGreaterThan(-1);
       expect(r.slice(at, at + 160), branch).toContain(gutted);
     }
-    // The rotated keys are one constant, anchored at both ends: a key that merely contains one of them is foreign (NF-4).
+    // The rotated keys are one constant, anchored at both ends: a key that merely contains one of them is foreign.
     expect(SRC).toContain("readonly ROTATED_KEYS_RE='^(NEXTAUTH_SECRET|POSTGRES_PASSWORD|APP_DATABASE_URL|DATABASE_URL|ADMIN_PASSWORD)$'");
     expect(fn('foreign_keys')).toContain('$2 !~ re');
     expect(r).toContain('$2 !~ re');
@@ -731,7 +731,7 @@ describe('makrai-rotate-secrets.sh: the precheck', () => {
     // The release facts the README gives expected values for are reported.
     expect(r.stdout).toMatch(/^info {2}checkout_tag=\S+$/m);
     expect(r.stdout).toMatch(/^info {2}lib_sha256_prefix=[0-9a-f]{12}$/m);
-    // Read-only (T3): every file under the sandbox's / and its world, with mode, size, mtime and hash, is as it was;
+    // Read-only: every file under the sandbox's / and its world, with mode, size, mtime and hash, is as it was;
     // and no restart and no database session was made.
     expect(box.readEnv()).toBe(before);
     expect(fsSnapshot(box)).toBe(snap);
@@ -1173,7 +1173,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     expect(box.container('docker-nextjs-1', 'NEXTAUTH_SECRET')).toBe(box.envValue('NEXTAUTH_SECRET'));
     expect(box.container('docker-nextjs-1', 'APP_DATABASE_URL')).toBe(box.envValue('APP_DATABASE_URL'));
     expect(box.world_('containers/docker-postgres-1.started')).toBe('2026-10-14T07:59:00.000000000Z\n');
-    // The owner's statements reached psql in the order that keeps the value out of the log: the SETs, then the ALTER (T2).
+    // The owner's statements reached psql in the order that keeps the value out of the log: the SETs, then the ALTER.
     const alter = box.read(path.join(box.rec, 'psql-stdin-1')).split('\n');
     const panic = alter.indexOf('SET log_min_error_statement = panic;');
     expect(panic).toBeGreaterThan(-1);
@@ -1272,7 +1272,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     const lateB = box.run(['rollback-b', 'line']);
     expect(lateB.status).not.toBe(0);
     expect(box.readEnv()).toBe(env);
-    // The rotation is closed: the state file is archived (names and times only), so that a later rotation starts clean (F7).
+    // The rotation is closed: the state file is archived (names and times only), so that a later rotation starts clean.
     expect(shred.stdout).toMatch(/^state archived: \.makrai-rotate-state\.done-\d{8}T\d{6}Z$/m);
     expect(existsSync(box.state)).toBe(false);
     expect(box.rhomeFiles().filter((f) => f.startsWith('.makrai-rotate-state.done-'))).toHaveLength(1);
@@ -1370,7 +1370,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// T24-C1..C4 and the verification's corrections, one behaviour at a time
+// What the replaced runbook required, one behaviour at a time
 // ---------------------------------------------------------------------------------------------------------
 
 const hasPsql = (box: Box): boolean => box.argv().some((l) => l.startsWith('docker exec') && l.includes(' psql '));
@@ -1421,7 +1421,7 @@ describe('makrai-rotate-secrets.sh: no value is ever shown, logged or put in an 
     // Two lines have a real prefix and a value after the status word: neither is shown, both are counted.
     expect(r.all).not.toContain(invented);
     expect(r.all).not.toContain('Started zz-');
-    // The decoration before the word Container is dropped; a value in front of it is not decoration (NF-5).
+    // The decoration before the word Container is dropped; a value in front of it is not decoration.
     expect(r.all).not.toContain('zz-invented-leading-value');
     expect(r.stdout).toContain('compose: 3 other line(s) not shown');
     expect(leaks(box, [r], [invented, 'zz-invented-leading-value'])).toEqual([]);
@@ -1822,7 +1822,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     expect(a.stdout).toContain('OWNER-ALTER OK');
     expect(box.envValue('POSTGRES_PASSWORD')).toBe(OLD.pgpw);
     expect(box.db('makrai')).toBe(OLD.pgpw);
-    // F8: that alone does not read as before Stage A: the new NEXTAUTH_SECRET is still in .env, and the container has the old one.
+    // That alone does not read as before Stage A: the new NEXTAUTH_SECRET is still in .env, and the container has the old one.
     const half = box.run(['precheck']).stdout.split('\n').filter((l) => l.startsWith('FAIL'));
     expect(half).toHaveLength(1);
     expect(half[0]).toContain('nextjs_vs_env_NEXTAUTH_SECRET=DIFFERENT');
@@ -1867,7 +1867,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     expect(r.stdout).toContain('RA-app-line OK');
     expect(back.envValue('APP_DATABASE_URL')).toBe(appUrl(OLD.apppw));
     expect(back.db('makrai_app')).toBe(OLD.apppw);
-    // F1: no restart. The container still has every old value; a restart would have recreated it with the NEW NEXTAUTH_SECRET
+    // No restart. The container still has every old value; a restart would have recreated it with the NEW NEXTAUTH_SECRET
     // that A1 wrote, signing everyone out for a back-out that costs nothing.
     expect(r.stdout).toContain('nextjs: the running container already has the restored value; no restart');
     expect(composeUps(back)).toBe(0);
@@ -2731,7 +2731,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     const ups = composeUps(box);
     const r = box.run(['rollback-a', 'all']);
     expect(r.status).not.toBe(0);
-    // Keys that merely contain a rotated name (NF-4) are named as foreign: the allow-list is anchored.
+    // Keys that merely contain a rotated name are named as foreign: the allow-list is anchored.
     expect(r.stdout).toMatch(/\.env was changed since env\.prev-a outside the rotated keys: SHADOW_DATABASE_URL,WEB_IMAGE,IDENTITY_DATABASE_URL,RESEND_API_KEY$/m);
     expect(r.last).toBe('ROLLBACK-A STOP: a whole-file restore would undo those changes. Roll back key by key.');
     expect(box.readEnv(), 'the deploy was not undone').toBe(before);
@@ -2905,7 +2905,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     const now = box.readEnv();
     expect(now.split('\n').find((l) => l.startsWith(`${key}=`))).toBe(oldLine(box, key));
     expect(envMinus(now, [key])).toEqual(envMinus(mid, [key]));
-    // After a complete Stage A the running container holds the new value of these two, so restoring them restarts it, once (F1).
+    // After a complete Stage A the running container holds the new value of these two, so restoring them restarts it, once.
     expect(composeUps(box) - ups, `${key}: restarts`).toBe(key === 'NEXTAUTH_SECRET' || key === 'APP_DATABASE_URL' ? 1 : 0);
     if (key === 'POSTGRES_PASSWORD') expect(box.db('makrai')).toBe(OLD.pgpw);
     if (key === 'APP_DATABASE_URL') { expect(box.db('makrai_app')).toBe(OLD.apppw); expect(box.container('docker-nextjs-1', 'APP_DATABASE_URL')).toBe(appUrl(OLD.apppw)); }
@@ -3428,7 +3428,7 @@ describe('makrai-rotate-secrets.sh: the backup chain', () => {
     const again = box.run(['backup-chain']);
     expect(again.last, again.all).toBe('BACKUP-CHAIN OK');
     expect(again.stdout, 'the escrow is not asked for twice').not.toContain('escrow_decrypt');
-    // A retry leaves a FAILED line after TB. The final state decides (T24-V12).
+    // A retry leaves a FAILED line after TB. The final state decides.
     syntheticPassed(box, '2026-10-16T13:07:04Z');
     const check = box.run(['check-b']);
     expect(check.last, check.all).toBe('CHECK-B OK');
@@ -4366,7 +4366,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
 
   it('gives per-rollback expectations for the precheck, a stop rule for B7 and names every row it points at (T24-V18)', () => {
     const doc = flat(SECTION);
-    // F8: the owner role's rollback alone leaves the new NEXTAUTH_SECRET in .env.
+    // The owner role's rollback alone leaves the new NEXTAUTH_SECRET in .env.
     expect(doc).toContain('After `rollback-a all`, or after `rollback-a POSTGRES_PASSWORD` followed by `rollback-a NEXTAUTH_SECRET`, it must read as before Stage A');
     expect(doc).toContain('`postgres_vs_env` reads DIFFERENT, so run `precheck --post-rollback`');
     expect(doc).toContain('| `B7 failed` |');

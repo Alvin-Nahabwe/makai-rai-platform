@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Checkbox, CheckboxGroup, type CheckboxGroupProps } from '@/components/ui/Checkbox';
 
-/** Checkbox and CheckboxGroup (modern-web-guidance checkbox: appearance none, currentColor, 44 px row). */
+/** Checkbox and CheckboxGroup (appearance none, currentColor, 44 px row). */
 
 const inputs = (html: string) => html.match(/<input [^>]*>/g) ?? [];
 

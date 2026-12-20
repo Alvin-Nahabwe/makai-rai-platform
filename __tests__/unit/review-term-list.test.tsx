@@ -10,7 +10,7 @@ import { SealMarker } from '@/components/review/SealMarker';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import type { SealRef } from '@/types/seal';
 
-/** The glossary under a page heading and the marking of a term inside a fixed text (spec 6; definitions-howto). */
+/** The glossary under a page heading and the marking of a term inside a fixed text. */
 
 const html = (node: React.ReactNode) => renderToStaticMarkup(<>{node}</>);
 /** A text as React writes it in markup. */

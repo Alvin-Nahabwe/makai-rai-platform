@@ -13,7 +13,7 @@ export type ItemPlateProps = {
   /** One line of state, after the code; `undefined`, `null` and `false` show nothing. With `href`, no interactive content. */
   state?: ReactNode;
   mark?: StatusMarkKind;
-  /** Only with `mark="done"`: the mark adds ", no evidence attached" (spec 7.2). */
+  /** Only with `mark="done"`: the mark adds ", no evidence attached". */
   noEvidence?: boolean;
   /** Only with `mark="scope_answered"`: the answer the mark's words give ("Answer: Yes"). */
   scopeAnswer?: ScopeAnswer;

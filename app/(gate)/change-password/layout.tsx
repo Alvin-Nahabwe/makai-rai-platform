@@ -1,7 +1,7 @@
 import { requireIdentity } from '@/lib/auth/identity';
 
 /**
- * Runs the gates for S-29 a second time, beside the page's own requireIdentity() (defence in depth; UX-01, threat A7 of
+ * Runs the gates for S-29 a second time, beside the page's own requireIdentity() (defence in depth; UX-01 and
  * __tests__/lint/authenticated-page-gate.test.ts). It was added when S-29 shared the (authenticated) layout with S-21, whose
  * **Change password** link opened it by a client-side navigation that did not re-render that layout.
  * S-29 is in app/(gate), whose layout runs no gate (app/(gate)/layout.tsx), so the page and this file are its gates. Gate 2 lets a

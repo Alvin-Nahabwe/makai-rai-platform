@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes __tests__/lint/protected-tests.json: the test files spec 12 protects while the interface is reworded.
+ * Writes __tests__/lint/protected-tests.json: the test files kept unchanged while the interface is reworded.
  *
  *   node scripts/redesign/protected-tests.mjs [out.json]
  *

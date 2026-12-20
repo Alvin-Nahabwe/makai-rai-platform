@@ -99,7 +99,7 @@
   color: var(--color-ink-muted);
 }
 
-/* The lead's definition on its own line under it (DF I4), then the space before the principles. */
+/* The lead's definition on its own line under it, then the space before the principles. */
 .about-lead + .ui-definition {
   max-width: var(--measure-reading);
   margin-bottom: var(--space-8);
@@ -174,7 +174,7 @@
   margin-bottom: 0;
 }
 
-/* A plain list of links: a mark beside a linked area would read as "passed" (defect 52). */
+/* A plain list of links: a mark beside a linked area would read as "passed". */
 .stage-detail__assessment ul {
   list-style: none;
   padding: 0;

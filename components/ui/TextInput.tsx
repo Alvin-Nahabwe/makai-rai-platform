@@ -8,7 +8,7 @@ import './formStyles';
  * above the control, and the error below it (ADR-0022 decision B5: ink, bold, the triangle-alert icon, never red).
  *
  * The error is the caller's: it is shown when the caller passes `error`, which a form does after a submit or after the
- * person leaves the field (modern-web-guidance validate-input-after-interaction), never while the person is typing.
+ * person leaves the field, never while the person is typing.
  */
 
 export type TextInputProps = {

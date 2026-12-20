@@ -8,7 +8,8 @@ import type { ContentIndexFile, ContentSemver } from '@/types/content';
  * Vitest setup file (registered in vitest.config.ts) for every test file. It replaces `lib/content/root.ts`,
  * the module every content read goes through, with one that reads the fixture bundle under
  * `__tests__/fixtures/content`. A test that names a question id therefore runs on a bundle that holds that
- * id, never on the real 5.0.0 content, so it does not depend on which ids the question-set revision keeps.
+ * id, never on the real 5.0.0 content, so it does not depend on which ids the question-set revision
+ * keeps.
  *
  * The running version is the one mutable thing. It starts as `0.0.1-fixture` in each test file (each file
  * gets its own copy of this module) and stays where a test puts it for the rest of that file: switch it

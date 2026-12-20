@@ -27,7 +27,7 @@
   margin-block-end: var(--space-6);
 }
 
-/* The stage's meaning belongs to the name line above it, not to the Stage field below (DF I3). With the stage fixed, the
+/* The stage's meaning belongs to the name line above it, not to the Stage field below. With the stage fixed, the
    stage line stands apart from the note's field in the same way. */
 .review-form > .ui-definition,
 .review-form > .ui-definition + p {

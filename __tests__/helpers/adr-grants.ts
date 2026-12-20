@@ -95,7 +95,7 @@ export type FunctionOwnerRole = 'makrai_definer' | 'makrai_operator_fn';
 /**
  * Table name -> column name (or `*` for a table-level grant) -> sorted privileges, for every grant
  * ADR-0009's "### Function-owner grants" table records for one of the two NOLOGIN roles that own
- * the SECURITY DEFINER functions (C4 item 7, CON-1). Rows are
+ * the SECURITY DEFINER functions. Rows are
  * `| \`<role>\` | \`<table>\` | \`<column>\` or * | <privileges> |`. Strict as above: a missing
  * heading, an unparseable row, an unknown privilege, a duplicate or an empty table throws.
  */

@@ -56,7 +56,7 @@ describe('FR-RM-02: no score code', () => {
 
   it('FR-RM-01 NFR-PERF-01: no chart library is a dependency, and no page-weight exception names RM', () => {
     expect(JSON.parse(readFileSync('package.json', 'utf8')).dependencies).not.toHaveProperty('recharts');
-    // H0's file; absent until unit/h0 merges.
+    // The page-weight exceptions; when the file is absent there is nothing to check.
     const f = 'scripts/first-load-exceptions.json';
     if (existsSync(f)) {
       expect(

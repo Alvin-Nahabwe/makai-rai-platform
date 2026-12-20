@@ -12,7 +12,7 @@ import { isAcceptancePairs, type AcceptancePair } from '@/lib/legal/kinds';
  * the signed-in account's acceptance of the current version of each kind (version and hash from
  * the registry, never from the body) and answers 204. Each posted `version` is the one the page
  * showed: one that is not current answers 409 `legal_text_changed` with M-39 and writes nothing
- * (threat A5). Reachable without the acceptances (gate 3 would otherwise block the one route that
+ * at all. Reachable without the acceptances (gate 3 would otherwise block the one route that
  * clears it), so `allowMissingAcceptances: true`. A body whose `acceptances` is not a non-empty
  * list of pairs of the three accepted kinds answers 422 `validation` and writes nothing.
  */

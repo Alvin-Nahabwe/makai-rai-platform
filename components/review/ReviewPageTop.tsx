@@ -32,7 +32,7 @@ export function ReviewFacts({ view }: { view: FactsView }): ReactElement {
 
 /**
  * The top of S-16 (W-7): the breadcrumb, the review's name as its heading, the definitions of the terms the page uses
- * (spec 6), then its facts. The name holds the stage's first use ("Pre-processing review 1"). The page's first "seal"
+ * then its facts. The name holds the stage's first use ("Pre-processing review 1"). The page's first "seal"
  * is the state line under Status, so seal is introduced here; "finding" only when the page lists changed findings, and
  * "fingerprint" only when it lists a seal, whose fingerprint it shows.
  */

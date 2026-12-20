@@ -15,7 +15,7 @@ import { TERM_FINGERPRINT, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_SEAL
 import { firstUseProblems } from '../helpers/firstUseHtml';
 
 /**
- * First-use definitions on the stage review screens (spec 6; definitions-howto.md). Each page's heading
+ * First-use definitions on the stage review screens. Each page's heading
  * holds the first use of the terms in its words; their definitions sit in the list right under it, and the heading
  * names them with aria-describedby.
  */

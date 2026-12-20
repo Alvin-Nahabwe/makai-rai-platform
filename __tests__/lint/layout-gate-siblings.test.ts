@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /**
- * A7, UX-01: a layout that calls requireIdentity re-runs on a client-side navigation INTO
+ * UX-01: a layout that calls requireIdentity re-runs on a client-side navigation INTO
  * its segment, but not on one BETWEEN two pages beneath it, because Next keeps a layout both pages share. So a gating
  * layout below the group root stands in for a page's own call only when it holds that one page; with two or more pages
  * beneath it, each page calls requireIdentity itself (as explore/framework and explore/controls now do). This adds to
