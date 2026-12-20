@@ -18,7 +18,7 @@ export type DocumentActionsProps = { orgSlug: string; document: IssuedDocumentVi
 const NO_RETRY: RetryState = { requestId: null, sentBody: null };
 const documentUrl = (orgSlug: string, id: string, leaf: 'text' | 'withdrawal') => `/api/v1/orgs/${encodeURIComponent(orgSlug)}/documents/${encodeURIComponent(id)}/${leaf}`;
 
-/** The lines of this slot. The withdrawal question is M-36 as owner question B2's default (no code, no checking sentence); the rest are queued for the owner. */
+/** The lines of this slot. The withdrawal question is M-36 (no code, no checking sentence). */
 const W = DOCUMENTS_COPY.actions;
 export const COPY_DONE = W.copied;
 export const COPY_LOST = W.copyLost;
@@ -54,7 +54,7 @@ function withdrawResult(outcome: SendOutcome<unknown>, unknown: boolean): Withdr
   if (status === 409 && body.code === 'project_archived') return { kind: 'refused', line: WITHDRAW_ARCHIVED, retry: false };
   if (status === 401) return { kind: 'refused', line: WITHDRAW_SIGNED_OUT, retry: false };
   if (status === 403 && body.code === 'forbidden') return { kind: 'refused', line: WITHDRAW_FORBIDDEN, retry: false };
-  // A field message the screen knows is shown; any other is never shown (the lead's ruling, G-c4).
+  // A field message the screen knows is shown; any other is never shown.
   if (status === 422 && body.fields !== undefined && body.fields.length > 0 && isKnownWithdrawMessage(body.fields[0].message)) return { kind: 'refused', line: body.fields[0].message, retry: false };
   return { kind: 'refused', line: WITHDRAW_OTHER, retry: false };
 }
@@ -72,7 +72,10 @@ export async function withdrawSend(a: { orgSlug: string; documentId: string; rea
 
 export type CopyResult = { kind: 'copied' } | { kind: 'fallback'; text: string } | { kind: 'refused'; line: string; erased: boolean };
 
-/** Fetches route 18 and writes the text to the clipboard. A refusal names its cause; a clipboard that is missing or refuses gives the text for copying by hand. */
+/**
+ * Fetches `/api/v1/orgs/[slug]/documents/[documentId]/text` and writes the text to the clipboard. A refusal names its cause; a clipboard that
+ * is missing or refuses gives the text for copying by hand.
+ */
 export async function copyDocumentText(a: { orgSlug: string; documentId: string; fetchImpl?: typeof fetch; clipboard?: { writeText(text: string): Promise<void> } }): Promise<CopyResult> {
   let res: Response;
   try {
@@ -102,7 +105,7 @@ export async function copyDocumentText(a: { orgSlug: string; documentId: string;
   }
 }
 
-/** M-36 as C#311 rules it: what withdrawing does. `_today` is no longer in the words (the lists show the date); the signature is kept for its callers. */
+/** M-36: what withdrawing does. `_today` is no longer in the words (the lists show the date); the signature is kept for its callers. */
 export const withdrawText = (type: DocumentType, _today: CalendarDate): string => W.withdrawConsequence(DOCUMENT_TITLES[type].toLowerCase());
 
 /**
@@ -190,9 +193,10 @@ export function WithdrawConfirm(p: {
 }
 
 /**
- * "Copy as text" and "Withdraw" for one issued document (FR-DOC-06, FR-DOC-07, UX-29; slot of S-18). Copy fetches route 18 and writes the
- * text to the clipboard; when that is not possible the text is shown in a read-only box instead. Withdraw (owners and admins, a document not
- * yet withdrawn) opens the confirmation in place; focus moves into it, and back to the button on Cancel.
+ * "Copy as text" and "Withdraw" for one issued document (FR-DOC-06, FR-DOC-07, UX-29; slot of S-18). Copy fetches
+ * `/api/v1/orgs/[slug]/documents/[documentId]/text` and writes the text to the clipboard; when that is not possible the text is shown in a read-only
+ * box instead. Withdraw (owners and admins, a document not yet withdrawn) opens the confirmation in place; focus moves into it, and back to the
+ * button on Cancel.
  */
 export function DocumentActions(p: DocumentActionsProps): ReactElement {
   const router = useRouter();

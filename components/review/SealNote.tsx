@@ -4,14 +4,13 @@ import { REVIEW_COPY } from '@/lib/review/copy';
 
 export type SealNoteProps = {
   seals: SealRef[];
-  /** Kept for the pages that mount this; the sentence no longer names version numbers (C#244, Q9). */
+  /** Kept for the pages that mount this; the sentence no longer names version numbers. */
   nextVersionNumber: number;
 };
 
 /**
  * What saving will do to a decision that is in a seal (W-3 note 4, UX-31), said before the person saves: one sentence
- * per review, for that review's highest seal holding the decision. A slot of S-12 (contract "Screens and slots"):
- * DEC-b renders it, REV-b fills it. Nothing when the decision is in no seal.
+ * per review, for that review's highest seal holding the decision. A slot of S-12. Nothing when the decision is in no seal.
  */
 export function SealNote({ seals }: SealNoteProps): ReactElement | null {
   const highest = new Map<string, SealRef>();

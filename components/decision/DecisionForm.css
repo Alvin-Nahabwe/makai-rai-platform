@@ -2,9 +2,9 @@
  * The answer form's own elements, in the kit's colour roles.
  *
  * The error summary stays the form's own element (it is role="alert", lists a refusal that has no field, and protected
- * tests pin its markup), so it takes the look of the kit's ErrorSummary here: a 2 px ink border on the surface, never red
- * (decision B5). Its global .card class stays on it; this rule replaces the card's shadow and its lift on hover, which
- * belong to a card that is a link.
+ * tests pin its markup), so it takes the look of the kit's ErrorSummary here: a 2 px ink border on the surface, never
+ * red. Its global .card class stays on it; this rule replaces the card's shadow and its lift on hover, which belong to a
+ * card that is a link.
  */
 [data-error-summary].card,
 [data-error-summary].card:hover {
@@ -77,7 +77,7 @@
 }
 
 /*
- * W-3 narrow layout (SRS line 1942): at 768 px and below, S-12's Save button and save status stay in a bar fixed to the
+ * W-3 narrow layout: at 768 px and below, S-12's Save button and save status stay in a bar fixed to the
  * bottom of the screen, and the page reserves the bar's height under its content and in its scroll padding, so a focused
  * field is never hidden behind it (WCAG 2.4.11, UX-34). DecisionForm measures the bar and sets --decision-save-bar-h.
  */
@@ -128,16 +128,16 @@
 }
 
 /*
- * Option A (the owner's ruling of 15 Nov 2026, 11:45): above 768 px the Save row (Save, the way on, the save status) pins to
- * the screen's foot like the phone's bar while its own place in the card is below the fold, and returns to that place when
- * the person scrolls to it. It is the same bar, sticky at the bottom of the answer form's fieldset (its last child), so it is
- * pinned exactly while its place is below the fold and nothing in the card is hidden or repeated. DecisionForm measures its
- * height into --decision-save-bar-h, and the element that scrolls at this width (the document from 769 to 1023 px, the page
- * frame from 1024 px, components/layout/shell.css) keeps that much clear at its foot, so a field that takes focus, or
- * a summary link's field, lands above the row (SC 2.4.11; DecisionForm's footOfView reads "pinned" from geometry). The row
- * spans the card's width (its padding taken back); its surface and top rule are the phone bar's tokens. The rule shows only
- * while it is pinned (a scroll-state query, read by the bar's descendants; modern-web-guidance state-aware-sticky-headers),
- * and always where scroll-state queries are unknown. Nothing changes size when it pins, and nothing animates.
+ * Above 768 px the Save row (Save, the way on, the save status) pins to the screen's foot like the phone's bar while its
+ * own place in the card is below the fold, and returns to that place when the person scrolls to it. It is the same bar,
+ * sticky at the bottom of the answer form's fieldset (its last child), so it is pinned exactly while its place is below
+ * the fold and nothing in the card is hidden or repeated. DecisionForm measures its height into --decision-save-bar-h,
+ * and the element that scrolls at this width (the document from 769 to 1023 px, the page frame from 1024 px,
+ * components/layout/shell.css) keeps that much clear at its foot, so a field that takes focus, or a summary link's field,
+ * lands above the row (SC 2.4.11; DecisionForm's footOfView reads "pinned" from geometry). The row spans the card's width
+ * (its padding taken back); its surface and top rule are the phone bar's tokens. The rule shows only while it is pinned
+ * (a scroll-state query, read by the bar's descendants), and always where scroll-state queries are unknown. Nothing
+ * changes size when it pins, and nothing animates.
  */
 @media (min-width: 769px) {
   .decision-save-bar {
@@ -173,7 +173,7 @@
     }
   }
 
-  /* T10: on the box that scrolls the card, found by DecisionForm (components/decision/scroller.ts) and marked with this
+  /* On the box that scrolls the card, found by DecisionForm (components/decision/scroller.ts) and marked with this
      attribute, not on a box named here: with the padding on the document while the frame scrolled, a Tab scrolled the
      document instead and lifted the frame, row and all, off the screen's foot (the frame still scrolls the card). */
   [data-decision-scroller] {
@@ -181,7 +181,7 @@
   }
 }
 
-/* Design N1 (SC 2.4.11): the unsaved line's first sentence beside its clipped live span; the rest under the bar's place. */
+/* SC 2.4.11: the unsaved line's first sentence beside its clipped live span; the rest under the bar's place. */
 .save-status__unsaved-short,
 .decision-unsaved-more {
   display: none;
@@ -219,7 +219,7 @@
   }
 }
 
-/* R2 (the sketch's .guide): the line on what this save will do, after the fields and the evidence and before Save. The
+/* The line on what this save will do, after the fields and the evidence and before Save. The
    info icon in navy and the sentence in ink on the ground's tint; the definition of "finding" under it, muted. */
 .decision-consequence {
   display: flex;
@@ -245,7 +245,7 @@
   max-inline-size: var(--measure-reading);
 }
 
-/* R2 (the sketch's .act): Save on the left, the next question on the right with "Question n of N" under it. */
+/* Save on the left, the next question on the right with "Question n of N" under it. */
 .decision-save-bar__row {
   display: flex;
   flex-wrap: wrap;
@@ -272,7 +272,7 @@
   color: var(--color-link);
 }
 
-/* Review B-I1: while a Save waits or is out, the next question's words are text, not a link: quieter, in the muted ink. */
+/* While a Save waits or is out, the next question's words are text, not a link: quieter, in the muted ink. */
 .decision-next--held {
   margin-block: 0;
   font-weight: var(--font-weight-regular);
@@ -285,9 +285,9 @@
   color: var(--color-ink-muted);
 }
 
-/* The next question's words on two lines at most, ending in an ellipsis when cut (design finish review M4), so a cut is
+/* The next question's words on two lines at most, ending in an ellipsis when cut, so a cut is
    seen; the whole text stays the link's name. Chromium draws no ellipsis on a clamped last line that is aligned to the
-   end and ends on a whole word (seen at 1280 px in the T3a screenshots), so the words are aligned to the start inside a
+   end and ends on a whole word, so the words are aligned to the start inside a
    box as wide as they are, pushed to the end: a short title still sits at the right. */
 .decision-next__words {
   display: -webkit-box;
@@ -314,7 +314,7 @@
   color: var(--color-ink-muted);
 }
 
-/* Answer cost (design 2 item 4): the way on to the next question is a link drawn as the kit's secondary button, so Save stays the
+/* The way on to the next question is a link drawn as the kit's secondary button, so Save stays the
    view's one orange control. The kit's rules (.ui-button, .ui-button--secondary) draw the box, the border and the colours; the
    rules here, one class stronger, stack the words over "Question n of N" and centre them in it, whatever order the sheets load in.
    The words keep their two-line clamp, so the button is as tall as two lines and the position. */
@@ -336,10 +336,9 @@
   color: var(--color-ink-muted);
 }
 
-/* R9, a phone: Save stays the one orange control in the fixed bar; the next question is a secondary button beside it, reading
+/* A phone: Save stays the one orange control in the fixed bar; the next question is a secondary button beside it, reading
    "Next question" with "Question n of N" under it in small type, so the bar stays as short as Save. The question's words are not
-   drawn here: only about 12 characters of them fit (the owner's "'Next question', no cut", 25 Nov 2026, which replaced the
-   one-line ellipsis of design finish review M4). */
+   drawn here: only about 12 characters of them fit. */
 @media (max-width: 768px) {
   .decision-save-bar__row {
     flex-wrap: nowrap;
@@ -373,7 +372,7 @@
 }
 
 /*
- * Spec 9.7, every save state in the card (T3b item 6): the status line by Save carries an icon beside its words, so no
+ * Every save state in the card: the status line by Save carries an icon beside its words, so no
  * state is told by colour alone and an alert is never red: a clock while saving or slow (M-01, M-02), the saved check in the
  * saved green (M-03, M-04), a warning triangle in ink for every failure (the alert region). The icon is CSS on a region that
  * has words, never markup: the live regions hold their sentence and nothing else (protected tests read their text), and
@@ -392,7 +391,7 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* A finished discard (P80) is neither saving nor saved: no icon (the clock is for saving or slow, spec 9.7). */
+/* A finished discard is neither saving nor saved: no icon (the clock is for saving or slow). */
 .save-status [role="status"][data-message-id="DISCARDED"]::before {
   content: none;
 }
@@ -432,7 +431,7 @@ form[data-card-behind] ~ .decision-card__more {
 }
 
 /* After "Edit my version", once the reload lands (data-not-mine on the form): the neutral ink line names the current version in
-   place of the saved mark at every width (ruling P77), so the corner's green "Saved as version N" is not drawn beside it. */
+   place of the saved mark at every width, so the corner's green "Saved as version N" is not drawn beside it. */
 .decision-card:has(form[data-not-mine]) .decision-card__corner:has(.decision-card__saved) {
   display: none;
 }

@@ -9,7 +9,7 @@ import { TextInput } from '@/components/ui/TextInput';
 import { MAX_LEGAL_NAME } from '@/lib/admin/limits';
 import { ADMIN_FORMS_COPY } from '@/lib/admin/forms/copy';
 import './AdminForms.css';
-// The kit's styles entries for the native elements below that wear kit classes (rulings X-6, X-7).
+// The kit's styles entries for the native elements below that wear kit classes.
 import '@/components/ui/formStyles';
 
 const L = ADMIN_FORMS_COPY.legalName;
@@ -93,8 +93,8 @@ export function CorrectLegalNameView({ formId, open, value, error, status, busy,
 }
 
 /**
- * S-24's legal-name change (FR-ORG-10; route 42 with `{ legalName }`), beside the name change. Focus:
- * the form opens on its field, and Cancel gives focus back to "Change the legal name".
+ * S-24's legal-name change (FR-ORG-10; `PATCH /api/admin/organisations/[orgId]` with `{ legalName }`), beside the name
+ * change. Focus: the form opens on its field, and Cancel gives focus back to "Change the legal name".
  */
 export function CorrectLegalNameForm({ orgId, legalName, send }: { orgId: string; legalName: string | null; send?: Send }): ReactElement {
   const router = useRouter();

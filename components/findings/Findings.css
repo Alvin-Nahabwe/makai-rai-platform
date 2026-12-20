@@ -1,4 +1,4 @@
-/* The findings list (S-14) and one finding (S-15), plan 1A Task 18, part 18a. The kit draws the fields, the buttons and
+/* The findings list (S-14) and one finding (S-15). The kit draws the fields, the buttons and
    the summaries; this file draws what the kit has no component for: the back link, the stage filter, the finding rows,
    the mitigation cards, the history, the forms' spacing and the one red word, "Overdue". Colour roles only (no legacy
    alias), weights 400, 600 and 700, motion on state changes only and none under reduced motion. */
@@ -54,7 +54,7 @@
   margin-block-end: var(--space-3);
 }
 
-/* A stage heading's meaning sits close under it and apart from the subgroup below (DF M4). */
+/* A stage heading's meaning sits close under it and apart from the subgroup below. */
 .finding-group > h2:has(+ .ui-definition) {
   margin-block-end: var(--space-1);
 }
@@ -220,7 +220,7 @@
   color: var(--color-ink);
 }
 
-/* Spec 7.1: the overdue red is for an overdue date and the word "Overdue" only, never a status label or a mark. */
+/* The overdue red is for an overdue date and the word "Overdue" only, never a status label or a mark. */
 .finding-overdue {
   color: var(--color-overdue);
   font-weight: var(--font-weight-semibold);
@@ -337,9 +337,9 @@
   }
 }
 
-/* Area findings (findings release Task 7; design §7 sketches). One block per area: the area's name and tier word on one line,
+/* Area findings. One block per area: the area's name and tier word on one line,
    then what is missing, one line per practice (gap sentence, then the answer word at the end of the line from 48rem up),
-   the area's controls, and the area-level buttons. Rules between blocks, not boxes: the page stays a list (impeccable: no
+   the area's controls, and the area-level buttons. Rules between blocks, not boxes: the page stays a list (no
    nested cards). Tokens only. */
 .finding-area {
   padding-block: var(--space-4);
@@ -441,7 +441,7 @@
   margin-block: var(--space-6) var(--space-2);
 }
 
-/* Design §7 (G7): a stage that does not apply but holds findings: one line, on the tint, above the lists. */
+/* A stage that does not apply but holds findings: one line, on the tint, above the lists. */
 .finding-not-applying {
   max-inline-size: var(--measure-reading);
   margin-block: var(--space-4);
@@ -485,8 +485,8 @@
   text-underline-offset: 0.15em;
 }
 
-/* The S-14 lead line under the heading, S-15's opener refusal (sfh C1) and the add form's control notice
-   (sfh H1, react M2), an earlier finding's question under its heading (task M7). */
+/* The S-14 lead line under the heading, S-15's opener refusal and the add form's control notice,
+   an earlier finding's question under its heading. */
 .finding-lead {
   margin: var(--space-1) 0 0;
   max-inline-size: var(--measure-reading);
@@ -507,7 +507,7 @@
   white-space: nowrap;
 }
 
-/* Round 3 (R2-3): the refusal's value comes from the address and may be long or malformed, so it wraps anywhere. */
+/* The refusal's value comes from the address and may be long or malformed, so it wraps anywhere. */
 .finding-form-request bdi {
   overflow-wrap: anywhere;
 }

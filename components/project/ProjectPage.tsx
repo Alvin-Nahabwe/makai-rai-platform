@@ -19,21 +19,20 @@ import { TERM_RISK_AREA, TERM_SEAL, TERM_STAGE_REVIEW, TERM_WORKING_REPORT } fro
 const P = PROJECT_COPY;
 
 /**
- * S-10, the project page, as the Route sketch draws it (`directions/surfaces/project.png`; owner ruling R5; spec 9.2): the
- * header (breadcrumb "Projects › name", the name, the descriptive line and "You can work on the stages in any order."),
- * then the three stages side by side, each a vertical line of stops (StageLine), the share line, and the quiet "This
- * project" row at the foot with Archive last. The page's one primary action is "Open the working report", under the
- * what-you-get line (G5, owner-approved 19 Nov 2026, which supersedes ruling C3 of 15 Nov: the primary no longer carries the
- * next question; each stage's own "Next: Question N" link does). A synchronous view of loaded data (the page file loads it), so it renders the same on the server
- * and in a test; ArchiveProjectControl is its only client island of its own.
+ * S-10, the project page: the header (breadcrumb "Projects › name", the name, the descriptive line and "You can work on
+ * the stages in any order."), then the three stages side by side, each a vertical line of stops (StageLine), the share
+ * line, and the quiet "This project" row at the foot with Archive last. The page's one primary action is "Open the
+ * working report", under the what-you-get line (the primary does not carry the next question; each stage's own "Next:
+ * Question N" link does). A synchronous view of loaded data (the page file loads it), so it renders the same on the
+ * server and in a test; ArchiveProjectControl is its only client island of its own.
  */
 export function ProjectPage({ data, routes, continueTo, children }: {
   data: ProjectOverviewData;
   routes: ProjectRoutes;
   /**
    * Home's continue target for this person (`loadContinueTarget`; null or absent: none). In the stage it names, that stage's
-   * "Next: Question N" link points at the target's question, so the page and Home name the same question (I1); other stages
-   * keep their first open question. No primary action reads it (G5).
+   * "Next: Question N" link points at the target's question, so the page and Home name the same question; other stages
+   * keep their first open question. No primary action reads it.
    */
   continueTo?: ContinueTarget | null;
   children?: ReactNode;
@@ -60,7 +59,7 @@ export function ProjectPage({ data, routes, continueTo, children }: {
         )}
       />
       <ArchivedBanner archived={project.archived} />
-      {/* G5: what a person gets, then the one primary action, in the body (the header has no actions wrapper). Every role may read the report. */}
+      {/* What a person gets, then the one primary action, in the body (the header has no actions wrapper). Every role may read the report. */}
       <div className="project-page__gets">
         {/* The line's "working report" and "risk area" are the page's first uses of both: each is defined beside it. */}
         <p className="project-page__gets-line">

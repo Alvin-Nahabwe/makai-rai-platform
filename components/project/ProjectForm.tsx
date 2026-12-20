@@ -132,11 +132,11 @@ function SelectBox({ children }: { children: ReactNode }): ReactElement {
 }
 
 /**
- * S-09, create and edit (FR-PRJ-01, UX-27; SRS row S-09). Create POSTs route 23 and edit PATCHes route 24, each through
- * `sendWrite` with a request id from `requestIdFor`: the same id when the same form is sent again after a lost
- * connection, a new one once any field was edited. The role gate lives one layer up, in the server component of the page
- * (D-127). The words of the dataset size, personal data and development status options come from `lib/project/labels.ts`,
- * so the form and a generated document cannot differ (owner default B37).
+ * S-09, create and edit (FR-PRJ-01, UX-27; SRS row S-09). Create POSTs to `/api/v1/orgs/<slug>/projects` and edit
+ * PATCHes `/api/v1/orgs/<slug>/projects/<id>`, each through `sendWrite` with a request id from `requestIdFor`: the same
+ * id when the same form is sent again after a lost connection, a new one once any field was edited. The role gate lives
+ * one layer up, in the server component of the page. The words of the dataset size, personal data and development
+ * status options come from `lib/project/labels.ts`, so the form and a generated document cannot differ.
  */
 export default function NewProjectForm(p: Mode) {
   const router = useRouter();

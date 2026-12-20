@@ -12,7 +12,7 @@ export function stageTerm(stage: Stage): (typeof STAGE_TERM)[Stage] {
 }
 
 /**
- * A stage's plain meaning under its name (spec 6 D1, line 495: stage names always with their plain meaning; plan 1C Task 3),
+ * A stage's plain meaning under its name (stage names always with their plain meaning),
  * as the vocabulary's first-use definition. The stage page's `h1` and the question page's column heading use it.
  */
 export function StageMeaning({ stage }: { stage: Stage }): ReactElement {

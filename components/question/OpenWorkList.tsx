@@ -22,11 +22,11 @@ const F = PROJECT_COPY.followUp;
 const R = QUESTION_COPY.reading;
 
 /**
- * What is still open on the question, on the read-only question page (plan 1C Task 7; directions/surfaces/viewer-reading.png):
+ * What is still open on the question, on the read-only question page:
  * each open finding as a white plate, its name a link to its page (the title in `<bdi>`, as S-14 prints it); under it,
  * for each open mitigation, "Mitigation: <what>" on one line (cut with an ellipsis; the finding's page shows it whole),
  * then who it is assigned to, the status word and the due phrase as separate elements. The overdue phrase alone is red,
- * with the clock: the word Overdue and "was due <date>" (spec 7.1: red on an overdue date and the word, never a name). A
+ * with the clock: the word Overdue and "was due <date>" (red on an overdue date and the word, never a name). A
  * finding with no open mitigation says "No mitigation yet" and "Not assigned yet". A server component: every value is a
  * React child, so it is text, never markup (NFR-SEC-11).
  */
@@ -59,10 +59,9 @@ export function OpenWorkList({ work, orgSlug, projectId }: OpenWorkListProps): R
 }
 
 /**
- * "Still open on this question: n findings" (spec 9.3: "open findings sit directly under it"), with the vocabulary's
- * definitions of finding and mitigation under the heading, each with its term (their first use on the page, spec 6;
- * design review S4-1), then the plates. Only
- * when something is open: null otherwise, so no heading stands over nothing.
+ * "Still open on this question: n findings", with the vocabulary's definitions of finding and mitigation under the
+ * heading, each with its term (their first use on the page), then the plates. Only when something is open: null
+ * otherwise, so no heading stands over nothing.
  */
 export function StillOpen({ work, orgSlug, projectId }: { work: QuestionOpenWork | null; orgSlug: string; projectId: string }): ReactElement | null {
   if (work === null || work.findings.length === 0) return null;

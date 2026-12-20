@@ -13,7 +13,7 @@ import { StatusRegion } from '@/components/ui/StatusRegion';
 import { useSignOutPress } from '@/lib/client/signOutPress';
 
 /**
- * S-05's form (FR-ACC-03, UX-22; W-11 notes 2 and 3, SRS lines 2229-2250): one unticked box per
+ * S-05's form (FR-ACC-03, UX-22; W-11 notes 2 and 3): one unticked box per
  * text, each with its version, publication date and a link that opens the text (S-06) in a new
  * tab and says so. A press of the submit button with a box unticked sends nothing: each unticked
  * box gets its own error ("Tick this box to continue."), the kit's error summary at the top lists
@@ -27,7 +27,7 @@ interface AcceptancesFormBase {
   /** Sends the accepted kinds and shows its own outcome; it should not reject. */
   onAccepted: (kinds: AcceptedKind[]) => Promise<void>;
   busy?: boolean;
-  /** The heading in place of the mode's own (S-05 when a text changed: plan 1B Task 7). */
+  /** The heading in place of the mode's own (S-05 when a text changed). */
   heading?: string;
   /** What S-05 shows before a text's box when it changed (which text, which versions, what changed, its full words); such
    * a box then carries only its version line, as the link to the words is in what comes before it. */
@@ -60,7 +60,7 @@ export { acceptanceError };
 
 /**
  * What S-04 and S-05 post for the ticked kinds: each with the version the page rendered, so an
- * acceptance records the text the person was shown (threat A5; routes 30 and 31 refuse any other).
+ * acceptance records the text the person was shown (`/api/acceptances` and the invitation `register` endpoint refuse any other).
  */
 export function acceptancePairs(texts: readonly LegalTextVersion[], kinds: readonly AcceptedKind[]): AcceptancePair[] {
   return kinds.map((kind) => {
@@ -71,13 +71,16 @@ export function acceptancePairs(texts: readonly LegalTextVersion[], kinds: reado
   });
 }
 
-/** M-39's sentence when routes 30 or 31 refuse a version that is no longer current (409 `legal_text_changed`); else null. */
+/**
+ * M-39's sentence when `/api/acceptances` or the invitation `register` endpoint refuses a version that is no longer
+ * current (409 `legal_text_changed`); else null.
+ */
 export function legalTextChanged(status: number, body: unknown): string | null {
   const b = (typeof body === 'object' && body !== null ? body : {}) as { code?: unknown; error?: unknown };
   return status === 409 && b.code === 'legal_text_changed' && typeof b.error === 'string' ? b.error : null;
 }
 
-/** A refusal by route 30, 31 or 32, as S-04 and S-05 act on it. */
+/** A refusal by `/api/acceptances` or by the invitation `register` or accept endpoint, as S-04 and S-05 act on it. */
 export type SendFailure =
   | { kind: 'signin' }
   | { kind: 'change-password' }
@@ -85,13 +88,13 @@ export type SendFailure =
   | { kind: 'message'; text: string; link?: { href: string; label: string } }
   | { kind: 'refused' };
 
-/** The 429's `retryAfterSeconds` (contract error codes, rate_limited) in whole minutes rounded up, at least one. */
+/** The 429's `retryAfterSeconds` (rate_limited) in whole minutes rounded up, at least one. */
 function retryAfterMinutes(retryAfterSeconds: unknown): number {
   return typeof retryAfterSeconds === 'number' && retryAfterSeconds > 0 ? Math.ceil(retryAfterSeconds / 60) : 1;
 }
 
 /**
- * Any answer the caller's own success cases did not take (C4 CR-5 / SFH-9): a 401 goes to sign in;
+ * Any answer the caller's own success cases did not take: a 401 goes to sign in;
  * a 403 `must_change_password` (gate 2) to S-29; a 409 `legal_text_changed` reloads with M-39; a
  * 429 says how long to wait; any other 4xx with an `error` text shows that text; only a 5xx (or a
  * 4xx with no text) is `refused`, which `SendStatus` words by what was being sent (a problem on our
@@ -123,7 +126,7 @@ export function handleFailure(f: SendFailure, a: {
 
 export type RecordOutcome = { kind: 'recorded' } | SendFailure;
 
-/** What S-05 (and S-04's signed-in branch) does with route 30's answer. */
+/** What S-05 (and S-04's signed-in branch) does with the answer of `/api/acceptances`. */
 export function recordOutcome(status: number, body: unknown): RecordOutcome {
   return status === 204 ? { kind: 'recorded' } : failureOutcome(status, body);
 }
@@ -177,7 +180,7 @@ export function SendStatus({ send, what, sendingText, onRetry }: { send: SendSta
   );
 }
 
-// The sign-out press of S-04 and S-05 (rulings T16-Q11, T16-30, T16-31) is lib/client/signOutPress.ts, shared with the gate
+// The sign-out press of S-04 and S-05 is lib/client/signOutPress.ts, shared with the gate
 // frame's Sign out; re-exported here for this module's existing importers.
 export { signOutMessage, signOutPress, useSignOutPress, type LoadSignOut, type SignOutPhase } from '@/lib/client/signOutPress';
 

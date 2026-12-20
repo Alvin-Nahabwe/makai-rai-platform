@@ -1,4 +1,4 @@
-/* The tier word (design §7): a bordered tag in ink, no fill and no colour code; must-have in the heavier weight. Read from the
+/* The tier word: a bordered tag in ink, no fill and no colour code; must-have in the heavier weight. Read from the
    tokens only; the border stays in forced colours. */
 .tier-word {
   display: inline-block;

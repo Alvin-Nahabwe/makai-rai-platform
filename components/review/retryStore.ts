@@ -2,12 +2,12 @@ import type { RetryState } from '@/lib/client/retrySafeWrite';
 
 /**
  * The request id of a write whose reply was lost, kept in this tab's sessionStorage so that a reload replays it
- * instead of writing again (C4 ruling on hunter H1; FR-DEC-07). S-17 keeps one per review: the id is reused for the
+ * instead of writing again (FR-DEC-07). S-17 keeps one per review: the id is reused for the
  * next press whatever number the page now shows, since a lost seal usually landed and the page then shows the next
  * number; the server replays the first seal (200) or, if nothing landed, writes it. The open form keeps one per
  * project; `requestIdFor` reuses it only for the same stage and note. Cleared on a 201 or a 200 replay, and when a
  * number another write took makes a new id necessary. A storage that is missing, blocked or holds a damaged value
- * reads as no stored state: the page then keeps its id in memory only, as before (no persistence, never a throw).
+ * reads as no stored state: the page then keeps its id in memory only (no persistence, never a throw).
  */
 export type RetryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 

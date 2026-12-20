@@ -4,7 +4,7 @@ import type { FindingTier } from '@/types/content';
 import './TierWord.css';
 
 /**
- * A practice's tier as a word (design §7; feedback line 5: "What is a must have? What is optional but good to have?"): "Must-have"
+ * A practice's tier as a word (feedback: "What is a must have? What is optional but good to have?"): "Must-have"
  * or "Good practice", in a bordered tag. A word and a shape, never a colour (DESIGN.md: a status is a shape and a word); the
  * must-have tag is the heavier of the two so the order reads at a glance. Nothing for no tier (a gate, a team finding).
  * Server-rendered and shared by S-14, S-15 and the question page; it ships no script.

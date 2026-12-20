@@ -6,7 +6,7 @@ import { formatFingerprint } from '@/lib/seal/format';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
 /**
- * The sentences of S-16, S-17 and the review slots (W-7; 7.4.2 row S-16 / S-17, SRS line 2385; UX-18; M-28), built as
+ * The sentences of S-16, S-17 and the review slots (W-7; 7.4.2 row S-16 / S-17; UX-18; M-28), built as
  * pure functions from the words in lib/review/copy.ts, so the server pages, the client components and the tests read
  * one copy. No markup: every state is a sentence (NFR-A11Y-05, SC 1.4.1). Imported by client components, so it imports
  * types and pure modules only.
@@ -16,7 +16,7 @@ import { REVIEW_COPY } from '@/lib/review/copy';
 export function reviewStateLine(v: StageReviewView): string {
   const seal = v.latestSeal;
   if (seal === null) return REVIEW_COPY.state.notSealed;
-  if (v.latestSealUnreadable || !seal.bytesMatch) return REVIEW_COPY.state.damaged;   // Task 18 Q3 (b) (SRS 7.5.3 bans every form of "fail")
+  if (v.latestSealUnreadable || !seal.bytesMatch) return REVIEW_COPY.state.damaged;   // SRS 7.5.3 bans every form of "fail"
   if (v.changed !== null) return REVIEW_COPY.state.changed(v.changed.sealNumber, v.changed.changedQuestions.length + v.changed.changedFindings.length);
   return REVIEW_COPY.state.sealed(seal.sealNumber, formatDay(seal.sealedAt));
 }
@@ -38,12 +38,12 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 /** The decision statuses in the order the seal step counts them. */
 export const PREVIEW_STATUSES = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
 
-/** What the seal will hold, in the parts S-17 draws: the statement, the two count tables (S7) and the other lines. */
+/** What the seal will hold, in the parts S-17 draws: the statement, the two count tables and the other lines. */
 export type PreviewParts = {
   statement: string;
-  /** C 182: one row per status, every status, a zero included. */
+  /** One row per status, every status, a zero included. */
   statuses: ReadonlyArray<{ status: (typeof PREVIEW_STATUSES)[number]; count: number }>;
-  /** C 183: one row per reason code used, its label or (C11) the code itself when the content has no label for it. */
+  /** One row per reason code used, its label or the code itself when the content has no label for it. */
   reasons: ReadonlyArray<{ code: string; label: string; count: number }>;
   lines: readonly string[];
 };
@@ -83,7 +83,7 @@ export function previewLines(p: SealPreview, sealNumber: number, reasonLabels: R
   return [...lines, ...parts.lines];
 }
 
-/** The sealing states of 7.4.2 row S-16 / S-17; `lost` is followed by a Retry button (owner question B5). */
+/** The sealing states of 7.4.2 row S-16 / S-17; `lost` is followed by a Retry button. */
 export const SEAL_STATUS = Object.freeze({
   sending: REVIEW_COPY.confirm.sending,
   slow: REVIEW_COPY.confirm.slow,
@@ -96,20 +96,20 @@ export function sealAgainLabel(nextNumber: number): string {
   return REVIEW_COPY.review.sealAgain(nextNumber);
 }
 
-/** The unsaved decisions' link: S-11 with its drafts filter (DEC-b's address, contract G023). */
+/** The unsaved decisions' link: S-11 with its drafts filter. */
 export function draftsHref(orgSlug: string, projectId: string, stage: Stage): string {
   return `/orgs/${encodeURIComponent(orgSlug)}/projects/${encodeURIComponent(projectId)}/stages/${stage}?show=drafts`;
 }
 
 /**
- * "What sealing means" (AL-2's link, contract G050): Help's section of that name. The link's words are
+ * "What sealing means" (AL-2's link): Help's section of that name. The link's words are
  * HELP_COPY.sealing.heading, imported by the server pages that print it; this module is imported by client components, so
  * it does not import the Help copy itself.
  */
 export const SEAL_PROOF_HREF = '/help#what-sealing-means';
 
 /**
- * The question-set line (controller ruling on RE-5, owner copy): shown when the content running now is not the one the
+ * The question-set line: shown when the content running now is not the one the
  * latest seal was taken on, since "changed since seal" is counted against the running question set (FR-REV-05).
  */
 export function contentChangedLine(latestSeal: SealView | null, runningSemver: string): string | null {
@@ -127,7 +127,7 @@ const waitMinutes = (seconds: number | undefined) => {
 };
 
 /**
- * S-17's refusals (C4 CR-1, CR-4, SF-5; owner copy for number_taken and the sign-out). Retry is offered only for a
+ * S-17's refusals. Retry is offered only for a
  * server failure, where the same request id may still succeed; a taken number reloads the page so the button shows
  * the next one; a sign-out, a rate limit, a lowered role (M-09) and an archived project (M-12) say what to do instead.
  */
@@ -138,7 +138,7 @@ export function sealRefusal(out: Refused, sealNumber: number): RefusalLine {
   }
   if (status === 401) return { message: REVIEW_COPY.confirm.signedOut, retry: false, refresh: false };
   if (status === 429 || body.code === 'rate_limited') return { message: REVIEW_COPY.confirm.rateLimited(waitMinutes(body.retryAfterSeconds)), retry: false, refresh: false };
-  // M-12 and M-09's patterns for a seal (C4 CR-6 ruling, owner copy): nothing is kept on the device.
+  // M-12 and M-09's patterns for a seal: nothing is kept on the device.
   if (body.code === 'project_archived') return { message: REVIEW_COPY.confirm.archived, retry: false, refresh: false };
   if (status === 403 && body.code === 'forbidden') return { message: REVIEW_COPY.confirm.roleChanged, retry: false, refresh: false };
   return { message: REVIEW_COPY.confirm.server, retry: status >= 500, refresh: false };
@@ -158,7 +158,7 @@ export function openRefusal(out: Refused): RefusalLine {
 }
 
 /**
- * The seal step's refusals (design G2), on the open form's rules: its words for a sign-out, a rate limit, an archived
+ * The seal step's refusals, on the open form's rules: its words for a sign-out, a rate limit, an archived
  * project and a lowered role, since the request opens a review. A server problem names the button pressed (`button`),
  * which sends the same request id again. A refusal that is not a fault says the server's own message. A number another
  * open took (the service already tried twice) is said, with the button to press again, which returns the review that
@@ -177,8 +177,9 @@ export function sealRequestRefusal(out: Refused, button: string): RefusalLine {
 }
 
 /**
- * Whether a 2xx body is the seal route 13 answers (S-17 hunt H2): a reply that is not is treated as "may have been
- * sealed", so the same request id is kept and Retry replays it, instead of the page breaking on a bad fingerprint.
+ * Whether a 2xx body is the seal that a POST to `/api/v1/orgs/<slug>/projects/<id>/reviews/<reviewId>/seals` answers: a
+ * reply that is not is treated as "may have been sealed", so the same request id is kept and Retry replays it, instead
+ * of the page breaking on a bad fingerprint.
  */
 export function isSealBody(v: unknown): v is SealView {
   if (typeof v !== 'object' || v === null) return false;
@@ -187,7 +188,10 @@ export function isSealBody(v: unknown): v is SealView {
     && typeof s.fingerprint === 'string' && /^[0-9a-f]{64}$/.test(s.fingerprint);
 }
 
-/** Whether a 2xx body is the review route 12 answers, with an id to go to. */
+/**
+ * Whether a 2xx body is the stage review that a POST to `/api/v1/orgs/<slug>/projects/<id>/reviews` (or to its
+ * `reviews/seal-request`) answers, with an id to go to.
+ */
 export function isReviewBody(v: unknown): v is StageReviewView {
   return typeof v === 'object' && v !== null && typeof (v as { id?: unknown }).id === 'string' && (v as { id: string }).id !== '';
 }

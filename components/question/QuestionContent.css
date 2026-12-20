@@ -1,7 +1,6 @@
 /*
- * The guidance aside of the question page (components/question/QuestionContent.tsx; sketch assigned.html `aside`,
- * `.help`). Colours are the colour roles of app/globals.css, which both themes redefine, so text keeps 4.5:1 in light
- * and dark (NFR-A11Y-05).
+ * The guidance aside of the question page (components/question/QuestionContent.tsx). Colours are the colour roles of
+ * app/globals.css, which both themes redefine, so text keeps 4.5:1 in light and dark (NFR-A11Y-05).
  */
 
 /* A long word or address in a content text wraps instead of widening the page at 320px (SC 1.4.10). */
@@ -9,7 +8,7 @@
   overflow-wrap: break-word;
 }
 
-/* The headings are h2 (one level below the page's h1), at the sketch's 18px. */
+/* The headings are h2 (one level below the page's h1), at 18px. */
 .question-content > h2 {
   margin: 0 0 var(--space-2);
   color: var(--color-heading);
@@ -24,7 +23,7 @@
   line-height: var(--line-height-body);
 }
 
-/* The risk areas directly under "Why this is asked" (owner 17.5): the label with its definition, then one link each. */
+/* The risk areas directly under "Why this is asked": the label with its definition, then one link each. */
 .question-content__areas {
   margin: calc(-1 * var(--space-4)) 0 var(--space-6);
   font-size: var(--font-size-small);
@@ -61,13 +60,13 @@
   text-underline-offset: 3px;
 }
 
-/* The area's code after its name, in small type (voice rule 8: words before codes). */
+/* The area's code after its name, in small type (words before codes). */
 .question-content__area-code {
   color: var(--color-ink-muted);
   font-size: var(--font-size-small);
 }
 
-/* "Ways teams address this (n)": one folded control, the list opening in place (spec 9.3; sketch `.help`). */
+/* "Ways teams address this (n)": one folded control, the list opening in place. */
 .question-content__ways {
   border-block-start: 1px solid var(--color-border-container);
 }

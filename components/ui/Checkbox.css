@@ -1,4 +1,4 @@
-/* A checkbox (plan 1A Task 4; modern-web-guidance checkbox). The native input stays the target, drawn with
+/* A checkbox. The native input stays the target, drawn with
    `appearance: none`: a 2 px box in currentColor, and when checked a tick made of two borders. Borders and currentColor
    survive forced colours, where a background or a mask image would be dropped. The label's row is 44 px high. */
 .ui-checkbox {

@@ -26,8 +26,8 @@ const F = PROJECT_COPY.followUp;
 
 /**
  * The follow-up of one stage on the project page (S-10; FR-FUP-01, 02, 05). Overdue and an owner who cannot act are said
- * in words (UX-06): the word Overdue alone is red (spec 7.1, never inside a status label) with ": was due <date>" plain
- * after it; the owner who cannot act is a plain sentence naming them (not a status label: ruling L5-5 amended), followed
+ * in words (UX-06): the word Overdue alone is red (never inside a status label) with ": was due <date>" plain
+ * after it; the owner who cannot act is a plain sentence naming them (not a status label), followed
  * by what to do.
  */
 export function StageFollowUp({ orgSlug, projectId, stage, items, cannotAct }: StageFollowUpProps): ReactElement {

@@ -4,7 +4,7 @@ import type { DefinedTallyKind } from '@/components/ui/RouteRow';
 import type { Tally } from '@/lib/ui/marks';
 
 /**
- * Where S-10 first uses each defined term (spec 6, "a term is explained where it is first met"; plan 1A Task 9's rule,
+ * Where S-10 first uses each defined term (a term is explained where it is first met, as in
  * lib/vocabulary/firstUse.ts), so its definition shows there and nowhere else on the page. Pure: it reads the same counts
  * and reviews the page renders, in the page's order (the stages in order, and in each stage its stops in order), and
  * names the one place each term's words first appear. The stage names are each defined under their own heading, always.

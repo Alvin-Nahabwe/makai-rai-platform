@@ -1,8 +1,8 @@
 /*
- * The question page's column (components/question/RouteColumn.tsx): the stage's name with its plain meaning, one sentence,
- * the filter as a small select, the line (route-line.css), the link to all the stage's questions. The same line shows at
- * every width; below 72.5rem the column follows the main content (its place in the grid is workspace.css's). Sizes from
- * the locked sketch's `.route` rules. Design tokens only; no kit class restyled.
+ * The question page's column (components/question/RouteColumn.tsx): the stage's name with its plain meaning, one
+ * sentence, the filter as a small select, the line (route-line.css), the link to all the stage's questions. The same line
+ * shows at every width; below 72.5rem the column follows the main content (its place in the grid is workspace.css's).
+ * Design tokens only; no kit class restyled.
  */
 .route-column {
   /* The heading starts on the main column's top edge: the grid's own gap is the only space. */
@@ -23,7 +23,7 @@
 }
 
 /* The filter: a small labelled select above the line (the kit's Select is a 44 px form field; this one is the list's own
-   compact control: as wide as its words, 32 px tall at 14 px, with the kit's chevron; design fix round 1, S2-2). On a
+   compact control: as wide as its words, 32 px tall at 14 px, with the kit's chevron). On a
    touch screen it is 16 px and 44 px tall. The native picker opens, so a phone keeps its own. */
 .route-filter {
   display: flex;
@@ -96,7 +96,7 @@
   margin-block: var(--space-3) 0;
 }
 
-/* A link on a line of its own: a target of at least 24 by 24 (spec 7.5, SC 2.5.8). */
+/* A link on a line of its own: a target of at least 24 by 24 (SC 2.5.8). */
 .route-column__all a {
   display: inline-flex;
   align-items: center;

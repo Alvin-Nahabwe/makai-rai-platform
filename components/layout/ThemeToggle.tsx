@@ -4,12 +4,12 @@ import { Icon } from '@/components/ui/Icon';
 import { SHELL_COPY } from '@/lib/shell/copy';
 
 /**
- * The theme switch (plan 1A Task 11, ruling L2-47; modern-web-guidance `dark-mode-toggle`). Both labels are in the markup and
- * CSS shows the one that names the other theme (app/globals.css, moved there from components/layout/shell.css), so the server and the client render the same
- * thing and the words are right on first paint, before any script. The control's name changes with the state, so it carries
- * no aria-pressed. The words sit in their own span, so the rail can show the switch as an icon in a 44 px square beside Sign
- * out and keep the words as its accessible name (shell.css, the rail-fit ruling). A press sets <html data-theme> and stores the choice under `theme`, which the root layout's inline script
- * reads before paint.
+ * The theme switch. Both labels are in the markup and CSS shows the one that names the other theme (app/globals.css),
+ * so the server and the client render the same thing and the words are right on first paint, before any script. The
+ * control's name changes with the state, so it carries no aria-pressed. The words sit in their own span, so the rail
+ * can show the switch as an icon in a 44 px square beside Sign out and keep the words as its accessible name
+ * (shell.css). A press sets <html data-theme> and stores the choice under `theme`, which the root layout's inline
+ * script reads before paint.
  */
 export default function ThemeToggle({ onLight = false }: { onLight?: boolean }) {
   function toggle() {

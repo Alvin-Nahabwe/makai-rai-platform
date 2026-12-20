@@ -6,13 +6,13 @@ import { MAIN_CONTENT_ID } from '@/components/layout/SkipLink';
 /**
  * Whether the person's last input was the keyboard. Module state, so it outlives a client navigation from one question
  * to the next (the Next link pressed with Enter, then the new question's heading takes focus). It starts false, so the
- * script focus on a full page load draws no ring. The coordinator's message of 09:45 EAT: "Keep a visible focus ring for
- * keyboard users (only the script focus on load loses it)".
+ * script focus on a full page load draws no ring. Keyboard users keep a visible focus ring; only the script focus on load
+ * loses it.
  */
 let keyboardLast = false;
 
 /**
- * The focus cue of the question's heading (Shell gap 3, wide gap 18; coordinator's ruling 4). FocusOnArrival
+ * The focus cue of the question's heading. FocusOnArrival
  * (components/decision/FocusOnArrival.tsx, not changed) focuses the heading by script on every arrival, and Chrome
  * matches `:focus-visible` on a script focus when nothing had focus before, so a person who clicked a link saw a 3px
  * orange rectangle round the question. This island marks the heading `data-keyboard-focus` when it takes focus after

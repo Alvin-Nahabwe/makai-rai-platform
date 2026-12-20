@@ -38,8 +38,8 @@ import './Findings.css';
  * and this renders it, so a unit test renders the markup without the loader. Regions in W-5's order: the archived banner,
  * the header, the "decision now done" box, the mitigations, the ways to address it, the ways to close it, the history.
  * Every name and text a team typed is rendered as text (NFR-SEC-11). The words are `FINDINGS_COPY`'s (lib/findings/copy.ts).
- * "Overdue" is the one red word (spec 7.1): its own span, never inside a status label; a finding's state and a mitigation's
- * status stay text in `.status-label` (register D-385: no kit mark exists for them).
+ * "Overdue" is the one red word: its own span, never inside a status label; a finding's state and a mitigation's
+ * status stay text in `.status-label` (no kit mark exists for them).
  */
 
 /** Between the parts of a line: a middle dot with a space each side, as the account pages write it. */
@@ -50,13 +50,13 @@ const M = FINDINGS_COPY.mitigation;
 /** "<name> (<id>)", or the id alone when the content has no name for it. */
 const named = (id: string, name: string | null): string => (name === null || name === '' ? id : F.namedId(name, id));
 
-/** The mitigations section's heading: it stays on the page in every state, so a save that removes its toggle sends focus here (B1). */
+/** The mitigations section's heading: it stays on the page in every state, so a save that removes its toggle sends focus here. */
 const MITIGATIONS_HEADING = 'f-mitigations';
 
 /**
- * The update form's control list (rulings T4-R2, T4-R7): the finding's list, plus the mitigation's stored control when it is
- * outside that list, labelled as no longer offered (named when running content still holds it, else shown by its id), so
- * the select shows the value an unchanged save sends, and choosing "none" is a real change.
+ * The update form's control list: the finding's list, plus the mitigation's stored control when it is outside that list,
+ * labelled as no longer offered (named when running content still holds it, else shown by its id), so the select shows the
+ * value an unchanged save sends, and choosing "none" is a real change.
  */
 export function withStoredControl(d: FindingPageData, stored: string | null): FindingPageData['controls'] {
   return controlOptions(d.controls, stored, d.controlNames);
@@ -73,9 +73,9 @@ function formProps(d: FindingPageData) {
 }
 
 /**
- * F1 (the owner's decision, 14 Nov 2026): a mitigation written by "close by decision" stores no text. In the text's place
- * the card says why it closed, for those two kinds only and only when the text was never erased. An erased text, and an
- * action's null text, keep the empty line they had. Nothing stored changes.
+ * A mitigation written by "close by decision" stores no text. In the text's place the card says why it closed, for those
+ * two kinds only and only when the text was never erased. An erased text, and an action's null text, keep the empty line
+ * they had. Nothing stored changes.
  */
 function decisionClosureText(v: MitigationOnPage['current']): string | null {
   if (v.erasedFields.includes('what')) return null;
@@ -117,19 +117,18 @@ function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOn
   );
 }
 
-/** R3: the cause sentence of a closure line (rule A decided it in the loader). */
+/** The cause sentence of a closure line (decided in the loader). */
 const CAUSE_TEXT: Record<ClosureCause, string> = {
   changed: M.closedBecauseDecisionChanged, withdrawn: M.closedBecauseDecisionWithdrawn, no_longer_applies: M.closedBecauseNoLongerApplies,
   closed_by_decision: M.closedByDecision,
 };
 
 /**
- * The area whose controls S-15's Ways section lists, or null for no section. The section exists only for a risk area that has
- * controls (S-12 does the same for its gate question), and only while the finding shows them: on an area finding while an open
- * line is a practice some control covers, on an earlier finding while its question is (ruling T9-R3, design §5; the owner,
- * 2 Dec 2026, "Treat them the same"). An earlier finding's area is the one S-14 places it in (its question's primary area in
- * running content, design §6.6): the owner, 2 Dec 2026 ("Yes, show them"); its row keeps no risk area of its own, and none is
- * written to it (append-only).
+ * The area whose controls S-15's Ways section lists, or null for no section. The section exists only for a risk area that
+ * has controls (S-12 does the same for its gate question), and only while the finding shows them: on an area finding while
+ * an open line is a practice some control covers, on an earlier finding while its question is. An earlier finding's area is
+ * the one S-14 places it in (its question's primary area in running content); its row keeps no risk area of its own, and
+ * none is written to it (append-only).
  */
 function waysAreaOf(d: FindingPageData): string | null {
   const areaOfFinding = d.kind === 'earlier' ? d.area?.id ?? null : d.detail.riskArea;
@@ -141,12 +140,11 @@ function waysAreaOf(d: FindingPageData): string | null {
 const TERMS_ID = 'finding-term';
 
 /**
- * The terms defined under the finding's heading (spec 6; the house pattern for several terms first used near the top), in
- * the order the page uses them: "finding" (the back link holds its first use and names this definition); "accepted risk"
- * when the state says it or the accept form is offered; the decision statuses the header names (the status it was raised
- * from, the status that lets it close); the finding's stage and its risk area (the line under the heading); "seal" when a
- * seal holds the finding (its marker); and "mitigation", which the page always uses. The seal marker on this page stays
- * plain: the stage it names is defined here already.
+ * The terms defined under the finding's heading, in the order the page uses them: "finding" (the back link holds its first
+ * use and names this definition); "accepted risk" when the state says it or the accept form is offered; the decision
+ * statuses the header names (the status it was raised from, the status that lets it close); the finding's stage and its
+ * risk area (the line under the heading); "seal" when a seal holds the finding (its marker); and "mitigation", which the
+ * page always uses. The seal marker on this page stays plain: the stage it names is defined here already.
  */
 function findingTerms(d: FindingPageData): TermListItem[] {
   const f = d.detail;
@@ -155,7 +153,7 @@ function findingTerms(d: FindingPageData): TermListItem[] {
   const accepted = f.state === 'closed_accepted_risk' || (d.canAccept && f.state === 'open');
   const used = new Set<string>([f.source === 'shortfall' ? d.version?.status : null, d.closeByDecision?.status].filter((x): x is DecisionStatus => x !== null && x !== undefined && x !== 'withdrawn'));
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => STATUS_TERMS[s]);
-  // B4 I2: the gate's cause sentences. The header's closure line ("…no longer applies: the team answered No to the personal
+  // The gate's cause sentences. The header's closure line ("…no longer applies: the team answered No to the personal
   // data question.") comes before the line with the stage; the close box's ("…the personal data question, so this question
   // does not apply.") comes after the header. The box names no status: a gate's version has none.
   const closedByGate = d.closure?.cause === 'no_longer_applies';
@@ -169,9 +167,9 @@ function findingTerms(d: FindingPageData): TermListItem[] {
 }
 
 /**
- * `request`: the opener in the address (`?control=` from "Use this control", `?add=1` from S-14's "Add a mitigation"; design §7
- * S-15, fix round 1), worked out by `formRequestOf` in the page. A usable one opens the add form; a refused one is said in one
- * status line in the mitigations section (sfh C1), never dropped.
+ * `request`: the opener in the address (`?control=` from "Use this control", `?add=1` from S-14's "Add a mitigation"),
+ * worked out by `formRequestOf` in the page. A usable one opens the add form; a refused one is said in one status line in
+ * the mitigations section, never dropped.
  */
 export function FindingPageView({ data, request = { kind: 'none' } }: { data: FindingPageData; request?: FormRequest }): ReactElement {
   const d = data;
@@ -185,12 +183,11 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
     ? <>{F.acceptedHeaderStart}<bdi>{acceptedByName(f.acceptedRisk.acceptedBy)}</bdi>{F.acceptedHeaderOn(formatDay(f.acceptedRisk.receivedAt))}{f.acceptedRisk.lookAgainOn === null ? '' : F.checkAgainOn(formatDay(f.acceptedRisk.lookAgainOn))}</>
     : null;
-  // The area's controls: before the mitigations on an area or earlier finding, with "Use this control" (design §7 S-15; the
-  // owner, 2 Dec 2026, for an earlier finding), after them on a team finding.
+  // The area's controls: before the mitigations on an area or earlier finding, with "Use this control", after them on a team finding.
   const ways = waysArea === null ? null : (
     <section aria-labelledby="f-ways" className="finding-section">
       <h2 id="f-ways">{F.ways}</h2>
-      {/* Task 13 re-review m5: the area these controls belong to, which an earlier finding's page names nowhere else; in the words of
+      {/* The area these controls belong to, which an earlier finding's page names nowhere else; in the words of
           an area finding's header line ("Risk area: <name> (<id>)"). */}
       {d.kind === 'earlier' && d.area !== null ? <p>{F.riskArea} <bdi>{named(d.area.id, d.area.name)}</bdi></p> : null}
       <UseControlLinks d={d} />
@@ -200,15 +197,15 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   return (
     <div className="page-content finding-page">
       <ArchivedBanner archived={d.archived} />
-      {/* The link holds the page's first use of "finding": it names the definition under the heading (spec 6). */}
+      {/* The link holds the page's first use of "finding": it names the definition under the heading. */}
       <p className="finding-back-line">
         <ListLink href={`${base}/findings`} className="finding-back" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}>{markTerms(F.backToFindings, [TERM_FINDING])}</ListLink>
       </p>
       <header className="ui-page-header finding-header">
-        {/* Fix round 1, task M7: an earlier finding is headed by its gap sentence, as S-14's link reads, its question beneath. */}
+        {/* An earlier finding is headed by its gap sentence, as S-14's link reads, its question beneath. */}
         <h1 className="ui-page-header__title"><bdi>{d.kind === 'earlier' && d.gapSentence !== null ? d.gapSentence : d.title}</bdi></h1>
         {d.kind === 'earlier' && d.gapSentence !== null ? <p className="finding-header__question"><bdi>{d.title}</bdi></p> : null}
-        {/* The owner, 2 Dec 2026 ("Treat them the same"): an earlier finding stands for one line, so a flagged question says so, as its line would (design §5). */}
+        {/* An earlier finding stands for one line, so a flagged question says so, as its line would. */}
         {d.kind === 'earlier' && d.controlCoverage === 'none_covered' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
         <TermList idPrefix={TERMS_ID} items={findingTerms(d)} />
         <p><bdi className="status-label">{d.stateLabel}</bdi>{d.tier === null ? null : <>{SEP}<TierWord tier={d.tier} /></>}</p>
@@ -231,7 +228,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       <AreaLines d={d} />
       <AreaCloseBox d={d} />
       {d.closeBlocked ? (
-        // B2: the finding stays open while a mitigation is Planned or In progress, so no button; the cause, when
+        // The finding stays open while a mitigation is Planned or In progress, so no button; the cause, when
         // a closure is available, then the way on. Not named "Can be closed now": it cannot be.
         <section className="finding-close-box">
           {closing === null ? null : (

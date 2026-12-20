@@ -18,7 +18,7 @@ import './DecisionCard.css';
 
 const C = QUESTION_COPY.current;
 
-/** The corner's saved shape, 16 px; the phone's saved block draws the same shape at 24 px (design N4). */
+/** The corner's saved shape, 16 px; the phone's saved block draws the same shape at 24 px. */
 const SAVED_SHAPE = <SavedShape size={16} />;
 
 export type DecisionCardProps = {
@@ -29,19 +29,19 @@ export type DecisionCardProps = {
   /**
    * All open findings on this question, of any source (the seam's prop, kept). No sentence of the card counts them today:
    * the line on what this save will do reads the question's open shortfall finding, `data.openFinding`, the one a save
-   * acts on (coordinator's seam ruling, review round 1).
+   * acts on.
    */
   openFindingsOnQuestion: number;
 };
 
 /**
- * "Your decision" (owner's ruling R2, 15 November 2026; the locked sketch's form; spec 7.3 and 9.3): the whole decision
- * section of the question page for a person who may record, as one card. Its header holds the heading and, in the corner,
- * the saved mark of the current version (or "No decision yet.", or the withdrawn line); under it, quietly, who decided, who
- * entered it and the history link. Then the answer form (DecisionForm, the client component that owns every state of the
- * save, the draft and the conflict) with the current answer filled in, the line on what this save will do, Save beside the
- * next question; then More actions with the withdrawal. After a save the card stays open with the new current answer
- * filled in (R2, ruled 15 Nov). Null for a person who may not record: the page shows them the reading view.
+ * "Your decision": the whole decision section of the question page for a person who may record, as one card. Its header
+ * holds the heading and, in the corner, the saved mark of the current version (or "No decision yet.", or the withdrawn
+ * line); under it, quietly, who decided, who entered it and the history link. Then the answer form (DecisionForm, the
+ * client component that owns every state of the save, the draft and the conflict) with the current answer filled in,
+ * the line on what this save will do, Save beside the next question; then More actions with the withdrawal. After a
+ * save the card stays open with the new current answer filled in. Null for a person who may not record: the page shows
+ * them the reading view.
  *
  * Not a client component: the page renders it, and a save's router.refresh() renders it again with the new version.
  */
@@ -52,11 +52,11 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
   const decision = current !== null && current.status !== 'withdrawn' ? current : null;
   const S = UI_COPY.saved;
 
-  // The corner (lead's ruling D1, the sketch's .fh): one line, the saved shape (SavedShape: a page with a folded corner,
-  // its own form, not Done's mark; critique P1 4) and "Saved as version N · <saved date>" in the reader's zone;
-  // "No decision yet." with no version; the withdrawn line for a withdrawal. Not a live region: it is server-rendered
-  // filled, and the save's own status line announces the save. The date is the reader's and names its zone (review A
-  // A3-3), so it never reads as a contradiction of the foot's "Entered by", which is in East Africa time.
+  // The corner: one line, the saved shape (SavedShape: a page with a folded corner, its own form, not Done's mark) and
+  // "Saved as version N · <saved date>" in the reader's zone; "No decision yet." with no version; the withdrawn line for a
+  // withdrawal. Not a live region: it is server-rendered filled, and the save's own status line announces the save. The
+  // date is the reader's and names its zone, so it never reads as a contradiction of the foot's "Entered by", which is in
+  // East Africa time.
   const corner = current === null ? <p className="decision-card__none">{C.none}</p>
     : decision === null ? <p className="decision-card__none">{current.withdrawalCode === null ? C.withdrawnNoCode : C.withdrawn(WITHDRAWAL_CODE_LABELS[current.withdrawalCode])}</p>
     : (
@@ -66,18 +66,18 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
       </p>
     );
 
-  // Spec 9.3, after a save: "Entered by" and "Decided by" both shown, and "History: n versions"; spec 7.3's dates and its
-  // line on the platform. All quiet, at the card's foot (D1). The saved time is the reader's (spec 7.3) and "Entered by" is
-  // East Africa time (T3 item 9): both name their zone, so for a reader elsewhere the two never read as a contradiction.
+  // After a save: "Entered by" and "Decided by" both shown, and "History: n versions"; the dates and the line on the
+  // platform. All quiet, at the card's foot. The saved time is the reader's and "Entered by" is East Africa time: both name
+  // their zone, so for a reader elsewhere the two never read as a contradiction.
   // The line and its time are drawn here; the names before the time are the form's (CardEntryNames), by the name the tab heard
   // last, so the line names each person as the conflict view beside it does.
 
-  // The card's foot, rendered by the form inside its SaveHeldContext (reviews B M-r4-3, A M-1): its History and finding
+  // The card's foot, rendered by the form inside its SaveHeldContext: its History and finding
   // links are text while a Save waits or is out, as Next is, so none of them takes the person away from a Save not yet sent.
   const foot = current === null ? null : (
     <div className="decision-card__meta">
-      {/* The current version's seal markers (T3 item 7; plan 1C Task 6), in the foot, below the Save row: they cost the first
-          view no height. The card's first seal marker defines "seal" and the stage beside their first use (lane 6, X-5). */}
+      {/* The current version's seal markers, in the foot, below the Save row: they cost the first
+          view no height. The card's first seal marker defines "seal" and the stage beside their first use. */}
       <SealMarker seals={data.seals} defineTerms />
       {decision === null ? null : (
         <div className="decision-card__saved-lines">
@@ -95,7 +95,7 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
         <p><CardEntryNames /><time dateTime={decision.receivedAt}>{`${formatDay(decision.receivedAt, PLATFORM_ZONE)}, ${formatTime(decision.receivedAt, PLATFORM_ZONE)}`}</time>.</p>
       )}
       <p><HeldLink href={historyHref}>{QUESTION_COPY.reading.history(data.historyCount)}</HeldLink></p>
-      {/* Spec 9.3 (coordinator, T3b item 8 and T3c item 9): the page's own finding control in the card's foot. "View the
+      {/* The page's own finding control in the card's foot. "View the
           finding" whenever the question has an open finding; "Raise a finding about this question" after a save (a current
           decision that is not a withdrawal), for a role that may raise, about that version. */}
       <div className="decision-card__raise">
@@ -105,8 +105,8 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
     </div>
   );
 
-  // A phone (spec 7.3: the most visible thing after the question): the whole saved mark, first in the card. Rendered by the
-  // form inside SaveHeldContext, before the form, so its history link is text while a Save waits or is out (A3c-2).
+  // A phone (the most visible thing after the question): the whole saved mark, first in the card. Rendered by the
+  // form inside SaveHeldContext, before the form, so its history link is text while a Save waits or is out.
   const savedBlock = decision === null ? null : (
     <div className="decision-card__saved-block">
       <SavedMark saved={{ version: decision.versionNumber, savedAt: decision.receivedAt, decidedOn: decision.declaredDate }} historyHref={historyHref} live={false}
@@ -123,7 +123,7 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
       </div>
       <DecisionForm key={`${data.projectId}:${data.question.id}`} data={data} nextQuestion={next} stageHref={stageHref} foot={foot} lead={savedBlock} ownOrigin={platformOrigin()} />
       {/* Mounted whenever there is a current version, with the permission as a prop, so after a withdrawal it stays to say
-          "Withdrawn..." and to take focus (F12); it shows the More menu only while it can act. */}
+          "Withdrawn..." and to take focus; it shows the More menu only while it can act. */}
       {current !== null ? (
         <div className="decision-card__more">
           <WithdrawDecision

@@ -12,7 +12,7 @@ import { PRODUCT_NAME } from '@/lib/ui/title';
 export default function PublicHeader({ signInHref = '/login' }: { signInHref?: string }) {
   return (
     <header className="shell-public-header">
-      {/* prefetch off on this link only (plan 1A Task 12; rulings T12-x and T12-xii), to keep S-04's first visit inside
+      {/* prefetch off on this link only, to keep S-04's first visit inside
           NFR-PERF-02. UX-37 (MUST) forbids prefetching in the long lists and says nothing of shell links, so it is
           unaffected. SRS 7.6.4 rule 4 ends "the handful of shell links keep the default": this link is one of them and
           departs from that clause, in the direction of the rule's purpose (not fetching pages nobody opens): for a

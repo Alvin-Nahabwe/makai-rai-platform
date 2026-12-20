@@ -8,10 +8,10 @@ import type { UtcInstant } from '@/types/record';
 const NO_STORAGE = DECISION_FORM_COPY.noStorage;
 
 /**
- * The lines that say the text is kept in this browser, as they read when it can keep nothing (the coordinator's answer to
- * Q18 (a)): M-02 without its sentence about the copy; M-08 in the gate lines' shape, which says to copy the text first
- * and so, like the gate, is not followed by the no-storage line ("Save before you leave this page" cannot be done once
- * signed out). Every other line reads the same with or without storage.
+ * The lines that say the text is kept in this browser, as they read when it can keep nothing: M-02 without its sentence
+ * about the copy; M-08 in the gate lines' shape, which says to copy the text first and so, like the gate, is not followed
+ * by the no-storage line ("Save before you leave this page" cannot be done once signed out). Every other line reads the
+ * same with or without storage.
  */
 const WITHOUT_STORAGE: Partial<Record<SaveMessageId, string>> = {
   'M-02': DECISION_OUTCOME_COPY.save.slowNoStorage,
@@ -26,7 +26,7 @@ export type SaveStatusProps = { status: SaveStatusValue | null; draftSavedAt: Ut
  * so the first change is announced (a live region added with its text is often not read). Only the region of the
  * current message holds text, so each message is announced once. When the browser cannot keep drafts, a line that would
  * say the text is kept reads its no-storage form, and a failure's announcement carries the no-storage sentence too. The
- * no-storage line is plain text beside them. The unsaved line (plan line 925's sentence) is announced once: it
+ * no-storage line is plain text beside them. The unsaved line is announced once: it
  * sits in a polite, atomic live span that is always in the markup and holds only the sentence, so the span is there before
  * the line appears and its words, the same on every key, change once. No `role` on it: `role="status"` stays one element
  * (e2e/helpers/session.ts `saveStatus`). The sentence carries no time today, so there is no time span beside it.
@@ -39,7 +39,7 @@ export function unsavedShown({ status, draftSavedAt, storageUnavailable }: SaveS
 export function SaveStatus({ status, draftSavedAt, storageUnavailable }: SaveStatusProps): ReactElement {
   const text = status === null ? '' : (storageUnavailable ? WITHOUT_STORAGE[status.id] ?? status.text : status.text);
   const polite = status !== null && status.live === 'polite' ? text : '';
-  // F4: when the browser refused the draft, a failure's announcement says so too. Not on a gate (GATE) or a sign-out
+  // When the browser refused the draft, a failure's announcement says so too. Not on a gate (GATE) or a sign-out
   // (M-08): there the person cannot save until they pass it, so "Save before you leave this page" would be wrong, and
   // their line already says the browser cannot keep the text.
   const noStorage = storageUnavailable && status?.id !== 'GATE' && status?.id !== 'M-08';
@@ -50,8 +50,8 @@ export function SaveStatus({ status, draftSavedAt, storageUnavailable }: SaveSta
       <p role="alert" data-message-id={assertive === '' ? undefined : status?.id}>{assertive}</p>
       {storageUnavailable && assertive === '' ? <p className="text-muted">{NO_STORAGE}</p> : null}
       {/* The unsaved line also follows "Saved" when the person typed past the save: the field then holds newer text than
-          the one saved, and it is in this browser only (ruling on CR-1). */}
-      {/* Design N1 (SC 2.4.11): on a wide screen the save bar can be pinned to the screen's foot, where the whole sentence
+          the one saved, and it is in this browser only. */}
+      {/* SC 2.4.11: on a wide screen the save bar can be pinned to the screen's foot, where the whole sentence
           (three lines) grew it over the focused field. There the live span is clipped, not removed, so a screen reader still
           reads the whole sentence once, and the eye sees its first sentence only, beside it; the rest follows the bar in
           the card (DecisionForm), seen when the bar is back in its place. On a phone the live span shows as before. */}

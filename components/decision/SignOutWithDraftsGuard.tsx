@@ -35,7 +35,7 @@ export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: Si
   }
 }
 
-/** M-41 (SRS 7.5.7), without its two bracketed actions, which are the buttons below it (answer Q11). */
+/** M-41 (SRS 7.5.7), without its two bracketed actions, which are the buttons below it. */
 export const m41 = (n: number): string => DRAFTS_COPY.signOut.warning(n);
 
 /**
@@ -46,8 +46,7 @@ export const m41 = (n: number): string => DRAFTS_COPY.signOut.warning(n);
  *
  * The sign-outs a person starts purge this account's drafts: this guard, account deletion, sign out everywhere, the S-05
  * sign out and the S-04 sign outs (NFR-PRIV-06). Change password keeps them, as the session continues. An idle sign-out
- * runs no client code, so it keeps them (R-53, SRS line 5907), and the next account's sign-in removes them (ACC-b's
- * `purgeOtherAccounts`).
+ * runs no client code, so it keeps them, and the next account's sign-in removes them (`purgeOtherAccounts`).
  */
 export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWithDraftsGuardProps): ReactElement {
   const [count, setCount] = useState<number | null>(null);
@@ -86,7 +85,7 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
         >
           <p id="sign-out-drafts-text">{m41(count)}</p>
           <div className="form-actions">
-            {/* A plain link: S-21 is another unit's page, and this is not a navigation to prefetch. */}
+            {/* A plain link to S-21: this is not a navigation to prefetch. */}
             <a className="ui-button ui-button--secondary" href="/account#drafts-on-this-device" onClick={() => setCount(null)}>{DRAFTS_COPY.signOut.goToThem}</a>
             {/* Busy, not disabled: the press keeps its focus while the drafts are purged and the sign-out runs (kit Button). */}
             <Button variant="primary" busy={busy} onClick={() => { void deleteAndSignOut(); }}>{DRAFTS_COPY.signOut.deleteAndSignOut}</Button>

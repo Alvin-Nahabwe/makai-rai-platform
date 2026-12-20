@@ -18,9 +18,9 @@ import '@/components/ui/pageHeaderStyles';
 import './Findings.css';
 
 /**
- * S-14, the findings list of a project (SRS 7.4.2 S-14 row, UX-15, UX-07; owner default B40). No hooks: the page loads
+ * S-14, the findings list of a project (SRS 7.4.2 S-14 row, UX-15, UX-07). No hooks: the page loads
  * `FindingsPageData` and this renders it, so a unit test renders the markup without the loader. Groups in UX-15's order:
- * the three "Ready to close" groups (R3), the open findings of each stage under a heading that carries the count of what it
+ * the three "Ready to close" groups, the open findings of each stage under a heading that carries the count of what it
  * lists, "Accepted risks to check again", "Closed", "Withdrawn". An empty group is not shown. No element holds a number
  * summed across stages. Each list shows 50 items and "Show more" (UX-40); a stage heading still counts its whole group.
  * The words are `FINDINGS_COPY.list`'s (lib/findings/copy.ts).
@@ -38,7 +38,7 @@ const listUrl = (d: FindingsPageData, extra: Record<string, string>): string => 
 
 /**
  * One list of at most one page of items, with its "Show more" (UX-40). Under content that uses area findings the items stand under
- * their area headings (design §7; AreaBlocks.tsx) at `level`; otherwise one plain list, as before.
+ * their area headings (AreaBlocks.tsx) at `level`; otherwise one plain list.
  */
 function FindingList({ d, items, level, groupId, plain = false }: {
   d: FindingsPageData; items: readonly FindingListItem[]; level: 3 | 4; groupId: string; plain?: boolean;
@@ -55,12 +55,12 @@ function FindingList({ d, items, level, groupId, plain = false }: {
   );
 }
 
-/** Design §7 S-14 (G7): the stage does not apply to the project as described; its findings came from answers given before. */
+/** S-14: the stage does not apply to the project as described; its findings came from answers given before. */
 function NotApplying({ stage }: { stage: Stage }): ReactElement {
   return <p className="finding-not-applying">{FINDINGS_COPY.areas.stageNotApplying(STAGE_NAMES[stage])}</p>;
 }
 
-/** A stage's team findings, once, after its subgroups (design §7: "Team findings close each stage's list"; fix round 1, task M9). */
+/** A stage's team findings, once, after its subgroups. */
 function StageTeam({ d, g }: { d: FindingsPageData; g: StageGroupData }): ReactElement | null {
   const team = [...g.noMitigation, ...g.overdue, ...g.other].filter((f) => f.kind === 'team');
   if (team.length === 0) return null;
@@ -86,7 +86,7 @@ function Group({ id, heading, d, items }: { id: string; heading: string; d: Find
 const TERMS_ID = 'findings-term';
 
 /**
- * The terms defined under the heading (spec 6; the findings sketch): "finding", which the heading holds; "mitigation",
+ * The terms defined under the heading: "finding", which the heading holds; "mitigation",
  * which the stage groups' headings use ("Open, no mitigation yet"); the decision statuses the rows name ("From a
  * decision: Partly") or, for a project with no finding, the empty line names; and "accepted risk" when a row or a group
  * says it. Each is listed only when the page shows it.
@@ -118,7 +118,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
         <div>
           <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}`} className="finding-back">{L.backTo} <bdi>{d.projectName}</bdi></ListLink>
           <h1 className="ui-page-header__title" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}><Term of={TERM_FINDING}>{FINDINGS_COPY.titles.findings}</Term></h1>
-          {/* Fix round 1, task M1: the sketch's lead line, under content that uses area findings. */}
+          {/* The lead line, under content that uses area findings. */}
           {d.usesAreas ? <p className="finding-lead">{FINDINGS_COPY.areas.lead}</p> : null}
         </div>
         <TermList idPrefix={TERMS_ID} items={listTerms(d)} />
@@ -138,7 +138,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       ) : !hasAny ? (
         <p className="finding-empty">{L.emptyStage}</p>
       ) : null}
-      {/* Design §7 S-14 (G7): the not-applying line stands with its stage (fix round 1, task M5); here only for a stage whose
+      {/* S-14: the not-applying line stands with its stage; here only for a stage whose
           findings are all in the cross-stage groups, so it has no section of its own. */}
       {d.notApplying.filter((st) => !d.stages.some((g) => g.stage === st)).map((st) => <NotApplying key={st} stage={st} />)}
       <Group id="g-done" heading={L.decisionDone} d={d} items={d.decisionDone} />
@@ -146,7 +146,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       <Group id="g-gate-no" heading={L.gateNo} d={d} items={d.gateNo} />
       {d.stages.map((g) => (
         <section key={g.stage} aria-labelledby={`g-${g.stage}`} className="finding-group">
-          {/* The group's heading holds the page's first use of the stage's name: its meaning follows it (D1). */}
+          {/* The group's heading holds the page's first use of the stage's name: its meaning follows it. */}
           <h2 id={`g-${g.stage}`}><Term of={STAGE_TERMS[g.stage]}>{g.name}</Term>{FINDINGS_COPY.labels.stageCountRest(g.count)}</h2>
           <Definition of={STAGE_TERMS[g.stage]} as="p" />
           {d.notApplying.includes(g.stage) ? <NotApplying stage={g.stage} /> : null}
@@ -166,7 +166,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       <Group id="g-look-again" heading={L.lookAgain} d={d} items={d.lookAgain} />
       <Group id="g-closed" heading={L.closed} d={d} items={d.closed} />
       <Group id="g-withdrawn" heading={L.withdrawn} d={d} items={d.withdrawn} />
-      {/* R5 (S10): the lists first, then the raise form (it keeps id="raise", where S-12's link lands). */}
+      {/* The lists first, then the raise form (it keeps id="raise", where S-12's link lands). */}
       {d.raise === null ? null : <RaiseFindingForm orgSlug={d.orgSlug} projectId={d.projectId} data={d.raise} />}
     </div>
   );

@@ -37,10 +37,10 @@ export type DateFieldProps = {
 const PARTS = ['day', 'month', 'year'] as const;
 
 /**
- * A date as three numeric boxes, Day, Month and Year, with "Today" and the caller's shortcuts (plan 1A Task 4, spec
- * 7.5). Controlled: the component shows `value` and never fills a box by itself, so an empty value stays empty.
- * Pure helpers for the boxes are lib/ui/dateParts.ts. The boxes have no `name`: a form that posts FormData carries the
- * date itself. A fieldset's error follows its legend and hint, before the boxes, as RadioCards and CheckboxGroup do.
+ * A date as three numeric boxes, Day, Month and Year, with "Today" and the caller's shortcuts. Controlled: the component
+ * shows `value` and never fills a box by itself, so an empty value stays empty. Pure helpers for the boxes are
+ * lib/ui/dateParts.ts. The boxes have no `name`: a form that posts FormData carries the date itself. A fieldset's error
+ * follows its legend and hint, before the boxes, as RadioCards and CheckboxGroup do.
  */
 export function DateField({
   idPrefix, legend, hint, value, onChange, error, required = false, shortcuts = [], showToday = false, errorId, disabled = false,

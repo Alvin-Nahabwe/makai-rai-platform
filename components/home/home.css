@@ -1,13 +1,12 @@
-/* Home (spec 9.1), to the sketch directions/surfaces/home.png and its home.html: the welcome over a rule, then two
-   columns from 1024 px (the sketch's 600 and 456, kept as a ratio, 56 px apart), one column below in reading order.
-   Sizes are the sketch's, through the kit's tokens where one exists; 15 px (0.9375rem) is the sketch's own step between
+/* Home: the welcome over a rule, then two columns from 1024 px (600 and 456, kept as a ratio, 56 px apart), one column
+   below in reading order. Sizes go through the kit's tokens where one exists; 15 px (0.9375rem) is the step between
    the small and the body size. Colours are roles only: the action orange on the one primary button and the "you are
-   here" marks, red only on the word "Overdue" and an overdue date (spec 7.1), marks in the mark ink. Every name and
+   here" marks, red only on the word "Overdue" and an overdue date, marks in the mark ink. Every name and
    question wraps rather than widening the page (320 px with a 70-character name: no sideways scroll).
 
-   One gutter (fix round 2, #2): Home's root is `.page-content home`, and `.home` adds no top or side padding of its own.
-   The shell branch zeroes `.page-content`'s padding inside the shell, so after that merge the shell's 32 px is the only
-   gutter; until then `.page-content` keeps its own. */
+   One gutter: Home's root is `.page-content home`, and `.home` adds no top or side padding of its own.
+   The shell zeroes `.page-content`'s top and side padding inside the shell (components/layout/shell.css), so the
+   shell's gutter is the only one. */
 
 .home {
   box-sizing: border-box;
@@ -46,7 +45,7 @@
   color: var(--color-ink);
 }
 
-/* The two columns. Each column is a stack with the sketch's 28 px between sections. */
+/* The two columns. Each column is a stack with 28 px between sections. */
 .home-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -90,7 +89,7 @@
   margin-block-start: var(--space-3);
 }
 
-/* Terms with their definitions under a heading (the sketch's note under "Waiting on you"). */
+/* Terms with their definitions under a heading. */
 .home-terms {
   margin: var(--space-1) 0 0;
   font-size: var(--font-size-small);
@@ -118,7 +117,7 @@
   min-inline-size: 0;
 }
 
-/* The next step: the one primary action of the page (sketch .next). */
+/* The next step: the one primary action of the page. */
 .home-next {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
@@ -131,7 +130,7 @@
 }
 
 .home-next__here {
-  color: var(--color-action-text);   /* the lighter action tint in dark, the action orange in light (design review #17) */
+  color: var(--color-action-text);   /* the lighter action tint in dark, the action orange in light */
 }
 
 .home-next__here-dot {
@@ -175,8 +174,8 @@
   color: var(--color-ink-muted);
 }
 
-/* Two controls of one height, primary first, each label on one line. They span the card's width under the ring (fix
-   round 2, #1), so both sit on one row at 1280; when the two do not fit, each takes the full width. */
+/* Two controls of one height, primary first, each label on one line. They span the card's width under the ring, so
+   both sit on one row at 1280; when the two do not fit, each takes the full width. */
 .home-next__actions {
   grid-column: 1 / -1;
   display: flex;
@@ -191,7 +190,7 @@
   white-space: nowrap;
 }
 
-/* Lists of plates: a mitigation, a finding, a review (sketch .plate). */
+/* Lists of plates: a mitigation, a finding, a review. */
 .home-plates {
   margin: 0;
   padding: 0;
@@ -247,7 +246,7 @@
   color: var(--color-ink);
 }
 
-/* Red on the word "Overdue" and on an overdue date (spec 7.1, 9.1); the clock beside the word is the word's own. Inline,
+/* Red on the word "Overdue" and on an overdue date; the clock beside the word is the word's own. Inline,
    so a link's underline runs under the word and the words after it as one line. */
 .home-overdue {
   font-weight: var(--font-weight-bold);
@@ -259,7 +258,7 @@
   vertical-align: -0.2em;
 }
 
-/* The changes (sketch .since): the day in a narrow column, a rule over the list and under each row. */
+/* The changes: the day in a narrow column, a rule over the list and under each row. */
 .home-changes__list {
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -301,7 +300,7 @@
   color: var(--color-ink-muted);
 }
 
-/* The project and its three stages (sketch .proj, .stage). */
+/* The project and its three stages. */
 .home-project__name a {
   color: var(--color-heading);
   text-decoration: none;
@@ -428,7 +427,7 @@ h3.home-project__name {
   color: var(--color-mark);
 }
 
-/* The count in bold ink, as the sketch sets it ("9 done", design review #10). */
+/* The count in bold ink ("9 done"). */
 .home-tally__count {
   font-weight: var(--font-weight-bold);
   color: var(--color-ink);
@@ -454,12 +453,12 @@ h3.home-project__name {
 .home-stage__next a {
   display: inline-flex;
   align-items: center;
-  min-block-size: 24px;   /* the way into a stage's recording: at least a 24 px target (design review #23) */
+  min-block-size: 24px;   /* the way into a stage's recording: at least a 24 px target */
   color: var(--color-link);
   text-underline-offset: 0.15em;
 }
 
-/* The other projects and All projects (sketch .more). */
+/* The other projects and All projects. */
 .home-more {
   display: flex;
   flex-direction: column;
@@ -521,7 +520,7 @@ h3.home-project__name {
 }
 
 
-/* A term's definition at its first use inside a card, a plate or a list row (spec 6): the kit's hint line, one step
+/* A term's definition at its first use inside a card, a plate or a list row: the kit's hint line, one step
    smaller where the line around it is small. */
 .home-next .ui-definition,
 .home-plate .ui-definition {
@@ -546,7 +545,7 @@ h3.home-project__name {
   margin: 2px 0 0;
 }
 
-/* A stage's name never breaks at its hyphen (design review #14). */
+/* A stage's name never breaks at its hyphen. */
 .home-stage-name {
   white-space: nowrap;
 }
@@ -563,8 +562,8 @@ h3.home-project__name {
   font-size: inherit;
 }
 
-/* An Owner's or Admin's lists as compact rows (design review #7): the title on one line, the state line under it, a rule
-   between rows, as the sketch's "Since" rows. */
+/* An Owner's or Admin's lists as compact rows: the title on one line, the state line under it, a rule
+   between rows, as the "Since" rows. */
 .home-rows {
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -609,7 +608,7 @@ h3.home-project__name {
   padding-block-start: var(--space-4);
 }
 
-/* G5: what a person gets, under the lead sentence. */
+/* What a person gets, under the lead sentence. */
 .home-first__gets {
   line-height: 1.5;
 }

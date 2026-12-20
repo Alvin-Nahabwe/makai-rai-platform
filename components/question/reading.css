@@ -1,11 +1,10 @@
 /*
- * The reading view for a Reviewer or a Viewer (components/question/ReadingDecision.tsx and ReadingAside.tsx), to
- * directions/surfaces/viewer-reading.html: its values copied onto the kit's roles (app/globals.css), so both themes hold.
- * The sketch's 15 px steps (figcaption, evidence rows, aside text) are the body size, 16 px, and its 13 px small text is
- * the small size, 14 px: the spec's ramp (7.4, body 16, small 14) over the sketch's values (design reviews 1 and 2).
+ * The reading view for a Reviewer or a Viewer (components/question/ReadingDecision.tsx and ReadingAside.tsx):
+ * its values are on the kit's roles (app/globals.css), so both themes hold. The figcaption, evidence rows and aside text
+ * are the body size, 16 px, and the small text is the small size, 14 px (the ramp: body 16, small 14).
  */
 
-/* The card: one white surface with its border, radius 8 and soft shadow (sketch .rec). */
+/* The card: one white surface with its border, radius 8 and soft shadow. */
 .reading-decision {
   padding: var(--space-4) var(--space-6) var(--space-3);
   border: 1px solid var(--color-border-container);
@@ -15,7 +14,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The heading left, the status mark and its words right (sketch .rh, .state); they wrap under each other when narrow. */
+/* The heading left, the status mark and its words right; they wrap under each other when narrow. */
 .reading-decision__head {
   display: flex;
   flex-wrap: wrap;
@@ -41,7 +40,7 @@
   margin: 0;
 }
 
-/* The reason as a quotation on the paper ground (sketch blockquote). */
+/* The reason as a quotation on the paper ground. */
 .reading-decision__reason {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -53,7 +52,7 @@
   quotes: '“' '”';
 }
 
-/* The sketch's quotation marks: the reason is what the team wrote, quoted. */
+/* The quotation marks: the reason is what the team wrote, quoted. */
 .reading-decision__reason::before {
   content: open-quote;
 }
@@ -95,7 +94,7 @@
   font-size: var(--font-size-small);
 }
 
-/* The evidence under a rule (sketch .ev). */
+/* The evidence under a rule. */
 .reading-evidence {
   margin-block-start: var(--space-3);
   padding-block-start: var(--space-2);
@@ -157,7 +156,7 @@
 }
 
 /* The host the link really goes to, quieter than the author's name for it, so a name that copies this suffix cannot pass
-   for it (review M1): regular weight in muted ink. */
+   for it: regular weight in muted ink. */
 .reading-evidence__host {
   color: var(--color-ink-muted);
   font-weight: var(--font-weight-regular);
@@ -167,7 +166,7 @@
   margin-inline-start: 6px;
 }
 
-/* The reader's aside (sketch aside): the sealed copy, the role note, the way on, 16 px apart. */
+/* The reader's aside: the sealed copy, the role note, the way on, 16 px apart. */
 .reading-aside {
   display: flex;
   flex-direction: column;
@@ -190,8 +189,8 @@
   margin-block-start: var(--space-1);
 }
 
-/* A definition with its term, in the reading view's small text wherever it sits (design review 3
-   S4-N8): `p.` matches `.reading-aside p` in specificity and this rule comes after it, so the aside's body size does not
+/* A definition with its term, in the reading view's small text wherever it sits:
+   `p.` matches `.reading-aside p` in specificity and this rule comes after it, so the aside's body size does not
    reach it. */
 p.reading-def {
   margin: var(--space-1) 0 0;
@@ -205,7 +204,7 @@ p.reading-def {
   font-weight: var(--font-weight-semibold);
 }
 
-/* The role note in a small bordered box with the eye (sketch .role). */
+/* The role note in a small bordered box with the eye. */
 .reading-aside__note {
   display: flex;
   gap: var(--space-2);
@@ -221,7 +220,7 @@ p.reading-def {
   color: var(--color-heading);
 }
 
-/* The way on: the one primary link, 48 px high as sketched, and the position under it (sketch .nextq). */
+/* The way on: the one primary link, 48 px high, and the position under it. */
 .reading-aside__next {
   margin-block-start: var(--space-1);
 }

@@ -62,7 +62,7 @@ function mistake(message: string): void {
 const shown = (node: ReactNode) => node !== undefined && node !== null && node !== false;
 
 /**
- * A data table (plan 1A Task 5; modern-web-guidance `responsive-table`, `sortable-table`). The wrapper is a region named
+ * A data table. The wrapper is a region named
  * by the caption and focusable, so a keyboard can scroll it. A sortable header holds a button whose text is the column's
  * label alone; only the sorted header carries aria-sort; one visually hidden status line says the sort in the column's
  * own words, and is empty while nothing is sorted. Under a 640 px container the rows become cards (Table.css), each cell

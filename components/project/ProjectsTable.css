@@ -1,5 +1,4 @@
-/* S-32, Projects: the kit's Table dressed as the Route's list surface, as the findings sketch draws its
-   table (records/plans/2026-11-11-ux-redesign/directions/surfaces/findings.html): a white surface with a container border
+/* S-32, Projects: the kit's Table dressed as the Route's list surface: a white surface with a container border
    on the cool ground, a quiet header row, each row header the item plate (the name in words, its small line, then its one
    line of state). The Actions column is sized to its content. Only tokens; every colour holds in both themes. Under
    640 px of the table's own width the kit's card layout takes over and the surface's chrome is dropped. */
@@ -51,7 +50,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The state in ink, with the archive icon before "Archived" (spec 7.5: status by shape and word, in ink). */
+/* The state in ink, with the archive icon before "Archived" (status by shape and word, in ink). */
 .projects-list__state {
   display: flex;
   align-items: center;
@@ -129,7 +128,7 @@
 
 /* As cards: the plate, then Unarchive directly under it with no "Actions" label. Only the Actions cell (the kit's end
    column) is touched: its label is hidden, and when it holds no Unarchive (an active row) it gives up its margin, so it
-   takes no room and stays in the accessibility tree as an empty cell (re-review N4). */
+   takes no room and stays in the accessibility tree as an empty cell. */
 @container (width < 640px) {
   .projects-list .ui-table tbody td.ui-table__end .ui-table__cell-label {
     display: none;

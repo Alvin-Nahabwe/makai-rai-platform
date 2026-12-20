@@ -30,13 +30,13 @@ const FIELD_ID: Readonly<Record<string, string>> = { withdrawalCode: CODE_ID, re
 
 /**
  * Withdraw this decision (FR-DEC-08, UX-29, UX-42), on S-12 and S-13: a new version with status "withdrawn", through
- * route 2. The inline confirmation names the question and the consequence, its button repeats the action, and it holds
- * what kind of mistake it was and the explanation, both required. Focus moves to its first field when it opens and back
- * to the trigger on Cancel. A pressed Retry stays, busy and focused, while its own request is out; after a failure that
- * can be retried focus is on Retry, after one that cannot it is on the control, and after a withdrawal on the result line
- * (register D-398 item 4). Nothing is shown when the person may not withdraw this version (an assessor may withdraw only a version
- * they entered; owners and admins any): the server refuses anyway (DEC-a obligation D3). The status is said in this
- * component's own `role="status"`; failures in `role="alert"`.
+ * `POST /api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal`. The inline confirmation names the question and
+ * the consequence, its button repeats the action, and it holds what kind of mistake it was and the explanation, both
+ * required. Focus moves to its first field when it opens and back to the trigger on Cancel. A pressed Retry stays, busy and
+ * focused, while its own request is out; after a failure that can be retried focus is on Retry, after one that cannot it is
+ * on the control, and after a withdrawal on the result line. Nothing is shown when the person may not withdraw this version
+ * (an assessor may withdraw only a version they entered; owners and admins any): the server refuses anyway. The status is
+ * said in this component's own `role="status"`; failures in `role="alert"`.
  */
 export function WithdrawDecision(p: WithdrawDecisionProps): ReactElement | null {
   const router = useRouter();
@@ -79,7 +79,7 @@ export function WithdrawDecision(p: WithdrawDecisionProps): ReactElement | null 
   }, [open]);
 
   // After a withdrawal the control is gone (the question has no decision left to withdraw), so focus, which was in the
-  // confirmation, moves to the result line instead of falling to the page (F12): once when the reply comes (after the
+  // confirmation, moves to the result line instead of falling to the page: once when the reply comes (after the
   // effect above has returned focus to the trigger), and again when the refresh brings the withdrawn version and the
   // line is the only thing left. Declared after that effect so it runs after it.
   // The refresh shortens the page above the line (by 370 px at 320 by 568, measured 14 Nov 2026), and focus's own scroll

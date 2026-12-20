@@ -28,7 +28,7 @@ const C = PROJECT_COPY.stage;
 const F = PROJECT_COPY.followUp;
 const SEP = ' · ';
 
-/** Each stage's plain meaning, the vocabulary's sentence (decision D1, X-5), shown under its name. */
+/** Each stage's plain meaning, the vocabulary's sentence, shown under its name. */
 const STAGE_TERM: Readonly<Record<Stage, DefinedEntry>> = { 'pre-processing': TERM_STAGE_1, 'in-processing': TERM_STAGE_2, 'post-processing': TERM_STAGE_3 };
 
 /** The status words a tally may define, with the term whose name the (i) button says. */
@@ -38,7 +38,7 @@ const STATUS_TERM: Readonly<Record<DefinedTallyKind, DefinedEntry>> = {
 
 /** `children` marked as the first use of `term` when `first`, else as they are. */
 const used = (first: boolean, term: DefinedEntry, children: ReactNode): ReactNode => (first ? <Term of={term}>{children}</Term> : children);
-/** The term's definition one step away, as the (i) toggletip right after its first use (owner's ruling of 15 Nov 2026, 21:32), or nothing. */
+/** The term's definition one step away, as the (i) toggletip right after its first use, or nothing. */
 const defined = (first: boolean, term: DefinedEntry): ReactNode => (first ? <TermTip of={term} label={P.whatMeans(term.term)} /> : null);
 /** A stage's question list (S-11). */
 const stagePath = (base: string, stage: Stage): string => `${base}/stages/${stage}`;
@@ -47,16 +47,16 @@ export type StageLineProps = {
   stage: Stage; base: string; counts: StageCounts; route: StageRoute;
   followUp: { items: FollowUpItem[]; cannotAct: FollowUpItem[] }; reviews: readonly StageReviewView[];
   canOpenReview: boolean; uses: FirstUses;
-  /** G7: whether the project's development stage leaves this stage in. False reads "Doesn't apply to this project yet"; the stage stays openable. */
+  /** Whether the project's development stage leaves this stage in. False reads "Doesn't apply to this project yet"; the stage stays openable. */
   applies: boolean;
   /** Whether the person may record here: the next link reads "Continue", else "View" (same target, read only). */
   canRecord: boolean;
-  /** I1: the question Home names as the next step (loadContinueTarget), when it is in this stage; the next link points at it instead of the first open question. */
+  /** The question Home names as the next step (loadContinueTarget), when it is in this stage; the next link points at it instead of the first open question. */
   continueId?: string | null;
 };
 
 /**
- * One stage of S-10 as a vertical line of stops (Route R5; spec 9.2; the sketch `surfaces/project.png`): exactly five
+ * One stage of S-10 as a vertical line of stops: exactly five
  * stops, always, so the three lines' stops share rows (a subgrid, ProjectPage.css): the stage (with its progress bar and
  * the link to its next question), what is still open, what is recorded so far, its reviews, and the
  * last stop with what is left and the link to the stage's questions. Counts are
@@ -79,9 +79,9 @@ export function StageLine(p: StageLineProps): ReactElement {
       <StillOpen {...p} />
       <div className="stage-line__stop stage-line__stop--recorded">
         <h3>{C.recorded}</h3>
-        {/* What is recorded, as the tally in words with the kit's mark beside each count; no row of marks per question (owner's
-            ruling of 15 Nov 2026 20:50, the sketch's counts). The no-decision questions are still open, so the tally leaves
-            them out ("No decisions recorded yet", FR-PRJ-02); Still open counts them and links to them. */}
+        {/* What is recorded, as the tally in words with the kit's mark beside each count; no row of marks per question. The
+            no-decision questions are still open, so the tally leaves them out ("No decisions recorded yet", FR-PRJ-02);
+            Still open counts them and links to them. */}
         <div className="ui-route-row">
           <RouteTally tally={{ ...p.route.tally, no_decision: undefined }} define={tallyDefinitions(p.uses, p.stage)} />
         </div>
@@ -118,7 +118,7 @@ function StillOpen(p: StageLineProps): ReactElement {
   const all = [...p.followUp.items, ...p.followUp.cannotAct].sort(compareFollowUp);
   const overdue = all.filter((i) => i.overdue);
   // The rest of the stage's open mitigations, one line to the Findings page, where each is listed and can be reassigned
-  // (owner's ruling of 15 Nov 2026 20:50; a departure from FR-FUP-01/05's list on S-10, which the owner made).
+  // (a departure from FR-FUP-01/05's list on S-10).
   const others = all.length - overdue.length;
   const m = p.uses.mitigation?.stage === p.stage ? p.uses.mitigation.at : null;
   const findingFirst = p.uses.finding !== null && p.uses.finding.stage === p.stage;
@@ -128,7 +128,7 @@ function StillOpen(p: StageLineProps): ReactElement {
       {!hasOpenWork(c) ? <p>{C.nothingOpen}</p> : (
         <ul className="stage-line__open" role="list">
           {c.noDecision > 0 ? (
-            // A count, not the questions' names (owner's ruling, 15 Nov 2026 19:20): the link leads to the filtered list.
+            // A count, not the questions' names: the link leads to the filtered list.
             <li><ListLink href={`${stageHref}?show=no_decision`}>{C.noDecisionQuestions(c.noDecision)}</ListLink></li>
           ) : null}
           {c.openFindings > 0 ? (
@@ -166,7 +166,7 @@ function StillOpen(p: StageLineProps): ReactElement {
 
 /**
  * One kit plate per mitigation, never run together: the text (linking to its finding), then "Assigned to: <name> ·
- * <status> · was due <date>" with only "was due <date>" in the overdue red (spec 7.1), the name in ink; a person who can no
+ * <status> · was due <date>" with only "was due <date>" in the overdue red, the name in ink; a person who can no
  * longer act is said in two plain sentences.
  */
 function Plates({ items, base }: { items: readonly FollowUpItem[]; base: string }): ReactElement {
@@ -193,7 +193,7 @@ function Plates({ items, base }: { items: readonly FollowUpItem[]; base: string 
   );
 }
 
-/** The stage's reviews (spec 9.2): each one's name, its number and state, its purpose, and for one not sealed what to look at first. */
+/** The stage's reviews: each one's name, its number and state, its purpose, and for one not sealed what to look at first. */
 function Reviews(p: StageLineProps): ReactElement {
   const reviewsBase = `${p.base}/reviews`;
   const sr = p.uses.stageReview !== 'share' && p.uses.stageReview.stage === p.stage ? p.uses.stageReview.at : null;
@@ -212,7 +212,7 @@ function Reviews(p: StageLineProps): ReactElement {
                 <ReviewState review={r} base={p.base} uses={p.uses} />
               </p>
               {r.preparedForErased !== null ? <p className="review-list__meta">{REVIEW_COPY.review.facts.preparedFor}: {REVIEW_COPY.mounted.noteErased(formatDay(r.preparedForErased.erasedOn))}</p>
-                // The note is team-typed: only it sits in <bdi>, so right-to-left text cannot reorder the line (merge review M-2).
+                // The note is team-typed: only it sits in <bdi>, so right-to-left text cannot reorder the line.
                 : r.preparedFor !== null ? <p className="review-list__meta">{REVIEW_COPY.review.facts.preparedFor}: <bdi>{r.preparedFor}</bdi></p> : null}
               {r.latestSeal === null ? <BeforeSealing counts={p.counts} base={p.base} stage={p.stage} /> : null}
             </li>
@@ -230,7 +230,7 @@ function Reviews(p: StageLineProps): ReactElement {
 }
 
 /**
- * A review's state after its number, all in the one line (owner's ruling of 15 Nov 2026, 21:32): not sealed yet; the damaged
+ * A review's state after its number, all in the one line: not sealed yet; the damaged
  * seal's first sentence (said first, as reviewStateLine does; the review page holds the rest); or "sealed <date>" in the
  * reader's zone, then how many decisions and findings changed since, as one count linking to the review, which lists them.
  */
@@ -250,7 +250,7 @@ function ReviewState({ review: r, base, uses }: { review: StageReviewView; base:
   );
 }
 
-/** M11: for a review not sealed yet, what is still open in its stage, each above zero and each a link; or that nothing is. */
+/** For a review not sealed yet, what is still open in its stage, each above zero and each a link; or that nothing is. */
 function BeforeSealing({ counts: c, base, stage }: { counts: StageCounts; base: string; stage: Stage }): ReactElement {
   const stageHref = stagePath(base, stage);
   const items: Array<{ key: string; href: string; words: string }> = [];
@@ -267,11 +267,11 @@ function BeforeSealing({ counts: c, base, stage }: { counts: StageCounts; base: 
 }
 
 /**
- * G4 and G7 in the head stop: "N of M questions recorded" with a bar (a `<progress>`, named and valued in the same words, because
+ * The head stop: "N of M questions recorded" with a bar (a `<progress>`, named and valued in the same words, because
  * a bare one is read as a percentage), then "Next: Question N · Continue" to the stage's first question with no decision. N and M
  * come from `stageProgress` alone: an answered gate counts as recorded though byStatus does not hold it. `data-stage-bar` is what
  * the no-score rule allows (DESIGN.md; e2e/helpers/noScore.ts). A stage the project does not reach says so instead, and keeps its
- * link in the last stop; with answers already given it shows them too, since answers are never hidden (G7).
+ * link in the last stop; with answers already given it shows them too, since answers are never hidden.
  */
 function Progress(p: StageLineProps): ReactElement | null {
   const { recorded, recordable } = stageProgress(p.counts);
@@ -292,7 +292,7 @@ function Progress(p: StageLineProps): ReactElement | null {
           <progress className="stage-line__bar" max={Math.max(recordable, 1)} value={recorded} aria-labelledby={wordsId} aria-valuetext={name} />
         </div>
       )}
-      {/* D-418 (design §7 Project page): a stage that does not apply but holds answers keeps its next-question link; only a hidden one has none. */}
+      {/* A stage that does not apply but holds answers keeps its next-question link; only a hidden one has none. */}
       {first !== undefined && !hidden ? (
         <p className="stage-line__next-row">
           <ListLink className="stage-line__next-link" href={first.href}>{P.overview.nextQuestion(at + 1, p.canRecord)}</ListLink>

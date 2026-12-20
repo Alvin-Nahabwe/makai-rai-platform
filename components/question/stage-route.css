@@ -1,8 +1,7 @@
-/* All questions, the stage page, as the route's page variant (plan 1C Task 3, spec 7.2 and 8; owner's answer R1, lane 1
-   Task 2): the head (breadcrumb, the stage with its meaning, topics, the tally in words with marks, follow-up links), the
-   "Show" filter as chips, "Save all", then every question on one line (route-line.css) with the topics as quiet headings
-   along it. Kit classes are not restyled here; these are the page's own wrappers. Nothing here depends on script or
-   storage, so nothing moves on load. */
+/* All questions, the stage page, as the route's page variant: the head (breadcrumb, the stage with its meaning, topics,
+   the tally in words with marks, follow-up links), the "Show" filter as chips, "Save all", then every question on one
+   line (route-line.css) with the topics as quiet headings along it. Kit classes are not restyled here; these are the
+   page's own wrappers. Nothing here depends on script or storage, so nothing moves on load. */
 
 .stage-route h1 {
   margin-block-end: var(--space-1);
@@ -31,7 +30,7 @@
   min-block-size: var(--target-min);
 }
 
-/* Spec 7.1, as the question page's strip: the overdue count is an ink link; red only on the clock
+/* As the question page's strip: the overdue count is an ink link; red only on the clock
    and the word "overdue". */
 .stage-route__overdue .ui-icon,
 .stage-route__overdue-word {
@@ -91,7 +90,7 @@
   gap: var(--space-2);
 }
 
-/* A chip is the radio's label, so the whole chip chooses (a target of at least 24 by 24, spec 7.5). The radio stays
+/* A chip is the radio's label, so the whole chip chooses (a target of at least 24 by 24). The radio stays
    visible: its filled dot shows the chosen chip without colour, and the chosen chip's 2 px border (its WIDTH, which forced
    colours keep) shows it again. A resting chip's outline is an inset box-shadow, which forced colours drop, so there only
    the chosen chip has a border. The chosen chip gives the extra pixel back in its padding, so nothing moves on a choice. */
@@ -176,7 +175,7 @@
   font-size: var(--font-size-small);
 }
 
-/* The link to the stage's end screen (design G3), under the tally. */
+/* The link to the stage's end screen, under the tally. */
 .stage-route__end {
   margin-block: var(--space-3) 0;
 }

@@ -18,13 +18,12 @@ export type PositionStripProps = {
 };
 
 /**
- * The position strip of the question page under 1160px (spec 9.3 "Narrow"; phone sketch workspace-phone-saved.html
- * `.strip`): `‹` with the previous question's mark and number, the current question's mark in its ring with "Question n
- * of N" in bold, then the next question's number and mark with `›`. Previous and next are the panel's `previousId` and
- * `nextId`, so they skip a question the personal data answer switched off. Each link's accessible name is the question in
- * words with its number and status in words; the marks are drawn hidden. No "All questions" here: on narrow screens the
- * top bar holds it. workspace.css hides the strip from 1160px, where the breadcrumb and the route
- * column do its job.
+ * The position strip of the question page under 1160px: `‹` with the previous question's mark and number, the current
+ * question's mark in its ring with "Question n of N" in bold, then the next question's number and mark with `›`. Previous
+ * and next are the panel's `previousId` and `nextId`, so they skip a question the personal data answer switched off. Each
+ * link's accessible name is the question in words with its number and status in words; the marks are drawn hidden. No
+ * "All questions" here: on narrow screens the top bar holds it. workspace.css hides the strip from 1160px, where the
+ * breadcrumb and the route column do its job.
  */
 export function PositionStrip({ previous, next, n, total, marks, currentId, scopeAnswer }: PositionStripProps): ReactElement {
   // The stage page gives a mark for every question of the stage, from the same running content as the panel: a question

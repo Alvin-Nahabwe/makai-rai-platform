@@ -22,12 +22,12 @@ const C = DECISION_FORM_COPY.conflict;
 
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;
-  /** The running question: both sides are named in its own labels, as the form's answer cards are (D4: one screen never mixes voices). */
+  /** The running question: both sides are named in its own labels, as the form's answer cards are. */
   question: Pick<ContentQuestion, 'answerLabels'>;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
   /** Who "your version" names as the decider and which evidence it holds, as the form knows them (W-4). */
   mineDecidedBy?: string; mineEvidence?: string[];
-  /** Evidence ids the restored draft holds that the evidence block cannot name; Save mine attaches them too (F3). */
+  /** Evidence ids the restored draft holds that the evidence block cannot name; Save mine attaches them too. */
   mineKeptEvidence?: number;
   /** The browser cannot keep drafts (the form's own state): the confirm says the version goes from this page, not this browser. */
   storageUnavailable?: boolean;
@@ -66,12 +66,11 @@ function Column({ title, rows }: { title: string; rows: Array<[string, string]> 
  */
 export function ConflictView(p: ConflictViewProps): ReactElement {
   const heading = useRef<HTMLHeadingElement | null>(null);
-  // Once, as the view opens. A newer version reaching the open view redraws it in place and leaves focus where the person put it
-  // (CV-STALEVIEW, owner 27 Nov 2026: "the view follows the newest version without moving focus"); its sentence below is announced
-  // (ruling P89); an open Discard confirm stays open. Its sentence (`discardConsequence`) names no version, so it stays true, and
-  // confirming it opens the form from the newest current version the form knows, which is then that newer one (DecisionForm's
-  // `onDiscard`; Task 5 deferred react M-4, settled so).
-  // Walk M-1 (SC 2.4.11): the heading is brought into view by the shortest scroll that shows its scroll margin (ConflictView.css),
+  // Once, as the view opens. A newer version reaching the open view redraws it in place and leaves focus where the person put
+  // it; its sentence below is announced, and an open Discard confirm stays open. Its sentence (`discardConsequence`) names no
+  // version, so it stays true, and confirming it opens the form from the newest current version the form knows, which is then
+  // that newer one (DecisionForm's `onDiscard`).
+  // SC 2.4.11: the heading is brought into view by the shortest scroll that shows its scroll margin (ConflictView.css),
   // so its ring and the card's heading above it are not left above the fold, as a Save from low on the form or a browser's own
   // focus scroll left them. A heading already in view with that margin does not move.
   useEffect(() => {
@@ -89,7 +88,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   const mineDate = declaredDateFromParts(p.mine.date);
   const theirs: Array<[string, string]> = [
     [C.status, statusWords(c, p.question)],
-    // An empty reason prints "None" on both sides, so the rows line up (Task 5 plain fix); an erased one shows the erased line.
+    // An empty reason prints "None" on both sides, so the rows line up; an erased one shows the erased line.
     [C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string)],
     [C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`],
     [C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', ')],
@@ -105,10 +104,10 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   return (
     <section className="conflict-view" data-region="conflict" aria-labelledby="decision-conflict-heading">
       <h3 id="decision-conflict-heading" tabIndex={-1} ref={heading}>{C.heading}</h3>
-      {/* Ruling P89: a polite live region from the moment the view opens, so when a newer version reaches the open view its sentence
+      {/* A polite live region from the moment the view opens, so when a newer version reaches the open view its sentence
           is announced, in its own words, with focus left where it is. The sentence is keyed by the version it names, so each new
           version puts a new sentence in and is announced once, even when the words are the same (the same saver within the minute);
-          a redraw with no new version keeps the node and announces nothing (re-review 1). */}
+          a redraw with no new version keeps the node and announces nothing. */}
       <div aria-live="polite" aria-atomic="true" data-conflict-sentence>
         <p key={c.versionNumber}>{conflictText(c, p.viewerId, formatTime)}</p>
       </div>
@@ -119,10 +118,10 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
       <div className="conflict-view__actions">
         <Button variant="primary" onClick={p.onSaveMine}>{C.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditMine}>{C.editMine}</Button>
-        {/* While the confirm is open it takes this button's place (owner, 27 Nov 2026, "Hide it while confirming"). */}
+        {/* While the confirm is open it takes this button's place. */}
         {confirming ? null : <Button variant="secondary" ref={discardButton} onClick={() => setConfirming(true)}>{C.discardMine}</Button>}
       </div>
-      {/* Discard deletes the person's version: it is confirmed in place, Cancel first (DESIGN.md, <InlineConfirm>; owner, 27 Nov 2026). */}
+      {/* Discard deletes the person's version: it is confirmed in place, Cancel first (DESIGN.md, <InlineConfirm>). */}
       {confirming ? (
         <div ref={confirmBox}>
           <InlineConfirm

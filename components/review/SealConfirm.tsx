@@ -16,7 +16,7 @@ import { clearRetry, loadRetry, retryAfter, saveRetry, sealRetryKey, sessionRetr
 
 export type SealConfirmProps = {
   orgSlug: string; projectId: string; reviewId: string; stage: Stage; sealNumber: number;
-  /** The signed-in account and its organisation: only this account's drafts are counted (UX-26, obligation B11). */
+  /** The signed-in account and its organisation: only this account's drafts are counted (UX-26). */
   userId: string; orgId: string;
   /** The question ids of the stage, so a draft of another stage is not counted (DraftKey holds the question only). */
   questionIds: string[];
@@ -29,7 +29,7 @@ const PROBE_KEY = `${DRAFT_PREFIX}probe`;
 
 /**
  * Whether a storage event can change the draft count: a draft key, or a cleared storage (key null). The probe key and
- * every other key are ignored, so another tab opening its draft store cannot make this tab read again (C4 SF-2).
+ * every other key are ignored, so another tab opening its draft store cannot make this tab read again.
  */
 export function isDraftStorageEvent(key: string | null): boolean {
   return key === null || (key.startsWith(DRAFT_PREFIX) && key !== PROBE_KEY);
@@ -57,20 +57,21 @@ type Phase =
 
 /**
  * S-17's confirmation (W-7, UX-18, FR-REV-03). First, when this account has unsaved decisions of the stage in this
- * browser, UX-18's line and its link; then what the seal will include; then "Seal now" and Cancel. The seal is
- * sent through route 13 with one request id for the page, so Retry after a lost reply returns the first seal (UX-27,
- * owner question B5). "Sealing..." and "Still sealing..." are polite; a failure is said once, assertively, with Retry
- * where retrying can help; a number another seal took reloads the page so the button shows the next number. On
- * success the confirmation is replaced by M-28 in a status region that takes focus, and the full fingerprint.
+ * browser, UX-18's line and its link; then what the seal will include; then "Seal now" and Cancel. The seal is sent as
+ * a POST to `/api/v1/orgs/<slug>/projects/<id>/reviews/<reviewId>/seals` with one request id for the page, so Retry
+ * after a lost reply returns the first seal (UX-27). "Sealing..." and "Still sealing..." are polite; a failure is said
+ * once, assertively, with Retry where retrying can help; a number another seal took reloads the page so the button
+ * shows the next number. On success the confirmation is replaced by M-28 in a status region that takes focus, and the
+ * full fingerprint.
  */
 export function SealConfirm(props: SealConfirmProps): ReactElement {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-  // The request id survives a reload in this tab (sessionStorage), so a press after a lost reply replays it (hunter H1).
+  // The request id survives a reload in this tab (sessionStorage), so a press after a lost reply replays it.
   const retry = useRef<RetryState | null>(null);
   const retryKey = sealRetryKey(props.userId, props.reviewId);
   const sealedRef = useRef<HTMLParagraphElement>(null);
-  // Retry unmounts with the alert it sits in, so focus goes back to the seal button (S-17 hunt H6).
+  // Retry unmounts with the alert it sits in, so focus goes back to the seal button.
   const sealButtonRef = useRef<HTMLButtonElement>(null);
 
   // The draft store is opened once per mount (its probe write is a storage event in every other tab), null on the

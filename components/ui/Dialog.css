@@ -1,6 +1,7 @@
-/* Dialogs (plan 1A Task 6, modern-web-guidance `dialog`). The browser's <dialog> sets display itself, so this file never
+/* Dialogs. The browser's <dialog> sets display itself, so this file never
    sets it on a closed dialog. The surface with a 1 px container border (forced colours keep it), ink, and a shell-tinted
-   backdrop. Scroll is held by the guide's two rules, never by overflow on the root. Nothing animates. */
+   backdrop. Scroll is held by two rules, overscroll-behavior: contain on `.ui-dialog:modal` and on its `::backdrop`
+   (with overflow: hidden), never by overflow on the root. Nothing animates. */
 .ui-dialog {
   box-sizing: border-box;
   inline-size: min(36rem, calc(100% - 2 * var(--space-4)));

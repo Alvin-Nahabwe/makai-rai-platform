@@ -9,9 +9,9 @@ import '@/components/ui/buttonStyles';
 import type { AreaLineRef } from '@/types/api';
 
 /**
- * Route 11's two bodies (design §6.5): a per-question finding closes on the one decision version that resolved it; an area
- * finding on the line set the page saw (`lines`, each line's question and its current version), which the route refuses with
- * 409 `area_lines_stale` when an answer changed since.
+ * The two bodies of `POST /api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/close-by-decision`: a per-question finding
+ * closes on the one decision version that resolved it; an area finding on the line set the page saw (`lines`, each line's
+ * question and its current version), which the route refuses with 409 `area_lines_stale` when an answer changed since.
  */
 export type CloseByDecisionButtonProps = { orgSlug: string; projectId: string; findingId: string; findingTitle: string } & (
   | { decisionVersionId: string; reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; lines?: undefined }
@@ -22,10 +22,11 @@ const C = FINDINGS_COPY.closeByDecision;
 
 /**
  * "Close finding" (FR-FND-06, FR-DEC-08, UX-15): the one action that closes a shortfall finding by the decision that
- * resolved it, posted to route 11. Nothing closes without this press. A 201 or 200 refreshes the page; a 409
- * `finding_not_open` shows 7.4.4's sentence from the answer, and a 409 `finding_has_open_work` (a mitigation became
- * Planned or In progress after the page loaded; R11) the close box's sentence. Nothing is typed here, so a failure says
- * nothing about kept words, and a plain 422 shows its field sentences (`closeFailureText`).
+ * resolved it, posted to `/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/close-by-decision`. Nothing closes without
+ * this press. A 201 or 200 refreshes the page; a 409 `finding_not_open` shows 7.4.4's sentence from the answer, and a 409
+ * `finding_has_open_work` (a mitigation became Planned or In progress after the page loaded) the close box's sentence.
+ * Nothing is typed here, so a failure says nothing about kept words, and a plain 422 shows its field sentences
+ * (`closeFailureText`).
  *
  * A native button in the kit's classes: it needs `aria-label` (the finding's title, so a list of them is told apart),
  * which the kit's Button does not take. While its request is in flight it is `aria-busy`, never `disabled`, so the person

@@ -27,7 +27,7 @@ type Refusal = { reason: ReportRefusal; reference: string | null };
 type Props = { orgSlug: string; projectId: string; record: DraftRecord; summary: WorkingReportSummary; refusal?: Refusal | null };
 
 /**
- * Why a download opened as a page came back here (fix wave item 8; the route's redirect, lib/http/exportRefusal.ts), in the route's
+ * Why a download opened as a page came back here (the route's redirect, lib/http/exportRefusal.ts), in the route's
  * own words: the sentence its JSON answer would have carried. Nothing when the page was opened any other way.
  */
 export function DownloadRefusal({ refusal }: { refusal: Refusal | null }): ReactElement | null {
@@ -73,12 +73,12 @@ const titleOf = (ref: ReportPageRef): string => {
 /**
  * `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. `ofGroup`:
  * the area's own list, after its items, set apart from the last of them as a block of its own with a
- * heading (the owner, 2 Dec 2026, "Stronger treatment").
+ * heading.
  */
 function Controls({ controls, define, ofGroup = false }: { controls: readonly ReportControl[]; define: boolean; ofGroup?: boolean }): ReactElement {
   return (
     <div className={ofGroup ? 'report-item__controls report-group__controls' : 'report-item__controls'}>
-      {/* The owner, 2 Dec 2026 ("Stronger treatment"): the area's list opens with its own heading, in the screens' words. */}
+      {/* The area's list opens with its own heading, in the screens' words. */}
       {ofGroup ? <h5 className="report-group__ways">{FINDINGS_COPY.finding.ways}</h5> : null}
       <p className="report-item__fact">{define ? <><Term of={TERM_CONTROL}>{W.controls}</Term>{tip(TERM_CONTROL)}</> : W.controls}</p>
       <ul>
@@ -100,7 +100,7 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
       {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{item.questionWhenAnswered ? W.questionWhenAnswered : W.question}: {item.questionText}</p> : null}
       {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
-      {/* Design §5; the owner, 2 Dec 2026 ("Say it in documents too"): a line no control covers says so. */}
+      {/* A line no control covers says so. */}
       {item.noControlCovers ? <p className="report-item__fact">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
       {item.controls.length > 0 ? <Controls controls={item.controls} define={defineControls} /> : null}
       <p className="report-item__place">{C.placeOf(stageName(item.stage), item.questionId)}</p>
@@ -123,7 +123,7 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
         <div key={g.areaId ?? g.areaName} className="report-group">
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
           <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
-          {/* The owner, 2 Dec 2026 ("Once per area"): with area findings, the area's controls once, after its items, as S-14 lists them. */}
+          {/* With area findings, the area's controls once, after its items, as S-14 lists them. */}
           {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} ofGroup /> : null}
         </div>
       ))}
@@ -211,14 +211,14 @@ function DraftDocument({ record, ref_, headingId }: { record: DraftRecord; ref_:
 /**
  * The working report on screen: the draft line, a download for the whole report and for each part,
  * page 1, then each draft document. The parts and their order are `workingReportPages`'s, the one definition the PDF uses too.
- * It renders no PDF and imports no renderer (design §5; __tests__/unit/working-report-imports.test.ts). It holds links only, no button
- * and no field: everything on it is readable and downloadable by every role that can read the record (anti-goal 4).
+ * It renders no PDF and imports no renderer (__tests__/unit/working-report-imports.test.ts). It holds links only, no button
+ * and no field: everything on it is readable and downloadable by every role that can read the record.
  */
 export function WorkingReportView({ orgSlug, projectId, record, summary, refusal = null }: Props): ReactElement {
   const pages = workingReportPages(record, 'all');
   return (
     <div className="page-content report">
-      {/* The draft line, sticky on screen and repeated on every printed page (report.css): a screenshot or a printout never reads as sealed (anti-goal 1). */}
+      {/* The draft line, sticky on screen and repeated on every printed page (report.css): a screenshot or a printout never reads as sealed. */}
       <ReportDraftLine>{draftLine(record.takenAt)}</ReportDraftLine>
       {/*
         * A frame around the report's content, for printing only: on screen every part of it is a block and the table's semantics are

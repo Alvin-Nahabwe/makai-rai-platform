@@ -9,14 +9,14 @@ import { TextInput } from '@/components/ui/TextInput';
 import { MAX_ORG_NAME } from '@/lib/admin/limits';
 import { ADMIN_FORMS_COPY } from '@/lib/admin/forms/copy';
 import './AdminForms.css';
-// The kit's styles entries for the native elements below that wear kit classes (rulings X-6, X-7).
+// The kit's styles entries for the native elements below that wear kit classes.
 import '@/components/ui/formStyles';
 
 const N = ADMIN_FORMS_COPY.name;
 
 type Send = (body: Record<string, unknown>) => Promise<SendOutcome<{ previousName: string }>>;
 
-/** The field error for a new name, or undefined when it may be sent (C4 ORG-SF-4: an unchanged name is refused). */
+/** The field error for a new name, or undefined when it may be sent (an unchanged name is refused). */
 export function correctNameError(value: string, current: string): string | undefined {
   const next = value.trim();
   if (next === '') return N.missing;
@@ -26,8 +26,8 @@ export function correctNameError(value: string, current: string): string | undef
 }
 
 /**
- * S-24's name change (FR-ORG-10; route 42). The earlier name is kept in the change's row on S-30, and documents
- * already issued keep the name they printed, which the result says.
+ * S-24's name change (FR-ORG-10; `PATCH /api/admin/organisations/[orgId]`). The earlier name is kept in the change's
+ * row on S-30, and documents already issued keep the name they printed, which the result says.
  *
  * Focus: "Change the name" is replaced by the form, which opens on its field; Cancel gives focus back to
  * "Change the name". After a save, focus goes to the status line, which holds the result.

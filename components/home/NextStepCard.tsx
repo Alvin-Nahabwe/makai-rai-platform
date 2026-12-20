@@ -23,22 +23,22 @@ function reasonOf(next: NextStep): ReactNode {
 }
 
 /**
- * The primary control's words (owner's ruling, 15 November, through the lane lead): "Start recording" for a person who
- * has never saved a decision in this organisation, "Continue recording" for anyone who has (spec 9.1). The signal is
- * `lastSavedOn === null`: `loadNextStep` gives a step with no last save only to an Assessor for whom `hasSavedAny` is
- * false (no decision version of theirs in the organisation, archived projects included), which is also the only case of
- * rule 'first-open'. A save in a project archived since gives no next step at all, so never "Start" by mistake.
+ * The primary control's words: "Start recording" for a person who has never saved a decision in this organisation,
+ * "Continue recording" for anyone who has. The signal is `lastSavedOn === null`: `loadNextStep` gives a step with no last
+ * save only to an Assessor for whom `hasSavedAny` is false (no decision version of theirs in the organisation, archived
+ * projects included), which is also the only case of rule 'first-open'. A save in a project archived since gives no next
+ * step at all, so never "Start" by mistake.
  */
 function primaryWords(next: NextStep): string {
   return next.lastSavedOn === null ? PROJECT_COPY.start : HOME_COPY.continueRecording;
 }
 
 /**
- * Home's "Your next step" (spec 9.1; sketch home.png): the "you are here" ring, then where the question is (its stage, its
- * place in the stage, its project), the question in words with its code small after them, why it was chosen, and two
- * controls of one size (plan C7; the spec's two equal controls in place of the sketch's small link): the primary to the
- * question, the secondary to its stage's questions, in that order on every width. The controls span the card's width
- * under the ring, so both fit on one row at 1280. The stage named here is a reference: its definition is on its plate.
+ * Home's "Your next step": the "you are here" ring, then where the question is (its stage, its place in the stage, its
+ * project), the question in words with its code small after them, why it was chosen, and two controls of one size: the
+ * primary to the question, the secondary to its stage's questions, in that order on every width. The controls span the
+ * card's width under the ring, so both fit on one row at 1280. The stage named here is a reference: its definition is on
+ * its plate.
  * A server component.
  */
 export function NextStepCard({ orgSlug, next }: { orgSlug: string; next: NextStep }): ReactElement {

@@ -32,10 +32,10 @@ function isPopoverOpen(panel: HTMLElement): boolean {
 }
 
 /**
- * The top bar and the panel that holds the rail (plan 1A Task 11, rulings L2-44 to L2-46; modern-web-guidance `navbar`).
+ * The top bar and the panel that holds the rail.
  *
  * Below 1024 px the bar shows the Menu button, then the MAK-AI logo linking Home (named "MAK-AI RAI Platform"), or, when a
- * project is in context (the `@project` slot, owner ruling R4), the stage and the project and "All questions" in its place
+ * project is in context (the `@project` slot), the stage and the project and "All questions" in its place
  * (shell.css hides the logo then: there is no room for both at 320 px). The button opens the panel natively with popovertarget,
  * with JavaScript or without it, and the browser closes it on Escape or a press outside and returns focus. From 1024 px CSS
  * hides the bar and shows the panel in the rail's column, open or not (components/layout/shell.css).
@@ -57,13 +57,13 @@ export default function TopBar({ shell, project, reportEmail, initialReportOpen 
   // The bar's logo links to the address's organisation, else the server's homeSlug. The rail's brand also remembers the
   // last of the person's organisations seen while it stayed mounted (Rail's lastSeen), so on a page with no slug in its
   // address (/account, /help) a person in several organisations can find the two pointing at different organisations
-  // (code review M4, accepted: each is one of the person's own, and the rail's Home item is beside the rail's brand).
+  // (each is one of the person's own, and the rail's Home item is beside the rail's brand).
   const home = orgHref(railOrgSlug(pathname, null, shell), '/dashboard');
   const barRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const lastPathname = useRef(pathname);
-  // No state in the server markup: the mount sync and every toggle set it (L2-44 amended).
+  // No state in the server markup: the mount sync and every toggle set it.
   const [expanded, setExpanded] = useState<boolean | undefined>(undefined);
   // The "Report a problem" dialog. Rendered below, outside the panel; only when there is an address to show, and only while open.
   const [reportOpen, setReportOpen] = useState(initialReportOpen);

@@ -18,17 +18,16 @@ type Key = 'project' | 'actions';
 export type ProjectsTableRow = ProjectRow & { archived: boolean };
 
 /**
- * S-32, Projects (plan 1B Task 12; spec 8 "one list, active and archived", spec 7.5): one kit `Table` whose row header is
- * the item plate: the project's name as a link, its descriptive line, then its one line of state ("Active", or "Archived"
- * beside the archive icon), so the state sits with the name at every width (design review 6 and 17, lead's ruling: no
- * State column). For a person who may unarchive, an Actions column holds Unarchive on the archived rows; it is left out
- * when no row has an action, so nobody sees a column of empty cells. A person who may not unarchive is told once who
- * can, when an archived project is listed (spec 9.7). The caption names the table; it shows as a line only when both
- * groups are on the page, where the order it states is visible (design review 14).
+ * S-32, Projects: one kit `Table` whose row header is the item plate: the project's name as a link, its descriptive line,
+ * then its one line of state ("Active", or "Archived" beside the archive icon), so the state sits with the name at every
+ * width (no State column). For a person who may unarchive, an Actions column holds Unarchive on the archived rows; it is
+ * left out when no row has an action, so nobody sees a column of empty cells. A person who may not unarchive is told once
+ * who can, when an archived project is listed. The caption names the table; it shows as a line only when both groups are
+ * on the page, where the order it states is visible.
  *
- * Rule C8: active rows first, then archived ones, each group in the order given (listProjectRows reads the most recently
+ * Active rows first, then archived ones, each group in the order given (listProjectRows reads the most recently
  * changed first); the headers do not sort, as a sort of one page of a paged list would mislead. Under 640 px of its own
- * width the kit's table becomes a card per project. With `target: 'findings'` (the rail's Findings link, plan 1A Task 12)
+ * width the kit's table becomes a card per project. With `target: 'findings'` (the rail's Findings link)
  * every row links to its project's findings page instead. Names and lines are rendered as React text only (NFR-SEC-11),
  * and every link is a `ListLink`, which never prefetches (UX-37). No project at all: the empty state, with no table.
  *
