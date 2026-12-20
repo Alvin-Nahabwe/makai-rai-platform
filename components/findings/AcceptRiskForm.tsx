@@ -28,7 +28,7 @@ export function AcceptedSentence({ choice, names }: { choice: Decider | null; na
   return choice === null ? null : <>{AR.willShowStart}<bdi>{acceptedWho(choice, names)}</bdi>{AR.willShowEnd}</>;
 }
 
-/** 7.4.2 S-15 row with C#411's label: "Closed by an accepted risk (<who>)." with the accepter inside <bdi>. */
+/** 7.4.2 S-15 row's saved line: "Closed by an accepted risk (<who>)." with the accepter inside <bdi>. */
 export function AcceptedSaved({ choice, names }: { choice: Decider; names: ReadonlyMap<string, string> }): ReactElement {
   return <>{AR.savedStart}<bdi>{acceptedWho(choice, names)}</bdi>{AR.savedEnd}</>;
 }
