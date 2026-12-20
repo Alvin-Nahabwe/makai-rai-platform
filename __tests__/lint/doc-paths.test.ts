@@ -4,15 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { ROOT, repoFiles } from './helpers/repo-files';
 
 /**
- * A document that names a file names one that is in the repository. Two forms are checked in every tracked
- * Markdown file outside the dated records: a relative Markdown link or image, and a path in backticks that starts
- * at a top-level directory of the repository. A reader who follows either should land on a file.
+ * A document that names a file names one that is in the repository. Two forms are checked in every Markdown file
+ * that `repoFiles()` returns (tracked, or untracked and not ignored) outside the dated records: a relative Markdown
+ * link or image, and a path in backticks that starts at a top-level directory of the repository. A backticked path
+ * that starts with `../` is not checked. A reader who follows either form should land on a file.
  *
  * Dated records (docs/adr, docs/releases, docs/content and docs/security) are left out because they describe the
  * tree as it stood on their date. A path with a wildcard or a placeholder is a pattern, not a file. A path with no
- * extension may name a module (`lib/data/tenant` for `lib/data/tenant.ts`). A `:line` suffix on a backticked path
- * is dropped before the lookup; the line itself is not checked. `ALLOWED` lists the few sentences that name a
- * missing file on purpose; an entry that no longer matches fails, so the list cannot outlive its reason.
+ * extension may name a module (`lib/data/tenant` for `lib/data/tenant.ts`). A line suffix on a backticked path (`:12`,
+ * `:12-15`, or a comma list such as `:15,238`) is dropped before the lookup; the lines themselves are not checked.
+ * `ALLOWED` lists the few sentences that name a missing file on purpose; an entry that no longer matches fails, so
+ * the list cannot outlive its reason.
  */
 
 const DATED = /^docs\/(adr|releases|content|security)\//;
@@ -53,9 +55,9 @@ function proseLines(text: string): Array<[number, string]> {
   return out;
 }
 
-const LINK = /\[[^\]\n]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const LINK = /\[[^\]\n]*\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g;
 const SPAN = /`([^`\n]+)`/g;
-const REPO_PATH = /^(?:\.\/)?((?:[A-Za-z0-9_.@()[\]-]+\/)+[A-Za-z0-9_.@()[\]-]*)(?::\d+(?:-\d+)?)?$/;
+const REPO_PATH = /^(?:\.\/)?((?:[A-Za-z0-9_.@()[\]-]+\/)+[A-Za-z0-9_.@()[\]-]*)(?::\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)?$/;
 
 export function missingPaths(file: string, text: string): string[] {
   const missing: string[] = [];
@@ -98,6 +100,8 @@ describe('documents name files that exist', () => {
     ]);
     expect(missingPaths('README.md', '![a screenshot](docs/no-such-image.png)')).toEqual(['README.md:1: link to docs/no-such-image.png']);
     expect(missingPaths('README.md', '[a](docs/%zz.md)')).toEqual(['README.md:1: link to docs/%zz.md']);
+    expect(missingPaths('README.md', '[a](app/(gate)/page.tsx) [b](app/(gate)/page.tsx "title")')).toEqual([]);
+    expect(missingPaths('README.md', '[a](app/(gate)/no-such.tsx) and [b](docs/runbooks/deployment.md)')).toEqual(['README.md:1: link to app/(gate)/no-such.tsx']);
   });
 
   it('the scan reads backticked paths: a line number is dropped, a directory may end in a slash, a name outside the repository is not a path', () => {
@@ -107,6 +111,12 @@ describe('documents name files that exist', () => {
       'README.md:1: `docs/no-such-dir`',
       'README.md:1: `docs/no-such.md`',
     ]);
+    expect(missingPaths('README.md', '`app/(gate)/page.tsx:47,59-60` and `docs/README.md:1-2,5`')).toEqual([]);
+    expect(missingPaths('README.md', '`app/(gate)/no-such.tsx:1,5` and `lib/no-such.ts:1-2,5`')).toEqual([
+      'README.md:1: `app/(gate)/no-such.tsx`',
+      'README.md:1: `lib/no-such.ts`',
+    ]);
+    expect(missingPaths('README.md', '`../ops/host/README.md`')).toEqual([]);
     expect(missingPaths('README.md', '`read/write`, `and/or`, `no-such-top/file.ts` and `docs/runbooks/*.md`')).toEqual([]);
   });
 
