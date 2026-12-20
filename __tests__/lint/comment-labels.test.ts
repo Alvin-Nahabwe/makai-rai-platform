@@ -178,6 +178,8 @@ describe('code comments cite nothing outside the repository', () => {
     expect(labelsIn('/** card and slot tests: Tasks 3 to 5 import it */')).toEqual(['a task, plan or round number']);
     expect(labelsIn('/** rounds 2 and 3 found it */')).toEqual(['a task, plan or round number']);
     expect(labelsIn('* Lane 6, FX2: the card repeats on a page')).toEqual(['a role in the build process']);
+    expect(labelsIn('* Lanes 2 and 3 share it')).toEqual(['a role in the build process']);
+    expect(labelsIn('* Lane B owns it')).toEqual(['a role in the build process']);
     expect(labelsIn('* refusal line (owner default B21).')).toEqual(['who decided']);
     expect(labelsIn('// fails closed to every spec (SFH-5)')).toEqual(['a review or audit id']);
     expect(labelsIn('// R11-34: the sign-ins took 26.5 s')).toEqual(['a review or audit id']);
