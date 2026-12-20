@@ -12,14 +12,9 @@ import { verbatim } from '@/lib/vocabulary/verbatim';
  * data/vocabulary.json is the vocabulary, edited by hand. `node scripts/vocabulary/generate.mjs` checks it and writes
  * what is derived from it: lib/vocabulary/ids.ts, lib/vocabulary/terms.ts and the file's own `properNames` list. These
  * tests check the committed file against the rules the script enforces, and fail when a derived file is out of date.
- *
- * scripts/vocabulary/overrides.json is not read by the script. It records which terms, definitions and retired items
- * were set by hand when the vocabulary was first produced; the test "every entry of every override map" keeps it in
- * step with data/vocabulary.json for as long as it is kept.
  */
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const OVERRIDES = JSON.parse(read('scripts/vocabulary/overrides.json'));
 const COMMITTED = JSON.parse(read('data/vocabulary.json'));
 const OUTPUTS = ['data/vocabulary.json', 'lib/vocabulary/ids.ts', 'lib/vocabulary/terms.ts'];
 const SCRIPT = join(process.cwd(), 'scripts/vocabulary/generate.mjs');
@@ -31,6 +26,12 @@ const byId = (id: string) => {
   return c;
 };
 
+/** The only terms that are two labels joined by "; ", each label shown on its own on a screen. */
+const TWO_LABELS: Record<string, string[]> = {
+  'decided-by-entered-by': ['Decided by', 'Entered by'],
+  'withdraw-reopen-a-finding': ['Withdraw this finding', 'Reopen this finding'],
+  'follow-up-list': ['Mitigations assigned to me', 'Mitigations to follow up'],
+};
 /** The product terms a new reader would not know, in the order they were first listed. */
 const PLAN_DEFINE_ON_FIRST_USE = [
   'finding', 'mitigation', 'accepted-risk', 'stage-review', 'seal', 'control', 'risk-area', 'fingerprint',
@@ -126,19 +127,16 @@ describe('the committed vocabulary', () => {
     expect(byId('stage-3').term).toBe('Post-processing');
   });
 
-  it('no term carries a usage note: none holds ( " or :, and a ; only where terms.labels says so', () => {
-    const labelled = new Set(Object.keys(OVERRIDES.terms.labels));
+  it('no term carries a usage note: none holds ( " or :, and a ; only in the three terms that are two labels', () => {
     for (const c of COMMITTED.concepts as Concept[]) {
       expect(c.term, c.id).not.toMatch(/[(":]/);
-      if (c.term.includes(';')) expect(labelled.has(c.id), c.id).toBe(true);
+      if (c.term.includes(';')) expect(Object.keys(TWO_LABELS), c.id).toContain(c.id);
     }
-    for (const [id, labels] of Object.entries(OVERRIDES.terms.labels as Record<string, string[]>)) expect(byId(id).term).toBe(labels.join('; '));
-    expect(byId('follow-up-list').term).toBe('Mitigations assigned to me; Mitigations to follow up');
+    for (const [id, labels] of Object.entries(TWO_LABELS)) expect(byId(id).term).toBe(labels.join('; '));
   });
 
   it('exactly the ids listed under defineOnFirstUse are true; plain words are false', () => {
     const listed: string[] = PLAN_DEFINE_ON_FIRST_USE;
-    expect(OVERRIDES.defineOnFirstUse).toEqual(listed);
     expect(listed).toHaveLength(27);
     const trues = (COMMITTED.concepts as Concept[]).filter((c) => c.defineOnFirstUse).map((c) => c.id).sort();
     expect(trues).toEqual([...listed].sort());
@@ -152,6 +150,8 @@ describe('the committed vocabulary', () => {
     expect(byId('team').definition).toBeNull();
     expect(byId('control-types').retired).toEqual([]);
     expect(byId('finding').retired.map((r) => r.text)).toEqual(['shortfall', 'issue']);
+    expect((COMMITTED.concepts as Concept[]).filter((c) => c.definition === null)).toHaveLength(16);
+    expect(byId('organisation-agreement-record-of-signing').definition).toBeNull();
   });
 
   it('the committed data/vocabulary.json, ids.ts and terms.ts equal a fresh run of the script', () => {
@@ -187,22 +187,6 @@ describe('the committed vocabulary', () => {
   it('verbatim returns the text unchanged', () => {
     expect(verbatim('legal-text', 'Terms of Service — v1')).toBe('Terms of Service — v1');
     expect(verbatim('giz-credit', '')).toBe('');
-  });
-});
-
-describe('overrides.json and the committed JSON agree', () => {
-  it('every entry of every override map is in data/vocabulary.json', () => {
-    const O = OVERRIDES;
-    for (const [id, t] of Object.entries({ ...O.terms.spec, ...O.terms.extract, ...O.terms.fromConcept } as Record<string, string>)) expect(byId(id).term, id).toBe(t);
-    for (const [id, ls] of Object.entries(O.terms.labels as Record<string, string[]>)) expect(byId(id).term, id).toBe(ls.join('; '));
-    for (const [id, d] of Object.entries(O.definitions as Record<string, string | null>)) expect(byId(id).definition, id).toBe(d);
-    for (const [id, texts] of Object.entries(O.retired.add as Record<string, string[]>)) {
-      for (const t of texts) expect(byId(id).retired.map((r) => r.text), id).toContain(t);
-    }
-    for (const a of O.additions) expect(byId(a.id)).toMatchObject({ group: a.group, concept: a.concept, term: a.term, definition: a.definition, source: a.source, retired: [] });
-    for (const id of O.historical) expect(byId(id).historical, id).toBe(true);
-    expect((COMMITTED.concepts as Concept[]).filter((c) => c.definition === null)).toHaveLength(16);
-    expect(byId('organisation-agreement-record-of-signing').definition).toBeNull();
   });
 });
 
