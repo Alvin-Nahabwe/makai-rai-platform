@@ -43,6 +43,8 @@ const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_DEFINITION_WORDS = 20;
 const FILE_KEYS = ['concepts', 'properNames'];
 const CONCEPT_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'historical', 'retired'];
+/** Characters a term never holds: they would put a usage note in it. */
+const NOT_IN_A_TERM = ['(', '"', ':'];
 /** The concepts whose term is two labels joined by "; ", each label shown on its own on a screen. */
 export const TWO_LABEL_IDS = ['decided-by-entered-by', 'withdraw-reopen-a-finding', 'follow-up-list'];
 const REQUIRED_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'retired'];
@@ -156,7 +158,8 @@ function checkConcept(value) {
     const words = c.definition.trim().split(/\s+/).length;
     if (words > MAX_DEFINITION_WORDS) throw new VocabularyError(`${name}: the definition has ${words} words, over ${MAX_DEFINITION_WORDS}`);
   }
-  if (/[(":]/.test(c.term)) throw new VocabularyError(`${name}: the term must not hold ( " or :`);
+  const banned = NOT_IN_A_TERM.find((ch) => c.term.includes(ch));
+  if (banned) throw new VocabularyError(`${name}: the term must not hold ${banned}`);
   if (c.term.includes(';') && !TWO_LABEL_IDS.includes(c.id)) {
     throw new VocabularyError(`${name}: the term holds ";", which only the terms of ${TWO_LABEL_IDS.join(', ')} may`);
   }
