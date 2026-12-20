@@ -33,8 +33,10 @@ enum RemediationTier {
  * `RemediationItem.evidenceLevel` (the column) is dropped in the
  * `drop_artifact_path_and_evidence_level` migration, so a client can no
  * longer assert it. The enum type was left declared: Postgres and Prisma
- * both allow an enum type to exist with zero column references. No
- * application code uses it. See
+ * both allow an enum type to exist with zero column references. The
+ * migration says it stays as the TypeScript type of a value computed on
+ * read; that computation has since been removed, and no application code
+ * uses the type. See
  * prisma/migrations/20260809130100_drop_artifact_path_and_evidence_level
  * for the migration that dropped the column.
  */

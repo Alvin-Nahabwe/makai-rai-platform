@@ -54,7 +54,7 @@ node_modules
 
 # --- A path this project does not write ---
 # The Prisma client is generated into node_modules/.prisma, not here. The
-# entry mirrors the one in .gitignore and matches nothing the build makes.
+# entry mirrors the one in .gitignore and matches no path in a checkout.
 app/generated/prisma
 
 # --- Other Next.js output paths (as in .gitignore) ---
