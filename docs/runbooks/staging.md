@@ -1,7 +1,5 @@
 # Staging runbook
 
-> Register row D-429. Last updated 2026-12-04.
-
 Commands in this file carry the words "Not run" beneath them. There is no staging host yet, so none of
 them has run on one. `docs/runbooks/command-runs.json` holds the state of each.
 

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Adopted 2026-08-02 (`AGENTS.md` rule 7). Architectural decisions get an ADR here so the
+Adopted 2026-08-02. Architectural decisions get an ADR here so the
 *reasoning* survives, not just the outcome. Twice on this project a data-layer decision was
 made without its rationale written down, and both times the reasoning had to be reconstructed
 from code.
@@ -14,11 +14,6 @@ Write one when a decision:
 - or was contested and resolved — record why the loser lost.
 
 Not required for routine implementation choices with an obvious default.
-
-**ADR vs `what-if-oracle`:** an ADR records a decision and its consequences. `what-if-oracle`
-is for decisions that are genuinely *irreversible* and need scenario analysis before
-committing. An irreversible fork gets both; a wide-reaching but reversible decision (an
-internal API shape) gets an ADR alone.
 
 ## Format
 
