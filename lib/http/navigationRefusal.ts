@@ -3,8 +3,8 @@ import { UnauthenticatedError, PasswordChangeRequiredError } from '@/lib/auth/id
 import { publicOrigin } from '@/lib/publicOrigin';
 
 /**
- * What a download address answers when a BROWSER opened it as a page and the person's session does not let them in
- * (v0.6.1 U12 (e)). The download links are plain anchors, so a JSON refusal would replace the page with raw text.
+ * What a download address answers when a BROWSER opened it as a page and the person's session does not let them in.
+ * The download links are plain anchors, so a JSON refusal would replace the page with raw text.
  * A browser navigation goes to the page that fits instead, as the team export route (GET /api/v1/orgs/[slug]/export)
  * does for `export_busy` and `rate_limited` (lib/http/exportRefusal.ts). Everything else, an API client above all, still gets the route's own JSON.
  *

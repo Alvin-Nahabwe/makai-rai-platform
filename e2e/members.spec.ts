@@ -288,7 +288,7 @@ test.describe('journeys', () => {
   });
 });
 
-// ── S6 of the workshop walk: the answer to Invite (and Resend) is on the screen, with focus ─────────────────────────
+// ── The answer to Invite (and Resend) is on the screen, with focus ─────────────────────────────────────────────────
 /**
  * The whole of `target` is inside the viewport and below the top bar's bottom edge (the bar shows below 1024 px; at 1280 it
  * is display: none and its edge is 0). Half a pixel is allowed at each edge: an element scrolled to an edge sits at a
@@ -428,7 +428,7 @@ test.describe('S-22 interactions', () => {
     await page.getByRole('button', { name: COPY_LINK_COPY.copy }).click();
     await expect(status(page, new RegExp(`${escapeRe(COPY_LINK_COPY.copied)}|${escapeRe(COPY_LINK_COPY.copyFailed)}`))).toBeVisible();
     await inviteVia(page, 'second@fixture.test', 'reviewer', { showLink: false });
-    await expect(status(page, COPY_LINK_COPY.emailFailedNoLink)).toBeVisible();   // no link on the screen: the sentence names the button (answer Q21)
+    await expect(status(page, COPY_LINK_COPY.emailFailedNoLink)).toBeVisible();   // no link on the screen: the sentence names the button
     await expect(status(page, new RegExp(`${escapeRe(COPY_LINK_COPY.copied)}|${escapeRe(COPY_LINK_COPY.copyFailed)}`))).toHaveCount(0);
   });
 
@@ -595,7 +595,7 @@ test.describe('S-22 interactions', () => {
     await page.goto(MEMBERS);
     await script(page, '**/api/v1/orgs/*/members', [{ status: 201, json: { ...INVITED, emailSent: false, acceptUrl: null } }]);
     await inviteVia(page, 'reviewer@fixture.test', 'reviewer', { showLink: false });
-    await expect(status(page, COPY_LINK_COPY.emailFailedNoLink)).toBeVisible();   // no link shown: the sentence names the button below it (answer Q21)
+    await expect(status(page, COPY_LINK_COPY.emailFailedNoLink)).toBeVisible();   // no link shown: the sentence names the button below it
     const resent = await script(page, '**/api/v1/orgs/*/invitations/*/resend', [{ status: 201, json: { ...INVITED, emailSent: false, acceptUrl: 'https://h/invitations/t2' } }]);
     await page.getByRole('button', { name: COPY_LINK_COPY.resend }).click();
     await expect(page.getByRole('textbox', { name: /invitation link/i })).toHaveValue('https://h/invitations/t2');
@@ -616,7 +616,7 @@ test.describe('S-22 request ids on every row action', () => {
     await script(page, '**/api/v1/orgs/*/members/*', twice({ status: 204 }), { method: 'PATCH', into: sent });
     await script(page, '**/api/v1/orgs/*/members/*', twice({ status: 204 }), { method: 'DELETE', into: sent });
     await script(page, '**/api/v1/orgs/*/members/leave', twice({ status: 204 }), { into: sent });
-    // Each first send is lost: the status line says so in that action's own words (defect 39, answer Q1).
+    // Each first send is lost: the status line says so in that action's own words.
     const lost: Array<[(p: Page) => Promise<void>, string]> = [
       [resendVia, C.lostReply.resend], [revokeVia, C.lostReply.cancel], [changeRoleToReviewerVia, C.lostReply.role],
       [removeVia, C.lostReply.remove(VIEWER_NAME)], [leaveVia, C.lostReply.leave],

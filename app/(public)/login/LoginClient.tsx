@@ -84,7 +84,7 @@ export async function submitSignIn(deps: SignInDeps, email: string, password: st
 }
 
 /**
- * UX-26 / B17 after a sign-in (C4 m3): with the account's id, the other accounts' drafts go. Without it (the session read
+ * UX-26 / B17 after a sign-in: with the account's id, the other accounts' drafts go. Without it (the session read
  * failed twice), the purge fails closed: every draft in this browser goes, this account's too, and one fixed line says
  * so for an operator. It never skips the purge. Returns how many drafts were removed.
  */

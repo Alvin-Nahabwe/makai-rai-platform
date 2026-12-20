@@ -241,7 +241,7 @@ test('browser check 3: a form that has only loaded its defaults shows no unsaved
 
 /**
  * Browser checks 4 and 5. Q-PP-03's next question, Q-PP-04, has a 148-character text: too long for two lines at 1280.
- * At 1280 (M4, design finish review) the words end in an ellipsis when cut. Chromium draws none on a clamped last line aligned to the
+ * At 1280 the words end in an ellipsis when cut. Chromium draws none on a clamped last line aligned to the
  * end that ends on a whole word, so the words are start-aligned inside a box as wide as they are; the check reads the rules in force
  * and that the text really is cut (scrollHeight over clientHeight). On a phone (the owner's "'Next question', no cut", 25 Nov 2026,
  * replacing the one-line ellipsis) the button reads "Next question" over "Question n of N": the question's words are not shown, nothing
