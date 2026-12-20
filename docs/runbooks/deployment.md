@@ -1855,10 +1855,10 @@ means for a rollback.
    in on production as the platform administrator and then as the synthetic account, and accept the
    three texts each time. The synthetic account's password comes from wherever the owner keeps it. No
    AI session types a production password. When it worked, the synthetic account lands on its
-   organisation's dashboard after it accepts (`app/page.tsx:44-45` sends an account that has an
+   organisation's dashboard after it accepts (`app/(gate)/page.tsx:59-60` sends an account that has an
    organisation to `/orgs/<slug>/dashboard`), and the platform administrator lands on the list of
-   organisations (S-23), which is the administrator's home (`app/page.tsx:32`). Neither is sent back
-   to where it was (`components/legal/RecordAcceptances.tsx:38`). Until the synthetic account has accepted, the hourly
+   organisations (S-23), which is the administrator's home (`app/(gate)/page.tsx:47`). Neither is sent back
+   to where it was (`components/legal/RecordAcceptances.tsx:41`). Until the synthetic account has accepted, the hourly
    synthetic journey is refused with 403 and shows red: its read of the decision fails on any status
    other than 200 (`scripts/synthetic-journey.mjs:228-230`), and the 403 is the acceptance gate
    (`lib/auth/identity.ts:324-328`, `lib/http/errors.ts:64-67`). Do it before the next hourly run, or
