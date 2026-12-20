@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 /**
  * Invitation links must point at the site, not at the container.
  *
- * `app/api/v1/orgs/[slug]/members/route.ts:100` built the accept URL from
+ * `app/api/v1/orgs/[slug]/members/route.ts:99` built the accept URL from
  * `req.nextUrl.origin`. Behind nginx that is the origin the APP sees, not the
  * one the recipient can reach: the standalone server binds to
  * `process.env.HOSTNAME`, which Docker sets to the container id, so the

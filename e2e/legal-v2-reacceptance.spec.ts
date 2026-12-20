@@ -153,7 +153,7 @@ test.describe('version 2 of the terms, the privacy notice and the consent to sto
 
     for (const kind of ACCEPTED_KINDS) await page.getByLabel(ACCEPT_LABEL[kind], { exact: true }).check();
     await page.getByRole('button', { name: 'Accept and continue' }).click();
-    // S-05 sends the account home (RecordAcceptances.tsx:38) and does not read callbackUrl; the person opens the question again.
+    // S-05 sends the account home (RecordAcceptances.tsx:41) and does not read callbackUrl; the person opens the question again.
     await page.waitForURL((url) => url.pathname !== '/acceptances');
     await page.goto(question);
     await waitForQuestionPage(page);
