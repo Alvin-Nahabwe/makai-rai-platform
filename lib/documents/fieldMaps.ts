@@ -9,9 +9,9 @@ import { PROJECT_FIELDS } from './copy';
 const KINDS: readonly string[] = ['record', 'record_option', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping'];
 
 /**
- * The field maps of the three documents (FR-DOC-01, FR-DOC-02; SRS 10.3). The files are C-MAP's `data/fieldmaps/<type>.json`;
- * this module reads one by a literal path under `process.cwd()` (contract "Static read paths", so the image traces it) and
- * checks it against the running content, so a map that names a question the content lacks fails loudly (SRS line 3896).
+ * The field maps of the three documents (FR-DOC-01, FR-DOC-02; SRS 10.3). The files are `data/fieldmaps/<type>.json`;
+ * this module reads one by a literal path under `process.cwd()` (so the image traces it) and
+ * checks it against the running content, so a map that names a question the content lacks fails loudly.
  */
 
 const fail = (fieldId: string, why: string): never => {

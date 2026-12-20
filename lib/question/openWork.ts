@@ -15,7 +15,7 @@ import type { DecisionVersionView, FindingView } from '@/types/api';
  * oldest raised first, each with its open mitigations in the follow-up order (FR-FUP-01), an empty list for "No
  * mitigation yet". SERVER ONLY, like lib/question/panel.ts: the question page, a server component, calls it.
  *
- * Holds only what the findings pages show every role with `record:read` (obligation S4): the finding's id and the name the
+ * Holds only what the findings pages show every role with `record:read`: the finding's id and the name the
  * findings list gives it, and per open mitigation its text, the assigned person's name, the due date, overdue and the
  * status. Mapped field by field; no user id, email, description or raw row.
  */
@@ -29,7 +29,7 @@ export type QuestionOpenWork = {
 /**
  * The name S-14 gives a finding (lib/findings/pageData.ts `titleOf`): a team finding its own title, or "Untitled finding";
  * a shortfall finding the question's text in the content version of the decision version it was raised from, or the
- * question id when that version is not found; an area finding its area's name (design §6.6, §6.9).
+ * question id when that version is not found; an area finding its area's name.
  */
 function titleOf(f: FindingView, versions: ReadonlyMap<string, DecisionVersionView>): string {
   switch (f.source) {
@@ -45,7 +45,7 @@ function titleOf(f: FindingView, versions: ReadonlyMap<string, DecisionVersionVi
   }
 }
 
-/** Whether the open finding is about this question (design §6.1): its own question, or for an area finding a line of it. */
+/** Whether the open finding is about this question: its own question, or for an area finding a line of it. */
 function holdsQuestion(f: FindingView, questionId: string): boolean {
   switch (f.source) {
     case 'area': return areaOf(f).questionIds.includes(questionId);
@@ -56,7 +56,7 @@ function holdsQuestion(f: FindingView, questionId: string): boolean {
 
 /**
  * `NotFoundError` for a project that is not this organisation's or does not exist, before anything else is read
- * (NFR-SEC-02; obligation S3). Every read runs in `withOrg` (obligation S1): the project check here, and the data layer's
+ * (NFR-SEC-02). Every read runs in `withOrg`: the project check here, and the data layer's
  * `listFindings`, `projectFollowUp` and `decisionHistory`.
  */
 export async function loadQuestionOpenWork(

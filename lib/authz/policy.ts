@@ -6,7 +6,7 @@ export type Action =
   | 'evidence:create'
   | 'member:read' | 'member:invite' | 'member:remove' | 'member:leave'
   | 'member:grant_owner' | 'member:revoke_owner'
-  // v0.6.0 (FR-AUTHZ-01, SRS lines 631-646).
+  // v0.6.0 (FR-AUTHZ-01).
   | 'record:read'
   | 'decision:write' | 'decision:withdraw'
   | 'finding:raise' | 'finding:reopen' | 'finding:withdraw'
@@ -16,12 +16,12 @@ export type Action =
   | 'team:export' | 'project:archive' | 'member:role';
 
 /**
- * Capability grants per role: FR-AUTHZ-01's matrix, SRS lines 629-646, for every action, the legacy rows
+ * Capability grants per role: FR-AUTHZ-01's matrix, for every action, the legacy rows
  * included. Authorization only: this module performs no tenant filtering, because RLS owns that (ADR-0001).
  *
  * The reviewer raises and withdraws findings, seals and generates documents, and records no decision.
- * `project:delete` is not in the matrix; it keeps the owner and admin grants it had in v0.5.0 (00-contract.md,
- * Policy, owner question 3). FR-AUTHZ-02 deleted the actions nothing checked once RM removed the score routes:
+ * `project:delete` is not in the matrix; it keeps the owner and admin grants it had in v0.5.0.
+ * FR-AUTHZ-02 deleted the actions nothing checked once the score routes were removed:
  * `org:update`, `org:delete`, the six `assessment:*` actions, `remediation:update`, `evidence:read` (replaced by
  * `record:read`) and `evidence:delete` (evidence is append-only). `__tests__/authz/dead-actions.test.ts` holds
  * every action here to a route entry or a gate call, and `__tests__/authz/matrix-v060.test.ts` holds every row

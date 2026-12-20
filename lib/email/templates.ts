@@ -1,5 +1,5 @@
 /**
- * Task 9 constraint 1: pure functions, no I/O. This module builds the
+ * Pure functions, no I/O. This module builds the
  * invitation email's subject/html/text and nothing else — no network call,
  * no env read, no logging. `lib/email/send.ts` is the transport; this file
  * never imports it, so a template change can never accidentally start
@@ -31,7 +31,7 @@ export interface EmailContent {
 }
 
 
-/** E-01 (SRS 7.5.8, line 2601). The input has no inviter field, so the email can never name one. */
+/** E-01 (SRS 7.5.8). The input has no inviter field, so the email can never name one. */
 export function invitationEmail(input: InvitationEmailInput): EmailContent {
   const { orgName, role, acceptUrl, expiresAt } = input;
   const expiry = formatDay(expiresAt);

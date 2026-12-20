@@ -19,7 +19,7 @@ import { readStagePlanRows } from '@/lib/seal/reads';
 import { latestSealRows, sealViews, type SealViewRow } from '@/lib/data/seals';
 import { trustedManifest } from '@/lib/integrity/sealCheck.mjs';
 import { stageReviewName } from '@/lib/seal/reviewName';
-// A NUL or a lone surrogate cannot be stored as sent; the one rule, shared with findings text (C4 SI-1).
+// A NUL or a lone surrogate cannot be stored as sent; the one rule, shared with findings text.
 import { FINDING_MESSAGES, NOT_STORABLE } from '@/lib/findings/validate';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
@@ -36,9 +36,9 @@ export type SealPreview = {
 /** FR-REV-01: the note holds at most 120 characters, counted as code points of its NFC form. */
 export const PREPARED_FOR_MAX = 120;
 export const PREPARED_FOR_TOO_LONG = `The note can have at most ${PREPARED_FOR_MAX} characters.`;
-/** K0a's unique index on (orgId, projectId, stage, numberInStage): a concurrent open in the same stage took the number (SRS 5.3 item 3). */
+/** The unique index on (orgId, projectId, stage, numberInStage): a concurrent open in the same stage took the number (SRS 5.3 item 3). */
 const NUMBER_INDEX = 'stage_reviews_orgId_projectId_stage_numberInStage_key';
-/** K0a's unique index on (orgId, requestId): the request id is already on another review (a seal request reusing an open's id). */
+/** The unique index on (orgId, requestId): the request id is already on another review (a seal request reusing an open's id). */
 const REQUEST_INDEX = 'stage_reviews_orgId_requestId_key';
 /** The receipt route of the seal request (`request_receipts.route`). */
 const ROUTE_SEAL_REQUEST = 'app/api/v1/orgs/[slug]/projects/[id]/reviews/seal-request/route.ts::POST';
@@ -85,7 +85,7 @@ async function reviewViews(tx: TenantTx, rows: readonly ReviewRow[]): Promise<St
 /**
  * Inserts the stage's next numbered review in `tx` and returns its row (FR-REV-01): the number is one more than the
  * stage's highest, read in the same transaction, and the opener, request id and digest are stamped on the row. The one
- * insert both `openStageReview` and `requestSeal` make (conflict 13). A concurrent insert of the same number fails on
+ * insert both `openStageReview` and `requestSeal` make. A concurrent insert of the same number fails on
  * NUMBER_INDEX, which each caller maps to `number_taken`.
  */
 async function insertNumberedReview(
@@ -105,7 +105,7 @@ async function insertNumberedReview(
 }
 
 /**
- * Opens a stage review (FR-REV-01; contract route row 12). The name is the platform's (`stageReviewName`), the number
+ * Opens a stage review (FR-REV-01). The name is the platform's (`stageReviewName`), the number
  * the next of the stage, the opener the session's; the client sends only the stage and the note. Inside
  * `idempotentWrite`'s transaction: the project must be writable (`project_archived`, or not found for a project the
  * organisation does not hold), then one insert. A unique violation on the number index means a concurrent open of the
@@ -137,12 +137,12 @@ export async function openStageReview(
 }
 
 /**
- * The seal request (design G2; SRS FR-DOC-09 clause 10): a role holding `review:open` asks for the stage to be sealed.
+ * The seal request (SRS FR-DOC-09 clause 10): a role holding `review:open` asks for the stage to be sealed.
  * Idempotent per stage: the stage's newest review with no seal is returned and nothing is opened; with none, a review is
  * opened exactly as `openStageReview` opens one, with no note. `openStageReview` is unchanged and may still open further
  * reviews (FR-REV-01).
  *
- * Retry-safe by the receipt mode of `idempotentWrite` (conflict 6: the "return the open review" path inserts no row, so
+ * Retry-safe by the receipt mode of `idempotentWrite` (the "return the open review" path inserts no row, so
  * the record mode, which demands a stamped new row, does not fit), whose transaction runs at READ COMMITTED. Inside it:
  * the project must be writable, then a transaction-scoped advisory lock keyed by the project and the stage serialises
  * every seal request of the stage, then the lookup and the insert each read what earlier requests committed. Two
@@ -212,8 +212,8 @@ export async function requestSeal(
  * The project's reviews, of one stage when given, in `STAGES` order and then by number (W-1, W-7), each with its
  * latest seal (`listSeals`' first) and what changed since it (`changedSinceSeal`'s answer).
  *
- * One REPEATABLE READ snapshot, and a fixed number of statements whatever the number of reviews and seals (NFR-PERF-04,
- * FIX-12; S-10 and S-11 render this on every view): the reviews, their openers, the latest seal of each
+ * One REPEATABLE READ snapshot, and a fixed number of statements whatever the number of reviews and seals (NFR-PERF-04;
+ * S-10 and S-11 render this on every view): the reviews, their openers, the latest seal of each
  * (`latestSealRows`), the stage as it is now once per stage that has a sealed review (`readStagePlanRows`), and the rows
  * the differences name, once for all the reviews (`reviewStates`).
  */
@@ -241,10 +241,10 @@ const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'm
 type IdDiff = Record<(typeof ID_KEYS)[number], string[]>;
 
 /**
- * What differs between two id sets (FR-REV-05, SRS line 993: row ids, never times), key by key: the ids in one set and
+ * What differs between two id sets (FR-REV-05: row ids, never times), key by key: the ids in one set and
  * not the other. Null when nothing differs. Evidence cannot differ alone: a seal names evidence only through the
  * decision and mitigation versions that link it, and those links are append-only, so a changed evidence set always
- * comes with a changed version (C4 CR-8).
+ * comes with a changed version.
  */
 function idSetDiff(sealed: IdSet, now: IdSet): IdDiff | null {
   const diff = (a: readonly string[], b: readonly string[]) => {
@@ -261,14 +261,14 @@ type IdChange = { changedQuestions: string[]; changedFindings: string[] };
 /**
  * For each review's difference, keyed by review id, the question ids of the decision versions it names, and the finding
  * ids whose own id, events, current mitigation versions or accepted risk differ, or that gained a line from one of those decision
- * versions (an area finding, design §6.9), each sorted (FR-REV-05). The rows are
+ * versions (an area finding), each sorted (FR-REV-05). The rows are
  * append-only, so every id a seal or the stage names still has its row; the rows of all the differences are read
  * together, five statements in all (the versions' lines with the versions). The answer is keyed as the question is, so no review is paired with another's.
  */
 async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): Promise<Map<string, IdChange>> {
   if (diffs.size === 0) return new Map();
   const all = (k: keyof IdDiff) => [...new Set([...diffs.values()].flatMap((d) => d[k]))];
-  // A decision version that put a question on an area finding's line changes that area finding (design §6.9: new lines show as
+  // A decision version that put a question on an area finding's line changes that area finding (new lines show as
   // changes to the area finding), read with the versions themselves.
   const versionRows = await tx.decisionVersion.findMany({ where: { id: { in: all('decisionVersions') } }, select: { id: true, questionId: true, findingLines: { select: { areaFindingId: true } } } });
   const questions = new Map(versionRows.map((r) => [r.id, r.questionId]));
@@ -286,10 +286,10 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
 }
 
 /**
- * The ids a seal of the stage taken now would name, planned on the running content (`stageSnapshotIds`'s plan, SRS
- * line 993, on `readStagePlanRows`, the columns the plan reads), and the questions with a current decision that the
- * running content no longer holds. Those questions are set aside before planning, because REV-a's planner refuses them
- * (lib/seal/manifest.ts:67, R-45 open); the caller reports them as changed (C4 CR-2 ruling: a defined state, never a
+ * The ids a seal of the stage taken now would name, planned on the running content (`stageSnapshotIds`'s plan, on
+ * `readStagePlanRows`, the columns the plan reads), and the questions with a current decision that the
+ * running content no longer holds. Those questions are set aside before planning, because the planner refuses them
+ * (lib/seal/manifest.ts:67); the caller reports them as changed (a defined state, never a
  * 500). Every other refusal still throws.
  */
 async function stageIdsNow(tx: TenantTx, content: LoadedContent, projectId: string, stage: Stage): Promise<{ ids: IdSet; cut: string[] }> {
@@ -312,7 +312,7 @@ type ReviewState = { seal: SealViewRow | null; changed: ChangedSinceSeal | null;
 /**
  * The state of each review in the caller's snapshot: its highest seal (`latestSealRows`) compared with its stage now.
  * The stage now is read once per (project, stage), the running content once, and the rows the differences name once for
- * all, so the statements do not grow with the reviews (NFR-PERF-04, FIX-12).
+ * all, so the statements do not grow with the reviews (NFR-PERF-04).
  */
 async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projectId: string; stage: string }[]): Promise<Map<string, ReviewState>> {
   const out = new Map<string, ReviewState>();
@@ -358,7 +358,7 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
 /**
  * "Changed since seal N" (FR-REV-05): in one REPEATABLE READ snapshot, the ids the review's highest seal names
  * (`manifestIds` of its stored manifest) against the ids a seal of the stage taken now would name, planned on the
- * running content (SRS line 993). Null when the review was never sealed or the two sets are equal. A question with a
+ * running content. Null when the review was never sealed or the two sets are equal. A question with a
  * current decision that the running content no longer holds is listed as changed (S-16 says it is no longer in the
  * question set). A latest seal whose bytes are no readable manifest of it (`trustedManifest`; its fingerprint may still
  * match, so `SealView.bytesMatch` can be true) compares nothing and reads null here; `listStageReviews` flags it as
@@ -376,8 +376,8 @@ export async function changedSinceSeal(ctx: OrgContext, reviewId: string): Promi
 const DECISION_STATUSES: readonly DecisionStatus[] = ['done', 'partly', 'not_yet', 'not_applicable'];
 
 /**
- * What a seal of the review's stage would hold if it were taken now (FR-REV-02, UX-18; contract row of
- * lib/data/reviews.ts, amended: the actor is the person who would seal). Inside one REPEATABLE READ snapshot: the
+ * What a seal of the review's stage would hold if it were taken now (FR-REV-02, UX-18; the actor is the person who
+ * would seal). Inside one REPEATABLE READ snapshot: the
  * questions of the stage in the running content, the gate rule as the seal builder applies it (lib/seal/manifest.ts
  * stagePlan: a question whose gate's current scope answer makes `questionApplies` false is derived from the gate and is
  * no decision of its own), the current version of each other question (a withdrawal is current and means no decision),
@@ -385,7 +385,7 @@ const DECISION_STATUSES: readonly DecisionStatus[] = ['done', 'partly', 'not_yet
  * own transaction; the preview is advice before sealing, and the seal builder reads its own snapshot.
  *
  * `rewordedSinceDecision` counts current decisions whose question's expected practice differs between the content
- * version the decision was made on and the running one (FR-CNT-08, SRS line 729), unless the running question lists
+ * version the decision was made on and the running one (FR-CNT-08), unless the running question lists
  * that version in `practiceSameAs` (the predicate `practiceChanged`, which the page marker and the stage filter also
  * use). A decision whose own content, or the running content, does not hold its question counts as reworded here,
  * since the text it answered is not the current one; the stage filter (`rewordedQuestionIds`) skips such a decision
@@ -414,7 +414,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     for (const q of inStage) {
       const gate = q.condition === undefined ? undefined : current.get(q.condition.questionId);
       const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
-      if (gate !== undefined && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate (SRS line 1287)
+      if (gate !== undefined && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate
       const v = current.get(q.id);
       if (v === undefined || v.status === 'withdrawn') {
         noDecision.push(q.id);

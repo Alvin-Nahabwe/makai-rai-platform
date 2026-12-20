@@ -49,7 +49,7 @@ function gatedQuestionIds({ questions, current, applies }: OpenRuleInput): Set<s
 /**
  * The questions of a stage with no decision: they apply under the gate, and their current version is missing, a
  * withdrawal, or carries neither a status nor a scope answer (an answered gate is decided). The one rule stageView
- * counts as `noDecision` and Home's next step chooses from (plan 1B C2).
+ * counts as `noDecision` and Home's next step chooses from.
  */
 export function openQuestionIds(input: OpenRuleInput): Set<string> {
   const gated = gatedQuestionIds(input);
@@ -65,12 +65,12 @@ export function openQuestionIds(input: OpenRuleInput): Set<string> {
 
 /**
  * The counts S-10 shows for each stage (FR-PRJ-02, FR-PRJ-04). The stage of a decision is the stage it was recorded in,
- * so a decision recorded in post-processing first counts there only (SRS line 670). A question whose gate carries a
+ * so a decision recorded in post-processing first counts there only. A question whose gate carries a
  * scope answer that makes it not apply counts in `notApplicableByGate`, not in `noDecision`; a gate that carries a scope
  * answer is itself decided. `openFindings` and `overdueMitigations` come from the follow-up service, the one source
  * S-08, S-10 and S-11 share.
  *
- * `opts.followUp` lets S-10 pass the follow-up it has already read, so the rows are read once (NFR-PERF-04, FIX-12). It
+ * `opts.followUp` lets S-10 pass the follow-up it has already read, so the rows are read once (NFR-PERF-04). It
  * must be `projectFollowUp` of this project read with `{ includeArchived: true }` and the same `today`, as stageView reads
  * it itself when none is given: rows read without it leave an archived project's mitigations out of these counts.
  */
@@ -80,7 +80,7 @@ export async function stageView(
 ): Promise<Record<Stage, StageCounts>> {
   const content = runningContent();
   const { decisions, documents } = await withOrg(ctx, async (tx) => {
-    // A project the caller cannot see (another organisation's, or none) is not found, not an empty stage (F10).
+    // A project the caller cannot see (another organisation's, or none) is not found, not an empty stage.
     const found = await tx.project.findUnique({ where: { id: projectId }, select: { id: true } });
     if (found === null) throw new NotFoundError();
     return {
@@ -90,7 +90,7 @@ export async function stageView(
   }) as { decisions: Record<Stage, Awaited<ReturnType<typeof currentDecisionRows>>>; documents: Record<Stage, number> };
   // S-10 shows the open and overdue mitigations of an archived project too; reminders and S-08 do not (FR-PRJ-03).
   const kept = { includeArchived: true };
-  // One read each for the three stages, not one per stage (NFR-PERF-04, FIX-12): the follow-up rows, and the findings.
+  // One read each for the three stages, not one per stage (NFR-PERF-04): the follow-up rows, and the findings.
   const [{ open, counts: followUp }, allFindings] = await Promise.all([
     opts.followUp ?? projectFollowUp(ctx, projectId, today, kept), listFindings(ctx, projectId, undefined, today),
   ]);
@@ -172,7 +172,7 @@ const TABLES_WITH_RECORDS = [
 ] as const;
 
 /**
- * True when any record table holds a row of the project. Controller ruling, 5 Nov: the frozen `assessments` table is
+ * True when any record table holds a row of the project. The frozen `assessments` table is
  * read here on purpose. Refusing to delete a project that still holds legacy rows protects data (the foreign key would
  * otherwise cascade them away), and that outweighs SRS 11.2's "no code reads it".
  * Asks inside the caller's `tx`; an error is thrown, never read as "empty".
@@ -197,7 +197,7 @@ export type ProjectOverviewData = {
   orgSlug: string; orgName: string;
   project: { id: string; name: string; descriptiveLine: string; archived: boolean };
   counts: Record<Stage, StageCounts>;
-  /** Which stages apply at the project's development stage (G7). Absent means every stage applies; answers in a stage that does not apply still count. */
+  /** Which stages apply at the project's development stage. Absent means every stage applies; answers in a stage that does not apply still count. */
   applies?: Record<Stage, boolean>;
   /** Whether the person may record decisions here (decision:write, project not archived): the next link in each stage reads Continue, or View. Absent means they may. */
   canRecord?: boolean;
@@ -216,7 +216,7 @@ export async function listProjectRows(ctx: OrgContext): Promise<{ active: Projec
 
 /**
  * S-10 (FR-PRJ-02): the project, read first inside `withOrg` so a project the caller cannot see (another organisation's,
- * or none) is `null` before any other read (SEC-06). The follow-up slot gets the items whose owner can act and, apart,
+ * or none) is `null` before any other read. The follow-up slot gets the items whose owner can act and, apart,
  * those whose owner cannot (FR-FUP-05).
  */
 export async function loadProjectOverview(
@@ -235,7 +235,7 @@ export async function loadProjectOverview(
     listStageReviews(ctx, opts.projectId),
   ]);
   // `openMitigationsByStage` holds the cannot-act items too, with `ownerCanAct: false`, in the same order, so they are
-  // `ownerCannotAct`'s list without a second read of the same rows (NFR-PERF-04, FIX-12).
+  // `ownerCannotAct`'s list without a second read of the same rows (NFR-PERF-04).
   const followUp = Object.fromEntries(STAGES.map((s) => [s, {
     items: byStage[s].filter((i) => i.ownerCanAct), cannotAct: byStage[s].filter((i) => !i.ownerCanAct),
   }])) as StageFollowUps;

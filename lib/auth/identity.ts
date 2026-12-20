@@ -11,7 +11,7 @@ import { AcceptancesRequiredError } from '../http/errors';
  * request instead of surviving up to the old 30-day token lifetime.
  *
  * This is NOT an authorization function. It answers "who", never "may they
- * act in org X" — that is `requireOrgContext` (a later Plan 1b task). A
+ * act in org X" — that is `requireOrgContext`. A
  * caller with a valid Identity may still be a member of zero organizations.
  */
 export type Identity = {
@@ -37,8 +37,7 @@ const ABSOLUTE_MAX_AGE_S = 7 * 24 * 60 * 60;
  * jose's `.setIssuedAt()` with no argument on EVERY re-encode. The session
  * action re-encodes and re-sets the cookie only when it runs through the
  * session endpoint, that is at sign-in and on `GET` or `POST
- * /api/auth/session` (probe of 2026-10-30, `reviews/fix-r11.md` R11-1);
- * `auth()` with no arguments runs the same action but drops its Set-Cookie
+ * /api/auth/session`; `auth()` with no arguments runs the same action but drops its Set-Cookie
  * (`node_modules/next-auth/lib/index.js:58-63`), so a page load or an API
  * call moves neither the cookie's expiry nor the envelope `iat`. A browser
  * that keeps calling the session endpoint (UI's Stay signed in) resets the
@@ -60,8 +59,8 @@ type RawToken = {
  * subsequent `now - NaN > MAX` comparison is always `false` (every
  * comparison with `NaN` is), so a `NaN` claim would silently pass through a
  * bare `typeof` guard and skip the absolute-age cap entirely — the same
- * fail-open shape `silent-failure-hunter` closed for the MISSING-claim case,
- * left open for the malformed one. `Number.isInteger` itself already
+ * fail-open shape already closed for the MISSING-claim case, here for a malformed claim.
+ * `Number.isInteger` itself already
  * excludes `NaN`/`±Infinity`/fractional values (`Number.isInteger(NaN)` and
  * `Number.isInteger(Infinity)` are both `false`), so this predicate rejects
  * every non-number, `NaN`, `±Infinity`, non-integer, and non-positive value
@@ -90,7 +89,7 @@ export async function resolveIdentity(token: RawToken): Promise<Identity> {
   // Fail CLOSED on a missing OR malformed claim, not open. Guard the VALUE
   // via `isPositiveInteger`, not the shape a real signed JWT happens to
   // produce — see that predicate's comment for why a bare `typeof` check
-  // does not suffice (D-092: five prior guards each closed the shape their
+  // does not suffice (five prior guards each closed the shape their
   // author enumerated and left the class open).
   if (!isPositiveInteger(token.sessionIssuedAt)) {
     throw new SessionError('session issuance time is missing or invalid');
@@ -156,10 +155,10 @@ const ACCEPTANCES_PATH = '/acceptances';
 
 /**
  * The pages gate 3 lets through (UX-01): S-05 itself, S-21 (My account: export and deletion,
- * FR-ACC-04) and S-29's page, which S-21's Change password opens (route 35, the page's action, is
- * usable before the acceptances, contract row 35; ACC-b, C4 ruling RE-5). Compared by exact
- * equality with the proxy-set `x-pathname`, never by prefix, so `/accountx` or `/acceptances/x` is
- * not exempt. S-06 (`/legal/...`) needs no entry: it is public and calls no `requireIdentity`.
+ * FR-ACC-04) and S-29's page, which S-21's Change password opens (the page's action is usable
+ * before the acceptances). Compared by exact equality with the proxy-set `x-pathname`, never by
+ * prefix, so `/accountx` or `/acceptances/x` is not exempt. S-06 (`/legal/...`) needs no entry: it
+ * is public and calls no `requireIdentity`.
  */
 export const ACCEPTANCE_EXEMPT_PATHS = ['/acceptances', '/account', '/change-password'] as const;
 
@@ -177,7 +176,7 @@ async function requestPathname(): Promise<string | null> {
  * password-change page/route may pass `allowMustChangePassword: true` —
  * everything else must leave it unset, or a flagged account can never reach
  * the one action that clears the flag. Only the routes of S-05 and S-21
- * (contract routes 30 and 35 to 39) pass `allowMissingAcceptances: true`;
+ * pass `allowMissingAcceptances: true`;
  * `trigger-enumeration.test.ts` lists them. */
 export type RequireIdentityOptions = {
   allowMustChangePassword?: boolean;
@@ -197,10 +196,9 @@ export type RequireIdentityOptions = {
  * this file makes `next/server` fail to resolve under vitest's `node`
  * environment with `Cannot find module '.../node_modules/next/server'`, a
  * pre-existing condition reproduced against the unmodified `lib/auth.ts`
- * too, so it is a toolchain limitation, not something this task
- * introduced). A static top-level import would drag that failure into
+ * too, so it is a toolchain limitation). A static top-level import would drag that failure into
  * every module that imports `resolveIdentity`, including this file's own
- * test — directly breaking constraint 3, "testable without a request".
+ * test — directly breaking the "testable without a request" constraint.
  * Deferring the import to call time keeps `resolveIdentity` and
  * `bumpSessionEpoch` importable and testable in plain Node, and only pays
  * the `next-auth` import cost on the paths that legitimately run inside the
@@ -241,8 +239,7 @@ async function resolveFromSession(): Promise<Identity> {
  * decision from it (see proxy.ts's module doc for why that split is
  * architectural, not a runtime limitation).
  *
- * This is the fix for the regression this branch introduced: `proxy.ts`
- * used to read `mustChangePassword` off the JWT, but ADR-0002 §3 removed
+ * `proxy.ts` used to read `mustChangePassword` off the JWT, but ADR-0002 §3 removed
  * that claim from the token (staleness — a forced change would never take
  * effect until the token itself expired). The token read kept
  * type-checking against `next-auth`'s index-signature-open `JWT` type and
@@ -280,9 +277,9 @@ export async function requireIdentity(): Promise<Identity> {
 }
 
 /**
- * True when this identity would pass requireIdentity()'s second and third gates on a page that exempts nothing (plan 1A
- * Task 12, ruling L2-67). A flagged account fails at gate 2 without an acceptance read: gate 2 settles it. Otherwise it
- * passes only when no acceptance is missing; a database error propagates, never as "nothing missing".
+ * True when this identity would pass requireIdentity()'s second and third gates on a page that exempts nothing. A flagged
+ * account fails at gate 2 without an acceptance read: gate 2 settles it. Otherwise it passes only when no acceptance is
+ * missing; a database error propagates, never as "nothing missing".
  * requireIdentity() does not call it: the page gate reads and branches on the acceptances in its own body, and
  * __tests__/integration/trigger-enumeration.test.ts pins that read and that branch. Only the Help layout calls this, to
  * choose between the signed-in shell and the public header. __tests__/unit/identity-passes-gates.test.ts holds it to a
@@ -351,7 +348,7 @@ export async function requireIdentityForApi(
  * `requireIdentity()` would redirect an anonymous visitor to `/login` before
  * they can see what org/role the link even names, which is the wrong UX for
  * a link whose whole point is to be followed by someone who may not have an
- * account yet. And Help's layout (`app/help/layout.tsx`, plan 1A Task 12),
+ * account yet. And Help's layout (`app/help/layout.tsx`),
  * a public page that shows the signed-in shell to a person who passes the
  * gates (`identityPassesGates`).
  *
@@ -362,10 +359,9 @@ export async function requireIdentityForApi(
  * `SessionError` propagates uncaught, matching `requireIdentity`/
  * `requireIdentityForApi`'s by-name (never catch-all) handling.
  *
- * Added at the final Plan 1b review (CRITICAL-1) to close the branch's one
- * live violator of ADR-0002's construction guarantee: the invitation page
- * used to `import { auth } from '@/lib/auth'` directly to get exactly this
- * soft-identity behaviour. `resolveFromSession` (above) is now the ONLY
+ * This keeps ADR-0002's construction guarantee: the invitation page gets
+ * exactly this soft-identity behaviour here, instead of importing
+ * `auth` from '@/lib/auth' directly. `resolveFromSession` (above) is the ONLY
  * place in the codebase that imports `auth` — the raw session is reachable
  * from nowhere else, page code included.
  */

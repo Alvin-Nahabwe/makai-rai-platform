@@ -2,10 +2,9 @@ import type { ScopeAnswer, Stage } from '@/types/record';
 import { STATUS_MARK_COPY } from '@/lib/ui/copy';
 
 /**
- * The words of All questions, a stage's question list (copy audit B rows 203 to 221 and 424 to 435, CONSOLIDATED 2,
- * plan 1A Task 17 part 17d): the status words, filter labels and stage titles of lib/question/stageList.ts, and the
- * words of components/decision/StageQuestionList.tsx. StageQuestionList is a client component, so this module ships
- * to the browser on the stage page: it holds this list's words and nothing else.
+ * The words of All questions, a stage's question list: the status words, filter labels and stage titles of
+ * lib/question/stageList.ts, and the words of components/decision/StageQuestionList.tsx. StageQuestionList is a client
+ * component, so this module ships to the browser on the stage page: it holds this list's words and nothing else.
  */
 export const STAGE_LIST_COPY = Object.freeze({
   stageTitle: Object.freeze({
@@ -15,7 +14,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     noDecision: STATUS_MARK_COPY.no_decision,
     /** The personal data question's row: the answer in the kit's own words ("Answer: Yes"). */
     answer: (a: ScopeAnswer): string => STATUS_MARK_COPY.scope_answered(a),
-    /** A question the personal data answer gates (CONSOLIDATED 2, "Does not apply"). */
+    /** A question the personal data answer gates ("Does not apply"). */
     doesNotApply: 'Does not apply',
   }),
   filters: Object.freeze({
@@ -24,9 +23,9 @@ export const STAGE_LIST_COPY = Object.freeze({
     shortfalls: 'Partly or not yet',
     doneNoEvidence: 'Done, no evidence attached',
     changedSinceSeal: (n: number | null): string => (n === null ? 'Changed since the last seal' : `Changed since seal ${n}`),
-    /** Spec 8's words: the filter names what changed and since when. */
+    /** The filter names what changed and since when. */
     reworded: 'Good practice changed since the decision',
-    /** Spec 8 and 9.7's words: where the unsaved text is kept. */
+    /** Where the unsaved text is kept. */
     drafts: 'Not saved in this browser',
   }),
   form: Object.freeze({
@@ -34,7 +33,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     legend: 'Show',
     submit: 'Show',
   }),
-  /** Decisions whose Save was pressed in this browser and that have not reached the server (answer Q1). */
+  /** Decisions whose Save was pressed in this browser and that have not reached the server. */
   unsent: (n: number): string =>
     (n === 1 ? '1 decision saved in this browser has not reached the server.' : `${n} decisions saved in this browser have not reached the server.`),
   saveAll: (n: number): string => `Save all ${n} now`,
@@ -43,8 +42,8 @@ export const STAGE_LIST_COPY = Object.freeze({
   noMatch: (label: string): string => `No questions match '${label}'. `,
   showAll: (n: number): string => `Show all ${n}`,
   /**
-   * The route's line (owner's answer R1, 15 November 2026; lane 1 Task 2): the words a question's row and a folded run
-   * add. The interface never says "stop" or "line" (spec principle 4). `youAreHere` is the kit's UI_COPY.plate.youAreHere,
+   * The route's line: the words a question's row and a folded run
+   * add. The interface never says "stop" or "line". `youAreHere` is the kit's UI_COPY.plate.youAreHere,
    * repeated here because this list imports only its own copy module; __tests__/unit/route-column.test.tsx
    * holds the two equal.
    */
@@ -53,13 +52,13 @@ export const STAGE_LIST_COPY = Object.freeze({
     next: 'Next question',
     version: (n: number): string => `version ${n}`,
     /**
-     * A tally's item for the personal data question once answered: the vocabulary's term (lane 6's wording ruling, as the
+     * A tally's item for the personal data question once answered: the vocabulary's term (as the
      * question page's strip reads it: QUESTION_COPY.frame.personalDataAnswered), never "scope" or a bare "answered".
      */
     personalDataAnswered: (n: number): string => `${n} personal data ${n === 1 ? 'question' : 'questions'} answered`,
     /** The name of a row's (i) for a term its question first uses, as the question page's strip names it. */
     whatMeans: (term: string): string => `What does "${term}" mean?`,
-    /** Between a folded run's tally items, as the sketch writes them. */
+    /** Between a folded run's tally items. */
     tallySeparator: ' · ',
     /** A folded run of questions, by their places in the stage. */
     run: (first: number, last: number): string => (last === first + 1 ? `Questions ${first} and ${last}` : `Questions ${first} to ${last}`),
@@ -82,7 +81,7 @@ export const STAGE_LIST_COPY = Object.freeze({
   }),
   /**
    * Under the filter group, once storage has been read and this browser keeps none: the "Not saved yet" option then shows
-   * no count. Ruled in lib/decision/form/copy.ts as DECISION_FORM_COPY.noStorage; repeated here, word for word, because this
+   * no count. The text is DECISION_FORM_COPY.noStorage in lib/decision/form/copy.ts, repeated here, word for word, because this
    * list imports only its own copy module, and __tests__/unit/stage-route.test.tsx holds the two equal.
    */
   noStorage: 'This browser cannot keep a copy of your text. Save before you leave this page.',

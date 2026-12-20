@@ -16,7 +16,7 @@ import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
-// Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in (conflict 3 a).
+// Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in.
 import type { RenderInput, Renderer } from '@/lib/documents/render';
 import { ethicsFieldIds, resolveFields, typedEntries } from '@/lib/documents/resolve';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
@@ -96,7 +96,7 @@ function originName(stage: Stage, origin: StageOrigin): string {
   }
 }
 
-/** A boolean as 'true' or 'false', an enum as its name, a number in decimal, a date as YYYY-MM-DD; null stays null (contract G068). */
+/** A boolean as 'true' or 'false', an enum as its name, a number in decimal, a date as YYYY-MM-DD; null stays null. */
 function metadataText(v: unknown): string | null {
   if (v === null || v === undefined) return null;
   if (v instanceof Date) return day(v);
@@ -117,7 +117,7 @@ function trusted(seal: SealRow, chosen: boolean): SealManifest | null {
   return null;
 }
 
-/** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code (anti-goal 2). */
+/** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code. */
 async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, manifest: SealManifest): Promise<RawStage> {
   const ids = manifestIds(manifest);
   const decisionIds = manifest.decisions.flatMap((d) => ('id' in d ? [d.id] : []));
@@ -149,7 +149,7 @@ function toDecisionRow(r: DecisionRow): DecisionVersionRow {
   };
 }
 
-/** For each row id, the UTC date each of its fields was erased, the earliest tombstone of that field (F7: each field prints its own date). */
+/** For each row id, the UTC date each of its fields was erased, the earliest tombstone of that field (each field prints its own date). */
 async function erasureDates(tx: TenantTx, table: string, ids: readonly string[]): Promise<Map<string, Map<string, CalendarDate>>> {
   const wanted = [...new Set(ids)];
   const out = new Map<string, Map<string, CalendarDate>>();
@@ -171,8 +171,8 @@ function sealedReviewOf(origin: StageOrigin): SealRow['stageReview'] | null {
 }
 
 /**
- * The snapshot stages, contents and erasures of the raw stages, in the caller's transaction: one hydration for both origins
- * (anti-goal 2). A sealed origin brings its sealer and its review's erased note; a draft origin brings neither (no sealer, no
+ * The snapshot stages, contents and erasures of the raw stages, in the caller's transaction: one hydration for both origins.
+ * A sealed origin brings its sealer and its review's erased note; a draft origin brings neither (no sealer, no
  * review read beyond its name and state).
  */
 async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, today: CalendarDate): Promise<{
@@ -327,7 +327,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 /**
  * Each line of a `/2` manifest as the seal holds it: its status at sealing and the content
  * its raising version was saved under are the manifest's own, checked against the named rows by the seal check, so they are read here,
- * never derived again and never read from a row (review sfh M2: a changed row is the seal check's to report, before anything renders).
+ * never derived again and never read from a row (a changed row is the seal check's to report, before anything renders).
  * The answer is the label of its question's current version at sealing, in the words of the content that version was saved under, when
  * that version is the question's sealed entry (a withdrawal or a version the gate left out has none). `/1` holds no line.
  */
@@ -346,7 +346,7 @@ function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>
   });
 }
 
-/** The project's name, description and metadata (contract G068's text forms) and the organisation's name; a project not in the organisation is `NotFoundError`. */
+/** The project's name, description and metadata (in their text forms) and the organisation's name; a project not in the organisation is `NotFoundError`. */
 async function readProjectHeader(tx: TenantTx, projectId: string): Promise<{ project: DocumentSnapshot['project']; organisationName: string }> {
   const project = await tx.project.findFirst({ where: { id: projectId }, select: { name: true, description: true } });
   if (project === null) throw new NotFoundError();
@@ -354,7 +354,7 @@ async function readProjectHeader(tx: TenantTx, projectId: string): Promise<{ pro
   const metadata = Object.fromEntries(METADATA_KEYS.map((k) => [k, metadataText(meta === null ? null : (meta as Record<string, unknown>)[k])]));
   const orgRows = await tx.$queryRaw<{ name: string }[]>`
     SELECT "name" FROM "organizations" WHERE "id" = NULLIF(current_setting('app.current_org_id', true), '')`;
-  // M10 is defensive and unreachable through the services: a context's organisation exists (membership references it), so no test can make this fail.
+  // This check is defensive and unreachable through the services: a context's organisation exists (membership references it), so no test can make this fail.
   if (orgRows.length !== 1) throw new Error('documents: the organisation of the current context has no row');
   return { project: { ...project, metadata }, organisationName: orgRows[0].name };
 }
@@ -366,8 +366,8 @@ async function readProjectHeader(tx: TenantTx, projectId: string): Promise<{ pro
  * never a later one. `hooks.afterSeals` lets a test commit another connection's work between the reads.
  *
  * A path id that is not in the organisation's project is `NotFoundError`; a seal that is not this review's is 422 on `sealId`
- * with fixed text, never echoing the id; a seal that does not exist for this organisation is `NotFoundError` (AUTHZ ruling:
- * `body.sealId` of another organisation answers 404, no oracle). A seal whose stored bytes cannot vouch for it is refused (422)
+ * with fixed text, never echoing the id; a seal that does not exist for this organisation is `NotFoundError`
+ * (`body.sealId` of another organisation answers 404, no oracle). A seal whose stored bytes cannot vouch for it is refused (422)
  * when it is the chosen one and answers 500 `integrity_failure` when it is another stage's latest.
  */
 export async function readDocumentSnapshot(
@@ -413,7 +413,7 @@ export async function readDocumentSnapshot(
   };
 }
 
-// ─── The draft record (path to outputs, Task 6; ADR 0023) ───────────────────────────────────────────
+// ─── The draft record (ADR 0023) ────────────────────────────────────────────────────────────────────
 
 type Row = Readonly<Record<string, unknown>>;
 const textCol = (r: Row, k: string): string => {
@@ -429,7 +429,7 @@ const intCol = (r: Row, k: string): number => {
 
 /**
  * The stage rows with every version of each question whose current version the running content does not hold in that stage
- * removed, and every line of that question (conflict 23; findings release design §6.8): the planner refuses such a question (`stagePlan`, R-45), and a draft must not answer 500 for it. The
+ * removed, and every line of that question: the planner refuses such a question (`stagePlan`), and a draft must not answer 500 for it. The
  * predicate is the planner's own: the highest `versionNumber` of each (stage, question), and the content's questions of that
  * stage, so a question moved to another stage is cut as well as one removed. `orphans` holds each cut current version's id, a
  * withdrawal included, for the caller to log; `omittedAnswers` counts those that are not withdrawals, the answers the report
@@ -462,7 +462,7 @@ export function liveDecisionRows(rows: SealSourceRows, content: LoadedContent): 
     if (r.status !== 'withdrawn') omittedAnswers += 1;
   }
   if (cut.size === 0) return { rows, orphans: [], omittedAnswers: 0 };
-  // A line of a cut question goes with its versions: its raising version is one of them (findings release design §6.8).
+  // A line of a cut question goes with its versions: its raising version is one of them.
   return {
     rows: {
       ...rows, decision_versions: rows.decision_versions.filter((r) => !cut.has(key(r))), finding_lines: rows.finding_lines.filter((r) => !cut.has(key(r))),
@@ -484,16 +484,16 @@ export interface DraftRecord {
   today: CalendarDate;
   erasures: DocumentSnapshot['erasures'];
   developmentStage: string | null;
-  /** Current answers left out because the running content no longer holds their question (conflict 23); Task 7's page 1 is to print a line for them. */
+  /** Current answers left out because the running content no longer holds their question; page 1 prints a line for them. */
   omittedAnswers: number;
-  /** The same, per stage: a stage's plan and its end screen say how many of their own stage's answers are left out (fix wave item 10). */
+  /** The same, per stage: a stage's plan and its end screen say how many of their own stage's answers are left out. */
   omittedByStage: Readonly<Record<Stage, number>>;
-  /** See `SnapshotProvenance`: the recorded wording of each title-less shortfall finding's question the running content lacks (fix I1). */
+  /** See `SnapshotProvenance`: the recorded wording of each title-less shortfall finding's question the running content lacks. */
   recordedQuestionWords: ReadonlyMap<string, string | null>;
 }
 
 /**
- * A draft-read warning, said once per id per process (final review M12; silent-failure audit M3). Every report view, download and
+ * A draft-read warning, said once per id per process. Every report view, download and
  * end screen reads the draft record, so a per-read line would repeat the same id all day and drown the signal. The ids already
  * said live on `globalThis`: Next bundles this module into more than one chunk, and module state would be one set per chunk.
  */
@@ -515,7 +515,7 @@ function warnOncePerProcess(event: 'DRAFT_ORPHAN_DECISION' | 'DRAFT_CONTENT_VERS
  */
 async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotStage>, content: LoadedContent): Promise<Map<string, string | null>> {
   // Only an earlier (shortfall) finding is named by its question's words; a team finding has a title, and an area finding is named
-  // by its area (its line on a removed question leaves the draft with that question, `liveDecisionRows`; design §6.6, §6.8).
+  // by its area (its line on a removed question leaves the draft with that question, `liveDecisionRows`).
   const wanted = [...stages].flatMap((s) => s.findings.map((sf) => sf.finding)).filter((f) => {
     switch (f.source) {
       case 'shortfall': return f.title === null && f.questionId !== null && !content.questions.has(f.questionId);
@@ -535,7 +535,7 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
       loaded.set(contentVersionId, loadContent((await contentRefById(tx, contentVersionId)).semver));
     } catch (e) {
       if (!(e instanceof AppError && e.code === 'unknown_content_version')) throw e;
-      // A packaging fault: an answer was recorded against a bundle this deployment does not hold (silent-failure audit M1).
+      // A packaging fault: an answer was recorded against a bundle this deployment does not hold.
       warnOncePerProcess('DRAFT_CONTENT_VERSION_UNLISTED', contentVersionId, { contentVersionId });
       loaded.set(contentVersionId, null);
     }
@@ -626,10 +626,10 @@ export function draftSnapshot(r: DraftRecord, documentType: DocumentType, review
 // ─── Views ───────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * `IssuedDocumentView` of each document id of the transaction's organisation (contract G070). The bytes are never read:
+ * `IssuedDocumentView` of each document id of the transaction's organisation. The bytes are never read:
  * `erased` comes from `pdf IS NULL` and the latest tombstone of the document or of a source row it printed (the erasure
  * functions null `pdf` when a printed field or file is erased). `seals[0]` is the seal the document came from (the home seal,
- * `issued_documents.sealId`); the rest follow in STAGES order (G069). `withdrawn` is the `document_events` row of kind `withdrawn`.
+ * `issued_documents.sealId`); the rest follow in STAGES order. `withdrawn` is the `document_events` row of kind `withdrawn`.
  */
 export async function documentViews(tx: TenantTx, ids: readonly string[]): Promise<Map<string, IssuedDocumentView>> {
   const wanted = [...new Set(ids)];
@@ -696,7 +696,8 @@ export async function documentViews(tx: TenantTx, ids: readonly string[]): Promi
 }
 
 /**
- * The body of routes 15 and 16: `{ documentType, sealId, typedFields }` and, for the issue, `requestId`. Any other key is refused on
+ * The body of `POST /api/v1/orgs/[slug]/projects/[id]/reviews/[reviewId]/documents/preview` and of `POST .../documents`:
+ * `{ documentType, sealId, typedFields }` and, for the issue, `requestId`. Any other key is refused on
  * its field; the values are checked further by the service (document type, typed field ids and lengths).
  */
 export function parseDocumentRequest(body: unknown, keyed: false): PreviewDocumentRequest;
@@ -720,17 +721,17 @@ export function parseDocumentRequest(body: unknown, keyed: boolean): PreviewDocu
 
 // ─── Preview and issue ───────────────────────────────────────────────────────────────────────────
 
-/** "A value over its length limit" (D5): each typed value is at most this many characters. */
+/** "A value over its length limit": each typed value is at most this many characters. */
 export const TYPED_VALUE_MAX = 2000;
 const ETHICS_STATE_VALUES: readonly string[] = ETHICS_STATES.map(([value]) => value);
 
 const typedKeys = (map: FieldMap): ReadonlySet<string> => new Set(typedEntries(map).flatMap((e) => (e.structured === 'ethics_approval' ? ethicsFieldIds(e.fieldId) : [e.fieldId])));
 
 /**
- * The typed values a request may carry (D5): only field ids the map declares typed (and the sub-fields of the ethics review), text of
+ * The typed values a request may carry: only field ids the map declares typed (and the sub-fields of the ethics review), text of
  * at most 2000 characters, and a known ethics state. A blank value is not kept. What is kept is the value exactly as typed: the
  * issued copy and the project's draft must be byte-identical, because the erasure of a typed field removes a draft value only when
- * it equals the erased text (REV-b's `erase_typed_field`).
+ * it equals the erased text (`erase_typed_field`).
  */
 function checkTyped(map: FieldMap, typedFields: unknown): Record<string, string> {
   if (typeof typedFields !== 'object' || typedFields === null || Array.isArray(typedFields)) {
@@ -775,7 +776,7 @@ type DocumentRequest = PreviewDocumentRequest & { projectId: string; reviewId: s
 /**
  * One REPEATABLE READ transaction for everything a document holds (NFR-INT-10): the project must be writable (it takes the row
  * FOR SHARE, as every writer does, so PRJ's delete and the archive wait for it), then the snapshot, then the database's current
- * second (the issue time, G065). A 40001 means the project row changed after this snapshot; one more attempt reads a new one, as
+ * second (the issue time). A 40001 means the project row changed after this snapshot; one more attempt reads a new one, as
  * `sealStageReview` does, and a second 40001 is thrown on.
  */
 async function readForDocument(ctx: OrgContext, a: DocumentRequest): Promise<ReadForDocument> {
@@ -784,7 +785,7 @@ async function readForDocument(ctx: OrgContext, a: DocumentRequest): Promise<Rea
     const snap = await readDocumentSnapshot(tx, a);
     // What the seal check compares with each seal, from the same snapshot (FR-REV-06): the rows each manifest was built from (the stage's
     // own rows, STAGE_SOURCE_SQL, as the seal builder read them), the project's seals, and the organisation's tombstones. The comparison
-    // runs after the transaction closes. checkSealRows reads only the named rows and the version before each (C4 CR-7: nothing outside the stage).
+    // runs after the transaction closes. checkSealRows reads only the named rows and the version before each (nothing outside the stage).
     const sealIds = STAGES.flatMap((st) => (snap.stages[st] === null ? [] : [snap.stages[st]!.seal.sealId]));
     const seals = await tx.seal.findMany({ where: { id: { in: sealIds } }, select: { id: true, manifest: true, fingerprint: true } });
     const stageRows: Partial<Record<Stage, SealSourceRows>> = {};
@@ -812,7 +813,7 @@ async function readForDocument(ctx: OrgContext, a: DocumentRequest): Promise<Rea
 interface ReadForDocument { snap: SealedSnapshot; issuedAt: Date; tombstoneIds: ReadonlySet<string> }
 
 /**
- * M13 (FR-REV-06, FR-REV-08): before anything is rendered, every seal the document uses is compared with the rows it names, as "Check
+ * FR-REV-06, FR-REV-08: before anything is rendered, every seal the document uses is compared with the rows it names, as "Check
  * this seal" does. A field the operator erased is a tombstone the seal check accepts, so it is not a mismatch and still generates. A
  * mismatch is logged at error with the seal id; the chosen seal answers 422 on sealId with the same words as a failed `trustedManifest`
  * check, and another stage's seal answers 500 `integrity_failure`.
@@ -846,7 +847,7 @@ const sealsOf = (snap: SealedSnapshot, ids: readonly string[]): Extract<RenderIn
   return { sealId: id, sealNumber: stage.seal.sealNumber, reviewId: stage.seal.reviewId, reviewName: stage.seal.reviewName, fingerprint: stage.seal.fingerprint };
 });
 
-/** A draft snapshot reached the issue path, past the `SealedSnapshot` type through a cast (anti-goal 5: a draft is never issued). */
+/** A draft snapshot reached the issue path, past the `SealedSnapshot` type through a cast (a draft is never issued). */
 class DraftSnapshotRefused extends Error {
   override readonly name = 'DraftSnapshotRefused';
   constructor() {
@@ -855,7 +856,7 @@ class DraftSnapshotRefused extends Error {
 }
 
 /**
- * Anti-goal 5 at run time. The type keeps a draft off this path, but a cast gets past a type, and a draft cast to `SealedSnapshot`
+ * A draft is never issued, enforced at run time. The type keeps a draft off this path, but a cast gets past a type, and a draft cast to `SealedSnapshot`
  * would resolve ("Not sealed", no seal ids) and be stored in `issued_documents`. So `build` refuses it before resolving anything.
  */
 function assertSealedProvenance(provenance: SnapshotProvenance): void {
@@ -877,7 +878,7 @@ async function build(type: DocumentType, renderer: Renderer, snap: SealedSnapsho
   return { map, resolved, rendered: await renderer(input) };
 }
 
-/** The renderer of a type, loaded here and only here (conflict 3 a): the draft pages read documents without pulling React PDF in. */
+/** The renderer of a type, loaded here and only here: the draft pages read documents without pulling React PDF in. */
 async function rendererFor(type: DocumentType): Promise<Renderer> {
   const { RENDERERS } = await import('@/lib/documents/render');
   const renderer = RENDERERS[type];
@@ -896,14 +897,14 @@ export async function previewDocument(ctx: OrgContext, actor: Actor, a: Document
   return { documentType: type, sealId: a.sealId, text: rendered.plainText, notRecordedFields: resolved.notRecordedFields, typedFields: resolved.typedFieldIds };
 }
 
-/** An operator erasure committed after the snapshot a document was rendered from (F6). */
+/** An operator erasure committed after the snapshot a document was rendered from. */
 class StaleSnapshot extends Error {}
 
 /**
  * In the write transaction, before the row goes in: no printed row has a tombstone the snapshot did not hold. A row inserted after an
  * erasure's UPDATE of the documents that named its source would keep the erased text, so this check narrows the window from the render
  * (seconds) to the milliseconds between this query and the commit; the advisory lock the write takes first (shared, keyed by the organisation) closes
- * the rest, since the erasure functions take the exclusive form (I1). A row lock on the sources is not possible: the application role may not
+ * the rest, since the erasure functions take the exclusive form. A row lock on the sources is not possible: the application role may not
  * SELECT ... FOR SHARE the append-only tables (no UPDATE privilege).
  */
 async function assertNoNewerErasure(tx: TenantTx, sources: ReadonlyArray<{ sourceTable: string; sourceId: string }>, known: ReadonlySet<string>): Promise<void> {
@@ -978,11 +979,11 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
     const sha256 = createHash('sha256').update(rendered.pdf).digest('hex');
     try {
       const out = await idempotentWrite<IssuedDocumentView>(ctx, {
-        // READ COMMITTED on purpose (I1): the erasure lock below is only met by statements that take a fresh snapshot after the wait.
+        // READ COMMITTED on purpose: the erasure lock below is only met by statements that take a fresh snapshot after the wait.
         table: 'issued_documents', requestId: a.requestId, digest, actorUserId: actor.userId, replay, isolationLevel: 'ReadCommitted',
         write: async (tx) => {
           await assertProjectWritable(tx, a.projectId);
-          // I1: the shared form of the erasure functions' lock (the doc_erasure_lock migration), so an erasure that overlaps this write waits
+          // The shared form of the erasure functions' lock (the doc_erasure_lock migration), so an erasure that overlaps this write waits
           // for its commit and then nulls this document, or has committed already and the check below sees its tombstone.
           await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended('makrai.erasure:' || ${ctx.orgId}::text, 0))`;
           await assertNoNewerErasure(tx, resolved.sources, tombstoneIds);
@@ -1041,7 +1042,7 @@ export async function listDocuments(ctx: OrgContext, filter: { projectId: string
   });
 }
 
-/** The typed values last issued for the project and document type, exactly as typed (FR-DOC-03); for those who may generate only (D12). */
+/** The typed values last issued for the project and document type, exactly as typed (FR-DOC-03); for those who may generate only. */
 export async function documentDraft(ctx: OrgContext, projectId: string, type: DocumentType): Promise<Record<string, string>> {
   assertCan(ctx, 'document:generate');
   const row = await withOrg(ctx, (tx) => tx.documentDraftFields.findFirst({ where: { projectId, documentType: type }, select: { fieldValues: true } }));
@@ -1056,8 +1057,7 @@ export function typedFieldsOf(type: DocumentType): Array<{ fieldId: string; labe
 /**
  * What S-18 says before generating (UX-20): for each document type whose renderer exists, how many fields come from how many
  * questions, how many would read "Not recorded" with the draft values, and the stages the document needs that were never
- * sealed (FR-DOC-05). One repeatable-read snapshot, nothing rendered. A type with no renderer yet (the mitigation plan until DOC-b
- * registers it) is `null`.
+ * sealed (FR-DOC-05). One repeatable-read snapshot, nothing rendered. A type with no renderer is `null`.
  */
 export async function documentSummaries(
   ctx: OrgContext, a: { projectId: string; reviewId: string; sealId: string }, drafts: Readonly<Record<DocumentType, Record<string, string>>>,
@@ -1085,7 +1085,8 @@ export async function documentSummaries(
 const FILE_PREFIX: Readonly<Record<DocumentType, string>> = { data_card: 'data-card', model_card: 'model-card', mitigation_plan: 'mitigation-plan' };
 
 /**
- * Route 17: the stored bytes, after their SHA-256 is compared with the stored one (NFR-INT-06). Nothing is regenerated. A missing
+ * `GET /api/v1/orgs/[slug]/documents/[documentId]/pdf`: the stored bytes, after their SHA-256 is compared with the stored
+ * one (NFR-INT-06). Nothing is regenerated. A missing
  * row or another organisation's is not found; bytes the operator erased answer 410 with the date; bytes that do not hash to the
  * stored value are never served: the failure is logged (ids only) and answers 500 `integrity_failure`.
  */
@@ -1114,7 +1115,10 @@ export async function readDocumentPdf(ctx: OrgContext, documentId: string): Prom
 /** The reason of a withdrawal is 1 to 1,000 characters after trimming (FR-DOC-06). */
 const WITHDRAWAL_REASON_MAX = 1000;
 
-/** The body of route 19: `{ requestId, reason }` and nothing else. The reason is trimmed and NFC-normalised, 1 to 1,000 characters, and storable. */
+/**
+ * The body of `POST /api/v1/orgs/[slug]/documents/[documentId]/withdrawal`: `{ requestId, reason }` and nothing else. The
+ * reason is trimmed and NFC-normalised, 1 to 1,000 characters, and storable.
+ */
 export function parseWithdrawDocumentRequest(body: unknown): WithdrawDocumentRequest {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new ValidationFailed([{ field: 'body', message: FINDING_MESSAGES.body }]);
@@ -1132,7 +1136,8 @@ export function parseWithdrawDocumentRequest(body: unknown): WithdrawDocumentReq
 }
 
 /**
- * Route 19 (FR-DOC-06): withdraws an issued document with a reason. Only a `document_events` row is written; the document, its bytes and its
+ * `POST /api/v1/orgs/[slug]/documents/[documentId]/withdrawal` (FR-DOC-06): withdraws an issued document with a reason.
+ * Only a `document_events` row is written; the document, its bytes and its
  * SHA-256 are untouched (NFR-INT-06). A document of another organisation or none is not found; a withdrawn one cannot be withdrawn again
  * (409 `already_withdrawn`, the first reason stays); an archived project refuses (409 `project_archived`). The check for an earlier event
  * and the insert are serialised per document by an advisory lock, because the append-only tables cannot be row-locked by the application role.
@@ -1171,12 +1176,13 @@ export async function withdrawDocument(
   return out;
 }
 
-/** FR-DOC-07's marking, the first line of every copy (SRS line 1055; the date as 7.5.8 prints it, in UTC). */
+/** FR-DOC-07's marking, the first line of every copy (the date as 7.5.8 prints it, in UTC). */
 const textCopyMarking = (type: DocumentType, issuedAt: Date): string =>
   `Copy of the ${DOCUMENT_TITLES[type].toLowerCase()} issued on ${formatUtcDay(issuedAt.toISOString())}; the PDF is the issued version`;
 
 /**
- * Route 18 (FR-DOC-07): the plain-text copy of an issued document, as the marking, a blank line, and the text stored at issue (never
+ * `GET /api/v1/orgs/[slug]/documents/[documentId]/text` (FR-DOC-07): the plain-text copy of an issued document, as the
+ * marking, a blank line, and the text stored at issue (never
  * regenerated). A missing or foreign document is not found; a copy the operator erased with the document's bytes answers 410 with the date.
  */
 export async function readDocumentText(ctx: OrgContext, documentId: string): Promise<string> {

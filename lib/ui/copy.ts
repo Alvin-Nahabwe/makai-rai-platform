@@ -9,7 +9,7 @@ import type { Tally } from '@/lib/ui/marks';
 
 const SCOPE_ANSWER_WORDS: Readonly<Record<ScopeAnswer, string>> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' };
 
-/** The words of each status mark (spec 7.2). */
+/** The words of each status mark. */
 export const STATUS_MARK_COPY = {
   done: 'Done',
   partly: 'Partly',
@@ -22,9 +22,9 @@ export const STATUS_MARK_COPY = {
 } as const;
 
 /**
- * Each kind as a tally writes it after its count: [one, more than one]. Order is the order of spec 7.2's table.
- * The owner's decisions of 13 November 2026: the personal data question is counted in a tally, as "1 answered", and
- * tally labels agree in number ("1 does not apply", "3 do not apply"; "no decision" and "not yet" do not change).
+ * Each kind as a tally writes it after its count: [one, more than one], in the order `tallyWords` writes them. The
+ * personal data question is counted in a tally, as "1 answered", and tally labels agree in number ("1 does not
+ * apply", "3 do not apply"; "no decision" and "not yet" do not change).
  */
 const TALLY_WORDS: ReadonlyArray<readonly [StatusMarkKind, string, string]> = [
   ['done', 'done', 'done'],
@@ -40,7 +40,7 @@ export const UI_COPY = {
   marks: {
     /**
      * The personal data question's mark when the caller has no answer to give (a route row stop without `scopeAnswer`).
-     * The owner's decision of 13 November 2026: the mark reads "Answered" where no answer is at hand.
+     * The mark reads "Answered" where no answer is at hand.
      */
     answered: 'Answered',
   },
@@ -73,7 +73,7 @@ export const UI_COPY = {
 } as const;
 
 /**
- * The owner's decision of 13 November 2026, "Words that fit the column": a sorted column is announced in its own words,
+ * A sorted column is announced in its own words,
  * never "ascending"/"descending". Keys are aria-sort's two values; the values are what a person hears.
  */
 export const SORT_WORDS: Readonly<Record<'date' | 'name' | 'number', SortWords>> = {
@@ -83,7 +83,7 @@ export const SORT_WORDS: Readonly<Record<'date' | 'name' | 'number', SortWords>>
 };
 
 /**
- * A tally in words (spec 7.2): "9 done (2 with no evidence attached), 6 partly, 2 not yet, 1 no decision". Kinds with
+ * A tally in words: "9 done (2 with no evidence attached), 6 partly, 2 not yet, 1 no decision". Kinds with
  * a zero or no count are left out; there is never a total, a share or a percentage.
  */
 export function tallyWords(t: Tally): string {

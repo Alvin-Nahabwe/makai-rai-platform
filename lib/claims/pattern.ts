@@ -1,13 +1,13 @@
 /**
- * The words that never appear (FR-PUB-01; SRS 7.5.3, line 2472). A plain module that registers no tests, so a
+ * The words that never appear (FR-PUB-01; SRS 7.5.3). A plain module that registers no tests, so a
  * vitest file, a Playwright spec and any later unit can import the one pattern: `__tests__/lint/no-product-claims.test.ts`
- * (source and content), `e2e/claims-crawl.spec.ts` (rendered pages), and the document tests of DOC-a and DOC-b.
+ * (source and content), `e2e/claims-crawl.spec.ts` (rendered pages), and the document tests.
  *
- * `CLAIMS_CORE` is FR-PUB-01's own pattern (SRS line 1103) with `\bscored\b` and `\breadiness report\b` added
- * (owner question B26: the SRS pattern misses one of the strings its own *Why* cites). `CLAIMS` adds the rest of
+ * `CLAIMS_CORE` is FR-PUB-01's own pattern with `\bscored\b` and `\breadiness report\b` added
+ * (the SRS pattern misses one of the strings its own *Why* cites). `CLAIMS` adds the rest of
  * the list with its forms. A word the SRS bans in one sense only ("approved" as something the platform gives,
  * "level" as a grade, "complete" about a stage or project) is matched in the forms that carry that
- * sense (the word "progress" is allowed since 19 Nov 2026, owner: "Allow progress display"); "complete the form" is not banned. `NEVER_LIST` holds one sentence per word or form that `CLAIMS` must
+ * sense (the word "progress" is allowed); "complete the form" is not banned. `NEVER_LIST` holds one sentence per word or form that `CLAIMS` must
  * flag, and `MAY_APPEAR` ordinary strings it must not.
  */
 
@@ -72,10 +72,10 @@ export const NEVER_WORDS = [
 export const CLAIMS = new RegExp(`${CLAIMS_CORE.source}|${NEVER_WORDS.join('|')}`, 'i');
 
 
-// SRS 7.5.3 (line 2472): "these words and their forms never appear" in the interface, documents and emails.
+// SRS 7.5.3: "these words and their forms never appear" in the interface, documents and emails.
 // One synthetic page per entry holds one sentence with the word; the pattern must flag it. The qualified words
 // ("approved" as something the platform gives, "level" as a grade, "complete" about a stage or
-// project; "progress" is no longer banned, owner 19 Nov 2026) are flagged in the forms that carry the qualifier; their bare uses ("complete the form") are not banned.
+// project; "progress" is no longer banned) are flagged in the forms that carry the qualifier; their bare uses ("complete the form") are not banned.
 export const NEVER_LIST: Array<[word: string, sentence: string]> = [
   ['compliance', 'Our compliance guide'], ['compliant', 'This record is compliant'],
   ['audit', 'Open the audit log'], ['audits', 'Teams run audits'], ['audited', 'Every record is audited'],
@@ -112,15 +112,15 @@ export const NEVER_LIST: Array<[word: string, sentence: string]> = [
   ['Gates A and B', 'Gates A and B'], ['Gate-A', 'Gate-A review'],
   ['conformant', 'Conformant with ISO/IEC 42001'], ['nonconformity', 'Two nonconformities were found'],
   ['certifying', 'Certifying body'], ['recertification', 'Recertification due'], ['severities', 'Severities'],
-  // C4 round 1 (CR-2): the most likely ways the banned senses appear.
+  // The most likely ways the banned senses appear.
   ['complete (a status label alone)', 'Complete'], ['completed (a status label alone)', 'Completed'],
   ['complete your project', 'Complete your project'], ['complete the review', 'Complete the review'],
   ['level: B', 'Level: B'], ['level III', 'Level III'], ['level A', 'Level A'],
   ['failure', 'A robustness failure'], ['failures', 'Two failures were found'],
-  // C4 round 2: "approved" is banned as something the platform gives; the SRS needs the team's own approvals.
+  // "approved" is banned as something the platform gives; the SRS needs the team's own approvals.
   ['approved (a status label alone)', 'Approved'], ['approved by the platform', 'Approved by MAK-AI'],
   ['platform-approved', 'A platform-approved plan'], ['approval from the platform', 'Needs approval from the platform'],
-  // C4 round 2 (M-1): more ways the banned senses appear.
+  // More ways the banned senses appear.
   ['level: 3', 'Level: 3'], ['status: complete', 'Status: Complete'], ['complete with a full stop', 'Complete.'],
   ['completing the stage', 'Completing the stage'], ['completes the stage', 'The team completes the stage'],
   ['complete a stage', 'Complete a stage'], ['complete each stage', 'Complete each stage'], ['complete all stages', 'Complete all stages'],
@@ -132,7 +132,7 @@ export const MAY_APPEAR = [
   'Enter your password', 'Operating hours', 'Integrated records', 'Generated from this team\'s own records', 'Migrated data',
   'Upgrade your browser', 'A gradient fill', 'Bypass the proxy', 'A branded button', 'Bandwidth', 'A passage', 'Passport photo',
   'Complete the form', 'An incomplete answer', 'Compass', 'Sign in to continue', 'Create a project', 'Save your decision',
-  // The SRS's own team-approval wording (lines 3932, 3963, 3994, 4021, 4055, 4101-4102) and ordinary uses of "level" and "complete".
+  // The SRS's own team-approval wording and ordinary uses of "level" and "complete".
   'Waiting for data or data-access approval', 'An ethics approval letter or its reference', 'Pending approvals',
   'The team has obtained the approvals and registrations they require', 'Approvals are easy to lose track of', 'A missing approval can stop a deployment',
   'The level I expect', 'A level a reader can follow', 'A complete review of the literature', 'The complete project record',

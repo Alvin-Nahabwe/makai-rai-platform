@@ -7,7 +7,7 @@ import { Zip, ZipPassThrough } from 'fflate';
  * memory. fflate sets the UTF-8 flag (bit 11) on a non-ASCII entry name by itself.
  */
 
-/** Letters, digits, '.', '-' and '_' in any script (SRS line 1412). */
+/** Letters, digits, '.', '-' and '_' in any script. */
 const KEPT = /[\p{L}\p{N}._-]/u;
 const MAX_NAME_CODE_POINTS = 100;
 

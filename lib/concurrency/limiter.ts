@@ -1,9 +1,9 @@
 /**
- * A first-come, first-served limit on how many tasks run at once (Task 16 fix; design §5, the workshop). A task beyond the limit
+ * A first-come, first-served limit on how many tasks run at once. A task beyond the limit
  * waits before it starts, so whatever it would hold (a database connection, a render thread) it does not hold while it waits. The
  * permit is given back however the task ends.
  *
- * The wait is bounded (Task 16 fix, round 2; the controller's ruling on review M1): at most `maxWaiting` tasks wait, and the next is
+ * The wait is bounded: at most `maxWaiting` tasks wait, and the next is
  * refused at once; a task still waiting after `maxWaitMs` is refused; a task whose `signal` aborts (its client has gone) leaves the
  * queue at once and never starts. A refused or dropped task was never started, so it held nothing and gives nothing back.
  */

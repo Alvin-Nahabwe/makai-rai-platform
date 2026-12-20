@@ -18,7 +18,7 @@ import type { CalendarDate, ReminderKind } from '@/types/record';
  * email but the organisation name, a date and a link (NFR-PRIV-02); nothing logged but counts.
  *
  * A step that fails to record is counted and the run goes on; at its end the run logs REMINDER_RUN
- * at error level and throws, so route 40 answers 500 and the host's dead-man check alerts.
+ * at error level and throws, so `POST /api/internal/reminders` answers 500 and the host's dead-man check alerts.
  */
 
 export type ReminderRunResult = { attempted: number; sent: number; failed: number; optedOut: number; skippedLocked: boolean };
@@ -127,7 +127,7 @@ async function runOrganisation(lane: ReminderLane, org: Org, now: Date, run: Run
   const people = new Map<string, Person>(accounts.map((a) => [a.id, { email: a.email, reminderEmails: a.reminderEmails }]));
   const byKey = groupBy(history, (r) => keyOf(r.mitigationId, r.dueDate, r.kind));
 
-  // Credited to the mitigation's current owner, not to the recipient: the log has no recipient column (DEFERRAL, item 6).
+  // Credited to the mitigation's current owner, not to the recipient: the log has no recipient column.
   // A same-day reassignment can give one extra or one held-back email.
   const ownerOf = new Map(rows.currentMitigations.map((m) => [m.mitigationId, m.ownerUserId]));
   const sentOn = new Set<string>();
@@ -194,7 +194,7 @@ async function recordOutcome(lane: ReminderLane, key: Key, outcome: 'sent' | 'fa
     retried = true;
     res = await lane.insertReminderLog(row);
   }
-  // The outcome row shares the claim's attempt; the unique keys admit the pair (gap G091). On the retry,
+  // The outcome row shares the claim's attempt; the unique keys admit the pair. On the retry,
   // 'duplicate' means the first try landed and only its reply was lost.
   if (res === 'duplicate' && !retried) throw new Error('The outcome row of a claimed attempt was refused by the unique keys.');
 }

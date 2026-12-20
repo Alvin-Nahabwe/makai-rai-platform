@@ -13,18 +13,18 @@ import { createPdfWorkerPool, pdfRenderLanes, type PdfWorkerPool } from '@/lib/d
 
 /**
  * The working report as a download. A thin wrapper: the order of the parts is
- * `workingReportPages`'s in lib/documents/workingReport.ts and the pages are `composeWorkingReport`'s, each defined once
- * (conflict 14), so this module defines no order of its own. It is the one lib/data module that renders.
+ * `workingReportPages`'s in lib/documents/workingReport.ts and the pages are `composeWorkingReport`'s, each defined
+ * once, so this module defines no order of its own. It is the one lib/data module that renders.
  *
- * The render runs after the snapshot's transaction has closed, so a slow render holds no connection and no snapshot (§5, the workshop).
+ * The render runs after the snapshot's transaction has closed, so a slow render holds no connection and no snapshot (the workshop).
  *
- * Up to 21 participants may download at once (§5; Task 16 measured it). So the read, the composing and the render of one download run
+ * Up to 21 participants may download at once. So the read, the composing and the render of one download run
  * behind a limiter of `pdfRenderLanes` permits, and the render runs on a worker thread (pdfWorkerPool.ts), never on the event loop
  * every other page needs. A download waiting for a permit has not started its read, so it holds no database connection. The limiter
  * and the workers live on `globalThis`, once per process: Next bundles this module into more than one chunk, and module state would
- * be one limiter per chunk (Task 16 fix report, finding 6).
+ * be one limiter per chunk.
  *
- * The wait is bounded (round 2; the controller's ruling on review M1, the reviewer's values): at most 40 downloads wait, about twice
+ * The wait is bounded: at most 40 downloads wait, about twice
  * the 21-person burst, and the 41st is refused at once; one still waiting after 25 s is refused. Both answer 503 with `Retry-After`
  * (WorkingReportBusyError), so a download is shed rather than left to nginx's 60 s and a bare 504. A download whose request is
  * aborted (its client has gone) leaves the queue and is never read or rendered (the limiter's RequestAbortedError; the route answers it).
@@ -39,7 +39,7 @@ export type WorkingReportBusyCause = 'queue' | 'serialization' | 'tx_timeout';
 export class WorkingReportBusyError extends AppError {
   readonly retryAfterSeconds = WORKING_REPORT_QUEUE.retryAfterSeconds;
   /**
-   * Which condition shed the download, for the REQUEST_FAILED line only (fix wave review I1): `queue` (the limiter: queue full or the
+   * Which condition shed the download, for the REQUEST_FAILED line only: `queue` (the limiter: queue full or the
    * 25 s wait), `serialization` (a second 40001) or `tx_timeout` (Prisma P2028). The body and status are the same for all three.
    */
   constructor(readonly logCause: WorkingReportBusyCause) {
@@ -77,7 +77,7 @@ const fileWord = (part: WorkingReportPart): string => part.replaceAll(':', '-').
 
 /**
  * The PDF of `part` of a project's working report. A stage's plan asked for by name answers 404 when that stage has no answers: the
- * whole report leaves it out too (§7). The file name is `working-report-draft-<YYYY-MM-DD>-<part>.pdf`, the day the answers were read (EAT).
+ * whole report leaves it out too. The file name is `working-report-draft-<YYYY-MM-DD>-<part>.pdf`, the day the answers were read (EAT).
  * `signal` is the request's: aborted while the download waits, it is dropped from the queue (RequestAbortedError).
  */
 export async function workingReportPdf(
@@ -88,8 +88,7 @@ export async function workingReportPdf(
     return await limiter.run(() => readAndRender(), { signal });
   } catch (e) {
     // A full queue, a second serialisation failure of the read (readWorkingReport retries the first), or a transaction that could
-    // not start or ran out of time (P2028) is contention under a burst, not a bug: "try again", never the generic 500 (fix wave
-    // item 15; silent-failure audit M4).
+    // not start or ran out of time (P2028) is contention under a burst, not a bug: "try again", never the generic 500.
     if (e instanceof LimiterRefusedError) throw new WorkingReportBusyError('queue');
     if (isSerializationFailure(e)) throw new WorkingReportBusyError('serialization');
     if (isTransactionTimeout(e)) throw new WorkingReportBusyError('tx_timeout');

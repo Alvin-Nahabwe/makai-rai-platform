@@ -12,7 +12,7 @@ import { recordSignInFailure } from './signInAlerts';
  * integration tests drive it against a real database. No log line names the account's email (NFR-PRIV-03): each carries
  * `userId`, and `attempts` on a failure.
  *
- * FR-ACC-05 (SRS line 497), NFR-SEC-06:
+ * FR-ACC-05, NFR-SEC-06:
  * - The failure count is raised by one atomic `UPDATE ... SET x = x + 1` before the password is compared, so concurrent
  *   guesses each count (the old code read the count, compared, then wrote the read value plus one).
  * - A request whose new count reaches LOCK_THRESHOLD locks the counters for LOCK_MS, and a request whose new count is past
@@ -133,7 +133,7 @@ async function checkCredentials(
     return null;
   }
 
-  if ((await compare(password, user.passwordHash)) !== true) { // a match only on a real true (C4 pool re-review m3)
+  if ((await compare(password, user.passwordHash)) !== true) { // a match only on a real true
     logSecurityEvent('AUTH_LOGIN_FAILURE', 'warn', { userId: user.id, details: { attempts } });
     recordSignInFailure({ userId: user.id, locked });
     return null;
@@ -157,8 +157,8 @@ async function checkCredentials(
 }
 
 /**
- * A row of this account that no live cookie can name any more, taken over for a browser signing in without one (C4
- * ruling CR-5, option b), so the table does not grow by one row per cookieless sign-in. `lastSeenAt` is written only on a
+ * A row of this account that no live cookie can name any more, taken over for a browser signing in without one, so the table does
+ * not grow by one row per cookieless sign-in. `lastSeenAt` is written only on a
  * success, the moment a cookie of that row gets its 30-day expiry, so a row last seen over 30 days ago is named only by
  * expired cookies, which readKnownDevice refuses. The oldest such row is claimed by one conditional update, so two
  * concurrent sign-ins never share it; the loser tries the next, and after three tries a new row is inserted instead. The

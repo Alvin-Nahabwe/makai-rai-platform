@@ -24,7 +24,7 @@ import { assertUnprivilegedRole, hmrSingleton, requireDatabaseUrl } from './conn
  * which enumerates every importer of `createOrgContext` from disk rather
  * than relying on a reviewer's memory.
  *
- * CHECKED, 2026-08-05 (CRITICAL-1): this ban was the one that happened to
+ * CHECKED, 2026-08-05: this ban was the one that happened to
  * SURVIVE a config collision that silently deleted the `lib/db`/`auth`
  * bans elsewhere in the same file — "enforced by ESLint" was true here by
  * accident of ordering, not by anything that verified it. `eslint.config.mjs`
@@ -70,9 +70,9 @@ export function createOrgContext(orgId: string, role: OrgRole): OrgContext {
  * reachable, so a callback can run
  * `tx.$executeRaw`SELECT set_config('app.current_org_id', <any org>, true)`` and
  * re-scope itself for the rest of the transaction. RLS cannot stop that: setting
- * a GUC is unprivileged, which is the same limit D-077 records. That is a
+ * a GUC is unprivileged. That is a
  * first-party footgun rather than an attacker path — the callback is our own
- * code — so narrowing it is deferred to Plan 1b under D-088 rather than done
+ * code — so narrowing it is deferred rather than done
  * here, because the tenant-layer tests legitimately use `tx.$queryRaw` to assert
  * the GUC and would need a separate handle.
  */
@@ -112,15 +112,15 @@ export function assertCan(ctx: OrgContext, action: Action): void {
 
 /**
  * Connects as makrai_app, which is NOBYPASSRLS — so an escaped query returns
- * nothing once Task 5's policies land.
+ * nothing.
  *
- * `max` is explicit: this process already runs a pool for lib/db.ts, and Plan 1b
- * adds identity and preauth pools. Four default pools would reserve 40 of the
+ * `max` is explicit: this process also runs the identity lane's pools (`identityBaseClient`,
+ * `preauthClient` and the identity-lane client). Four default pools would reserve 40 of the
  * server's 100 connections (max_connections verified live 2026-08-03).
  *
  * `hmrSingleton` guards against Next.js dev hot-reload re-evaluating this module
- * and leaking a Pool per reload until the server runs out of connections — the
- * D-060 gap. It lives in ./connection.ts because the pattern was hand-rolled at
+ * and leaking a Pool per reload until the server runs out of connections.
+ * It lives in ./connection.ts because the pattern was hand-rolled at
  * four sites and omitted at two of them; a named helper makes the omission
  * visible at the call site.
  */
@@ -157,9 +157,9 @@ export const appClient = hmrSingleton('appClient', createAppClient);
  * WHAT THIS DOES NOT DO: it does not check that the caller may use ctx.orgId.
  * RLS gives isolation, not authorization — hand it an org the user does not
  * belong to and it will scope faithfully to that org. Establishing that the
- * orgId is legitimately the caller's is requireOrgContext's job, and
- * D-069 records the specific trap: users.lastActiveOrgId is unconstrained and
- * may name an org the user was removed from.
+ * orgId is legitimately the caller's is requireOrgContext's job, and the
+ * specific trap is that users.lastActiveOrgId is unconstrained and may name
+ * an org the user was removed from.
  *
  * set_config(..., true) is transaction-scoped AND parameterised. Never
  * interpolate an org id into a SET LOCAL string (SET LOCAL cannot be
@@ -174,8 +174,8 @@ export function withOrg<T>(
   // An org id is never legitimately blank. Without this, an empty or missing
   // orgId is *safely* indistinguishable (NULLIF fails closed, so reads return
   // zero rows) but *diagnostically* dangerous: the user sees an empty dashboard
-  // identical to a genuinely empty organization, and D-069 records the exact
-  // trap — users.lastActiveOrgId is unconstrained and may be stale or blank.
+  // identical to a genuinely empty organization, and the exact
+  // trap is that users.lastActiveOrgId is unconstrained and may be stale or blank.
   // Throwing converts a confusing screen into a stack trace at the caller.
   // Rejected, not thrown synchronously. withOrg's declared type is Promise<T>,
   // so a caller written as `withOrg(...).catch(handle)` would crash on a sync
@@ -197,10 +197,10 @@ export function withOrg<T>(
 }
 
 /**
- * `withOrg`'s third parameter (00-contract.md, Services, K0a; gap G066). `isolationLevel`
- * defaults to the database's (READ COMMITTED); REV-a, DOC-a and EXP read one snapshot at
- * `RepeatableRead` (NFR-INT-10). `timeoutMs` is Prisma's interactive-transaction `timeout`
- * (default 5000 ms); EXP's team export takes one long snapshot (ADR-C7).
+ * `withOrg`'s third parameter. `isolationLevel` defaults to the database's (READ COMMITTED);
+ * the review, document and export services read one snapshot at `RepeatableRead`
+ * (NFR-INT-10). `timeoutMs` is Prisma's interactive-transaction `timeout` (default 5000 ms);
+ * the team export takes one long snapshot (ADR-C7).
  */
 export type WithOrgOptions = { isolationLevel?: 'ReadCommitted' | 'RepeatableRead'; timeoutMs?: number };
 
@@ -233,7 +233,7 @@ function inOrg<T>(orgId: string, cb: (tx: TenantTx) => Promise<T>, options?: Wit
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The reminder lane (SRS 6.6, ADR-C5; 00-contract.md, Services, K0a).
+// The reminder lane (SRS 6.6, ADR-C5).
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The rows the reminder run computes follow-up state from, for one organisation. */
@@ -264,7 +264,7 @@ export interface ReminderLane {
   /** The current role of each id that is a member of the lane's organisation; a non-member is absent (FR-FUP-05). */
   memberRoles(userIds: readonly string[]): Promise<Map<string, OrgRole>>;
   reminderLogRows(mitigationIds: readonly string[]): Promise<ReminderLogRow[]>;
-  /** 'duplicate' when a unique key of reminder_log refuses the row (9.5 line 3656; gap G091). */
+  /** 'duplicate' when a unique key of reminder_log refuses the row (9.5). */
   insertReminderLog(row: ReminderLogInsert): Promise<'inserted' | 'duplicate'>;
 }
 

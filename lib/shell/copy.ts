@@ -15,7 +15,7 @@ export const SHELL_COPY = Object.freeze({
   theme: Object.freeze({ toDark: 'Switch to dark theme', toLight: 'Switch to light theme' }),
   /**
    * "Report a problem": the rail's icon button (these words are its name and its tooltip) and the dialog it opens, which
-   * carries the same words as its title (owner ruling, 3 Dec 2026). The platform stores and sends nothing; the dialog
+   * carries the same words as its title. The platform stores and sends nothing; the dialog
    * shows the help address, with Copy address and a link that opens the person's own email program. `subject` is the fixed
    * subject of that email.
    */
@@ -42,7 +42,7 @@ export const SHELL_COPY = Object.freeze({
 
 /**
  * The words of the gate frame: the frame the signed-in pages outside the shell render in
- * (S-05, S-29, S-07) and, from plan 1B Task 2, the signed-out door pages. The route lists the steps of the door the person is
+ * (S-05, S-29, S-07) and the signed-out door pages. The route lists the steps of the door the person is
  * going through; a stop is named only when this person will meet it.
  */
 export const GATE_COPY = Object.freeze({
@@ -54,7 +54,7 @@ export const GATE_COPY = Object.freeze({
   here: 'You are here',
   /** The narrow band's line for the current stop. */
   where: (stop: string): string => `You are here: ${stop}`,
-  /** The narrow band's line for the stop after the current one, when the route lists one (never a count: ruling L5-21). */
+  /** The narrow band's line for the stop after the current one, when the route lists one (never a count). */
   next: (stop: string): string => `Next: ${stop}`,
   stops: Object.freeze({
     changePassword: 'Change your password',

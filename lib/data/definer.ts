@@ -6,7 +6,7 @@ import { identityLaneClient } from './identityClient';
 
 /**
  * Typed wrappers for the eight SECURITY DEFINER functions of migration
- * 20261030000500_v060_05_functions (00-contract.md, Services, K0a; SRS 9.5 line 3673). Every
+ * 20261030000500_v060_05_functions (SRS 9.5). Every
  * administrator action and every invitation acceptance writes only through these: the function
  * checks its actor, writes the action and its FR-ORG-09 row in one transaction, and runs as the
  * NOLOGIN role makrai_definer. The identity lane executes them; nothing here writes a table.
@@ -23,7 +23,7 @@ import { identityLaneClient } from './identityClient';
 
 type Tx = Prisma.TransactionClient;
 
-/** Each `makrai:<code>` a definer function raises, with its HTTP status (contract, Error codes). */
+/** Each `makrai:<code>` a definer function raises, with its HTTP status. */
 const DEFINER_ERRORS: Readonly<Record<string, number>> = Object.freeze({
   not_platform_admin: 403,
   not_found: 404,
@@ -39,7 +39,7 @@ const DEFINER_ERRORS: Readonly<Record<string, number>> = Object.freeze({
 
 /**
  * The text of a definer refusal whose code the routes also answer with their own words: the same code says the same thing
- * whichever layer refuses (E-API-40). Every other code's text is the code, as before.
+ * whichever layer refuses. Every other code's text is the code, as before.
  */
 const DEFINER_MESSAGES: Readonly<Record<string, string>> = Object.freeze({
   not_platform_admin: ADMIN_ROUTE_COPY.notPlatformAdmin,
@@ -70,15 +70,19 @@ async function callDefiner<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** The namespace of organisation ids derived from a route 41 request (version-5 UUIDs; ADR-0009). Never change it. */
+/**
+ * The namespace of organisation ids derived from a `POST /api/admin/organisations` request (version-5 UUIDs; ADR-0009).
+ * Never change it.
+ */
 export const ORGANISATION_ID_NAMESPACE = '5e4b85b0-4a1f-4cb1-bc28-7381bcf8b1b8';
 
 /**
- * The id of the organisation a route 41 request creates: the RFC 4122 version-5 UUID of ORGANISATION_ID_NAMESPACE and
+ * The id of the organisation a `POST /api/admin/organisations` request creates: the RFC 4122 version-5 UUID of
+ * ORGANISATION_ID_NAMESPACE and
  * `${actorUserId}:${requestId}`, lowercase. A receipt is keyed on its organisation, and the definer can see receipts
  * of the organisation it sets as current only, so the id must be known before the organisation exists: the same
  * request always names the same organisation (a retry finds its receipt), and the actor in the name keeps two
- * actors' request ids from ever naming the same one (C4 ORG fix round 1, item 1, controller ruling A).
+ * actors' request ids from ever naming the same one.
  */
 export function organisationIdFor(actorUserId: string, requestId: string): string {
   const namespace = Buffer.from(ORGANISATION_ID_NAMESPACE.replace(/-/g, ''), 'hex');
@@ -178,13 +182,13 @@ export type PersonalPlatformRow = {
  *   their platform_events (as actor or target) and the organisation events they acted in as platform_admin. The
  *   organisations are read here on the identity lane and handed to the function, which sets each one's context (as
  *   adminSetAccountActive's wrapper does). The function trusts the id it is given (ADR-0009, Definer functions), so
- *   this has one caller, personalExport for route 38's signed-in session
+ *   this has one caller, personalExport for `GET /api/users/me/export`'s signed-in session
  *   (__tests__/lint/personal-platform-rows-caller.test.ts).
  * - directly on the identity lane, whose identity_lane policy shows every agreement (makrai_definer stays INSERT-only
- *   on them, C4 EXP re-review N-1): the organization_agreements they recorded (`entered`), matched by account id
+ *   on them): the organization_agreements they recorded (`entered`), matched by account id
  *   only. An agreement's dpContactEmail is never matched against the account's address: an address is not proof
  *   that the account is that contact, so matching it would hand one organisation's agreement to whoever holds the
- *   address (controller ruling on M-3; the operator answers a DP contact on request). No other column leaves here.
+ *   address (the operator answers a DP contact on request). No other column leaves here.
  */
 export async function personalPlatformRows(userId: string): Promise<PersonalPlatformRow[]> {
   return identityLaneClient.$transaction(async (tx) => {
@@ -229,7 +233,7 @@ export async function adminCorrectOrgLegalName(a: {
  * FR-ACC-01, FR-ORG-09: the membership and its member_joined row. With `tx` (an identity-lane
  * interactive transaction of lib/data/preauth.ts's client) both the read and the call run on
  * it, so the new account, its acceptance rows and the membership commit or roll back together
- * (FR-ACC-03, gap G026). Every refusal is `invitation_unusable` (M-23).
+ * (FR-ACC-03). Every refusal is `invitation_unusable` (M-23).
  */
 export async function acceptInvitationViaDefiner(
   a: { tokenHash: string; userId: string },

@@ -4,8 +4,8 @@
  * This is a size LIMIT, not a DoS control: by the time a caller has a
  * `Buffer` to pass in, the bytes are already in memory, so rejecting here
  * cannot undo that allocation. The upload route is responsible for
- * gating size before buffering; resource exhaustion is tracked separately
- * in the register, not claimed as solved by this constant.
+ * gating size before buffering; resource exhaustion is tracked separately,
+ * not claimed as solved by this constant.
  */
 export const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -16,11 +16,11 @@ export type InspectResult =
 /**
  * Magic-byte signatures, longest first so a longer match wins.
  *
- * KNOWN LIMIT, recorded as D-139 rather than left implicit: .docx, .xlsx and
- * .pptx are ZIP archives whose first four bytes are PK\x03\x04, identical to
- * any zip, jar or apk. This function therefore establishes "this is a zip",
- * never "this is a Word document", for the formats most likely to be used as
- * institutional evidence. The residual risk is bounded by the download path,
+ * KNOWN LIMIT: .docx, .xlsx and .pptx are ZIP archives whose first four
+ * bytes are PK\x03\x04, identical to any zip, jar or apk. This function
+ * therefore establishes "this is a zip", never "this is a Word document",
+ * for the formats most likely to be used as institutional evidence. The
+ * residual risk is bounded by the download path,
  * which serves application/octet-stream as an attachment with nosniff,
  * so a mislabelled archive is never rendered or executed.
  */
@@ -39,7 +39,7 @@ const SIGNATURES: ReadonlyArray<{ magic: Buffer; mimeType: string }> = [
  * Deliberately no plain-text branch. "Looks like text" is not a signature —
  * every rejected binary also looks like text under a loose heuristic, and
  * admitting `text/plain` by exclusion re-opens exactly the HTML-declared-
- * as-an-image case O-7 exists to close. If plain-text evidence is needed
+ * as-an-image case this function exists to close. If plain-text evidence is needed
  * later it gets an explicit decision, not a fallthrough. Anything this
  * function cannot positively name is rejected — never accepted by default.
  */

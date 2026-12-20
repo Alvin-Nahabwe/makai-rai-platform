@@ -32,11 +32,15 @@ export function isRetiredKind(kind: LegalTextKind): kind is RetiredKind {
   return (RETIRED_KINDS as readonly LegalTextKind[]).includes(kind);
 }
 
-/** One acceptance as S-04 and S-05 post it to routes 30 and 31: the kind and the version the person was shown (threat A5). */
+/**
+ * One acceptance as S-04 and S-05 post it to `POST /api/acceptances` and
+ * `POST /api/v1/invitations/[token]/register`: the kind and the version the person was shown.
+ */
 export interface AcceptancePair { kind: AcceptedKind; version: string }
 
 /**
- * Routes 30 and 31's one reading of a posted `acceptances` (C4 SI-3): a list of `{ kind, version }`
+ * The one reading of a posted `acceptances` that `POST /api/acceptances` and
+ * `POST /api/v1/invitations/[token]/register` share: a list of `{ kind, version }`
  * with `kind` one of the three accepted kinds and `version` a string. Anything else, the old
  * list of bare kinds included, is not.
  */
@@ -48,7 +52,10 @@ export function isAcceptancePairs(value: unknown): value is AcceptancePair[] {
   });
 }
 
-/** M-25 (SRS 7.5.7) for one text: "Tick the box for the <name>." S-04, S-05 and route 31 say it the same way; the words are in the acceptances copy module. */
+/**
+ * M-25 (SRS 7.5.7) for one text: "Tick the box for the <name>." S-04, S-05 and
+ * `POST /api/v1/invitations/[token]/register` say it the same way; the words are in the acceptances copy module.
+ */
 export function acceptanceError(kind: AcceptedKind): string {
   return ACCEPTANCES_COPY.tickBoxFor(LEGAL_KIND_NAMES[kind]);
 }

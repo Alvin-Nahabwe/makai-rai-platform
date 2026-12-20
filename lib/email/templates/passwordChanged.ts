@@ -5,7 +5,7 @@ import { formatDay } from '../../format/dates';
 import { publicOrigin } from '../../publicOrigin';
 
 /**
- * E-02 (FR-ACC-09, SRS 7.5.9 line 2601): sent to the account after every completed password change (S-21, S-29) and
+ * E-02 (FR-ACC-09, SRS 7.5.9): sent to the account after every completed password change (S-21, S-29) and
  * reset (S-03). With no multi-factor sign-in in v1, this notice is how a takeover reaches the account holder. SRS 6.1: no
  * record text and no email address; its one link is S-02, whose address carries nothing. The time is written in UTC, with
  * its zone, because the server does not know the reader's. Pure: no I/O.

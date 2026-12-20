@@ -4,14 +4,14 @@ import type { SealSourceRows, SealSourceTable } from '../integrity/sealCheck.mjs
 import type { StagePlanRows } from './manifest';
 
 /**
- * The rows a seal of one stage is built from (SRS 5.4), in the `row_to_json` form of the contract's
+ * The rows a seal of one stage is built from (SRS 5.4), in the `row_to_json` form of
  * `SEAL_SOURCE_SQL` (`lib/integrity/sealCheck.mjs`), narrowed with `$2` the project and `$3` the stage. The seal
  * builder runs these inside its one REPEATABLE READ transaction (SRS 5.3 item 9, NFR-INT-10), so every query reads
  * the same snapshot; each reader sets the session's time zone to UTC first, as `row_to_json`'s timestamps must be.
  *
  * - decisions and findings: of the project and stage;
  * - finding events, mitigation versions, accepted risks and mitigation evidence links: of those findings;
- * - finding lines: of those findings (an area finding's lines, findings release design §6.8);
+ * - finding lines: of those findings (an area finding's lines);
  * - decision evidence links: of those decision versions;
  * - evidence: every item those links name (the manifest lists evidence only through them);
  * - stage reviews: of the project; framework versions: every row (the reference lane);
@@ -79,11 +79,11 @@ const agg = (columns: readonly string[], from: string) =>
   `(SELECT coalesce(json_agg(json_build_object(${columns.map((c) => `'${c}', t."${c}"`).join(', ')})), '[]'::json) FROM ${from})`;
 
 /**
- * The rows `stagePlan` reads, and no other column: what "changed since seal" plans the stage's ids from now (FR-REV-05,
- * SRS line 993). The same rows as `STAGE_SOURCE_SQL` names, with only the columns `stagePlan` and `stageIdsNow` read
+ * The rows `stagePlan` reads, and no other column: what "changed since seal" plans the stage's ids from now (FR-REV-05).
+ * The same rows as `STAGE_SOURCE_SQL` names, with only the columns `stagePlan` and `stageIdsNow` read
  * (ids, `stage`, `questionId`, `versionNumber`, `status`, `scopeAnswer`, `findingId`, `mitigationId`, `findingSeq`, the
  * link columns and a line's `areaFindingId` and `decisionVersionId`), so no free text, no timestamp and no digest is read, sent or parsed. One statement: each table is
- * one `json_agg` value, parsed once, not row by row (NFR-PERF-04; FIX-12). Its type holds only the tables the plan
+ * one `json_agg` value, parsed once, not row by row (NFR-PERF-04). Its type holds only the tables the plan
  * reads, so nothing that reads evidence, reviews or seals (the seal builder, the seal check, documents) can be given
  * these rows: those read `readStageRows`.
  */

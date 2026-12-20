@@ -1,11 +1,11 @@
 import type { FindingSource } from '@/types/record';
 
 /**
- * A finding's `source` at the record boundary (findings release design §6.9; Task 5 review ts L1): the three kinds
+ * A finding's `source` at the record boundary: the three kinds
  * `findings_source_check` allows. Pure, with no server import, so the data layer and client-safe label modules share it.
  */
 
-/** A finding `source` no reader knows (design §6.9: no reader takes a default branch). */
+/** A finding `source` no reader knows (no reader takes a default branch). */
 export class UnknownFindingSourceError extends Error {
   constructor(source: unknown, where: string) {
     super(`${where}: unknown finding source ${JSON.stringify(source)}`);

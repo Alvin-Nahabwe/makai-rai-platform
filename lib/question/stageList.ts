@@ -8,7 +8,7 @@ import type { DeclaredDate, ScopeAnswer, Stage } from '@/types/record';
 export const STAGE_TITLE: Readonly<Record<Stage, string>> = STAGE_LIST_COPY.stageTitle;
 
 /**
- * S-11's rows and filters (W-2, SRS lines 1785-1830): one row per question of the stage, its status as words
+ * S-11's rows and filters (W-2): one row per question of the stage, its status as words
  * (never colour alone: UX-06, NFR-A11Y-05), and the counts of the filter group. Pure: the page reads the data,
  * this shapes it, so the filters work without scripts (W-2 note 2) and the browser can narrow the same rows.
  */
@@ -108,14 +108,14 @@ export function filterCounts(rows: readonly StageRow[], drafts: ReadonlySet<stri
 
 /**
  * The question ids of this stage's rows that have a draft of this account on this device. A draft key names the project
- * and the question, not the stage, so the device's list for the project is narrowed to this stage's rows (F1, UX-07).
+ * and the question, not the stage, so the device's list for the project is narrowed to this stage's rows (UX-07).
  */
 export function stageDraftIds(listedQuestionIds: readonly string[], rows: readonly StageRow[]): Set<string> {
   const here = new Set(rows.map((r) => r.questionId));
   return new Set(listedQuestionIds.filter((id) => here.has(id)));
 }
 
-/** The line after Retry all (7.4.1 "Offline or slow"): how many were saved, and how many were not (F6). */
+/** The line after Retry all (7.4.1 "Offline or slow"): how many were saved, and how many were not. */
 export function retryAllSummary(results: readonly string[]): string {
   const saved = results.filter((id) => id === 'M-03' || id === 'M-04').length;
   const n = results.length;

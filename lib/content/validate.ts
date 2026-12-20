@@ -12,10 +12,10 @@ import { STAGES } from '@/types/record';
 
 /**
  * The content check of a version directory (FR-CNT-01, FR-CNT-02; SRS 10.1.0, 10.1.1, 10.1.10 QC-01, QC-02, QC-05,
- * QC-06; call R-61). Scripts and tests only: CI's content test, CNT's release command (NFR-MNT-07) and C-TXT's
- * sign-off script call it, and no module under `app/`, `lib/` or `components/` imports it, because it reads files
- * by computed paths that a route must never carry into its build trace (contract "Static read paths"). Each such
- * argument carries the `turbopackIgnore` directive all the same.
+ * QC-06). Scripts and tests only: CI's content test, the release command (NFR-MNT-07) and the sign-off script call
+ * it, and no module under `app/`, `lib/` or `components/` imports it, because it reads files by computed paths that
+ * a route must never carry into its build trace. Each such argument carries the `turbopackIgnore` directive all the
+ * same.
  *
  * It returns one line per problem; an empty list means the version is valid. Nothing it finds is thrown: a file that
  * is missing, unreadable or not JSON, a bundle the loader refuses and a payload that cannot be hashed are each a line,
@@ -31,7 +31,7 @@ type Read = Parameters<typeof buildLoadedContent>[1];
 const MODULE_COUNT = 6;
 const AREA_COUNT = 21;
 const CONTROL_COUNT = 28;
-/** QC-05 (SRS line 4229) and 10.1.5: the code the gate rule writes, and "other" for each status. */
+/** QC-05 and 10.1.5: the code the gate rule writes, and "other" for each status. */
 const REQUIRED_CODES = ['na_no_personal_data', 'na_other', 'ny_other'] as const;
 const PROPOSAL_STATUSES = ['draft', 'checked', 'revised', 'approved'] as const;
 const ACTION_KINDS = ['keep', 'reword', 'merge', 'cut', 'replace'] as const;
@@ -142,7 +142,7 @@ type Action = RevisionAction;
 
 /**
  * An approved proposal: its actions, the new questions it describes by id (`newQuestions`), and the `practiceSameAs` it
- * approves for each question it leaves in the set, or `null` when no action carries one (D-426; see `approvedPracticeSameAs`).
+ * approves for each question it leaves in the set, or `null` when no action carries one (see `approvedPracticeSameAs`).
  */
 interface Approved { actions: Action[]; newQuestions: Map<string, Json>; practiceSameAs: ReadonlyMap<string, readonly string[]> | null }
 
@@ -250,7 +250,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
 
 /**
  * Checks one content version directory and returns its problems, one line each; `[]` means valid. Always: the
- * structure of SRS 10.1.1 and Task 1's rules (stages, modules, areas, controls, mapping, conditions, the gate, reason
+ * structure of SRS 10.1.1 (stages, modules, areas, controls, mapping, conditions, the gate, reason
  * codes, links, `meta.version`, `signoffs.json` present), and the ids, stems and (risk area, control) pairs against
  * `baselineDir`'s 4.0.0 files: without an approved proposal the version is the 4.0.0 set, kept whole; with one, it is
  * the set the proposal's actions make. With `completeness`: QC-01's lengths, QC-06, and for each of the
@@ -309,7 +309,7 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
     approved = opts.proposalFile === null ? null : readProposal(opts.proposalFile, base, say, opts.completeness);
     checkIds(questions, base.questions, approved?.actions ?? null, c, say);
     if (approved !== null) checkNewQuestions(questions, approved, say);
-    // The backbone keeps each risk area in its stage (SRS 10.1.1, line 3904); a stage that is not one is said above.
+    // The backbone keeps each risk area in its stage (SRS 10.1.1); a stage that is not one is said above.
     for (const a of c.areas.values()) {
       const was = base.areaStages.get(a.id);
       if (was !== undefined && (STAGES as readonly unknown[]).includes(a.stage) && a.stage !== was) say(`risk area ${a.id}: stage ${a.stage} is not its 4.0.0 stage ${String(was)}`);
@@ -318,9 +318,9 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
 
   checkSourceLinks(c, opts.completeness, say);
   if (opts.completeness) {
-    // Ruling P91: decided by the version, never read from its data, so a later version that lost its labels fails here.
+    // Decided by the version, never read from its data, so a later version that lost its labels fails here.
     const versionUsesLabels = wordsAnswersPerQuestion(c.semver);
-    // Ruling P90: from 5.2.1 the approved proposal gives each question's practiceSameAs (none where its action carries none);
+    // From 5.2.1 the approved proposal gives each question's practiceSameAs (none where its action carries none);
     // a version before that is checked as before, whatever its proposal carries.
     let held: ReadonlyMap<string, readonly string[]> | null = null;
     if (approved !== null && proposalGivesPracticeSameAs(c.semver)) {
@@ -387,9 +387,9 @@ function checkShapes(c: LoadedContent, questions: readonly LoadedQuestion[], say
     // S-26 shows each as the card's heading, its principle link and its text.
     for (const field of ['name', 'principle', 'description'] as const) if (!isFilled(a[field])) say(`risk area ${a.id}: ${field} is not a non-empty text`);
     // S-26 links the principle to its section of the About page through the slug map (UX-03, FR-PUB-02); one the map
-    // lacks would show as plain text, so it is a line here, for every version, not a silent loss (review r1 M-6).
+    // lacks would show as plain text, so it is a line here, for every version, not a silent loss.
     if (isFilled(a.principle) && !Object.hasOwn(principleSlugMap, a.principle)) say(`risk area ${a.id}: principle ${JSON.stringify(a.principle)} has no section of the About page (principleSlugMap)`);
-    // S-26 maps the references into its sources list: each a record with its citation (review r1 M-2).
+    // S-26 maps the references into its sources list: each a record with its citation.
     const refs: unknown = a.references;
     if (refs === undefined) continue;
     if (!Array.isArray(refs)) {
@@ -421,7 +421,7 @@ const controlsOf = (a: { controls?: unknown }): readonly string[] => (listOf(a.c
 
 function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questions: readonly LoadedQuestion[], say: (p: string) => void): void {
   checkShapes(c, questions, say);
-  // The findings release (5.3.0, ruling PR-1): a version either gives every non-gate question its area fields or none; from 5.3.0 it must.
+  // The findings release (5.3.0): a version either gives every non-gate question its area fields or none; from 5.3.0 it must.
   const usesAreas = usesAreaFindings(c);
   if (!usesAreas && !isEarlier(c.semver, AREA_FINDINGS_FROM)) say(`from ${AREA_FINDINGS_FROM} a version must use area findings (primaryArea on every non-gate question)`);
   for (const q of questions) checkFindingFields(q, c.areas, usesAreas, say);
@@ -470,7 +470,7 @@ function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questio
       if (areasOf(q).size > 0) say(`question ${q.id}: a gate maps to no risk area (FR-CNT-04)`);
     }
     if (q.type === 'checklist' && (!Array.isArray(q.options) || q.options.length === 0)) say(`question ${q.id}: a checklist needs its options (FR-CNT-03)`);
-    // Task 4 re-review M-c: a gate save keys the areas holding its dependents' lines in the gate's own stage
+    // A gate save keys the areas holding its dependents' lines in the gate's own stage
     // (lib/data/areaFindings.ts lockAreasForDecisionSave), so a dependent must share its gate's stage.
     const gate = q.condition === undefined ? undefined : c.questions.get(q.condition.questionId);
     if (gate !== undefined && gate.stage !== q.stage) say(`question ${q.id}: its condition names ${gate.id}, a gate of another stage (${gate.stage})`);
@@ -505,7 +505,7 @@ function checkStructure(c: LoadedContent, rawBank: Json, rawAreas: Json, questio
   for (const code of REQUIRED_CODES) if (!codes.has(code)) say(`reasonCodes.json has no ${code} (QC-05)`);
 }
 
-/** Ids, stems, kept fields and (risk area, control) pairs against the 4.0.0 set (FR-CNT-01, SRS 10.1.1, QC-02, R-61). */
+/** Ids, stems, kept fields and (risk area, control) pairs against the 4.0.0 set (FR-CNT-01, SRS 10.1.1, QC-02). */
 function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQuestion>, actions: Action[] | null, c: LoadedContent, say: (p: string) => void): void {
   const areaControls = new Map([...c.areas.values()].map((a) => [a.id, controlsOf(a)] as const));
   const areaFindings = usesAreaFindings(c);
@@ -562,7 +562,7 @@ function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQu
       if (q.principle !== b.principle) say(`question ${id}: principle changed; a kept question keeps its principle`);
       if (b.type !== 'gate' && !sameList(q.options, b.options)) say(`question ${id}: options changed; a kept question keeps its options`);
     }
-    // QC-02 amended (D-411, owner 24 November 2026; rulings T1-R1, T1-R2): a version that uses area findings is held to its own signed
+    // QC-02 amended: a version that uses area findings is held to its own signed
     // risk-mapping record, not to the 4.0.0 pairs. `checkSignOffs` compares the record's hash with the recomputed mapping at release
     // (with completeness); a draft check (without it) compares no pairs at all.
     if (areaFindings) continue;
@@ -580,9 +580,9 @@ function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQu
 
 /**
  * The links of each risk area's research sources (`areas[].references[].url`), which S-26 renders as links that open
- * another site (NFR-SEC-11). Two rules (review r1 M-3, ruled): a link that is not http or https (a `javascript:` or
+ * another site (NFR-SEC-11). Two rules: a link that is not http or https (a `javascript:` or
  * `data:` link, or one that does not parse) is refused at every run; an http link is refused only at release
- * (`release`, the completeness rules), so a 4.0.0 http link is named for C-TXT to fix before its sign-off and does not
+ * (`release`, the completeness rules), so a 4.0.0 http link is named to be fixed before its sign-off and does not
  * fail the starting files. A source without a url is a plain citation; a url that is not text is checkShapes' line.
  */
 function checkSourceLinks(c: LoadedContent, release: boolean, say: (p: string) => void): void {
@@ -604,7 +604,7 @@ function checkSourceLinks(c: LoadedContent, release: boolean, say: (p: string) =
 
 /**
  * A question a `replace` action adds must be the one the approved proposal's `newQuestions` entry describes: its stem,
- * stage, module, type and principle (SRS 10.1.0; the owner approved that entry). Its (risk area, control) pairs are
+ * stage, module, type and principle (SRS 10.1.0). Its (risk area, control) pairs are
  * QC-02's, in checkIds.
  */
 function checkNewQuestions(questions: readonly LoadedQuestion[], approved: Approved, say: (p: string) => void): void {
@@ -624,7 +624,7 @@ function checkNewQuestions(questions: readonly LoadedQuestion[], approved: Appro
   }
 }
 
-/** QC-01 (SRS line 4225; IC-6) and QC-06 (line 4231) for one question. */
+/** QC-01 (IC-6) and QC-06 for one question. */
 function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void): void {
   const limit = (field: 'expectedPractice' | 'whyAsked' | 'reasonPrompt', min: number, max: number, sentences: number | null): void => {
     const v: unknown = q[field];
@@ -652,7 +652,7 @@ function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: stri
 /**
  * The versions the `index.json` beside the version directory lists (`data/content/index.json` for a release; read from the
  * directory, not through `lib/content/root`, so the content test seam cannot swap it). A file that cannot be read, or whose
- * `versions` is not a list of strings, is one problem and `null`: the entries are then not checked one by one (M-7), so one
+ * `versions` is not a list of strings, is one problem and `null`: the entries are then not checked one by one, so one
  * cause gives one line.
  */
 function listedVersions(versionDir: string, say: (p: string) => void): readonly string[] | null {
@@ -675,26 +675,26 @@ export function isEarlier(a: string, b: string): boolean {
   return false;
 }
 
-/** The first content version whose non-gate questions word their answers per question (per-question wording; ruling P91). */
+/** The first content version whose non-gate questions word their answers per question (per-question wording). */
 export const LABELS_FROM = '5.2.0';
 /** The first content version that must use area findings. */
 export const AREA_FINDINGS_FROM = '5.3.0';
 /** The first content version whose approved proposal gives each question's `practiceSameAs`. */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
-/** Ruling P91: whether version `semver` words its answers per question, by its version alone. */
+/** Whether version `semver` words its answers per question, by its version alone. */
 export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
 /**
- * Ruling P90: whether version `semver`'s approved proposal is the source of its `practiceSameAs`. The one rule the content check,
- * `scripts/content/sign-off.ts` and `scripts/content/render-tables.ts` read; before 5.2.1 each works as it did before D-426.
+ * Whether version `semver`'s approved proposal is the source of its `practiceSameAs`. The one rule the content check,
+ * `scripts/content/sign-off.ts` and `scripts/content/render-tables.ts` read; before 5.2.1 each works as it did before this rule.
  */
 export const proposalGivesPracticeSameAs = (semver: string): boolean => !isEarlier(semver, PRACTICE_SAME_AS_FROM);
 
 /**
- * Per-question wording (content 5.2.0, plan D1). In a version from 5.2.0 (`versionUsesLabels`, by version: ruling P91), each non-gate question
+ * Per-question wording (content 5.2.0). In a version from 5.2.0 (`versionUsesLabels`, by version), each non-gate question
  * has `answerLabels` (four different labels, 1 to 40 characters) and `answerPrompts` (1 to 200 characters, at most two
  * sentences each) and no `reasonPrompt`; the gate keeps its `reasonPrompt` and has neither new field. Each `practiceSameAs`
  * entry names a version `index.json` lists (`released.listed`) that is earlier than the version under check (`released.semver`),
- * so a typo or a copied-forward value is refused (security review L-1, I-3). From 5.2.1 (`released.approved`, D-426, ruling P90),
+ * so a typo or a copied-forward value is refused. From 5.2.1 (`released.approved`),
  * the bank's value must be the one the approved proposal gives the question, "none" included.
  */
 export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void,
@@ -739,7 +739,7 @@ export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean
       if (t === undefined) { say(`${at}: ${field}.${k} is missing`); continue; }
       if (typeof t !== 'string') { say(`${at}: ${field}.${k} is not text`); continue; }
       const n = codePoints(t);
-      // M-7: a blank text would pass the length rule, and "Done " would pass as a label different from "Done".
+      // A blank text would pass the length rule, and "Done " would pass as a label different from "Done".
       if (t !== t.trim()) say(`${at}: ${field}.${k} starts or ends with a space`);
       else if (n < 1 || n > max) say(`${at}: ${field}.${k} has ${n} characters; 1 to ${max} required`);
       else if (field === 'answerPrompts' && sentenceCount(t) > 2) say(`${at}: ${field}.${k} has ${sentenceCount(t)} sentences; at most 2 allowed`);
@@ -757,9 +757,10 @@ export function checkWordingFields(q: LoadedQuestion, versionUsesLabels: boolean
 }
 
 /**
- * Route 11 names every line of an area finding in a close, at most `AREA_LINES_MAX` (lib/content/findingFields.ts, ruling
- * PR-7), and an area finding holds at most one line per question whose primary area it is. So no area may be the primary area
- * of more non-gate questions than that, or one of its findings could never be closed by decision (Task 4 ts M1, sfh M3).
+ * The close-by-decision route (app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/close-by-decision/route.ts)
+ * names every line of an area finding in a close, at most `AREA_LINES_MAX` (lib/content/findingFields.ts), and an area
+ * finding holds at most one line per question whose primary area it is. So no area may be the primary area of more
+ * non-gate questions than that, or one of its findings could never be closed by decision.
  */
 export function checkAreaLineCap(questions: readonly LoadedQuestion[], say: (p: string) => void): void {
   const count = new Map<string, number>();
@@ -773,9 +774,9 @@ export function checkAreaLineCap(questions: readonly LoadedQuestion[], say: (p: 
 }
 
 /**
- * The findings release's fields on one question (design section 5). `required` is whether the version uses area findings
+ * The findings release's fields on one question. `required` is whether the version uses area findings
  * (`usesAreaFindings`): then every non-gate question needs `primaryArea`, `tier` and `gapSentence`, `noControlCovers` stays optional
- * and, when present, is `true`. `primaryArea` is a risk area of the question's own stage that the question also maps to (F10).
+ * and, when present, is `true`. `primaryArea` is a risk area of the question's own stage that the question also maps to.
  * A gate carries none of the four; a version that does not use area findings carries none.
  */
 export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string, ContentArea>, required: boolean, say: (p: string) => void): void {

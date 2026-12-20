@@ -5,7 +5,7 @@ import { usesSecureCookies } from './secureCookie';
 
 /**
  * The seconds left on a signed-in person's session, read from the session cookie itself, for the
- * idle warning (UX-43; SRS line 2645). Server only: it decrypts the cookie, so no client component
+ * idle warning (UX-43). Server only: it decrypts the cookie, so no client component
  * may import it (a test pins the importers).
  *
  * Why the cookie and not the layout's own clock. The server ends the session at the earlier of the
@@ -22,7 +22,7 @@ import { usesSecureCookies } from './secureCookie';
  * person, which is why a result is only ever two numbers.
  *
  * It finds the cookie the way proxy.ts does, with `secureCookie: usesSecureCookies()`, so the name
- * and the salt cannot drift from what lib/auth.ts wrote (DEP-04). A wrong flag returns null with no
+ * and the salt cannot drift from what lib/auth.ts wrote. A wrong flag returns null with no
  * error, which reads as "signed out"; the layout logs that, and a test per cookie name exists
  * because nothing else would notice.
  *

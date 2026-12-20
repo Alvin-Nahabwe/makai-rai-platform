@@ -11,13 +11,12 @@ import { assertStorageAvailable } from '@/lib/evidence/storageCap';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Task 11. Every evidence row THIS user uploaded, within ONE org's
- * `withOrg` scope — the caller (`app/api/users/me/export/route.ts`) calls
- * this once per org returned by `orgContextsForUser`
- * (lib/auth/context.ts) and flattens the results. Metadata only, matching
- * O-12's own deliberate choice not to
- * carry bytes through the personal-data export (see that route's module doc
- * and task-11-report.md for the full reasoning) — `select` names every
+ * Every evidence row THIS user uploaded, within ONE org's `withOrg` scope.
+ * Nothing calls it today: the personal-data export route
+ * (`app/api/users/me/export/route.ts`) calls `personalExport`
+ * (lib/data/export.ts) instead. Metadata only, as that export carries no
+ * evidence bytes (its route doc: "Evidence bytes are not included.") —
+ * `select` names every
  * column a caller might reasonably want EXCEPT `frameworkVersionId` (an
  * internal pinning/provenance detail, not something about what the user
  * themselves did) and never touches `evidence_blobs` at all.
@@ -25,8 +24,7 @@ import { logSecurityEvent } from '@/lib/security-logger';
  * No cap, deliberately: a cap suits a BROWSING endpoint, where a silently truncated tail is an acceptable
  * trade-off for a bounded response. An EXPORT that silently dropped rows
  * past some cap would itself be the exact "false statement about what the
- * system holds" O-12 exists to prevent — the obligation this function
- * serves forbids the mitigation `listEvidenceForAssessment` uses.
+ * system holds" that the export must not make.
  */
 export function listEvidenceUploadedByUser(userId: string, tx: TenantTx) {
   return tx.evidence.findMany({
@@ -54,7 +52,7 @@ const NOT_LINKED = { decisionLinks: { none: {} }, mitigationLinks: { none: {} } 
  * FR-EVD-06, IC-4: v0.6.0 evidence of the project (of the organisation, when `projectId` is null) that no decision
  * version and no mitigation version names, of any kind, ordered by upload time then id. `uploadedById` limits the
  * list to one uploader: a page passes the signed-in user's id, because an unattached upload shows only in its
- * uploader's draft (SRS line 829); only the team export passes `null` (every uploader). Opens no transaction, so the
+ * uploader's draft; only the team export passes `null` (every uploader). Opens no transaction, so the
  * export can call it inside its own single snapshot (NFR-INT-10). The third parameter is required, so no caller can
  * forget it.
  */
@@ -92,7 +90,7 @@ async function viewOfEvidence(tx: TenantTx, id: string): Promise<EvidenceItemVie
   return view;
 }
 
-/** NFR-OBS-01: one line per new upload, after the commit, ids only (NFR-PRIV-03; contract "Security event names"). */
+/** NFR-OBS-01: one line per new upload, after the commit, ids only (NFR-PRIV-03). */
 function logUploaded(ctx: OrgContext, actor: Actor, projectId: string, view: EvidenceItemView): void {
   logSecurityEvent('EVIDENCE_UPLOADED', 'info', {
     userId: actor.userId, details: { orgId: ctx.orgId, projectId, evidenceId: view.id, kind: view.kind },

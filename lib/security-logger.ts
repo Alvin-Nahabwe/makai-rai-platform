@@ -3,7 +3,7 @@
  * Outputs JSON to stdout for Docker/ELK/CloudWatch consumption.
  * No external dependencies.
  *
- * No email address is ever written (RL 2.3, 7.12). Callers log ids (`userId`,
+ * No email address is ever written (7.12). Callers log ids (`userId`,
  * `invitationId`, `orgId`) and never an address; `__tests__/lint/no-email-in-log-calls.test.ts`
  * holds that for every call site. This file is the net behind it: every string and every key
  * in the entry goes through `redactEmails`, so an address that arrives inside a provider's
@@ -31,11 +31,11 @@ export type SecurityEvent =
   | 'EVIDENCE_INTEGRITY_FAILURE'
   | 'ACCOUNT_DEACTIVATED'
   | 'ORG_MEMBER_ACTION'
-  // v0.6.0 (contract, "Security event names"). Ids and counts only: NFR-OBS-01, NFR-PRIV-03.
+  // v0.6.0. Ids and counts only: NFR-OBS-01, NFR-PRIV-03.
   | 'DECISION_SAVED'
   | 'DECISION_WITHDRAWN'
   | 'FINDING_RAISED'
-  // Findings release (design §6.3 step 4): a line added to an area finding. Ids only.
+  // A line added to an area finding. Ids only.
   | 'FINDING_LINE_ADDED'
   | 'FINDING_CLOSED'
   | 'RISK_ACCEPTED'

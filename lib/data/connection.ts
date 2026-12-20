@@ -26,7 +26,7 @@ type Environment = Readonly<Record<string, string | undefined>>;
  * The test suite cannot catch this — `vitest.config.ts` hardcodes the URLs, so
  * it proves the test configuration rather than the deployed one. Hence a
  * load-time check here and an identity assertion on the live connection in
- * `withOrg`. Found by the C6 re-drive; it survived every earlier pass.
+ * `withOrg`.
  *
  * `env` exists for `verifyDatabaseRoles`, which checks the environment it is handed;
  * every client passes nothing and reads `process.env`.
@@ -44,12 +44,12 @@ export function requireDatabaseUrl(
     );
   }
 
-  // A non-empty string is not enough. An adversarial review showed that
+  // A non-empty string is not enough:
   // `postgresql://localhost:5432/makrai_test`, `postgresql://` and
   // `postgres://:@localhost:5432/db` all pass a presence check and then fall
   // through to PG* anyway — connecting as the OWNER (rolsuper, rolbypassrls)
   // with PGUSER set. Checking only for emptiness closed the instance and left
-  // the class open, which is the mistake this branch keeps repeating.
+  // the class open.
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -66,8 +66,8 @@ export function requireDatabaseUrl(
   // PGOPTIONS is the one PG* variable that can change query SEMANTICS rather
   // than just routing: `PGOPTIONS='-c app.current_org_id=<org>'` pre-sets the
   // isolation GUC on every pooled connection, so a query that never called
-  // withOrg returns that org's rows — inverting the fail-closed property T2
-  // asserts. `requireDatabaseUrl` cannot prevent that on its own (pg resolves
+  // withOrg returns that org's rows — inverting the fail-closed property.
+  // `requireDatabaseUrl` cannot prevent that on its own (pg resolves
   // PG* per field, and this check only covers user/host/database), so the Pool
   // configs pass `options: ''` explicitly. Reject the in-URL form here.
   if (parsed.searchParams.has('options')) {
@@ -230,43 +230,39 @@ const instances = new Map<string, object>();
  * correct behaviour for a singleton, and worth stating because "two tiers"
  * invites the assumption that they agree.
  *
- * Conflating the two is what broke production between fix rounds 2 and 4: tier 2
+ * Conflating the two is what broke production: tier 2
  * looks like the cache, so when the lazy Proxy removed the implicit tier-1 memo
  * (the caller's own `export const`), nothing noticed that production had been
  * left with no memo at all. Tier 2's `NODE_ENV` condition is about globalThis
  * hygiene and hot-reload; it is not, and never was, the singleton mechanism.
  *
  * `key` is a bare string and `instances` is process-wide, so two call sites
- * sharing a key silently share a client — and the four current keys do not all
+ * sharing a key silently share a client — and the five current keys do not all
  * carry the same authority (`appClient` is makrai_app, bound by org_isolation on
- * every tenant table; `identityBaseClient` and `preauthClient` are makrai_identity,
- * which reads users and every organisation, membership and invitation — ADR-0009).
+ * every tenant table; `identityBaseClient`, `preauthClient` and the identity-lane client
+ * are makrai_identity, which reads users and every organisation, membership and
+ * invitation — ADR-0009).
  * Held by a generated check in
  * `__tests__/integration/trigger-enumeration.test.ts`, not by memory.
  *
- * Extracted because the pattern was hand-rolled at four sites and D-060 exists
- * precisely because it was once omitted at two of them. A named helper makes the
- * omission visible at the call site instead of relying on the next author
- * remembering three lines of boilerplate.
+ * Extracted because the pattern was hand-rolled at four sites and was once
+ * omitted at two of them. A named helper makes the omission visible at the call
+ * site instead of relying on the next author remembering three lines of
+ * boilerplate.
  *
  * Construction is lazy.
- * NOTE: fix round 4 is what makes the sentence below about "reuses the cached
- * real instance" true in production as well as in dev. Before it, that clause
- * described the intent rather than the behaviour. `create` used to run the
- * instant `hmrSingleton` was called — and every one of its four callers
+ * NOTE: this is what makes the sentence below about "reuses the cached
+ * real instance" true in production as well as in dev. `create` must not run
+ * the instant `hmrSingleton` is called — every one of its five callers
  * invokes it at MODULE TOP LEVEL (`export const appClient = hmrSingleton(...)`
  * in `lib/data/tenant.ts`, and the identical shape in `lib/data/identity.ts`
- * (twice) and `lib/data/preauth.ts`), which runs the instant the module is
- * imported. `next build`'s "Collecting page data" phase imports every route
- * module to inspect it — so `create` (which calls `requireDatabaseUrl`,
- * throwing if unset, then constructs a real `pg.Pool`) ran DURING THE BUILD.
- * That was invisible for most of this project's life because `.env` was
- * copied into the Docker builder stage by `docker/Dockerfile`'s
- * `COPY . .` — the same leak D-149 existed to close. Closing that leak
- * (a correct, necessary fix) removed `DATABASE_URL` from the build
- * environment along with the secret, and the eager construction here broke
- * as an unassessed consequence three steps downstream — not a pre-existing,
- * unrelated defect. See D-156 for the full causal chain.
+ * (twice), `lib/data/preauth.ts` and `lib/data/identityClient.ts`), which runs
+ * the instant the module is imported. `next build`'s "Collecting page data"
+ * phase imports every route
+ * module to inspect it — so an eager `create` (which calls `requireDatabaseUrl`,
+ * throwing if unset, then constructs a real `pg.Pool`) would run DURING THE
+ * BUILD. The build environment has no `DATABASE_URL`: `.env` stays out of the
+ * Docker builder stage that `docker/Dockerfile`'s `COPY . .` feeds.
  *
  * Generalises the identical fix already made for `lib/auth.ts`'s
  * `requireAuthSecret()` (NextAuth's own lazy-initialisation pattern,
@@ -289,31 +285,29 @@ const instances = new Map<string, object>();
  * not poison the process into skipping the check forever, mirroring
  * `withOrg`'s own `identityVerified` re-attempt-on-failure discipline in
  * `lib/data/tenant.ts`. **That guarantee is scoped to a SYNCHRONOUS throw**,
- * which is all any current `create()` can produce. Qualified fix round 4
- * after `silent-failure-hunter` showed the unqualified wording was false for
- * an async `create()` — a returned rejected Promise is memoised as a success.
- * See D-159; it is a real fail-open the day a connection string comes from a
- * secrets manager, and it is cheap to catch now and expensive to notice then.
+ * which is all any current `create()` can produce. For an async `create()` a
+ * returned rejected Promise is memoised as a success; that is a real fail-open
+ * the day a connection string comes from a secrets manager, and it is cheap to
+ * catch now and expensive to notice then.
  */
 export function hmrSingleton<T extends object>(key: string, create: () => T): T {
   const store = globalThis as unknown as Record<string, T | undefined>;
 
   function getOrCreate(): T {
-    // FIRST tier, and the only one that runs in production (fix round 4,
-    // D-157). `instances` is module-scoped — the SAME storage tier the
-    // pre-Proxy code used, where the production singleton was simply the
+    // FIRST tier, and the only one that runs in production. `instances` is
+    // module-scoped — the SAME storage tier the pre-Proxy code used, where
+    // the production singleton was simply the
     // `export const appClient = hmrSingleton(...)` binding in each caller
-    // module. That binding stopped being the memo when fix round 2 made
-    // this function return a lazy Proxy: the const now holds the Proxy,
-    // and the real client had nowhere to live in production, because the
-    // `globalThis` write below is deliberately skipped there. Every trap
-    // calls getOrCreate(), so `create()` — a `new PrismaClient` over a
-    // `new pg.Pool` that nothing ever `.end()`s — ran on EVERY property
+    // module. That binding is not the memo: this function returns a lazy
+    // Proxy, so the const holds the Proxy, and the real client needs
+    // somewhere to live in production, because the `globalThis` write below
+    // is deliberately skipped there. Every trap calls getOrCreate(), so
+    // without this tier `create()` — a `new PrismaClient` over a
+    // `new pg.Pool` that nothing ever `.end()`s — would run on EVERY property
     // access, i.e. every `appClient.$transaction(...)` in `withOrg`, i.e.
     // every tenant request in the deployed container. The `NODE_ENV` test
-    // guarding the `store[key]` write further down was never wrong; what
-    // changed under it was that it became the only memo instead of a
-    // supplement to one.
+    // guarding the `store[key]` write further down leaves this the only memo
+    // in production instead of a supplement to one.
     // `has`, not a truthiness or `!== undefined` test on the value: those
     // conflate "not memoised yet" with "memoised a falsy value", so a
     // `create()` returning `undefined` would silently re-run on every access
@@ -323,17 +317,16 @@ export function hmrSingleton<T extends object>(key: string, create: () => T): T 
     if (instances.has(key)) return instances.get(key) as T;
 
     // Tier 2 is DEV-ONLY IN BOTH DIRECTIONS, and the single `hmrEnabled` flag
-    // is the point. Until fix round 4 the WRITE was gated and the READ was
-    // not, which is backwards: this function only ever writes here outside
-    // production, so in production anything FOUND here was, by definition,
-    // not put here by this function — an injected global, a name collision,
-    // a stray assignment. Trusting it meant `create()` never ran, and with
-    // it `requireDatabaseUrl()` never ran: the D-086 / ADR-0001 guard against
-    // `pg` falling back to `PG*` and landing on the schema owner simply
-    // stopped firing, silently and permanently. Found by
-    // `pr-review-toolkit:silent-failure-hunter` and reproduced in a real node
-    // process; pinned in `__tests__/unit/connection.test.ts`. One flag for
-    // both so the two can never again drift apart by editing one line.
+    // is the point. Gating the WRITE but not the READ would be backwards:
+    // this function only ever writes here outside production, so in
+    // production anything FOUND here was, by definition, not put here by this
+    // function — an injected global, a name collision, a stray assignment.
+    // Trusting it would mean `create()` never runs, and with it
+    // `requireDatabaseUrl()` never runs: the ADR-0001 guard against `pg`
+    // falling back to `PG*` and landing on the schema owner would simply stop
+    // firing, silently and permanently. Pinned in
+    // `__tests__/unit/connection.test.ts`. One flag for both so the two
+    // cannot drift apart by editing one line.
     const hmrEnabled = process.env.NODE_ENV !== 'production';
 
     if (hmrEnabled) {
@@ -356,13 +349,13 @@ export function hmrSingleton<T extends object>(key: string, create: () => T): T 
     // guarantee documented above holds for a synchronous THROW only: a
     // `create()` that returned a rejected Promise would be memoised below as
     // a success, caching a failed construction and never re-running
-    // `requireDatabaseUrl`. See D-159 — pick that up before making any
+    // `requireDatabaseUrl`. Pick that up before making any
     // `create()` async (e.g. fetching the connection string from a secrets
     // manager).
     const created = create();
     // Written only AFTER create() returns. A memo populated despite a throw
     // would cache a half-constructed client and permanently skip
-    // `requireDatabaseUrl` — the D-086 / ADR-0001 fail-open where pg falls
+    // `requireDatabaseUrl` — the ADR-0001 fail-open where pg falls
     // back to PG* and can land on the schema owner, bypassing RLS. The
     // re-attempt-on-failure discipline documented above depends on exactly
     // this ordering.
@@ -396,11 +389,11 @@ export function hmrSingleton<T extends object>(key: string, create: () => T): T 
   // silently let `identityDb.evil = x` succeed as a no-op on the target
   // -- instead of throwing, as it would pre-fix, in this codebase's
   // always-strict ES modules -- would be a quiet regression in exactly
-  // the property a frozen, adversarially-reviewed object exists to hold.
+  // the property a frozen object exists to hold.
   //
-  // REFLECTIVE NOTE, fix round 3, because someone WILL
-  // run this and be alarmed otherwise: `Object.isFrozen(identityDb)` now
-  // reports `false` (was `true` before this Proxy existed). That is
+  // REFLECTIVE NOTE, because someone WILL run this and be alarmed
+  // otherwise: `Object.isFrozen(identityDb)` now reports `false` (was
+  // `true` before this Proxy existed). That is
   // INHERENT to any Proxy over a lazily-constructed target -- freezing the
   // placeholder `{}` would freeze it PERMANENTLY, before `create()` ever
   // runs, which defeats the lazy initialisation this whole file exists
@@ -413,8 +406,8 @@ export function hmrSingleton<T extends object>(key: string, create: () => T): T 
   // full account of what changed and why it is still safe.
   //
   // NON-OBVIOUS, established by deliberately removing each trap in turn
-  // (task-6-report.md fix round 3) rather than assumed from reading the
-  // spec: `set` is FULLY REDUNDANT with `defineProperty` for ordinary
+  // rather than assumed from reading the spec: `set` is FULLY REDUNDANT with
+  // `defineProperty` for ordinary
   // assignment (`identityDb.evil = x`) -- removing `set` ALONE changes
   // nothing observable, because the Proxy's OWN default (no-trap) `[[Set]]`
   // behaviour falls through to `CreateDataProperty` on the RECEIVER (the
@@ -458,8 +451,7 @@ export function hmrSingleton<T extends object>(key: string, create: () => T): T 
     },
     // Kept despite being provably redundant with `defineProperty` for
     // every scenario found so far -- see the note above `new Proxy` for
-    // why, and task-6-report.md fix round 3 for the non-vacuity
-    // investigation that established it (not assumed).
+    // why (established there by removing the trap, not assumed).
     set(_target, prop, value) {
       return Reflect.set(getOrCreate() as object, prop, value);
     },

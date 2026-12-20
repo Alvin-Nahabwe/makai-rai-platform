@@ -9,7 +9,7 @@ import type { CalendarDate, Stage, UtcInstant } from '@/types/record';
 /** The person's newest saved entry in an active project of the organisation. */
 export type SavedRef = { projectId: string; projectName: string; stage: Stage; questionId: string; at: UtcInstant };
 
-/** Home's "Your next step" (rule C2): one question, where it is, and which rule chose it. */
+/** Home's "Your next step": one question, where it is, and which rule chose it. */
 export type NextStep = { projectId: string; projectName: string; stage: Stage; questionId: string; questionText: string;
   position: { n: number; of: number }; rule: 'next-open' | 'last-saved' | 'first-open'; lastSavedOn: UtcInstant | null };
 
@@ -19,18 +19,18 @@ export type ContinueTarget = { stage: Stage; questionId: string | null; label: '
 /**
  * Saved changes of one person, of one kind, in one project's stage, on one day: `decisions` counts the questions decided
  * (a withdrawal included), `finding` the team and earlier findings raised, `added_to_finding` the area findings a line
- * was added to, the first line included (rulings T5-R1, T5-R2), `seal` the seals made. `day` is the East Africa date of the
- * changes, as "today" is (D5); `latestAt` the newest of them.
+ * was added to, the first line included, `seal` the seals made. `day` is the East Africa date of the
+ * changes, as "today" is; `latestAt` the newest of them.
  */
-/** The kinds of change Home lists (spec 9.1; `added_to_finding`, ruling T5-R1). */
+/** The kinds of change Home lists. */
 export type ChangeKind = 'decisions' | 'finding' | 'added_to_finding' | 'seal';
 export type ChangeGroup = { day: CalendarDate; latestAt: UtcInstant; who: UserRef; kind: ChangeKind;
   count: number; projectId: string; projectName: string; stage: Stage };
 
 /**
  * One stage of a project as Home shows it: its open items, then its recorded part as a row of marks with the tally.
- * `nextOpen` is the stage's first question with no decision, in question order, for the stage plate's "Next:" line
- * (not in the plan's interface block: added for the Route sketch's stage plate, lane 3 Task 2); `null` when none is open.
+ * `nextOpen` is the stage's first question with no decision, in question order, for the stage plate's "Next:" line;
+ * `null` when none is open.
  */
 export type StageOpen = { stage: Stage; noDecision: number; openFindings: number; overdueMitigations: number;
   stops: RouteStop[]; tally: Tally;
@@ -38,7 +38,7 @@ export type StageOpen = { stage: Stage; noDecision: number; openFindings: number
 
 /**
  * A stop of a stage's row of marks, equal to RouteRow's `stops` element (a type test pins the two). `scopeAnswer` is the
- * personal data question's answer, which the kit's RouteRow gained after the plan's interface block was written.
+ * personal data question's answer.
  */
 export type RouteStop = { id: string; kind: StatusMarkKind; title: string; href?: string; current?: boolean; scopeAnswer?: ScopeAnswer };
 
@@ -51,7 +51,7 @@ export type HomeData =
 
 /**
  * `projects` is the organisation's active projects (id and name, listProjectRows' order), read with the rest: a Home item
- * names its project by it when the organisation has more than one (plan 1B Task 10; an addition to the plan's type).
+ * names its project by it when the organisation has more than one.
  */
 export type HomeBase = {
   orgSlug: string; orgId: string; orgName: string; role: OrgRole; userId: string; userName: string; welcome: boolean; archivedCount: number;

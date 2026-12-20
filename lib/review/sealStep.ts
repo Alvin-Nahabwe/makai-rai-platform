@@ -4,7 +4,7 @@ import { REVIEW_COPY } from '@/lib/review/copy';
 import type { StageReviewView } from '@/types/api';
 
 /**
- * The seal step of a stage (design G2 and §8; SRS FR-DOC-09 clause 10), as a pure function. `ask`, `open_and_seal` and
+ * The seal step of a stage (SRS FR-DOC-09 clause 10), as a pure function. `ask`, `open_and_seal` and
  * `seal` are controls; `waiting` and `sealed` are status lines; `hidden` shows nothing. It reads the role's permissions
  * through `can()` and never names a role, so a change to GRANTS changes what each role sees.
  */
@@ -16,14 +16,14 @@ export type SealStepState =
   | { kind: 'seal'; reviewId: string }
   | { kind: 'sealed' }
   /**
-   * Fix round 1 (Important 3): the key review's latest seal no longer holds together. The damage is said first, to every
+   * The key review's latest seal no longer holds together. The damage is said first, to every
    * role; then a role holding `review:seal` seals again (`seal`), a role holding `review:open` only asks again (`ask`), and
    * any other role reads the line only (`none`).
    */
   | { kind: 'damaged'; action: 'seal' | 'ask' | 'none'; reviewId: string };
 
 /**
- * The review the step is about (conflict 16, the same rule as `requestSeal`): the newest review with no seal, else the
+ * The review the step is about (the same rule as `requestSeal`): the newest review with no seal, else the
  * newest review, else none. Newest is the highest number in the stage.
  */
 function keyReview(reviews: readonly StageReviewView[]): StageReviewView | null {
@@ -33,7 +33,7 @@ function keyReview(reviews: readonly StageReviewView[]): StageReviewView | null 
 
 /**
  * What `role` sees for a stage whose reviews are `stageReviews` (every review of one stage, as `listStageReviews` lists
- * them). An archived project shows no seal step (Review Focus 3). A review whose latest seal still matches the stage is
+ * them). An archived project shows no seal step. A review whose latest seal still matches the stage is
  * "sealed" for every role. A review whose latest seal no longer holds together (`latestSealUnreadable`, or bytes that do
  * not match) is `damaged`: the damage line first, then the control the role can use. A review that is open, or sealed and
  * changed since, takes a seal: a role holding `review:seal` sees "Seal this stage"; a role holding `review:open` only sees
@@ -51,7 +51,7 @@ export function sealStep(role: OrgRole, stageReviews: readonly StageReviewView[]
     return canOpen ? { kind: 'ask' } : { kind: 'hidden' };
   }
   // A view that carries no seal field (`== null` in keyReview, `?? null` here) reads as unsealed, never as a crash: the
-  // protected __tests__/integration/decision-pages.test.ts mocks listStageReviews with views of id, number and name only.
+  // __tests__/integration/decision-pages.test.ts mocks listStageReviews with views of id, number and name only.
   const seal = key.latestSeal ?? null;
   // Damaged as reviewStateLine and the project page read it (components/project/firstUse.ts sealDamaged): said first.
   if (seal !== null && (key.latestSealUnreadable || !seal.bytesMatch)) {

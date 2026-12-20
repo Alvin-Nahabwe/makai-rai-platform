@@ -39,7 +39,7 @@ export function validateEmail(email: unknown): ValidationError | null {
 
 /**
  * The shortest password `validatePassword` accepts, and the number S-03, S-04, S-21 and S-29 state
- * ("At least <n> characters."), so the forms and the check cannot drift (contract gap G029). 12, for
+ * ("At least <n> characters."), so the forms and the check cannot drift. 12, for
  * new and changed passwords (NFR-SEC-18): sign-in never calls this, so an existing shorter password
  * keeps working until its next change.
  */
@@ -105,8 +105,7 @@ export function collectErrors(errors: (ValidationError | null)[]): ValidationErr
  * The scalar fields `ProjectMetadata` (prisma/schema.prisma) actually
  * declares, minus `id`/`orgId`/`projectId`/`updatedAt` (Prisma-managed).
  * Kept as one list, imported by both the create route and the update
- * route, so the two cannot drift the way IMPORTANT-2 (final Plan 1b
- * review) found them already drifted once: POST validated `name`/
+ * route, so the two cannot drift, as they once had: POST validated `name`/
  * `description`, PATCH validated neither, and PATCH's raw `metadataFields`
  * reached `metadata.upsert` unfiltered — any key that is not a real
  * `ProjectMetadata` column throws Prisma's "Unknown argument" as an
@@ -118,7 +117,7 @@ export function collectErrors(errors: (ValidationError | null)[]): ValidationErr
  * check from POST either way): PATCH does NOT destructure it out — a PATCH
  * body containing `aiSystemType` flows straight into `metadataFields` — so
  * leaving it off this list would 400 a perfectly legitimate PATCH of a
- * real column. Caught in self-review, not by the test suite: no current UI
+ * real column. No current UI
  * caller sends `aiSystemType` via PATCH, so a test asserting only "valid
  * fields still work" would not have exercised this specific field.
  */
@@ -176,9 +175,7 @@ export function validateMetadataFields(
  * `sanitizeInput` step, so `result.error` is null but `result.value` is
  * empty. Left unguarded, a caller writes that empty string straight through.
  * Wraps the fix into one call so it is derived once rather than re-authored
- * per call site — first found and fixed inline in
- * app/api/auth/register/route.ts, duplicated once more in
- * app/api/v1/orgs/route.ts before being factored out here.
+ * per call site.
  */
 export function requireNonBlank(
   result: { value: string; error: ValidationError | null },

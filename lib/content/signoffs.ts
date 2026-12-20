@@ -5,9 +5,9 @@ import type { AnswerKey, DocumentHelpFile, FindingTier, LoadedContent, ReasonCod
 import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
 
 /**
- * What an owner's sign-off covers, and its digest (FR-CNT-02, SRS line 693; 10.1.0 step 4, line 3891). There are seven
+ * What an owner's sign-off covers, and its digest (FR-CNT-02; 10.1.0 step 4). There are seven
  * batches: the texts of each stage, a fourth batch of the document help lines and the reason-code list, and the
- * three question-set approvals over each stage's ids and stems. C-TXT's sign-off script writes a record with
+ * three question-set approvals over each stage's ids and stems. The sign-off script writes a record with
  * `signOffHash` and `signOffItems` of `signOffPayload`, and the content check (`lib/content/validate.ts`) recomputes
  * them from the current files, so the writer and the checker hash the same bytes and a text changed after its
  * sign-off leaves its batch unsigned.
@@ -39,7 +39,7 @@ const QUESTION_SET = 'question-set:';
 
 /**
  * The seven batches, in this order: the three stages' texts, the help lines with the reason codes, and the three
- * question-set approvals. The content check requires a sign-off of each; C-TXT's sign-off script signs them.
+ * question-set approvals. The content check requires a sign-off of each; the sign-off script signs them.
  */
 export const SIGN_OFF_BATCHES: readonly SignOffBatch[] = [...STAGES, 'help-and-reason-codes', ...STAGES.map((s) => `${QUESTION_SET}${s}` as const)];
 /**
@@ -74,7 +74,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
           : Object.fromEntries(Object.entries(q.optionGapMap).map(([o, es]) => [o, es.map((e) => (typeof e === 'string' ? e : e.area))])),
       })),
       // Each area's controls with every field the question page and the report show, so a control's text changed after the
-      // sign-off leaves this batch unsigned (anti-goal 3).
+      // sign-off leaves this batch unsigned.
       areas: [...c.areas.values()].map((a) => ({
         // The name the control card shows under "Also helps with" is signed too, so a renamed area leaves this batch unsigned.
         id: a.id, name: a.name,
@@ -95,13 +95,13 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       questions: questionsInStage(c, batch).map((q) => {
         // The loader does not check this field's shape; a spread of a string or a missing field would sign the wrong thing or throw unnamed.
         if (!Array.isArray(q.evidenceExamples)) throw new Error(`signOffPayload: question ${q.id} evidenceExamples is not a list`);
-        // M-8: the same for the per-question wording maps; a spread of a string would sign {0: "Y", ...} as approved.
+        // The same for the per-question wording maps; a spread of a string would sign {0: "Y", ...} as approved.
         for (const f of ['answerLabels', 'answerPrompts'] as const) {
           if (q[f] !== undefined && !isAnswerMap(q[f])) throw new Error(`signOffPayload: question ${q.id} ${f} is not a map of the four answers to text`);
         }
         return {
           id: q.id, text: q.text, expectedPractice: q.expectedPractice, whyAsked: q.whyAsked,
-          // D2: an optional key is copied only when the question has it (canonicalJson refuses undefined), so 5.0.0 and 5.1.0 hash as committed.
+          // An optional key is copied only when the question has it (canonicalJson refuses undefined), so 5.0.0 and 5.1.0 hash as committed.
           ...(q.reasonPrompt !== undefined && { reasonPrompt: q.reasonPrompt }),
           ...(q.answerLabels !== undefined && { answerLabels: { ...q.answerLabels } }),
           ...(q.answerPrompts !== undefined && { answerPrompts: { ...q.answerPrompts } }),
@@ -118,7 +118,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
   const stage = batch.startsWith(QUESTION_SET) ? batch.slice(QUESTION_SET.length) : '';
   if (!isStage(stage)) throw new Error(`signOffPayload: unknown batch ${JSON.stringify(String(batch))}`);
   return { batch: `${QUESTION_SET}${stage}`, questions: questionsInStage(c, stage).map((q) => {
-    // M-8: a string would spread into its characters and be signed as a list of one-letter versions.
+    // A string would spread into its characters and be signed as a list of one-letter versions.
     if (q.practiceSameAs !== undefined && !(Array.isArray(q.practiceSameAs) && q.practiceSameAs.every((v) => typeof v === 'string'))) {
       throw new Error(`signOffPayload: question ${q.id} practiceSameAs is not a list of content versions`);
     }

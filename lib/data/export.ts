@@ -26,13 +26,11 @@ import { withOrg, type OrgContext, type TenantTx } from './tenant';
 import { userRefs } from './views';
 
 /**
- * Team export, personal export and account deletion (FR-EXP-01 to 04; 00-contract.md, Services,
- * `lib/data/export.ts`).
+ * Team export, personal export and account deletion (FR-EXP-01 to 04).
  *
  * The team export's JSON (format `makrai.team-export/3`, SRS 6.3; schema `docs/formats/team-export-3.json`: version 2,
- * `docs/formats/team-export-2.json`, kept as released, plus each project's `findingLines` and `area` as a finding source,
- * findings release design §6.8; version 2 added each decision version's derived `answerLabel` to version 1, owner, 27 Nov
- * 2026, "New version /2") is read by `readExportSnapshot` inside the caller's one
+ * `docs/formats/team-export-2.json`, kept as released, plus each project's `findingLines` and `area` as a finding source;
+ * version 2 added each decision version's derived `answerLabel` to version 1) is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
  */
@@ -63,7 +61,7 @@ export type ExportProject = {
   evidence: ExportEvidence[];
   findings: Array<ExportRow & { id: string; decisionVersionId: string | null }>;
   findingEvents: ExportRow[];
-  /** Format /3: each line of an area finding, as stored (findings release design §6.8). It names no person. */
+  /** Format /3: each line of an area finding, as stored. It names no person. */
   findingLines: ExportRow[];
   mitigationVersions: ExportRow[];
   mitigationEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
@@ -149,11 +147,11 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
 
   const decisionVersions = await tx.decisionVersion.findMany({ where: inScope, orderBy: { id: 'asc' } });
   await hooks.afterDecisions?.(tx);
-  // Each content version the decisions were saved under, read once, for their answer labels (design §7.2).
+  // Each content version the decisions were saved under, read once, for their answer labels.
   const savedUnder = new Map<string, LoadedContent>();
   for (const id of new Set(decisionVersions.map((v) => v.contentVersionId))) savedUnder.set(id, loadContent((await contentRefById(tx, id)).semver));
 
-  // The transaction's organisation, named explicitly as well as by row-level security (C4 EXP-1 CR-2).
+  // The transaction's organisation, named explicitly as well as by row-level security.
   const [{ orgId }] = await tx.$queryRaw<{ orgId: string }[]>`SELECT current_setting('app.current_org_id', true) AS "orgId"`;
   const organisation = await tx.organization.findFirstOrThrow({ where: { id: orgId }, select: { id: true, name: true } });
   const memberships = await tx.membership.findMany({ select: { userId: true, role: true }, orderBy: { id: 'asc' } });
@@ -191,7 +189,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
 
   const evidenceRow = (e: (typeof evidence)[number]): ExportEvidence => {
     const stored = row('evidence', e);
-    delete stored.filename; // exported under fileName (00-master.md Review Focus 2)
+    delete stored.filename; // exported under fileName
     const file = e.kind === 'file' && withBytes.has(e.id) ? safeEvidenceEntryName(e.id, e.filename) : null;
     return { ...stored, id: e.id, kind: e.kind, sha256: e.sha256, fileName: e.filename, file };
   };
@@ -236,7 +234,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       metadata: meta === undefined ? null : row('project_metadata', meta),
       decisionVersions: of(groups.decisionVersions, p.id).map((r) => ({
         ...(row('decision_versions', r) as ExportRow & { id: string }),
-        // Design §7.2: the label of the content version the answer was saved under, beside the stored status.
+        // The label of the content version the answer was saved under, beside the stored status.
         answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
       })),
       decisionEvidence: of(groups.decisionEvidence, p.id).map((r) => row('decision_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
@@ -284,7 +282,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The ZIP on disk (ADR-C7): written from the snapshot to a temporary file, the transaction
-// closed, then streamed by route 20 with no database connection held.
+// closed, then streamed by `GET /api/v1/orgs/[slug]/export` with no database connection held.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Exports running in this process at once (SRS 6.3; NFR-SEC-20). A third answers 429 export_busy. */
@@ -299,7 +297,7 @@ const STALE_DIRECTORY_MS = 24 * 60 * 60 * 1000;
 const DIRECTORY_PREFIX = 'makrai-export-';
 
 let slotsInUse = 0;
-/** The open handle of each export a response is streaming, so the six-hour release can close it too (C4 EXP-1 SF-5). */
+/** The open handle of each export a response is streaming, so the six-hour release can close it too. */
 const openHandles = new Map<string, FileHandle>();
 /** Directory of each written export not yet released, with the timer that deletes it after six hours. */
 const written = new Map<string, NodeJS.Timeout>();
@@ -374,7 +372,7 @@ export async function writeTeamExport(ctx: OrgContext, actor: Actor, a: { projec
           if (d.file === null) continue;
           const { pdf } = await tx.issuedDocument.findUniqueOrThrow({ where: { id: d.id }, select: { pdf: true } });
           if (pdf === null) throw new TypeError(`team export: document ${d.id} lost its PDF inside one snapshot`);
-          // As the PDF route does (contract row 17): bytes that no longer match their stored SHA-256 fail closed.
+          // As the PDF route does: bytes that no longer match their stored SHA-256 fail closed.
           if (createHash('sha256').update(pdf).digest('hex') !== d.sha256) {
             logSecurityEvent('DOCUMENT_INTEGRITY_FAILURE', 'error', { userId: actor.userId, details: { orgId: ctx.orgId, documentId: d.id } });
             throw new AppError(500, 'integrity_failure', 'The export stopped because a stored file failed its safety check. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.');
@@ -476,7 +474,7 @@ export async function releaseTeamExport(path: string): Promise<void> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Account deletion (FR-EXP-03, FR-EXP-04; route 39). The person leaves every organisation and
+// Account deletion (FR-EXP-03, FR-EXP-04; `DELETE /api/users/me`). The person leaves every organisation and
 // their account is scrubbed; the records they entered stay with the organisations, and their
 // acceptance rows stay as they are (no UPDATE or DELETE on consent_records).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -486,8 +484,8 @@ function lastActiveOwner(organisation: string): AppError {
 }
 
 /**
- * Deletes the account `userId` (contract signature). In this order:
- * 0. the platform administrator's account is refused with 409 `platform_admin_account` (owner decision);
+ * Deletes the account `userId`. In this order:
+ * 0. the platform administrator's account is refused with 409 `platform_admin_account`;
  * 1. the typed phrase, then the password against the stored hash (each a 422 on its field, and
  *    nothing changes);
  * 2. phase 1: `lastActiveOwnerOf` names any organisation where the person is an owner and no other
@@ -499,12 +497,12 @@ function lastActiveOwner(organisation: string): AppError {
  *    lock and then sees this deletion;
  * 4. the account is scrubbed (name 'Deleted user', email replaced, an unusable password, inactive,
  *    every session ended by the epoch) and one ACCOUNT_DELETED is logged with the id only.
- * Residual (as before, D-119 in docs/DEFERRED_REGISTER.md): organisations are separate transactions,
+ * Residual: organisations are separate transactions,
  * so a refusal in phase 2 leaves the memberships already removed in earlier organisations removed.
  */
 export async function deleteAccount(userId: string, a: { password: string; phrase: string }): Promise<void> {
   const account = await identityDb.user.findUnique({ where: { id: userId }, select: { passwordHash: true, role: true } });
-  // Owner decision: there is exactly one platform administrator in production, and deleting it would leave none
+  // There is exactly one platform administrator in production, and deleting it would leave none
   // (FR-ORG-03). The operator hands the role over instead; nothing is checked or changed here.
   if (account?.role === 'admin') throw new AppError(409, 'platform_admin_account', PLATFORM_ADMIN_ACCOUNT);
   if (a.phrase !== DELETE_PHRASE) throw new ValidationFailed([{ field: 'phrase', message: WRONG_PHRASE }]);
@@ -538,13 +536,13 @@ export async function deleteAccount(userId: string, a: { password: string; phras
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Personal export (FR-EXP-02, NFR-PRIV-08, SRS 6.4; route 38). The person's own rows from the
+// Personal export (FR-EXP-02, NFR-PRIV-08, SRS 6.4; `GET /api/users/me/export`). The person's own rows from the
 // identity lane, and a list of the record rows they entered or were named in, in the
 // organisations they are a member of now, by organisation, type, id and date: no record text.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const PERSONAL_EXPORT_FORMAT = 'makrai.personal-export/1';
-/** The value of the two hashes that never leave the server (owner question B17, contract Q11). */
+/** The value of the two hashes that never leave the server. */
 const WITHHELD = 'withheld';
 
 type Role = PersonalExportItem['roles'][number];
@@ -617,7 +615,7 @@ async function itemRows(tx: TenantTx, source: ItemSource, userId: string, email:
 }
 
 /**
- * The personal export of `userId` (contract signature): format `makrai.personal-export/1`.
+ * The personal export of `userId`: format `makrai.personal-export/1`.
  * - `account`: the account's personal columns (the users rows of the NFR-PRIV-01 allow-list),
  *   with `passwordHash` as 'withheld'. The voided research columns are not read (FR-RES-01).
  * - `memberships`: current active memberships, with organisation and role and when joined.

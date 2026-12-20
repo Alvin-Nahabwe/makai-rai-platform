@@ -19,7 +19,10 @@ export const M21 = AUTH_MESSAGE_COPY.resetLinkSent;
 /** M-22 (SRS 7.5.7): a reset link that is used, expired, voided or unknown, and S-03 opened with no link (FR-ACC-06). */
 export const M22 = AUTH_MESSAGE_COPY.resetLinkUnusable;
 
-/** Routes 31 and 32's answer for an unusable invitation: 410 `invitation_unusable` with M-23. */
+/**
+ * The answer of `POST /api/v1/invitations/[token]` and `POST /api/v1/invitations/[token]/register` for an unusable
+ * invitation: 410 `invitation_unusable` with M-23.
+ */
 export function invitationUnusable(): AppError {
   return new AppError(410, 'invitation_unusable', M23);
 }

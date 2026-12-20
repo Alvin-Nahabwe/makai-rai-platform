@@ -9,8 +9,9 @@ import type { ScopeAnswer } from '@/types/record';
 
 /**
  * A stage as a row of marks, pure: the page reads the rows and their marks, this shapes the
- * kit's RouteRow stops and tally. The stops are every row given, in their order: callers pass the whole stage. Lane 1's
- * pages no longer draw RouteRow (the route line replaced it); the project page (lane 4, lib/project/routes.ts) still does.
+ * kit's RouteRow stops and tally. The stops are every row given, in their order: callers pass the whole stage. The
+ * question page and the stage page no longer draw RouteRow (the route line replaced it); the project page
+ * (lib/project/routes.ts) still does.
  */
 export type RouteStopData = { id: string; kind: StatusMarkKind; title: string; href: string; current: boolean; scopeAnswer?: ScopeAnswer };
 
@@ -36,8 +37,8 @@ export function tallyOfRows(rows: readonly StageRow[], marks: Readonly<Record<st
 
 /**
  * The filter group's counts and options for a stage's list, as the stage page and the question page's column both give
- * them (one rule, written once). RE-4: the changed filter counts every question the seal comparison names, a question
- * the running content has cut included, so it agrees with the banner (REV-b RE-1); the rows it shows are those the stage
+ * them (one rule, written once). The changed filter counts every question the seal comparison names, a question
+ * the running content has cut included, so it agrees with the banner; the rows it shows are those the stage
  * still holds. The changed filter is offered only with a seal to compare against.
  */
 export function stageFilterSet(rows: readonly StageRow[], changed: ChangedSinceSeal | null): {
@@ -50,7 +51,7 @@ export function stageFilterSet(rows: readonly StageRow[], changed: ChangedSinceS
 }
 
 /**
- * The column's folding (owner's answer R1, 15 November 2026; lane 1 Task 2). `shortStage`: a stage of this many questions
+ * The column's folding. `shortStage`: a stage of this many questions
  * or fewer folds nothing. `window`: how many questions show unfolded around the open one, `before` of them before it
  * where the stage allows; at the stage's ends the window slides so the column always shows the same number. Sized so the
  * column, with two-line titles, the filter and the stage's meaning, fits the first view at 1440 by 900 under the page's
@@ -99,7 +100,7 @@ export function nextApplyingId(rows: readonly StageRow[], currentId: string): st
   return rows.slice(at + 1).find((r) => r.kind !== 'not_applicable_by_gate')?.questionId ?? null;
 }
 
-/** Each kind's place in a tally (spec 7.2's table, as tallyWords writes it). A Record, so a new kind fails to compile here. */
+/** Each kind's place in a tally (as tallyWords writes it). A Record, so a new kind fails to compile here. */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, number>> = {
   done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, scope_answered: 5, no_decision: 6,
 };
@@ -127,19 +128,19 @@ export function tallyParts(t: Tally): Array<{ kind: StatusMarkKind; n: number; w
 }
 
 /**
- * A folded run's tally on one line, as the sketch writes it: the kinds joined by middots, with no "(n with no evidence
- * attached)" inside a run (each row's own meta line says it). Design fix round 1, S2-4.
+ * A folded run's tally on one line: the kinds joined by middots, with no "(n with no evidence
+ * attached)" inside a run (each row's own meta line says it).
  */
 export function lineTallyWords(t: Tally): string {
   return TALLY_ORDER.filter((kind) => (t[kind] ?? 0) > 0).map((kind) => kindWords(kind, t, false)).join(STAGE_LIST_COPY.line.tallySeparator);
 }
 
 /**
- * Fix round 4 (lane 6's first-use crawl, e2e/vocabulary-first-use.spec.ts): which question's words are a page's first use
- * of a term the vocabulary defines at first use, so its row can carry the term's (i). `texts` are the page's words in
+ * Which question's words are a page's first use of a term the vocabulary defines at first use (the rule of the crawl in
+ * e2e/vocabulary-first-use.spec.ts), so its row can carry the term's (i). `texts` are the page's words in
  * reading order, each a question's own (with its id) or other text the page shows before or between them. The rules are
  * the crawl's (lib/vocabulary/firstUse.ts firstUseViolations), with its matcher, termPattern: whole words, any case, an
- * optional plural `s`; a longer checked term consumes a shorter one inside it (L2-28); a role counts only in a role
+ * optional plural `s`; a longer checked term consumes a shorter one inside it; a role counts only in a role
  * choice and a decision's version only where one is stated (so neither is ever a question's first use). Returns, by
  * question id, the concepts whose first use that question is; a term first used in other text gets no row.
  */

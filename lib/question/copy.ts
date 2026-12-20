@@ -1,34 +1,34 @@
 /**
- * The question page's own words (copy audit B rows 7 to 20, 179 to 184 and 249 to 251, audit C rows 172 to 174, plan 1A
- * Task 17): its navigation, its region headings, the earlier-wording disclosure, the current decision, the question's
- * content and the finding link; the stage page's and the history page's own words, with DecisionHistoryList's. SERVER
- * ONLY: the pages, CurrentDecision, DecisionHistoryList, QuestionContent and QuestionFindingLink, all server components,
- * import it; no 'use client' file does, so these words are not shipped to the browser.
+ * The question page's own words: its navigation, its region headings, the earlier-wording disclosure, the current
+ * decision, the question's content and the finding link; the stage page's and the history page's own words, with
+ * DecisionHistoryList's. SERVER ONLY: the pages, CurrentDecision, DecisionHistoryList, QuestionContent and
+ * QuestionFindingLink, all server components, import it; no 'use client' file does, so these words are not shipped to the
+ * browser.
  */
 export const QUESTION_COPY = Object.freeze({
   nav: Object.freeze({
     label: 'Questions in this stage',
-    /** The reader's way on, under "Next: question n" (components/question/ReadingAside.tsx; viewer-reading.png). */
+    /** The reader's way on, under "Next: question n" (components/question/ReadingAside.tsx). */
     position: (n: number, of: number, stage: string): string => `Question ${n} of ${of} in ${stage}`,
-    /** The strip's link to the stage page (design spec 9.3; plan 1C `DECISION_COPY.allQuestionsLink`). */
+    /** The strip's link to the stage page. */
     allQuestions: 'All questions',
   }),
   /**
-   * The frame of the question page outside the decision card and the route column (lane 1 Task 1, the Route sketch
-   * assigned.html and workspace-phone-saved.html): the top strip from 1160px (breadcrumb and the stage's tally), the
-   * position strip under 1160px, and the guidance aside's risk areas and folded list.
+   * The frame of the question page outside the decision card and the route column: the top strip from 1160px
+   * (breadcrumb and the stage's tally), the position strip under 1160px, and the guidance aside's risk areas and
+   * folded list.
    */
   frame: Object.freeze({
-    /** The tally list's label (the sketch's hidden `.tally h2.sr` words; a label, so no heading comes before the h1). */
+    /** The tally list's label (a label, so no heading comes before the h1). */
     tallyHeading: "Your team's work in this stage",
-    /** The accessible name of the (i) beside a noun the vocabulary defines (spec 6; owner's ruling of 15 Nov, 11:00). */
+    /** The accessible name of the (i) beside a noun the vocabulary defines. */
     whatIs: (term: string): string => `What is a ${term}?`,
     /** The accessible name of the (i) beside a term that carries its own article: "What is the personal data question?". */
     whatIsTerm: (term: string): string => `What is ${term}?`,
-    /** The word of PROJECT_COPY.followUpCounts.overdueMitigation(s) drawn in red in the strip (spec 7.1). */
+    /** The word of PROJECT_COPY.followUpCounts.overdueMitigation(s) drawn in red in the strip. */
     overdueWord: 'overdue',
     /**
-     * The tally's words for the personal data question once answered (lane 6, vocabulary owner: the vocabulary's term,
+     * The tally's words for the personal data question once answered (the vocabulary's term,
      * never "scope question"), after its bold count: "1 personal data question answered": the term without its article,
      * marked so its (i) can follow, then `after`.
      */
@@ -36,14 +36,14 @@ export const QUESTION_COPY = Object.freeze({
     /** The accessible name of the (i) beside a status word the vocabulary defines: 'What does "Not yet" mean?'. */
     whatMeans: (term: string): string => `What does "${term}" mean?`,
     /**
-     * The position strip's links (phone sketch): the neighbour's words, then its place (the number the link shows) and its
+     * The position strip's links: the neighbour's words, then its place (the number the link shows) and its
      * status in words, never the mark alone.
      */
     previous: (text: string, n: number, status: string): string => `Previous question: ${text} (question ${n}, ${status})`,
     next: (text: string, n: number, status: string): string => `Next question: ${text} (question ${n}, ${status})`,
     /** After "Question n of N" in the position strip, read by a screen reader only: this question's status. */
     hereStatus: (status: string): string => `, you are here, ${status}`,
-    /** The list of the question's risk areas under "Why this is asked" (plan 1C Task 4, DECISION_COPY.riskAreas). */
+    /** The list of the question's risk areas under "Why this is asked". */
     riskAreas: 'Risk areas',
   }),
   headings: Object.freeze({
@@ -53,17 +53,17 @@ export const QUESTION_COPY = Object.freeze({
     findings: 'Findings',
   }),
   /**
-   * Under the code line of a question the personal data answer switched off (workshop walk S3). The first sentence of
+   * Under the code line of a question the personal data answer switched off. The first sentence of
    * FINDINGS_COPY.closeGate (lib/findings/copy.ts); question-frame.test.tsx holds the two together.
    */
   doesNotApply: 'Your team answered No to the personal data question, so this question does not apply.',
-  /** The way on at the foot of the main column, after the form (workshop walk S9; plan 1C DECISION_COPY.nextQuestion, lastQuestion; design spec 9.3). */
+  /** The way on at the foot of the main column, after the form. */
   foot: Object.freeze({
     next: (title: string): string => `Next question: ${title}`,
     last: 'This is the last question in this stage.',
   }),
   /**
-   * The link to a stage's end screen (path to outputs, design G3), on the stage page, the last question and the reading view. The
+   * The link to a stage's end screen (path to outputs), on the stage page, the last question and the reading view. The
    * screen's own words are in lib/question/end/copy.ts (STAGE_END_COPY), apart from this object, which the question page ships.
    */
   end: Object.freeze({
@@ -81,14 +81,14 @@ export const QUESTION_COPY = Object.freeze({
     version: (n: number): string => `version ${n}`,
     decidedBy: (who: string, date: string | null): string => (date === null ? `Decided by: ${who}.` : `Decided by: ${who}, ${date}.`),
     enteredBy: (name: string, day: string, time: string): string => `Entered by: ${name} on ${day} at ${time}`,
-    // "Deleted user" takes no suffix (owner, 27 Nov 2026); the same rule as lib/decision/copy.ts formerMemberName, which a unit test pins.
+    // "Deleted user" takes no suffix; the same rule as lib/decision/copy.ts formerMemberName, which a unit test pins.
     formerMember: (name: string): string => (name === 'Deleted user' ? name : `${name} (former member)`),
     reason: 'Reason',
     evidence: 'Evidence',
     noEvidence: 'None',
   }),
   /**
-   * The read-only question page (plan 1C Task 7, decision C12; directions/surfaces/viewer-reading.png): what a Reviewer, a
+   * The read-only question page: what a Reviewer, a
    * Viewer or anyone in an archived project reads in place of the form. components/question/ReadingDecision.tsx (the card),
    * OpenWorkList.tsx (what is still open) and ReadingAside.tsx (the sealed copy, the role note, the way on).
    */
@@ -96,11 +96,11 @@ export const QUESTION_COPY = Object.freeze({
     title: 'What the team decided',
     /** Under the quotation, with the declared date after a separator the page draws. */
     decidedBy: (who: string): string => `Decided by ${who}`,
-    /** The version line (spec 9.3: status and version are separate text nodes; the status is in the card's corner). */
+    /** The version line (status and version are separate text nodes; the status is in the card's corner). */
     version: (n: number): string => `Version ${n}`,
     saved: (day: string): string => `saved ${day}`,
     history: (n: number): string => `History: ${n} ${n === 1 ? 'version' : 'versions'}`,
-    /** Spec 9.7: a withdrawn decision is struck through (the page strikes "Version n"), with who, when and why. */
+    /** A withdrawn decision is struck through (the page strikes "Version n"), with who, when and why. */
     withdrawnVersion: (n: number): string => `Version ${n}`,
     withdrawnBy: (who: string, day: string, kind: string | null): string =>
       (kind === null ? ` was withdrawn by ${who} on ${day}.` : ` was withdrawn by ${who} on ${day} (${kind}).`),
@@ -131,7 +131,7 @@ export const QUESTION_COPY = Object.freeze({
     /** The term before its definition in the reading view: the vocabulary's word, capitalised. */
     defTerm: (term: string): string => `${term.charAt(0).toUpperCase()}${term.slice(1)}:`,
     sealedHeading: 'In a sealed copy',
-    /** One per review, its highest seal holding the current version (spec 9.7 "Sealed copy exists"). */
+    /** One per review, its highest seal holding the current version. */
     sealKeeps: (sealNumber: number, reviewName: string, versionNumber: number): string =>
       `Seal ${sealNumber} of ${reviewName} keeps version ${versionNumber} of this decision.`,
     /** The reader's way on (a reader has no Save, so this is the page's one primary action). */
@@ -139,12 +139,12 @@ export const QUESTION_COPY = Object.freeze({
   }),
   /** components/question/QuestionContent.tsx. */
   content: Object.freeze({
-    /** The folded control's summary in the guidance aside (spec 9.3: one link that opens the list in place). */
+    /** The folded control's summary in the guidance aside (one link that opens the list in place). */
     jump: (n: number): string => `Ways teams address this (${n})`,
     goodPractice: 'What good looks like',
     whyAsked: 'Why this is asked',
   }),
-  /** The stage page, All questions (copy audit B rows 2 to 6). */
+  /** The stage page, All questions. */
   stage: Object.freeze({
     topics: (titles: readonly string[]): string => titles.join(' · '),
     nothingRecorded: 'Nothing is recorded for this stage yet. Open any question to start. You can work on the stages in any order.',
@@ -152,18 +152,18 @@ export const QUESTION_COPY = Object.freeze({
     showMore: 'Show more' as const,
     /**
      * The question page's column: its link to the stage page. The strip's link already reads nav.allQuestions, so this one
-     * reads the words ruled for the project page's link to a stage (spec 9.2; PROJECT_COPY at lib/project/copy.ts,
+     * reads the words of the project page's link to a stage (PROJECT_COPY at lib/project/copy.ts,
      * `allQuestions`), copied here because this module is the question page's own; __tests__/unit/route-column.test.tsx
      * holds the two equal.
      */
     allQuestionsInStage: 'All questions in this stage',
     /**
-     * Under the column's heading and the stage's meaning. The sketch's "Each stop is a question. Go to any
-     * one." uses a word the interface never says (spec principle 4); this is the nearest true sentence, listed for the owner.
+     * Under the column's heading and the stage's meaning. The wording "Each stop is a question. Go to any
+     * one." uses a word the interface never says; this is the nearest true sentence.
      */
     routeIntro: 'Each mark is a question. Open any one.',
   }),
-  /** The history page of a question and components/decision/DecisionHistoryList.tsx (copy audit B rows 21 to 25, 185 to 197). */
+  /** The history page of a question and components/decision/DecisionHistoryList.tsx. */
   history: Object.freeze({
     back: (questionId: string): string => `Back to ${questionId}`,
     none: 'No decision has been recorded for this question yet.',
@@ -180,10 +180,10 @@ export const QUESTION_COPY = Object.freeze({
     evidence: 'Evidence',
     noEvidence: 'None',
   }),
-  /** components/findings/QuestionFindingLink.tsx (answer Q7 (b)). */
+  /** components/findings/QuestionFindingLink.tsx. */
   findingLink: Object.freeze({
     open: 'This question has an open finding.',
-    /** R4: the open finding has a decision closure available and no mitigation open. */
+    /** The open finding has a decision closure available and no mitigation open. */
     closable: 'This question has a finding that can now be closed.',
     view: 'View the finding',
     raise: 'Raise a finding about this question',
