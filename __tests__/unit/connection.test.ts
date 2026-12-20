@@ -39,7 +39,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /**
  * Every value `process.env.NODE_ENV` can hold in this system:
- * - 'production'  -- `docker/Dockerfile:26`, the deployed container
+ * - 'production'  -- `docker/Dockerfile`'s runner stage, the deployed container
  * - 'development' -- `next dev`, where hot-reload re-evaluates modules
  * - 'test'        -- `vitest.config.ts`'s `env` block
  * - undefined     -- a bare `node`/`tsx` process; `next build` inherits

@@ -1,10 +1,10 @@
 # Docker build context exclusions.
 #
-# The build context is the repository root (.github/workflows/release.yml
-# runs `docker build --file docker/Dockerfile ... .`), and the builder
-# stage of docker/Dockerfile runs `COPY . .`. Without this file every file here, a local `.env` included,
-# would enter the build. `.gitignore` gives no protection: Docker never
-# reads it.
+# The build context is the repository root: .github/workflows/release.yml
+# runs `docker build --file docker/Dockerfile ... .`, and the builder
+# stage of docker/Dockerfile runs `COPY . .`. Without this file every
+# file here, a local `.env` included, would enter the build. `.gitignore`
+# gives no protection: Docker never reads it.
 #
 # Two layers keep a local `.env` out of an image. Both are needed:
 #   1. This file keeps `.env` out of the build context.
@@ -52,9 +52,9 @@ node_modules
 .next
 *.tsbuildinfo
 
-# --- A path this project no longer writes ---
+# --- A path this project does not write ---
 # The Prisma client is generated into node_modules/.prisma, not here. The
-# entry keeps a copy left by an older checkout out of the build.
+# entry mirrors the one in .gitignore and matches nothing the build makes.
 app/generated/prisma
 
 # --- Other Next.js output paths (as in .gitignore) ---

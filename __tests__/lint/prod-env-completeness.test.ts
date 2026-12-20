@@ -233,7 +233,7 @@ const REQUIRED_BY_DEPENDENCIES: Record<string, string> = {
   // @auth/core computes its trustHost default as
   //   !!(AUTH_URL ?? AUTH_TRUST_HOST ?? VERCEL ?? CF_PAGES ?? NODE_ENV !== "production")
   // (node_modules/@auth/core/lib/utils/env.js:40-44). The runner image sets
-  // NODE_ENV=production (docker/Dockerfile:33) and none of the others, so
+  // NODE_ENV=production (the runner stage of docker/Dockerfile) and none of the others, so
   // trustHost resolves FALSE and assertConfig returns UntrustedHost for every
   // auth request (node_modules/@auth/core/lib/utils/assert.js:56-58). Login is
   // not degraded, it is impossible. CI reproduced this against a real

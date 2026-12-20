@@ -31,14 +31,10 @@ enum RemediationTier {
 /**
  * Deliberately NOT attached to any column below.
  * `RemediationItem.evidenceLevel` (the column) is dropped in the
- * `drop_artifact_path_and_evidence_level` migration -- the value is now
- * computed fresh on every read from whether `evidence` rows exist for the
- * item (see `lib/data/evidence.ts#deriveEvidenceLevel`), never stored, so a
- * client can no longer assert it directly. This enum stays declared purely
- * as the TypeScript return type for that computed value -- Postgres and
- * Prisma both allow an enum type to exist with zero column references, and
- * dropping the type too would mean hand-rolling the same two-value union
- * with none of Prisma's generated-type safety. See
+ * `drop_artifact_path_and_evidence_level` migration, so a client can no
+ * longer assert it. The enum type was left declared: Postgres and Prisma
+ * both allow an enum type to exist with zero column references. No
+ * application code uses it. See
  * prisma/migrations/20260809130100_drop_artifact_path_and_evidence_level
  * for the migration that dropped the column.
  */
@@ -201,7 +197,8 @@ model Assessment {
  * work. The application reads the table through `lib/data/framework.ts`:
  * `resolveRunningContentVersion` finds the published row for the content
  * being served, and `contentRefById` resolves the version a stored decision
- * names. See ADR-0003.
+ * names. The seal check reads the table too, by SQL (`lib/seal/reads.ts`,
+ * `lib/integrity/sealCheck.mjs`). See ADR-0003.
  */
 model FrameworkVersion {
   id          String       @id
@@ -401,9 +398,9 @@ model Evidence {
   /// `UPDATE` grant on `evidence` by design (see the evidence_tables
   /// migration), so the application cannot change any column of an existing
   /// evidence row. (The operator role `makrai_operator_fn` holds `UPDATE` on
-  /// the filename, url and label columns and their salts; this column is not
-  /// among them.) User erasure
-  /// scrubs the `users` row instead, so an erased uploader
+  /// the filename, url and label columns, their salts and `requestDigest`;
+  /// this column is not among them.) User erasure scrubs the `users` row
+  /// instead, so an erased uploader
   /// resolves to 'Deleted user'. The `ON DELETE SET NULL` below is likewise
   /// latent: `identityDb` exposes no delete operation and
   /// `scrubUserOnDeactivation` never deletes a `User`.

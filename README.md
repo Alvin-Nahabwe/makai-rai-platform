@@ -24,9 +24,12 @@ compares the content it is serving with the published record of that version. Wh
 differs, or the version is not marked published, the application refuses to save or withdraw a
 decision, to preview or seal a review, and to build the working report, until the version is
 published; the API answers 503 `content_not_published` (`resolveRunningContentVersion`,
-`lib/data/framework.ts`). Issuing a document from a review that is already sealed is not
-affected: it reads the content versions that the sealed record names. The published legal texts
-under `data/legal/` follow the same rule.
+`lib/data/framework.ts`). Pages that show whether a sealed review has changed since its seal make
+the same check, so for a project with a sealed review the dashboard, the project page, its stage
+pages and the review's own pages fail to load as well. The API route that issues a document does
+not make the check: it reads the content versions that the sealed record names. The published
+legal texts under `data/legal/` are versioned the same way: a change is a new version, never an
+edit.
 
 ## Running it locally
 

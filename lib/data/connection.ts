@@ -261,7 +261,7 @@ const instances = new Map<string, object>();
  * module to inspect it — so `create` (which calls `requireDatabaseUrl`,
  * throwing if unset, then constructs a real `pg.Pool`) ran DURING THE BUILD.
  * That was invisible for most of this project's life because `.env` was
- * copied into the Docker builder stage by `docker/Dockerfile:18`'s
+ * copied into the Docker builder stage by `docker/Dockerfile`'s
  * `COPY . .` — the same leak D-149 existed to close. Closing that leak
  * (a correct, necessary fix) removed `DATABASE_URL` from the build
  * environment along with the secret, and the eager construction here broke
