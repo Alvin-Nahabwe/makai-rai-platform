@@ -6,11 +6,11 @@ meet.
 
 ## 1. Setting up
 
-Follow **`README.md` → "Running it locally"**. It covers Node 22, the Docker PostgreSQL, the
+Follow "Running it locally" in `README.md`. It covers Node 22, the Docker PostgreSQL, the
 second database `makrai_test`, the migrations, the two restricted database roles and the platform
 administrator. Use `prisma migrate deploy` as that section shows; `npm run db:migrate` fails on
-this repository's migrations. The procedures in `docs/runbooks/` are for the production host, not
-for a development machine.
+this repository's migrations. The procedures in `docs/runbooks/` are for the production and staging
+hosts, not for a development machine.
 
 ## 2. Checks a change passes before it is proposed
 
@@ -48,7 +48,7 @@ Prisma client of your own. Identity data that belongs to no tenant has its own l
 `OrgContext`, which is trustworthy only when one of the `requireOrgContext*` functions in
 `lib/auth/context.ts` made it. `createOrgContext` is exported but is not yours to call.
 
-`eslint.config.mjs` enforces this, and the enforcement has more parts than it looks:
+`eslint.config.mjs` enforces this in three parts:
 
 - One `no-restricted-imports` block covers `app/**/*.{ts,tsx}` and `lib/**/*.{ts,tsx}` and carries
   three ban groups at once: any import of a `db` module (`@/lib/db`, `**/lib/db`, `**/db`, `./db`,
@@ -57,10 +57,11 @@ Prisma client of your own. Identity data that belongs to no tenant has its own l
   sees static `import` declarations only, so a parallel `no-restricted-syntax` rule bans the
   `import()` and `require()` forms of `db` and `auth`.
 - Four narrower `files` overrides grant the sanctioned exemptions: `lib/data/**` may import a `db`
-  module and `auth`; `lib/data/tenant.ts` is exempt from all three groups; `lib/auth/identity.ts`
-  may import `auth`; `lib/auth/context.ts` may import `createOrgContext`. Each override restates
-  the groups that still apply and does not switch the rule off, because ESLint flat config
-  replaces a rule's options per matching config object; it does not merge them.
+  module and `auth` with a static `import`; `lib/data/tenant.ts` is exempt from all three groups; `lib/auth/identity.ts`
+  may import `auth`; `lib/auth/context.ts` may import `createOrgContext`. The `tenant.ts`
+  override switches the rule off. Each of the other three restates the groups that still apply,
+  because ESLint flat config replaces a rule's options per matching config object; it does not
+  merge them.
 - That replacement behaviour once removed the `db` and `auth` bans while `npm run lint` still
   reported no problems. So `__tests__/lint/effective-config.test.ts` pins the resolved config read
   from `npx eslint --print-config`, not the source text, and
@@ -74,8 +75,8 @@ Prisma client of your own. Identity data that belongs to no tenant has its own l
 closed set of scopes, and works through examples from this repository's own history, bad ones
 with rewrites included. Its two hard rules:
 
-1. **The subject is one line of at most 72 characters and contains no identifier**: no issue or
-   decision number, no "Task N", no "round N". Put those in the body or in a `Refs:` or `ADR:`
+1. **The subject is one line of at most 72 characters and contains no identifier**: no register
+   or decision ID (`D-nnn`, `O-nn`), no checkpoint code (`C1` to `C6`), no "Task N", no "round N". Put those in the body or in a `Refs:` or `ADR:`
    trailer.
 2. **Describe the change, never the doing of the change.** No first person, no account of who
    did what in which order, no quoted conversation, and no path under a gitignored directory,

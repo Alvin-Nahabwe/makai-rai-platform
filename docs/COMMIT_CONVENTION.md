@@ -2,10 +2,10 @@
 
 Adopted **2026-08-18**. Forward-only — see §8.
 
-Sections 1, 6, 7 and 8 give measurements, examples and repository state as they stood on that
-date. The register, audit and planning documents they cite are the maintainers' working records
-and have since moved out of this repository, and the repository is now public. The rules in
-sections 2 to 5 are in force as written.
+The measurements, examples and descriptions of the repository in this document are as they stood
+on that date. The register, audit and planning documents it cites are the maintainers' working
+records and have since moved out of this repository, and the repository is now public. Every
+rule here is in force as written, the forward-only scope in §8 included.
 
 ## 1. Why this exists
 

@@ -55,4 +55,4 @@
 - [ ] Every gate above run against this branch's current head, with its real output recorded
 - [ ] Live browser verification done, or its absence stated in the **Not verified** row
 - [ ] Everything deliberately left undone is listed under **Deferred**
-- [ ] Commit messages follow `docs/COMMIT_CONVENTION.md` — subject ≤72 chars, no session narrative, `Refs:` trailer for register rows
+- [ ] Commit messages follow `docs/COMMIT_CONVENTION.md` — subject ≤72 chars, no session narrative, identifiers in a `Refs:` or `ADR:` trailer

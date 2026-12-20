@@ -28,13 +28,14 @@ or how content is versioned.
 | --- | --- |
 | [`runbooks/deployment.md`](runbooks/deployment.md) | Provisioning the host, deploying a release, monitoring and operator access. |
 | [`runbooks/backup-restore.md`](runbooks/backup-restore.md) | Backups and restore. |
-| [`runbooks/staging.md`](runbooks/staging.md) | The staging host. |
+| [`runbooks/staging.md`](runbooks/staging.md) | Setting up and running a staging host. |
 | [`runbooks/troubleshooting.md`](runbooks/troubleshooting.md) | Diagnosing a running system. |
 | [`runbooks/runs/README.md`](runbooks/runs/README.md) | How a runbook command's recorded run, or its "Not run" mark, is kept. |
 | [`../ops/host/README.md`](../ops/host/README.md) | The scripts and timers installed on the host. |
 
-The runbooks say, command by command, which commands have a recorded run.
-`runbooks/command-runs.json` holds that state.
+A runbook command added or changed after 13 November 2026 carries its recorded run or the words
+"Not run". Older commands have no record either way. `runbooks/command-runs.json` holds that
+state.
 
 ## Releases
 

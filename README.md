@@ -11,7 +11,7 @@ The platform is multi-tenant. Each organisation's records are isolated in the da
 row-level security. People join an organisation by invitation; there is no open sign-up.
 
 The maintainers run it as an invitation-only service at <https://makrai.org>. A release is a git
-tag of the form `vX.Y.Z`, and [`docs/releases/`](docs/releases/) says what each release changed.
+tag of the form `vX.Y.Z`, and [`docs/releases/`](docs/releases/) has a note for each release from `v0.6.0` on.
 
 ## Content
 
@@ -19,7 +19,9 @@ The questions, risk areas and controls are data, not code. They live in versione
 `data/content/<version>/`, and `data/content/index.json` names the version the application
 serves. Every recorded decision keeps the content version it was made against, so the older
 bundles stay in the repository. A change to content is a new version, never an edit to a
-published one ([ADR-0018](docs/adr/0018-versioned-content-directory.md)). The published legal
+published one ([ADR-0018](docs/adr/0018-versioned-content-directory.md)). The application
+compares the hash of the content it is serving with the published record of that version, and
+stops accepting saves when they differ (`resolveRunningContentVersion`, `lib/data/framework.ts`). The published legal
 texts under `data/legal/` follow the same rule.
 
 ## Running it locally
@@ -62,7 +64,7 @@ npm run db:seed
 npm run dev
 ```
 
-- `db:provision` sets the passwords of `makrai_app` and `makrai_identity` on both databases. The
+- `db:provision` sets the passwords of the `makrai_app` and `makrai_identity` roles. The
   migrations create those roles without a password, so that no credential is ever committed. The
   script reaches `psql` through `docker exec -i docker-postgres-1`, the container name Compose
   gives the database when it is started as above. Set `PSQL_CMD` to reach `psql` another way.
@@ -84,6 +86,7 @@ npm run dev
 | `E2E_PORT=<port> npm run test:e2e` | The end-to-end tests (Playwright, Chromium) | `npx playwright install chromium`. Set `E2E_PORT` to a free port; outside CI an unset value stops the run with a message. Playwright starts and owns the server, so do not start one first |
 | `E2E_PORT=<port> npm run test:e2e:firefox` | The report focus tests in Firefox | As above, with `npx playwright install firefox` |
 | `npm run build` | The production build | Nothing |
+| `npm run test:security` | HTTP probes of a running application (`scripts/pen-test.mjs`): the removed sign-up route, the sign-in rate limit and injection attempts on an invitation link. Its lockout, security-header and evidence-upload cases report a skip unless their preconditions are met | An application serving on `localhost:3000`, or `TEST_URL` set to its address. Never point it at a live site. It is not part of `verify` or CI |
 
 `npm run verify` runs lint, the Vitest suite and the build. It runs neither the type check nor
 the end-to-end tests. CI runs all of them on every push and pull request
@@ -92,7 +95,9 @@ the end-to-end tests. CI runs all of them on every push and pull request
 The end-to-end tests write fixture accounts, organisations and content into the database `.env`
 names, so point `.env` at a database you can discard. Outside CI Playwright starts the
 development server. With `CI=1` it starts the production server, which needs `npm run build`
-first and `AUTH_TRUST_HOST=true`.
+first and `AUTH_TRUST_HOST=true`. When `E2E_DB_CONTAINER` names the database container, the run
+also stops and restarts that container to test a database outage; unset, that test is skipped
+outside CI.
 
 Some Vitest files need more than a bare checkout:
 
@@ -100,9 +105,12 @@ Some Vitest files need more than a bare checkout:
   `stage-1-base`, so a shallow clone, or one fetched without tags, fails them.
 - `pdftotext`, from the `poppler-utils` package, for the tests that read the text of a rendered
   PDF. CI installs it.
-- A way to run `psql`. Two integration files run SQL scripts through it. They use the host's
-  `psql` or, when `E2E_DB_CONTAINER` names the database container, `docker exec`.
-- Docker, for the few tests that start containers.
+- `E2E_DB_CONTAINER`, set to the name of the database container (`docker-postgres-1` for the
+  Compose database above). Two integration files run SQL scripts through `psql` inside that
+  container with `docker exec`. One of them fails when the variable is unset; the other falls
+  back to a `psql` on the host.
+- Docker Compose, for the tests that check the Compose files with `docker compose config`. They
+  start nothing, and they are skipped when Compose is not installed.
 
 The integration tests share one database and run one file at a time. The test helpers refuse to
 run against any database other than `makrai_test`. To point the tests at a database on another
@@ -114,7 +122,7 @@ port, set `TEST_DATABASE_URL`, `TEST_APP_DATABASE_URL` and `TEST_IDENTITY_DATABA
 | --- | --- | --- |
 | Tenant isolation | PostgreSQL row-level security. Tenant reads and writes go through `withOrg` (`lib/data/tenant.ts`), which opens one transaction, sets a transaction-scoped setting that names the organisation, and runs as the restricted role `makrai_app`. Sign-in, invitations and organisation lookups use a second role, `makrai_identity`. Global reference data is a third lane. | [ADR-0001](docs/adr/0001-data-access-architecture.md), [ADR-0003](docs/adr/0003-framework-version-registry-third-lane.md), [ADR-0009](docs/adr/0009-identity-lane-role.md) |
 | Authorisation | Application-side, and separate from isolation: `can(role, action)` over the matrix in `lib/authz/policy.ts`. Five organisation roles: owner, admin, assessor, reviewer, viewer. | [ADR-0001](docs/adr/0001-data-access-architecture.md) |
-| Identity and sessions | NextAuth v5 with the credentials provider. The session asserts identity only; it carries no role or permission. | [ADR-0002](docs/adr/0002-identity-and-account-linking.md) |
+| Identity and sessions | NextAuth v5 with the credentials provider. The session asserts identity only; it carries no role or permission. | [ADR-0002](docs/adr/0002-identity-and-account-linking.md), whose status is still Proposed |
 | Content | Versioned bundles, hashed and registered; a decision keeps its content version, and nothing is saved against content whose hash matches no published version. | [ADR-0003](docs/adr/0003-framework-version-registry-third-lane.md), [ADR-0018](docs/adr/0018-versioned-content-directory.md) |
 | Records | Decisions, findings and reviews are stored as append-only versions. A sealed review can be checked against its hash. | [ADR-0012](docs/adr/0012-append-only-version-tables.md), [ADR-0013](docs/adr/0013-one-canonicaliser-module.md) |
 | Evidence and files | Evidence files and issued PDFs are stored in PostgreSQL. | [ADR-0015](docs/adr/0015-files-stay-in-postgresql.md) |
@@ -131,7 +139,7 @@ v5, `@react-pdf/renderer` for documents and Resend for mail. `package.json` hold
 | `lib/` | Server and shared logic. `lib/data/` holds the data-access lanes, `lib/authz/` the permission matrix, `lib/auth/` sign-in and sessions |
 | `data/` | Content bundles (`content/`), legal texts (`legal/`), document field maps and reference data |
 | `prisma/` | The schema, the migrations and the administrator seed |
-| `__tests__/` | Vitest suites: `unit/`, `integration/`, and `lint/`, which checks the repository itself |
+| `__tests__/` | Vitest suites: `unit/`, `integration/`, `authz/`, `content/`, `engine/`, and `lint/`, which checks the repository itself |
 | `e2e/` | Playwright tests |
 | `docker/` | The development and production Compose files, the Dockerfile and the nginx configuration |
 | `ops/host/` | Scripts and timers that run on the production host |
