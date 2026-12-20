@@ -44,7 +44,7 @@ const QUESTION_SET = 'question-set:';
 export const SIGN_OFF_BATCHES: readonly SignOffBatch[] = [...STAGES, 'help-and-reason-codes', ...STAGES.map((s) => `${QUESTION_SET}${s}` as const)];
 /**
  * Batches that only a version with the control switch on (`controlSuggestionsApproved`) or with area findings needs signed: the owner's
- * sign-off of the question -> risk area -> control mapping (G6). Kept apart from `SIGN_OFF_BATCHES` so a version
+ * sign-off of the question -> risk area -> control mapping. Kept apart from `SIGN_OFF_BATCHES` so a version
  * without either is complete with the seven; the requirement lives in `validateContentVersion`.
  */
 export const CONDITIONAL_SIGN_OFF_BATCHES: readonly SignOffBatch[] = ['risk-mapping'];

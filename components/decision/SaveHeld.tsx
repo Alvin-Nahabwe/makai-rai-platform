@@ -7,9 +7,9 @@ import { QUESTION_COPY } from '@/lib/question/copy';
 
 /**
  * Whether the decision form's Save waits for an upload or a link, or its request is out (DecisionForm `held`). While it is,
- * the card's own ways off the page are text, not links (review B-I1 for Next, A I-1 for All questions, B M-r4-3 and A M-1
- * for the foot's History and finding links): following one unmounts the form and its uploads, and the pressed Save never
- * goes. False outside the form (nothing to hold).
+ * the card's own ways off the page are text, not links (Next, All questions, and the foot's History and finding links):
+ * following one unmounts the form and its uploads, and the pressed Save never goes. False outside the form (nothing to
+ * hold).
  */
 export const SaveHeldContext = createContext(false);
 

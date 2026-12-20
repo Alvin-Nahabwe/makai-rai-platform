@@ -32,7 +32,7 @@ import { directivesOf, parseNginx, type NginxNode } from './helpers/nginx-conf';
  * That is `e2e/csp.spec.ts`, which needs a running app and so runs in CI only.
  */
 
-/** The M0 policy, verbatim. A change to it is a security decision, so it is
+/** The policy, verbatim. A change to it is a security decision, so it is
  * pinned here as a literal and not derived from the file under test. */
 const M0_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +

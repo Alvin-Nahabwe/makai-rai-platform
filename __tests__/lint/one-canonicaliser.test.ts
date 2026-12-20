@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve } from 'node:path';
  * The shared integrity module (ADR-C3, NFR-MNT-05) is imported by client code: `lib/client/retrySafeWrite.ts`
  * takes `canonicalJson` from it (contract, consumers of `lib/integrity/canonical.mjs`). So the module may hold
  * no static import of a Node built-in, which a browser bundle cannot resolve or replaces with a polyfill
- * against the page-weight budgets (G-13); its digest functions take `node:crypto` at call time instead.
+ * against the page-weight budgets; its digest functions take `node:crypto` at call time instead.
  */
 
 const ROOT = process.cwd();

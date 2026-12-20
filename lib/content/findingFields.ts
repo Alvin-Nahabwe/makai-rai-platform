@@ -6,9 +6,9 @@ import type { FindingTier, LoadedContent } from '@/types/content';
  * screens share.
  */
 
-/** The two tiers a question may carry (F3). */
+/** The two tiers a question may carry. */
 export const FINDING_TIERS: readonly FindingTier[] = ['must-have', 'good-practice'];
-/** A gap sentence is one sentence of at most this many words (F5). */
+/** A gap sentence is one sentence of at most this many words. */
 export const GAP_SENTENCE_MAX_WORDS = 15;
 
 /**

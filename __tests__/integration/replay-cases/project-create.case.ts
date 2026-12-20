@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 23 POST: an assessor creates a project; rows() counts the organisation's projects. */
+/** POST: an assessor creates a project; rows() counts the organisation's projects. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/route.ts',
   method: 'POST',

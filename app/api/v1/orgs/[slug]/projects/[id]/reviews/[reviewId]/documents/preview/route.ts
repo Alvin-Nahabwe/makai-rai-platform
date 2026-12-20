@@ -6,7 +6,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 15: POST to preview a document (FR-DOC-08). It writes nothing and takes no request id. Same-origin
+ * POST to preview a document (FR-DOC-08). It writes nothing and takes no request id. Same-origin
  * check, then the gate (no session 401, not a member 404, a role without `document:generate` 403), then the body, then the
  * service, which reads one snapshot and renders the text as it will print.
  */

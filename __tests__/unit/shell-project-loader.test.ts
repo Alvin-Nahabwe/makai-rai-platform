@@ -3,7 +3,7 @@ import { ForbiddenError, NotFoundError } from '@/lib/data/tenant';
 import type { Identity } from '@/lib/auth/identity';
 
 /**
- * lib/shell/project.ts without a database (S2, S3): which calls the loader makes and in what order, and that it turns only
+ * lib/shell/project.ts without a database: which calls the loader makes and in what order, and that it turns only
  * NotFoundError into "no block". Any other error propagates (no fail-open catch), so a fault surfaces as the page's error,
  * never as a quiet rail with no block. The database-backed cases are __tests__/integration/shell-project.test.ts.
  */

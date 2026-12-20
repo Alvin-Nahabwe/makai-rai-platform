@@ -20,7 +20,7 @@ import { isMainModule } from './cli';
 
 /**
  * A question's texts. From content 5.2.0 a non-gate question words its answers itself (`answerLabels`, `answerPrompts`) and has
- * no `reasonPrompt`; the gate, and content before 5.2.0, keep `reasonPrompt` (M-9). An entry carries one form or the other.
+ * no `reasonPrompt`; the gate, and content before 5.2.0, keep `reasonPrompt`. An entry carries one form or the other.
  */
 export interface TextEntry {
   expectedPractice: string;

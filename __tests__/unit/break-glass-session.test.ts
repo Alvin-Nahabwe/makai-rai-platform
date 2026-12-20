@@ -8,7 +8,7 @@ import path from 'node:path';
 /**
  * The console break-glass hook (ADR-0010). `pam_exec` runs it as root when a console
  * login opens its session; it appends an integrity-log entry, mails a content-free
- * notice and writes one journald line. Access never waits on any of that (P3): the hook
+ * notice and writes one journald line. Access never waits on any of that (ADR-0010 P3): the hook
  * always exits 0 and every external step runs under `timeout`.
  *
  * The run-time tests execute the real file with stand-ins first on PATH. `docker`,

@@ -10,7 +10,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Security review 0.7.0, L-1 (UX-01, FR-ACC-04, A7): a client-side navigation from Framework to Controls runs the gates.
+ * UX-01, FR-ACC-04, A7: a client-side navigation from Framework to Controls runs the gates.
  * explore/layout.tsx is shared by both pages, so Next does not re-render it on that navigation; each page now calls
  * requireIdentity itself. Each case opens Framework while the account may still use it, then ends that (sign out
  * everywhere, or a password change made due), then follows a Controls link on the open page, which Next fetches without a

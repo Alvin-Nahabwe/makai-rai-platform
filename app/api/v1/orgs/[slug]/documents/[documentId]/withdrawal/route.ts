@@ -7,7 +7,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 19: POST to withdraw an issued document with a reason (FR-DOC-06). Same-origin check, the gate
+ * POST to withdraw an issued document with a reason (FR-DOC-06). Same-origin check, the gate
  * (`document:withdraw`: owners and admins), the body's shape, the digest of the path id and the parsed body (`slug` is left out),
  * then the service. 201 with the document; 200 with the same one on a replay; 409 `already_withdrawn`; 404 for a missing or
  * foreign document; 422 on `reason`. Only an event is written: the document and its bytes stay.

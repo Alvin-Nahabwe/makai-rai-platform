@@ -115,8 +115,8 @@ export function assertCan(ctx: OrgContext, action: Action): void {
  * nothing.
  *
  * `max` is explicit: this process also runs the identity lane's pools (`identityBaseClient`,
- * `preauthClient` and the identity-lane client). Four default pools would reserve 40 of the
- * server's 100 connections (max_connections verified live 2026-08-03).
+ * `preauthClient` and the client of lib/data/identityClient.ts). Four default pools would
+ * reserve 40 of the server's 100 connections (max_connections verified live 2026-08-03).
  *
  * `hmrSingleton` guards against Next.js dev hot-reload re-evaluating this module
  * and leaking a Pool per reload until the server runs out of connections.

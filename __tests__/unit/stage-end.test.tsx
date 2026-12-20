@@ -17,7 +17,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 const { StageEnd } = await import('@/components/question/StageEnd');
 
 /**
- * The end-of-stage screen (design G3): where the project stands, then the report first, the next stage second and the seal step
+ * The end-of-stage screen: where the project stands, then the report first, the next stage second and the seal step
  * for the viewer's role. Rendered from data without a database; the save that lands on it is driven by e2e/stage-end.spec.ts.
  */
 const E = STAGE_END_COPY;

@@ -6,7 +6,7 @@ import { testDb } from '../../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../../helpers/content';
 import { addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 1: a first decision on Q-PP-01 of a new project, by its assessor; rows() counts the project's versions. */
+/** A first decision on Q-PP-01 of a new project, by its assessor; rows() counts the project's versions. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts',
   method: 'POST',

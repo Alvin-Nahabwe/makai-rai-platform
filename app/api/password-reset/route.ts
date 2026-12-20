@@ -7,10 +7,10 @@ import { M21 } from '@/lib/http/messages';
 
 
 /**
- * Contract route row 33: ask for a password reset link (FR-ACC-06, S-02). Public: a person who cannot sign in. It refuses
+ * Ask for a password reset link (FR-ACC-06, S-02). Public: a person who cannot sign in. It refuses
  * a cross-origin request (NFR-SEC-08), then answers 202 with M-21 at once for every body, a malformed one included, and
- * does all the work in `after()`, so neither the body nor the time tells whether the address has an account (B7). The
- * limits (3 an account an hour, 200 a platform hour) answer the same 202 (contract, rate-limit row for this route).
+ * does all the work in `after()`, so neither the body nor the time tells whether the address has an account. The
+ * limits (3 an account an hour, 200 a platform hour) answer the same 202.
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   try {

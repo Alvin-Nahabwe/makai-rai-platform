@@ -98,13 +98,13 @@ describe('RouteRow', () => {
     expect(css).toMatch(/\.ui-route-row__tally \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*gap: 0 var\(--space-3\);[^}]*\}/);
     expect(css).toMatch(/\.ui-route-row__tally \{[^}]*font-size: var\(--font-size-small\);[^}]*\}/);
     expect(css).toMatch(/\.ui-route-row__tally-count,\s*\.ui-route-row__tally-caveat \{[^}]*white-space: nowrap;[^}]*\}/);
-    // M1: the count, its word and the (i) are one nowrap flex unit, so the (i) never drops below its word; the caveat is
+    // The count, its word and the (i) are one nowrap flex unit, so the (i) never drops below its word; the caveat is
     // another, the only place an item may break.
     expect(css).toMatch(/\.ui-route-row__tally-count \{[^}]*display: inline-flex;[^}]*\}/);
     const one = renderToStaticMarkup(<RouteRow label="x" stops={[]} tally={{ done: 9, doneNoEvidence: 2, partly: 1 }} define={ALL_DEFINED} />);
     expect(one).toContain('<span class="ui-route-row__tally-count"><span class="ui-route-row__tally-word"><b>9</b> <span data-term="done">done</span></span><span class="ui-term-tip">');
     expect(one).toContain('<span class="ui-route-row__tally-count"><span class="ui-route-row__tally-word"><b>1</b> <span data-term="partly">partly</span></span><span class="ui-term-tip">');
-    // M4: the 24 px rhythm is a minimum block size, the line height unitless, so enlarged text grows its lines.
+    // The 24 px rhythm is a minimum block size, the line height unitless, so enlarged text grows its lines.
     expect(css).toMatch(/\.ui-route-row__tally-item \{[^}]*line-height: var\(--line-height-body\);[^}]*\}/);
     expect(css).toMatch(/\.ui-route-row__tally-count \{[^}]*min-block-size: var\(--target-min\);[^}]*\}/);
     expect(css).not.toMatch(/line-height: var\(--target-min\)/);

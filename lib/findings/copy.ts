@@ -94,7 +94,7 @@ const CLOSE_BLOCKED = 'This finding stays open while it has a mitigation that is
 const CAUSE_WITHDRAWN = 'The decision on this question was withdrawn.';
 const CAUSE_GATE = 'Your team answered No to the personal data question, so this question does not apply.';
 /**
- * The label in ‘ ’, then "(counts as {word})" where the label lacks the shared word (M-3; `countsAsWord` in lib/findings/labels.ts
+ * The label in ‘ ’, then "(counts as {word})" where the label lacks the shared word (`countsAsWord` in lib/findings/labels.ts
  * decides).
  */
 const causeChanged = (status: string, countsAs: string | null = null): string =>

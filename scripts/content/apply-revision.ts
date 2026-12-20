@@ -37,7 +37,7 @@ function find(bank: BankLike, id: string): Place | null {
 
 /**
  * The bank question for a new id: the proposal's fields, its texts empty until the drafted texts are applied. No reason prompt is
- * written: apply-texts writes either a `reasonPrompt` or the question's answer labels and prompts (M-9), and an empty one
+ * written: apply-texts writes either a `reasonPrompt` or the question's answer labels and prompts, and an empty one
  * would be refused in a version that words its answers per question.
  */
 function newQuestion(n: NewQuestion): Json {

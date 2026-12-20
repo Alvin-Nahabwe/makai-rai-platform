@@ -61,7 +61,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     const summaries = page.locator('details.references-list > summary');
     const n = await summaries.count();
     expect(n).toBeGreaterThan(0);
-    // The drawn open/closed marker (review r1 M-5): a marker is there when closed, and it turns when the list opens.
+    // The drawn open/closed marker: a marker is there when closed, and it turns when the list opens.
     const marker = () => summaries.first().evaluate((el) => {
       const m = getComputedStyle(el, '::before');
       return { content: m.content, width: m.borderInlineStartWidth, transform: m.transform };

@@ -4,7 +4,7 @@ import type { InviteMemberResponse } from '../../../types/api';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 28: the owner resends a pending invitation; rows() counts member invitations (the old row becomes revoked, it is not deleted). */
+/** The owner resends a pending invitation; rows() counts member invitations (the old row becomes revoked, it is not deleted). */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/invitations/[invitationId]/resend/route.ts',
   method: 'POST',

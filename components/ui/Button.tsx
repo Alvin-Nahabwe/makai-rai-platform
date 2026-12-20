@@ -55,7 +55,7 @@ function content(children: ReactNode, icon: IconName | undefined, iconPosition: 
 
 /**
  * A button of the kit: primary (the action orange, one per view), secondary, quiet, and
- * destructive (decision B6: the surface, ink and the control border, never orange and never red; the caller keeps it
+ * destructive (ADR-0022 decision B6: the surface, ink and the control border, never orange and never red; the caller keeps it
  * away from the primary button). An error is the caller's StatusRegion's to show, never the button's.
  *
  * Busy is not disabled: a disabled button loses focus, and the person who pressed it would be left nowhere. A busy

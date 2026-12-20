@@ -8,7 +8,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 10: withdraw a team finding raised in error, with a reason (FR-FND-07). Same-origin check, the gate
+ * Withdraw a team finding raised in error, with a reason (FR-FND-07). Same-origin check, the gate
  * (`finding:withdraw`), the body's shape, the digest of the path ids and the parsed body, then the service: 201 with the
  * event, 200 for a repeat of the request, 409 `cannot_withdraw_shortfall` for a shortfall finding, 403 `forbidden` for a
  * caller who is not its raiser, an owner or an admin.

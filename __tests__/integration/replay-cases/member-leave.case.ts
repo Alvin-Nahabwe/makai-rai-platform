@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 27: an owner leaves while a second owner exists; the gate refuses their replay with 404. */
+/** An owner leaves while a second owner exists; the gate refuses their replay with 404. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/members/leave/route.ts',
   method: 'POST',

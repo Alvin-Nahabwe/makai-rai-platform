@@ -17,7 +17,7 @@ export function stripBidiControls(name: string): string {
  * A stored link address as the reader's page uses it, parsed ONCE so the address the browser follows and the host the
  * reader is shown cannot disagree (link spoofing: "https:evil.example" is relative in a browser on an https page but reads
  * as evil.example to a parse without a base). `href` is the parsed absolute address, `host` its host as the browser
- * resolves it (a look-alike international name in punycode; no user, password or port), bidi controls removed (E14).
+ * resolves it (a look-alike international name in punycode; no user, password or port), bidi controls removed.
  * Null when the address does not parse or is not http or https: the caller shows it as text, never as a link. Pure:
  * `URL` is a global on the server and in the browser.
  */
@@ -69,10 +69,10 @@ const FILE_NAME_MAX = 255;
 const EXTENSION_MAX = 16;
 
 /**
- * The name POST /api/v1/orgs/[slug]/projects/[id]/evidence stores (E-name): C0 and C1 control characters removed (CR
+ * The name POST /api/v1/orgs/[slug]/projects/[id]/evidence stores: C0 and C1 control characters removed (CR
  * and LF with them), trimmed, cut to 255 code points (the last extension kept when it is at most 16 code points with
  * its dot), and "file" when nothing is left. Bidi controls stay: the stored name keeps them byte for byte and they
- * are stripped on output (E14).
+ * are stripped on output.
  */
 export function normaliseFileName(name: string): string {
   const cleaned = Array.from(name.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim());

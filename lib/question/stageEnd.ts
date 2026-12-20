@@ -10,7 +10,7 @@ import type { Stage, UtcInstant } from '@/types/record';
 export const END_ITEMS_SHOWN = 3;
 
 /**
- * The stage's open items for the end screen, as page 1 of the working report groups them (design G3): its groups in its order,
+ * The stage's open items for the end screen, as page 1 of the working report groups them: its groups in its order,
  * kept to the items of this stage, the first `limit` items in all, and a group with none left dropped. `more` is how many of this
  * stage's items the screen does not list. Not a second grouping: it only filters and cuts what the summary already grouped.
  */
@@ -36,7 +36,7 @@ export interface StageEndData {
   /** When the working report's answers were read, for the draft line. */
   takenAt: UtcInstant;
   summary: WorkingReportSummary;
-  /** The stages that apply to this project (G7; every stage on today's content). */
+  /** The stages that apply to this project (every stage on today's content). */
   applies: ReadonlySet<Stage>;
   /** Whether the viewer may record in this project: it decides "Start" or "View" for the next stage. */
   canWrite: boolean;
@@ -48,7 +48,7 @@ export interface StageEndData {
 }
 
 /**
- * The end-of-stage screen's data (design G3): the stage page's read for the tally and the seal step, and the working report's
+ * The end-of-stage screen's data: the stage page's read for the tally and the seal step, and the working report's
  * read for page 1's grouping and the draft's time. Two reads, not one snapshot: each is its own consistent read, and a person
  * who saved a moment ago sees both after that save. Null when the project is not in the organisation (the stage page's read).
  */

@@ -120,10 +120,10 @@ describe('playwright.config.ts as it loads', () => {
     // lists the output-dir removal first), so without it the redirect fails with
     // "cannot create test-results/server.log: Directory nonexistent" and the run
     // aborts. Seen live on the first run of e2e/auth.spec.ts.
-    // One `>`, not `>>` (unit/h0-1's review, CR-2): the file holds this server's lines and no earlier run's.
+    // One `>`, not `>>`: the file holds this server's lines and no earlier run's.
     expect(server.command).toBe("sh -c 'mkdir -p test-results && exec npm run dev -- -p 3104 > test-results/server.log 2>&1'");
     expect(server.command).not.toContain('>>');
-    // The channel is in the top-level `use` once (S-1); every project, `content` and `outage` included, takes it from there.
+    // The channel is in the top-level `use` once; every project, `content` and `outage` included, takes it from there.
     expect(config.use?.channel).toBe('chrome');
     const chromium = config.projects?.find((p) => p.name === 'chromium');
     expect(chromium?.use?.viewport).toBeTruthy(); // still the Desktop Chrome descriptor

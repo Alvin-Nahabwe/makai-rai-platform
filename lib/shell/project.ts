@@ -12,9 +12,9 @@ import type { ShellProject } from '@/lib/shell/types';
  * The project in context for the rail's project block and the narrow top bar, read on the server by the
  * signed-in layout's `@project` slot (app/(authenticated)/@project/…). Imported by server code only.
  *
- * The same gates as the project page (S2), in its order: requireIdentity(), which the slot's page calls and passes in (so
+ * The same gates as the project page, in its order: requireIdentity(), which the slot's page calls and passes in (so
  * the gate is in the page's own code, __tests__/lint/authenticated-page-gate.test.ts); then, for a person held at a sign-in gate,
- * nothing (S3: loadShellData's rule, so S-05, S-21 and S-29 show no project); an id that is not a UUID is no project and
+ * nothing (loadShellData's rule, so S-05, S-21 and S-29 show no project); an id that is not a UUID is no project and
  * reads nothing; requireOrgContextFor(userId, slug, 'project:read'); then one tenant-scoped transaction (withOrg, forced
  * row-level security) that reads THIS organisation's project by id and, when it is visible, the current decision of each
  * question per stage. A foreign, deleted or unknown id is a null row, so the answer is null, exactly as for a slug the
@@ -22,9 +22,9 @@ import type { ShellProject } from '@/lib/shell/types';
  * error propagates and surfaces as the page's error, never as a quietly missing block). Null says nothing about whether
  * the project exists; the page itself answers 404.
  *
- * The counts are stageView's own (lib/data/projects.ts, S4): `questions` is the stage's question count from the running
+ * The counts are stageView's own (lib/data/projects.ts): `questions` is the stage's question count from the running
  * content (questionsInStage) and `noDecision` is openQuestionIds over currentDecisionRows, the one rule S-10 counts and
- * Home chooses from. Only the project's id, name and these numbers are returned (S5).
+ * Home chooses from. Only the project's id, name and these numbers are returned.
  */
 export async function loadShellProject(identity: Identity, address: { slug: string; id: string }): Promise<ShellProject | null> {
   if (!(await identityPassesGates(identity))) return null;

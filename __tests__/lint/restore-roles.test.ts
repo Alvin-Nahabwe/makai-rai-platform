@@ -151,7 +151,7 @@ describe('restore roles (SEC-1, backup-restore.md 4.2a and 4.5a, makrai-restore-
     expect(r.code, r.stderr).toBe(0);
     const created: Record<string, string> = {};
     // One psql call per role the migrations create, and none for a role twice: a role seen with both LOGIN and NOLOGIN
-    // would be created by the first call and left by the second, because of IF NOT EXISTS (SFH-8).
+    // would be created by the first call and left by the second, because of IF NOT EXISTS.
     expect(r.calls, 'one psql call per migration role').toHaveLength(Object.keys(MIGRATION_ROLES).length);
     for (const call of r.calls) {
       const sql = call.argv[call.argv.indexOf('-c') + 1] ?? '';

@@ -8,7 +8,7 @@ import { toResponse } from '@/lib/http/toResponse';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Contract route row 29: revoke a pending member invitation (FR-MEM-02). 204 the first time and on a replay.
+ * Revoke a pending member invitation (FR-MEM-02). 204 the first time and on a replay.
  * A second revoke with another request id answers 409 `invitation_not_pending`; a first-owner invitation,
  * another organisation's and a missing one answer 404.
  */

@@ -4,7 +4,7 @@ import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 import { addFinding, addMitigationVersion, addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 7: the owner saves version 2 of a planned mitigation, based on version 1; rows() counts its versions. */
+/** The owner saves version 2 of a planned mitigation, based on version 1; rows() counts its versions. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/mitigations/[mitigationId]/route.ts',
   method: 'POST',

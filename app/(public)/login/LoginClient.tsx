@@ -84,7 +84,7 @@ export async function submitSignIn(deps: SignInDeps, email: string, password: st
 }
 
 /**
- * UX-26 / B17 after a sign-in: with the account's id, the other accounts' drafts go. Without it (the session read
+ * UX-26 after a sign-in: with the account's id, the other accounts' drafts go. Without it (the session read
  * failed twice), the purge fails closed: every draft in this browser goes, this account's too, and one fixed line says
  * so for an operator. It never skips the purge. Returns how many drafts were removed.
  */
@@ -119,12 +119,12 @@ export function purgeOtherAccountsAfterSignIn(storage: Storage | null | undefine
   return openDraftStore(storage)?.purgeOtherAccounts(userId) ?? 0;
 }
 
-/** What S-01 does after a sign-in that worked (D16): go on, or first ask about unsaved text another account left here. */
+/** What S-01 does after a sign-in that worked: go on, or first ask about unsaved text another account left here. */
 export type SignInNext = { kind: 'go' } | { kind: 'confirm'; who: 'other' | 'unknown' };
 
 /**
- * D16, for a sign-in whose user id could not be read: whether this browser keeps any draft key at all. Storage that is
- * absent or refuses to list its keys keeps none this code can reach, so there is nothing to ask about (T5.5).
+ * For a sign-in whose user id could not be read: whether this browser keeps any draft key at all. Storage that is
+ * absent or refuses to list its keys keeps none this code can reach, so there is nothing to ask about.
  */
 export function anyDrafts(storage: Storage | null | undefined): boolean {
   const store = storage === undefined ? browserStorage() : storage;
@@ -141,7 +141,7 @@ export function anyDrafts(storage: Storage | null | undefined): boolean {
 }
 
 /**
- * D16 (T5.1, T5.4, T5.5): after a sign-in that worked, with the id the session read gave, whether to ask first. Only a
+ * After a sign-in that worked, with the id the session read gave, whether to ask first. Only a
  * live draft of another account asks (one's own never does); with no id, any draft asks, as whose cannot be checked.
  * Storage that is absent or refuses access asks nothing, and the purge after it runs as today. Never a count.
  */
@@ -151,7 +151,7 @@ export function afterSignIn(storage: Storage | null | undefined, userId: string 
 }
 
 /**
- * D16's Remove it and continue (T5.7, R4): the last-project keys of other accounts go with their drafts; this account's
+ * Remove it and continue: the last-project keys of other accounts go with their drafts; this account's
  * stay. With no id, every last-project key goes, as every draft does. Each removal is tried on its own; one refused is
  * said once in fixed words (the key holds an id, which a log line may not), as clearLastProjects says it.
  */
@@ -178,7 +178,7 @@ export function removeOtherLastProjectKeys(storage: Storage | null | undefined, 
   }
 }
 
-/** Why the last session in this tab ended by the clock (C12), when S-01 knows it. */
+/** Why the last session in this tab ended by the clock, when S-01 knows it. */
 export type SignedOutReason = 'idle' | 'absolute';
 
 const HINT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
@@ -201,7 +201,7 @@ function decodeSignedOutHint(text: string, now: number): SignedOutReason | null 
 }
 
 /**
- * C12 (T2.1): why IdleWarning ended the last session in this tab, read once from `SIGNED_OUT_HINT_KEY` and removed. Only
+ * Why IdleWarning ended the last session in this tab, read once from `SIGNED_OUT_HINT_KEY` and removed. Only
  * the two fixed words come out, and only for a hint from the last 12 hours that is not in the future; anything else is
  * null and is removed too. Its value is never shown: S-01 shows its own sentence for the word. Each storage call is tried
  * on its own and a throw gives null, with no log, since most visits have no hint: a hint that cannot be removed is not
@@ -233,9 +233,9 @@ export interface LoginViewProps {
   error: string;
   notice: string | null;
   loading: boolean;
-  /** C12: why the last session in this tab ended, read after hydration (readSignedOutHint); null shows no line. */
+  /** Why the last session in this tab ended, read after hydration (readSignedOutHint); null shows no line. */
   signedOut?: SignedOutReason | null;
-  /** D16: signed in, and this browser keeps another account's unsaved text: the question shown in place of the form. */
+  /** Signed in, and this browser keeps another account's unsaved text: the question shown in place of the form. */
   confirm?: { who: 'other' | 'unknown'; removing: boolean; leaving: boolean; message: string | null; onRemove: () => void; onSignOut: () => void } | null;
   /** False until React has hydrated; the submit button is disabled till then (default true for a static render). */
   hydrated?: boolean;
@@ -253,7 +253,7 @@ export interface LoginViewProps {
  */
 export function LoginView(v: LoginViewProps) {
   if (v.confirm) {
-    // Signed in already: only the question is left on this page (D16), as its heading, with no link away.
+    // Signed in already: only the question is left on this page, as its heading, with no link away.
     return (
       <AuthCard title={v.confirm.who === 'other' ? AUTH_COPY.otherTextTitle : AUTH_COPY.unknownTextTitle}>
         <OtherAccountTextConfirm kind={v.confirm.who} removing={v.confirm.removing} leaving={v.confirm.leaving} message={v.confirm.message}
@@ -290,11 +290,11 @@ export function LoginView(v: LoginViewProps) {
   );
 }
 
-/** S-01's step, for the frame's route (page.tsx renders LoginRoute beside the form): signing in, or D16's question. */
+/** S-01's step, for the frame's route (page.tsx renders LoginRoute beside the form): signing in, or the question about another account's text. */
 export const loginStep = createDoorStep<'signIn' | 'confirm'>('signIn');
 
 const SIGN_IN_ROUTE: readonly GateStop[] = [{ label: GATE_COPY.stops.signIn, state: 'current' }];
-/** While D16 asks, the sign-in has worked: Sign in is done and the question is where the person is. */
+/** While that question shows, the sign-in has worked: Sign in is done and the question is where the person is. */
 const QUESTION_ROUTE: readonly GateStop[] = [
   { label: GATE_COPY.stops.signIn, state: 'done' },
   { label: AUTH_COPY.loginStops.unsavedText, state: 'current' },
@@ -325,17 +325,17 @@ export function LoginForm() {
   const [signedOut, setSignedOut] = useState<SignedOutReason | null>(null);
   const hintRead = useRef(false);
   const hydrated = useHydrated();
-  // D16: the question after a sign-in that worked, with the id it read; and Remove it and continue being carried out.
+  // The question after a sign-in that worked, with the id it read; and Remove it and continue being carried out.
   const [pending, setPending] = useState<{ who: 'other' | 'unknown'; userId: string | null } | null>(null);
   const [removing, setRemoving] = useState(false);
   // Sign out and leave it: S-05's press (lib/client/signOutPress.ts), which removes this account's own drafts only
-  // (NFR-PRIV-06; T5.6) and, when the sign-out fails, says the person is still signed in and stays here.
+  // (NFR-PRIV-06) and, when the sign-out fails, says the person is still signed in and stays here.
   const leave = useSignOutPress(pending?.userId ?? '', '/login');
   // The frame's route follows the question, and goes back to Sign in when this form leaves the page.
   useEffect(() => { loginStep.set(pending === null ? 'signIn' : 'confirm'); }, [pending]);
   useEffect(() => () => loginStep.set('signIn'), []);
 
-  // C12: the hint is read once, after hydration, so the server's render never depends on storage. The ref keeps a second
+  // The hint is read once, after hydration, so the server's render never depends on storage. The ref keeps a second
   // run of the effect (React's development double run) from reading the removed hint as none.
   useEffect(() => {
     if (hintRead.current) return;
@@ -362,7 +362,7 @@ export function LoginForm() {
     goOn(outcome.userId);
   }
 
-  /** Today's purge after a sign-in (T5.3: purgeOtherAccounts with the id, every draft without it), then the page asked for. */
+  /** Today's purge after a sign-in (purgeOtherAccounts with the id, every draft without it), then the page asked for. */
   function goOn(userId: string | null) {
     try {
       purgeDraftsAfterSignIn(undefined, userId);

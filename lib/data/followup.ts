@@ -140,8 +140,8 @@ export async function projectFollowUpCounts(
 }
 
 /**
- * S-10's follow-up (FR-FUP-01, FR-FUP-05, FR-PRJ-02) from one read of the project's follow-up rows (NFR-PERF-04,
- * FIX-12): `openMitigationsByStage`'s lists and `projectFollowUpCounts`' counts, each as those functions give it.
+ * S-10's follow-up (FR-FUP-01, FR-FUP-05, FR-PRJ-02) from one read of the project's follow-up rows (NFR-PERF-04):
+ * `openMitigationsByStage`'s lists and `projectFollowUpCounts`' counts, each as those functions give it.
  */
 export async function projectFollowUp(
   ctx: OrgContext, projectId: string, today: CalendarDate, o: FollowUpOptions = {},

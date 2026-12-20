@@ -194,7 +194,7 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
   });
 }
 
-/** Every key projectConfig.json may hold: the six descriptive ones every bundle carries, and the two switches (G7, G6). */
+/** Every key projectConfig.json may hold: the six descriptive ones every bundle carries, and the two switches (`stageApplicability`, `controlSuggestionsApproved`). */
 const PROJECT_CONFIG_KEYS: readonly string[] = [
   'projectName', 'version', 'institution', 'description', 'principlesSource', 'principlesSourceUrl', 'stageApplicability', 'controlSuggestionsApproved',
 ];

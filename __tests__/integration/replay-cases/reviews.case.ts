@@ -6,7 +6,7 @@ import { testDb } from '../../helpers/db';
 import { addProject } from '../../helpers/recordFixture';
 
 /**
- * Contract route row 12: an assessor opens a pre-processing review with a note. The changed request is the same id
+ * An assessor opens a pre-processing review with a note. The changed request is the same id
  * with another note, which answers 409 `request_id_reused` (its digest differs); `rows()` counts the project's reviews.
  */
 export const replayCase: ReplayCase = {

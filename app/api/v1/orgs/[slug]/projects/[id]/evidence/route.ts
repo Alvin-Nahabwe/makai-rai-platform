@@ -12,7 +12,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 3: add evidence to a project (FR-EVD-01 to 03). Same-origin check, then the gate (no session
+ * Add evidence to a project (FR-EVD-01 to 03). Same-origin check, then the gate (no session
  * 401, not a member 404, a role without `evidence:create` 403), then by Content-Type: `multipart/form-data` is a
  * file (text field `requestId`, file field `file`), `application/json` is a link. The digest covers the path id, so
  * one request id reused against another project answers 409 `request_id_reused`. 201 with the item; 200 when the

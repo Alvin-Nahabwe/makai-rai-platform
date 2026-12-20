@@ -9,7 +9,7 @@ import { addDecision, addIssuedDocument, addProject, addStageReview } from '../.
 import { sealFixture } from '../../helpers/sealFixture';
 
 /**
- * Contract route row 19: the admin withdraws a data card issued from a seal of a pre-processing review with one decision.
+ * The admin withdraws a data card issued from a seal of a pre-processing review with one decision.
  * The changed request is the same request id with another reason.
  */
 export const replayCase: ReplayCase = {

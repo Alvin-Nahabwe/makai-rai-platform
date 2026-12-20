@@ -91,7 +91,7 @@ describe('the @project slot mirrors every signed-in page', () => {
 
   it('R4: a full page load of an address the slot has no page for renders nothing (default.tsx), and the slot has no error, loading or not-found file', () => {
     expect(code(`${SLOT}/default.tsx`)).toMatch(EMPTY);
-    // An error other than "not found" reaches the page's error boundary rather than a rail quietly without its block (S2).
+    // An error other than "not found" reaches the page's error boundary rather than a rail quietly without its block.
     expect(filesUnder(SLOT).filter((f) => /\/(error|loading|not-found|layout|template)\.tsx$/.test(f))).toEqual([]);
   });
 

@@ -8,7 +8,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 9: reopen a closed finding with a reason (FR-FND-07). Same-origin check, the gate (`finding:reopen`),
+ * Reopen a closed finding with a reason (FR-FND-07). Same-origin check, the gate (`finding:reopen`),
  * the body's shape, the digest of the path ids and the parsed body, then the service: 201 with the event, 200 for a
  * repeat of the request, 409 `finding_withdrawn` or `finding_already_open` for a withdrawn or an open finding.
  */

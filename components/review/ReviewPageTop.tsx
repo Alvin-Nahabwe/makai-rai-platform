@@ -13,7 +13,7 @@ import './review.css';
 type FactsView = Pick<StageReviewView, 'stage' | 'preparedFor' | 'preparedForErased' | 'openedBy' | 'openedAt'>;
 
 /**
- * S5 (audit C 7): the facts of a stage review as a description list, Stage, Prepared for (when a note was given or
+ * The facts of a stage review as a description list, Stage, Prepared for (when a note was given or
  * erased) and Opened by, in place of one line joined with middle dots. The note is what the team typed, as text.
  */
 export function ReviewFacts({ view }: { view: FactsView }): ReactElement {

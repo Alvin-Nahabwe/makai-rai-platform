@@ -92,7 +92,7 @@ const sha256 = (file: string): string => createHash('sha256').update(readFileSyn
 
 /**
  * SEC-ROOTWRITE. The checkout (/srv/makrai/app) is the operator's to write, and a root command that opens a path there follows a
- * symlink the operator put in its place (T22-3). So, in a command printed or documented for root:
+ * symlink the operator put in its place. So, in a command printed or documented for root:
  *  - every write into the checkout, and every other read of it, runs as the operator: `sudo -u <operator> sh -c '...' sh ARGS` or
  *    `sudo -u <operator> CMD ARGS`, whose arguments root never opens;
  *  - root reads a checkout path only inside the script, on a descriptor it checked (recover-deploy-new, SEC-HARDLINK), never in a
@@ -127,7 +127,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(CODE.slice(0, 5)).toEqual([
       'set -Eeuo pipefail',
       "case $- in *x*) echo 'ROTATE STOP: xtrace is on, which would print values'; exit 1 ;; esac",
-      // S2: before `cd /`, so that a relative $0 still resolves. The installed copy never honours the test hook.
+      // Before `cd /`, so that a relative $0 still resolves. The installed copy never honours the test hook.
       `if [ -n "\${MAKRAI_ROTATE_ROOT:-}" ] && [ "$0" -ef /usr/local/sbin/makrai-rotate-secrets.sh ]; then echo 'ROTATE STOP: MAKRAI_ROTATE_ROOT is a test hook; the installed script refuses it'; exit 2; fi`,
       'cd /',
       'umask 077',
@@ -245,11 +245,11 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(pin).toContain('exec 8<"$ENVF"');
     expect(pin).toContain('ENVR=/proc/$$/fd/8');
     expect(pin).toContain("stat -L -c '%F:%U' \"$ENVR\"");
-    // A zero-byte .env is a "regular empty file" to GNU stat: still the operator's regular file (RR3-1). Nothing else is.
+    // A zero-byte .env is a "regular empty file" to GNU stat: still the operator's regular file. Nothing else is.
     expect(pin).toContain('"regular file:$OP" | "regular empty file:$OP") return 0 ;;');
     expect(pin.trimEnd().split('\n').slice(-2).join('\n')).toBe('  return 1\n}');
     expect(fn('env_target')).toContain('if ! pin_env; then');
-    // A new secret is never written into a file that others can read (S3): the mode is read from the pinned inode, by every writer.
+    // A new secret is never written into a file that others can read: the mode is read from the pinned inode, by every writer.
     expect(fn('env_target')).toContain('[ "${1:-}" = write ] && [ "$(stat -L -c %a "$ENVR")" != 600 ]');
     for (const f of ['put_key', 'drop_key', 'cmd_stage_a', 'cmd_stage_b', 'cmd_backup_chain', 'cmd_rollback_a', 'cmd_rollback_b', 'cmd_admin_password']) {
       expect(fn(f), `${f} must refuse a .env that is not mode 600`).toContain('env_target write');
@@ -270,7 +270,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     // NF-5: the pin starts at the program's first character: the pattern begins at the line's start, and only non-alphanumeric
     // decoration may stand before the word Container (a loosened ^.* would print a quoted value in front of it).
     expect(show).toContain("awk '/^[^A-Za-z0-9]*(Container|Network|Volume) [A-Za-z0-9_.-]+ +(Recreate|Recreated|Creating|Created|Starting|Started|Waiting|Healthy|Running|Stopping|Stopped|Removing|Removed|Error)( +[0-9.]+s)? *$/ { sub(/^[^A-Za-z0-9]*/, \"\"); print; next }");
-    // N7: the failure shapes Compose prints with no free text, and a pointer to docker's own read-only commands.
+    // The failure shapes Compose prints with no free text, and a pointer to docker's own read-only commands.
     expect(show).toContain('/^[^A-Za-z0-9]*(dependency failed to start: )?container [A-Za-z0-9_.-]+ (is unhealthy|exited \\([0-9]+\\))$/ { sub(/^[^A-Za-z0-9]*/, ""); print; next }');
     expect(SRC).toContain('readonly WEB=docker-nextjs-1');
     expect(show).toContain('see: docker ps -a --filter name=docker-nextjs-1; docker logs --tail 50 docker-nextjs-1');
@@ -292,7 +292,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     ]);
     expect(CODE).toContain('readonly APP=$R/srv/makrai/app');
     expect(CODE).toContain('readonly COMPOSE_DIR=$APP/docker');
-    // One place restarts it; Stage A reaches that place once, and a rollback only when it has to (F1, FM-2).
+    // One place restarts it; Stage A reaches that place once, and a rollback only when it has to.
     const ups = CODE.filter((l) => /\bcompose up\b/.test(l));
     expect(ups).toEqual(['restart_nextjs() { compose up -d --no-deps --wait --wait-timeout 120 nextjs 2>&1 | compose_show; }']);
     expect(fn('stage_a_steps').match(/restart_nextjs/g)).toHaveLength(1);
@@ -506,7 +506,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(prompt).toBeGreaterThan(-1);
     expect(first > prompt && first < sleep, 'after the prompt, before the wait').toBe(true);
     expect(second > b6 && second < c.indexOf('makrai-offsite-copy.sh'), 'after the wait, before the copy').toBe(true);
-    // N4: nothing runs before 00:00, so the window opens at 23:40; the start of the chain still keeps out of 22 and 23 (the gate).
+    // Nothing runs before 00:00, so the window opens at 23:40; the start of the chain still keeps out of 22 and 23 (the gate).
     expect(fn('night_check')).toContain('case $h in 0|1|2|3|6)');
     expect(fn('night_check')).toContain('[ "$h" -eq 23 ] && [ "$m" -ge 40 ]');
     expect(fn('night_check')).not.toContain('22');
@@ -570,7 +570,7 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(SRC).toContain("readonly ROTATED_KEYS_RE='^(NEXTAUTH_SECRET|POSTGRES_PASSWORD|APP_DATABASE_URL|DATABASE_URL|ADMIN_PASSWORD)$'");
     expect(fn('foreign_keys')).toContain('$2 !~ re');
     expect(r).toContain('$2 !~ re');
-    // NR-1: a deploy's change that lay after the cut point is in the file that write was making. A cut is excused only when .env
+    // A deploy's change that lay after the cut point is in the file that write was making. A cut is excused only when .env
     // is the start of env.prev-a, or of a kept file whose own foreign check is clean; a kept file with a foreign key refuses.
     expect(r).toContain('env_prefix_of "$kept" || continue');
     expect(r).toContain('names=$(foreign_keys "$kept")');
@@ -584,12 +584,12 @@ describe('makrai-rotate-secrets.sh: what it may do', () => {
     expect(cut).toContain('cmp -s -n "$sz" "$ENVR" "$f"');
     expect(fn('env_prefix_of')).toContain('cmp -s -n "$sz" "$ENVR" "$f"');
     expect(fn('write_env')).toContain('or run rollback-a all again, which accepts a .env that was cut short.');
-    // NR-2: rollback-b (both modes) and the admin rollback have the same refusal, against their own copies.
+    // Both modes of rollback-b and the admin rollback have the same refusal, against their own copies.
     expect(fn('cmd_rollback_b')).toContain('env_gutted "$PREV_B" \'^BACKUP_PASSPHRASE$\' && gutted_stop b');
     expect(fn('cmd_admin_password')).toContain('env_gutted "$PREV_ADMIN" \'^ADMIN_PASSWORD$\' && gutted_stop admin');
     expect(fn('cmd_stage_b')).toContain('${WRITE_FAILED:+.env may be partial: run the command printed above, then rollback-b line, then stage-b again. }');
     expect(fn('cmd_admin_password')).toContain('${WRITE_FAILED:+.env may be partial: run the command printed above, then admin-password rollback. }');
-    // NR-4: the advice names the recovery command first, and once Stage B has started says rollback-a all is refused.
+    // The advice names the recovery command first, and once Stage B has started says rollback-a all is refused.
     const adv = fn('gutted_stop');
     expect(adv.indexOf('recovery command')).toBeGreaterThan(-1);
     expect(adv).toContain('if [ -e "$PREV_B" ]');
@@ -728,7 +728,7 @@ describe('makrai-rotate-secrets.sh: the precheck', () => {
       'ok    login_roles=makrai,makrai_app,makrai_identity', 'ok    operator_load_env=ok',
       'ok    nextjs_vs_env_NEXTAUTH_SECRET=SAME', 'ok    postgres_vs_env_POSTGRES_PASSWORD=SAME',
     ]) expect(r.stdout, want).toContain(want);
-    // The release facts the README gives expected values for (F10) are reported.
+    // The release facts the README gives expected values for are reported.
     expect(r.stdout).toMatch(/^info {2}checkout_tag=\S+$/m);
     expect(r.stdout).toMatch(/^info {2}lib_sha256_prefix=[0-9a-f]{12}$/m);
     // Read-only (T3): every file under the sandbox's / and its world, with mode, size, mtime and hash, is as it was;
@@ -871,7 +871,7 @@ describe('makrai-rotate-secrets.sh: the precheck', () => {
     const strict = box.run(['precheck']);
     expect(strict.stdout).toContain('FAIL  postgres_vs_env_POSTGRES_PASSWORD=DIFFERENT');
     expect(strict.status).not.toBe(0);
-    // OW-6: the agent sends this form too, in a window: it writes nothing.
+    // The agent sends this form too, in a window: it writes nothing.
     const snap = fsSnapshot(box);
     const post = box.run(['precheck', '--post-rollback']);
     expect(fsSnapshot(box), 'precheck --post-rollback changes nothing').toBe(snap);
@@ -1143,7 +1143,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
       'gate: open', 'T0=2026-10-16T12:20:05Z', 'A1 OK', 'OWNER-ALTER OK', 'A2 OK', 'DATABASE_URL: no line, nothing to do', 'A3 OK',
       'APP-PROVISION OK', 'A4 OK', 'A5 OK', 'A6 health=ok', 'A6 migrate-status rc=0',
     ]);
-    // What the README quotes before T0, in order (F12), and Compose's own progress lines.
+    // What the README quotes before T0, in order, and Compose's own progress lines.
     let at = -1;
     for (const l of ['provision script staged, sha256 aa8aea6818dc', 'now 12:20Z, scheduled jobs running: 0, package upgrades running: 0', 'gate: open', 'T0=2026-10-16T12:20:05Z']) {
       const i = out.indexOf(l);
@@ -1258,7 +1258,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     expect(next.stdout, 'check-next counts the copies before the shred').toContain('info  env_prev_files=2');
     const shred = box.run(['shred-prev']);
     expect(shred.status, shred.all).toBe(0);
-    // OW-5: shred-prev prints the count after the shred only, the one the README quotes.
+    // The shred-prev command prints the count after the shred only, the one the README quotes.
     expect(shred.stdout.split('\n').filter((l) => l.includes('env_prev_files='))).toEqual(['env_prev_files=0']);
     expect(shred.last).toBe('SHRED-PREV OK');
     for (const f of [box.prevA, box.prevB, box.stagedProvision]) expect(existsSync(f), `${f} is gone`).toBe(false);
@@ -1276,7 +1276,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     expect(shred.stdout).toMatch(/^state archived: \.makrai-rotate-state\.done-\d{8}T\d{6}Z$/m);
     expect(existsSync(box.state)).toBe(false);
     expect(box.rhomeFiles().filter((f) => f.startsWith('.makrai-rotate-state.done-'))).toHaveLength(1);
-    // OW-7: every command that needs the rotation's state says that it is closed, naming the archive, and changes nothing; none
+    // Every command that needs the rotation's state says that it is closed, naming the archive, and changes nothing; none
     // blames a step that ran (a second shred-prev does not say the chain never ran).
     const arch = /^state archived: (\S+)$/m.exec(shred.stdout)?.[1] as string;
     const closedEnv = box.readEnv();
@@ -1299,7 +1299,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     expect(box.readEnv()).toBe(closedEnv);
     expect(existsSync(box.state), 'no state file was started by a refusal').toBe(false);
     for (const f of [box.prevA, box.prevB, box.prevAdmin]) expect(existsSync(f), f).toBe(false);
-    // The agent's closing read (runbook W4): check-next after the shred reports the rotation closed and no copy left (N3).
+    // The agent's closing read (runbook W4): check-next after the shred reports the rotation closed and no copy left.
     const snapClosed = fsSnapshot(box);
     const closed = box.run(['check-next']);
     expect(closed.status, closed.all).toBe(0);
@@ -1312,7 +1312,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     expect(left.status).not.toBe(0);
     expect(left.stdout).toContain('FAIL  env_prev_files=1');
     rmSync(box.prevA);
-    // Each of the other three things that count as left over makes the closing read fail too (NR-5).
+    // Each of the other three things that count as left over makes the closing read fail too.
     for (const f of [box.prevB, box.prevAdmin, box.stagedProvision]) {
       writeFileSync(f, 'left over\n');
       const one = box.run(['check-next']);
@@ -1324,7 +1324,7 @@ describe('makrai-rotate-secrets.sh: Stage A, then Stage B, then the next night',
     expect(second.save.last, second.save.all).toBe('SAVE-PREV-A OK');
     expect(second.stage.last, second.stage.all).toBe('STAGE-A OK');
     expect(box.generated(), 'the second rotation made three new values').toHaveLength(7);
-    // OW-7: a new rotation after a closed one has its own state file, and is not refused as closed.
+    // A new rotation after a closed one has its own state file, and is not refused as closed.
     const checkSecond = box.run(['check-a']);
     expect(checkSecond.last, checkSecond.all).toBe('CHECK-A OK');
   });
@@ -1684,7 +1684,7 @@ describe('makrai-rotate-secrets.sh: writing .env', () => {
     expect(held.status).not.toBe(0);
     expect(held.stdout).toContain('SAVE-PREV-A STOP: another makrai-rotate-secrets.sh command is running');
     expect(existsSync(box.prevA)).toBe(false);
-    // verify-a records A_DONE when A6 passes after a stop in A6, so it takes it too (N6, NF-6).
+    // verify-a records A_DONE when A6 passes after a stop in A6, so it takes it too.
     const verify = spawnSync('flock', [lock, 'bash', script, 'verify-a'], { encoding: 'utf8', env: box.procEnv() });
     expect(verify.status).not.toBe(0);
     expect(verify.stdout).toContain('VERIFY-A STOP: another makrai-rotate-secrets.sh command is running');
@@ -2052,7 +2052,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     expect(g.status).not.toBe(0);
     expect(g.stdout).toContain('.env was changed since env.prev-a outside the rotated keys: OFFSITE_TARGET');
     expect(gone.readEnv()).toBe(goneCut);
-    // (NR-3) a line ADDED with no newline is not a cut of anything.
+    // A line ADDED with no newline is not a cut of anything.
     const added = newBox();
     stageA(added);
     added.writeEnv(`${added.readEnv()}WEB_IMAGE=registry.invalid/web@sha256:cccc`);
@@ -2061,7 +2061,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     expect(a.status).not.toBe(0);
     expect(a.stdout).toContain('outside the rotated keys: WEB_IMAGE');
     expect(added.readEnv()).toBe(addedText);
-    // (NR-3) the last line changed by hand, in an editor that drops the final newline: not a prefix of env.prev-a's line.
+    // The last line changed by hand, in an editor that drops the final newline: not a prefix of env.prev-a's line.
     const hand = newBox();
     stageA(hand);
     hand.writeEnv(hand.readEnv().replace(/^RESEND_API_KEY=.*\n/m, 'RESEND_API_KEY=re_by_hand'));
@@ -2701,7 +2701,7 @@ describe('makrai-rotate-secrets.sh: Stage A stops at each step, and carries on f
     expect(box.readEnv(), 'not written over').toBe(cut);
     expect(composeUps(box)).toBe(0);
     expect(box.argv().filter((l) => l.includes(' psql ')).length, 'no database change').toBe(sessions);
-    // rollback-a all is the way out, and a missing key is not a change by someone else (FM-4).
+    // rollback-a all is the way out, and a missing key is not a change by someone else.
     const back = box.run(['rollback-a', 'all']);
     expect(back.last, back.all).toBe('ROLLBACK-A OK');
     expect(box.readEnv()).toBe(box.read(box.prevA));
@@ -3146,7 +3146,7 @@ describe('makrai-rotate-secrets.sh: Stage B', () => {
     expect(stageB.stdout).toContain('TB=2026-10-16T13:20:05Z');
     expect(stageB.stdout).toContain('B2 shape=1');
     expect(stageB.stdout).toContain('OPERATOR-LOAD-ENV OK');
-    // OW-4: the reminder gives the README's order: relabel the old entry (B2), then escrow the new value (B3), then the chain.
+    // The reminder gives the README's order: relabel the old entry (B2), then escrow the new value (B3), then the chain.
     expect(stageB.stdout.split('\n')).toContain('Now relabel the old entry (README B2), escrow the new value (B3), then run backup-chain.');
     expect(stageB.all).not.toContain(pass);
     const afterA = box.read(box.prevB);
@@ -3243,7 +3243,7 @@ describe('makrai-rotate-secrets.sh: the backup chain', () => {
     const r = box.run(['backup-chain'], { input: `${pass}\n` });
     expect(r.last, r.all).toBe('BACKUP-CHAIN OK');
     expect(r.stdout).toContain('B4 OK (the backup is fine, only its watchdog ping failed: tell the agent)');
-    // F11: the post-check accepts that case, reports it, and still requires the run to have finished.
+    // The post-check accepts that case, reports it, and still requires the run to have finished.
     syntheticPassed(box, '2026-10-16T13:07:04Z');
     const check = box.run(['check-b']);
     expect(check.last, check.all).toBe('CHECK-B OK');
@@ -3402,7 +3402,7 @@ describe('makrai-rotate-secrets.sh: the backup chain', () => {
     expect(r.status).not.toBe(0);
     expect(r.stdout).toContain('B5 escrow_decrypt=0');
     expect(r.stdout).toContain('nothing has left the server');
-    // F6, FM-8: the deadline for the rollback is the gate's last opening, not 23:00.
+    // The deadline for the rollback is the gate's last opening, not 23:00.
     expect(r.stdout).toContain('rollback-b local, which must start by 21:50 UTC today (the gate closes at 22:00)');
     expect(r.last).toBe('BACKUP-CHAIN STOP: B5 escrow not proven');
     expect(box.argv().filter((l) => l.endsWith('makrai-offsite-copy.sh') || l.endsWith('makrai-restore-test.sh'))).toEqual([]);
@@ -3527,7 +3527,7 @@ describe('makrai-rotate-secrets.sh: the backup chain', () => {
       expect(box.stateGet('CHAIN_HOLD')).toBe(field);
       const held = box.run(['backup-chain']);
       expect(held.last, 'a held chain does not retry').toMatch(/^BACKUP-CHAIN STOP: held after a restore failure/);
-      // FM-9: --fresh does not get round the hold either; the held file is not forgotten.
+      // --fresh does not get round the hold either; the held file is not forgotten.
       const fresh = box.run(['backup-chain', '--fresh'], { input: `${pass}\n` });
       expect(fresh.last, '--fresh refuses while the hold is set').toMatch(/^BACKUP-CHAIN STOP: held after a restore failure/);
       expect(box.stateGet('NEWBACKUP')).toBeTruthy();
@@ -4251,7 +4251,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     const table = SECTION.slice(SECTION.indexOf('### The subcommands'), SECTION.indexOf("### The owner's sequence")).split('\n').filter((l) => /^\| `[a-z]/.test(l) && l.includes('|', 5));
     const names = table.map((l) => /^\| `([a-z-]+)/.exec(l)?.[1] as string);
     expect(names).toEqual(SUBCOMMANDS);
-    // The rollback row names every key the script accepts, RA-app among them (FM-2).
+    // The rollback row names every key the script accepts, RA-app among them.
     const rollbackA = table.find((l) => l.startsWith('| `rollback-a')) as string;
     for (const k of ['`NEXTAUTH_SECRET`', '`POSTGRES_PASSWORD`', '`APP_DATABASE_URL`', '`DATABASE_URL`', '`app`', '`all`']) expect(rollbackA, k).toContain(k);
   });
@@ -4291,7 +4291,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
 
   it('keeps the agent to read-only commands, through a redaction filter that keeps the exit status', () => {
     const agent = fencedLines(SECTION).filter((l) => l.startsWith('$SSH '));
-    // OW-6: the read after rollback-a app is the agent's too, and is precheck with the one argument it accepts.
+    // The read after rollback-a app is the agent's too, and is precheck with the one argument it accepts.
     expect(agent.map((l) => /makrai-rotate-secrets\.sh ([a-z-]+(?: --[a-z-]+)?) 2>&1/.exec(l)?.[1])).toEqual(['precheck', 'precheck --post-rollback', 'check-a', 'check-b', 'check-next']);
     expect(flat(SECTION)).toContain('`precheck --post-rollback` is the read after `rollback-a app`');
     for (const l of agent) {
@@ -4332,11 +4332,11 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     const doc = flat(SECTION);
     expect(doc).toContain('between hh:15 and hh:50 UTC');
     expect(doc).toContain('hours 06, 22, 23, 00, 01, 02 or 03 UTC');
-    // OW-1: the admin rollback writes .env, so it keeps the gate; the one exception is rolling Stage A back.
+    // The admin rollback writes .env, so it keeps the gate; the one exception is rolling Stage A back.
     expect(doc).toContain('`rollback-b` and `admin-password rollback` keep the gate like the stages. Rolling Stage A back is the exception');
     expect(SRC).toContain("case $h in 6|22|23|0|1|2|3)");
     expect(SRC).toContain('[ "$m" -ge 15 ] && [ "$m" -le 50 ]');
-    // F6, FM-8: the real deadlines. Stage B starts by 20:50, a rollback by 21:50 (the gate), and the decision is made by about 21:30.
+    // The real deadlines. Stage B starts by 20:50, a rollback by 21:50 (the gate), and the decision is made by about 21:30.
     expect(doc).toContain('Start Stage B no later than 20:50 UTC');
     expect(SRC).toContain('Stage B starts no later than 20:50 UTC');
     expect(doc).toContain('`rollback-b` is gated like a stage, so it can start only by 21:50 UTC');
@@ -4353,7 +4353,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     expect(doc.indexOf('**B1. Prove the current escrow')).toBeLessThan(doc.indexOf('**B2. The new passphrase.**'));
     const b2 = doc.slice(doc.indexOf('**B2. The new passphrase.**'), doc.indexOf('**B3. Escrow the new value.**'));
     expect(b2).toContain('Only then, in Google Password Manager, relabel the old entry');
-    // OW-4: stage-b's own reminder, quoted in B2, gives the same order: relabel (B2), escrow (B3), then the chain.
+    // The reminder stage-b itself prints, quoted in B2, gives the same order: relabel (B2), escrow (B3), then the chain.
     const hint = 'Now relabel the old entry (README B2), escrow the new value (B3), then run backup-chain.';
     expect(b2).toContain(`the reminder \`${hint}\``);
     expect(fn('cmd_stage_b')).toContain(`say '${hint}'`);
@@ -4444,7 +4444,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     expect(doc).toContain('`check-b` then reports `backup_ping=failed`, with a note, and still passes');
     expect(doc).toContain('`backup_ping=failed` is reported and not judged either (the accepted B4 case), but the run must have ended in `Backup complete.`');
     expect(SRC).toContain("chk backup_complete_last");
-    // OW-2: the off-site copy's ping, in B7 and in check-b; OW-3: both nightly pings in check-next.
+    // The off-site copy's ping, in B7 and in check-b; both nightly pings in check-next.
     expect(doc).toContain('prints `B7 OK (the copy is fine, only its watchdog ping failed: tell the agent)` the same way, and `check-b` then reports `offsite_ping=failed`, with a note');
     expect(SRC).toContain("say 'B7 OK (the copy is fine, only its watchdog ping failed: tell the agent)'");
     expect(doc).toContain('So is `offsite_ping=failed` (the accepted B7 case), with `offsite_last_complete=1`.');
@@ -4491,10 +4491,10 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     const verify = rows.find((l) => l.startsWith('| `verify-a`')) as string;
     expect(verify).toContain('state only (records A_DONE when A6 passes after a stop in A6');
     expect(verify).toContain('takes the lock');
-    // N1, NF-2: a write cut in the middle of a line
+    // A write cut in the middle of a line
     expect(doc).toContain('So is a `.env` that ends part-way through a line (a disk that filled in the middle of a line)');
     expect(doc).toContain('The restore excuses a cut only when `.env` is, byte for byte, the start of `env.prev-a`, or the start of an intended file that a failed write kept (`/root/.t24-env.*`, or the deploy\'s `/srv/makrai/app/.env.new`) and that holds no change by someone else');
-    // RR3-1, RR3-2: an empty .env is a cut too; the deploy's own kept file, and its own recovery command.
+    // An empty .env is a cut too; the deploy's own kept file, and its own recovery command.
     expect(doc).toContain('So is an empty `.env` (a disk that was full before the first byte).');
     expect(doc).toContain("For `.env.new` it says to finish the deploy's write first with `makrai-rotate-secrets.sh recover-deploy-new`, then roll back key by key.");
     expect(doc).toContain('it must be the file set_env makes (a regular file, owner root, mode 600, one link, not empty), and `.env` must be its start');
@@ -4505,40 +4505,40 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     expect(doc).toContain("or that a deploy's `set_env` left `/srv/makrai/app/.env.new` because its write into `.env` failed");
     expect(SRC).toContain('readonly DEPLOY_NEW=$APP/.env.new');
     expect(doc).toContain('If the restore\'s own write is cut short, even to nothing, it prints the command that finishes it');
-    // OW-9: verify-a after a stop in A6 completes Stage A, and A7 follows it.
+    // A verify-a after a stop in A6 completes Stage A, and A7 follows it.
     expect(rows.find((l) => l.startsWith('| `A6 health=bad`'))).toContain('its `VERIFY-A OK` completes Stage A (then A7, if it applies)');
-    // NR-1: a deploy's change lying after the cut point is in the kept file, and the restore refuses.
+    // A deploy's change lying after the cut point is in the kept file, and the restore refuses.
     expect(doc).toContain('the kept file does, and then the restore refuses, naming the key, and says to run the recovery command the WRITE FAILED line printed, then roll back key by key');
     expect(doc).toContain("test -s /root/env.prev-a && sudo -u <operator> sh -c 'cat > \"$1\"' sh <.env> < /root/env.prev-a");
     expect(doc).toContain('A per-key rollback (and `rollback-b`, and `admin-password rollback`) refuses, writing nothing, a `.env` that has lost lines outside the rotated keys or ends part-way through a line');
-    // NR-4, NR-1: the recovery command first, rollback-a all second, and what is left once Stage B has started.
+    // The recovery command first, rollback-a all second, and what is left once Stage B has started.
     expect(doc).toContain('The recovery command the WRITE FAILED line printed comes first, because it makes `.env` the intended file; `rollback-a all` comes second, only if nothing else changed `.env`, and it is refused once Stage B has started, when the lost lines are put back from `env.prev-a` by hand');
-    // NR-2: a write cut by a full disk in B2 and in A7.
+    // A write cut by a full disk in B2 and in A7.
     expect(doc).toContain('`STAGE-B STOP: .env may be partial: run the command printed above, then rollback-b line, then stage-b again. BACKUP_PASSPHRASE was not written`');
     expect(doc).toContain('`ADMIN-PASSWORD STOP: .env may be partial: run the command printed above, then admin-password rollback. ADMIN_PASSWORD was not written` (A7)');
     expect(doc).toContain('`rollback-b` (either mode) refuses a gutted `.env` and says so');
-    // N4: the night hours the chain keeps out of, and the retry when a nightly came after NEWBACKUP
+    // The night hours the chain keeps out of, and the retry when a nightly came after NEWBACKUP
     expect(doc).toContain('not reached the nightly hours (23:40 UTC to 03:59, and the hour 06;');
     expect(doc).not.toContain('(06, 22, 23, 00, 01, 02, 03 UTC) and that no backup');
     expect(doc).toContain('If a nightly made after `NEWBACKUP` exists');
     expect(doc).toContain('run `backup-chain --fresh` (B4 to B8 again)');
-    // N2, NF-1: the retry after a rollback
+    // The retry after a rollback
     expect(doc).toContain("A `stage-b` that writes a passphrase, and `rollback-b line`, forget the earlier attempt's `NEWBACKUP` and escrow proof");
     expect(doc).toContain('takes a new hand backup under the new value and asks for its escrow at B5');
-    // N5, NF-7: the outage path
+    // The outage path
     expect(doc).toContain('does not wait for the hour or minute window, but it still stops while a scheduled job or a package upgrade runs');
     expect(doc).toContain('`rollback-a app` ends the outage at once');
     expect(doc).toContain('before that that `makrai_app` was not touched and `stage-a` carries on');
-    // N3: the agent's closing read after shred-prev
+    // The agent's closing read after shred-prev
     expect(doc).toContain('it prints `rotation_closed=<archive>` and `env_prev_files=0`');
     expect(SRC).toContain('info rotation_closed');
-    // OW-7: after shred-prev, a refusal names the closed rotation, not a step that ran.
+    // After shred-prev, a refusal names the closed rotation, not a step that ran.
     expect(doc).toContain('It cannot be run twice: the second says `the rotation is closed (<archive>); nothing to shred`.');
     expect(doc).not.toContain('the second finds no state');
     expect(fn('cmd_shred_prev')).toContain("closed_stop 'nothing to shred'");
     expect(fn('closed_stop')).toContain('stop "the rotation is closed (${arch##*/}); $1"');
     for (const c of ['check-a', 'check-b', 'save-prev-b', 'stage-b', 'backup-chain']) expect(doc, c).toContain(`\`${c}\``);
-    // N7: Compose's failure lines
+    // Compose's failure lines
     expect(doc).toContain('`Container ... Error`, `container ... is unhealthy`');
     expect(doc).toContain('see: docker ps -a --filter name=docker-nextjs-1; docker logs --tail 50 docker-nextjs-1');
   });
@@ -4640,7 +4640,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
   it('adds the script to the rules and to the list of tests that keep them', () => {
     expect(README).toContain('`__tests__/lint/rotate-secrets-script.test.ts`');
     expect(README).toContain('- `makrai-rotate-secrets.sh` never prints a value');
-    // S7: the Rules bullet says where a value may be, as the section does.
+    // The Rules bullet says where a value may be, as the section does.
     expect(flat(README)).toContain("a value is in the environment only of short-lived processes run as root or as `.env`'s owner");
   });
 });

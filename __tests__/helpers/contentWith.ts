@@ -11,7 +11,7 @@ import type { Stage } from '@/types/record';
  */
 const DIR = join(process.cwd(), '__tests__', 'fixtures', 'content', '0.0.1-fixture');
 
-/** The owner's table for stage applicability (G7): which stages apply at each development stage. */
+/** The owner's table for stage applicability: which stages apply at each development stage. */
 export const OWNER_TABLE: Readonly<Record<DevelopmentStage, readonly Stage[]>> = {
   concept: ['pre-processing'],
   development: ['pre-processing', 'in-processing'],

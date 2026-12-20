@@ -1,7 +1,7 @@
 import { QUESTION_COPY } from '@/lib/question/copy';
 
 /**
- * The end-of-stage screen (path to outputs, design G3; components/question/StageEnd.tsx), where saving the last question of a
+ * The end-of-stage screen (path to outputs; components/question/StageEnd.tsx), where saving the last question of a
  * stage lands. `link` is how the stage page, the last question and the reading view reach it again (QUESTION_COPY.end.link, kept
  * there alone because the question page's client bundle carries QUESTION_COPY); `title` is the page's name in the browser tab.
  * The stage name in `start` and `view` is the caller's, a vocabulary term it marks at first use. Only server components and tests

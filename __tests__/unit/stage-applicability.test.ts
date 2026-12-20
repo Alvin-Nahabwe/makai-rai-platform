@@ -4,7 +4,7 @@ import { nextStageThatApplies, stagesThatApply } from '@/lib/project/applicabili
 import { STAGES } from '@/types/record';
 import { contentWith, OWNER_TABLE } from '../helpers/contentWith';
 
-/** Stage applicability (G7, dormant until content carries the table) and the control switch (G6). */
+/** Stage applicability (dormant until content carries the table) and the control switch. */
 const active = contentWith({ stageApplicability: OWNER_TABLE });
 
 describe('stage applicability', () => {

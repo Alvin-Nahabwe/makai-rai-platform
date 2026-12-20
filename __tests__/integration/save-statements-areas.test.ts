@@ -10,7 +10,7 @@ import { useFixtureContent } from '../helpers/content';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * NFR-PERF-04, FIX-14, beside the protected count in save-statements.test.ts: the statements a save sends
+ * NFR-PERF-04 and FIX-14 (docs/releases/v0.6.0-live-run.md), beside the protected count in save-statements.test.ts: the statements a save sends
  * under content that uses area findings. Counted the same way, at the `pg` client, so BEGIN and COMMIT count too.
  */
 

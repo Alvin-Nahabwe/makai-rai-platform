@@ -5,7 +5,7 @@ import './formStyles';
 
 /**
  * A labelled text box, and the field parts every form control of the kit shares: the label, the hint
- * above the control, and the error below it (decision B5: ink, bold, the triangle-alert icon, never red).
+ * above the control, and the error below it (ADR-0022 decision B5: ink, bold, the triangle-alert icon, never red).
  *
  * The error is the caller's: it is shown when the caller passes `error`, which a form does after a submit or after the
  * person leaves the field (modern-web-guidance validate-input-after-interaction), never while the person is typing.
@@ -66,7 +66,7 @@ export function FieldHint({ id, children }: { id: string; children: ReactNode })
 }
 
 /**
- * A field's error (B5): the triangle-alert icon, hidden from assistive technology, then the visually hidden word
+ * A field's error (ADR-0022 decision B5): the triangle-alert icon, hidden from assistive technology, then the visually hidden word
  * "Error:" so a screen reader reading the page hears what the icon shows, then the message. The id is on the message
  * alone: a control's `aria-describedby` reads the message (its `aria-invalid` already says invalid), and the screens
  * that adopt the kit pin the element with that id to the message's text (e2e/decision-save.spec.ts:295-296).

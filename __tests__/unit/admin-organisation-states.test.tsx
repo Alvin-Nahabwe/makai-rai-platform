@@ -4,7 +4,7 @@ import type { AdminOrganisationRow } from '@/types/api';
 import { ADMIN_COPY } from '@/lib/admin/copy';
 
 /**
- * Lane 6 B5, rows S1 and S2 (R1 sweep, source 4): on the administrator's organisation page (S-24 detail), "archived" and
+ * On the administrator's organisation page (S-24 detail), "archived" and
  * "No active Owner" each show as their own short label under the summary line, never joined to it with " · ". The page is
  * rendered to markup (vitest has no DOM library); its two reads are mocked, as in admin-screens.test.tsx.
  */

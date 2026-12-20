@@ -4,7 +4,7 @@ import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
 /**
- * Contract route row 26 DELETE (the caller removes themself): a second owner exists. After the first call the caller
+ * DELETE (the caller removes themself): a second owner exists. After the first call the caller
  * is no longer a member, so the gate answers their replay with 404 before any receipt is read.
  */
 export const replayCase: ReplayCase = {

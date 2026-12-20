@@ -577,11 +577,11 @@ describe('makrai-restore-test.sh seal check and sizes (Task 2)', () => {
       for (const flag of ['--network none', '--read-only', '--cap-drop ALL', '--pull never', '--security-opt no-new-privileges', '--entrypoint node']) {
         expect(line).toContain(flag);
       }
-      // H10: node is PID 1 of the container and has no SIGTERM handler, so tini (--init) forwards the signal
+      // Node is PID 1 of the container and has no SIGTERM handler, so tini (--init) forwards the signal
       // timeout sends; the name lets the cleanup remove a container the signal did not stop.
       expect(line).toContain('--init');
       expect(line).toMatch(/--name makrai-restore-test-\d+-seal /);
-      // --mount type=bind, not -v: a missing source fails at once and creates nothing on the host (CR-2).
+      // --mount type=bind, not -v: a missing source fails at once and creates nothing on the host.
       expect(line).not.toMatch(/ -v /);
       expect(line).toContain('--mount type=bind,src=/usr/local/lib/makrai/seal-check.mjs,dst=/ops/ops/host/seal-check.mjs,readonly');
       expect(line).toContain('--mount type=bind,src=/usr/local/lib/makrai/integrity,dst=/ops/lib/integrity,readonly');

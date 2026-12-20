@@ -37,7 +37,7 @@ export function handBuiltContent(dir: string): LoadedContent {
   };
 }
 
-/** A literal resources file for the card and slot tests: Tasks 3 to 5 import it. C-13 has a released notebook, C-21 a failed one. */
+/** A literal resources file that the card and slot tests import. C-13 has a released notebook, C-21 a failed one. */
 export const RES = {
   templates: [{ controlId: 'C-01', file: '/templates/C-01_alternatives-analysis.html', kind: 'web page', bytes: 10240, sha256: 'c'.repeat(64), review: { reviewer: 'r', date: '2026-10-30', outcome: 'passed' } },
               { controlId: 'C-02', file: '/templates/C-02_cost-benefit-impact.html', kind: 'web page', bytes: 9000, sha256: 'd'.repeat(64), review: { reviewer: 'r', date: '2026-10-30', outcome: 'failed' } }],

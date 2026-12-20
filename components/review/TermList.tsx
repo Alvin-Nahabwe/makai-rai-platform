@@ -42,7 +42,7 @@ export function TermList({ items, idPrefix }: { items: readonly TermListItem[]; 
 }
 
 /**
- * One definition with its subject (FX4, DF I5): the term as a label, then its `Definition`, in a paragraph of its own. For a
+ * One definition with its subject: the term as a label, then its `Definition`, in a paragraph of its own. For a
  * definition placed after a block whose text holds the first use (a card's description), where a bare definition would
  * read as a line about the block. The label is plain text, so the `Definition` stays the paragraph's first element and
  * the pair passes the rule's "next element or its first child" (definitions-howto.md).

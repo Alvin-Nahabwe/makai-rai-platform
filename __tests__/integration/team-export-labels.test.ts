@@ -6,7 +6,7 @@ import { withOrg, type OrgContext } from '../../lib/data/tenant';
 import type { LoadedContent, LoadedQuestion } from '../../types/content';
 
 /**
- * Review finding tests I-2: the team export takes each decision version's `answerLabel` from the content version that
+ * The team export takes each decision version's `answerLabel` from the content version that
  * answer was saved under. The two fixture versions are given different labels here (the loader is wrapped, the files are not
  * changed), so an export that read the running version's, or one version's for all, would print the wrong label.
  */

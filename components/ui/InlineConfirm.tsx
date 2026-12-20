@@ -21,7 +21,7 @@ export interface InlineConfirmProps {
   canConfirm?: boolean;
   /** Extra fields, such as account deletion's password and typed phrase (both must allow pasting). */
   children?: ReactNode;
-  /** The confirm button is the kit's destructive button (decision B6) rather than the primary one. */
+  /** The confirm button is the kit's destructive button (ADR-0022 decision B6) rather than the primary one. */
   destructive?: boolean;
   /** The cancel button's words; "Cancel" by default. */
   cancelLabel?: string;

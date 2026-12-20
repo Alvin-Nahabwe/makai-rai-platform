@@ -239,9 +239,9 @@ const instances = new Map<string, object>();
  * `key` is a bare string and `instances` is process-wide, so two call sites
  * sharing a key silently share a client — and the five current keys do not all
  * carry the same authority (`appClient` is makrai_app, bound by org_isolation on
- * every tenant table; `identityBaseClient`, `preauthClient` and the identity-lane client
- * are makrai_identity, which reads users and every organisation, membership and
- * invitation — ADR-0009).
+ * every tenant table; `identityBaseClient`, `preauthClient` and the client of
+ * lib/data/identityClient.ts are makrai_identity, which reads users and every
+ * organisation, membership and invitation — ADR-0009).
  * Held by a generated check in
  * `__tests__/integration/trigger-enumeration.test.ts`, not by memory.
  *

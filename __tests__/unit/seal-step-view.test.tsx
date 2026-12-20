@@ -11,7 +11,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 const { SealStep } = await import('@/components/review/SealStep');
 
-/** The seal step's markup per state (design G2): a control only where the state is one, a status line otherwise. */
+/** The seal step's markup per state: a control only where the state is one, a status line otherwise. */
 const html = (state: SealStepState) => renderToStaticMarkup(<SealStep orgSlug="acme" projectId="p1" stage="pre-processing" state={state} />);
 const C = REVIEW_COPY.sealStep;
 /** Text as renderToStaticMarkup escapes it. */
