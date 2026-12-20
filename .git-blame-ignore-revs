@@ -44,3 +44,5 @@ b87a7d0d6c54f84352233f63a72321fb64152fa4
 743a963bb316e14c78a4c43d4554d81c62921f6f
 # Drop a hardening id from five comments (4 files).
 b83e53d5676f9b822823af5701c358ae6b7c53a0
+# Drop a copy-audit row number from one comment (1 file).
+48f865517fb332a8b53c626e268e615a71866a41
