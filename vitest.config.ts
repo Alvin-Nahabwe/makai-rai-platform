@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
     include: ['__tests__/**/*.{test,spec}.{js,jsx,ts,tsx}'],
     globals: true,
-    // Replaces lib/content/root with the fixture content bundle in every test file (G-17), and
+    // Replaces lib/content/root with the fixture content bundle in every test file, and
     // lib/legal/registry with the stub legal texts the fixture accounts accept (FR-ACC-04).
     setupFiles: ['__tests__/setup/content.ts', '__tests__/setup/legal.ts'],
     /**
@@ -30,26 +30,14 @@ export default defineConfig({
       IDENTITY_DATABASE_URL:
         process.env.TEST_IDENTITY_DATABASE_URL ??
         'postgresql://makrai_identity:identity_dev_password@localhost:5432/makrai_test',
-      // Fix round 1, Important 2: found while verifying
-      // lib/auth.ts's new explicit `secret: requireAuthSecret()` -- this
-      // env block had NO NEXTAUTH_SECRET at all (confirmed live: a probe
-      // test read `process.env.NEXTAUTH_SECRET` as `undefined` inside a
-      // real vitest run). Every CURRENT test mocks `lib/auth` (`vi.mock`),
-      // so the real module's top-level `NextAuth({...})` call never
-      // actually ran and this was harmless so far -- but the test
-      // environment silently diverged from production (where
-      // NEXTAUTH_SECRET is required) in exactly the dimension this fix
-      // round's work is about. A dummy value, not a real secret: nothing
-      // this suite does needs the signature to verify against anything
-      // else, only to be a non-empty string requireAuthSecret() accepts.
+      // requireAuthSecret() (lib/auth/secret.ts) throws when NEXTAUTH_SECRET is unset or
+      // empty, and production requires it. Setting it here keeps the test environment the
+      // same as production in that respect. A dummy value, not a real secret: it only has
+      // to be a non-empty string requireAuthSecret() accepts.
       NEXTAUTH_SECRET: 'vitest-test-only-secret-not-for-any-real-use',
-      // Production and CI both set this; the test env did not, and ten tests
-      // relied on that absence without anyone noticing. They passed because
-      // invitation links were built from the REQUEST origin -- which is the
-      // defect fixed alongside this: behind nginx that origin is the container
-      // id, so real invitation emails carried a link to a host that exists only
-      // inside the Docker network. `lib/publicOrigin.ts` now throws rather than
-      // guessing, so the tests must supply what production supplies.
+      // Production and CI both set this, so the tests must too. Invitation links are built
+      // from it: behind nginx the request origin is the container id, a host that exists
+      // only inside the Docker network, and `lib/publicOrigin.ts` throws rather than guess.
       //
       // A recognisable, obviously-fake origin: an assertion that accidentally
       // matches it should read as a test artefact, not as a real domain.

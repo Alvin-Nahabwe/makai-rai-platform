@@ -5,7 +5,7 @@ import { defineConfig } from '@playwright/test';
 import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
 
 /**
- * The Playwright config of the nginx-in-front run (SRS NFR-SEC-06 "Verified by"; 12.2 step 2; ACC-b Task 15): the mail
+ * The Playwright config of the nginx-in-front run (SRS NFR-SEC-06 "Verified by"; 12.2 step 2): the mail
  * catcher, the app on `next start`, then the production nginx configuration in a container, started in that order and
  * stopped at the end. It runs e2e/sign-in-nginx.spec.ts and the two J-15 cases of e2e/account.spec.ts, the specs tagged
  * @nginx, and nothing else. Run with `CI=1 E2E_NGINX_URL=https://127.0.0.1:<8440+K> npx playwright test -c
@@ -16,14 +16,14 @@ import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
  * default.conf's default_server refuses a handshake without one (`ssl_reject_handshake on`), so a `url` entry would never
  * become ready. The specs wait for the first answer through nginx themselves.
  */
-const port = e2ePort(process.env); // H0's rule: unset outside CI throws
+const port = e2ePort(process.env); // unset outside CI throws
 const nginxUrl = process.env.E2E_NGINX_URL ?? '';
 const m = /^https:\/\/127\.0\.0\.1:(\d{4,5})$/.exec(nginxUrl);
 if (!m || Number(m[1]) < 8440) throw new Error('E2E_NGINX_URL must be https://127.0.0.1:<8440+K> (ACC-b Task 15)');
 const nginxPort = Number(m[1]);
 const k = nginxPort - 8440;
 // The catcher's out file holds reset links, so it lives in a fresh mkdtemp directory (mode 700), never at a predictable
-// name in the shared temp directory (obligation B20). A Playwright worker loads this config again with the runner's
+// name in the shared temp directory. A Playwright worker loads this config again with the runner's
 // environment, so a name already set is kept: the spec must read the file the catcher writes.
 const mailOut = process.env.E2E_MAIL_OUT ?? join(mkdtempSync(join(tmpdir(), 'makrai-mail-')), `makrai-mail-${port}.jsonl`);
 process.env.E2E_MAIL_OUT = mailOut;

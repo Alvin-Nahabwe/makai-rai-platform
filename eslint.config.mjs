@@ -3,13 +3,13 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 // ---------------------------------------------------------------------------
-// CRITICAL-1 (final Plan 1b whole-branch review, fixed 2026-08-05).
+// Why one config object sets `no-restricted-imports` for the general case.
 //
 // ESLint flat config REPLACES a rule's options per matching config object —
 // it does NOT merge them across objects. Two `no-restricted-imports` blocks
 // on overlapping `files` globs used to exist here: one banning `@/lib/db`
-// (D-074) and `auth` (ADR-0002), a second banning `createOrgContext`
-// (D-089), added later. Because both set the SAME rule name on overlapping
+// and `auth` (ADR-0002), a second banning `createOrgContext`, added
+// later. Because both set the SAME rule name on overlapping
 // globs, the second silently deleted the first's patterns for every file
 // both applied to — verified two ways: `npx eslint --print-config` on a
 // representative `app/**` file returned `no-restricted-imports` containing
@@ -61,7 +61,7 @@ const authBanPattern = {
 };
 
 const createOrgContextBanPattern = {
-  // D-089 / Task 5: `createOrgContext` mints an `OrgContext`, and an
+  // `createOrgContext` mints an `OrgContext`, and an
   // `OrgContext` is only trustworthy when it was minted by
   // `requireOrgContext` — the one place that has proven the six facts
   // ADR-0001 requires before calling it.
@@ -81,7 +81,7 @@ const createOrgContextBanPattern = {
 const ALL_IMPORT_BAN_PATTERNS = [dbBanPattern, authBanPattern, createOrgContextBanPattern];
 
 // Every per-file override below EXCLUDES from this array, rather than
-// hand-listing the subset that still applies. Simplify-pass finding: a
+// hand-listing the subset that still applies. A
 // hand-listed subset silently goes stale if a fourth ban pattern is ever
 // added to `ALL_IMPORT_BAN_PATTERNS` — exactly the "closed the instances,
 // left the class open" shape this whole file's rewrite exists to eliminate,
@@ -134,8 +134,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Scratch directory of the `remember` plugin, gitignored via
-    // .remember/.gitignore. ESLint 9's flat config does not read .gitignore, so
+    // Scratch directory of the `remember` plugin, kept out of git by its own
+    // .gitignore. ESLint 9's flat config does not read .gitignore, so
     // without this it lints a throwaway file and `npm run lint` never reaches a
     // clean 0 problems — which trains people to ignore the output.
     ".remember/**",
@@ -189,7 +189,7 @@ const eslintConfig = defineConfig([
   },
   {
     // `lib/data/tenant.ts` is the definition site of BOTH `createOrgContext`
-    // (D-089) and, transitively, the tenant boundary `lib/db`/`auth` bans
+    // and, transitively, the tenant boundary `lib/db`/`auth` bans
     // exist to protect — exempt from all three here, same as before the
     // merge.
     files: ['lib/data/tenant.ts'],
@@ -212,7 +212,7 @@ const eslintConfig = defineConfig([
   },
   {
     // `lib/auth/context.ts` is the ONE sanctioned caller of
-    // `createOrgContext` (`requireOrgContext`, D-089) — exempt from that
+    // `createOrgContext` (`requireOrgContext`) — exempt from that
     // ban only. It imports neither `lib/db` nor `auth` today and stays
     // subject to both bans so a future addition of either is still caught.
     files: ['lib/auth/context.ts'],

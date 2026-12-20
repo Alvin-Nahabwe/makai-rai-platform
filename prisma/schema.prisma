@@ -29,7 +29,7 @@ enum RemediationTier {
 }
 
 /**
- * Task 8 (Plan 1c), O-20: deliberately NOT attached to any column below.
+ * Deliberately NOT attached to any column below.
  * `RemediationItem.evidenceLevel` (the column) is dropped in the
  * `drop_artifact_path_and_evidence_level` migration -- the value is now
  * computed fresh on every read from whether `evidence` rows exist for the
@@ -38,10 +38,9 @@ enum RemediationTier {
  * as the TypeScript return type for that computed value -- Postgres and
  * Prisma both allow an enum type to exist with zero column references, and
  * dropping the type too would mean hand-rolling the same two-value union
- * with none of Prisma's generated-type safety. See task-8-report.md for why
- * the column was dropped rather than kept (the brief's own instruction),
- * and prisma/migrations/20260809130100_drop_artifact_path_and_evidence_level
- * for the migration.
+ * with none of Prisma's generated-type safety. See
+ * prisma/migrations/20260809130100_drop_artifact_path_and_evidence_level
+ * for the migration that dropped the column.
  */
 enum EvidenceLevel {
   self_attestation
@@ -74,7 +73,7 @@ model User {
   mustChangePassword Boolean @default(false)
   termsAccepted  Boolean  @default(false)
   termsAcceptedAt DateTime?
-  // Withdrawn at M0 (Task 15): no approved research protocol exists. The column and any stored
+  // Withdrawn: no approved research protocol exists. The column and any stored
   // `true` are kept as audit evidence, marked void; users_research_consent_void_chk refuses
   // `researchConsent = true` without researchConsentVoidedAt. Nothing in the application writes it.
   researchConsent Boolean  @default(false)
@@ -192,17 +191,16 @@ model Assessment {
 }
 
 /**
- * The first table that is neither tenant data nor identity data (Plan 1c,
- * ADR-0003 third lane). Global, read-mostly framework content metadata: no
+ * The first table that is neither tenant data nor identity data
+ * (ADR-0003 third lane). Global, read-mostly framework content metadata: no
  * "orgId" column, so the DDL guard (20260803074244_.../migration.sql) does
  * not touch it and it correctly gets no RLS. `makrai_app` holds SELECT only
- * (O-5) -- referential-integrity checks from `assessments.frameworkVersionId`
+ * -- referential-integrity checks from `assessments.frameworkVersionId`
  * run with the REFERENCED table's rights, not the inserting role's (verified
  * by spike 2026-08-06), so even that SELECT is not required for the FK to
  * work. It is load-bearing anyway, for two independent reasons: the report's
  * provenance line (`getPinnedVersion`), and resolving which row a NEW
- * assessment pins to at creation (`getCurrentVersionId`, closing D-143) --
- * corrected here from an earlier comment that named only the first. See
+ * assessment pins to at creation (`getCurrentVersionId`). See
  * ADR-0003.
  */
 model FrameworkVersion {
@@ -222,18 +220,17 @@ model FrameworkVersion {
 }
 
 /**
- * Task 8 (Plan 1c), O-20: `evidenceLevel` is NOT a column here — it is
+ * `evidenceLevel` is NOT a column here — it is
  * computed on every read from whether any `evidence` row exists for the
  * item (see `lib/data/evidence.ts#deriveEvidenceLevel`), the same way every
  * client-facing serializer of this model must derive it (remediation
- * GET/PATCH, assessment-detail GET, project-detail GET). Before this task
- * it was a client-settable `PATCH .../remediation` field with nothing
+ * GET/PATCH, assessment-detail GET, project-detail GET). It used to be
+ * a client-settable `PATCH .../remediation` field with nothing
  * behind it and nothing deriving it — a hand-settable enum asserting the
  * same fact a real evidence system already proved or disproved, able to
  * disagree with it. The column (and the never-written, never-read
  * `artifactPath`) were dropped in the
- * `drop_artifact_path_and_evidence_level` migration; see task-8-report.md
- * for why the column was dropped rather than kept as the brief specified.
+ * `drop_artifact_path_and_evidence_level` migration.
  */
 model RemediationItem {
   id              String          @id @default(uuid())
@@ -360,18 +357,18 @@ model Invitation {
 }
 
 /**
- * Plan 1c Task 3. The first place in this product a user's own bytes reach
+ * The first place in this product a user's own bytes reach
  * the database: metadata here, the bytes themselves in EvidenceBlob (split
  * so a listing query never has to drag `bytea` out of TOAST — see the design
  * spec §2.3). Both tables carry "orgId", so the DDL guard
  * (20260803074244_.../migration.sql) auto-enables RLS and FORCE on each and
  * creates NO policy; migration 20260808140048_evidence_tables writes both.
  *
- * `@@unique([orgId, id])` is not requested by the task brief — it exists so
+ * `@@unique([orgId, id])` exists so
  * EvidenceBlob (below) can composite-FK to (orgId, id) instead of plain
  * `id`, the same "redundant but required" shape `Assessment`/`Project`
  * already use for their own children. See that migration's header comment
- * for the fresh C1 senior-security finding this closes.
+ * for the finding this closes.
  */
 model Evidence {
   id                 String           @id @default(uuid())
@@ -400,19 +397,17 @@ model Evidence {
   urlSalt            Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
   label              String?
   labelSalt          Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
-  /// Retry key (contract "Request columns"); null on v0.5.0 rows.
+  /// Retry key; null on v0.5.0 rows.
   requestId          String?           @db.Uuid
   requestDigest      String?
-  /// Nullable, and NOTHING IN THE PRODUCT EVER NULLS IT. Added at the C6
-  /// whole-branch review (F2), where the ABSENCE of this note was itself the
-  /// problem: two route comments had filled the gap with a wrong explanation
-  /// ("scrubbed on user erasure"). It cannot be that — `makrai_app` has no
+  /// Nullable, and NOTHING IN THE PRODUCT EVER NULLS IT. It is not scrubbed on
+  /// user erasure: `makrai_app` has no
   /// `UPDATE` grant on `evidence` by design (see the evidence_tables
   /// migration), so no column on an existing evidence row can be changed at
   /// all. User erasure scrubs the `users` row instead, so an erased uploader
   /// resolves to 'Deleted user'. The `ON DELETE SET NULL` below is likewise
   /// latent: `identityDb` exposes no delete operation and
-  /// `scrubUserOnDeactivation` never deletes a `User`. See D-174.
+  /// `scrubUserOnDeactivation` never deletes a `User`.
   uploadedById       String?
   uploadedBy         User?            @relation("EvidenceUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedAt         DateTime         @default(now()) @db.Timestamptz(3)
@@ -463,7 +458,7 @@ model EvidenceBlob {
 
 /**
  * The integrity log (ADR-0010): append-only and hash-chained, one row per event that
- * must stay visible afterwards (at M0, a console break-glass login).
+ * must stay visible afterwards (for example, a console break-glass login).
  *
  * Declared so the schema and the database agree; nothing in the application reads or
  * writes it. Neither application role holds a grant on it, so either client would get
@@ -507,7 +502,7 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-/** FR-ACC-05 (call R-49): a known browser's own failure count for an account. Identity lane. */
+/** FR-ACC-05: a known browser's own failure count for an account. Identity lane. */
 model KnownDevice {
   id          String    @id @default(uuid())
   userId      String
@@ -562,7 +557,7 @@ model OrganisationAgreement {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // v0.6.0 tenant tables (SRS 9.5 step 3; migration 20261030000300_v060_03_tenant).
-// Names and columns are 00-contract.md's "Data model names". Every one has "orgId", forced
+// Every one has "orgId", forced
 // RLS and org_isolation; the append-only ones refuse UPDATE, DELETE and TRUNCATE for every
 // role (lib/data/appendOnly.ts). "(db)" times are set by a trigger from the database clock;
 // salts default to 16 random bytes and are never passed by a writer; status sets are String
@@ -576,7 +571,7 @@ model OrganisationEvent {
   id                 String       @id @default(uuid())
   /// The column's database default is NULLIF(current_setting('app.current_org_id', true), '') (migration
   /// 20261030000300_v060_03_tenant). Prisma does not introspect a NULLIF default, so it is not repeated
-  /// here (C4 CR-2): a client create passes orgId, and lib/data/orgEvents.ts inserts without it.
+  /// here: a client create passes orgId, and lib/data/orgEvents.ts inserts without it.
   orgId              String
   org                Organization @relation(fields: [orgId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   actorId            String
@@ -690,7 +685,7 @@ model Finding {
   @@map("findings")
 }
 
-/// One question on an area finding (findings release design §6.1). Append-only, tenant-scoped; the BEFORE INSERT
+/// One question on an area finding. Append-only, tenant-scoped; the BEFORE INSERT
 /// trigger finding_lines_check_refs() refuses a line whose area finding is not source 'area' of the same project and
 /// stage, or whose decision version is not of the same project, stage and question. linkedAt is the database clock.
 model FindingLine {
@@ -844,7 +839,7 @@ model StageReview {
   @@map("stage_reviews")
 }
 
-/** sealedAt is the transaction's time (trigger seals_db_time; gap G012). */
+/** sealedAt is the transaction's time (trigger seals_db_time). */
 model Seal {
   id               String           @id @default(uuid())
   orgId            String
@@ -874,8 +869,8 @@ model Seal {
 }
 
 /**
- * issuedAt is written by DOC-a: a whole second within the 120 s up to the database clock
- * (CHECK and trigger issued_documents_check_insert, gap G065). pdf and plainText are written
+ * issuedAt is written by the document issue code (lib/data/documents.ts): a whole second within the 120 s up to the database clock
+ * (CHECK and trigger issued_documents_check_insert). pdf and plainText are written
  * at issue and nulled only by the operator's erasure functions.
  */
 model IssuedDocument {
@@ -890,7 +885,7 @@ model IssuedDocument {
   /// DocumentType.
   documentType    String
   templateVersion String
-  /// TypedFieldValue[]; each element's salt is written by DOC-a (finding R2-11).
+  /// TypedFieldValue[]; each element's salt is written by the document issue code (lib/data/documents.ts).
   typedFields     Json        @default("[]")
   pdf             Bytes?
   plainText       String?
@@ -1013,7 +1008,7 @@ model Tombstone {
 }
 
 /**
- * Owner answer A1 (contract New models row, round 9): the receipt of a retry-keyed write
+ * The receipt of a retry-keyed write
  * whose effect is not an IdempotentTable row. Written by idempotentWrite's receipt mode;
  * result holds only non-secret response fields; no status column.
  */

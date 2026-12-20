@@ -5,37 +5,31 @@ import { identityDb } from '../lib/data/identity';
 import { installConsoleRedaction } from '../lib/redact';
 
 /**
- * Human-partner decision (2026-08-05): `.env.example` and this script used
- * to ship a real, working default admin credential
- * (`ADMIN_PASSWORD="change-me-on-first-login"`) — public in every clone of
- * this repository. The `mustChangePassword` gate that was meant to contain
- * that was found dead earlier this phase (a JWT claim `proxy.ts` read had
- * been removed elsewhere on the branch, so the check silently evaluated to
- * `undefined`); it is fixed now, but a defence that depends on a redirect
- * firing is the wrong shape for a credential that ships in source. The fix
- * is to stop shipping one, not to shore up the gate that catches it after
- * the fact.
+ * Neither `.env.example` nor this script ships a default admin credential.
+ * Both used to ship a real, working one
+ * (`ADMIN_PASSWORD="change-me-on-first-login"`), public in every clone of
+ * this repository. A defence that depends on a redirect firing (the
+ * `mustChangePassword` gate) is the wrong shape for a credential that ships
+ * in source. The fix is to stop shipping one, not to shore up the gate that
+ * catches it after the fact.
  *
  * Both literals below have shipped as a working admin password in this
- * repository at one time or another — `change-me-on-first-login` in
- * `.env.example` (removed by this same change), `changeme123` as this
- * file's own in-code fallback before this change. Refusing both, not just
- * the currently-documented one, closes the credential these words name AND
- * the class of "a fallback default nobody read the warning on."
+ * repository at one time or another: `change-me-on-first-login` in
+ * `.env.example`, `changeme123` as this file's own in-code fallback. Both
+ * have since been removed. Refusing both, not just the currently-documented
+ * one, closes the credential these words name AND the class of "a fallback
+ * default nobody read the warning on."
  */
 const KNOWN_BAD_ADMIN_PASSWORDS = new Set(['change-me-on-first-login', 'changeme123']);
 
 /**
- * `pr-review-toolkit:silent-failure-hunter` trigger (AGENTS.md §2): a seed
- * script that warns about a bad password and proceeds anyway is a seed
- * whose warning nobody reads — the whole point of this change is that the
- * previous defence (a redirect that was supposed to force a password
- * change) silently failed to fire. This throws instead, which the caller
+ * A seed script that warns about a bad password and proceeds anyway is a
+ * seed whose warning nobody reads. This throws instead, which the caller
  * (either the `import.meta.url` exit guard below, or a test driving
  * `main()` directly) surfaces as a hard failure, not a console line among
  * many.
  *
- * RL 2.3 / 7.12: the password is never generated and never printed. The
+ * The password is never generated and never printed. The
  * migrator container logs to the host journal, so anything this script
  * prints is kept for the log retention period. An unset (or empty)
  * `ADMIN_PASSWORD` used to mean "generate a random one and print it once";
@@ -74,18 +68,16 @@ function resolveAdminPassword(): string {
  * statement: the platform role is the PLATFORM role (a non-tenant column), and the password is a shared
  * default the person must change at first login.
  *
- * T7d (final Plan 1b review, 2026-08-05): if `ADMIN_EMAIL` already exists —
- * because someone registered through the UI first, racing the seed, or a
- * prior seed run created the user but the process died before the role
- * promotion below — the old code printed a success tick and returned
- * WITHOUT checking or setting `role: 'admin'`. An operator running this
- * script to get their first platform admin could be left with NO platform
- * admin at all and no recovery path, because promoting a user requires an
- * existing admin to do it through `/admin/users` — misleading success,
- * plus a lockout. The fix: an existing user is still promoted to
- * `role: 'admin'` if not already, and the log line reports what actually
- * happened (created / promoted / already admin) instead of a blanket
- * checkmark for a branch that may have been a no-op.
+ * If `ADMIN_EMAIL` already exists — because someone registered through the
+ * UI first, racing the seed, or a prior seed run created the user but the
+ * process died before the role promotion below — the existing user is still
+ * promoted to `role: 'admin'` if not already, and the log line reports what
+ * actually happened (created / promoted / already admin) instead of a
+ * blanket checkmark for a branch that may have been a no-op. Without the
+ * promotion, an operator running this script to get their first platform
+ * admin could be left with NO platform admin at all and no recovery path,
+ * because promoting a user requires an existing admin to do it through
+ * `/admin/users`.
  *
  * Exported (not just called at the bottom of this file) so
  * `__tests__/integration/seed.test.ts` can drive it directly, against the
@@ -108,7 +100,7 @@ export async function main() {
       data: { email: adminEmail, name: adminName, passwordHash, role: 'admin', mustChangePassword: true },
     });
 
-    // No address and no password in any line below (RL 2.3 / 7.12): this output goes to
+    // No address and no password in any line below: this output goes to
     // the host journal under the migrator's tag.
     console.log('✅ Admin user created (must change password on first login)');
   } else if (existingAdmin.role !== 'admin') {

@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
 
 /**
- * NFR-PERF-02's first-visit transfer through the production nginx configuration (SRS line 3195; 12.2 steps 2 and 8): the
+ * NFR-PERF-02's first-visit transfer through the production nginx configuration (SRS 12.2 steps 2 and 8): the
  * app on `next start`, then nginx in front from scripts/nginx-test/up.sh (the production default.conf, rendered for the
  * local network by render.mjs), and e2e/first-visit-transfer.spec.ts measured through it, so the bytes counted are the
  * ones a browser receives from nginx: its compression, its headers and its protocol (HTTP/2 once default.conf enables it
@@ -12,7 +12,7 @@ import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
  *   npm run build
  *   CI=1 E2E_NGINX_URL=https://127.0.0.1:<8440+K> npx playwright test -c playwright.perf-nginx.config.ts
  *
- * The browser reaches nginx by its one server name, with no port (R15-1): Chromium maps makrai.org:443 to the local nginx
+ * The browser reaches nginx by its one server name, with no port: Chromium maps makrai.org:443 to the local nginx
  * port, so the TLS handshake carries the name default.conf serves (its default_server refuses a handshake without one,
  * `ssl_reject_handshake on`) and the Origin header has no port (lib/http/sameOrigin.ts compares hosts). Every request of
  * the spec goes through the browser: a Node request context would resolve makrai.org through DNS, to the real site, so
@@ -21,9 +21,9 @@ import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
  * The app runs with the test seams on and the fixture content, as playwright.config.ts's server does, because the spec's
  * default run measures the fixture's 28-question stage and makes its accounts with the record fixture builder on the
  * slot's database. No mail catcher: RESEND_API_KEY is blank, so an invitation is still created and answers 201 with its
- * acceptUrl (playwright.config.ts, D-188). Nothing already running is reused (`reuseExistingServer` false).
+ * acceptUrl (playwright.config.ts). Nothing already running is reused (`reuseExistingServer` false).
  */
-const port = e2ePort(process.env); // H0's rule: unset outside CI throws
+const port = e2ePort(process.env); // unset outside CI throws
 const nginxUrl = process.env.E2E_NGINX_URL ?? '';
 const m = /^https:\/\/127\.0\.0\.1:(\d{4,5})$/.exec(nginxUrl);
 if (!m || Number(m[1]) < 8440) throw new Error('E2E_NGINX_URL must be https://127.0.0.1:<8440+K> (scripts/nginx-test/up.sh)');

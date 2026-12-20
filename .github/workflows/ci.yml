@@ -2,12 +2,11 @@ name: CI
 
 # Runs on every push (every branch, not just main) and every pull request.
 #
-# Scoped this way on purpose: D-146 (docs/DEFERRED_REGISTER.md) is not "main
-# has no CI", it is "nothing runs the guards this project already wrote
-# unless a person remembers to" -- and the concrete example that row cites is
-# `npm run lint` failing on a PHASE BRANCH for days before anyone checked. A
-# workflow scoped only to `main` would not have caught that; it would only
-# ever see code after it already merged. `pull_request` is kept alongside
+# Scoped this way on purpose: the problem is not "main has no CI", it is
+# "nothing runs the guards this project already wrote unless a person
+# remembers to". A workflow scoped only to `main` would not catch a failing
+# guard on a branch; it would only ever see code after it already merged.
+# `pull_request` is kept alongside
 # `push` (rather than relied on alone) so a branch worked on directly, with
 # no PR open yet, still gets feedback on every push.
 #
@@ -31,8 +30,7 @@ on:
 
 # Least privilege: the workflow default is read-only. The checks only read
 # the repo and run tests, so the default GITHUB_TOKEN (read/write) is narrowed
-# to `contents: read`. (env-secrets-manager / senior-security preventive pass
-# -- see the install report for the full threat-model notes.)
+# to `contents: read`.
 #
 # One scheduled job is the exception: `security-txt-renewal`, below, has its
 # own job-level `contents: write` and `pull-requests: write`, so it can push a
@@ -91,7 +89,7 @@ jobs:
     # dev/CI-only values, composing it would trade a small amount of
     # duplication for a less readable expression -- not a clear win.
     env:
-      # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      # No Prisma checkpoint call. Guarded by __tests__/lint/telemetry-off.test.ts.
       CHECKPOINT_DISABLE: '1'
       POSTGRES_USER: makrai
       POSTGRES_PASSWORD: makrai_dev_password
@@ -106,7 +104,7 @@ jobs:
         # prisma/migrations/20260803074244_enable_rls_and_guard_trigger and
         # .../20260803140500_guard_views_and_narrow_default_privileges for
         # why: CREATE EVENT TRIGGER is superuser-only with no GRANTable
-        # alternative (D-079), and the postgres image makes POSTGRES_USER a
+        # alternative, and the postgres image makes POSTGRES_USER a
         # real database superuser on first boot -- no extra bootstrapping
         # needed to get one in CI.
         image: postgres:16-alpine
@@ -158,7 +156,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # Reads .nvmrc rather than restating it, so this cannot drift
-          # from local dev or the Dockerfile's FROM tag (D-192).
+          # from local dev or the Dockerfile's FROM tag.
           node-version-file: '.nvmrc'
           cache: 'npm'
 
@@ -183,7 +181,7 @@ jobs:
       - name: Apply migrations (as superuser)
         # Four migrations run CREATE ROLE / CREATE EVENT TRIGGER / ALTER
         # DEFAULT PRIVILEGES and are superuser-only with no GRANTable
-        # alternative (D-079) -- DATABASE_URL above already connects as
+        # alternative -- DATABASE_URL above already connects as
         # "makrai", the role the postgres image made a superuser at
         # startup.
         run: npx prisma migrate deploy
@@ -211,11 +209,11 @@ jobs:
           # 'identity_dev_password') are exactly what vitest.config.ts's
           # TEST_APP_DATABASE_URL / TEST_IDENTITY_DATABASE_URL defaults
           # expect. The script refuses them without this flag, whatever
-          # NODE_ENV says (D-076), so a CI database has to ask for them.
+          # NODE_ENV says, so a CI database has to ask for them.
           ALLOW_DEV_DB_PASSWORD: '1'
 
       - name: Install poppler-utils
-        # __tests__/unit/document-render.test.ts reads the rendered PDF back with pdftotext (C4 M2); in CI that test fails, not skips, without it.
+        # __tests__/unit/document-render.test.ts reads the rendered PDF back with pdftotext; in CI that test fails, not skips, without it.
         # This step has hung a job for 30 minutes on the runner's network: each attempt is bounded, three are made (the step cap sits above the whole loop), and the
         # final `command -v pdftotext` fails the step if none of them installed it.
         # The runner's mirror list (/etc/apt/apt-mirrors.txt) names only ubuntu.com hosts: azure.archive, archive and
@@ -248,7 +246,7 @@ jobs:
         # postgres:16-alpine service container, as it does locally and as
         # the production host does, so the client is psql 16 (it needs
         # \bind). The runner's own psql moved to 18.7 on 20 Nov 2026 (run
-        # 44755341854, D-420). usage-report-script.test.ts (D-431) also needs it: it
+        # 44755341854). usage-report-script.test.ts also needs it: it
         # runs the real script through psql in the same container.
         # (The test's own header still says CI uses the runner's psql; it is
         # a protected test, so that comment is left as it is.)
@@ -276,9 +274,9 @@ jobs:
     timeout-minutes: 45
 
     env:
-      # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      # No Prisma checkpoint call. Guarded by __tests__/lint/telemetry-off.test.ts.
       CHECKPOINT_DISABLE: '1'
-      # No Next.js telemetry from `npm run build` (the owner's answer of 2 Dec 2026, "Turn it off in CI too"). Same guard.
+      # No Next.js telemetry from `npm run build`. Same guard.
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - name: Require every unit shard to have passed
@@ -299,7 +297,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # Reads .nvmrc rather than restating it, so this cannot drift
-          # from local dev or the Dockerfile's FROM tag (D-192).
+          # from local dev or the Dockerfile's FROM tag.
           node-version-file: '.nvmrc'
           cache: 'npm'
 
@@ -331,8 +329,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Dependency-vulnerability surveillance. Until 2026-08-18 nothing here,
-      # in the decision register, or in any bot watched for advisories, so a
+      # Dependency-vulnerability surveillance. Until 2026-08-18 nothing here
+      # or in any bot watched for advisories, so a
       # critical chain in @auth/core -- the library the whole authentication
       # system rests on -- sat unnoticed for four weeks after its fix shipped.
       #
@@ -355,8 +353,8 @@ jobs:
       # that as the goal rather than the status quo.
       #
       # NOT a silent tolerance: when this fails, read the advisory and decide.
-      # The two ways past it are upgrading, or recording a register row with
-      # the reason and a pick-up trigger.
+      # The two ways past it are upgrading, or recording the reason and a
+      # trigger for picking it up.
       #
       # Runs on the daily schedule as well as on every push (see `on:` above),
       # and a red scheduled run is reported through the dead-man ping that ends
@@ -373,12 +371,12 @@ jobs:
         # next step; `tee` keeps it in the Actions log too, and pipefail keeps a
         # failed build failing this step.
         #
-        # No DATABASE_URL is set in this job (it starts no database): Plan 1c's lazy-init fix
-        # (lib/data/connection.ts's hmrSingleton) means `next build` no
-        # longer opens a database connection at import/page-data-collection
-        # time, so this step does not depend on DATABASE_URL pointing
-        # anywhere real -- verified during Plan 1c to also succeed with no
-        # DATABASE_URL set at all ("absent-or-present-and-valid").
+        # No DATABASE_URL is set in this job (it starts no database): the lazy
+        # initialisation in lib/data/connection.ts (hmrSingleton) means
+        # `next build` does not open a database connection at
+        # import/page-data-collection time, so this step does not depend on
+        # DATABASE_URL pointing anywhere real, and the build here runs with
+        # none set.
         #
         # `next build` also re-typechecks the whole project internally
         # (typescript.ignoreBuildErrors defaults to false, and
@@ -395,9 +393,8 @@ jobs:
 
       # A content read through a computed path makes the build trace the whole
       # project, which would put .env files, tests and source into
-      # .next/standalone and from there into the production image (contract
-      # "Static read paths", finding SEC-01). This fails the job when the build
-      # log says so, or when the standalone tree holds a test path, an .env*
+      # .next/standalone and from there into the production image. This fails
+      # the job when the build log says so, or when the standalone tree holds a test path, an .env*
       # file or a .ts or .tsx file under app/, lib/ or components/.
       - name: Check the standalone output
         run: node scripts/check-standalone.mjs test-results/build.log
@@ -449,7 +446,7 @@ jobs:
           fi
           curl -fsS -m 10 --retry 3 -o /dev/null "$url"
 
-  # Keeps public/.well-known/security.txt from going stale (G2-22, G2-10, M0-01).
+  # Keeps public/.well-known/security.txt from going stale.
   #
   # RFC 9116 treats a security.txt past its `Expires` as stale, and a date that is moved by hand
   # lapses on the one day nobody remembers. This job runs on the daily schedule only: it runs
@@ -474,8 +471,8 @@ jobs:
   # not run. Close it and reopen it, and they do. The repository setting "Allow GitHub Actions to
   # create and approve pull requests" must be on, or the `gh pr create` below is refused.
   #
-  # A failure here is a failed scheduled run of this workflow, the same signal the dead-man ping
-  # in `verify` does not cover and the red-main issue (Task 33) does.
+  # A failure here is a failed scheduled run of this workflow, a signal the dead-man ping
+  # in `verify` does not cover.
   security-txt-renewal:
     name: renew security.txt Expires
     if: github.event_name == 'schedule'
@@ -520,12 +517,12 @@ jobs:
             --title 'chore: renew the security.txt Expires date' \
             --body 'The Expires date in public/.well-known/security.txt had fewer than 30 days left. This moves it out by a year (scripts/renew-security-txt.mjs). This pull request was opened with GITHUB_TOKEN, so no checks have started: close it and reopen it to run them.'
 
-  # D-422: the chromium suite is split across the shards below, each a job with its own Postgres service, its own build
+  # The chromium suite is split across the shards below, each a job with its own Postgres service, its own build
   # and its own fixture, so the check no longer waits on one worker for the whole suite (~53 of the job's ~60 minutes
   # in run 45168146610). Playwright is given strategy.job-total, so changing the matrix cannot drop a slice of the
   # specs. With fullyParallel off Playwright shards whole spec files by test count, so the shards are uneven; five was
   # the best split measured on that run's per-file times (longest shard ~14 min of specs, set by
-  # e2e/no-score-crawl.spec.ts alone at ~10 min). The `e2e` job after this one keeps the check name D-203 requires.
+  # e2e/no-score-crawl.spec.ts alone at ~10 min). The `e2e` job after this one keeps the check name that branch protection requires.
   test-e2e:
     name: e2e (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     strategy:
@@ -546,13 +543,13 @@ jobs:
     # run 42184836682 was cancelled at 30 min in its last step with every
     # test step passing, after a 2-minute browser install; the install step
     # may now retry for up to 35 min.
-    # Raised from 65 to 120 on 2026-11-20 (D-421): run 44755341854 ran the
+    # Raised from 65 to 120 on 2026-11-20: run 44755341854 ran the
     # chromium suite (886 tests, 1 worker) for 62 min and was cancelled at
     # test 885, so the outage, idle sign-out and nginx steps never ran.
     # 120 covers the documented worst case: up to 35 min of browser install,
     # ~3.5 min of setup, ~62 min of suite, then the three follow-on steps.
-    # Sharding the suite across jobs is the lasting fix (D-422).
-    # Lowered from 120 to 75 on 2026-11-24 with the shards (D-422): up to 35 min of browser install, ~4 min of setup,
+    # Sharding the suite across jobs is the lasting fix.
+    # Lowered from 120 to 75 on 2026-11-24 with the shards: up to 35 min of browser install, ~4 min of setup,
     # ~14 min for the longest shard on one worker and ~4 min for the follow-on steps one shard runs, about 57 in all.
     # The shards run side by side, so the margin costs nothing unless a job hangs.
     timeout-minutes: 75
@@ -562,9 +559,9 @@ jobs:
     # the additional values this job's app process needs to actually boot
     # and serve requests, each cited against where it throws if unset.
     env:
-      # No Prisma checkpoint call (the owner's answer of 2 Dec 2026). Guarded by __tests__/lint/telemetry-off.test.ts.
+      # No Prisma checkpoint call. Guarded by __tests__/lint/telemetry-off.test.ts.
       CHECKPOINT_DISABLE: '1'
-      # No Next.js telemetry from `npm run build` (the owner's answer of 2 Dec 2026, "Turn it off in CI too"). Same guard.
+      # No Next.js telemetry from `npm run build`. Same guard.
       NEXT_TELEMETRY_DISABLED: '1'
       POSTGRES_USER: makrai
       POSTGRES_PASSWORD: makrai_dev_password
@@ -589,17 +586,17 @@ jobs:
       # is unset or empty, and it is generated at run time by the
       # `Generate NEXTAUTH_SECRET` step below instead of being a constant.
       # app/api/v1/orgs/[slug]/members/route.ts:105-108 -- throws if unset.
-      # W-1 (task-5-brief.md): an unset value here would make the invite
-      # POST short-circuit on THIS check before ever reaching Task 3's
-      # RESEND_API_KEY mechanism, silently satisfying D-188's fix without
-      # exercising it. Any syntactically-plausible address works -- no real
+      # An unset value here would make the invite POST short-circuit on THIS
+      # check (the sender check in lib/data/members.ts) before ever reaching
+      # the RESEND_API_KEY check, so the job would pass without exercising
+      # the blank RESEND_API_KEY that playwright.config.ts's webServer.env
+      # sets. Any syntactically-plausible address works -- no real
       # inbox is needed, since playwright.config.ts's webServer.env blanks
       # RESEND_API_KEY and lib/email/send.ts:32-37 throws locally before any
       # network call.
       EMAIL_FROM_ADDRESS: ci@example.test
-      # NOT part of the brief's own read/write table -- found empirically
-      # while confirming this job's server can complete a login at all, not
-      # assumed from reading source alone. `npm run start` runs `next
+      # Without this the job's server cannot complete a login at all.
+      # `npm run start` runs `next
       # start`, which sets NODE_ENV=production internally whenever NODE_ENV
       # is not already set (node_modules/next/dist/bin/next:47,66:
       # `defaultEnv` is 'production' for every subcommand but `dev`).
@@ -643,7 +640,7 @@ jobs:
       postgres:
         # Same image/health-check shape as `unit`'s service above; see
         # that block's comments for the superuser/CREATE EVENT TRIGGER
-        # rationale (D-079), which applies identically here.
+        # rationale, which applies identically here.
         image: postgres:16-alpine
         env:
           POSTGRES_USER: ${{ env.POSTGRES_USER }}
@@ -722,8 +719,8 @@ jobs:
           echo "NEXTAUTH_SECRET=$v" >> "$GITHUB_ENV"
 
       - name: Build
-        # Playwright owns the server (playwright.config.ts's `webServer`,
-        # Task 1) and, in CI, spawns it with `npm run start` -- which needs
+        # Playwright owns the server (playwright.config.ts's `webServer`)
+        # and, in CI, spawns it with `npm run start` -- which needs
         # this build to already exist. This job must NOT start its own
         # server: `reuseExistingServer` is `false` in CI
         # (playwright.config.ts, `reuseExistingServer`, `false` in `webServer`), so a server already occupying port 3000
@@ -765,7 +762,7 @@ jobs:
           node -e "const p = require('@playwright/test').chromium.executablePath(); if (!require('fs').existsSync(p)) { console.error('Playwright Chromium missing: ' + p); process.exit(1); }"
 
       - name: Build e2e fixture (Playwright 'setup' project)
-        # Task 10's `setup` project (playwright.config.ts, the `projects` list) builds the
+        # The `setup` project (playwright.config.ts, the `projects` list) builds the
         # shared 2-org x 5-role x 2-member fixture and saves 20
         # `storageState` files under the gitignored e2e/fixtures/.auth/.
         # Several specs read e2e/fixtures/manifest.json at MODULE SCOPE, so
@@ -798,8 +795,8 @@ jobs:
         # a test that only passes on a retry still reports the RUN as
         # green, measured elsewhere at 96.3% green with a flake fully alive.
         # "Green" here means zero retries consumed.
-        # --shard (D-422): this job runs its own slice of the chromium specs; the matrix above says how many slices.
-        # --workers=1 (D-422 review I2): playwright.config.ts sets no worker count, so Playwright takes half the runner's
+        # --shard: this job runs its own slice of the chromium specs; the matrix above says how many slices.
+        # --workers=1: playwright.config.ts sets no worker count, so Playwright takes half the runner's
         # CPUs, and GitHub has handed out both 2- and 4-vCPU runners (1 and 2 workers). The suite was validated on 1.
         run: npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
@@ -819,7 +816,7 @@ jobs:
       # content it skips, so it runs here, in a command of its own, once. --no-deps reuses the fixture the "Build e2e
       # fixture" step left (the content project publishes all three fixture versions, 0.0.3-fixture included); the spec
       # builds its own organisation and signs its own users in. It follows the outage test, which must come straight after
-      # the suite. Shard 4 runs no other extra command; its time is not yet measured in CI (see the D-422 note below).
+      # the suite. Shard 4 runs no other extra command; its time is not yet measured in CI (see the note on shard 2 below).
       - name: Run the area findings spec (E2E_CONTENT=areas)
         if: matrix.shard == 4
         run: E2E_CONTENT=areas npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 e2e/findings-areas.spec.ts
@@ -852,7 +849,7 @@ jobs:
         if: matrix.shard == 3
         run: npx playwright test --project=firefox-focus --no-deps --fail-on-flaky-tests --workers=1
 
-      # Review Focus RF-3 (e2e/decision-idle-signout.spec.ts, FR-DEC-06, UX-43): a draft survives an idle sign-out and comes
+      # e2e/decision-idle-signout.spec.ts (FR-DEC-06, UX-43): a draft survives an idle sign-out and comes
       # back after Sign in again. It needs the 180-second idle limit (the floor of lib/auth/idle.ts) in the environment of
       # the server Playwright starts for this command, so it runs in a command of its own; the suite's step above leaves
       # the 12-hour limit, under which the spec skips. It follows the outage test, which must come straight after the suite
@@ -869,7 +866,7 @@ jobs:
       # (next start, from the build above) and nginx (scripts/nginx-test/up.sh 0, which uses the image pulled here by
       # digest and --pull=never) and stops all three; this step starts no server of its own. No secret is added: the
       # app is given RESEND_API_KEY=re_test_local and talks to the catcher only.
-      # D-422: these three steps and the idle sign-out step above run once, on shard 2, the shortest shard in run
+      # These three steps and the idle sign-out step above run once, on shard 2, the shortest shard in run
       # 45168146610 (~7 min of specs against ~14 for the longest), so the ~4 minutes they take do not lengthen the check.
       # That is a snapshot: Playwright splits the files by test count, so adding specs, changing the matrix or the worker
       # count moves files between shards. Whoever does any of those re-measures the legs and re-picks this shard.
@@ -898,7 +895,7 @@ jobs:
             test-results/server.log
           retention-days: 7
 
-  # D-422: the check named `e2e` (required on `main` since D-203; see the comment below) is this job, now that the
+  # The check named `e2e` (required on `main`; see the comment below) is this job, now that the
   # suite runs in the shards above. It runs whatever they did and passes only when every shard passed: a failed,
   # cancelled or skipped shard makes it fail. The result reaches the script through env, not interpolated into it.
   e2e:
@@ -915,29 +912,15 @@ jobs:
           echo "e2e shards: $RESULT"
           [ "$RESULT" = success ]
 
-# THIS JOB IS A REQUIRED STATUS CHECK on `main`, as of 2026-08-12 (D-203).
+# THIS JOB IS A REQUIRED STATUS CHECK on `main`, as of 2026-08-12.
 # Branch protection requires both `lint, typecheck, test, build` and `e2e`,
 # with enforce_admins on -- so there is no override, and a red run here
 # blocks every merge. Verified by attempting the thing it prevents: a direct
 # push to `main` was refused with "2 of 2 required status checks are
-# expected". D-203 records the demotion path if this check ever starts
-# blocking correct work rather than catching incorrect work.
-#
-# (The comment previously here said the opposite -- that the job was
-# deliberately not required, and that D-195 was still open and must be
-# resolved first. Both were true when written and became false in the same
-# branch. Corrected at the Phase 1d-i C6 exit, where the security review
-# caught the file describing itself wrongly.)
-#
-# D-185's `test.fixme()` quarantine on e2e/assessment-flow.spec.ts REMAINS in
-# place, so the assessment happy path -- create, answer, complete, report,
-# download PDF -- is NOT covered by this gate. Its root cause is now known
-# (a stale assessment GET response overwrites recorded answers) and is
-# recorded in that row; the fix has no owner yet.
+# expected".
 #
 # One coupling to know before changing how the rate limiter derives a client
-# IP (D-199): e2e/fixtures/auth.setup.ts gives each of its 20 seats a
-# synthetic `x-forwarded-for` precisely because `POST:/api/auth` caps at 15
-# per identifier. Making the limiter ignore that header -- which is D-199's
-# whole point -- collapses all 20 logins onto one identifier in CI, kills the
-# fixture at login 16, and fails every test in this job. See D-199.
+# address: e2e/fixtures/auth.setup.ts gives each of its seats a synthetic
+# `x-forwarded-for`, so that the seats do not share one rate-limit identifier.
+# Making the limiter ignore that header puts every seat's requests on one
+# identifier in CI.
