@@ -59,7 +59,7 @@ function seamRoot(): string | null {
 }
 
 /**
- * A semver or file name may not reach outside its directory or name the directory itself (H-S10): no separator,
+ * A semver or file name may not reach outside its directory or name the directory itself: no separator,
  * no "..", no NUL, and not empty or ".".
  */
 const PATH_LIKE = /[/\\\0]|\.\.|^\.?$/;

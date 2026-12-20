@@ -12,10 +12,10 @@ import { e2ePort, e2eBaseURL } from '../../e2e/helpers/port';
 const asEnv = (env: Record<string, string>) => env as NodeJS.ProcessEnv;
 
 /**
- * H-S7: a Playwright run must never attach to another
- * builder's server. The first two tests pin the helper; the `describe` below
- * pins the property itself, which is about `playwright.config.ts` as it loads:
- * a helper that throws proves nothing if the config never calls it.
+ * A Playwright run must never attach to another builder's server. The first
+ * two tests pin the helper; the `describe` below pins the property itself,
+ * which is about `playwright.config.ts` as it loads: a helper that throws
+ * proves nothing if the config never calls it.
  */
 
 it('NFR-MNT-03 (harness): an unset E2E_PORT outside CI throws', () => {
@@ -113,7 +113,7 @@ describe('playwright.config.ts as it loads', () => {
     const server = config.webServer as { command: string; url: string; reuseExistingServer: boolean };
     expect(server.url).toBe('http://localhost:3104');
     // Never reuse a server that is already listening: a taken port must fail
-    // loudly, or a run could test another server (H-S7).
+    // loudly, or a run could test another server.
     expect(server.reuseExistingServer).toBe(false);
     // `mkdir -p`: Playwright removes test-results/ before it starts the web
     // server (node_modules/playwright/lib/runner/index.js, createGlobalSetupTasks
