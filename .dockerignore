@@ -21,6 +21,12 @@
 .env.*
 !.env.example
 *.pem
+# A pattern with no slash matches at the context root only (unlike
+# .gitignore), so the same names are repeated for every other directory.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
 
 # Playwright storageState files: live session cookies for the end-to-end
 # fixture accounts.
