@@ -51,7 +51,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
