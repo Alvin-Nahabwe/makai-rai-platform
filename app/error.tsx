@@ -6,14 +6,14 @@ import { pageTitle } from '@/lib/ui/title';
 
 /**
  * The page a person sees when a page fails on the server (NFR-OBS-05, NFR-AVL-04). It says what did not happen,
- * what is safe and what to do (SRS 7.5.7, line 2544), and shows the support reference to read out.
+ * what is safe and what to do (SRS 7.5.7), and shows the support reference to read out.
  *
- * It renders fixed words and the reference, and never `error.message` or the stack (H-S5): for a server-side
+ * It renders fixed words and the reference, and never `error.message` or the stack: for a server-side
  * failure Next hands this component an error whose message is generic and whose `digest` matches the server's own
  * log line, but a value thrown in a client component arrives as it was thrown. The reference is `error.digest`,
  * shown only when it is a short string of letters, digits, `-` and `_`. An error with none is a failure in the
- * browser, where "something went wrong on our side" would be untrue, so it gets its own words and no reference (owner
- * default B41). The words are `lib/errors/copy.ts`'s.
+ * browser, where "something went wrong on our side" would be untrue, so it gets its own words and no
+ * reference. The words are `lib/errors/copy.ts`'s.
  *
  * Next 16 passes `retry` (re-fetch and re-render the children) in place of the earlier `reset`
  * (node_modules/next/dist/docs/app/api-reference/file-conventions/error.md). The main landmark is
@@ -36,7 +36,7 @@ export default function ErrorPage({ error, retry, footer = true }: { error: unkn
     <main id="main-content" tabIndex={-1} className="public-layout">
       {/* React 19 hoists this into the head: a failed page's own metadata never resolved, so the tab still names the screen. */}
       <title>{pageTitle(ERRORS_COPY.titles.error)}</title>
-      {/* The boundary has caught the error, so neither window listener will see it: report it unless it came from the server (D-430). It is its own component so
+      {/* The boundary has caught the error, so neither window listener will see it: report it unless it came from the server. It is its own component so
           this page stays a plain function of its props, and `app/global-error.tsx` renders this page, so the last-resort page reports too. */}
       <BoundaryErrorReport error={error} />
       <div className="auth-card" style={{ maxWidth: 520, margin: '3rem auto' }}>

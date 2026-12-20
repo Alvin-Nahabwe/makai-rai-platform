@@ -18,11 +18,11 @@ import { Callout } from '@/components/ui/Callout';
 import { LEGAL_LINK_STYLE, LEGAL_PAGE_STYLE, LegalTextView, legalTextHeading } from '@/components/legal/LegalTextView';
 
 /**
- * S-06, one version (FR-ACC-02, SRS line 479: "/legal/privacy/<old-version>"): that version's text, version,
+ * S-06, one version (FR-ACC-02: "/legal/privacy/<old-version>"): that version's text, version,
  * date and hash, at an address whose content never changes, public (no `requireIdentity`). Every (kind,
  * version) of the registry is rendered at build and any other pair is a 404 (`dynamicParams = false`); the page
  * also answers 404 itself for a pair the registry does not hold, so `[version]` is only ever compared with the
- * registry's own version strings and never builds a file path (obligation A15).
+ * registry's own version strings and never builds a file path.
  */
 
 export const dynamicParams = false;

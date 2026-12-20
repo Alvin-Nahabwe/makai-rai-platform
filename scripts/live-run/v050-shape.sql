@@ -1,6 +1,6 @@
--- The v0.5.0-shaped database of SRS 12.2 step 3 (line 4983), for the live run's deploy and rollback rehearsal
--- (V-prog Task 8 Step 2; V reuses it). Run it on a database that the v0.5.0 migrator image has migrated and the v0.5.0
--- seed has filled (the platform administrator, owner of the seeded organisation ADMIN_ORG_NAME, A-6), as the owner role:
+-- The v0.5.0-shaped database of SRS 12.2 step 3, for the live run's deploy and rollback rehearsal.
+-- Run it on a database that the v0.5.0 migrator image has migrated and the v0.5.0 seed has filled
+-- (the platform administrator, owner of the seeded organisation ADMIN_ORG_NAME, A-6), as the owner role:
 --
 --   psql -U makrai -d makrai -v ON_ERROR_STOP=1 -v synthetic_slug=<SYNTHETIC_ORG_SLUG> -v password_hash=<bcrypt hash> \
 --        -f scripts/live-run/v050-shape.sql

@@ -10,7 +10,7 @@ import { toResponse } from '@/lib/http/toResponse';
 import type { SealRequest } from '@/types/api';
 
 /**
- * The body is exactly `SealRequest` (obligation A1): any other key, such as a manifest, a sealer, a time or a
+ * The body is exactly `SealRequest`: any other key, such as a manifest, a sealer, a time or a
  * number, is refused on its field, since every value a seal holds comes from the server's rows, the session and
  * the database clock.
  */
@@ -27,10 +27,10 @@ export function parseSealRequest(body: unknown): SealRequest {
 }
 
 /**
- * Contract route row 13: seal a stage review (FR-REV-03). Same-origin check, then the gate (no session 401, not a
+ * Seal a stage review (FR-REV-03). Same-origin check, then the gate (no session 401, not a
  * member 404, a role without `review:seal` 403), then the body, then the digest of the path ids and the body (so a
- * request id reused against another review answers 409 `request_id_reused`, contract Services intro; `slug` is
- * left out, finding FID-08), then the service. 201 with the new seal; 200 with the same seal on a replay.
+ * request id reused against another review answers 409 `request_id_reused`; `slug` is
+ * left out), then the service. 201 with the new seal; 200 with the same seal on a replay.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string; id: string; reviewId: string }> }) {
   const { slug, id, reviewId } = await params;

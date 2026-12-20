@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Load script for the server response budgets of NFR-PERF-04 (SRS line 3207).
+// Load script for the server response budgets of NFR-PERF-04.
 //
 //   node scripts/load/save-decisions.mjs --base <url> --users 10 --seconds 60
 //
@@ -11,11 +11,11 @@
 //
 //   op=<name> p95ms=<n> budgetms=<300|800|3000|15000|10000> n=<count>
 //
-//   save-decision      POST   .../projects/<id>/decisions            route 1, 300 ms
+//   save-decision      POST   .../projects/<id>/decisions            300 ms
 //   render-s10-s11     GET    S-10 and S-11 pages, full response     800 ms
-//   seal-stage         POST   .../reviews/<id>/seals                  route 13, 3 s
-//   generate-document  POST   .../reviews/<id>/documents              route 16, 15 s
-//   team-export        GET    .../export, time to first byte          route 20, 10 s
+//   seal-stage         POST   .../reviews/<id>/seals                  3 s
+//   generate-document  POST   .../reviews/<id>/documents              15 s
+//   team-export        GET    .../export, time to first byte          10 s
 //
 // An operation whose route answers 501, or 404 with something other than the API's JSON (the route is not
 // there yet: a stub, or a page that does not exist), prints `op=<name> pending` and counts as not measured. A
@@ -24,7 +24,7 @@
 // while the other is pending: `op=render-s10-s11 partial pending=S-11 p95ms=...`.
 // Other answers than a success are counted: `errors=<k> firstStatus=<s>`; a 409 base_version_moved on a save and the
 // export's 429 are counted as `expected409=<k>` and `expected429=<k>` instead, and are not errors. A timeout enters the p95 as 60000 ms.
-// The export is limited to 3 an hour per organisation (route 20), so it is timed twice per run at most.
+// The export is limited to 3 an hour per person (lib/rate-limit.ts), so it is timed twice per run at most.
 //
 // `--only <op>[,<op>]` runs the named operations alone (names as in the table above), so one budget can be measured
 // without the others sharing the server: `--only render-s10-s11` sends no save, review, seal, document or export. Each
@@ -285,10 +285,10 @@ const SIGN_IN_PATIENCE_MS = 60_000;
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * The milliseconds to wait before sending a sign-in request again, or null for "do not retry" (R16-6). Only a 429 waits:
- * through nginx every seat shares one client address and its `auth_login` zone answers 429 to a burst. The wait is the
- * `Retry-After` header when it is a whole number of seconds of at least 1, else 2 seconds (nginx's own 429 carries none);
- * it is null when the wait would take the seat's total past 60 seconds.
+ * The milliseconds to wait before sending a sign-in request again, or null for "do not retry". Only a 429 waits: the
+ * app answers 429 to sign-ins past its process-wide ceiling (lib/auth/signInAdmission.ts). The wait is the
+ * `Retry-After` header when it is a whole number of seconds of at least 1, else 2 seconds; it is null when the wait
+ * would take the seat's total past 60 seconds.
  * @param {number} status
  * @param {string | null} retryAfter
  * @param {number} waitedMs what this seat has already waited
@@ -372,7 +372,7 @@ export function record(s, key, status, ms, answer = {}) {
     o.pending += 1;
     return;
   }
-  // An answer a correct server gives is counted as that and as nothing else: V's rule is errors=0 with expected409 at most --users.
+  // An answer a correct server gives is counted as that and as nothing else: the rule is errors=0 with expected409 at most --users.
   if (status === 409 && key === 'save-decision' && answer.code === 'base_version_moved') {
     o.expected409 += 1;
     return;
@@ -429,7 +429,7 @@ export function renderReport(s, { allowPending = false, only = null } = {}) {
     const partial = notThere.length > 0 ? `partial pending=${notThere.map((p) => p.label).join(',')} ` : '';
     lines.push(`op=${op} ${partial}p95ms=${value} budgetms=${budget} n=${samples.length}${detail}`);
     if (notThere.length > 0) pending.push(`${op} (${notThere.map((p) => p.label).join(', ')})`);
-    // V's rule is errors=0, and `errors` holds only answers a correct server does not give (expected 409s and 429s are
+    // The rule is errors=0, and `errors` holds only answers a correct server does not give (expected 409s and 429s are
     // counted apart), so any error fails the run, whether or not the operation also has samples.
     if (value > budget || sum('errors') > 0) failed = true;
   }
@@ -441,8 +441,8 @@ export function renderReport(s, { allowPending = false, only = null } = {}) {
 }
 
 /**
- * What one save sends. The `reason` carries the virtual user and its sequence (`load u<i> #<n>`): DEC-a refuses a save
- * equal to the current version with 422, so a repeated body would be refused after a user's first, and two users on one
+ * What one save sends. The `reason` carries the virtual user and its sequence (`load u<i> #<n>`): a save equal to the
+ * current version is refused with 422, so a repeated body would be refused after a user's first, and two users on one
  * question must not send the same text either.
  * @param {{ requestId: string, stage: string, questionId: string, baseVersion: number | null, userId: string, i: number, n: number, today: string }} a
  */
@@ -471,7 +471,7 @@ export function selectSeats(users, slug, wanted) {
   return seats.slice(0, wanted);
 }
 
-/** A seat sends at most this many requests to one path in any 60 s window: K0b's default limit is 60 a minute per user per path. */
+/** A seat sends at most this many requests to one path in any 60 s window: the default limit is 60 a minute per user per path. */
 const PACE_LIMIT = 50;
 const PACE_WINDOW_MS = 60_000;
 
@@ -515,7 +515,7 @@ export function createPacer({ now = () => performance.now(), sleep = defaultSlee
   };
 }
 
-/** The most requests of each kind one seat sends in a run: the per-user limits of an hour (00-contract.md:1061-1062). */
+/** The most requests of each kind one seat sends in a run: the per-user limits of an hour. */
 export const SEAT_LIMITS = Object.freeze({ 'seal-stage': 20, 'generate-document': 10 });
 
 /**
@@ -675,8 +675,8 @@ async function main(argv) {
     throw e;
   }
 
-  // One seat at a time, before the measured window opens (R16-6): through nginx every seat shares one client address and
-  // its auth_login zone answers 429 to a burst, so the seats are not signed in together, and no sign-in is in a p95.
+  // One seat at a time, before the measured window opens, so no sign-in is in a p95. A sign-in the app answers with
+  // 429 (its process-wide ceiling, lib/auth/signInAdmission.ts) waits and is sent again.
   const sessions = [];
   try {
     for (const [k, u] of seats.entries()) sessions.push(await signIn(target, connected, u, `10.43.0.${k + 1}`));

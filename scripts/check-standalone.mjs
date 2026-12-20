@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // node scripts/check-standalone.mjs <build-log>
 //
-// Run from the project root right after `npm run build` (the CI job that builds does this, and every
-// build check in the v0.6.0 plan uses it). It fails when the build traced more of the project than it
-// should have, which is how a test fixture, an `.env` file or application source ends up in the
-// production image (contract "Static read paths", finding SEC-01):
+// Run from the project root right after `npm run build` (the CI job that builds does this). It fails
+// when the build traced more of the project than it should have, which is how a test fixture, an `.env`
+// file or application source ends up in the production image:
 //
 //   - the build log says the whole project was traced, or traced something unintentionally; or
 //   - `.next/standalone` holds a `__tests__` path outside `node_modules`, any `.env*` file, or a `.ts`
@@ -23,7 +22,7 @@ const logPath = process.argv[2];
 const standalone = join('.next', 'standalone');
 const findings = [];
 // umd/package.json says {"type":"commonjs"}: without it the root package's "type":"module" makes umd/index.js load as
-// ESM, and every job answers `bcrypt.compareSync is not a function` (C4 pool re-review m2).
+// ESM, and every job answers `bcrypt.compareSync is not a function`.
 // The working report's render worker (lib/documents/render/pdfWorkerPool.ts starts it by path) and what it imports outside the trace.
 const RUNTIME_FILES = [
   'lib/auth/passwordHashWorker.js', 'node_modules/bcryptjs/package.json', 'node_modules/bcryptjs/umd/index.js', 'node_modules/bcryptjs/umd/package.json',

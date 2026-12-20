@@ -44,14 +44,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * S-32, Projects: one list, active and archived, active rows first and then archived
  * ones, each group most recently changed first. A long list (UX-37, UX-40), so the one list shows 50 and one "Show more"
  * link asks for more with `?shown=`, after a line that counts what is shown and the archived projects not shown yet. With
- * no project at all, New project is the empty state's own action, not the header's (design review 20). Every member reads; unarchive is for owners and admins (T12.1).
+ * no project at all, New project is the empty state's own action, not the header's. Every member reads; unarchive is for owners and admins.
  *
  * `?for=findings` is the rail's Findings link. It goes to the findings of the project in `last`
- * when that is one of the rows this organisation's own read just returned (S1), else of the organisation's only project;
+ * when that is one of the rows this organisation's own read just returned, else of the organisation's only project;
  * otherwise the page asks the person to choose, and every project links to its findings. A `last` that matches no row,
- * whatever it is, takes exactly the path of no `last` (S2): another organisation's id, a deleted one, a malformed or
+ * whatever it is, takes exactly the path of no `last`: another organisation's id, a deleted one, a malformed or
  * repeated value, and an upper-case copy of a real id, which isUuid accepts but no row's (lower-case) id equals. The
- * address is built from the row's id and the route's slug, never from the query's text (S3). With no project at all there
+ * address is built from the row's id and the route's slug, never from the query's text. With no project at all there
  * is nothing to choose, so the page is exactly as without `for`.
  */
 export default async function ProjectsPage({
@@ -75,7 +75,7 @@ export default async function ProjectsPage({
   const rows = [...active.map((p) => ({ ...p, archived: false })), ...archived.map((p) => ({ ...p, archived: true }))];
   const page = pageOf(rows, shown, LIST_PAGE_SIZE);
   const canCreate = can(ctx.role, 'project:create');
-  // While more remain: how many are shown, and the archived ones not shown yet, as C8 lists them last (design review 15).
+  // While more remain: how many are shown, and the archived ones not shown yet, as the list puts them last.
   const archivedHidden = archived.length - page.items.filter((p) => p.archived).length;
   return (
     <div className="page-content">

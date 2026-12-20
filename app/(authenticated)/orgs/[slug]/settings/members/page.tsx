@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /**
  * S-22, Members (FR-MEM-01 to FR-MEM-05; UX-37, UX-40). Members are a long list: the first 50 show, and
  * "Show more" is a plain link to the same page with a larger `shown` (no prefetching link). Only roles that hold
- * `member:invite` are given the pending invitations, whose addresses other members must not see (obligation M10).
+ * `member:invite` are given the pending invitations, whose addresses other members must not see.
  */
 export default async function MembersSettingsPage({
   params,
@@ -56,7 +56,7 @@ export default async function MembersSettingsPage({
   const mayInvite = can(ctx.role, 'member:invite');
   const invitations = mayInvite ? await listInvitations(ctx, new Date()) : [];
 
-  // The line under the heading says what Owners and Admins do here; other roles get none (audit D OR3).
+  // The line under the heading says what Owners and Admins do here; other roles get none.
   return (
     <div className="page-content">
       <PageHeader title={ORG_COPY.titles.members} lead={mayInvite && <p>{ORG_COPY.members.lead}</p>} />

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Renders docker/nginx/default.conf for a local run with nginx in front of the app (SRS 12.2 step 2; NFR-SEC-06;
-// contract "Further cross-unit symbols", gap G101). Usage:
+// Renders docker/nginx/default.conf for a local run with nginx in front of the app (SRS 12.2 step 2; NFR-SEC-06). Usage:
 //
 //   node scripts/nginx-test/render.mjs <outDir> <upstream host:port> [--template <file>]
 //

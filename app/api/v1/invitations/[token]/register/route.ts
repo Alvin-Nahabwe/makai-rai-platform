@@ -17,20 +17,20 @@ import { logSecurityEvent } from '@/lib/security-logger';
 import { collectErrors, validatePassword, validateString } from '@/lib/validate';
 import { ACCEPTED_KINDS } from '@/types/legal';
 
-/** `://` or `www.` in any case (FR-MEM-01, SRS line 591). */
+/** `://` or `www.` in any case (FR-MEM-01). */
 const WEB_ADDRESS = /:\/\/|www\./i;
 
 const accountExists = () => new AppError(409, 'account_exists', INVITATION_COPY.accountExists);
 
 /**
- * Contract route row 31 (FR-ACC-01, FR-ACC-03, FR-ACC-10): creates an account for the holder of a
+ * Registration (FR-ACC-01, FR-ACC-03, FR-ACC-10): creates an account for the holder of a
  * pending, unexpired invitation, with its three acceptances and its membership in one transaction
  * (`registerFromInvitation`), then emails E-06 to the invited address. 201 `{ orgSlug }`.
  *
  * Order: the origin check; the invitation by its token (410 M-23 for every unusable case, before
  * any password is hashed, so a bogus token costs no bcrypt work); name and password (422); the
  * three acceptances, `[{ kind, version }]` (422 naming the first missing, M-25); each version the
- * one S-04 showed and still current (409 `legal_text_changed` with M-39, threat A5); an existing
+ * one S-04 showed and still current (409 `legal_text_changed` with M-39); an existing
  * account for the email (409 `account_exists`); then the write. The email comes from the
  * invitation row, the role from it through the definer, and each acceptance's version and hash
  * from the registry: the body supplies only `name`, `password` and `acceptances`, and nothing else
@@ -49,10 +49,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
     const body = await bodyOf(req);
     const name = validateString(body.name, 'name', 100, true, 'name');
     // validateString trims: a name of spaces only reads as empty, and S-04 requires a name (7.4.2), in the client's words.
-    // An empty, missing or blank name says "Enter your name." (A 165, 272); the field key and the status are the same as ever.
+    // An empty, missing or blank name says "Enter your name."; the field key and the status are the same as ever.
     const emptyName = body.name === undefined || body.name === null || body.name === '' || (name.error === null && name.value.length === 0);
     const blankName = emptyName ? { field: 'name', message: INVITATION_COPY.nameRequired } : null;
-    // FR-MEM-01 (obligation M9): a name that reads as a link is shown to colleagues and on S-04, so sign-up refuses it.
+    // FR-MEM-01: a name that reads as a link is shown to colleagues and on S-04, so sign-up refuses it.
     const linkName = name.error === null && WEB_ADDRESS.test(name.value) ? { field: 'name', message: INVITATION_COPY.nameHasWebAddress } : null;
     const fieldErrors = collectErrors([blankName ?? name.error ?? linkName, validatePassword(body.password)]);
     if (fieldErrors.length > 0) throw new ValidationFailed(fieldErrors);
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
         fields: missing.map((k) => ({ field: `acceptances.${k}`, message: m25(k) })), missing,
       });
     }
-    // Threat A5: each acceptance is of the version S-04 showed; a newer one since is a 409 with M-39.
+    // Each acceptance is of the version S-04 showed; a newer one since is a 409 with M-39.
     assertCurrentVersions(accepted);
 
     // A friendly 409 before the bcrypt work; the users.email unique index is the guarantee (below).
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
     if (noticeFailure === null) {
       logSecurityEvent('AUTH_REGISTER', 'info', { userId: created.userId, details: { viaInvitation: true } });
     } else {
-      // At error, not warn: a notice FR-ACC-10 requires did not go, and an unset key repeats on every registration (SFH-4).
+      // At error, not warn: a notice FR-ACC-10 requires did not go, and an unset key repeats on every registration.
       logSecurityEvent('AUTH_REGISTER', 'error', { userId: created.userId, details: { noticeSent: false, reason: noticeFailure } });
     }
 

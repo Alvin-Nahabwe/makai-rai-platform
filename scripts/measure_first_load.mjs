@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// First-load JavaScript per route, from an existing Next.js build (NFR-PERF-01, SRS line 3189).
+// First-load JavaScript per route, from an existing Next.js build (NFR-PERF-01).
 //
 //   node scripts/measure_first_load.mjs <.next directory> [--exceptions <file>]
 //
@@ -31,15 +31,14 @@ import { gzipSync } from 'node:zlib';
 
 const PUBLIC_BUDGET_KB = 160;
 const SIGNED_IN_BUDGET_KB = 190;
-// The owner's ruling of 15 Nov 2026, 18:25 EAT (box "195 KB, covering the last merges"; it superseded the 18:00 ruling's
-// 192 KB): the question page's signed-in first-load budget is 195 KB; every other route keeps its budget. Trimming the page
-// is on the next release's list.
-// The owner's ruling of 23 Nov 2026 (box "Raise to 197 KB"): the answer-cost release measured 195.8 KB (v0.9.0: 194.8 KB) on
+// 15 Nov 2026: the question page's signed-in first-load budget is 195 KB, covering the last merges (it was 192 KB at 18:00
+// that day); every other route keeps its budget. Trimming the page is on the next release's list.
+// 23 Nov 2026: the answer-cost release measured 195.8 KB (v0.9.0: 194.8 KB) on
 // GitHub's runner (CI 45116371708); the question page's budget is now 197 KB. No trim has been made yet.
-// The owner's ruling of 4 Dec 2026 (box "Raise to 199 KB, drop lazy (Recommended)"): clean local builds measured main
-// b733bafa at 196.4 KB, D-430 at 196.9 KB and D-014 at 197.5 KB (197.3 KB in a build with its dialog loaded on press, which was
-// dropped); with both merged 198.0 KB. The question page's budget is now 199 KB. (888f5477 trimmed the page since 23 Nov.)
-// The owner's ruling of 19 Dec 2026 (box "Raise it to 201 KB"): Next 16.5.1 adds 1.1 to 2.4 KB to every route (71 of 71,
+// 4 Dec 2026: clean local builds measured main
+// b733bafa at 196.4 KB, the error report at 196.9 KB and the Report a problem button at 197.5 KB (197.3 KB in a build
+// with its dialog loaded on press, which was dropped); with both merged 198.0 KB. The question page's budget is now 199 KB. (888f5477 trimmed the page since 23 Nov.)
+// 19 Dec 2026: Next 16.5.1 adds 1.1 to 2.4 KB to every route (71 of 71,
 // against Next 16.4.6 in CI run 50349934544, Dependabot's vite 8.4.4 pull request merged with main); the question page went from 198.0 KB to 200.1 KB in a clean local build.
 // The question page's budget is now 201 KB.
 const QUESTION_PAGE_KB = 201;
@@ -49,9 +48,9 @@ const ROUTE_BUDGET_KB = new Map([
   ['/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]', QUESTION_PAGE_KB],
   ['/@project/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]', QUESTION_PAGE_KB],
 ]);
-// NFR-PERF-01 (SRS line 3189) gives every public page (S-01 to S-06, S-28) 160 KB, but a page's group in the
+// NFR-PERF-01 gives every public page (S-01 to S-06, S-28) 160 KB, but a page's group in the
 // build says "public" only for the ones under app/(public). S-05, the acceptances page, is a public page that
-// lives at app/(gate)/acceptances/page.tsx (contract, S-05 row; the gate frame's group since plan 1B Task 1), so it is
+// lives at app/(gate)/acceptances/page.tsx (the gate frame's group), so it is
 // listed here by its route directory as the build writes it. The match is exact: a child such as (gate)/acceptances/history
 // is not S-05 and keeps 190 KB.
 const PUBLIC_OUTSIDE_PUBLIC_GROUP = [

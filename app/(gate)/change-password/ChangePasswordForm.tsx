@@ -17,7 +17,7 @@ export type ChangeState =
   | { kind: 'invalid'; field: 'newPassword'; message: string } | { kind: 'error'; message: string };
 
 /**
- * What route 35's answer means for the form: 200 done; a 422 under the new password; a refusal's own words (400, 401) at
+ * What the answer of `/api/users/me/password` means for the form: 200 done; a 422 under the new password; a refusal's own words (400, 401) at
  * the top; a failure on the server as such, with its support reference when the body carries one. Only a request that got
  * no answer at all says the password is as it was.
  */
@@ -27,7 +27,7 @@ export async function changePasswordOutcome(res: Response): Promise<ChangeState>
   const field = res.status === 422 ? body?.fields?.find((f) => f.field === 'newPassword') : undefined;
   if (field) return { kind: 'invalid', field: 'newPassword', message: field.message };
   if (res.status >= 500 || !body) {
-    // An empty reference is no reference: it would print "...give this reference: ." (R1-6).
+    // An empty reference is no reference: it would print "...give this reference: .".
     const reference = typeof body?.reference === 'string' ? body.reference : '';
     return { kind: 'error', message: CHANGE_PASSWORD_COPY.serverProblem(reference || null) };
   }
@@ -35,7 +35,7 @@ export async function changePasswordOutcome(res: Response): Promise<ChangeState>
 }
 
 export interface ChangePasswordViewProps {
-  /** Gate 2 sent the person here (identity.mustChangePassword, read on the server; T3.1): no way back is offered. */
+  /** Gate 2 sent the person here (identity.mustChangePassword, read on the server): no way back is offered. */
   forced: boolean;
   currentPassword: string;
   newPassword: string;
@@ -52,8 +52,8 @@ export interface ChangePasswordViewProps {
 /**
  * S-29's form, which S-21's **Change password** opens too, in the gate frame's card: the current password
  * and one new one, no confirm field, and one Show passwords toggle for both, which aria-controls names. Forced, the lead
- * says so first and nothing links away (T3.2): the frame's Sign out is the only way out. Voluntary, the footer leads back
- * to My account. The error line sits after the submit button (spec 9.7).
+ * says so first and nothing links away: the frame's Sign out is the only way out. Voluntary, the footer leads back
+ * to My account. The error line sits after the submit button.
  */
 export function ChangePasswordView(v: ChangePasswordViewProps) {
   const invalid = v.state.kind === 'invalid' ? v.state.message : null;
@@ -73,7 +73,7 @@ export function ChangePasswordView(v: ChangePasswordViewProps) {
         <TextInput id="newPassword" name="newPassword" label={CHANGE_PASSWORD_COPY.newPassword} type={type} required
           autoComplete="new-password" value={v.newPassword} onChange={(e) => v.onNew(e.currentTarget.value)}
           hint={CHANGE_PASSWORD_COPY.hint(PASSWORD_MIN_LENGTH)} error={invalid ?? undefined} />
-        {/* The kit's Button cannot carry aria-pressed or aria-controls (ruling T16-5), so this is a native button in the kit's classes. */}
+        {/* The kit's Button cannot carry aria-pressed or aria-controls, so this is a native button in the kit's classes. */}
         <p className="password-field__toggle">
           <button type="button" className="ui-button ui-button--quiet ui-button--compact" aria-controls="currentPassword newPassword"
             aria-pressed={v.show} onClick={v.onToggleShow}>{CHANGE_PASSWORD_COPY.showPasswords}</button>
@@ -87,7 +87,7 @@ export function ChangePasswordView(v: ChangePasswordViewProps) {
   );
 }
 
-/** Posts route 35; on success every session has ended, so this browser signs out and S-01 says the password changed. */
+/** Posts `/api/users/me/password`; on success every session has ended, so this browser signs out and S-01 says the password changed. */
 export function ChangePasswordForm({ forced }: { forced: boolean }) {
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -113,7 +113,7 @@ export function ChangePasswordForm({ forced }: { forced: boolean }) {
     if (next.kind === 'done') {
       // This browser is signed out after a change, and the person signs straight back in as the same account.
       // The drafts belong to that account, so they are kept here, unlike the other person-started sign-outs. If another
-      // account signs in next on this device, `purgeOtherAccounts` clears them (NFR-PRIV-06; controller ruling, 7 Nov 2026).
+      // account signs in next on this device, `purgeOtherAccounts` clears them (NFR-PRIV-06).
       try {
         await signOut({ callbackUrl: '/login?passwordChanged=1' });
       } catch {

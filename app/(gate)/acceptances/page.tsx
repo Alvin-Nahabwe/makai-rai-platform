@@ -20,9 +20,9 @@ const ROUTE: readonly GateStop[] = [
  * S-05 (FR-ACC-03, FR-ACC-04, UX-22): the texts this account must accept before any other page,
  * gate 3 of SRS 7.1.2 sends it here; else a newer version it may accept (mode `offer`, from
  * M-39's Read and accept); else nothing to do, so home (S-07). Exempt from gate 3 by its exact
- * path (lib/auth/identity.ts, ACCEPTANCE_EXEMPT_PATHS). In the gate frame's wide card since plan 1B Task 1. Since plan 1B
- * Task 7 each text accepted before at an older version says what changed (AcceptancesView). The mode is as before: required
- * when any text is missing, and then only the missing ones are shown; else the offered ones.
+ * path (lib/auth/identity.ts, ACCEPTANCE_EXEMPT_PATHS). In the gate frame's wide card. Each text accepted before at
+ * an older version says what changed (AcceptancesView). The mode is `required` when any text is missing, and then only
+ * the missing ones are shown; else the offered ones.
  */
 export default async function AcceptancesPage() {
   const identity = await requireIdentity();

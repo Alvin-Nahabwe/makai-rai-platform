@@ -14,7 +14,7 @@ import { REVIEW_COPY } from '@/lib/review/copy';
 const KEYS = ['requestId', 'stage', 'preparedFor'] as const;
 
 /**
- * The body is exactly `OpenReviewRequest` (obligation B2): any other key, such as a name, a number or an opener, is
+ * The body is exactly `OpenReviewRequest`: any other key, such as a name, a number or an opener, is
  * refused on its field, since the platform names the review, numbers it and takes the opener from the session
  * (FR-REV-01). Types only here; the note's length is the service's rule.
  */
@@ -35,9 +35,9 @@ export function parseOpenReviewRequest(body: unknown): OpenReviewRequest {
 }
 
 /**
- * Contract route row 12: open a stage review (FR-REV-01). Same-origin check, then the gate (no session 401, not a
+ * Open a stage review (FR-REV-01). Same-origin check, then the gate (no session 401, not a
  * member 404, a role without `review:open` 403), then the body, then the digest of the path's project id and the body
- * (so a request id reused against another project answers 409 `request_id_reused`, contract Services intro; `slug` is
+ * (so a request id reused against another project answers 409 `request_id_reused`; `slug` is
  * left out), then the service. 201 with the new review; 200 with the same review on a replay. Nothing here logs the
  * note (NFR-PRIV-03).
  */

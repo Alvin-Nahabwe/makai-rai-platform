@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the four Overpass files that app/layout.tsx loads, from the originals under fonts/source/ (the latin and
-# latin-ext files Google serves for Overpass, fetched by scripts/fonts/fetch-overpass.sh; unit FONTS, register row D-279).
-# NFR-PERF-02 (SRS line 3195): every public page preloads one file, so the preloaded "core" file holds only printable
+# latin-ext files Google serves for Overpass, fetched by scripts/fonts/fetch-overpass.sh).
+# NFR-PERF-02: every public page preloads one file, so the preloaded "core" file holds only printable
 # ASCII and the few other characters page copy and typed names use. The rest of the original latin range goes into a
 # "rest" file that is not preloaded; a browser fetches it only when a page shows one of its characters. The latin-ext
 # file is cut in two the same way: ext-common (the letters names commonly carry) and ext-rest.

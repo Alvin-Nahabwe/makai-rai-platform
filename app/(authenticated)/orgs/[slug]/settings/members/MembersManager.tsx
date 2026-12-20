@@ -23,7 +23,7 @@ import { COPY_LINK_COPY } from '@/lib/invitations/link/copy';
 import { MEMBERS_COPY, type MemberRoleWords } from '@/lib/org/members/copy';
 import type { InvitationView, InviteMemberResponse, MemberView } from '@/types/api';
 import './MembersManager.css';
-// The kit's styles entries for the native elements below that wear kit classes (rulings X-6, X-7).
+// The kit's styles entries for the native elements below that wear kit classes.
 import '@/components/ui/formStyles';
 import '@/components/ui/selectStyles';
 import '@/components/ui/buttonStyles';
@@ -35,7 +35,7 @@ interface Props {
   currentUserId: string;
   currentRole: OrgRole;
   members: MemberView[];
-  /** Pending invitations; the page gives an empty list to a role without `member:invite` (obligation M10). */
+  /** Pending invitations; the page gives an empty list to a role without `member:invite`. */
   invitations: InvitationView[];
   /** The five roles' words, from the server's one map: words only, never a decision. */
   roleWords: MemberRoleWords;
@@ -45,16 +45,16 @@ interface Props {
 type Confirming = { kind: 'remove' | 'revoke' | 'leave'; id: string } | null;
 /** The last invitation created or resent, with what the server returned for it (a replay shows no box). */
 type Issued = { response: InviteMemberResponse } | null;
-/** The six writes, each with its own sentence when the reply is lost (defect 39; answer Q1). */
+/** The six writes, each with its own sentence when the reply is lost. */
 type Action = 'invite' | 'resend' | 'cancel' | 'role' | 'remove' | 'leave';
 
-// The classes of the kit's parts on native elements that need an attribute the kit's component does not take (ruling
-// T19-j): their rules arrive with the kit modules this file imports (Button, Select, Checkbox; ruling X-6).
+// The classes of the kit's parts on native elements that need an attribute the kit's component does not take:
+// their rules arrive with the kit modules this file imports (Button, Select, Checkbox).
 const ROW_BUTTON = 'ui-button ui-button--secondary ui-button--compact';
 
 /**
- * The sentence after an invite or a resend went through (201): sent, or the email-failed sentence true of the screen
- * (answer Q21): with the link shown, send it another way; with none, the copy-link box's button, by its name.
+ * The sentence after an invite or a resend went through (201): sent, or the email-failed sentence true of the screen:
+ * with the link shown, send it another way; with none, the copy-link box's button, by its name.
  */
 export function invitedWords(response: InviteMemberResponse): string {
   if (response.emailSent) return C.sent(response.invitation.email);
@@ -95,7 +95,7 @@ export default function MembersManager({ slug, currentUserId, currentRole, membe
   const term = (role: OrgRole) => roleWords[role].entry.term;
   const ownName = members.find((m) => m.userId === currentUserId)?.name ?? C.leave.thisMember;
 
-  // X-4: a confirmation has no field, so focus goes to its first button when it opens.
+  // A confirmation has no field, so focus goes to its first button when it opens.
   useEffect(() => {
     if (confirming !== null) confirmBox.current?.querySelector<HTMLButtonElement>('.ui-confirm__actions button')?.focus();
   }, [confirming]);
@@ -137,7 +137,7 @@ export default function MembersManager({ slug, currentUserId, currentRole, membe
   /** The row or box that held focus is gone: the result takes it. */
   const focusResult = () => { setTimeout(() => statusRef.current?.focus(), 0); };
   /**
-   * After the answer to Invite or Resend (workshop walk finding S6): the status line takes focus, and it and the copy-link
+   * After the answer to Invite or Resend: the status line takes focus, and it and the copy-link
    * box under it, when one is shown, are brought wholly into view. The form and the invitation rows sit far below them, so a
    * plain focus() left the box off the screen. Focus is moved without the browser's own scroll; then the box and the status
    * line are each brought in by the shortest instant scroll (components/ui/revealInView.ts), the box first, so that both end
@@ -175,7 +175,7 @@ export default function MembersManager({ slug, currentUserId, currentRole, membe
     return true;
   }
 
-  /** Shows an invite or resend answer: 201 is new, 200 is a replay (owner default B32). */
+  /** Shows an invite or resend answer: 201 is new, 200 is a replay. */
   function received(action: 'invite' | 'resend', status: number, response: InviteMemberResponse, replacing?: string): void {
     // A replay can describe an invitation that has since been cancelled, used or has expired: only a pending one is listed.
     setInvitations((list) => [...list.filter((i) => i.id !== replacing && i.id !== response.invitation.id), ...(response.invitation.state === 'pending' ? [response.invitation] : [])]);
@@ -401,9 +401,9 @@ export default function MembersManager({ slug, currentUserId, currentRole, membe
 }
 
 /**
- * The invite form. Its submit is busy while its own request is in flight, and disabled while another write is (ruling
- * L5-25: it does not look live while a press would be dropped) and until React has hydrated: its fields carry names, so
- * a native submit before then would post the address (fix round 1 of plan 1A Task 19; security review M1).
+ * The invite form. Its submit is busy while its own request is in flight, and disabled while another write is (it
+ * does not look live while a press would be dropped) and until React has hydrated: its fields carry names, so
+ * a native submit before then would post the address.
  */
 function InviteForm({ roles, roleWords, busy, unavailable, onInvite }: {
   roles: readonly OrgRole[]; roleWords: MemberRoleWords; busy: boolean; unavailable: boolean;
@@ -441,8 +441,8 @@ function InviteForm({ roles, roleWords, busy, unavailable, onInvite }: {
       <h2>{C.invite.heading}</h2>
       <TextInput ref={emailRef} id={ids.email} name="email" type="email" label={C.invite.emailLabel} value={email}
         onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-      {/* Under the role select, each role the person can choose there with the vocabulary's definition beside its word
-          (audit D OR28, answer Q11, ruling L5-22 as revised). The list is not the select's description (its error is),
+      {/* Under the role select, each role the person can choose there with the vocabulary's definition beside its word.
+          The list is not the select's description (its error is),
           and the wrapper marks the field and the list as a role choice, so the first-use rule reads the role words
           inside it (lib/vocabulary/firstUse.ts). */}
       <div data-role-choice="">

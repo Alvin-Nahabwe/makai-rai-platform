@@ -354,8 +354,8 @@ model Invitation {
 /**
  * The first place in this product a user's own bytes reach
  * the database: metadata here, the bytes themselves in EvidenceBlob (split
- * so a listing query never has to drag `bytea` out of TOAST — see the design
- * spec §2.3). Both tables carry "orgId", so the DDL guard
+ * so a listing query never has to drag `bytea` out of TOAST). Both tables
+ * carry "orgId", so the DDL guard
  * (20260803074244_.../migration.sql) auto-enables RLS and FORCE on each and
  * creates NO policy; migration 20260808140048_evidence_tables writes both.
  *
@@ -926,7 +926,7 @@ model IssuedDocumentSource {
   document    IssuedDocument @relation(fields: [orgId, documentId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   sourceTable String
   sourceId    String
-  /// The digest field name (Types, "Digest field names"); null for an evidence file.
+  /// The digest field name; null for an evidence file.
   field       String?
 
   @@index([orgId, sourceTable, sourceId])

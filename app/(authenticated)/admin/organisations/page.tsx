@@ -18,17 +18,17 @@ export const metadata = { title: pageTitle(ADMIN_COPY.titles.organisations) };
 const O = ADMIN_COPY.organisations;
 
 /**
- * S-23, the MAK-AI administrator's organisations (FR-ORG-03, FR-ORG-06, FR-ORG-07; SRS line 571 and 7.4.2,
- * line 2387). Each row names the organisation, its creation date, its institution's legal name, its
+ * S-23, the MAK-AI administrator's organisations (FR-ORG-03, FR-ORG-06, FR-ORG-07; SRS 7.4.2).
+ * Each row names the organisation, its creation date, its institution's legal name, its
  * member count and its owner invitation state, and flags in words an organisation with no legal name
  * recorded or no active Owner. It reads `lib/data/admin.ts` only, which reaches no record table, so the
  * page cannot show a project, a decision or a count of records (NFR-SEC-04 (b)).
  *
  * A signed-in account without the platform role gets only the refusal line, with status 200: Next 16's
- * `forbidden()` would answer 403 but needs the experimental `authInterrupts` flag (owner default B21).
+ * `forbidden()` would answer 403 but needs the experimental `authInterrupts` flag.
  * The "Create organisation" links do not prefetch (ButtonLink): S-24 is the administrator's next page, not
- * one every visit should fetch. The list comes 50 at a time with "Show more" (UX-40). The table is the kit's (plan 1A
- * Task 19, ruling L5-2); with no organisation there is no table, only the sentence and the link.
+ * one every visit should fetch. The list comes 50 at a time with "Show more" (UX-40). The table is the kit's;
+ * with no organisation there is no table, only the sentence and the link.
  */
 export default async function OrganisationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const identity = await requireIdentity();

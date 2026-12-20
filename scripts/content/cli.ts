@@ -1,4 +1,4 @@
-/** A process helper the content scripts share (moved from coverage.ts, C4 SIM-4). */
+/** A process helper the content scripts share (moved from coverage.ts). */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

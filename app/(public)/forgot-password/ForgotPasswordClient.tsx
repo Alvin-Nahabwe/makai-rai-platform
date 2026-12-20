@@ -12,7 +12,7 @@ import { TextInput } from '@/components/ui/TextInput';
 export type ForgotState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
 /**
- * Asks route 33 for a reset link. Its answer is the same 202 for every address, so any 202 is "sent"; a lost connection
+ * Asks `/api/password-reset` for a reset link. Its answer is the same 202 for every address, so any 202 is "sent"; a lost connection
  * or another answer is an error the person can retry, with the address kept, each said as what it is.
  */
 export async function requestResetLink(fetchImpl: typeof fetch, email: string): Promise<ForgotState> {
@@ -42,7 +42,7 @@ export interface ForgotPasswordViewProps {
 
 /**
  * S-02's markup for a given state, in the gate frame's card: the heading and lead, the form with its error
- * line beside the button (spec 9.7), then the way back to S-01. Once sent, M-21 in its status region takes the form's
+ * line beside the button, then the way back to S-01. Once sent, M-21 in its status region takes the form's
  * place.
  */
 export function ForgotPasswordView(v: ForgotPasswordViewProps) {
@@ -50,7 +50,7 @@ export function ForgotPasswordView(v: ForgotPasswordViewProps) {
     <AuthCard title={AUTH_COPY.resetHeading} titleRef={v.state.kind === 'sent' ? (v.headingRef ?? null) : undefined} lead={<p>{AUTH_COPY.forgotLead}</p>}
       footer={<p><Link href="/login">{AUTH_COPY.backToSignIn}</Link></p>}>
       <StatusRegion message={v.state.kind === 'sent' ? AUTH_MESSAGE_COPY.resetLinkSent : null} />
-      {/* Once sent, M-21 replaces the form (design review I-5): no field to fill again, no button to press again. */}
+      {/* Once sent, M-21 replaces the form: no field to fill again, no button to press again. */}
       {v.state.kind === 'sent' ? null : (
       <form method="post" onSubmit={v.onSubmit}>
         <TextInput id="email" name="email" label={FORGOT_COPY.email} type="email" required autoComplete="username" spellCheck={false}

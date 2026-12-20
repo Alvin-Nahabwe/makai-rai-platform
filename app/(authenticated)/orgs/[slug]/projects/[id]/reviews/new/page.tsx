@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Pick<PageProps, 'params'>): P
 
 /**
  * The "Open a stage review" form of S-16 (W-7; FR-REV-01). Every member may open the address; a role without
- * `review:open` sees one line saying who can, with status 200 and no form (M-26 pattern, owner question B21 default),
+ * `review:open` sees one line saying who can, with status 200 and no form (M-26 pattern),
  * and an archived project shows the banner and no form (UX-31). `?stage=` fixes the stage; anything else gives the select.
  */
 export default async function OpenReviewPage({ params, searchParams }: PageProps) {
@@ -48,8 +48,8 @@ export default async function OpenReviewPage({ params, searchParams }: PageProps
   const { stage } = await searchParams;
   const { identity, ctx, project } = await load(slug, id);
   const base = `/orgs/${encodeURIComponent(slug)}/projects/${encodeURIComponent(id)}`;
-  // The breadcrumb leads back to the project, on the refusal view too (workshop walk S5-1).
-  // The heading holds the page's first use of "stage review": its definition sits under it (spec 6).
+  // The breadcrumb leads back to the project, on the refusal view too.
+  // The heading holds the page's first use of "stage review": its definition sits under it.
   const heading = (
     <ReviewPageHeader
       idPrefix="open-review-term" breadcrumb={[{ label: project.name, href: base }, { label: REVIEW_COPY.titles.openReview }]}
@@ -63,7 +63,7 @@ export default async function OpenReviewPage({ params, searchParams }: PageProps
   if (project.archivedAt !== null) {
     return <div className="page-content"><ArchivedBanner archived />{heading}{remember}</div>;
   }
-  // Only the next number of each stage is needed: one read of the reviews' stages and numbers, not the seal state (C4 SF-6).
+  // Only the next number of each stage is needed: one read of the reviews' stages and numbers, not the seal state.
   const reviews = await withOrg(ctx, (tx) => tx.stageReview.findMany({ where: { projectId: id }, select: { stage: true, numberInStage: true } }));
   const nextNumbers = Object.fromEntries(STAGES.map((s) => [s, Math.max(0, ...reviews.filter((r) => r.stage === s).map((r) => r.numberInStage)) + 1])) as Record<Stage, number>;
   const fixedStage = typeof stage === 'string' && (STAGES as readonly string[]).includes(stage) ? (stage as Stage) : null;

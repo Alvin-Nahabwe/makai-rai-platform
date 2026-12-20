@@ -8,8 +8,8 @@ import { toResponse } from '@/lib/http/toResponse';
 import { publicOrigin } from '@/lib/publicOrigin';
 
 /**
- * Route 20 (00-contract.md, Routes row 20; SRS 6.3, ADR-C7): GET the team export of the
- * organisation, or of one project with `?projectId=<id>`, for an owner or admin (`team:export`).
+ * GET the team export of the organisation (SRS 6.3, ADR-C7), or of one project with `?projectId=<id>`, for an
+ * owner or admin (`team:export`).
  *
  * The ZIP is written first, from one snapshot, to a temporary file (`writeTeamExport`); the
  * transaction is closed before the first byte is sent, and the file is then streamed, so a slow
@@ -47,7 +47,7 @@ async function fileStream(path: string, release: () => Promise<void>, signal: Ab
     }
   };
   signal.addEventListener('abort', () => void finish(), { once: true });
-  // An abort does not replay to a listener added after it: a client that left during the open is released here (C4 SF-4).
+  // An abort does not replay to a listener added after it: a client that left during the open is released here.
   if (signal.aborted) void finish();
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -86,8 +86,8 @@ function refusalRedirect(slug: string, projectId: string | null): NextResponse |
     return NextResponse.redirect(new URL(location, publicOrigin()), 303);
   } catch (e) {
     // publicOrigin() throws when neither AUTH_URL nor NEXTAUTH_URL is set (or one is not a URL). The redirect is a
-    // convenience: the person still gets the refusal as the JSON 429, as the proxy does for rate_limited (contract
-    // Routes row 20). Said once per process, so a missing setting is visible without a line per refusal.
+    // convenience: the person still gets the refusal as the JSON 429, as the proxy does for rate_limited.
+    // Said once per process, so a missing setting is visible without a line per refusal.
     if (!warnedNoPublicOrigin) {
       warnedNoPublicOrigin = true;
       console.warn('team export: no public origin, so a refused download answers JSON instead of going back to S-20', e);

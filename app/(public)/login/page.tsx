@@ -14,8 +14,8 @@ export const metadata = { title: pageTitle(AUTH_COPY.titles.signIn) };
  */
 export default function LoginPage() {
   return (
-    // The route is Sign in (ruling L5-6; too many sign-ins is a state of this page), then D16's question once the sign-in
-    // has worked: LoginRoute follows the form's step.
+    // The route is Sign in (too many sign-ins is a state of this page), then the question about unsaved text another
+    // account left here, once the sign-in has worked: LoginRoute follows the form's step.
     <GatePublicFrame routeSlot={<LoginRoute />}>
       <Suspense fallback={<AuthCard title={AUTH_COPY.titles.signIn}><p>{AUTH_COPY.loading}</p></AuthCard>}>
         <LoginForm />

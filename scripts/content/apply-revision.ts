@@ -1,14 +1,14 @@
 /**
- * Applies the owner-approved question-set proposal to content 5.0.0's question bank, in place (CW-00, SRS 10.1.0
- * step 4; R-61). Idempotent: run on the applied bank it changes nothing.
+ * Applies the owner-approved question-set proposal to content 5.0.0's question bank, in place (SRS 10.1.0
+ * step 4). Idempotent: run on the applied bank it changes nothing.
  *
  *   npx tsx scripts/content/apply-revision.ts <proposal> [--bank data/content/5.0.0/questionBank.json]
  *
  * keep leaves the question (its stem must be the v0.5.0 stem); reword sets `text`; merge removes the absorbed id and
  * sets the survivor's `gaps` and `optionGapMap` from `survivors`; cut removes; replace puts the `NewQuestion` at the
- * index the old id held in its module (ruling of 30 Oct 12:50, R11-15), so no other question moves. A `NewQuestion`
+ * index the old id held in its module, so no other question moves. A `NewQuestion`
  * whose stage or module differs from the replaced question's stops the applier: a changed position is the owner's.
- * The new question's four texts start empty; Task 8's apply-texts.ts writes them.
+ * The new question's four texts start empty; apply-texts.ts writes them.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 

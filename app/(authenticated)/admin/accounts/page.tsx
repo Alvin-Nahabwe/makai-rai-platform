@@ -12,7 +12,7 @@ import { AdminRefusal } from '@/components/admin/AdminRefusal';
 import { ADMIN_COPY } from '@/lib/admin/copy';
 import { pageTitle } from '@/lib/ui/title';
 import '@/components/admin/AdminForms.css';
-// The kit's styles entries for the native elements below that wear kit classes (rulings X-6, X-7).
+// The kit's styles entries for the native elements below that wear kit classes.
 import '@/components/ui/formStyles';
 import '@/components/ui/buttonStyles';
 
@@ -20,27 +20,26 @@ export const metadata = { title: pageTitle(ADMIN_COPY.titles.accounts) };
 
 const A = ADMIN_COPY.accounts;
 
-/** The longest request reference route 47 accepts. */
+/** The longest request reference `/api/admin/users/[id]/role` accepts. */
 const MAX_REQUEST_REFERENCE = 200;
 
 const one = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
 
 /**
- * S-25, the MAK-AI administrator's accounts (FR-ORG-07, NFR-SEC-19; SRS line 1639 fixes the address). One
+ * S-25, the MAK-AI administrator's accounts (FR-ORG-07, NFR-SEC-19; the SRS fixes the address). One
  * row per account with its account type and state; Deactivate or Reactivate for every account but the
- * administrator's own, posted as a form to route 47. Before deactivating the only active Owner of an
+ * administrator's own, posted as a form to `/api/admin/users/[id]/role`. Before deactivating the only active Owner of an
  * organisation the row names the organisation and asks for the reference of the organisation's written
- * request, which the field requires and route 47 and the definer function require again. Route 47 never
+ * request, which the field requires and that route and the definer function require again. That route never
  * grants the platform role, so there is no control for it. A refusal comes back as `?error=<code>` and is
  * shown as one alert; an unknown code shows nothing. The list comes 50 at a time with "Show more" (UX-40).
  *
  * The table is the kit's. The action cell keeps its native form, with a native input
  * and button in the kit's classes: the input is described by the warning sentence outside it, and the button carries
  * an accessible name with the account's name, which the kit's TextInput and Button cannot take.
- * Their styles come from the kit's styles entries imported above, never from a kit stylesheet (rulings X-6, X-7).
+ * Their styles come from the kit's styles entries imported above, never from a kit stylesheet.
  *
- * A signed-in account without the platform role gets only the refusal line, with status 200 (owner default
- * B21, as S-23).
+ * A signed-in account without the platform role gets only the refusal line, with status 200 (as S-23).
  */
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const identity = await requireIdentity();

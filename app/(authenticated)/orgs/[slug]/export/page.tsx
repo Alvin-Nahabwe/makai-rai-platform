@@ -23,8 +23,8 @@ const load = cache(async (slug: string) => {
   try {
     ctx = await requireOrgContextFor(identity.userId, slug, 'team:export');
   } catch (e) {
-    // A member whose role lacks team:export sees M-26 in the page, status 200, and nothing of the scope
-    // (contract Q9, owner question B21). A non-member never gets here: requireOrgContextFor answers not found.
+    // A member whose role lacks team:export sees M-26 in the page, status 200, and nothing of the scope.
+    // A non-member never gets here: requireOrgContextFor answers not found.
     if (e instanceof ForbiddenError) return { refused: true } as const;
     throw e;
   }
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * S-20 for the whole organisation (`/orgs/[slug]/export`; FR-EXP-01, M-37). Owners and admins only
- * (`team:export`); another role sees M-26 (contract Q9, B21). `?refused=` carries the reason a press of the link was refused (route 20 or the proxy; owner question B4).
+ * (`team:export`); another role sees M-26. `?refused=` carries the reason a press of the link was refused (`/api/v1/orgs/[slug]/export` or the proxy).
  */
 export default async function OrgExportPage({ params, searchParams }: {
   params: Params;

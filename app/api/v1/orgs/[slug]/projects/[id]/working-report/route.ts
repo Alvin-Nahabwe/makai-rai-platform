@@ -10,21 +10,21 @@ import { toResponse } from '@/lib/http/toResponse';
 /**
  * GET the working report of a project as a draft PDF. `?part=` is one of the report's
  * parts (absent: the whole report); anything else answers 422 on `part`, and a stage's plan for a stage with no answers 404. Every
- * member who can read the record may download it, an archived project's too; nothing is stored (anti-goal 5) and the response is
+ * member who can read the record may download it, an archived project's too; nothing is stored and the response is
  * `no-store`, so no cache keeps a draft. The gate runs before the part is read, so a non-member learns nothing from a bad part. The
- * refusals are route 17's (`documents/[documentId]/pdf`): 404 alike for a missing and a foreign project. The name in
+ * refusals are those of `documents/[documentId]/pdf`: 404 alike for a missing and a foreign project. The name in
  * `Content-Disposition` is the service's, from the part and the date, so it holds no team text.
  *
  * Under load: a download that gets no render lane in time answers 503 `report_busy` with `Retry-After`. One
  * whose client has gone while it waited answers 499 (nginx's "client closed request") with no body and no failure logged: nobody
  * is there to read it, and it is not a fault.
  *
- * The download links are plain anchors (fix wave item 8; silent-failure audit I1). A browser NAVIGATION refused with 503 `report_busy`,
+ * The download links are plain anchors. A browser NAVIGATION refused with 503 `report_busy`,
  * a server fault, 422 `part` or 404 goes back to the report page with the reason in the query (and a fault's support reference), as
  * the team export does for `export_busy`; the JSON answer is still made first, so a fault is logged under its reference as before.
  * Every 404 gets the same redirect whatever its cause, and the report page itself answers 404 for a project the organisation does
  * not hold, so the redirect tells nothing the page does not. Anything that is not a navigation keeps the JSON. HEAD takes no render
- * lane (fix wave item 13; final review M5): Next answers HEAD with this handler, so it is refused here, as the export route does.
+ * lane: Next answers HEAD with this handler, so it is refused here, as the export route does.
  */
 // No nosniff header here: nginx sets it on every response, once (docker/nginx/default.conf), and a second source fails
 // __tests__/lint/security-headers.test.ts.

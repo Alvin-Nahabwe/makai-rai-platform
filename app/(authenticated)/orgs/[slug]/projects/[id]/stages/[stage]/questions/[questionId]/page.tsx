@@ -49,14 +49,14 @@ function openFindingsOf(stage: StagePageData, questionId: string): number {
   return row.openFindings;
 }
 
-/** n in "Ways teams address this (n)": SUG's `suggestionCount`. At 0 (the personal data question) there is no control and no list. */
+/** n in "Ways teams address this (n)": `suggestionCount`. At 0 (the personal data question) there is no control and no list. */
 function countFor(data: QuestionPanelData): number {
   return suggestionCount({ contentSemver: data.contentSemver, questionId: data.question.id, tickedOptions: data.current?.optionsInPlace ?? [] });
 }
 
 /**
- * What a person who may not record reads (plan 1C Task 7, decision C12: a Reviewer, a Viewer, anyone in an archived
- * project; directions/surfaces/viewer-reading.png): in the main column "What the team decided" as one card, then what is
+ * What a person who may not record reads (a Reviewer, a Viewer, anyone in an archived
+ * project): in the main column "What the team decided" as one card, then what is
  * still open on the question directly under it (only when something is); at the top of the guidance column the reader's
  * aside: the sealed copy, the one line that says why there is no form (none in an archived project, whose banner says
  * it) and the way on to the next question. No form, no evidence controls, no withdraw: no role without `decision:write`
@@ -77,7 +77,7 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
 }
 
 /**
- * The question page's frame (lane 1 Task 1; the Route sketch assigned.html and workspace-phone-saved.html), in this DOM
+ * The question page's frame, in this DOM
  * order, which is also the reading order at every width (workspace.css places the columns; nothing is reordered):
  *  1. the archived banner, when the project is archived;
  *  2. the top strip (breadcrumb with the follow-up counts, then the stage's tally), shown from 1160px, and the position
@@ -87,9 +87,9 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  *     its code line "{Q-ID} · {topic}" after it, the line for a question the personal data answer switched off, and the
  *     earlier-wording disclosure;
  *  4. a reader's reading regions; the seal note (only for a question in a seal); the decision slot (components/question/
- *     DecisionSlot.tsx: lane 2's decision card for a person who may record, nothing for a reader); a reader's way on;
+ *     DecisionSlot.tsx: the decision card for a person who may record, nothing for a reader); a reader's way on;
  *  5. the guidance aside (with the risk areas and the folded list of ways teams address this); the finding link is no
- *     longer here: a writer's is in the decision card (the slot's stub until it merges),
+ *     longer here: a writer's is in the decision card,
  *     a Reviewer's under the reading view's decision;
  *  6. the route column (`route`).
  * The page itself renders no part of the decision for a person who may record: no "Current decision", no answer form, no
@@ -135,9 +135,9 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
             <HeadingFocusCue headingId="question-heading" />
             {/* The saved line, when shown, takes the focus on arrival; the heading does not also. The cue stays: the skip link needs it. */}
             {arrival ? null : <FocusOnArrival targetId="question-heading" />}
-            {/* Design §7 Question page (feedback line 5): the practice's tier as a word on the code line, server markup only. */}
+            {/* The practice's tier as a word on the code line, server markup only. */}
             <p className="question-frame__code">{DECISION_COPY.titles.question(question.id, question.moduleTitle)}{data.runningQuestion.tier === undefined ? null : <>{' '}<TierWord tier={data.runningQuestion.tier} /></>}</p>
-            {/* A state the reader must notice (spec 9.7; design fix S5-N6): the switched-off mark and the sentence in ink, semibold. */}
+            {/* A state the reader must notice: the switched-off mark and the sentence in ink, semibold. */}
             {doesNotApply ? <p data-does-not-apply className="question-frame__does-not-apply"><MarkShape kind="does_not_apply" size={16} />{Q.doesNotApply}</p> : null}
             {/* FR-CNT-07: the disclosure holds the wording the current decision was answered against. */}
             {reworded ? (
@@ -152,9 +152,9 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
           </section>
           {reading === null ? null : reading.decision}
           {reading === null ? null : reading.openWork}
-          {/* Coordinator's ruling on review S1a-4: a reader who may raise a finding (a Reviewer) finds the link in the
-              decision area; a Viewer gets nothing. Spec 9.3: open findings sit directly under the decision, so the order
-              is the card, what is still open, then this link (design fix S4-N2). The link is the raise link only (the
+          {/* A reader who may raise a finding (a Reviewer) finds the link in the
+              decision area; a Viewer gets nothing. Open findings sit directly under the decision, so the order
+              is the card, what is still open, then this link. The link is the raise link only (the
               reader's open findings are in "Still open"). Writers get it from the decision card. */}
           {reading !== null && data.canRaiseFinding ? (
             <section data-region="finding-link" aria-labelledby="s12-finding-link">
@@ -169,7 +169,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
         </div>
         <div className="question-workspace__guide">
           {reading === null ? null : reading.aside}
-          {/* The guidance of the running wording (FR-CNT-08, ruling on SPEC-1), as an aside; the list opens inside it. */}
+          {/* The guidance of the running wording (FR-CNT-08), as an aside; the list opens inside it. */}
           <QuestionContent question={data.runningQuestion} suggestionCount={count} riskAreas={riskAreasOf(data.runningQuestion, runningContent())}>
             {count > 0 ? (
               <SuggestedControls contentSemver={data.contentSemver} questionId={question.id} tickedOptions={data.current?.optionsInPlace ?? []} />
@@ -248,9 +248,9 @@ export default async function QuestionPage({
   // The project and stage the panel just found: the stage's load answers null only for a project it cannot see, which the
   // panel has already refused (notFound). A null here is a defect, not a page to show without its strips.
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
-  // The line a clean Save leaves (answer cost, design 8): only from this project's own current answer to one of this stage's questions.
+  // The line a clean Save leaves: only from this project's own current answer to one of this stage's questions.
   const saved = savedParam(sp.saved);
-  // Step B: the arrival line names the saved answer in its own question's words, at that answer's content version.
+  // The arrival line names the saved answer in its own question's words, at that answer's content version.
   const arrivalData = savedArrivalFor({
     ...stageData, viewerId: data.viewer.userId, current: await loadSavedCurrent(ctx, id, stage as Stage, stageData.rows, saved),
     questionOf: (semver, qid) => loadContent(semver).questions.get(qid),

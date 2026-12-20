@@ -54,7 +54,7 @@ export interface SealManifestV1 {
 }
 /**
  * One line of an area finding: `decisionVersionId` is the version that raised it, with its
- * number and the content it was saved under (ruling T6-R4); `current` is the question's current version at sealing, `gate` its gate's (a conditional question); `status` the line's
+ * number and the content it was saved under; `current` is the question's current version at sealing, `gate` its gate's (a conditional question); `status` the line's
  * status at sealing, derived from those by the one rule. No free text.
  */
 export interface ManifestLine {
