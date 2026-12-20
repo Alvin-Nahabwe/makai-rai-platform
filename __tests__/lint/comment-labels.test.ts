@@ -52,16 +52,19 @@ export const LABELS: ReadonlyArray<readonly [kind: string, pattern: RegExp]> = [
   ['a role in the build process', /\b(the controller|coordinator|[Ll]anes? \d+|[Ll]ane [A-Z]\b|lane lead|the lane|the brief)\b/],
   ['who decided', /\bowner ruling\b|\bowner('s)? (ruling|decision|instruction|rule|order|choice|answer|question)\b|\bthe owner (ruled|said|chose|asked|decided|approved|wanted)\b|\b[Rr]uling [A-Z]{0,3}-?\d+\b|\bRuling [A-Z]|\bruled \d|\bOD-\d+|\bowner default\b/],
   ['a review or audit id', /\breview finding\b|\b(review|reviewer) [A-Z]{1,3}-?\d+\b|\bIMPORTANT-\d|\bre-review\b|\b[Ss][Ff][Hh]\b|\bR\d{1,2}-\d{1,3}\b|\baudit §|\bfinding [A-Z]{1,3}-?\d+\b|\b(WI|PR|O|R|CW|G2)-\d{1,3}\b|\bRL \d+(\.\d+)?\b/],
+  ['a review or audit id', /\b[Ff]ix wave\b|\baudit [A-Z] ?\d|\bDF [A-Z]\d|\bdefect \d+\b|\bT\d{2}-[A-Z]\d|\bthreat [A-Z]\d\b|\bRule [A-Z]\d\b|whole-branch review|\bdesign review \d|\bC\d item \d/],
   ['a register row, work unit or gap id', /\bD-\d{3}\b|\bregister row\b|\bthe register\b|\bDEFERRED_REGISTER\b|\bK0[a-z]\b|\b(DEC|REV|FND|ACC)-[a-z]\b|\bgap G\d+/],
   ['a numbered row of a route table', /\b[Rr]outes? \d{1,2}\b|\b[Rr]outes? row \d|\broute decision R\d/],
   ['a document that is not in the repository', /(?<![\w.@-])\/home\/|\.superpowers|Claude outputs|\brecords\/|task-\d+-report|00-master\.md|00-contract|\bAGENTS\.md\b|\bCLAUDE\.md\b|\bPROVENANCE\b|\b[Dd]esign §|\b(design )?spec §|\.remember\/|toolkit-process\//],
+  ['a document that is not in the repository', /\b[Ss]pec \d|definitions-howto/],
   ['a line number in the requirements document', /\bSRS,? (lines?|l\.) ?\d|\blines? \d{3,5}\b/],
   ['a tool or agent of the build', /\b(Claude|subagent|sub-agent|superpowers)\b/],
+  ['a tool or agent of the build', /modern-web-guidance|\becc:/],
 ];
 
 /** The kinds of citation that one comment line holds. */
 export function labelsIn(comment: string): string[] {
-  return LABELS.filter(([, pattern]) => pattern.test(comment)).map(([kind]) => kind);
+  return [...new Set(LABELS.filter(([, pattern]) => pattern.test(comment)).map(([kind]) => kind))];
 }
 
 type Piece = { line: number; comment: string };
@@ -178,6 +181,12 @@ describe('code comments cite nothing outside the repository', () => {
     expect(labelsIn('// fails closed to every spec (SFH-5); R11-34: the sign-ins took 26.5 s')).toEqual(['a review or audit id']);
     expect(labelsIn('/** Contract route row 25: the owner invites; Planned or In progress (route decision R11) */')).toEqual(['a numbered row of a route table']);
     expect(labelsIn('// as design spec §6.5 says; see .remember/now.md and toolkit-process/scripts/claims/lib/steps.mjs')).toEqual(['a document that is not in the repository']);
+    for (const c of ['* Fix wave item 14: the end screen', '* (silent-failure audit I3)', '/* the error page (audit A 8 and 9) */', '/* one line each (DF I4) */', '// defect 14',
+      '// the final state decides (T24-V12)', '* (requireIdentity, threat A7)', '* Rule C2, pure: the next question', '* C6 whole-branch review, orphan sweep', '* (design review 16)', '* the functions (C4 item 7)']) {
+      expect(labelsIn(c), c).toEqual(['a review or audit id']);
+    }
+    for (const c of ['* the browser-tab title (spec 7.5)', '/* Spec 9.7: both versions */', '* aria-describedby (definitions-howto.md)']) expect(labelsIn(c), c).toEqual(['a document that is not in the repository']);
+    for (const c of ['* leaves the field (modern-web-guidance validate-input-after-interaction)', '// as ecc:security-review asks']) expect(labelsIn(c), c).toEqual(['a tool or agent of the build']);
   });
 
   it('a route number from a table outside the repository is a citation; a route named by its path or its job is not', () => {
