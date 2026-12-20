@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { prefetchSplit } from '../../e2e/helpers/prefetchSplit';
 
 /**
- * NFR-PERF-02's count leaves out the pages the Next.js router prefetches in the background (the owner's decision of
- * 27 Nov 2026) and counts everything else. e2e/first-visit-transfer.spec.ts and e2e/invitation-name-transfer.spec.ts
+ * NFR-PERF-02's count leaves out the pages the Next.js router prefetches in the background
+ * and counts everything else. e2e/first-visit-transfer.spec.ts and e2e/invitation-name-transfer.spec.ts
  * both feed their CDP events through prefetchSplit, so the rule is pinned here once.
  */
 const base = 'http://localhost:3000';

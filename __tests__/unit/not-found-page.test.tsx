@@ -20,10 +20,9 @@ import NotFoundCard from '@/components/layout/NotFoundCard';
 import { SHELL_COPY } from '@/lib/shell/copy';
 
 /**
- * S-31, "Not found or no access" (SRS 7.1.5, line 1701; UX-05; M-27 at SRS
- * line 2574). One page for a missing page, a missing record and a non-member,
- * with the same words for all three, so it can never tell a non-member that an
- * organisation exists. Status 404 is the framework's: `notFound()` sends it
+ * S-31, "Not found or no access" (SRS 7.1.5; UX-05; M-27). One page for a missing page, a missing record and a
+ * non-member, with the same words for all three, so it can never tell a non-member that an organisation exists.
+ * Status 404 is the framework's: `notFound()` sends it
  * before streaming starts (node_modules/next/dist/docs/app/api-reference/
  * file-conventions/not-found.md), which the e2e case checks on a real server.
  */
@@ -52,7 +51,7 @@ describe('S-31 not-found page', () => {
   });
 
   it('FR-RM-03 UX-05 (S-31 part): the not-found page shows M-27 and a link home', async () => {
-    // Signed in the link is home; signed out it is Sign in (plan 1B Task 14, NotFoundCard({ signedIn })).
+    // Signed in the link is home; signed out it is Sign in (NotFoundCard({ signedIn })).
     tryResolveIdentityMock.mockResolvedValue(IDENTITY);
     const signedIn = renderToStaticMarkup(await NotFound());
     expect(signedIn).toContain(M27);
@@ -162,8 +161,8 @@ describe('S-31 not-found page', () => {
   });
 
   it('UX-05 (S-31 part): the two S-31 files are the only not-found or no-access pages, with no experimental forbidden()', () => {
-    // Owner question B21 default (contract owner question 9, E-21): an action page opened by
-    // address shows M-26 in the page with status 200, so no 403 page and no authInterrupts flag.
+    // An action page opened by address shows M-26 in the page with status 200,
+    // so no 403 page and no authInterrupts flag.
     for (const f of ['app/forbidden.tsx', 'app/forbidden.js', 'app/unauthorized.tsx', 'app/unauthorized.js']) {
       expect(existsSync(f), f).toBe(false);
     }

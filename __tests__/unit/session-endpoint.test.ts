@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { guardSessionRead, SESSION_PATH } from '../../lib/auth/sessionEndpoint';
 
 /**
- * The session-read guard (NFR-SEC-07; obligation B21). next-auth's `GET` and `POST /api/auth/session` answer 200 with the
+ * The session-read guard (NFR-SEC-07). next-auth's `GET` and `POST /api/auth/session` answer 200 with the
  * user and re-sign the cookie for any token that decodes, with no database check (lib/auth/callbacks.ts), so a session
  * the app refuses everywhere else (epoch raised, account inactive, past 7 days) would still read as signed in there and
  * have its expiry moved. The guard resolves the identity first on that one path; a refused session gets next-auth's own

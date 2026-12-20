@@ -72,9 +72,9 @@ describe('K0b interfaces', () => {
       expect(specifiers.sort()).toEqual(['node:crypto', 'node:fs', 'node:path']);
     });
 
-    // Until CNT's loader merged, no route imported this module (K0b-1). The loader is now the one importer, for
-    // `hashBundleFiles` and `CONTENT_BUNDLE_FILES`; any second file that a route can reach could pull the computed path of
-    // `computeVersionBundleHash` into a route's module graph, so it still fails (contract "Static read paths").
+    // The loader is the one importer of this module, for `hashBundleFiles` and `CONTENT_BUNDLE_FILES`; any second
+    // file that a route can reach could pull the computed path of `computeVersionBundleHash` into a route's module
+    // graph, so a second importer fails the case below.
     // The check follows what an import resolves to, not the text: an alias, a relative path (`./bundleHash` inside
     // lib/content), a dynamic import and a re-export all count. Scripts and tests are not scanned; they may import it.
     const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g;

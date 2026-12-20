@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { InvitationView, MemberView } from '@/types/api';
 import { ORG_COPY } from '@/lib/org/copy';
 
-/** S-22's page: it pages what the service returns (UX-40, UX-37) and gives pending invitations only to roles that may invite (obligation M10). The mocks stand in for the gate and the service, which other tests prove. */
+/** S-22's page: it pages what the service returns (UX-40, UX-37) and gives pending invitations only to roles that may invite. The mocks stand in for the gate and the service, which other tests prove. */
 const memberViews = (n: number): MemberView[] => Array.from({ length: n }, (_, i) => ({
   userId: `u-${i + 1}`, name: `Member ${String(i + 1).padStart(3, '0')}`, role: 'assessor', joinedAt: '2026-10-01T00:00:00.000Z', createdFromShownLink: false,
 }));

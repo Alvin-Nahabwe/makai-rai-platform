@@ -9,9 +9,10 @@ import { sessionFor, clearSession } from '../helpers/authSession';
 import { hashInvitationToken } from '../../lib/data/invitationToken';
 
 /**
- * NFR-SEC-18 (SRS line 2997; obligation B19): new and changed passwords are at least 12 characters, bcrypt cost 12, and
+ * NFR-SEC-18: new and changed passwords are at least 12 characters, bcrypt cost 12, and
  * an existing shorter password keeps working until its next change. Verified on the validator, on sign-in, and on the
- * three routes that set a password: sign-up from an invitation (route 31), reset (route 34) and change (route 35).
+ * three routes that set a password: sign-up from an invitation (POST /api/v1/invitations/[token]/register), reset
+ * (POST /api/password-reset/complete) and change (POST /api/users/me/password).
  */
 vi.mock('next/headers', () => ({ cookies: async () => ({ set: () => {} }) }));
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: () => {} }));

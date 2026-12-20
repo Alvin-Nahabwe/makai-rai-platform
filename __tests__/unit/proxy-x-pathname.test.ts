@@ -4,8 +4,7 @@ import { resetRateLimitStore } from '../../lib/rate-limit';
 
 /**
  * UX-01 (7.1.2: the gates run on every page request; gate 2 is must-change-password): `x-pathname` is the proxy's value
- * or it is absent, never the client's. `requireIdentity()` reads it to decide which page a flagged account is on, and
- * `requireIdentityForApi` will read it for gate 3 (ACC-a).
+ * or it is absent, never the client's. `requireIdentity()` reads it to decide which page a flagged account is on.
  *
  * This file calls `proxy()` itself. NextResponse.next() tells the runtime what request headers the handler sees by
  * `x-middleware-override-headers` (the names it keeps) and one `x-middleware-request-<name>` per kept header

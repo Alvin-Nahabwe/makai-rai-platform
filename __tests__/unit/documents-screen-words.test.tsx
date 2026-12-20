@@ -12,8 +12,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }) }));
 const A = await import('@/components/documents/DocumentActions');
 
 /**
- * The ruled words of S-18 (plan 1A Task 18c (c)), each pinned word for word: the copy audit's RULED TEXT (task-18-map-copy.md, 18c
- * table) with the lead's rulings ("Generate" retired; failures say "Preview not shown." or "Not issued."; S-Q2 punctuation).
+ * The words of S-18, each pinned word for word ("Generate" retired; failures say "Preview not shown." or "Not issued.").
  */
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
 const doc = (over: Partial<IssuedDocumentView> = {}): IssuedDocumentView => ({

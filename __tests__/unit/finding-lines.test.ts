@@ -7,7 +7,7 @@ import { FindingIntegrityError, areaControls, areaFindingName, areaTier, control
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 
 /**
- * The pure helpers of the findings release (design §6.5, §6.6; Task 3 brief): a line's live status, an area's tier and where an
+ * The pure helpers of the findings release: a line's live status, an area's tier and where an
  * earlier finding is placed. Content is the committed fixture 0.0.3-fixture (uses area findings) and 0.0.1-fixture (does not).
  */
 const FIXTURES = join(process.cwd(), '__tests__', 'fixtures', 'content');
@@ -65,7 +65,7 @@ describe('lineStatus (design §6.5)', () => {
   });
 
   it('reads the answer, never the ticked options: a checklist Partly with every option ticked is short, Done with none is in place', () => {
-    // Review Focus 2: the status is what the person chose; options in place do not change it. Q-PP-16 is a checklist.
+    // The status is what the person chose; options in place do not change it. Q-PP-16 is a checklist.
     expect(v3.questions.get('Q-PP-16')?.type).toBe('checklist');
     expect(lineStatus(raising, current('partly', 3), false)).toBe('short');
     expect(lineStatus(raising, current('done', 3), false)).toBe('in_place');
@@ -114,7 +114,7 @@ describe('placeEarlierFinding (design §6.6)', () => {
   });
 });
 
-/** An area finding's live lines: one open line some control covers (ruling T9-R3 leaves the area's controls offered). */
+/** An area finding's live lines: one open line some control covers (the area's controls stay offered). */
 const covered = [{ status: 'short' as const, noControlCovers: false, removed: false }];
 
 describe('controlChoice: the controls a mitigation may follow (design §7 "Mitigation form", ruling T4-R2)', () => {

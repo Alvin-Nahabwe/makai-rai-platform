@@ -4,7 +4,7 @@ import { redactText } from '../../lib/redact';
 import { VALIDATION_COPY } from '../../lib/http/copy';
 
 /**
- * RL 2.3 / 7.12: an address the platform will hold is an address the log redactor must catch.
+ * An address the platform will hold is an address the log redactor must catch.
  * `validateEmail` used to follow a loose RFC 5322 reading; the redactor (and the scan) follow
  * `ops/host/email-shape.regex`. Where the two disagreed, an account could be created whose
  * address the redactor leaves in a log line, in whole or in part, and only the account scan

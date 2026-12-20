@@ -12,7 +12,7 @@ import { formatUtcDay } from '@/lib/documents/resolve';
 import { ERASABLE_FIELDS } from '@/lib/documents/copy';
 import { pdfTextRuns } from '../helpers/pdfText';
 
-// Every test here runs on the fixture content bundle (the vitest setup file mocks lib/content/root; SRS line 5200).
+// Every test here runs on the fixture content bundle (the vitest setup file mocks lib/content/root).
 const fixture = () => loadContent('0.0.1-fixture');
 
 const range = (p: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${p}-${String(from + i).padStart(2, '0')}`);

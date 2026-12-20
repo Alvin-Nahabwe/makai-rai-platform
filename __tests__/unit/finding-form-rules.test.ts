@@ -145,7 +145,7 @@ describe('the accepted-risk form (FR-FND-05, UX-17, W-6)', () => {
     expect(acceptRiskFormErrors({ acceptedBy: null, reason: '  ' })).toEqual([
       { field: 'acceptedBy', message: FINDINGS_COPY.fields.acceptedBy }, { field: 'reason', message: FINDINGS_COPY.fields.acceptReason }]);
     expect(acceptRiskFormErrors({ acceptedBy: { kind: 'member', userId: 'u-grace' }, reason: 'Minutes of 30 Oct.' })).toEqual([]);
-    // A3: the saved line quotes the label the page shows, the role alone.
+    // The saved line quotes the label the page shows, the role alone.
     expect(acceptedSavedText({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)).toBe('Closed by an accepted risk (Ethics committee).');
   });
 
@@ -287,8 +287,8 @@ describe('route 11\'s field messages reach the person on the close form (task-8-
     expect(closeFailureText(writeFailure(rejected(409, 'area_lines_stale'), KEPT_IN_FORM)!)).toBe(FINDINGS_COPY.failures.areaLinesStale);
   });
   it('Task 13a item 3: a per-question close the decision overtook says so, in the owner\'s words, not "Choose the decision version"', () => {
-    // Route 11's 422 on decisionVersionId (closeByDecision's per-question branch in lib/data/findings.ts): the button sent the version the page offered, so the
-    // only way it is refused is a decision that changed after the page loaded. The owner's wording, 1 Dec 2026.
+    // The 422 on decisionVersionId (closeByDecision's per-question branch in lib/data/findings.ts): the button sent the version the page offered, so the
+    // only way it is refused is a decision that changed after the page loaded.
     const stale = closeFailureText(failed('decisionVersionId', F.closingDecisionVersionId)!);
     expect(stale).toBe('Not closed. The decision on this question changed after the page loaded. Reload the page to see it.');
     expect(stale).toBe(FINDINGS_COPY.failures.decisionStale);

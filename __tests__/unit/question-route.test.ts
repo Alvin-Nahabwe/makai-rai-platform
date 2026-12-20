@@ -10,7 +10,7 @@ const row = (questionId: string, over: Partial<StageRow> = {}): StageRow => ({
   versionNumber: null, declaredDate: null, openFindings: 0, changedSinceSeal: false, reworded: false, inPlace: null, kind: 'none', evidenceCount: 0, ...over,
 });
 
-// stopsOf stays for the project page's RouteRow (lane 4, lib/project/routes.ts), restored at the merge with design/route-stage1.
+// stopsOf stays for the project page's RouteRow (lib/project/routes.ts).
 describe('stopsOf', () => {
   const rows = [row('Q-PP-02', { kind: 'done', evidenceCount: 1 }), row('Q-PP-01', { kind: 'shortfall' }), row('Q-PP-GATE', { questionType: 'gate', kind: 'scope' })];
   const marks: Record<string, StatusMarkKind> = { 'Q-PP-02': 'done', 'Q-PP-01': 'partly', 'Q-PP-GATE': 'scope_answered' };
@@ -55,8 +55,8 @@ describe('tallyOfRows', () => {
 });
 
 /**
- * Lane 1 Task 2 (owner's answer R1, 15 November 2026): the question page's column is one line of the stage's questions in
- * stage order, with the questions away from the open one folded into one row per run. foldRoute decides the folding.
+ * The question page's column is one line of the stage's questions in stage order, with the questions away from the open
+ * one folded into one row per run. foldRoute decides the folding.
  */
 describe('foldRoute', () => {
   const stage = (n: number) => Array.from({ length: n }, (_, i) => row(`Q-${String(i + 1).padStart(2, '0')}`));
@@ -161,8 +161,8 @@ describe('tallyParts', () => {
 });
 
 /**
- * Fix round 4 (lane 6's first-use crawl): a question's words can be a page's first use of a defined term. firstUseTips
- * decides, with the crawl's own matcher (lib/vocabulary/firstUse.ts termPattern), which row gets the term's (i).
+ * A question's words can be a page's first use of a defined term. firstUseTips decides, with the first-use crawl's
+ * own matcher (lib/vocabulary/firstUse.ts termPattern), which row gets the term's (i).
  */
 describe('firstUseTips', () => {
   const MODEL_CARD = { id: 'model-card', term: 'model card', defineOnFirstUse: true };

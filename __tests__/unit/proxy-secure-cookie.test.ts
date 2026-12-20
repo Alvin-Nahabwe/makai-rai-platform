@@ -7,7 +7,6 @@ import { resetRateLimitStore } from '../../lib/rate-limit';
  * Behind HTTPS the session cookie is named `__Secure-authjs.session-token`,
  * and `proxy.ts` must find it.
  *
- * This is DEP-04 of the 2026-08-17 platform audit, rated High and never fixed.
  * `getToken` derives BOTH the cookie it looks for and the salt it decrypts with
  * from the same value: `node_modules/@auth/core/jwt.js:86` reads
  * `cookieName = defaultCookies(secureCookie ?? false).sessionToken.name` and
@@ -41,7 +40,7 @@ import { resetRateLimitStore } from '../../lib/rate-limit';
 
 const SECRET = 'test-secret-for-secure-cookie-resolution';
 const SECURE_COOKIE = '__Secure-authjs.session-token';
-/** max 5 per hour, keyBy userId (lib/rate-limit.ts, 'DELETE:/api/users/me$'; 5 since the EXP route 39 ruling) */
+/** max 5 per hour, keyBy userId (lib/rate-limit.ts, 'DELETE:/api/users/me$') */
 const USERID_KEYED_PATH = '/api/users/me';
 const USERID_KEYED_MAX = 5;
 

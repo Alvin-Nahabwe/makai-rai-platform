@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 
 /**
- * The last project a person opened in an organisation (plan 1A Task 12, rulings P2/L2-64 and S4, Review Focus 1): one
+ * The last project a person opened in an organisation: one
  * storage module, keyed by the person's own id, that never throws and never lets a broken storage reach the rail.
  *
  * vitest runs in `node` with no jsdom (an install is a download), so `localStorage` and `window` are stubbed per case;
@@ -209,7 +209,7 @@ describe('L2-66 S4: every person-started sign-out clears this person\'s last-pro
       'components/account/SignOutEverywhere.tsx',
       'lib/client/signOutClearingDrafts.ts',
     ]);
-    // The rail's and the drafts guard's sign-outs go through signOutClearingDrafts since ruling L5-11; it sweeps the keys
+    // The rail's and the drafts guard's sign-outs go through signOutClearingDrafts; it sweeps the keys
     // itself (below), and both still clear them first too.
     const viaStrict = files.filter((f) => /\bsignOutClearingDrafts\(/.test(read(f)) && !f.endsWith('signOutClearingDrafts.ts')).sort();
     expect(viaStrict).toEqual(['components/decision/SignOutWithDraftsGuard.tsx', 'components/layout/Rail.tsx', 'lib/client/signOutPress.ts']);

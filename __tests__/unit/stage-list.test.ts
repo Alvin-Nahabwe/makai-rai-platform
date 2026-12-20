@@ -3,7 +3,7 @@ import { buildStageRows, filterCounts, filterLabel, moduleGroups, retryAllSummar
 import type { LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
 
-/** S-11's rows and filters (W-2, SRS lines 1785-1830; FR-DEC-03, FR-CNT-04, FR-CNT-08, UX-06, UX-26). */
+/** S-11's rows and filters (W-2; FR-DEC-03, FR-CNT-04, FR-CNT-08, UX-06, UX-26). */
 const q = (id: string, extra: Partial<LoadedQuestion> = {}): LoadedQuestion => ({
   id, type: 'likert-5', text: `${id} text`, principle: 'P', gaps: [], expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r', evidenceExamples: [],
   stage: 'pre-processing', moduleId: 'M2', moduleTitle: 'Data Collection & Preparation', order: 0, ...extra,

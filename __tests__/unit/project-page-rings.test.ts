@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Owner's ruling, 15 Nov 2026 13:33: the ring at the end of each stage line is navy like the other stops, so orange
- * appears only on the one primary action. The line, its rings and the head disc all take --color-mark.
+ * The ring at the end of each stage line is navy like the other stops, so orange appears only on the one primary
+ * action. The line, its rings and the head disc all take --color-mark.
  */
 const CSS = readFileSync(join(process.cwd(), 'components/project/ProjectPage.css'), 'utf8');
 const rule = (selector: string) => {
@@ -28,9 +28,9 @@ describe('S-10 stage line rings (owner 13:33)', () => {
 });
 
 /**
- * I4 round 3 (owner's ruling of 15 Nov 2026 20:50): S-10 draws no row of marks per question, only the tally, so the page
- * styles no stop of the kit's row (round 2's compact marks and the dead "current" outline are gone). The kit's RouteRow
- * keeps its 28 px boxes and its connector everywhere else.
+ * S-10 draws no row of marks per question, only the tally, so the page styles no stop of the kit's row (the compact
+ * marks and the dead "current" outline are gone). The kit's RouteRow keeps its 28 px boxes and its connector
+ * everywhere else.
  */
 describe('S-10 without the row of marks (I4 round 3)', () => {
   const ROW = readFileSync(join(process.cwd(), 'components/ui/RouteRow.css'), 'utf8');

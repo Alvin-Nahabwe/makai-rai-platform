@@ -4,9 +4,8 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Plan 1B Task 5, D16 option A (owner's answer to OD-1, 11 Nov 2026): after a sign-in, text another account left in this
- * browser is named as existing, never shown, before today's purge removes it (T5.1 to T5.8). The store's one addition,
- * `hasOtherAccounts`, is read-only (the permitted change of lib/client/drafts.ts).
+ * After a sign-in, text another account left in this browser is named as existing, never shown, before today's
+ * purge removes it. The store's one addition, `hasOtherAccounts` in lib/client/drafts.ts, is read-only.
  */
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
@@ -120,7 +119,7 @@ describe('the confirmation (T5.2, Review Focus 4)', () => {
   it('other: the body names no one; the choices in order, Sign out and leave it first, Remove destructive; no box in the card (M-3)', () => {
     const h = html(createElement(OtherAccountTextConfirm, { kind: 'other', ...props }));
     expect(h).toContain(AUTH_COPY.otherTextBody);
-    expect(h).not.toContain('ui-confirm');   // the two choices are drawn here, not in InlineConfirm's bordered box (L5-27)
+    expect(h).not.toContain('ui-confirm');   // the two choices are drawn here, not in InlineConfirm's bordered box
     expect(h.indexOf(AUTH_COPY.consequenceLeave)).toBeLessThan(h.indexOf(AUTH_COPY.consequenceRemove));
     expect(h.indexOf(`>${AUTH_COPY.signOutAndLeave}</button>`)).toBeLessThan(h.indexOf(`>${AUTH_COPY.removeAndContinue}</button>`));
     expect(h).toMatch(new RegExp(`class="ui-button ui-button--destructive"[^>]*>${AUTH_COPY.removeAndContinue}</button>`));

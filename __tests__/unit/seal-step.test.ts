@@ -9,7 +9,7 @@ import { ROLE_IDS, termPattern } from '@/lib/vocabulary/firstUse';
 import type { VocabularyEntry } from '@/lib/vocabulary/types';
 
 /**
- * Design G2 and SRS FR-DOC-09 clause 10: what the seal step of a stage shows each role, as a pure function of the role,
+ * SRS FR-DOC-09 clause 10: what the seal step of a stage shows each role, as a pure function of the role,
  * the stage's reviews and whether the project is archived. The key review is the newest with no seal, else the newest.
  */
 
@@ -35,8 +35,8 @@ const damagedUnreadable = (n: number) => review(n, { latestSeal: { ...SEAL, id: 
 const damagedBytes = (n: number) => review(n, { latestSeal: { ...SEAL, id: `s${n}`, reviewId: `r${n}`, bytesMatch: false } });
 
 /**
- * The five columns of the design's table, as the controller's rulings amend the brief's: an archived
- * project shows no seal step at all, whatever its reviews (Review Focus 3), so the archived column is hidden throughout.
+ * The columns of TABLE: an archived project shows no seal step at all, whatever its reviews, so every archived column
+ * is hidden throughout.
  */
 const COLUMNS: Record<string, { reviews: StageReviewView[]; archived: boolean }> = {
   none: { reviews: [], archived: false },
@@ -73,7 +73,7 @@ const TABLE: Record<OrgRole, Record<keyof typeof COLUMNS, SealStepState>> = {
     archivedNone: { kind: 'hidden' }, archivedOpen: { kind: 'hidden' }, archivedSealed: { kind: 'hidden' }, archivedSealedChanged: { kind: 'hidden' },
     damaged: { kind: 'damaged', action: 'seal', reviewId: 'r1' }, damagedBytes: { kind: 'damaged', action: 'seal', reviewId: 'r1' }, archivedDamaged: { kind: 'hidden' },
   },
-  // SRS FR-DOC-09 clause 10 (the controller's ruling, over the brief's table): a Viewer sees the status line, and only the
+  // SRS FR-DOC-09 clause 10: a Viewer sees the status line, and only the
   // line, while a review is open.
   viewer: {
     none: { kind: 'hidden' }, open: { kind: 'waiting', reviewId: 'r1' }, sealedUnchanged: { kind: 'sealed' }, sealedChanged: { kind: 'hidden' },
@@ -137,7 +137,7 @@ describe('the seal step (design G2, FR-DOC-09 clause 10)', () => {
     expect(sealStep('assessor', [review(1, { latestSeal: { ...SEAL, bytesMatch: false }, changedSinceLatestSeal: true })], false)).toEqual({ kind: 'damaged', action: 'ask', reviewId: 'r1' });
     // Never the waiting line: it would say a review was opened.
     for (const role of ROLES) expect(sealStep(role, [damagedUnreadable(1)], false).kind).not.toBe('waiting');
-    // An open review beside the damaged one is the key review (conflict 16): the step is about it.
+    // An open review beside the damaged one is the key review: the step is about it.
     expect(sealStep('assessor', [damagedUnreadable(1), review(2)], false)).toEqual({ kind: 'waiting', reviewId: 'r2' });
   });
 

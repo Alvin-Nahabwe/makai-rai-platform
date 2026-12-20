@@ -10,7 +10,7 @@ import { README_TEXT } from '@/lib/export/readme';
 import VOCABULARY from '@/data/vocabulary.json';
 
 /**
- * The words of the findings release (Task 8, the copy pass; design §7 "Copy"; owner rulings F4 and F12). Each sentence is
+ * The words of the findings release. Each sentence is
  * pinned once here so a reword is a visible change; every other test reads the constants.
  */
 const F = FINDINGS_COPY;

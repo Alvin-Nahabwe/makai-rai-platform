@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
  * S-02 Forgot password and S-03 Set a new password in the gate frame. The
- * answers themselves (M-21, M-22, T2.5, T2.6) are __tests__/unit/auth-pages.test.tsx's; this file reads the new structure.
+ * answers themselves (M-21, M-22) are __tests__/unit/auth-pages.test.tsx's; this file reads the new structure.
  */
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),

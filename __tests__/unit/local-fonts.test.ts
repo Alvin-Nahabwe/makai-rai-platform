@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Register row D-279 (unit FONTS), carried over to Overpass by stage 1A task 2. The one typeface is served from this
+ * The one typeface is served from this
  * repository, not fetched from Google at build time (`next/font/google`; a build that cannot reach Google, or that
  * Google's stylesheet breaks, fails). The `latin` and `latin-ext` files of Overpass (variable weight, 400 to 700) are
  * byte copies of what Google's stylesheet lists for them, fetched by scripts/fonts/fetch-overpass.sh into fonts/source/.
@@ -193,7 +193,7 @@ function wiringProblems(src: string): string[] {
     return c && prop(c, 'weight');
   };
   // One variable file serves every weight a page asks for, so the four Overpass calls share a weight range; which
-  // range is the UI unit's to narrow (SRS UX-38), not this test's to pin.
+  // range is for SRS UX-38 to narrow, not this test's to pin.
   const weights = SPECS.map((x) => weight(x.file));
   if (!weights[0] || weights.some((w) => w !== weights[0])) problems.push(`the four Overpass calls declare the weights ${weights.map((w) => JSON.stringify(w)).join(', ')}, expected one weight on all`);
   if (!src.includes('className={overpass.variable}')) problems.push('the html element lost its font variable class');
@@ -234,7 +234,7 @@ describe('the layout loads the committed files with next/font/local (D-279)', ()
 });
 
 /**
- * The uses of a font variable in the stylesheet text `css` (comments ignored) that break this unit's rule: the
+ * The uses of a font variable in the stylesheet text `css` (comments ignored) that break the rule: the
  * Overpass variable carries the fallback `system-ui` inside the var(), and the variables of the two retired families
  * are not read at all (nothing defines them). A var() with no fallback makes the whole declaration invalid when the
  * variable is unset, so the text drops to the browser's default instead of the stack that follows it.

@@ -152,7 +152,7 @@ describe('legal text registry', () => {
  * module load. These cases point `process.cwd()` at a temporary tree and load
  * a fresh copy of the module, so the production read path itself is exercised.
  */
-/** `published.json` for every version file under `root`, as Task 13 Step 4b writes the shipped one. */
+/** `published.json` for every version file under `root`, in the form of the shipped one. */
 function publishedFor(root: string): Array<{ kind: string; version: string; sha256: string }> {
   return readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
     .flatMap((k) => readdirSync(join(root, k)).sort().map((f) => ({ kind: k, version: f.replace(/\.md$/, ''), sha256: sha(join(root, k, f)) })));

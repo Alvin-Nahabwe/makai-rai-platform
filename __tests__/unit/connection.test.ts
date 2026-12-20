@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /**
- * Fix round 2. `hmrSingleton` used to call `create()`
+ * `hmrSingleton` used to call `create()`
  * EAGERLY, the instant it was invoked -- and every one of its four callers
  * (`lib/data/tenant.ts#appClient`, `lib/data/identity.ts#base`/`identityDb`,
  * `lib/data/preauth.ts#preauthClient`) invokes it at MODULE TOP LEVEL
@@ -17,7 +17,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  *
  * ---
  *
- * FIX ROUND 4: this file used to `vi.stubEnv(
+ * This file used to `vi.stubEnv(
  * 'NODE_ENV', 'test')` unconditionally in a single file-wide `beforeEach`,
  * so EVERY test below ran in exactly one environment -- and it was not the
  * one that ships. `docker/Dockerfile`'s runner stage sets
@@ -33,8 +33,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * observe, including `undefined` (a bare `node server.js`, or `next build`
  * before the runner stage sets it). Adding an environment-sensitive branch
  * to `lib/data/connection.ts` cannot again leave the deployed branch
- * untested by construction -- AGENTS.md §3, "where a list must be
- * complete, generate it rather than writing it".
+ * untested by construction: where a list must be complete, generate it
+ * rather than writing it.
  */
 
 /**
@@ -89,8 +89,7 @@ describe.each(NODE_ENVS)('hmrSingleton laziness (NODE_ENV=%s)', (nodeEnv) => {
   });
 
   /**
-   * THE fix-round-4 regression test. This assertion is unchanged from fix
-   * round 2 -- what changed is that it now runs under NODE_ENV=production,
+   * THE regression test. This assertion runs under NODE_ENV=production,
    * where it was red: `getOrCreate()` cached into `globalThis` only when
    * `NODE_ENV !== 'production'`, so with the lazy Proxy (which calls
    * `getOrCreate()` from every trap) production re-constructed on every
@@ -142,7 +141,7 @@ describe.each(NODE_ENVS)('hmrSingleton laziness (NODE_ENV=%s)', (nodeEnv) => {
     const instance = hmrSingleton(freshKey(), create) as { anything: unknown };
 
     // The guard must still fire -- a lazy guard that never fires is worse
-    // than an eager one that fires too early (the coordinator's own words).
+    // than an eager one that fires too early.
     expect(() => instance.anything).toThrow('DATABASE_URL is not set.');
   });
 
@@ -158,9 +157,9 @@ describe.each(NODE_ENVS)('hmrSingleton laziness (NODE_ENV=%s)', (nodeEnv) => {
   });
 
   /**
-   * The memo added in fix round 4 must be written ONLY on success. A memo
+   * The memo must be written ONLY on success. A memo
    * populated before or despite a throw would cache a half-constructed
-   * client and permanently skip `requireDatabaseUrl` -- the D-086 /
+   * client and permanently skip `requireDatabaseUrl` -- the
    * ADR-0001 fail-open (pg falls back to PG* and can land on the schema
    * owner, bypassing RLS) that check exists to prevent. Two throws then a
    * success proves the memo neither poisons nor swallows.
@@ -284,10 +283,10 @@ describe.each(NODE_ENVS)('hmrSingleton laziness (NODE_ENV=%s)', (nodeEnv) => {
  * going through `lib/data/tenant.ts#withOrg`, which that module's own header
  * calls "the ONLY path to tenant data".
  *
- * Fix round 4 restored the missing production memo WITHOUT touching that
- * condition (the memo moved to module scope inside `lib/data/connection.ts`,
- * which is the same storage tier the pre-Proxy code used -- the
- * `export const appClient = hmrSingleton(...)` binding at each call site).
+ * The production memo is at module scope inside `lib/data/connection.ts`
+ * (the same storage tier the pre-Proxy code used -- the
+ * `export const appClient = hmrSingleton(...)` binding at each call site),
+ * so it does not touch that condition.
  * These tests pin both halves so the two concerns cannot be confused again.
  */
 describe('hmrSingleton globalThis hygiene (the reason the production branch exists)', () => {
@@ -307,22 +306,18 @@ describe('hmrSingleton globalThis hygiene (the reason the production branch exis
   });
 
   /**
-   * Found by `pr-review-toolkit:silent-failure-hunter` on this round's own
-   * change, and it is the finding this block previously got only half right.
    * The `globalThis` WRITE was gated on `NODE_ENV`; the READ was not. So in
    * production the only way `globalThis['appClient']` can ever be populated
    * is by something that is not this function -- an injected global, a
    * name collision, a stray assignment -- which is precisely the case that
    * must NOT be trusted. `create()` would then never run, and with it
-   * `requireDatabaseUrl()` would never run: the D-086 / ADR-0001 guard
+   * `requireDatabaseUrl()` would never run: the ADR-0001 guard
    * against `pg` falling back to `PG*` and landing on the schema owner
    * stops firing entirely, silently.
    *
-   * That asymmetry pre-dates fix round 4. What fix round 4 briefly added
-   * was PERMANENCE: promoting the globalThis value into the module memo
-   * latched it for the life of the process, where before, deleting the
-   * stray global let the next access recover. Verified in a real node
-   * process against both revisions before the fix below was written.
+   * Promoting the globalThis value into the module memo would also latch
+   * it for the life of the process; without that promotion, deleting the
+   * stray global would let the next access recover.
    *
    * The fix is to gate the read on the SAME condition as the write, via one
    * shared flag, so the two can no longer drift apart by editing one line.
@@ -418,7 +413,7 @@ describe('hmrSingleton globalThis hygiene (the reason the production branch exis
    * was the `export const` binding in each caller module, which is equally
    * per-module-instance -- and it is the price of the hygiene above. It
    * only bites if the bundler ever emits two copies of
-   * `lib/data/connection.ts` into one process; see D-158.
+   * `lib/data/connection.ts` into one process.
    */
   it('in production a fresh module scope constructs its own client (no global to recover from) -- D-158', async () => {
     vi.stubEnv('NODE_ENV', 'production');

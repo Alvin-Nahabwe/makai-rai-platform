@@ -9,7 +9,7 @@ import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { formatFingerprint } from '@/lib/seal/format';
 
 /**
- * No printed line overprints another (walk finding B1). A unitless line height on the page style is turned into points
+ * No printed line overprints another. A unitless line height on the page style is turned into points
  * with the page's own font size, so a larger style that does not declare its own inherits a line box shorter than its
  * text: the 20 pt title printed through "Organisation:" on every issued document. These cases read each page back
  * with pdftotext -bbox and compare the line boxes.

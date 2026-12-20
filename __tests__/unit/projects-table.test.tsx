@@ -40,7 +40,7 @@ describe('Projects, one list (plan 1B Task 12)', () => {
     const html = render([row('a', 'Alive'), row('b', 'Shelved', true)]);
     expect(html.match(/<table\b/g)).toHaveLength(1);
     expect(html.match(/<caption\b/g)).toHaveLength(1);
-    // with both groups on the page the caption is also the visible line that says the order (design review 14)
+    // with both groups on the page the caption is also the visible line that says the order
     expect(html).toMatch(new RegExp(`<caption [^>]*class="ui-table__caption">${C.caption}</caption>`));
     expect(html.match(/role="rowheader"/g)).toHaveLength(2);
     expect(html).not.toMatch(/<ul\b|<h2\b/);
@@ -118,7 +118,7 @@ describe('Projects, one list (plan 1B Task 12)', () => {
     expect(viewer).toContain(`${TERM_PROJECT.definition} ${C.empty.ask}`);
     expect(C.empty.ask).toBe('Ask an Owner, Admin or Assessor to create your project.');
     expect(viewer).not.toContain(C.empty.create);
-    // design review 20: a creator's one way on is the empty state's own New project button; an asker gets none
+    // A creator's one way on is the empty state's own New project button; an asker gets none
     expect(creator).toMatch(new RegExp(`<div class="ui-empty__action"><a [^>]*href="/orgs/o/projects/new"[^>]*>${C.newProject}</a></div>`));
     expect(viewer).not.toContain('ui-empty__action');
   });
@@ -143,7 +143,7 @@ describe('Projects, one list (plan 1B Task 12)', () => {
     expect(C.archivedNotShown(12)).toBe('12 archived projects are not shown yet. Archived projects come last.');
   });
 
-  // The archived banner is the project page's (lane 4: three parts, its words "Projects page", pinned by
+  // The archived banner is the project page's (three parts, its words "Projects page", pinned by
   // __tests__/unit/project-page.test.tsx), so this test no longer words it.
   it('gap 2: the page is headed "Projects"', () => {
     expect(C.heading).toBe('Projects');

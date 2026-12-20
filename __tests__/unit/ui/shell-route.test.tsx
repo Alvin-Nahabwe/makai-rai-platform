@@ -18,8 +18,8 @@ import { readCreditLine } from '@/lib/credit';
 import type { ShellData, ShellProject } from '@/lib/shell/types';
 
 /**
- * Stage 1 "Route", lane 3 task 1: the rail's logo and project block, the narrow top bar's project context
- * and the footer with the MAK-AI and DSWB logos. Rendered on the server, as the first HTML is (S1).
+ * The rail's logo and project block, the narrow top bar's project context
+ * and the footer with the MAK-AI and DSWB logos. Rendered on the server, as the first HTML is.
  */
 
 const shell: ShellData = {
@@ -78,9 +78,9 @@ describe('the rail project block (R4)', () => {
     expect(links[0].attrs).toContain(`href="/orgs/a/projects/${ID}"`);
     expect(links.slice(1, 4).map((l) => /href="([^"]+)"/.exec(l.attrs)![1])).toEqual(
       ['pre-processing', 'in-processing', 'post-processing'].map((s) => `/orgs/a/projects/${ID}/stages/${s}`));
-    // Path to outputs: the Working report link follows the three stages (RailProjectBlock).
+    // The Working report link follows the three stages (RailProjectBlock).
     expect(links[4].attrs).toContain(`href="/orgs/a/projects/${ID}/report"`);
-    // Fix round 4 (lead's ruling, rail fit): the stage sentence stays on the project page and leaves the rail's block.
+    // The stage sentence stays on the project page and leaves the rail's block.
     expect(stripTags(html)).not.toContain(PROJECT_COPY.overview.anyOrder);
     expect(html).not.toContain('shell-project__lead');
     expect(html).not.toContain('%');
@@ -163,9 +163,9 @@ describe('the shell places the project slot: the rail block in the rail, the con
     expect(header).not.toContain('class="shell-project"');
     expect(nav).toContain('class="shell-project"');
     expect(nav).not.toContain('shell-bar-project');
-    // Still exactly one navigation landmark (L2-44).
+    // Still exactly one navigation landmark.
     expect([...html.matchAll(/<nav\b/g)]).toHaveLength(1);
-    // The block follows the rail's main items, before the lower group (the sketch's order).
+    // The block follows the rail's main items, before the lower group.
     expect(nav.indexOf('shell-rail__main')).toBeLessThan(nav.indexOf('class="shell-project"'));
     expect(nav.indexOf('class="shell-project"')).toBeLessThan(nav.indexOf('shell-rail__lower'));
   });
@@ -264,7 +264,7 @@ describe('the logo files are sized WebP copies, no larger than drawn at 1x and 2
     expect(chunk).toBe('VP8 ');
     return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff, bytes: b.length };
   }
-  // The byte ceilings hold the coordinator's ruling of 15 November 2026 (lossy WebP q70 for both logos): with the footer
+  // The byte ceilings hold lossy WebP q70 for both logos: with the footer
   // in the first view, S-04's first visit fetches both 1x files, and S-04 had about 2.6 KB to find (NFR-PERF-02).
   it.each([
     ['public/logo-makai-white-154.webp', 154, 36, 2_000], ['public/logo-makai-white-308.webp', 308, 72, 4_500],
@@ -329,7 +329,7 @@ describe('fix round 3: the rail fits a laptop (D4, D5) and the minor design item
     const foot = html.slice(html.indexOf('<div class="shell-rail__foot">'));
     for (const part of ['shell-rail__person', 'href="/account"', 'shell-rail__signout', 'shell-theme']) expect(foot, part).toContain(part);
     expect(scroll).not.toContain('shell-rail__person');
-    // I1 (final review): Members and Organisation sit outside the scrolling part, so a tall project block cannot push them
+    // Members and Organisation sit outside the scrolling part, so a tall project block cannot push them
     // out of view; they stay in reading order between the project block and the foot.
     expect(scroll).not.toContain('settings/members');
     expect(lower).toContain('/orgs/a/settings/members');
@@ -337,7 +337,7 @@ describe('fix round 3: the rail fits a laptop (D4, D5) and the minor design item
   });
 
   it('D4 D5: from 1024 px only the upper part scrolls, with a thin navy scrollbar and a cue at each edge with more beyond', () => {
-    // Fix round 4 (M3): the panel scrolls as a whole only when the foot alone outgrows it (a window under ~230 px tall).
+    // The panel scrolls as a whole only when the foot alone outgrows it (a window under ~230 px tall).
     expect(ruleIn(wide, '.shell-topbar__panel')).toMatch(/overflow-y: auto;/);
     expect(ruleIn(wide, '.shell-topbar__panel')).not.toMatch(/overflow: hidden;/);
     const scroll = ruleIn(wide, '.shell-rail__scroll');
@@ -353,7 +353,7 @@ describe('fix round 3: the rail fits a laptop (D4, D5) and the minor design item
   });
 
   it('D4 (a)(c): the items sit at a 44 px pitch with no gap, and the rail\'s padding and group gaps are 8 px', () => {
-    // The scrolling part's lists and the pinned lower group share one rule (review 1, Minor: one copy of the list styles).
+    // The scrolling part's lists and the pinned lower group share one rule (one copy of the list styles).
     expect(ruleIn(css, '.shell-rail__nav ul,\n.shell-rail__lower')).toMatch(/gap: 0;/);
     expect(ruleIn(css, '.shell-rail__item')).toMatch(/min-block-size: var\(--target-primary\);/);
     expect(ruleIn(css, '.shell-rail__scroll')).toMatch(/gap: var\(--space-2\);/);

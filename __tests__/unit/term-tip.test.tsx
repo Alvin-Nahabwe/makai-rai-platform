@@ -6,7 +6,7 @@ import { termTipIds } from '@/components/ui/termTipIds';
 import { TERM_FINDING, TERM_NOT_YET } from '@/lib/vocabulary/terms';
 
 /**
- * TermTip (components/ui/TermTip.tsx; the owner's ruling of 15 November 2026, 11:00): a 24px (i) button, named by the
+ * TermTip (components/ui/TermTip.tsx): a 24px (i) button, named by the
  * caller, that opens a term's definition, the vocabulary's sentence verbatim, as a toggletip: on a press (click, tap, Enter
  * or Space), never on focus alone; a second press, Escape, a press elsewhere or focus leaving closes it.
  */

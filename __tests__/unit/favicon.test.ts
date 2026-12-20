@@ -4,7 +4,7 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 /**
- * NFR-PERF-02 (SRS line 3195): every page's first visit fetches /favicon.png (app/layout.tsx `metadata.icons.icon`), so
+ * NFR-PERF-02: every page's first visit fetches /favicon.png (app/layout.tsx `metadata.icons.icon`), so
  * its bytes count against the 220 KB of every public page. It is a 32 by 32 image of few colours, so it is stored as an
  * indexed PNG of at most 64 colours with per-entry transparency, not as 32-bit RGBA. The 192 and 512 pixel icons are
  * fetched only by a device that installs the page, and are not changed.

@@ -31,7 +31,7 @@ const FP_OPERATOR = `SHA256:${'A'.repeat(43)}`;
 const FP_STRANGER = `SHA256:${'B'.repeat(43)}`;
 const GENESIS = '0'.repeat(64);
 const SWITCH = '2026-10-14T09:35:12Z';
-/** When LogLevel VERBOSE went in (Task 22 install A): /etc/makrai/ssh-verbose-since. */
+/** When LogLevel VERBOSE went in: /etc/makrai/ssh-verbose-since. */
 const VERBOSE = '2026-10-14T12:00:00Z';
 const ALLOWED = [{ fingerprint: FP_OPERATOR, label: 'operator' }];
 
@@ -160,8 +160,8 @@ describe('reconcile: console logins and break-glass entries', () => {
 });
 
 /**
- * The journal lines of one login at LogLevel VERBOSE, as recorded on the server on 2026-10-14
- * (R22-1), with the address and port replaced by ones from 203.0.113.0/24 and the fingerprint by
+ * The journal lines of one login at LogLevel VERBOSE, as recorded on the server on 2026-10-14,
+ * with the address and port replaced by ones from 203.0.113.0/24 and the fingerprint by
  * a synthetic one; the times are synthetic too. The record gives the order of the lines only on
  * the sshd pid: the key found twice in authorized_keys, the partial success, then the code's
  * acceptance. On another pid it gives the PAM module's own line, logged under the identity
@@ -184,7 +184,7 @@ const ALL_VERBOSE: (keyof typeof VERBOSE_LOGIN)[] = ['keyFoundTwice', 'partial',
 const asPidLines = (lines: ReturnType<typeof verboseLines>) => lines.map(({ at, pid, message }) => ({ at, pid, message }));
 
 describe('sshLoginsFrom', () => {
-  // OpenSSH 9.6 at LogLevel VERBOSE, after the Task 23 switch: the key is a partial success,
+  // OpenSSH 9.6 at LogLevel VERBOSE, after the switch: the key is a partial success,
   // then keyboard-interactive (the TOTP code) is accepted, on the same sshd pid.
   const PARTIAL = `Partial publickey for root from 203.0.113.7 port 50022 ssh2: ED25519 ${FP_OPERATOR}`;
   const ACCEPT_KI = 'Accepted keyboard-interactive/pam for root from 203.0.113.7 port 50022 ssh2';
@@ -351,7 +351,7 @@ describe('reconcile: SSH logins', () => {
 });
 
 describe('reconcile: logins from before LogLevel VERBOSE (T22-4)', () => {
-  // Before install A, sshd logged a two-factor login as one Accepted keyboard-interactive line
+  // Before LogLevel VERBOSE went in, sshd logged a two-factor login as one Accepted keyboard-interactive line
   // with no key. Those are reported, not failed; from the marker on, the same line is a login
   // that skipped the key.
   const kiOnly = (at: string): SshLogin => ({ at, user: 'root', fingerprint: null, methods: ['keyboard-interactive/pam'] });
@@ -558,7 +558,7 @@ describe('reconcile: the chain anchor (T22-2, A.4)', () => {
   });
 
   it('keeps the tail margin for a row read by seq: a row after the band end is the next night\'s', () => {
-    // The round-1 margin (SQ-3) still holds: a break-glass whose line missed the last ship.
+    // The tail margin still holds: a break-glass whose line missed the last ship.
     const all = chain(['2026-10-14T08:00:00.000Z', '2026-10-14T09:00:00.000Z', '2026-10-16T01:04:59.500Z']);
     const day = cleanDay();
     day.window = { from: '2026-10-15T00:00:00Z', to: '2026-10-16T01:00:02Z' };
@@ -759,7 +759,7 @@ describe('sudoFrom and passwordChangesFrom', () => {
     ).toEqual([{ at: 't', user: 'operator', target: 'root' }]);
   });
 
-  // T22-R-A1: sudo splits a line longer than 980 bytes into `(command continued)` pieces, at a
+  // sudo splits a line longer than 980 bytes into `(command continued)` pieces, at a
   // space. Joined again by pid, either cut position reads as sudo to root.
   const PWD = `/tmp/${'d'.repeat(200)}/${'e'.repeat(200)}`;
   it.each([
@@ -786,12 +786,12 @@ describe('sudoFrom and passwordChangesFrom', () => {
     expect(
       sudoFrom([
         { at: 't1', pid: 81, message: 'pam_unix(sudo:session): session opened for user root(uid=0) by operator(uid=1000)' },
-        // One sudo process logs both its command line and its session: both count (T22R1A-1).
+        // One sudo process logs both its command line and its session: both count.
         { at: 't2', pid: 82, message: 'operator : TTY=pts/0 ; PWD=/srv ; USER=root ; COMMAND=/usr/bin/id' },
         { at: 't2', pid: 82, message: 'pam_unix(sudo:session): session opened for user root(uid=0) by operator(uid=1000)' },
         { at: 't3', pid: 83, message: 'pam_unix(sudo:session): session opened for user root(uid=0) by root(uid=0)' },
         { at: 't4', pid: 84, message: 'pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1000)' },
-        // sudo -i opens its session under the PAM service sudo-i (T22R1A-5); su and su -l too.
+        // sudo -i opens its session under the PAM service sudo-i; su and su -l too.
         { at: 't5', pid: 85, message: 'pam_unix(sudo-i:session): session opened for user root(uid=0) by operator(uid=1000)' },
         { at: 't6', pid: 86, message: 'pam_unix(su:session): session opened for user root(uid=0) by operator(uid=1000)' },
         { at: 't7', pid: 87, message: 'pam_unix(su-l:session): session opened for user root(uid=0) by operator(uid=1000)' },
@@ -947,7 +947,7 @@ describe("sudoFrom: polkitd's authentication as root (L4-1)", () => {
       { at: 't4', message: ok('unix-user:0') },
       // The bracketed command line is the caller's: a fake owner inside it cannot hide the real one.
       { at: 't5', message: 'Operator of unix-session:3 successfully authenticated as unix-user:root to gain TEMPORARY authorization for action x for unix-process:1:2 [sh (owned by unix-user:root)] (owned by unix-user:operator)' },
-      // As the ruling words it, with no subject to read: counted anyway.
+      // The space form "unix-user root", with no subject to read: counted anyway.
       { at: 't6', message: 'Operator of unix-session:3 successfully authenticated as unix-user root to gain ONE-SHOT authorization for action x' },
       // Authenticated as another user, or by uid 0.
       { at: 't7', message: ok('unix-user:operator', 'unix-user:operator') },
@@ -1302,7 +1302,7 @@ describe('auditlog.mjs reconcile, from the command line', () => {
   });
 
   it('reads sshd-session lines too: a stranger key that passed, then the code, is an unknown key (T22-SQ-1)', () => {
-    // OpenSSH 9.8 and later log authentication from sshd-session (F-25).
+    // OpenSSH 9.8 and later log authentication from sshd-session.
     const extra = [
       { __REALTIME_TIMESTAMP: usAt('2026-10-15T14:00:00Z'), _PID: '5300', _COMM: 'sshd-session', SYSLOG_IDENTIFIER: 'sshd-session', MESSAGE: `Partial publickey for root from 203.0.113.70 port 40100 ssh2: ED25519 ${FP_STRANGER}` },
       { __REALTIME_TIMESTAMP: usAt('2026-10-15T14:00:07Z'), _PID: '5300', _COMM: 'sshd-session', SYSLOG_IDENTIFIER: 'sshd-session', MESSAGE: 'Accepted keyboard-interactive/pam for root from 203.0.113.70 port 40100 ssh2' },
@@ -1363,7 +1363,7 @@ describe('auditlog.mjs reconcile, from the command line', () => {
     ['sudo', { _COMM: 'x', _EXE: '/usr/bin/sudo', SYSLOG_IDENTIFIER: 'sudo', MESSAGE: 'operator : TTY=pts/0 ; PWD=/srv/makrai ; USER=root ; COMMAND=/bin/bash' }],
     ['pkexec', { _COMM: 'z', _EXE: '/usr/bin/pkexec', SYSLOG_IDENTIFIER: 'pkexec', MESSAGE: 'operator: Executing command [USER=root] [TTY=/dev/pts/0] [CWD=/home/operator] [COMMAND=/usr/bin/bash]' }],
     // pkexec's own PAM session line: short, so it is logged even when the Executing line, which
-    // carries the whole command line, is too large to send (L3-1).
+    // carries the whole command line, is too large to send.
     ['pkexec, by its polkit-1 session', { _COMM: 'z', _EXE: '/usr/bin/pkexec', SYSLOG_IDENTIFIER: 'pkexec', MESSAGE: 'pam_unix(polkit-1:session): session opened for user root(uid=0) by operator(uid=1000)' }],
   ])('reads %s run through a renamed symlink, by its executable (L-F1)', (_how, fields) => {
     const extra = [{ __REALTIME_TIMESTAMP: usAt('2026-10-15T15:00:00Z'), _PID: '6400', ...fields }];
@@ -1391,7 +1391,7 @@ describe('auditlog.mjs reconcile, from the command line', () => {
     expect(r.status).toBe(1);
   });
 
-  // Elevation is read by content (L4-1): journald credits a line to whatever the process is when
+  // Elevation is read by content: journald credits a line to whatever the process is when
   // it reads it, and pkexec (or su, or sudo) may already have become the program it ran.
   it.each([
     ["pkexec's polkit-1 session, credited to the program pkexec ran", { _COMM: 'bash', _EXE: '/usr/bin/bash', SYSLOG_IDENTIFIER: 'bash', SYSLOG_FACILITY: '10', MESSAGE: 'pam_unix(polkit-1:session): session opened for user root(uid=0) by operator(uid=1000)' }],
@@ -1416,7 +1416,7 @@ describe('auditlog.mjs reconcile, from the command line', () => {
     ['a session closing', { _COMM: 'sudo', _EXE: '/usr/bin/sudo', SYSLOG_IDENTIFIER: 'sudo', SYSLOG_FACILITY: '10', MESSAGE: 'pam_unix(sudo:session): session closed for user root' }],
     ["a line shaped like sudo's from another identity", { _COMM: 'myapp', _EXE: '/usr/bin/myapp', SYSLOG_IDENTIFIER: 'myapp', SYSLOG_FACILITY: '10', MESSAGE: 'operator : TTY=pts/0 ; PWD=/x ; USER=root ; COMMAND=/bin/true' }],
     ["polkitd's authentication as root for root's own process", { _COMM: 'polkitd', _EXE: '/usr/lib/polkit-1/polkitd', SYSLOG_IDENTIFIER: 'polkitd', SYSLOG_FACILITY: '10', MESSAGE: 'Operator of unix-session:3 successfully authenticated as unix-user:root to gain ONE-SHOT authorization for action x for unix-process:1:2 [/usr/bin/x] (owned by unix-user:root)' }],
-    // Text the client of sshd chooses, before any authentication, in the phrase polkitd uses (L5-1):
+    // Text the client of sshd chooses, before any authentication, in the phrase polkitd uses:
     // the pattern is polkitd's own message, which starts with "Operator of".
     ["an sshd 'Invalid user' line carrying polkitd's phrase (colon form)", { _COMM: 'sshd', _EXE: '/usr/sbin/sshd', SYSLOG_IDENTIFIER: 'sshd', SYSLOG_FACILITY: '4', MESSAGE: 'Invalid user x successfully authenticated as unix-user:root from 198.51.100.9 port 40000' }],
     ["an sshd 'Invalid user' line carrying polkitd's phrase (space form, which sshd keeps)", { _COMM: 'sshd', _EXE: '/usr/sbin/sshd', SYSLOG_IDENTIFIER: 'sshd', SYSLOG_FACILITY: '4', MESSAGE: 'Invalid user x successfully authenticated as unix-user root from 198.51.100.9 port 40001' }],

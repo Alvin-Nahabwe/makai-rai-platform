@@ -7,16 +7,16 @@ import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 
 /**
- * How S-12's answer form carries evidence. The attach component of plan 1c that this file first tested
- * (`components/evidence/EvidenceAttach.tsx`) was imported by nothing and is deleted with its helper (defect 25);
+ * How S-12's answer form carries evidence. The attach component that this file first tested
+ * (`components/evidence/EvidenceAttach.tsx`) was imported by nothing and is deleted with its helper;
  * `__tests__/lint/no-dead-evidence.test.ts` keeps it out of the tree.
  */
 
 // ---------------------------------------------------------------------------
-// DecisionForm -- EvidenceBlock wiring (round 11b, R11-25). The Likert
+// DecisionForm -- EvidenceBlock wiring. The Likert
 // question block that used to carry EvidenceAttach had no production caller
 // after the score removal, and is deleted; S-12's answer form now carries
-// EVD's EvidenceBlock (contract "The S-12 shell"). These cases prove the form
+// the EvidenceBlock. These cases prove the form
 // hands the block exactly what the panel gives it, with no re-derivation.
 // The block is replaced by a stub that records its props; renderToStaticMarkup
 // runs the form's hooks but not its effects.
@@ -71,13 +71,13 @@ describe('DecisionForm -- EvidenceBlock wiring', () => {
 
   it('FR-DEC-07: passes only the contract\'s props to EvidenceBlock', () => {
     const { props } = renderForm();
-    // `saveOut` and `unaddedLinkRefusals` joined the contract on 14 November 2026: the form tells the block that its save is
+    // `saveOut` and `unaddedLinkRefusals`: the form tells the block that its save is
     // out (nothing is added meanwhile) and that it refused a save for an address typed and not added (the block says so at the box).
-    // `initialLink` and `onLinkInput` joined it on 15 November 2026: when a new version replaces the block, an address typed
+    // `initialLink` and `onLinkInput`: when a new version replaces the block, an address typed
     // and not added is handed to the next block, not lost.
-    // `examples` and `decisionCard` joined it on 15 November 2026 (the decision card, spec 9.3 item 5): words only, the
-    // question's own examples, the stored sentence and "None yet."; neither changes what the block sends or keeps. `keptCount`
-    // (review round 1): how much evidence the form keeps that the block cannot name, so "None yet." is not said then.
+    // `examples` and `decisionCard`: words only, the question's own examples,
+    // the stored sentence and "None yet."; neither changes what the block sends or keeps. `keptCount`: how much evidence
+    // the form keeps that the block cannot name, so "None yet." is not said then.
     // `saveWithout`: the form's own "Save without" (its existing save(true)) beside the uploading
     // files while no Save waits; null while one waits, when the wait card holds the one such button. It sends nothing itself.
     // `ownOrigin`: the platform's public origin, read on the server, so a link to the

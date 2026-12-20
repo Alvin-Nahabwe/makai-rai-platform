@@ -2,14 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { currentOrgSlug, resolveOrgHref, isNavActive } from '../../lib/org-nav';
 
 /**
- * Pure-logic extraction from Sidebar.tsx (constraint 4 of the Task 6 brief:
- * "pathname.startsWith(item.href) breaks once paths gain a prefix — fix
- * it"). Tested here, without React/DOM, rather than as a component test —
- * this project has no React Testing Library / jsdom setup (vitest.config.ts
- * runs `environment: 'node'`, and no __tests__ file renders a component
- * anywhere), so adding one would be new test infrastructure outside this
- * task's scope. Extracting the href/active-state logic into pure functions
- * makes the actual bug fix testable with the tooling already here.
+ * Pure-logic extraction from Sidebar.tsx: `pathname.startsWith(item.href)`
+ * breaks once paths gain a prefix. Tested here, without React/DOM, rather
+ * than as a component test — this project has no React Testing Library /
+ * jsdom setup (vitest.config.ts runs `environment: 'node'`), so adding one
+ * would be new test infrastructure. Extracting the href/active-state logic
+ * into pure functions makes the actual bug fix testable with the tooling
+ * already here.
  */
 describe('currentOrgSlug', () => {
   it('extracts the slug from an org-scoped pathname', () => {

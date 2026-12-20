@@ -10,7 +10,7 @@ import { FIXTURE_QUESTION_IDS } from '../helpers/content';
 import { contentWith, OWNER_TABLE } from '../helpers/contentWith';
 
 /**
- * The one loader of a content version (FR-CNT-01 to 04, 06, 07). Every case runs on H0's fixture bundle
+ * The one loader of a content version (FR-CNT-01 to 04, 06, 07). Every case runs on the fixture bundle
  * through the mocked `@/lib/content/root` (`__tests__/setup/content.ts`), never on the live 5.0.0 files.
  */
 
@@ -205,7 +205,7 @@ describe('loader', () => {
     const read = (f: (typeof CONTENT_BUNDLE_FILES)[number]): Uint8Array => { asked.push(f); return readFileSync(join(dir, f)); };
     const c = buildLoadedContent('0.0.1-fixture', read);
     expect(c.contentHash).toBe(hashBundleFiles((f) => readFileSync(join(dir, f))));
-    // signoffs.json is outside the hash (contract "Content bundle"), so the loader never asks for it; each file is
+    // signoffs.json is outside the hash, so the loader never asks for it; each file is
     // read once, so the hash describes the bytes that were parsed.
     expect([...asked].sort()).toEqual([...CONTENT_BUNDLE_FILES].sort());
     expect(c.areas.size).toBeGreaterThan(0);
@@ -295,7 +295,7 @@ describe('buildLoadedContent refuses a version it cannot read whole', () => {
     refuses(build('questionBank.json', (v) => { questionsOf(v)[1].text = null; return v; }), /question Q-PP-02 has no text/);
     for (const type of ['likert', 'Gate', 'radio', '', undefined, 5])
       refuses(build('questionBank.json', (v) => { questionsOf(v)[0].type = type; return v; }), /question Q-PP-01 has an unknown type/);
-    // The three types the contract names still load (the fixture holds all of them).
+    // The three types still load (the fixture holds all of them).
     const types = new Set([...build('questionBank.json', (v) => v)().questions.values()].map((q) => q.type));
     expect([...types].sort()).toEqual(['checklist', 'gate', 'likert-5']);
   });
@@ -344,7 +344,7 @@ describe('buildLoadedContent refuses a version it cannot read whole', () => {
 
   it('FR-CNT-04: a condition whose value is not "yes" throws, so a consent question cannot be hidden or inverted by a typo', () => {
     const conditioned = (v: Any): Any => questionsOf(v).find((q) => q.id === 'Q-PP-13');
-    // The contract fixes the value at "yes" (loader row); "no" would invert questionApplies, "Yes" would hide the question.
+    // The value is fixed at "yes"; "no" would invert questionApplies, "Yes" would hide the question.
     for (const value of ['Yes', 'no', 'not_sure', '', 'maybe', true, null])
       refuses(build('questionBank.json', (v) => { conditioned(v).condition.value = value; return v; }), /question Q-PP-13 has a condition whose value is not "yes"/);
     refuses(build('questionBank.json', (v) => { conditioned(v).condition = { questionId: 'Q-PP-GATE-SENSITIVE' }; return v; }), /condition whose value is not "yes"/);

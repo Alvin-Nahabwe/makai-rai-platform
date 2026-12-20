@@ -2,11 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { safeCallbackUrl } from '../../lib/safe-callback-url';
 
 /**
- * Regression coverage for the open-redirect `silent-failure-hunter` found in
- * the Task 8 diff: `callbackUrl.startsWith('/')` alone passes `//evil.com`
- * and `/\evil.com`, both of which the WHATWG URL parser (and therefore
- * Next's own router) resolves to a DIFFERENT origin, turning a successful
- * login into a hard-navigation off this app.
+ * Regression coverage for an open redirect: `callbackUrl.startsWith('/')`
+ * alone passes `//evil.com` and `/\evil.com`, both of which the WHATWG URL
+ * parser (and therefore Next's own router) resolves to a DIFFERENT origin,
+ * turning a successful login into a hard-navigation off this app.
  */
 describe('safeCallbackUrl', () => {
   it('defaults to / when absent', () => {

@@ -8,7 +8,7 @@ import { markerFor, MARKER_PATTERN } from '../helpers/markers';
 import { stripAnsi } from '../helpers/spawnText';
 
 /**
- * The local mail catcher (SRS 12.2 step 9; contract "Further cross-unit symbols", gap G102; obligation B20): it stands in
+ * The local mail catcher (SRS 12.2 step 9): it stands in
  * for Resend through the SDK's RESEND_BASE_URL (node_modules/resend/dist/index.mjs, getDefaultBaseUrl), so a live run
  * reads the reset link from a file and no real mailbox or key is used. The key is `re_test_local`, never a real one. It
  * binds the loopback or the Docker bridge only, and its out file (which holds reset links) is mode 600.

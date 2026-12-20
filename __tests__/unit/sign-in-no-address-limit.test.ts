@@ -3,12 +3,12 @@ import { NextRequest } from 'next/server';
 import { isSignInPath, RATE_LIMITS, resetRateLimitStore } from '../../lib/rate-limit';
 
 /**
- * Ruling 10 (SRS FR-ACC-05, NFR-SEC-06; obligation B6): many people sign in from one institutional address, so no layer
+ * Many people sign in from one institutional address (SRS FR-ACC-05, NFR-SEC-06), so no layer
  * may limit sign-in by the client address. Sign-in is limited per account (lib/auth/credentials.ts) and by the
  * process-wide admission (lib/auth/signInAdmission.ts) only. Here: the application's half. nginx's half is
  * __tests__/lint/nginx-sign-in.test.ts.
  *
- * The one exception (controller ruling RE-2): the session reads, GET and POST /api/auth/session, each cost a database read
+ * The one exception: the session reads, GET and POST /api/auth/session, each cost a database read
  * (lib/auth/sessionEndpoint.ts), so they are limited to 120 a minute per account, and by address only when no one is signed
  * in. The credentials POST stays exempt.
  *
@@ -27,7 +27,7 @@ beforeEach(() => { resetRateLimitStore(); tok.id = null; });
 
 describe('no sign-in limit keyed on the address (NFR-SEC-06)', () => {
   it('NFR-SEC-06: no layer keys sign-in on the client address', async () => {
-    // The only /api/auth keys are the two session reads, per account (RE-2).
+    // The only /api/auth keys are the two session reads, per account.
     expect(Object.keys(RATE_LIMITS).filter((k) => k.includes('/api/auth')).sort()).toEqual(['GET:/api/auth/session$', 'POST:/api/auth/session$']);
     for (const p of ['/api/auth/callback/credentials', '/api/auth/csrf', '/api/auth/session', '/api/auth/signout']) expect(isSignInPath(p)).toBe(true);
     for (const p of ['/api/authx', '/api/users/me', '/api/v1/orgs/x/projects', '/login']) expect(isSignInPath(p)).toBe(false);

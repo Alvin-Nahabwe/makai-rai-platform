@@ -5,10 +5,10 @@ import { STUB_LEGAL_TEXTS } from '../helpers/legalStub';
 import { escapeRe } from '../helpers/escapeRe';
 
 /**
- * S-04, the invitation page (FR-ACC-01, FR-ACC-03, FR-MEM-01; W-11 and note 1, SRS lines 2214-2227;
- * 7.4.2 row S-04 / S-05, line 2388).
+ * S-04, the invitation page (FR-ACC-01, FR-ACC-03, FR-MEM-01; W-11 and note 1;
+ * 7.4.2 row S-04 / S-05).
  *
- * vitest's environment is `node` and no DOM library is installed (G-23; reviews/fix-r12.md R12-15),
+ * vitest's environment is `node` and no DOM library is installed,
  * so this file reads react-dom/server markup of each state and the pure rules the client applies.
  * The clicks (Continue, the three ticks, Create account) and Try again's resend (after a lost
  * connection the same body is sent again, on both of S-04's branches and on S-05) are driven in a
@@ -67,7 +67,7 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
     vi.mocked(invitationByToken).mockResolvedValue(pendingInvitation);
     const markup = html(await InvitationPage({ params: Promise.resolve({ token: 't'.repeat(64) }) }));
     expect(markup).toContain('<h1>You are invited to Makerere CAI Lab</h1>');
-    // Since plan 1B Task 6 the invited line and the end date are their own sentences, with the role's meaning between them.
+    // The invited line and the end date are their own sentences, with the role's meaning between them.
     expect(text(markup)).toContain(INVITATION_PAGE_COPY.invitedBy('Amina N.', 'an Assessor'));
     expect(text(markup)).toContain('Amina N. invited you to join as an Assessor.');
     expect(text(markup)).toContain(INVITATION_PAGE_COPY.endsOn('4 Nov 2026'));
@@ -132,7 +132,7 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
 
   it('FR-ACC-01: the server answers map to what S-04 shows', () => {
     expect(registerOutcome(410, { error: M23, code: 'invitation_unusable' }, 't')).toEqual({ kind: 'message', text: M23 });
-    // A 409 `account_exists` carries the sign-in link with the text (A 270): matched on status and code, never on the words.
+    // A 409 `account_exists` carries the sign-in link with the text: matched on status and code, never on the words.
     const signInHref = `/login?callbackUrl=${encodeURIComponent(`/invitations/${'t'.repeat(64)}`)}`;
     expect(registerOutcome(409, { error: 'any words at all', code: 'account_exists' }, 't'.repeat(64)))
       .toEqual({ kind: 'message', text: INVITATION_COPY.accountExists, link: { href: signInHref, label: INVITATION_COPY.signIn } });

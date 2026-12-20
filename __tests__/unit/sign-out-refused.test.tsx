@@ -14,7 +14,7 @@ import { signOutMessage, type SignOutPhase } from '@/lib/client/signOutPress';
 import type { ShellData } from '@/lib/shell/types';
 
 /**
- * A refused sign-out (the owner's rule, 15 November 2026): signOutClearingDrafts REJECTS (SignOutNotEnded, SignOutTimedOut or
+ * A refused sign-out: signOutClearingDrafts REJECTS (SignOutNotEnded, SignOutTimedOut or
  * the request's own error) when the session did not end, and navigates nowhere. The rail's Sign out and the drafts guard's
  * "Delete them and sign out" report that as the phase `stillSignedIn`, whose words are S-05's `stillSignedIn` sentence
  * (lib/client/signOutPress.ts), shown in the rail foot's assertive (role="alert") status region, as every other stillSignedIn surface; a successful press shows nothing.

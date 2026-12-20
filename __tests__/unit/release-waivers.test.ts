@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RELEASE_WAIVERS_FILE, WAIVABLE_CASES, releaseWaiver } from '../helpers/releaseWaivers';
 
 /**
- * The owner's waivers of a release-check case (FIX-3). A case named in WAIVABLE_CASES passes under
+ * The owner's waivers of a release-check case. A case named in WAIVABLE_CASES passes under
  * RELEASE_CANDIDATE=1 only when docs/releases/release-waivers.json holds a complete entry for it: the case id, the
  * owner's verbatim words, the date and the register row. Anything less, and any entry for another case, fails.
  */

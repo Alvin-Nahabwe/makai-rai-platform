@@ -9,7 +9,7 @@ import { FIXTURE_QUESTION_IDS } from '../helpers/content';
 import { allowListedQuestionTexts, cleanText } from '../helpers/contentQuestions';
 
 /**
- * G-17 (unit H0). The fixture content bundle under __tests__/fixtures/content holds the 78 question ids of
+ * The fixture content bundle under __tests__/fixtures/content holds the 78 question ids of
  * v0.5.0, so no test that names a question id depends on which ids the question-set revision keeps. These
  * tests read the committed files; they do not run the generator.
  */
@@ -102,7 +102,7 @@ describe('the fixture content bundle', () => {
           expect((q.reasonPrompt ?? '').length, q.id).toBeLessThanOrEqual(400);
           expect(sentences(q.reasonPrompt ?? ''), q.id).toBeLessThanOrEqual(4);
         } else {
-          // D1: a question with answerPrompts has no reasonPrompt; its four prompts are 150 to 200 characters, at most two sentences.
+          // A question with answerPrompts has no reasonPrompt; its four prompts are 150 to 200 characters, at most two sentences.
           expect(q.reasonPrompt, q.id).toBeUndefined();
           expect(Object.values(q.answerPrompts), q.id).toHaveLength(4);
           expect(new Set(Object.values(q.answerPrompts)).size, q.id).toBe(4);
@@ -121,7 +121,7 @@ describe('the fixture content bundle', () => {
   it('FR-CNT-07 FR-CNT-08 (harness): 0.0.2-fixture differs from 0.0.1-fixture only in the text and expected practice of three questions', () => {
     const wording = /\.(answerLabels|answerPrompts|reasonPrompt)$/;
     const diff = diffPaths('0.0.1-fixture', '0.0.2-fixture');
-    // Per-question wording (D8): 0.0.2 names each non-gate answer (labels equal to the generic words) and prompts in place of reasonPrompt.
+    // Per-question wording: 0.0.2 names each non-gate answer (labels equal to the generic words) and prompts in place of reasonPrompt.
     const gate = 'Q-PP-GATE-SENSITIVE';
     const nonGate = idsOf('0.0.2-fixture').filter((id) => id !== gate);
     expect(diff.filter((p) => wording.test(p)).sort()).toEqual(
@@ -171,7 +171,7 @@ describe('the fixture content bundle', () => {
       'ny_needs_skills',
       'ny_first_considered',
       'ny_other',
-    ]); // SRS lines 3986-3999
+    ]);
     for (const c of reasonCodes('0.0.1-fixture').codes) expect(c.status).toBe(c.code.startsWith('na_') ? 'not_applicable' : 'not_yet');
   });
 

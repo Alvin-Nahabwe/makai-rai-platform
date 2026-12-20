@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPasswordHashPool, passwordHashPoolSize, type PasswordHashPool } from '@/lib/auth/passwordHash';
 
 /**
- * FR-ACC-05 (coordinator ruling, option 1): bcryptjs runs in a pool of worker threads, so a comparison never holds the
+ * FR-ACC-05: bcryptjs runs in a pool of worker threads, so a comparison never holds the
  * main thread's event loop and a health read or any other request answers while sign-ins are compared. The hashes are
  * bcryptjs's own, so the stored cost-12 hashes stay valid.
  *

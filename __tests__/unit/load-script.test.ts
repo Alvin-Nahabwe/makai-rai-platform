@@ -13,7 +13,7 @@ import {
 } from '../../scripts/load/save-decisions.mjs';
 
 /**
- * NFR-PERF-04 (SRS line 3207): `scripts/load/save-decisions.mjs --base <url> --users 10 --seconds 60` runs the
+ * NFR-PERF-04: `scripts/load/save-decisions.mjs --base <url> --users 10 --seconds 60` runs the
  * five operations of the server response budgets concurrently and prints the 95th percentile of each. The load
  * must never reach production (NFR-SEC-17, K-10): the script runs against localhost or 127.0.0.1 and nothing else.
  */
@@ -127,7 +127,7 @@ it('NFR-PERF-04 NFR-SEC-17: --connect-to sends the base\'s name as server name, 
 });
 
 it('NFR-PERF-04: a 429 during sign-in is waited out (Retry-After, else 2 s) for up to 60 s of waiting in all, and nothing else is retried', () => {
-  // R16-6. signInRetryDelay(status, retryAfter, waitedMs) is pure: the milliseconds to wait before trying the same request again, or null for "do not retry".
+  // signInRetryDelay(status, retryAfter, waitedMs) is pure: the milliseconds to wait before trying the same request again, or null for "do not retry".
   expect(signInRetryDelay(429, null, 0)).toBe(2000); // no Retry-After header (nginx's own 429 carries none)
   expect(signInRetryDelay(429, '7', 0)).toBe(7000); // whole seconds
   for (const odd of ['', '0', '-3', '1.5', 'soon', 'Wed, 21 Oct 2026 07:28:00 GMT']) expect(signInRetryDelay(429, odd, 0), odd).toBe(2000); // not a whole number of at least 1: treated as absent
@@ -210,7 +210,7 @@ it('NFR-PERF-04: a run with a pending operation exits 3 unless --allow-pending i
 });
 
 it('NFR-PERF-04: a timeout counts as 60000 ms in the p95 and as an error, and a 5xx or a timeout fails the run', () => {
-  // The refuter's simulation: 50 saves at 100 ms and 50 answers of 503.
+  // A simulation: 50 saves at 100 ms and 50 answers of 503.
   const saves = healthy();
   saves['save-decision'] = newStats()['save-decision'];
   fill(saves, 'save-decision', 50, 200, 100);
@@ -238,7 +238,7 @@ it('NFR-PERF-04: a timeout counts as 60000 ms in the p95 and as an error, and a 
 });
 
 it('NFR-PERF-04: a 409 base_version_moved on a save and the export\'s 429 are counted in expected409 and expected429 only, never in errors, and do not fail the run', () => {
-  // V\'s rule is errors=0 with expected409 at most --users: an expected answer must not be in errors, or a correct server fails it.
+  // The rule is errors=0 with expected409 at most --users: an expected answer must not be in errors, or a correct server fails it.
   const s = healthy();
   fill(s, 'save-decision', 7, 409, 20, { apiJson: true, code: 'base_version_moved' });
   fill(s, 'team-export', 3, 429, 20, { apiJson: true, code: 'rate_limited' });
@@ -257,7 +257,7 @@ it('NFR-PERF-04: a 409 base_version_moved on a save and the export\'s 429 are co
   const o = renderReport(other);
   expect(o.lines.find((l) => l.startsWith('op=save-decision'))).toMatch(/errors=2 firstStatus=409$/);
   expect(o.lines.find((l) => l.startsWith('op=seal-stage'))).toMatch(/errors=1 firstStatus=403$/);
-  expect(o.code).toBe(1); // V's rule is errors=0: any unexpected answer beside measured ones fails the run
+  expect(o.code).toBe(1); // the rule is errors=0: any unexpected answer beside measured ones fails the run
   // One 422 beside samples is enough, and it is the only thing that fails here.
   const refused = healthy();
   record(refused, 'save-decision', 422, 20, API_JSON);
@@ -404,7 +404,7 @@ it('NFR-PERF-04: when the project list cannot be read the message says what came
 }, 60_000);
 
 it('NFR-PERF-04: a seat\'s sign-in requests wait out a 429 and go again, with the same arguments, up to 60 s in all', async () => {
-  // R16-6, the sequence around signInRetryDelay: no network, a stand-in for send and for sleep.
+  // The sequence around signInRetryDelay: no network, a stand-in for send and for sleep.
   const answers = [new Response('slow down', { status: 429, headers: { 'retry-after': '1' } }), new Response('slow down', { status: 429 }), new Response('ok', { status: 200 })];
   const calls: Array<[string, unknown]> = [];
   const slept: number[] = [];
@@ -435,7 +435,7 @@ it('NFR-PERF-04: a seat\'s sign-in requests wait out a 429 and go again, with th
 });
 
 it('NFR-PERF-04 NFR-SEC-17: --connect-to puts the base\'s name on the wire as server name, Host and Origin, and a 429 at sign-in is waited out', async () => {
-  // R15-2 and R16-6 on the wire, without the nginx stack: a self-signed certificate for makrai.org, a server on 127.0.0.1.
+  // On the wire, without the nginx stack: a self-signed certificate for makrai.org, a server on 127.0.0.1.
   const dir = mkdtempSync(join(tmpdir(), 'load-script-tls-'));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   const key = join(dir, 'k.pem');
@@ -500,10 +500,8 @@ it('NFR-PERF-04: the seats sign in one at a time, in manifest order, before the 
 }, 30_000);
 
 
-// ---- C4 round 1 items 22, 23 and 24 ---------------------------------------------------------------------------
-
 it('NFR-PERF-04: every save of a virtual user differs from its last one, and the users differ from each other', () => {
-  // DEC-a refuses a save equal to the current version with 422, so a repeated body would be refused after the first.
+  // A save equal to the current version is refused with 422, so a repeated body would be refused after the first.
   const base = { requestId: 'r', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersion: null, userId: 'u1', today: '2026-10-30' };
   const a1 = saveDecisionBody({ ...base, i: 0, n: 1 });
   const a2 = saveDecisionBody({ ...base, i: 0, n: 2, baseVersion: 1 });
@@ -547,7 +545,7 @@ it('NFR-PERF-04: the users take the manifest\'s owner and admin seats, one each,
 }, 60_000);
 
 it('NFR-PERF-04: a seat asks for at most 20 seals and 10 documents in a run, then skips them for the rest of the window', () => {
-  expect(SEAT_LIMITS).toEqual({ 'seal-stage': 20, 'generate-document': 10 }); // 1 h, 20 and 10 per user (00-contract.md:1061-1062)
+  expect(SEAT_LIMITS).toEqual({ 'seal-stage': 20, 'generate-document': 10 }); // 1 h, 20 and 10 per user
   const none = new Set<string>();
   const ask = (sent: Record<string, number>, more: object = {}) =>
     operationsToAsk({ sent, hasReview: true, exportsLeft: 0, pendingOnly: none, ...more }) as string[];
@@ -608,10 +606,8 @@ it('NFR-PERF-04: against routes that all succeed, no seat sends more than 20 sea
 }, 30_000);
 
 
-// ---- C4 round 1 items 25 and 27 -----------------------------------------------------------------------------------
-
 it('NFR-PERF-04: 60 requests for one seat and path are spread so that no 60 s window holds more than 50', () => {
-  // K0b\'s default limit is 60 a minute per user per path (lib/rate-limit.ts); the script stays under it with room.
+  // The default limit is 60 a minute per user per path (lib/rate-limit.ts); the script stays under it with room.
   const WINDOW = 60_000;
   let now = 0;
   const sent: number[] = [];
@@ -681,7 +677,7 @@ it('NFR-PERF-04: a seat sends at most 50 saves in a minute, the run ends at the 
 }, 40_000);
 
 it('NFR-PERF-04: a one-owner manifest with the default 10 users exits 2 at seat selection, before any request', async () => {
-  // Step 10\'s live check therefore runs with --users 1.
+  // A live check with a one-owner manifest therefore runs with --users 1.
   const stub = await stubServer();
   const r = await runAsync(['--base', stub.base, '--manifest', manifestFile(1), '--project', 'p1', '--seconds', '1']);
   expect(r.status).toBe(2);
@@ -689,7 +685,7 @@ it('NFR-PERF-04: a one-owner manifest with the default 10 users exits 2 at seat 
   expect(stub.hits).toEqual([]);
 }, 20_000);
 
-// ---- FIX-12: an operation filter, so one budget can be measured alone ---------------------------------------------
+// ---- an operation filter, so one budget can be measured alone ---------------------------------------------
 
 it('NFR-PERF-04 FIX-12: --only names the operations to run, any other name is refused before any request, and the default is all five', () => {
   expect(parseArgs(['--base', 'http://localhost:3105'])).toMatchObject({ only: null });

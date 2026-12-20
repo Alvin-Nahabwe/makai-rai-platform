@@ -9,7 +9,7 @@ import { signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/
 import { checkAreaLineCap, validateContentVersion } from '@/lib/content/validate';
 
 /**
- * The findings release's content fields (design section 5): `primaryArea`, `tier`, `gapSentence` and `noControlCovers` on the
+ * The findings release's content fields: `primaryArea`, `tier`, `gapSentence` and `noControlCovers` on the
  * non-gate questions, the content check's rules for them, QC-02 amended, and the fixture
  * `0.0.3-fixture`. Production content 5.2.1 is the test base: each case works on a temporary copy relabelled 5.3.0.
  *
@@ -188,7 +188,7 @@ describe('findings fields in the content check', () => {
     expect(validateContentVersion(dir, { baselineDir: 'data', proposalFile: PROPOSAL, completeness: false }).join('\n')).toMatch(/control C-01: no question reaches it/);
   });
 
-  // Task 4 re-review M-c: lockAreasForDecisionSave reads the dependents' lines in the gate's own stage, so a dependent in another stage
+  // lockAreasForDecisionSave reads the dependents' lines in the gate's own stage, so a dependent in another stage
   // would take no key; the content check refuses it.
   it('refuses a question conditioned on a gate of another stage', () => {
     const dir = areaCopy(({ bank }) => {

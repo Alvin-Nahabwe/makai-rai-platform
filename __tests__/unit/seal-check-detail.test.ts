@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkResponseDetail, sealCheckDetail, sealCheckMessage } from '@/components/review/SealCheckButton';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
-/** The seal check's "Technical details" (Task 18 Q3 (i)): the first difference is kept, out of the sentence. */
+/** The seal check's "Technical details": the first difference is kept, out of the sentence. */
 describe('SealCheckButton technical details', () => {
   it('M-29 (Task 18 Q3 (i)): a mismatch keeps the path of the first difference, for the Technical details disclosure only', () => {
     expect(sealCheckDetail({ kind: 'mismatch', firstDifference: 'decisions[Q-PP-01].reason' })).toBe(REVIEW_COPY.check.firstDifference('decisions[Q-PP-01].reason'));

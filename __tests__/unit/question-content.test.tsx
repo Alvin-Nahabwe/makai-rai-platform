@@ -6,9 +6,9 @@ import { loadContent } from '@/lib/content/loader';
 import { HOSTILE_STRINGS } from '../helpers/hostile';
 
 /**
- * The S-12 guidance slot (FR-CNT-02, UX-08, UX-36; contract Screens row S-12): "What good looks like", "Why this is
- * asked" and the principle, as the page's aside, with no form control, on H0's fixture bundle. The question text is the
- * page's h1 (plan 1C decision C1, cut to slice 1; question-frame.test.tsx checks it there).
+ * The S-12 guidance slot (FR-CNT-02, UX-08, UX-36): "What good looks like", "Why this is
+ * asked" and the principle, as the page's aside, with no form control, on the fixture bundle. The question text is the
+ * page's h1 (question-frame.test.tsx checks it there).
  */
 
 const q = loadContent('0.0.1-fixture').questions.get('Q-PP-01')!;
@@ -44,7 +44,7 @@ describe('QuestionContent', () => {
     expect(readFileSync('components/question/QuestionContent.tsx', 'utf8')).not.toMatch(/['"]use client['"]|dangerouslySetInnerHTML/);
   });
 
-  // CONSOLIDATED section 4, and plan 1C decision C1 (cut): the question text, its id and its module title are the page's
+  // The question text, its id and its module title are the page's
   // h1 and the code line under it, so the aside repeats none of them.
   it('UX-08 (W-3): the aside opens with What good looks like; the question text, id and module title are left to the page heading', () => {
     const html = renderToStaticMarkup(<QuestionContent question={q} suggestionCount={2} riskAreas={[]} />);

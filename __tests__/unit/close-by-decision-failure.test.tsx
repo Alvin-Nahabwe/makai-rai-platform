@@ -5,8 +5,8 @@ import { KEPT_IN_FORM, writeFailure } from '@/lib/findings/formRules';
 import { decode } from '@/__tests__/helpers/markup';
 
 /**
- * Route 11's close button shows a plain 422's field sentence in its alert, never the count line that says typed words are kept
- * (task-8-review Minor 3; coordinator's fix round 1, item 2). The write hook is replaced so the static render holds a failure.
+ * `CloseByDecisionButton`, which posts to the finding's `close-by-decision` route, shows a plain 422's field sentence in its
+ * alert, never the count line that says typed words are kept. The write hook is replaced so the static render holds a failure.
  */
 let failure: ReturnType<typeof writeFailure> = null;
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }) }));

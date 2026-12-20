@@ -9,7 +9,7 @@ import {
 import { logSecurityEvent } from '../../lib/security-logger';
 
 /**
- * RL 2.3 / 7.12, P1: no email address in any server log line. Three layers hold it, and
+ * No email address in any server log line. Three layers hold it, and
  * each is tested on its own because each one fails differently:
  *
  *   1. `logSecurityEvent` redacts what it is handed (the audit trail).
@@ -19,7 +19,7 @@ import { logSecurityEvent } from '../../lib/security-logger';
  *      (the compose `command:`, and `makrai-email-scan.sh`).
  *
  * Every address below uses a reserved example domain, except `a@b.co` and
- * `a.b+c@sub.example.co.ug`, which are the values the original specification for these tests gave.
+ * `a.b+c@sub.example.co.ug`.
  */
 
 const OWNER = 'owner@example.org';
@@ -127,7 +127,7 @@ describe('redactText', () => {
 });
 
 describe('redactText, percent-encoded', () => {
-  // M7. A path or a query string carries an address as `user%40example.org`. The shell scan
+  // A path or a query string carries an address as `user%40example.org`. The shell scan
   // keeps the plain expression (an "@" decoded into nginx's $uri is what it sees there), so
   // this is the redactor's alone.
   it.each([
@@ -145,7 +145,7 @@ describe('redactText, percent-encoded', () => {
   it.each(['100%40', 'save 50%40off', 'a%40b', '%40example.org', 'a%4Fb.example.org', 'user%2540example.org'])(
     'leaves %j alone: not an encoded address',
     (input) => {
-      // The last is double-encoded, which is a limit (see the PR), not a feature.
+      // The last is double-encoded, which is a limit, not a feature.
       expect(redactText(input)).toBe(input);
     },
   );
@@ -218,7 +218,7 @@ describe('redactText and ops/host/email-shape.regex hold the same expression', (
   const file = readFileSync('ops/host/email-shape.regex', 'utf8');
 
   it('redactText and ops/host/email-shape.regex hold the same expression', () => {
-    // D-09. makrai-email-scan.sh (and Task 22's export) read this file with grep -E, and
+    // makrai-email-scan.sh (and the export) read this file with grep -E, and
     // redactText runs the same text through JavaScript. If the two ever differ, an
     // address one of them misses reaches the log or the export through the other.
     expect(file.replace(/\n$/, '')).toBe(EMAIL_SHAPE_SOURCE);

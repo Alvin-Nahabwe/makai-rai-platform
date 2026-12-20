@@ -3,7 +3,7 @@ import { isOwnHost, webLink } from '@/lib/evidence/format';
 
 /**
  * webLink (lib/evidence/format.ts): a stored evidence address parsed ONCE, so the href a reader follows and the host the
- * reader is shown come from the same parse (link spoofing; coordinator's security ruling of 15 November 2026). Anything
+ * reader is shown come from the same parse (link spoofing). Anything
  * that is not an http or https URL is null, for the caller to show as text and never as a link.
  */
 describe('webLink', () => {

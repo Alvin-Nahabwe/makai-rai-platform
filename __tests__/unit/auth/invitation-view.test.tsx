@@ -27,7 +27,7 @@ const { TERM_ASSESSOR } = await import('@/lib/vocabulary/terms');
 const { GATE_COPY } = await import('@/lib/shell/copy');
 
 /**
- * Plan 1B Task 6: S-04 in the gate frame's public variant. The card says who invited the person, as
+ * S-04 in the gate frame's public variant. The card says who invited the person, as
  * what, what that role means (the vocabulary's sentence), and until when; the frame's route is this door's steps. An
  * unusable link shows M-23 under its heading and nothing about the organisation, role or inviter, in the card or the frame.
  */
@@ -67,7 +67,7 @@ describe('S-04 in the gate frame (plan 1B Task 6)', () => {
     expect(el.props.route).toBeUndefined();
     expect(el.props.routeSlot?.type).toBe(InvitationRoute);
     const steps = (html: string) => [...html.matchAll(/gate-route__stop--(\w+)"><span class="gate-route__mark" aria-hidden="true"><\/span><span class="gate-route__label"[^>]*>(?:<span class="gate-route__here">[^<]*<\/span> )?([^<]+)/g)].map((m) => [m[2].trim(), m[1]]);
-    // The lean frame (owner, 15 Nov 15:35): the server draws the route of each step; the wrapper names the step the client
+    // The lean frame: the server draws the route of each step; the wrapper names the step the client
     // is on, and the server and the first render name the first, so the page's HTML never depends on the browser.
     const html = renderToStaticMarkup(<InvitationRoute />);
     const found = new RegExp(`^<div id="${INVITATION_ROUTE_ID}" class="gate-steps" data-step="details"><div class="gate-steps__step" data-for="details">(.*?)</div><div class="gate-steps__step" data-for="acceptances">(.*)</div></div>$`).exec(html);
@@ -200,7 +200,7 @@ describe('step 2 has a way back to step 1 (ruling L5-29)', () => {
     expect(src).toMatch(/function onChangeDetails\(\) \{\s*backToDetails\.current = true;\s*setSend\(\{ state: 'idle' \}\);\s*setStep\('details'\);\s*\}/);
     expect(src).not.toMatch(/setName\(''\)|setPassword\(''\)/);
     expect(src).toContain("else if (backToDetails.current) { backToDetails.current = false; nameEl.current?.focus(); }");
-    // T6.6: what is posted does not change.
+    // What is posted does not change.
     expect(src).toContain("onAccepted={(kinds) => post(JSON.stringify({ name, password, acceptances: acceptancePairs(p.texts, kinds) }))}");
   });
 

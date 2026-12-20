@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
  * NFR-PRIV-10: the privacy page names every place outside the host where
  * personal data goes. The words of the privacy notice are legal's; this list
  * is the part that is ours to supply, and the registry's content check
- * (ACC-a) holds the published text to it. It says only what NFR-PRIV-10
+ * holds the published text to it. It says only what NFR-PRIV-10
  * says: it claims nothing about how any recipient protects what it receives.
  */
 type Recipient = { name: string; receives: string; where: string };
@@ -19,8 +19,8 @@ describe('data/privacy-recipients.json', () => {
       expect(x.receives.length).toBeGreaterThan(0);
       expect(x.where.length).toBeGreaterThan(0);
     }
-    // SRS line 3065 says Cloudflare sees traffic in clear; version 2 of the notice says it in other words (a register row
-    // records the changed phrase): Cloudflare can read the traffic.
+    // The SRS says Cloudflare sees traffic in clear; version 2 of the notice says it in other words:
+    // Cloudflare can read the traffic.
     expect(r[2].receives).toMatch(/Cloudflare can read this traffic/);
     expect(r[3].where).toBe('United States');
   });

@@ -7,9 +7,9 @@ import { SORT_WORDS } from '@/lib/ui/copy';
 import { decode, textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Table (modern-web-guidance `responsive-table` and `sortable-table`). The wrapper is a named, focusable
+ * Table. The wrapper is a named, focusable
  * region; a sortable header holds a button with the column's label alone; only the sorted header carries aria-sort; a
- * visually hidden status line says the sort in the column's own words (the owner's decision of 13 November 2026); under
+ * visually hidden status line says the sort in the column's own words; under
  * a 640 px container the rows become cards, each cell showing its column's label, hidden from assistive technology.
  * The table never sorts: it renders the rows in the order given and reports a header's activation through onSort.
  *

@@ -102,7 +102,7 @@ function renderWithFile(suffix: string, content: string): string {
 const renderWithHelpContact = (content: string): string => renderWithFile('help-contact.json', content);
 
 describe('S-28 About page', () => {
-  // CONSOLIDATED section 4: the no-score principle stays a product rule, not About text.
+  // The no-score principle stays a product rule, not About text.
   it('About has no section about scores', () => {
     expect(html).not.toContain('id="why-no-score"');
     expect(html).not.toMatch(/<h[1-6][^>]*>[^<]*\bscores?\b[^<]*<\/h[1-6]>/i);
@@ -113,13 +113,13 @@ describe('S-28 About page', () => {
 
   it('FR-PUB-04: the section "What the platform does" says the platform does not test your model or calculate anything from your data', () => {
     expect(plain(section(html, 'what-this-is'))).toContain('The platform does not test your model or calculate anything from your data.');
-    // The section "What this platform never does" is removed (CONSOLIDATED section 4); its one fact is the sentence above.
+    // The section "What this platform never does" is removed; its one fact is the sentence above.
     expect(html).not.toContain('id="never-runs"');
     expect(text).not.toContain('What this platform never does');
   });
 
   it('FR-PUB-01: the About page says who can see records, and never that MAK-AI cannot', () => {
-    // The owner's four sentences (14 November 2026, Q18), word for word.
+    // The four sentences, word for word.
     const owner =
       'Every member of your organisation can read its records. Other organisations cannot. The MAK-AI administrator has no access to your records in the platform. The people at MAK-AI who run the server can reach the database for technical work.';
     expect(ABOUT_COPY.whatItDoes.whoCanSee.text).toBe(owner);
@@ -207,11 +207,11 @@ describe('S-28 About page', () => {
     expect(html).not.toContain('what-a-seal-proves');
     expect(section(html, 'what-this-is')).toContain('<p><a href="/help#what-sealing-means">What sealing means</a></p>');
     expect(html.match(/What sealing means/g)).toHaveLength(1);
-    // the last paragraph before "Who can see your records", so it does not read as part of that subsection (fix round 1, F6 c)
+    // the last paragraph before "Who can see your records", so it does not read as part of that subsection
     expect(section(html, 'what-this-is')).toMatch(/<p><a href="\/help#what-sealing-means">What sealing means<\/a><\/p><h3>Who can see your records<\/h3>/);
   });
 
-  // CONSOLIDATED section 4: the eyebrow repeated the h1; "Free toolkits" became the controls page's introduction
+  // The eyebrow repeated the h1; "Free toolkits" became the controls page's introduction
   // (its test is in controls-page.test.tsx); the UNCST table left Help and contact, which the Footer still links to.
   it('UX-03: About has no eyebrow and no free toolkits section, and Help and contact keeps its id and holds no table', () => {
     expect(html).not.toContain('about-eyebrow');
@@ -285,7 +285,7 @@ describe('S-28 About page', () => {
   // Shown as skipped, not passed, when RELEASE_CANDIDATE is not 1. The pending sentence promises an address
   // "before the platform opens to teams" (13.8 step 4d).
   it.runIf(process.env.RELEASE_CANDIDATE === '1')('UX-03: with RELEASE_CANDIDATE=1 the Help and contact address is named, not pending', () => {
-    // The owner shipped the pending text (UX-03, "Ship pending text"): a complete waiver covering data/help-contact.json
+    // With the pending text shipped (UX-03, "Ship pending text"), a complete waiver covering data/help-contact.json
     // passes this case (docs/releases/release-waivers.json); without one the address must be named.
     const waived = releaseWaiver('UX-03 help-contact-pending')?.covers.includes('data/help-contact.json') === true;
     expect(helpContact().email !== null || waived, 'the address is pending and no owner waiver covers it').toBe(true);
@@ -315,7 +315,7 @@ describe('S-28 About page', () => {
       .join('');
     expect(s).toContain(`<p>${esc(w.record)}</p><p>${esc(w.termsLead)}</p><ul class="about-stages">${items}</ul><p>${esc(w.followUp)}</p>`);
     expect(w.terms.map((t) => t.id)).toEqual(['finding', 'mitigation', 'stage-review', 'seal']);
-    // The ruled paragraph (Q17), kept sentence by sentence except the one the seal's definition corrects: the record can
+    // The paragraph, kept sentence by sentence except the one the seal's definition corrects: the record can
     // change after a seal; the seal is the copy that does not (Help's "What sealing means").
     expect(`${w.record} ${w.followUp}`).toBe(
       'For each question, your team records a decision, the reason, who decided, when, and any evidence. The team decides; the platform records. If a decision does not meet good practice, the platform adds its question to a finding for its risk area. Your team closes each finding in one of two ways: it fixes the problem (a mitigation), or it records that it accepts the risk. When your team is ready, it seals a stage review. The platform then makes documents from it for your ethics committee or funder. The platform does not test your model or calculate anything from your data.',

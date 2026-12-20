@@ -14,7 +14,7 @@ const { getMiddlewareMatchers } = createRequire(__filename)('next/dist/build/ana
 /**
  * UX-01 (7.1.2: the gates run on every page request; gate 2 is must-change-password). The proxy sets `x-pathname` on
  * every page request (proxy.ts), and `requireIdentity()` decides two gates from it (must-change-password lets only
- * /change-password through; ACC-a's gate exempts /acceptances and /account). A path the proxy does not run on reaches
+ * /change-password through; gate 3 exempts /acceptances and /account). A path the proxy does not run on reaches
  * `requireIdentity()` with whatever header the client sent, so the matcher has to cover every path except Next's own
  * `_next/static` and `_next/image`, whatever the path ends in. It used to skip anything ending in .png, .jpg, .jpeg,
  * .svg, .ico or .webp.

@@ -67,7 +67,7 @@ const sealOf = (rows: Rows, plan: ManifestPlan) => {
 const check = (rows: Rows, s: { bytes: Uint8Array; fingerprint: string }) =>
   checkSealRows({ sealId: 'sl-a', manifestBytes: s.bytes, fingerprint: s.fingerprint, rows, tombstones: [] });
 
-/** The content reference a decision entry seals, as the `/1` vector's framework row gives it (ruling T6-R4: a line seals its raising version's). */
+/** The content reference a decision entry seals, as the `/1` vector's framework row gives it (a line seals its raising version's). */
 const fv01 = v1.rows.framework_versions.find((r) => r.id === 'fv_fixture_0_0_1') as Row;
 const CONTENT_01 = { semver: fv01.semver, contentHash: fv01.contentHash };
 
@@ -75,7 +75,7 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
   it('names every line, sorted by id, and each line\'s raising version among the decision versions', () => {
     const m = manifestFromRows(areaRows(), areaPlan()) as SealManifestV2;
     expect(m.format).toBe('makrai.seal/2');
-    // Ruling T6-R1: each line carries its status at sealing and the inputs of that status the manifest does not otherwise seal.
+    // Each line carries its status at sealing and the inputs of that status the manifest does not otherwise seal.
     expect(m.lines).toEqual([
       {
         id: 'ln-1', areaFindingId: 'fa-1', questionId: 'Q-PP-04', decisionVersionId: 'dv-04-1', raisingNumber: 1, raisingContent: CONTENT_01,
@@ -131,7 +131,7 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
     const rebased = areaRows();
     rebased.decision_versions[1] = { ...rebased.decision_versions[1], baseVersionNumber: 9 };
     expect(check(rebased, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].current.baseNumber' });
-    // Ruling T6-R4: the content the raising version was saved under words the line, so it is sealed too.
+    // The content the raising version was saved under words the line, so it is sealed too.
     const recontented = areaRows();
     recontented.decision_versions[0] = { ...recontented.decision_versions[0], contentVersionId: 'fv_fixture_0_0_2' };
     expect(check(recontented, s)).toEqual({ kind: 'mismatch', firstDifference: 'lines[ln-1].raisingContent.contentHash' });
@@ -145,7 +145,7 @@ describe('makrai.seal/2 (design §6.8, PR-3)', () => {
     const edit = (id: string, change: Row): Rows => ({ ...v.rows, decision_versions: v.rows.decision_versions.map((r) => (r.id === id ? { ...r, ...change } : r)) });
     expect(at(edit('dv-05-2', { baseVersionNumber: 9 }))).toMatchObject({ kind: 'mismatch', firstDifference: expect.stringMatching(/^lines\[ln-3\]\.current\.baseNumber$/) });
     expect(at(edit('dv-05-1', { versionNumber: 7 }))).toMatchObject({ kind: 'mismatch', firstDifference: expect.stringMatching(/^lines\[ln-3\]\.raisingNumber$/) });
-    // T6-R4, the probe extended: the raising version's content changed under the seal.
+    // The probe extended: the raising version's content changed under the seal.
     expect(at(edit('dv-05-1', { contentVersionId: 'fv_fixture_0_0_2' }))).toMatchObject({ kind: 'mismatch', firstDifference: 'lines[ln-3].raisingContent.contentHash' });
   });
 
@@ -204,7 +204,7 @@ describe('docs/formats/seal-2-vectors', () => {
     expect(manifestIds(w).decisionVersions).toContain(withdrawn.decisionVersionId);
     expect(m('04-no-lines').lines).toEqual([]);
     expect(withdrawn.status).toBe('withdrawn');
-    // Ruling T6-R1 with sfh L1: a question withdrawn and then left out by the gate reads withdrawn, as on screens (lineStatus).
+    // A question withdrawn and then left out by the gate reads withdrawn, as on screens (lineStatus).
     const g = m('05-withdrawn-then-gate-no');
     expect(g.decisions.find((d: { question: string }) => d.question === 'Q-PP-13')).toMatchObject({ derived: 'not_applicable_gate' });
     expect(g.lines).toEqual([expect.objectContaining({ questionId: 'Q-PP-13', current: expect.objectContaining({ status: 'withdrawn' }), gate: expect.objectContaining({ scopeAnswer: 'no' }), status: 'withdrawn' })]);

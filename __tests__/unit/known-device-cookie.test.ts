@@ -8,9 +8,9 @@ import {
 } from '../../lib/auth/knownDevice';
 
 /**
- * The known-device cookie (FR-ACC-05, calls R-2 and R-49): a browser that signed in to an account keeps its own failure
+ * The known-device cookie (FR-ACC-05): a browser that signed in to an account keeps its own failure
  * count, so failures from other browsers never lock it out. Its value is signed with a key derived from the auth secret,
- * so a forged, altered, expired or other-account value reads as no known device (obligation B3).
+ * so a forged, altered, expired or other-account value reads as no known device.
  */
 beforeAll(() => {
   process.env.NEXTAUTH_SECRET ??= 'test-secret-for-known-device-cookie-0123456789';

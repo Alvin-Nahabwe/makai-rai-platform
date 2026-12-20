@@ -6,9 +6,9 @@ import type { LoadedQuestion } from '@/types/content';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 
 /**
- * The reason box (owner, 27 Nov 2026, box 1): it appears once an answer is chosen, with its tailored prompt above it as the field's
- * hint (DESIGN.md: "Label, hint above"; taste-skill §4.6); a restored draft holding typed text keeps it shown; the gate keeps its box.
- * Step A: when Not applicable is chosen, one line under the box says where the reason prints, picked by the document code's rule.
+ * The reason box: it appears once an answer is chosen, with its tailored prompt above it as the field's
+ * hint (DESIGN.md: "Label, hint above"); a restored draft holding typed text keeps it shown; the gate keeps its box.
+ * When Not applicable is chosen, one line under the box says where the reason prints, picked by the document code's rule.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }) }));
 const { DecisionFields } = await import('@/components/decision/DecisionFields');
