@@ -139,7 +139,7 @@ describe('the committed vocabulary', () => {
     expect(TWO_LABEL_IDS.map((id) => byId(id).term)).toEqual(TWO_LABEL_TERMS);
   });
 
-  it('exactly the ids listed under defineOnFirstUse are true; plain words are false', () => {
+  it('exactly the 27 concepts named in this test have defineOnFirstUse true; plain words have it false', () => {
     const listed: string[] = PLAN_DEFINE_ON_FIRST_USE;
     expect(listed).toHaveLength(27);
     const trues = (COMMITTED.concepts as Concept[]).filter((c) => c.defineOnFirstUse).map((c) => c.id).sort();

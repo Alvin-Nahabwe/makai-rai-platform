@@ -25,10 +25,10 @@
 //     with its lint rule: { text, "lint": "phrase", "pattern": "<regex source>", "caseSensitive": <boolean> } or
 //     { text, "lint": "review", "why": "<reason>" }.
 // A phrase pattern never names a code point (no `\u` or `\x` escape, no character outside printable ASCII), because
-// __tests__/unit/font-subsets.test.ts reads every file under data/ as page copy. The lint shows a template hole
-// (`${…}`), or a masked proper name, to a pattern as one format character, so "before a hole" is written
-// `(?=\p{Cf})`. A pattern must compile with the `u` flag. A key not named here is an error; so is a missing required
-// one.
+// __tests__/unit/font-subsets.test.ts reads every .ts, .tsx, .css, .json and .md file under app/, components/, lib/ and
+// data/, outside __tests__, as page copy. The lint shows a template hole (`${…}`), or a masked proper name, to a
+// pattern as one format character, so "before a hole" is written `(?=\p{Cf})`. A pattern must compile with the `u`
+// flag. A key not named here is an error; so is a missing required one.
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
