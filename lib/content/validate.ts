@@ -834,7 +834,7 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
     const prev = latest.get(batch as SignOffBatch);
     if (prev === undefined || at >= prev.at) latest.set(batch as SignOffBatch, { at, record: r, index: i });
   });
-  // A version that turns suggested controls on, or uses area findings, also needs the owner's risk-mapping sign-off,
+  // A version that turns suggested controls on, or uses area findings, also needs the owner's risk-mapping sign-off (G6, docs/content/mapping-5.2.0/),
   // so content alone cannot switch controls on or change the mapping.
   const required = c.controlSuggestionsApproved || usesAreaFindings(c) ? KNOWN_BATCHES : SIGN_OFF_BATCHES;
   for (const batch of required) {

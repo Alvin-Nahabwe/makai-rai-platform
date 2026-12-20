@@ -36,7 +36,7 @@ export interface StageEndData {
   /** When the working report's answers were read, for the draft line. */
   takenAt: UtcInstant;
   summary: WorkingReportSummary;
-  /** The stages that apply to this project (every stage on today's content). */
+  /** The stages that apply to this project (the G7 table of docs/content/mapping-5.2.0/REVIEW.md; every stage on today's content). */
   applies: ReadonlySet<Stage>;
   /** Whether the viewer may record in this project: it decides "Start" or "View" for the next stage. */
   canWrite: boolean;
