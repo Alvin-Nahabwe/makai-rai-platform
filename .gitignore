@@ -30,9 +30,16 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env files: `.env` and the other names Next.js loads. They are listed one
+# by one and not as `.env.*`, because the production checkout's deploy step
+# leaves `.env.new` behind when a write fails, and the pre-deploy check
+# (docs/runbooks/deployment.md, 8.2) relies on `git status` showing it.
 .env
-.env.*
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
 !.env.example
 
 # vercel
