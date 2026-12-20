@@ -1,4 +1,4 @@
-# Commits that changed comments only, across many files. `git blame` skips them when told to:
+# Commits that changed comments only. `git blame` skips them when told to:
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # GitHub's blame view reads this file without that setting.
 
@@ -6,8 +6,16 @@
 468ea1c29b6fcacd96237c316f4ef6032550575e
 # Stop citing private records in config and CI comments (14 files).
 815488ef0e7373313103a03d60b09c1b5c400daa
+# Point Next.js documentation citations at paths that exist (16 files).
+81a8a27bdee8a6c882f4ba8757029e48d7abd9f3
+# Repair nine comments the label pass damaged (9 files).
+578a69f5a22321511ecc7a8e8ed8571eea9362c1
+# Rewrap one comment in the production env test (1 file).
+99fb5718cd8839be4dc4604d75280a588dbafca3
 # Drop build-process labels from the vocabulary comments (8 files).
 d31b3888c9b707be4a9fff413ef0c10c1ffe1bdc
+# Name three more things the document-path test skips (1 file).
+4c2b47aeb1ef7c7521de12ec27e8456781b31918
 # Drop build-process labels from comments in lib (176 files).
 39e2afc3aa894b954a58685d6b8e17dc05ba78ac
 # Drop build-process labels from comments in components (167 files).
