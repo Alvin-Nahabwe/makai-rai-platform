@@ -1871,8 +1871,7 @@
       "definition": "The full legal name of the institution responsible for an organisation, recorded by MAK-AI when it creates the organisation.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
-      "retired": [],
-      "source": "stage-0-legal-two-texts-plan.md Part 1, decision 2"
+      "retired": []
     },
     {
       "id": "working-report",
@@ -1882,8 +1881,7 @@
       "definition": "A summary of where the project stands, with draft documents, made from current answers. Not sealed.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
-      "retired": [],
-      "source": "2026-11-19-path-to-outputs-design.md, owner 19 Nov 2026: \"Approve as written\""
+      "retired": []
     }
   ],
   "properNames": [

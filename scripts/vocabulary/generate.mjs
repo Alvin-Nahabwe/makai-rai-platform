@@ -13,13 +13,13 @@
 // `vocabulary: <reason>` that names the concept id. Nothing is written on 2.
 //
 // The file is `{ "concepts": [...], "properNames": [...] }`. Each concept is
-//   { id, group, concept, term, definition, ownerDecision, defineOnFirstUse, historical?, retired, source? }
+//   { id, group, concept, term, definition, ownerDecision, defineOnFirstUse, historical?, retired }
 // and the rules are:
 //   - id: kebab case (`^[a-z0-9]+(-[a-z0-9]+)*$`), unique in the file;
 //   - group, concept, term: non-empty texts;
 //   - definition: a non-empty text of at most 20 words, or null; a concept with defineOnFirstUse true needs a text;
 //   - ownerDecision, defineOnFirstUse: booleans; historical: absent or true (a concept kept for records that predate
-//     a change; Help leaves it out); source: absent or a non-empty text;
+//     a change; Help leaves it out);
 //   - retired: a list of the texts the term replaces, each `text` non-empty and unique within the concept, and each
 //     with its lint rule: { text, "lint": "phrase", "pattern": "<regex source>", "caseSensitive": <boolean> } or
 //     { text, "lint": "review", "why": "<reason>" }.
@@ -41,13 +41,13 @@ const BANNER = `// Derived from ${VOCABULARY_PATH}; do not edit by hand. Command
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_DEFINITION_WORDS = 20;
 const FILE_KEYS = ['concepts', 'properNames'];
-const CONCEPT_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'historical', 'retired', 'source'];
+const CONCEPT_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'historical', 'retired'];
 const REQUIRED_KEYS = ['id', 'group', 'concept', 'term', 'definition', 'ownerDecision', 'defineOnFirstUse', 'retired'];
 
 /**
  * @typedef {{ text: string, lint: 'phrase', pattern: string, caseSensitive: boolean } | { text: string, lint: 'review', why: string }} RetiredItem
  * @typedef {{ id: string, group: string, concept: string, term: string, definition: string | null, ownerDecision: boolean,
- *   defineOnFirstUse: boolean, historical?: true, retired: RetiredItem[], source?: string }} Concept
+ *   defineOnFirstUse: boolean, historical?: true, retired: RetiredItem[] }} Concept
  * @typedef {{ text: string, source: string }} ProperName
  */
 
@@ -153,7 +153,6 @@ function checkConcept(value) {
   }
   if (c.defineOnFirstUse && c.definition === null) throw new VocabularyError(`${name}: defineOnFirstUse is true but there is no definition`);
   if (Object.hasOwn(c, 'historical') && c.historical !== true) throw new VocabularyError(`${name}: historical is either absent or true`);
-  if (Object.hasOwn(c, 'source') && !isText(c.source)) throw new VocabularyError(`${name}: source must be a non-empty text`);
   if (!Array.isArray(c.retired)) throw new VocabularyError(`${name}: retired must be a list`);
   const texts = new Set();
   for (const item of c.retired) {

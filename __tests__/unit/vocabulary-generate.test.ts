@@ -81,6 +81,10 @@ describe('the committed vocabulary', () => {
       .toEqual(['data-protection-contact', 'organisation-agreement', 'organisation-agreement-record-of-signing']);
   });
 
+  it('no committed concept carries `source`', () => {
+    for (const c of COMMITTED.concepts as Array<Record<string, unknown>>) expect(Object.keys(c), String(c.id)).not.toContain('source');
+  });
+
   it('the data-protection contact role is dropped: kept as historical, so Help leaves it out', () => {
     expect(byId('data-protection-contact').historical).toBe(true);
   });
@@ -192,7 +196,7 @@ describe('the committed vocabulary', () => {
 
 describe('build checks the vocabulary and derives the files', () => {
   it('is deterministic, writes LF only, and keeps the concepts as they are', () => {
-    const v = vocab({}, { id: 'extra', historical: true, source: 's' });
+    const v = vocab({}, { id: 'extra', historical: true });
     const a = build(v, [{ text: 'Name', source: 'x' }]);
     expect(build(v, [{ text: 'Name', source: 'x' }])).toEqual(a);
     for (const text of Object.values(a) as string[]) {
@@ -245,7 +249,7 @@ describe('build checks the vocabulary and derives the files', () => {
     fails(() => build(without('definition'), []), 'dash', 'definition');
   });
 
-  it('the flags have their types: ownerDecision and defineOnFirstUse are booleans, historical is only true, source a text', () => {
+  it('the flags have their types: ownerDecision and defineOnFirstUse are booleans, historical is only true', () => {
     for (const bad of ['true', 1, null]) {
       fails(() => one({ ownerDecision: bad }), 'dash', 'ownerDecision');
       fails(() => one({ defineOnFirstUse: bad }), 'dash', 'defineOnFirstUse');
@@ -253,8 +257,7 @@ describe('build checks the vocabulary and derives the files', () => {
     fails(() => build(without('ownerDecision'), []), 'dash', 'ownerDecision');
     fails(() => build(without('defineOnFirstUse'), []), 'dash', 'defineOnFirstUse');
     for (const bad of [false, 'yes', 1]) fails(() => one({ historical: bad }), 'dash', 'historical');
-    for (const bad of ['', 7]) fails(() => one({ source: bad }), 'dash', 'source');
-    expect(Object.keys(one({ historical: true, source: 'a record' }))).toHaveLength(3);
+    expect(Object.keys(one({ historical: true }))).toHaveLength(3);
   });
 
   it('retired is a list of objects, each with a non-empty text that no other item of the concept has', () => {
@@ -281,6 +284,10 @@ describe('build checks the vocabulary and derives the files', () => {
   it('a concept called constructor, or an item called toString, finds no inherited property', () => {
     expect(Object.keys(one({ id: 'constructor', retired: [{ text: 'toString', lint: 'review', why: 'w' }] }))).toHaveLength(3);
     fails(() => one({ id: 'constructor', retired: [{ text: 'toString' }] }), 'constructor', 'toString');
+  });
+
+  it('a concept that carries `source` is refused as an unknown key', () => {
+    for (const source of ['a record', '', 7]) fails(() => one({ source }), 'dash', 'unknown key "source"');
   });
 
   it('an unknown key fails naming it, at the top, in a concept and in a rule; a missing optional key is fine', () => {
