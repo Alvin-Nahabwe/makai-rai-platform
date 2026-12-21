@@ -1163,6 +1163,9 @@ a release.
    git push origin vX.Y.Z
    ```
 
+   The repository ruleset `Release tags` lets only a repository administrator create,
+   move or delete a `v*` tag, so GitHub refuses this push from any other account.
+
 3. Watch the run for this tag, on the same machine. It must succeed. A tag push
    records the tag as the run's branch, so `--branch vX.Y.Z` selects this tag's run
    and not the previous release's; the loop waits until the run exists:
