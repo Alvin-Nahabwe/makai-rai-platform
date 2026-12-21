@@ -1,4 +1,4 @@
-/* The door pages' card content (plan 1B Tasks 2 to 5): AuthCard's footer and the password toggle. The gate frame
+/* The door pages' card content: AuthCard's footer and the password toggle. The gate frame
    (components/layout/gate.css) draws the card; these rules only space what is inside it. Role tokens only; nothing
    animates. AuthCard's lead and a form's status line are in components/layout/gate.css since the lean frame (owner,
    15 Nov 15:35): S-04 uses them, and this sheet is not on S-04's first visit. */
@@ -48,7 +48,7 @@
   margin-block-start: var(--space-6);
 }
 
-/* Show password lines up with the field's left edge (design review M-1): the quiet button's inline padding is drawn
+/* Show password lines up with the field's left edge: the quiet button's inline padding is drawn
    outside the column, so its words start where the box starts. */
 .password-field__toggle .ui-button {
   margin-inline-start: calc(-1 * var(--space-3));

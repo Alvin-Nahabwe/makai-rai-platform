@@ -5,7 +5,7 @@ import { ItemPlate } from '@/components/ui/ItemPlate';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 5: ItemPlate. The name in words, then the small code, then one line of state (voice rule 8). `current`
+ * ItemPlate. The name in words, then the small code, then one line of state (voice rule 8). `current`
  * shows the pin "You are here" and sets aria-current="step" on the link. A mark is StatusMark as it is, alone in __mark:
  * no mark class or data-mark-kind on any element of the plate's own.
  */

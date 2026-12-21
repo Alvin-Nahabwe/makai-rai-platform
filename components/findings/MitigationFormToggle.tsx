@@ -7,13 +7,13 @@ import { Button } from '@/components/ui/Button';
 import { openDraftStore } from '@/lib/client/drafts';
 import { mitigationDraftTarget } from '@/lib/findings/formRules';
 
-/* Split from MitigationForm.tsx so that file keeps its size (design §10; findings release Task 7). Unchanged but for "Use this control". */
+/* Split from MitigationForm.tsx so that file keeps its size. Unchanged but for "Use this control". */
 
 /**
  * The button that opens the form ("Add a mitigation" or "Update this mitigation") and keeps the saved line after the form
  * closes. A draft in this browser opens the form at once, so nothing typed is lost. Used by `FindingPageView`.
  * The form replaces the button, so a press puts focus on the form's first field, the chosen status (ruling X-4: focus
- * is never left on the page body); Close, and a save, put it back on the button (B1, ruling L5-4). A save can also remove
+ * is never left on the page body); Close, and a save, put it back on the button. A save can also remove
  * the button: Done closes the finding and Cancelled ends the card, and the refresh then renders no toggle. When the button
  * leaves the page while it holds focus (and not because it was pressed to open the form), focus goes to the element whose
  * id is `leaveFocusTo`, the page's mitigations heading, so it never falls to the page body.
@@ -43,13 +43,13 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
     };
   }, [leaveFocusTo]);
   // A save answers outside any event, so React may render the button after the next frame: focus goes to it in an
-  // effect, once it is there (B1, ruling L5-4). A frame callback found no button on a production build, two runs in three.
+  // effect, once it is there. A frame callback found no button on a production build, two runs in three.
   const [savedCount, setSavedCount] = useState(0);
   useEffect(() => {
     if (savedCount > 0) trigger.current?.focus();
   }, [savedCount]);
   // Round 3 (R2-1): also on a new form for a later opener while the form is open (`formKey`), so focus moves into the new form
-  // and `pressed` is reset; left set, it kept a later closing save from moving focus to the mitigations heading (ruling X-4).
+  // and `pressed` is reset; left set, it kept a later closing save from moving focus to the mitigations heading.
   useEffect(() => {
     if (!open || !pressed.current) return;
     pressed.current = false;

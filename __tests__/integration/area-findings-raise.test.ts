@@ -12,12 +12,12 @@ import { captureLogs } from '../helpers/logCapture';
 import { addAcceptedRisk, addDecision, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Task 3 of the findings release (design §6.2, §6.3; rulings PR-1, PR-4, PR-6): from a content version that uses area
+ * Task 3 of the findings release: from a content version that uses area
  * findings, a Partly or Not yet save adds a line to the open area finding of its question's primary area, creating that
  * area finding when none is open, under the area's advisory lock, and raises no per-question shortfall finding.
  *
  * 0.0.3-fixture uses area findings: Q-PP-04, Q-PP-05 and Q-PP-06 have primary area PP-03 (pre-processing). 0.0.1-fixture does
- * not, so an earlier finding is made by saving under 0.0.1-fixture and then switching to 0.0.3-fixture (PR-1).
+ * not, so an earlier finding is made by saving under 0.0.1-fixture and then switching to 0.0.3-fixture.
  */
 
 const stage = 'pre-processing' as const;

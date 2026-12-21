@@ -8,7 +8,7 @@ import type { StatusMarkKind } from '@/components/ui/types';
 import { text, textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 3, spec 7.2: status is a shape and a word, in ink. One exception, the owner's ruling R8 (15 Nov 2026, over
+ * Status is a shape and a word, in ink. One exception, the owner's ruling R8 (15 Nov 2026, over
  * spec D4): done is the sketch's filled green check, a disc in the saved green with a check in the surface colour.
  */
 

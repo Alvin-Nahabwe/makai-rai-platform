@@ -35,7 +35,7 @@ export function StageTally({ rows, marks }: { rows: readonly StageRow[]; marks: 
       <ul className="stage-route__tally-parts" role="list">
         {tallyParts(tallyOfRows(rows, marks)).map((t) => {
           // The owner's ruling of 15 Nov, 11:00: an (i) beside each word the vocabulary defines at first use, as the question
-          // page's strip does. Reflow at 320 px (fix round 3, S3-N1): the words may wrap, but the mark, the count and the
+          // page's strip does. Reflow at 320 px: the words may wrap, but the mark, the count and the
           // first word stay together, and the last word stays with its (i). The mark is the kit's shape alone, beside its
           // words (fix round 4, N3: no hidden words to read twice or to copy); the words are the list copy's (M-A3).
           const of = t.kind === 'scope_answered' ? TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION : TALLY_TERM[t.kind];

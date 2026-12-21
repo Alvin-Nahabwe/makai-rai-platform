@@ -11,7 +11,7 @@ import { ACCEPTANCES_COPY } from '@/lib/legal/acceptances/copy';
 /** Where a sign-out press stands: not pressed, being carried out (until the browser leaves), or failed: still signed in, and said so. */
 export type SignOutPhase = 'idle' | 'working' | 'stillSignedIn';
 
-/** The sign-out module, loaded when a sign out is pressed (ruling T16-Q11); a test passes its own. */
+/** The sign-out module, loaded when a sign out is pressed; a test passes its own. */
 export type LoadSignOut = () => Promise<Pick<typeof import('@/lib/client/signOutClearingDrafts'), 'signOutClearingDrafts'>>;
 
 /**
@@ -38,7 +38,7 @@ export function signOutPress(load: LoadSignOut, show: (phase: SignOutPhase) => v
       const { signOutClearingDrafts } = await load();
       await signOutClearingDrafts(userId, callbackUrl);
     } catch (err: unknown) {
-      // The person is still signed in and the line says so (ruling T16-31); the control is pressable again. The kind of
+      // The person is still signed in and the line says so; the control is pressable again. The kind of
       // error is reported for whoever maintains this, never its message: the callbackUrl can hold an invitation token.
       console.warn('acceptances: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
       working = false;
@@ -52,7 +52,7 @@ export function signOutMessage(phase: SignOutPhase): string | null {
   return phase === 'stillSignedIn' ? ACCEPTANCES_COPY.stillSignedIn : null;
 }
 
-/** A sign out control's state and press, for S-04's M-24 button, S-05's link-styled button and the gate frame's Sign out alike (ruling T16-30). */
+/** A sign out control's state and press, for S-04's M-24 button, S-05's link-styled button and the gate frame's Sign out alike. */
 export function useSignOutPress(userId: string, callbackUrl: string): { busy: boolean; message: string | null; press: () => void } {
   const [phase, setPhase] = useState<SignOutPhase>('idle');
   const pressRef = useRef<ReturnType<typeof signOutPress> | null>(null);

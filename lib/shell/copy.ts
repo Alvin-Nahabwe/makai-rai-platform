@@ -1,8 +1,8 @@
 import type { RailItem } from '@/lib/shell/types';
 
 /**
- * The words of the shell (plan 1A Task 11): the rail, the top bar, the switcher, the theme switch and the public header.
- * Client components import this module, and the bundler ships it whole to every page whose client code does (ruling X-2),
+ * The words of the shell: the rail, the top bar, the switcher, the theme switch and the public header.
+ * Client components import this module, and the bundler ships it whole to every page whose client code does,
  * so it holds only the words those components show: the role words are lib/shell/data.ts's, on the server.
  */
 export const SHELL_COPY = Object.freeze({
@@ -14,7 +14,7 @@ export const SHELL_COPY = Object.freeze({
   switchOrganisation: 'Switch organisation',
   theme: Object.freeze({ toDark: 'Switch to dark theme', toLight: 'Switch to light theme' }),
   /**
-   * "Report a problem" (D-014): the rail's icon button (these words are its name and its tooltip) and the dialog it opens, which
+   * "Report a problem": the rail's icon button (these words are its name and its tooltip) and the dialog it opens, which
    * carries the same words as its title (owner ruling, 3 Dec 2026). The platform stores and sends nothing; the dialog
    * shows the help address, with Copy address and a link that opens the person's own email program. `subject` is the fixed
    * subject of that email.
@@ -31,7 +31,7 @@ export const SHELL_COPY = Object.freeze({
     subject: 'Problem report',
   }),
   public: Object.freeze({ about: 'About', signIn: 'Sign in' }),
-  /** The footer's first site link, to Help's legal section (plan 1A Task 12, R7), and the names of its two logos. */
+  /** The footer's first site link, to Help's legal section, and the names of its two logos. */
   footer: Object.freeze({ termsAndPrivacy: 'Terms and privacy', makaiLogo: 'MAK-AI', dswbLogo: 'Data Science Without Borders' }),
   items: Object.freeze({
     home: 'Home', projects: 'Projects', findings: 'Findings', guidance: 'Guidance', help: 'Help',
@@ -41,7 +41,7 @@ export const SHELL_COPY = Object.freeze({
 });
 
 /**
- * The words of the gate frame (plan 1B Task 1, ruling L5-1): the frame the signed-in pages outside the shell render in
+ * The words of the gate frame: the frame the signed-in pages outside the shell render in
  * (S-05, S-29, S-07) and, from plan 1B Task 2, the signed-out door pages. The route lists the steps of the door the person is
  * going through; a stop is named only when this person will meet it.
  */

@@ -1,7 +1,7 @@
 import { redactPathForLog } from '@/lib/redact-path';
 
 /**
- * The APP_ERROR line (D-430): one line per application error, which the host's error watcher counts.
+ * The APP_ERROR line: one line per application error, which the host's error watcher counts.
  *
  *   APP_ERROR kind=server route=<routePath> type=<routeType> digest=none name=<name>
  *   APP_ERROR kind=client route=<masked path> name=<name> digest=none

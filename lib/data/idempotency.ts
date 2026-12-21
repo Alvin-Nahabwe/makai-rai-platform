@@ -99,7 +99,7 @@ const reused = () => new AppError(409, 'request_id_reused');
 export function idempotentWrite<T>(ctx: OrgContext, a: NormalArgs<T>): Promise<WriteOutcome<T>>;
 export function idempotentWrite<T>(ctx: OrgContext, a: ReceiptArgs<T>): Promise<WriteOutcome<T>>;
 export async function idempotentWrite<T>(ctx: OrgContext, a: NormalArgs<T> | ReceiptArgs<T>): Promise<WriteOutcome<T>> {
-  // Before any SQL (finding F29): a malformed id is the client's error, answered on its field.
+  // Before any SQL: a malformed id is the client's error, answered on its field.
   requireRequestId(a.requestId);
   return a.table === 'request_receipts' ? receiptWrite(ctx, a) : recordWrite(ctx, a);
 }

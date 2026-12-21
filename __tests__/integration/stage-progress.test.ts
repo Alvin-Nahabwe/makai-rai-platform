@@ -8,7 +8,7 @@ import { useFixtureContent } from '../helpers/content';
 import { contentWith, OWNER_TABLE } from '../helpers/contentWith';
 import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
-/** Task 11: per-stage progress counts (G4) and which stages apply (G7, dormant until content 5.2.0). Content: 0.0.1-fixture. */
+/** Per-stage progress counts (G4) and which stages apply (G7, dormant until content 5.2.0). Content: 0.0.1-fixture. */
 let fx: OrgFixture;
 let cv: string;
 const TODAY = '2026-11-02';

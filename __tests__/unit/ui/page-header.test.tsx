@@ -5,7 +5,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 5: PageHeader, the page's one <h1>. The breadcrumb comes first, then the title in words, then its small
+ * PageHeader, the page's one <h1>. The breadcrumb comes first, then the title in words, then its small
  * code (voice rule 8: words before codes), then the lead, then the actions. Each optional part is absent when not given.
  */
 

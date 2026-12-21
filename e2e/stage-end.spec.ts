@@ -11,7 +11,7 @@ import { ERRORS_COPY } from '../lib/errors/copy';
 import { NOT_FOUND_COPY } from '../lib/errors/not-found/copy';
 
 /**
- * Design G3 (path to outputs, Task 14): the end of a stage leads with where the project stands. Saving the last question of a
+ * Design G3: the end of a stage leads with where the project stands. Saving the last question of a
  * stage lands on that stage's end screen; the screen offers the working report first, the next stage second, and the seal step
  * for the viewer's role. G7 is dormant on the fixture content, so every next stage is offered. Q-PP-23 is the last question of
  * Pre-processing in the fixture bundle.

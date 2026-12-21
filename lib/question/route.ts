@@ -8,7 +8,7 @@ import type { ChangedSinceSeal } from '@/types/api';
 import type { ScopeAnswer } from '@/types/record';
 
 /**
- * A stage as a row of marks (plan 1C Task 2, spec 7.2), pure: the page reads the rows and their marks, this shapes the
+ * A stage as a row of marks, pure: the page reads the rows and their marks, this shapes the
  * kit's RouteRow stops and tally. The stops are every row given, in their order: callers pass the whole stage. Lane 1's
  * pages no longer draw RouteRow (the route line replaced it); the project page (lane 4, lib/project/routes.ts) still does.
  */

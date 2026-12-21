@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 /**
- * `ops/host/makrai-usage-report.sh` wraps `makrai-usage-report.sql` (D-431). These tests RUN THE SCRIPT with a
+ * `ops/host/makrai-usage-report.sh` wraps `makrai-usage-report.sql`. These tests RUN THE SCRIPT with a
  * stand-in `docker`, so they show what the wrapper sends, what it refuses before it sends anything, and how it
  * prints what comes back. They cannot show that the real SQL answers as the canned JSON does: that is the
  * SQL's own test and the first run on the server.

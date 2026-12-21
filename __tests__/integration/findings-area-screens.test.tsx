@@ -26,10 +26,10 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 /**
- * Task 7 of the findings release: S-14 and S-15 with area findings, built to design §7's sketches (component markup from the
+ * S-14 and S-15 with area findings, built to design §7's sketches (component markup from the
  * real loaders, on 0.0.3-fixture). 0.0.3-fixture: Q-PP-04 (good practice), Q-PP-05 (must-have) and Q-PP-06 (good practice) have
  * primary area PP-03; Q-PP-01 (must-have) and Q-PP-02 (good practice, noControlCovers) PP-01; Q-PP-10 PP-02; Q-PP-17 is a
- * must-have checklist of PP-02. An earlier finding is a shortfall row raised under 0.0.1-fixture (PR-1).
+ * must-have checklist of PP-02. An earlier finding is a shortfall row raised under 0.0.1-fixture.
  */
 
 const stage = 'pre-processing' as const;
@@ -196,7 +196,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     const html = await list();
     expect(html).toContain(A.stageNotApplying(STAGE_NAMES['in-processing']));
     expect(html).not.toContain(A.stageNotApplying(STAGE_NAMES['pre-processing']));
-    // Fix round 1, task M5: the line stands with the stage it explains, under its heading, once.
+    // The line stands with the stage it explains, under its heading, once.
     expect(html.indexOf(A.stageNotApplying(STAGE_NAMES['in-processing']))).toBeGreaterThan(html.indexOf('id="g-in-processing"'));
     expect(html.split(A.stageNotApplying(STAGE_NAMES['in-processing']))).toHaveLength(2);
   });
@@ -483,7 +483,7 @@ describe('T9-R3: an area\'s controls only while an open line is a practice some 
     expect(block(await list(), 'data-area="PP-01"', 'div')).toContain(`/findings/${e.id}#f-ways`);
   });
 
-  // Task 13 re-review m5: on an area finding's page the area is the title and the header's "Risk area:" line; an earlier finding's
+  // On an area finding's page the area is the title and the header's "Risk area:" line; an earlier finding's
   // page names it nowhere else, so its Ways section says which area these controls are, in the area finding's own words.
   it('an unflagged earlier finding\'s Ways section names its placed area as an area finding\'s page does ("Risk area:")', async () => {
     const e = await earlier('Q-PP-01');               // placed in PP-01

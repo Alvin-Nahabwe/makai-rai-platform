@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
  * Flattens an unrendered React element tree to its text.
  *
  * This repo runs vitest under `environment: 'node'` with no jsdom, no
- * `@testing-library/react` and no `react-test-renderer` (D-169), so a
+ * `@testing-library/react` and no `react-test-renderer`, so a
  * component is tested by CALLING it -- JSX compiles to plain `{type, props}`
  * construction, which needs no DOM and no reconciler. Only hook-free
  * components can be exercised this way.

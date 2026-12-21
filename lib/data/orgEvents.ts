@@ -12,7 +12,7 @@ const NEEDS_TARGET: ReadonlySet<OrgEventAction> = new Set(['member_role_changed'
 /**
  * FR-ORG-09: one organisation_events row, in the caller's transaction, for a membership change
  * on the app lane (MEM; EXP's account deletion as `member_left`). One raw INSERT that omits
- * `orgId`: the column default takes the transaction's organisation (finding F14), and
+ * `orgId`: the column default takes the transaction's organisation, and
  * org_isolation still checks it. The insert trigger refuses administrator and join rows on the
  * app lane, and a member row without its target; the TypeError here names that mistake before
  * any SQL.

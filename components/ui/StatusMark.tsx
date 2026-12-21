@@ -52,7 +52,7 @@ export function statusMarkWords(kind: StatusMarkKind, options: { noEvidence?: bo
 /**
  * The shape alone, hidden from assistive technology: for a caller that writes the words itself (RouteRow, RadioCards, the
  * stage column's tally). `data-shape-kind` names the kind it was drawn for, so a check can hold R8's green to Done's shape
- * alone even where no element around it carries `data-mark-kind` (e2e/helpers/noScore.ts; review round 2, A N-2).
+ * alone even where no element around it carries `data-mark-kind` (e2e/helpers/noScore.ts).
  */
 export function MarkShape({ kind, size = 16 }: { kind: StatusMarkKind; size?: 16 | 20 | 24 }): ReactElement {
   return (

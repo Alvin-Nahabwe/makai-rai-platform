@@ -8,7 +8,7 @@ const UNSAVED_MORE = 'Your text is kept in this browser for up to 7 days. Signin
 /**
  * The words of the question page's decision form (components/decision/{DecisionForm, DecisionFields, ConflictView,
  * SaveStatus}) that lib/decision/copy.ts does not already hold: copy audit B rows 149 to 178 and 226 to 244, as the lead
- * and the coordinator ruled them for plan 1A Task 17. Only the form's client files import it (ruling X-2).
+ * and the coordinator ruled them for plan 1A Task 17. Only the form's client files import it.
  */
 export const DECISION_FORM_COPY = Object.freeze({
   /** The label each field is listed under in the error summary, and its label or legend without "(required)". */

@@ -22,7 +22,7 @@ import { assertUnprivilegedRole, hmrSingleton, requireDatabaseUrl } from './conn
  * `requireOrgContext` (lib/auth/context.ts) — enforced by ESLint
  * (eslint.config.mjs) and by `__tests__/integration/org-context.test.ts`,
  * which enumerates every importer of `createOrgContext` from disk rather
- * than relying on a reviewer's memory (D-089).
+ * than relying on a reviewer's memory.
  *
  * CHECKED, 2026-08-05 (CRITICAL-1): this ban was the one that happened to
  * SURVIVE a config collision that silently deleted the `lib/db`/`auth`
@@ -89,7 +89,7 @@ export class ForbiddenError extends Error {
 }
 
 /**
- * The 404 sibling `ForbiddenError` was missing (D-089 item 2), defined here
+ * The 404 sibling `ForbiddenError` was missing, defined here
  * alongside it so the status mapping is total rather than inferred later by
  * whoever writes the first error handler. Thrown for BOTH "slug unknown" and
  * "slug exists but caller is not a member" — deliberately carrying no detail
@@ -157,7 +157,7 @@ export const appClient = hmrSingleton('appClient', createAppClient);
  * WHAT THIS DOES NOT DO: it does not check that the caller may use ctx.orgId.
  * RLS gives isolation, not authorization — hand it an org the user does not
  * belong to and it will scope faithfully to that org. Establishing that the
- * orgId is legitimately the caller's is requireOrgContext's job (Plan 1b), and
+ * orgId is legitimately the caller's is requireOrgContext's job, and
  * D-069 records the specific trap: users.lastActiveOrgId is unconstrained and
  * may name an org the user was removed from.
  *
@@ -255,7 +255,7 @@ export type ReminderLogInsert = Omit<ReminderLogRow, 'at'> & { failureCode: stri
 /**
  * What the reminder run may do in one organisation, and nothing more: exactly these five
  * members. Each method runs its own short transaction on the app lane with the organisation
- * set, so no transaction handle reaches the caller (finding F13), and `reminder_log` is reached
+ * set, so no transaction handle reaches the caller, and `reminder_log` is reached
  * through nothing else (NFR-SEC-09).
  */
 export interface ReminderLane {

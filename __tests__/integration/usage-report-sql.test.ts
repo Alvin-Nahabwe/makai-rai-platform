@@ -15,7 +15,7 @@ vi.unmock('@/lib/content/root');
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 /**
- * D-431: ops/host/makrai-usage-report.sql, run on a real Postgres inside BEGIN READ ONLY, with psql's :'name'
+ * ops/host/makrai-usage-report.sql, run on a real Postgres inside BEGIN READ ONLY, with psql's :'name'
  * variables replaced by the quoted literals psql makes of them (as auditlog-rows-query.test.ts does).
  *
  * Dates are relative to today (Kampala), because rows the fixtures stamp "now" (findings, reviews, documents)

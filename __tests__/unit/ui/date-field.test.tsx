@@ -4,7 +4,7 @@ import { DateField, type DateFieldProps } from '@/components/ui/DateField';
 import { textOf } from '@/__tests__/helpers/markup';
 import { UI_COPY } from '@/lib/ui/copy';
 
-/** Plan 1A Task 4: DateField, three boxes with "Today" and shortcuts (spec 7.5, 9.3). Never pre-filled by the component. */
+/** DateField, three boxes with "Today" and shortcuts. Never pre-filled by the component. */
 
 const EMPTY = { day: '', month: '', year: '' };
 const render = (props: Partial<DateFieldProps> = {}) =>

@@ -16,7 +16,7 @@ test.afterEach(closeOpenedContexts);
  * M-27's text is pinned by UI's and ORG's own S-31 tests.
  *
  * The status matters: Next 16 sends 404 only "before streaming starts"
- * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/not-found.md:15), so a page that
+ * (node_modules/next/dist/docs/app/api-reference/file-conventions/not-found.md:15), so a page that
  * streams before its gate would answer 200 and fail here.
  */
 
@@ -47,7 +47,7 @@ test('UX-05 FR-AUTHZ-01: non-member, missing record and unknown organisation get
   }
   expect(mains[0].length).toBeGreaterThan(0);
   expect(new Set(mains).size).toBe(1);   // one page for all three (M-27's text is pinned by UI and ORG)
-  // Spec 7.5 (Task 10): the same non-empty tab title for all three, so the title says no more than the page.
+  // Spec 7.5: the same non-empty tab title for all three, so the title says no more than the page.
   console.log(`not-found-parity titles: ${JSON.stringify(titles)}`);
   expect(titles).toEqual(pages.map(() => pageTitle(NOT_FOUND_COPY.title)));
 });

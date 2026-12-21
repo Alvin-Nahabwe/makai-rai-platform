@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 /**
- * Plan 1B Task 5, "Permitted change": the D16 exception to the frozen draft storage (spec 2; review H4). The only change
+ * Plan 1B Task 5, "Permitted change": the D16 exception to the frozen draft storage. The only change
  * to lib/client/drafts.ts since `stage-1-base` is the read-only `hasOtherAccounts`: one member of `interface DraftStore`
  * and one property of the object `openDraftStore` returns, additions only. And S-01's four draft and sign-in functions
  * are as they were at `stage-1-base` (never v0.6.0: plan 1A Task 0), so `.purgeOtherAccounts(` is still called where

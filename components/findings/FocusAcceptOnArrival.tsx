@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 const ACCEPT_OPENER = 'accept';
 
 /**
- * S-14's "Accept the risk" opens S-15 at `?accept=1#f-close` (findings release Task 7, fix round 3; ruling T13-R2): on that
+ * S-14's "Accept the risk" opens S-15 at `?accept=1#f-close`: on that
  * arrival, focus moves to the accept form's first field, so a keyboard or screen-reader user starts in the form and not at the
  * top of the page. The hash scrolls to the section; the query is what marks the arrival. Any other arrival leaves focus alone.
  *

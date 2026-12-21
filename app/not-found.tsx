@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: pageTitle(NOT_FOUND_COPY.title) };
  * readSessionDeadlines(await headers()), which return numbers about the
  * visitor's own session and nothing about the address. Next sends status 404
  * before streaming starts
- * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/
+ * (node_modules/next/dist/docs/app/api-reference/file-conventions/
  * not-found.md), and this page renders inside the root layout, so the skip
  * link and the footer are on it.
  *
@@ -37,7 +37,7 @@ export const metadata: Metadata = { title: pageTitle(NOT_FOUND_COPY.title) };
  * becomes the error page (the lead's ruling, 15 November). Nothing of the
  * identity is shown: no name, no address.
  *
- * The page sits in the gate frame's look (plan 1B Task 14, ruling L5-18): the
+ * The page sits in the gate frame's look: the
  * navy column with the MAK-AI logo above the platform's name beside the card, drawn with
  * lib/errors/frame.ts's inline styles and no stylesheet, because every page's
  * first load lists this page's entry (the coordinator's ruling after lane 7's

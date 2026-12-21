@@ -10,7 +10,7 @@ export type AuthCardProps = {
  * The content of a door page's card (plan 1B Task 2, lead's ruling L5-7): the page's one <h1>, its lead, the form, and the
  * footer links, in that order. The gate frame (components/layout/GateFrame.tsx) already draws the card itself, its white
  * surface, border and width, so this is structure only, never a second box. No logo: the logo lives in the frame's
- * column (ruling L5-8), not in the card.
+ * column, not in the card.
  *
  * The rules of its lead and of a form's status line are in the gate frame's public sheet (components/layout/gate.css),
  * which every page that draws it loads; the footer's are in ./auth.css. This module brings no stylesheet, so S-04, which

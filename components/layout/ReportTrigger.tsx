@@ -6,7 +6,7 @@ import { SHELL_COPY } from '@/lib/shell/copy';
 import { TIP_IDLE, tipReduce } from '@/lib/shell/tipDismiss';
 
 /**
- * The rail's "Report a problem" icon button (D-014). The words are its accessible name (a visually hidden span, as the theme
+ * The rail's "Report a problem" icon button. The words are its accessible name (a visually hidden span, as the theme
  * switch does) and also a tooltip on hover and keyboard focus (CSS, shell.css): an aria-hidden copy, so a screen reader hears
  * them once and the hint adds nothing to the name. WCAG 1.4.13: the tooltip is hoverable (it is inside the button, with no gap
  * to cross), persistent (it stays while the pointer or focus stays) and dismissible: Escape hides it, with the pointer and focus

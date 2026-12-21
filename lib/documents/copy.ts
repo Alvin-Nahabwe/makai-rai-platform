@@ -14,7 +14,7 @@ export const STATEMENT = 'Made from this team\'s own records in the MAK-AI RAI P
 /** The design spec's sentence (DESIGN-SPEC.md:424, the owner's decision of 14 November 2026) over 6.5, D8, R-56. */
 export const SEALED_NOTE = 'The platform keeps this seal. No outside body has time-stamped it.';
 /**
- * The sealed note for a document drawn from `count` seals (lane 6 row D18): a document prints the chosen seal and the latest seal of each
+ * The sealed note for a document drawn from `count` seals: a document prints the chosen seal and the latest seal of each
  * other sealed stage it uses (resolve.ts `sealsOf`), so up to three. One seal keeps the owner's sentence; more take its plural.
  */
 export const sealedNote = (count: number): string =>
@@ -111,9 +111,9 @@ export const fromQuestion = (questionId: string, version?: number): string =>
 /** The source of a finding raised from a decision: "question <Q-id> (decision version <n>)", after "Source: " (lane 6 row D18: said once). */
 export const questionSource = (questionId: string, version?: number): string =>
   `question ${questionId}${version === undefined ? '' : ` (decision version ${version})`}`;
-/** A finding raised with no title (a shortfall): its question's words, then its code (lane 6 rows C1, C2; voice rule 8). */
+/** A finding raised with no title (a shortfall): its question's words, then its code. */
 export const findingOnQuestion = (words: string, questionId: string): string => `Finding on the question: ${words} (${questionId})`;
-/** A draft's title-less shortfall finding whose question no content version this deployment lists still holds (Task 6 fix I1). */
+/** A draft's title-less shortfall finding whose question no content version this deployment lists still holds. */
 export const findingOnRemovedQuestion = (questionId: string): string => `${questionId} · question no longer in the framework`;
 /** Page 1 of the working report: the heading of open items that have no risk area (the controller's call 7). */
 export const NO_RISK_AREA_GROUP = 'Raised by the team, no risk area';
@@ -133,7 +133,7 @@ export const earlierFindingTitle = (gap: string): string => `Earlier finding: ${
 export const REMOVED_QUESTION_GROUP = 'On questions no longer in the framework';
 /** The name of the whole draft PDF and of page 1 on its own (the document title and the footer's first line). */
 export const WORKING_REPORT_TITLE = 'Working report';
-/** Page 1 of the working report as a PDF (path to outputs, Task 8): its headings follow the design (G1), the rest is plain labels. */
+/** Page 1 of the working report as a PDF: its headings follow the design (G1), the rest is plain labels. */
 /** 503 `report_busy` on a working-report download (lib/data/workingReportPdf.ts), and the report page's line when one comes back. */
 export const WORKING_REPORT_BUSY_MESSAGE = 'Many reports are being prepared right now. Try again in a few seconds.';
 /** 429 on a working-report download (lib/rate-limit.ts, 10 a minute per person), and the report page's line when one comes back. */
@@ -158,7 +158,7 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   controls: 'Suggested controls',
   /** A control's notebook on page 1, on screen and in the PDF alike (fix wave item 11; final review M2). */
   hasNotebook: 'notebook available',
-  /** Where an open item sits on page 1, on screen and in the PDF alike: its stage, and its question when it has one (final review M2). */
+  /** Where an open item sits on page 1, on screen and in the PDF alike: its stage, and its question when it has one. */
   placeOf: (stageName: string, questionId: string | null): string => (questionId === null ? stageName : `${stageName}, question ${questionId}`),
   reason: 'Reason',
   /** Printed only when some current answers could not be shown because the running content no longer holds their question (conflict 23). */
@@ -166,7 +166,7 @@ export const WORKING_REPORT_PAGE = Object.freeze({
     ? '1 recorded answer is not shown here, because its question is no longer in the framework.'
     : `${n} recorded answers are not shown here, because their questions are no longer in the framework.`),
 });
-/** A named item with a code, words first and the code after (voice rule 8): "Techno-solutionist Bias (PP-01)" (lane 6 row C12). */
+/** A named item with a code, words first and the code after (voice rule 8): "Techno-solutionist Bias (PP-01)". */
 export const wordsThenCode = (words: string, code: string): string => `${words} (${code})`;
 /** A gate decision's answer (FR-DOC-02 B38). */
 export const personalDataAnswerLine = (answer: string): string => `Answer to the personal data question: ${answer}`;
@@ -333,7 +333,7 @@ export const DOCUMENTS_COPY = Object.freeze({
   }),
   list: Object.freeze({
     empty: 'No documents issued from this review yet.',
-    /** The facts of one issued document, a description list in place of a line joined with " · " (lane 6 row S9; C 318). */
+    /** The facts of one issued document, a description list in place of a line joined with " · ". */
     facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint' }),
     olderSeal: 'Made from an older seal. A newer seal exists.',
     withdrawn: (day: string, reason: string): string => `Withdrawn on ${day}: ${reason}`,
@@ -378,7 +378,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     chooseEthics: 'Choose Approval granted, Submitted or Not required.',
     notOfState: 'This does not belong to the state you chose.',
     chooseDocument: 'Choose a data card, a model card or a mitigation plan.',
-    /** A body that is not a JSON object (lane 6 row E13; E-API-17). The same words as HTTP_COPY.unreadable (lib/http/copy.ts). */
+    /** A body that is not a JSON object (E-API-17). The same words as HTTP_COPY.unreadable (lib/http/copy.ts). */
     unreadable: 'The request could not be read. Reload the page and try again.',
   }),
 });

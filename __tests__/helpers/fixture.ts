@@ -5,7 +5,7 @@ import { stubAcceptanceRows } from './legalStub';
 import { buildOrg } from './recordFixture';
 
 /**
- * Task 10: the shared 2-org x 5-role x 2-member fixture the exhaustive role-vs-ownership matrix
+ * The shared 2-org x 5-role x 2-member fixture the exhaustive role-vs-ownership matrix
  * runs against, in BOTH the vitest integration suite and the Playwright e2e suite
  * (e2e/fixtures/auth.setup.ts imports this same module).
  *
@@ -48,7 +48,7 @@ export type TwoOrgFixture = {
 };
 
 /**
- * `OrgContext` is branded (D-089) precisely so a plain object literal cannot satisfy it by
+ * `OrgContext` is branded precisely so a plain object literal cannot satisfy it by
  * accident; only `createOrgContext`, called solely by `requireOrgContext`, may mint one in
  * production. A fixture is not a request handler, so `ctxFor` in ./recordFixture uses the same
  * documented escape hatch every integration test uses: a deliberate `as OrgContext` cast.

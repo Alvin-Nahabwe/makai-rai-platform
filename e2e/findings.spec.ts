@@ -219,7 +219,7 @@ test('UX-29 UX-42: withdrawing a team finding confirms in place, takes focus, an
   await page.goto(s15.team);
   const trigger = page.getByRole('button', { name: ACT.withdrawTrigger });
   await trigger.click();
-  // Ruling X-4 (register D-398 item 9): the confirmation's first field takes focus, never its confirm button.
+  // Ruling X-4: the confirmation's first field takes focus, never its confirm button.
   const group = page.getByRole('group', { name: new RegExp(`^${literal(ACT.objectName(''))}`) });
   await expect(group.getByLabel(ACT.reason)).toBeFocused();
   await group.getByRole('button', { name: ACT.cancel }).click();   // the confirmation is a role=group; the accept form has a Cancel of its own

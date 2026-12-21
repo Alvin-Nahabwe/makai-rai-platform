@@ -4,15 +4,15 @@ const nextConfig: NextConfig = {
   output: 'standalone', // For Docker deployment
   /**
    * Without this, code that reads `data/*.json` at runtime can throw ENOENT
-   * in the deployed Docker image: `docker/Dockerfile:31-35` copies only
-   * `.next/standalone` into the runner stage, never `data/` directly, so
+   * in the deployed Docker image: `docker/Dockerfile` copies the build output
+   * (`.next/standalone`) into the runner stage, never `data/` directly, so
    * only files Turbopack's tracer placed inside `.next/standalone` exist at
    * runtime. The 4.0.0 bundle hash that first needed this
    * (`lib/framework/bundleHash.ts`) was removed in 0.6.0; the directive is
    * kept as an explicit, documented guarantee for the content readers that
    * remain. Verified live by building and listing `.next/standalone/data/` -- see
-   * node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/output.md:80-96
-   * for the option itself.
+   * node_modules/next/dist/docs/app/api-reference/config/next-config-js/output.md,
+   * "Caveats", for the option itself.
    *
    * `data/legal/**` holds the legal texts (`lib/legal/registry.ts`), read at
    * runtime by the acceptance gate, so the image must carry them; they are
@@ -37,16 +37,13 @@ const nextConfig: NextConfig = {
    * (`lib/framework/bundleHash.ts`, removed in 0.6.0) once caused -- kept only as a general defence against
    * ordinary over-inclusion (a route accidentally pulling in an unrelated
    * file through the normal static trace-list path, which this DOES govern).
-   * Verified live, twice, under two different `bundleHash.ts`
-   * implementations, that this rule does nothing to stop the `.env` case.
+   * This rule does nothing to stop the `.env` case.
    * The actual `.env` fix is TWO independent layers, neither redundant --
    * see `.dockerignore`'s header comment for why both stay: the root cause
    * (no `.dockerignore` existed, so `.env` entered the Docker build context
-   * unconditionally via `docker/Dockerfile:18`'s `COPY . .`) and
+   * unconditionally via `docker/Dockerfile`'s `COPY . .`) and
    * `package.json`'s `postbuild` script (`rm -rf .next/standalone/.env*`,
    * a second, independent layer for routes this file cannot anticipate).
-   * Register row D-149 (`docs/DEFERRED_REGISTER.md`) has the full
-   * investigation, both rounds.
    */
   outputFileTracingExcludes: {
     '/*': ['.env*'],

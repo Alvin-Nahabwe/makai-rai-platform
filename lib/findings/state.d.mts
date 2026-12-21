@@ -7,7 +7,7 @@ export function deriveFindingState(i: {
   acceptedRisks: ReadonlyArray<{ findingSeq: number }>;
 }): FindingState;
 
-/** A line's status: the one rule for screens, the seal builder and the seal check (ruling T6-R1). Null for impossible inputs. */
+/** A line's status: the one rule for screens, the seal builder and the seal check. Null for impossible inputs. */
 export function deriveLineStatus(i: {
   raisingNumber: number; currentStatus: string | null; currentBaseNumber: number | null; gateNo: boolean;
 }): 'short' | 'in_place' | 'withdrawn' | null;

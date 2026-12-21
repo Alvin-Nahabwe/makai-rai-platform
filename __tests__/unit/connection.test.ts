@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /**
- * Fix round 2 (task-6-report.md). `hmrSingleton` used to call `create()`
+ * Fix round 2. `hmrSingleton` used to call `create()`
  * EAGERLY, the instant it was invoked -- and every one of its four callers
  * (`lib/data/tenant.ts#appClient`, `lib/data/identity.ts#base`/`identityDb`,
  * `lib/data/preauth.ts#preauthClient`) invokes it at MODULE TOP LEVEL
@@ -10,14 +10,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * every route module, so `create` (which calls `requireDatabaseUrl` and
  * constructs a real `pg.Pool`) ran during the build -- exactly the shape
  * already fixed for `lib/auth.ts#requireAuthSecret` via NextAuth's lazy
- * config pattern, generalised here (D-156).
+ * config pattern, generalised here.
  *
  * Each test uses its OWN unique globalThis key so tests cannot pollute one
  * another's cached singleton.
  *
  * ---
  *
- * FIX ROUND 4 (task-6-report.md, D-157): this file used to `vi.stubEnv(
+ * FIX ROUND 4: this file used to `vi.stubEnv(
  * 'NODE_ENV', 'test')` unconditionally in a single file-wide `beforeEach`,
  * so EVERY test below ran in exactly one environment -- and it was not the
  * one that ships. `docker/Dockerfile`'s runner stage sets
@@ -39,7 +39,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /**
  * Every value `process.env.NODE_ENV` can hold in this system:
- * - 'production'  -- `docker/Dockerfile:26`, the deployed container
+ * - 'production'  -- `docker/Dockerfile`'s runner stage, the deployed container
  * - 'development' -- `next dev`, where hot-reload re-evaluates modules
  * - 'test'        -- `vitest.config.ts`'s `env` block
  * - undefined     -- a bare `node`/`tsx` process; `next build` inherits

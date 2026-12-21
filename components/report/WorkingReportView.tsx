@@ -72,7 +72,7 @@ const titleOf = (ref: ReportPageRef): string => {
 
 /**
  * `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. `ofGroup`:
- * the area's own list, after its items, set apart from the last of them (Task 13 re-review m4) as a block of its own with a
+ * the area's own list, after its items, set apart from the last of them as a block of its own with a
  * heading (the owner, 2 Dec 2026, "Stronger treatment").
  */
 function Controls({ controls, define, ofGroup = false }: { controls: readonly ReportControl[]; define: boolean; ofGroup?: boolean }): ReactElement {
@@ -209,8 +209,8 @@ function DraftDocument({ record, ref_, headingId }: { record: DraftRecord; ref_:
 }
 
 /**
- * The working report on screen (path to outputs, Task 10; design G1): the draft line, a download for the whole report and for each part,
- * page 1, then each draft document. The parts and their order are `workingReportPages`'s (Task 8), the one definition the PDF uses too.
+ * The working report on screen: the draft line, a download for the whole report and for each part,
+ * page 1, then each draft document. The parts and their order are `workingReportPages`'s, the one definition the PDF uses too.
  * It renders no PDF and imports no renderer (design §5; __tests__/unit/working-report-imports.test.ts). It holds links only, no button
  * and no field: everything on it is readable and downloadable by every role that can read the record (anti-goal 4).
  */

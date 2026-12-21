@@ -28,7 +28,7 @@ import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, 
  *
  * 0.0.3-fixture uses area findings: Q-PP-04 (good practice), Q-PP-05 (must-have) and Q-PP-06 (good practice) have primary area
  * PP-03 "Historical & Societal Bias"; Q-PP-01 (must-have) and Q-PP-02 (good practice) PP-01; Q-PP-09 (must-have) PP-02. An earlier
- * finding is made by saving under 0.0.1-fixture and switching to 0.0.3-fixture (PR-1).
+ * finding is made by saving under 0.0.1-fixture and switching to 0.0.3-fixture.
  */
 
 const stage = 'pre-processing' as const;

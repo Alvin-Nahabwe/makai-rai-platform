@@ -51,7 +51,7 @@ export function afterCreated(signedIn: boolean, orgSlug: string): { push: string
     link: { href: `/login?callbackUrl=${encodeURIComponent(welcomePath(orgSlug))}`, label: INVITATION_COPY.signIn } } };
 }
 
-/** The sign-in library, loaded after route 31's 201 (ruling T16-Q11); a test passes its own. */
+/** The sign-in library, loaded after route 31's 201; a test passes its own. */
 export type LoadSignIn = () => Promise<Pick<typeof import('next-auth/react'), 'signIn'>>;
 
 /**
@@ -259,7 +259,7 @@ export interface NewAccountViewProps extends Omit<Props, 'viewerUserId'> {
   onToggleShow: () => void;
   onContinue: (e: FormEvent<HTMLFormElement>) => void;
   onAccepted: (kinds: AcceptedKind[]) => Promise<void>;
-  /** Step 2's way back to step 1, with the name and password kept (ruling L5-29). */
+  /** Step 2's way back to step 1, with the name and password kept. */
   onChangeDetails?: () => void;
   onRetry: () => void;
   /** Called with each input element, so the client can move focus to a field with an error. */

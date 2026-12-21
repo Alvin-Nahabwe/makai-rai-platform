@@ -184,7 +184,7 @@ export { signOutMessage, signOutPress, useSignOutPress, type LoadSignOut, type S
 /**
  * Mode `required`'s two ways out (W-11 note 3). "sign out" sits inside the sentence, so it stays a link-styled native
  * button; while its press is carried out it says `aria-busy` and keeps focus (it is not disabled). The failure line sits
- * in an alert region directly after the paragraph, empty until a press fails (ruling T16-6).
+ * in an alert region directly after the paragraph, empty until a press fails.
  */
 function RequiredAlternatives({ userId }: { userId: string }) {
   const signOut = useSignOutPress(userId, '/login');

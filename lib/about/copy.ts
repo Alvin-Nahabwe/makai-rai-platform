@@ -2,10 +2,10 @@ import { TERM_FINDING, TERM_MITIGATION, TERM_SEAL, TERM_STAGE_REVIEW } from '@/l
 
 /**
  * The words of About, S-28 (copy audit D, AB3 to AB52, as ruled for plan 1A Task 19 part 19d; first-use definitions,
- * lane 6 B5). Server only: it reads the vocabulary, so no client file may import it (ruling X-2).
+ * lane 6 B5). Server only: it reads the vocabulary, so no client file may import it.
  *
  * Not here, on purpose: the eight principle titles and the risk area names (content-tied, kept in the page), the
- * credit line (`data/credit.json`, read by `lib/credit.ts`) and the link to Help's "What sealing means" (lane 2's).
+ * credit line (`data/credit.json`, read by `lib/credit.ts`) and the link to Help's "What sealing means".
  * The two sentences that need a `data-claims-allowed` marker are single strings, so the marker in the page wraps
  * exactly one of them.
  */

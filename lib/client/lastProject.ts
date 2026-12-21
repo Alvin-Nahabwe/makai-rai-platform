@@ -1,13 +1,13 @@
 /**
- * The last project a person opened in an organisation (plan 1A Task 12, rulings P2/L2-64): the store of the last-project
+ * The last project a person opened in an organisation: the store of the last-project
  * keys. lib/client/signOutClearingDrafts.ts removes them too, without importing this file, to stay off the public pages'
- * first visit (fix round 1, F1c). This module imports nothing, which keeps it small wherever it is loaded.
+ * first visit. This module imports nothing, which keeps it small wherever it is loaded.
  *
  * The key carries the person's own id and the organisation's slug (S4), so a second person on the same browser never reads
  * the first person's value; each person-started sign-out (the rail's, with or without drafts, and the four others of ruling
  * L2-66) removes this person's keys. The sign-out after a password change and the idle sign-out run no such code, so their
  * keys stay until another person opens a project on this browser: rememberLastProject removes every key that is not the
- * writer's (ruling L2-75). Until then such a key (a user id, an organisation slug, a project id; no name) is on the device.
+ * writer's. Until then such a key (a user id, an organisation slug, a project id; no name) is on the device.
  * The value is only a convenience for the rail's Findings link: the Projects page accepts it only when it is the id of one
  * of the organisation's own projects (S1), so a value that is missing, stale or unreadable costs one extra choice, never
  * access. That is why every failure here yields "nothing remembered" rather than an error.
@@ -46,7 +46,7 @@ export function rememberLastProject(userId: string, orgSlug: string, projectId: 
 
 /**
  * Removes every key of this person (`makrai:last-project:<userId>:…`) and no other person's; '' removes nothing. Called at
- * each person-started sign-out (ruling L2-66), drafts or none. Each removal is tried on its own, so one refused removal
+ * each person-started sign-out, drafts or none. Each removal is tried on its own, so one refused removal
  * does not keep the others.
  */
 export function clearLastProjects(userId: string): void {

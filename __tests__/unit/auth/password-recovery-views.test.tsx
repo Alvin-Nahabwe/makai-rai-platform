@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Plan 1B Task 2: S-02 Forgot password and S-03 Set a new password in the gate frame (rulings L5-6, L5-7, L5-8). The
+ * S-02 Forgot password and S-03 Set a new password in the gate frame. The
  * answers themselves (M-21, M-22, T2.5, T2.6) are __tests__/unit/auth-pages.test.tsx's; this file reads the new structure.
  */
 vi.mock('next/navigation', async (orig) => ({
@@ -54,7 +54,7 @@ describe('S-02 in the gate frame', () => {
     expect(sent).toMatch(new RegExp(`<div role="status"[^>]*>${AUTH_MESSAGE_COPY.resetLinkSent}</div>`));
     expect(sent).not.toMatch(/<form\b|<input\b|ui-button--primary/);
     expect(sent).toMatch(new RegExp(`<a [^>]*href="/login"[^>]*>${AUTH_COPY.backToSignIn}</a>`));
-    // The region is in the page before it is filled (ruling T16-6), so the sent answer is announced.
+    // The region is in the page before it is filled, so the sent answer is announced.
     expect(html(forgot({ kind: 'idle' }))).toMatch(/<div role="status" class="ui-status"><\/div>/);
     const failed = html(forgot({ kind: 'error', message: FORGOT_COPY.serverProblem }));
     const form = /<form[^>]*>([\s\S]*?)<\/form>/.exec(failed)?.[1] ?? '';
@@ -105,7 +105,7 @@ describe('L5-6 and L5-8: the three door pages render the public gate frame, its 
   ];
   it.each(PAGES)('%s', (page, frame, routeFile, stops) => {
     expect(readFileSync(page, 'utf8')).toMatch(frame);
-    // Public pages draw only the public frame: GateFrame would bring the signed-in sheet (gate-signed-in.css) with it (D3 fix round 1).
+    // Public pages draw only the public frame: GateFrame would bring the signed-in sheet (gate-signed-in.css) with it.
     expect(readFileSync(page, 'utf8')).not.toMatch(/\bGateFrame\b/);
     const src = readFileSync(routeFile, 'utf8');
     let at = -1;

@@ -140,7 +140,7 @@ test('FR-DOC-06 FR-DOC-07 UX-29 NFR-A11Y-02 NFR-A11Y-05: copy and withdraw a doc
 
   // The document stays: the PDF still downloads and hashes to the SHA-256 S-18 shows.
   const short = `${row.sha256.slice(0, 4)} ${row.sha256.slice(4, 8)} ... ${row.sha256.slice(60)}`;
-  // The list states each fact as a term and its value (lane 6 row S9): the fingerprint is the value after "Fingerprint".
+  // The list states each fact as a term and its value: the fingerprint is the value after "Fingerprint".
   await expect(page.getByRole('definition').filter({ hasText: short })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /^Download PDF \(\d+ KB\)$/ }).click()]);
   expect(createHash('sha256').update(readFileSync((await download.path()) as string)).digest('hex')).toBe(row.sha256);
@@ -195,7 +195,7 @@ test('UX-27 M-06 FR-DOC-06: a withdrawal whose reply is lost says it may have ar
   expect(await testDb.documentEvent.count({ where: { documentId: card.documentId } })).toBe(0);
   const retryButton = page.getByRole('button', { name: 'Retry' });
   await retryButton.click();
-  // D-398 item 4: the pressed Retry stays, busy and focused, while its send is out; focus never falls to the page body.
+  // The pressed Retry stays, busy and focused, while its send is out; focus never falls to the page body.
   await expect(retryButton).toBeFocused();
   await expect(retryButton).toHaveAttribute('aria-busy', 'true');
   await expect(page.getByRole('status').filter({ hasText: 'Withdrawn.' })).toBeVisible();
@@ -274,7 +274,7 @@ test('FR-DOC-01 (MP-04): an issued mitigation plan lists, for a finding raised f
     const res = await ctx.get(`/api/v1/orgs/${org.slug}/documents/${d.id}/text`);
     expect(res.status()).toBe(200);
     const text = await res.text();
-    expect(text).toContain('Risk areas of question Q-PP-12: Labeling Bias (PP-07)'); // lane 6 C12: an area's name first, its code after (wordsThenCode)
+    expect(text).toContain('Risk areas of question Q-PP-12: Labeling Bias (PP-07)'); // An area's name first, its code after (wordsThenCode)
     expect(text).toContain('Controls: C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-12 Labeling Quality Assurance');
   } finally {
     await ctx.dispose();

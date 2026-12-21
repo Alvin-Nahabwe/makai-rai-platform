@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { datePartsOf, parseDateParts, todayParts, type DatePartsResult } from '@/lib/ui/dateParts';
 
-/** Plan 1A Task 4: the pure date helper beside DateField. A calendar date is 'YYYY-MM-DD' (types/record.ts). */
+/** The pure date helper beside DateField. A calendar date is 'YYYY-MM-DD' (types/record.ts). */
 
 const EMPTY = { day: '', month: '', year: '' };
 

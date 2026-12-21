@@ -296,7 +296,7 @@ test('C4: after a lost save the one control reads Retry; an edit turns it back t
 });
 
 /**
- * Lane 8 I2 round 2: the offline notice is a box above the shell. From 1024 px the frame is the window's height and the
+ * The offline notice is a box above the shell. From 1024 px the frame is the window's height and the
  * one scroller, so the notice must sit inside it (one of the frame's rows before the shell), or the window scrolls by
  * the notice's height and the pinned row ends below the screen.
  */

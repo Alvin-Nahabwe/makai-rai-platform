@@ -59,11 +59,11 @@ function Item({ item }: { item: RailItem }) {
 }
 
 /**
- * The rail (plan 1A Task 11, rulings L2-52 and L2-60): the one navigation landmark, holding the brand (the MAK-AI logo and the
+ * The rail: the one navigation landmark, holding the brand (the MAK-AI logo and the
  * platform's name under it, one link to Home, as the locked sketch draws it), the organisation switcher (not for the platform
  * administrator, L2-61), the items, the project block when a project is in context (the `@project` slot, owner ruling R4,
  * between the main items and the lower group), then the lower group (Members and Organisation) and a foot, both staying put
- * while the part above scrolls (review D4, final review I1): the foot holds the person and their role, My account, and one row of
+ * while the part above scrolls: the foot holds the person and their role, My account, and one row of
  * Sign out, "Report a problem" (an icon button, only when there is an address to write to, D-014) and the theme switch, so a
  * person moving by landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
  * is in the action orange (the project block's "You are here" takes the on-shell accent token, see shell.css).
@@ -72,7 +72,7 @@ function Item({ item }: { item: RailItem }) {
  * organisation (UX-02); the account's platform role field is not in ShellData, so it cannot be shown. The role and the
  * switcher's name are looked up in the person's own data, never taken from the address (S-31).
  *
- * Findings carries the last project this person opened in this organisation (plan 1A Task 12, P2): read from
+ * Findings carries the last project this person opened in this organisation: read from
  * lib/client/lastProject.ts through useSyncExternalStore, so the server and hydration renders give the plain address and the
  * stored one arrives after hydration and again whenever RememberProject writes. Sign out goes through SignOutWithDraftsGuard
  * with the person's own id (M-41, NFR-PRIV-06) and first clears this person's last-project keys (L2-66, S4).
@@ -86,7 +86,7 @@ function Item({ item }: { item: RailItem }) {
 export default function Rail({ shell, project, reportEmail, onReportProblem }: {
   shell: ShellData;
   project?: ReactNode;
-  /** The help address: with one the foot holds the "Report a problem" trigger; null or absent, no trigger (D-014). */
+  /** The help address: with one the foot holds the "Report a problem" trigger; null or absent, no trigger. */
   reportEmail?: string | null;
   /** The trigger's press. The dialog it opens is the top bar's, outside the Menu panel this rail sits in below 1024 px. */
   onReportProblem?: () => void;

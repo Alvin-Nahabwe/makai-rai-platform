@@ -14,7 +14,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Plan 1A Task 11: the shell in a browser (the lead's additions, section 8). Each case says where a thing is, not only that
+ * The shell in a browser (the lead's additions, section 8). Each case says where a thing is, not only that
  * it is there: the rail's column from 1024 px, the top bar and its Menu panel below, the panel with JavaScript off, long
  * names at 320 px, the organisation switcher, the theme switch, the skip link, axe in both themes, the session dialogs,
  * signing out with a draft, print, and targets and focus in the open panel.
@@ -80,7 +80,7 @@ async function scrollSettled(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        // The panel scrolls below 1024 px; from 1024 px the rail's upper part does (route task 1, fix round 3).
+        // The panel scrolls below 1024 px; from 1024 px the rail's upper part does.
         const position = () => `${window.scrollY}:${document.querySelector('.shell-topbar__panel')?.scrollTop ?? 0}:${document.querySelector('.shell-rail__scroll')?.scrollTop ?? 0}`;
         let last = position();
         let still = 0;
@@ -653,7 +653,7 @@ async function watchFirstTheme(page: Page): Promise<void> {
 }
 
 async function shownThemeWords(page: Page, scope: string): Promise<string[]> {
-  // The two labels, each the button's child; the words sit in a span inside each (fix round 4).
+  // The two labels, each the button's child; the words sit in a span inside each.
   return page.locator(`${scope} .shell-theme > span`).evaluateAll((els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => (e as HTMLElement).innerText.trim()));
 }
 
@@ -909,7 +909,7 @@ test('1A Task 11 (11): printed, the page shows main and none of the bar, the pan
 
 test('1A Task 12 (11b): printed at 800 px (an A4 page in portrait is under 1024 px), signed in, the top bar, its Menu button and the panel are not displayed and main is', async ({ browser }) => {
   // The print rule's copy at the end of components/layout/shell.css is what hides the bar here: without it the bar's own
-  // `display: flex` would come after the print rule in globals.css and win (plan 1A Task 12, fix round 2, item 4).
+  // `display: flex` would come after the print rule in globals.css and win.
   const { slug, seat: owner } = seat('owner');
   const context = await contextAs(browser, owner.storageStatePath, { viewport: { width: 800, height: 1000 } });
   try {
@@ -963,7 +963,7 @@ test('1A Task 11 (12): at 375 px every control of the bar and the open panel is 
   }
 });
 
-// ── Public pages: the root frame must not break the door pages' full-height column (re-review round 4, N1) ───────────
+// ── Public pages: the root frame must not break the door pages' full-height column ───────────
 for (const [path, width, height] of [
   ['/login', 1280, 900], ['/forgot-password', 1280, 900], ['/reset-password', 1280, 900],
   ['/login', 1440, 900], ['/forgot-password', 1440, 900], ['/reset-password', 1440, 900],

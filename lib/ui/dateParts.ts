@@ -3,7 +3,7 @@ import { daysInMonth } from '@/lib/decision/copy';
 import type { CalendarDate } from '@/types/record';
 
 /**
- * A calendar date and DateField's three boxes, both ways (plan 1A Task 4). Pure, so 1B and 1C check the boxes the way
+ * A calendar date and DateField's three boxes, both ways. Pure, so 1B and 1C check the boxes the way
  * the component shows them. The boxes carry no leading zeros; the date is 'YYYY-MM-DD'.
  */
 

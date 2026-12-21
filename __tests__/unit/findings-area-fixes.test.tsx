@@ -10,7 +10,7 @@ import type { FindingPageData, LineItem } from '@/lib/findings/pageData';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/o' }));
 
 /**
- * Findings release Task 7, fix round 1 (task-7-sfh-review.md C1, H1, M1, M3; task-7-react-review.md M2; task-7-review.md M6, M7):
+ * Findings release Task 7, fix round 1:
  * the S-15 opener's refusals, the add form's control after a draft, a line with no gap sentence, the named applicability error,
  * and the names of repeated links. Markup rendered from data, no database.
  */
@@ -53,7 +53,7 @@ describe('sfh C1: the opener in the address is never dropped without a word', ()
     // Ruling T13-R3: a value that is not one control id is refused as malformed and never echoed.
     expect(formRequestOf({ control: ['C-03', 'C-04'] }, ok)).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
     expect(formRequestOf({ control: '' }, ok)).toEqual({ kind: 'refused', control: null, reason: 'malformed' });
-    // Round 2, N4: any `add` value opens the form as `add=1` does; only a control can be malformed.
+    // Any `add` value opens the form as `add=1` does; only a control can be malformed.
     expect(formRequestOf({ add: 'yes' }, ok)).toEqual({ kind: 'add', control: null });
     expect(formRequestOf({ add: ['1', '1'] }, ok)).toEqual({ kind: 'add', control: null });
     expect(formRequestOf({ add: '1' }, { ...ok, open: false })).toEqual({ kind: 'refused', control: null, reason: 'not_open' });

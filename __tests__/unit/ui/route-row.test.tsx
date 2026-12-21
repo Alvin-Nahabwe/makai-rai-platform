@@ -8,7 +8,7 @@ import type { Tally } from '@/lib/ui/marks';
 import type { StatusMarkKind } from '@/components/ui/types';
 import { TERM_DOES_NOT_APPLY, TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib/vocabulary/terms';
 
-/** Plan 1A Task 3, spec 7.2: a stage is a row of marks, one per question in question order; no fill, no percentage, no total. */
+/** A stage is a row of marks, one per question in question order; no fill, no percentage, no total. */
 
 const STOPS: RouteRowProps['stops'] = [
   { id: 'q1', kind: 'done', title: 'Data sources are recorded', href: '/q/1' },

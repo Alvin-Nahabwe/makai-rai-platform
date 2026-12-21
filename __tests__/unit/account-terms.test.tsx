@@ -7,7 +7,7 @@ import { TERM_MITIGATION } from '@/lib/vocabulary/terms';
 import { firstUseProblems } from '../helpers/firstUseHtml';
 
 /**
- * Lane 6, FX2 (B5 review I1): S-21's first use of "mitigation" is the reminder setting's label. The page (a server
+ * Lane 6, FX2: S-21's first use of "mitigation" is the reminder setting's label. The page (a server
  * component) marks the word with `Term` and hands the client setting the mitigation's `Definition`; the checkbox names
  * it with aria-describedby (spec 6; definitions-howto.md). The other slots are not under test, so they render nothing.
  */

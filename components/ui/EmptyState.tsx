@@ -8,7 +8,7 @@ export type EmptyStateProps = {
   action?: ReactNode;
 };
 
-/** An empty place (plan 1A Task 6): what is missing, why, and how it fills, with at most one action. */
+/** An empty place: what is missing, why, and how it fills, with at most one action. */
 export function EmptyState({ title, children, action }: EmptyStateProps): ReactElement {
   return (
     <div className="ui-empty">

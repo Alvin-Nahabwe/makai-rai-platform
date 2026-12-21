@@ -1,4 +1,4 @@
-/* Skeletons (plan 1A Task 6, decision B12): static tint bars, no shimmer and nothing that moves. Text lines are
+/* Skeletons: static tint bars, no shimmer and nothing that moves. Text lines are
    reading height with the last one shorter; a plate is a bordered block of lines; a table is full-width rows divided
    by rules. Forced colours drop the tint; the visually hidden status line still says what is loading. */
 .ui-skeleton {

@@ -53,7 +53,7 @@
   quotes: '“' '”';
 }
 
-/* The sketch's quotation marks (design review S4-2): the reason is what the team wrote, quoted. */
+/* The sketch's quotation marks: the reason is what the team wrote, quoted. */
 .reading-decision__reason::before {
   content: open-quote;
 }
@@ -149,7 +149,7 @@
   flex: none;
 }
 
-/* Inline text, so the name and the host wrap as one run (design review S4-3), never as two columns of a flex box. */
+/* Inline text, so the name and the host wrap as one run, never as two columns of a flex box. */
 .reading-evidence__link {
   min-width: 0;
   color: var(--color-link);
@@ -190,7 +190,7 @@
   margin-block-start: var(--space-1);
 }
 
-/* A definition with its term (design review S4-1), in the reading view's small text wherever it sits (design review 3
+/* A definition with its term, in the reading view's small text wherever it sits (design review 3
    S4-N8): `p.` matches `.reading-aside p` in specificity and this rule comes after it, so the aside's body size does not
    reach it. */
 p.reading-def {

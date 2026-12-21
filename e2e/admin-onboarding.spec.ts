@@ -20,7 +20,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * J-01, the MAK-AI administrator's journey (units/ORG.md Task 9): create an organisation with its institution's legal
+ * J-01, the MAK-AI administrator's journey: create an organisation with its institution's legal
  * name and first owner (S-24), correct the legal name, recover the first owner (resend, revoke, issue again with the controller's request reference), and
  * see it on S-23; the administrator pages hold no record content (FR-ORG-03, NFR-SEC-04 (c)); an organisation address
  * gives the administrator the same S-31 as a non-member (UX-05); the removed creation paths answer 404 (FR-ORG-04);
@@ -184,7 +184,7 @@ test('UX-23 FR-ORG-02: with the email failed and no link shown, Resend and show 
   await outsider.close();
 });
 
-// Register D-382: the handler below holds a refresh for 3 s, and the unroute could run while it waited, so its late
+// The handler below holds a refresh for 3 s, and the unroute could run while it waited, so its late
 // continue() threw "Route is already handled!". The routes are now taken off with unrouteAll({ behavior: 'wait' }),
 // which waits for a handler still running before it returns.
 test('FR-ORG-02: a revoke straight after a resend revokes the new invitation, before the page has refreshed', async ({ page }) => {

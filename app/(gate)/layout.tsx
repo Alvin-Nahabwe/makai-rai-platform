@@ -5,7 +5,7 @@ import { idleLimitSeconds } from '@/lib/auth/idle';
 import IdleWarning from '@/components/layout/IdleWarning';
 
 /**
- * The signed-in pages outside the shell (plan 1B Task 1): S-05 acceptances, S-29 change password and S-07 the organisation
+ * The signed-in pages outside the shell: S-05 acceptances, S-29 change password and S-07 the organisation
  * chooser at `/`. Each renders the gate frame itself (components/layout/GateFrame.tsx) with the route of its own door: a
  * layout is not rendered again on a client navigation between its pages, so it cannot know which page it holds.
  *

@@ -4,7 +4,7 @@ import { REVIEW_COPY } from '@/lib/review/copy';
 
 export type SealNoteProps = {
   seals: SealRef[];
-  /** Kept for the pages that mount this (ruling T18-c); the sentence no longer names version numbers (C#244, Q9). */
+  /** Kept for the pages that mount this; the sentence no longer names version numbers (C#244, Q9). */
   nextVersionNumber: number;
 };
 

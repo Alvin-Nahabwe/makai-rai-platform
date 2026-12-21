@@ -120,7 +120,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
           {/* The gap shows the two apart; in text (copied, or read without styles) they are a list, as they were before. */}
           {openFindings > 0 && overdueMitigations > 0 ? <span className="visually-hidden">, </span> : null}
           {overdueMitigations > 0 ? (
-            // As the question page's strip draws it (fix round 3, S3-N4; spec 7.1): an ink link, red only on the clock and the
+            // As the question page's strip draws it: an ink link, red only on the clock and the
             // word "overdue".
             <ListLink className="stage-route__overdue" href={`${base}#${data.stage}`}>
               <Icon name="clock" size={16} />{overdueWords(`${overdueMitigations} ${overdueMitigations === 1 ? F.overdueMitigation : F.overdueMitigations}`)}
@@ -143,7 +143,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
         rows={page.items} show={show} counts={counts} filters={filters}
         total={data.rows.length} sealNumber={sealNumber} marks={data.marks} scopeAnswer={data.scopeAnswer}
         termTips={routeTermTips([
-          // The page's words ahead of the rows, in reading order (fix round 4): a term they use is not first used in a row.
+          // The page's words ahead of the rows, in reading order: a term they use is not first used in a row.
           STAGE_TITLE[data.stage], QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle)), ...sealStepTexts(data.sealStep),
           STAGE_LIST_COPY.count(data.rows.length), ...tallyParts(tallyOfRows(data.rows, data.marks)).map((t) => t.words),
           ...(openFindings > 0 ? [F.openFindings] : []), ...(overdueMitigations > 0 ? [F.overdueMitigations] : []),

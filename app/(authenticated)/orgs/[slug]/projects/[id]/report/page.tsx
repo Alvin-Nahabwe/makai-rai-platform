@@ -44,9 +44,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /**
- * The working report of a project (path to outputs, Task 10; design G1): a draft made from the current answers, open to every member who
+ * The working report of a project: a draft made from the current answers, open to every member who
  * can read the project, at any time and with nothing sealed. The page reads only: nothing it does writes a row (anti-goal 5), and it renders
- * no PDF; the downloads are links to the route that does (Task 9). The reads are one REPEATABLE READ snapshot, so page 1 and the draft
+ * no PDF; the downloads are links to the route that does. The reads are one REPEATABLE READ snapshot, so page 1 and the draft
  * documents below it list the same open items.
  */
 export default async function WorkingReportPage({ params, searchParams }: PageProps & SearchProps) {

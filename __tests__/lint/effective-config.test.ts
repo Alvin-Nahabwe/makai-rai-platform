@@ -5,7 +5,7 @@ import { writeFileSync, unlinkSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * CRITICAL-1 (final Plan 1b whole-branch review, 2026-08-05).
+ * CRITICAL-1.
  *
  * ESLint flat config REPLACES a rule's options per matching config object,
  * it does NOT merge them. Two `no-restricted-imports` blocks on

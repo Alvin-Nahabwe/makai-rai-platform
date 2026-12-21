@@ -3,7 +3,7 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 /**
- * D-422: the chromium e2e suite runs in parallel shards, one job each, so the e2e check no longer takes ~60 minutes on
+ * The chromium e2e suite runs in parallel shards, one job each, so the e2e check no longer takes ~60 minutes on
  * one worker. Each shard has its own Postgres service and builds its own fixture (the steps are the job's own). Playwright
  * is given the total from `strategy.job-total`, so changing the matrix cannot drop a slice of the specs. The
  * single-run steps (the idle sign-out spec and the nginx-in-front specs) run on one shard only. An aggregate job named

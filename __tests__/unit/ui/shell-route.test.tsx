@@ -18,7 +18,7 @@ import { readCreditLine } from '@/lib/credit';
 import type { ShellData, ShellProject } from '@/lib/shell/types';
 
 /**
- * Stage 1 "Route", lane 3 task 1: the rail's logo and project block (owner ruling R4), the narrow top bar's project context
+ * Stage 1 "Route", lane 3 task 1: the rail's logo and project block, the narrow top bar's project context
  * and the footer with the MAK-AI and DSWB logos. Rendered on the server, as the first HTML is (S1).
  */
 
@@ -410,7 +410,7 @@ describe('fix round 4: the footer in the content column (D23, coordinator\'s opt
 
   it('I2: from 1024 px the frame of a shell page is the containing block of its clipped absolute content, so none of it scrolls the window', () => {
     // overflow alone does not make the frame a containing block: without a position, the evidence uploader's clipped
-    // file input took the initial containing block and its place below the fold made the document scroll (lane 8 I2).
+    // file input took the initial containing block and its place below the fold made the document scroll.
     expect(ruleIn(wide, '.page-frame:has(> .shell)')).toMatch(/position: relative;/);
   });
 
@@ -441,7 +441,7 @@ describe('fix round 4: the footer in the content column (D23, coordinator\'s opt
   it('I3 M2 I1: each cue sits on the scroller\'s real edge, past its 8 px padding, with the same hairline at either edge', () => {
     expect(ruleIn(wide, '.shell-rail__scroll::before')).toMatch(/inset-block-start: calc\(-1 \* var\(--space-2\)\);/);
     expect(ruleIn(wide, '.shell-rail__scroll::after')).toMatch(/inset-block-end: calc\(-1 \* var\(--space-2\)\);/);
-    // Final review I1: the bottom edge now meets the lower group's rule (1.2:1 on the navy), which alone does not show that
+    // The bottom edge now meets the lower group's rule (1.2:1 on the navy), which alone does not show that
     // stage lines lie below it; the bottom cue carries the top cue's hairline, shown only while more is below.
     expect(ruleIn(wide, '.shell-rail__scroll::before')).toMatch(/border-block-start: 1px solid var\(--color-shell-muted\);/);
     expect(ruleIn(wide, '.shell-rail__scroll::after')).toMatch(/border-block-end: 1px solid var\(--color-shell-muted\);/);

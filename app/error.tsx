@@ -16,7 +16,7 @@ import { pageTitle } from '@/lib/ui/title';
  * default B41). The words are `lib/errors/copy.ts`'s.
  *
  * Next 16 passes `retry` (re-fetch and re-render the children) in place of the earlier `reset`
- * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/error.md). The main landmark is
+ * (node_modules/next/dist/docs/app/api-reference/file-conventions/error.md). The main landmark is
  * written out, id and tab stop included, because the skip link points at `#main-content` on every page.
  */
 function supportReferenceOf(error: unknown): string | null {

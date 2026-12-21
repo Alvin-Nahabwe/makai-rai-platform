@@ -1,4 +1,4 @@
-/** The words of S-20, Download records: the two pages and their panel (plan 1A Task 18, part 18d). */
+/** The words of S-20, Download records: the two pages and their panel. */
 export const EXPORT_COPY = Object.freeze({
   titles: Object.freeze({ downloadRecords: 'Download records' }),
   intro: Object.freeze({

@@ -61,12 +61,12 @@ function latestBy(rows: readonly Row[], group: (r: Row) => string, key: string):
  *   accepted risk with the highest `findingSeq`;
  * - evidence: what the chosen decision versions (not withdrawals) and mitigation versions link;
  * - lines: every line of those findings, and each line's raising version, its question's current version and, for a
- *   conditional question, its gate's current version among the decision versions (rulings PR-3, T6-R1): the inputs of the
+ *   conditional question, its gate's current version among the decision versions: the inputs of the
  *   status the seal carries for it. Each question's own version is named in the plan (`version`),
  *   since the named versions then hold more than one version of a question.
  *
  * Each id array is deduplicated and sorted by code unit, never left in database order. A current decision for a
- * question the content does not hold throws: whether it enters the manifest is a format decision (R-45).
+ * question the content does not hold throws: whether it enters the manifest is a format decision.
  */
 export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: LoadedContent }): Omit<ManifestPlan, 'sealId'> {
   const versions = rows.decision_versions.filter((r) => str(r, 'stage') === a.stage);
@@ -105,7 +105,7 @@ export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: Loade
     (r) => str(r, 'findingId'), 'findingSeq').values()].map((r) => str(r, 'id'));
 
   // Each line names its question's current version and, for a conditional question, its gate's current version: the inputs of
-  // its status at sealing (ruling T6-R1). A line's question always has a current version (its raising version is one).
+  // its status at sealing. A line's question always has a current version (its raising version is one).
   const lines = rows.finding_lines.filter((r) => ofFinding.has(str(r, 'areaFindingId'))).map((r) => {
     const questionId = str(r, 'questionId');
     const cur = current.get(questionId);

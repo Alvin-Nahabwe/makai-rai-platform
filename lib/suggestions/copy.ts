@@ -5,7 +5,7 @@ import { PROJECT_COPY } from '@/lib/project/copy';
  * The words of the suggestions: the question page's "Ways teams address this" slot, the finding page's, and the control
  * card they and the Guidance page's controls list share (copy audit B rows 279 to 298, CONSOLIDATED sections 2 and 3, plan
  * 1A Task 17). SERVER ONLY: SuggestedControls, FindingSuggestions and ControlCard are server components (ControlCard reads
- * the served files' sizes from disk), and no 'use client' file imports this module (ruling X-2).
+ * the served files' sizes from disk), and no 'use client' file imports this module.
  */
 export const SUGGESTIONS_COPY = Object.freeze({
   intro: 'These are ideas. You can use any of them, none of them, or your own approach.',

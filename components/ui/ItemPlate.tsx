@@ -27,7 +27,7 @@ export type ItemPlateProps = {
 const shown = (node: ReactNode) => node !== undefined && node !== null && node !== false;
 
 /**
- * One item of a list, such as a question (plan 1A Task 5): its name in words, then its small code, then its status mark
+ * One item of a list, such as a question: its name in words, then its small code, then its status mark
  * and one line of state (voice rule 8). With an address the name is a link that never prefetches (ListLink: a plate
  * sits in lists of up to 22) and the whole plate is its target, so the title and the state hold no interactive content.
  * `current` adds the pin "You are here" and sets aria-current="step" on the link (on the name when there is no link).

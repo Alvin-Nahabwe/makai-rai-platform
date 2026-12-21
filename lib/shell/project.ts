@@ -9,7 +9,7 @@ import { STAGES, type ScopeAnswer } from '@/types/record';
 import type { ShellProject } from '@/lib/shell/types';
 
 /**
- * The project in context for the rail's project block and the narrow top bar (owner ruling R4), read on the server by the
+ * The project in context for the rail's project block and the narrow top bar, read on the server by the
  * signed-in layout's `@project` slot (app/(authenticated)/@project/…). Imported by server code only.
  *
  * The same gates as the project page (S2), in its order: requireIdentity(), which the slot's page calls and passes in (so

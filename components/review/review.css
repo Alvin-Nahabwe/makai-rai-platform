@@ -1,4 +1,4 @@
-/* Layout of the review and seal screens (plan 1A Task 18, part 18b): only what the kit has no part for. Headers,
+/* Layout of the review and seal screens: only what the kit has no part for. Headers,
    buttons, fields and status lines are the kit's (components/ui); this file spaces the screens' blocks, sets the
    fingerprint, and reads the role tokens only. Status marks are ink: no colour carries a state. */
 

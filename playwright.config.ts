@@ -3,13 +3,13 @@ import { defineConfig, devices } from '@playwright/test';
 import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
 
 // Outside CI an unset E2E_PORT throws here, at config load, so a run can never
-// attach to a server that belongs to another builder (00-master.md E2). With
+// attach to a server that belongs to another builder. With
 // CI set it is 3000, as before.
 const port = e2ePort(process.env);
 const baseURL = e2eBaseURL(process.env);
 
 // E2E_BROWSER_CHANNEL=chrome runs the system Chrome, because Playwright's own
-// Chromium build is not in the local cache (00-master.md E2). Unset, as in CI,
+// Chromium build is not in the local cache. Unset, as in CI,
 // no channel is added and every project uses Playwright's own build as before.
 // It sits in the top-level `use` once, so every project takes it from there,
 // `setup` included (it signs the fixture's users in through a browser), and no
@@ -18,12 +18,11 @@ const channel = process.env.E2E_BROWSER_CHANNEL
   ? { channel: process.env.E2E_BROWSER_CHANNEL }
   : {};
 
-// The content bundle a live server serves: the fixture bundle, never data/content
-// (contract "Content bundle", Live servers, finding F11). lib/content/root.ts
-// accepts it only because MAKRAI_TEST_SEAMS is exactly 1 and the real path is
-// inside this directory.
+// The content bundle a live server serves: the fixture bundle, never data/content.
+// lib/content/root.ts accepts it only because MAKRAI_TEST_SEAMS is exactly 1 and the real
+// path is inside this directory.
 const FIXTURE_CONTENT_ROOT = path.join(process.cwd(), '__tests__', 'fixtures', 'content');
-// Findings release Task 7: `E2E_CONTENT=areas` serves the same three fixture versions with 0.0.3-fixture running
+// `E2E_CONTENT=areas` serves the same three fixture versions with 0.0.3-fixture running
 // (`running-0.0.3/` holds only an index.json and links to the version folders), so e2e/findings-areas.spec.ts
 // can drive area findings. Opt-in, one fixed value: every other run keeps 0.0.1-fixture running.
 const CONTENT_ROOT = process.env.E2E_CONTENT === 'areas' ? path.join(FIXTURE_CONTENT_ROOT, 'running-0.0.3') : FIXTURE_CONTENT_ROOT;
@@ -32,21 +31,18 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   retries: process.env.CI ? 2 : 0,
-  // Task 5 (docs/DEFERRED_REGISTER.md D-185's quarantine): verified live that
   // 'html' alone does NOT name a quarantined (`test.fixme`) test in CI
   // stdout -- it prints only an aggregate count ("1 skipped"), with the
   // title/file:line visible solely inside the HTML report artifact, which
-  // is uploaded on failure only and never on a green run. 'list' prints the
+  // has to be downloaded and opened. 'list' prints the
   // test's title and location for every run (`-  1 <file>:<line> › <title>`
-  // for a fixme, confirmed against the same fixture), so a reader scanning
-  // raw CI logs -- not downloading an artifact -- can see which test the
-  // gate is skipping. This is what makes D-185's "visible, not silent"
-  // claim (`ci.yml`'s test-e2e job comment) true of the CI log itself.
+  // for a fixme), so a reader scanning raw CI logs -- not downloading an
+  // artifact -- can see which test a run is skipping.
   reporter: [['list'], ['html']],
   use: {
     baseURL,
     // The failed attempt's trace, not the retry's: with --fail-on-flaky-tests a flake's retry passes, and its trace shows
-    // nothing of the failure (B3 neighbour, PR 100). Every test's first run is recorded and kept only if it failed;
+    // nothing of the failure. Every test's first run is recorded and kept only if it failed;
     // retries are not traced.
     trace: 'retain-on-first-failure',
     ...channel,
@@ -70,9 +66,9 @@ export default defineConfig({
     // Never attach to a server that is already listening. Playwright would
     // otherwise skip `command` for any server answering on the URL, and the run
     // would test that server's code and database, and write no server.log. A
-    // taken port now fails with "... is already used" (00-master.md E2).
+    // taken port now fails with "... is already used".
     reuseExistingServer: false,
-    // D-188 (docs/DEFERRED_REGISTER.md). The invite POST this server handles
+    // The invite POST this server handles
     // (e2e/two-orgs.spec.ts) used to make a LIVE call to Resend, whose
     // sandbox mode rejects the fixture's synthetic recipient -- 2 of 6
     // full-suite runs failed waiting on that real network round trip.
@@ -90,14 +86,14 @@ export default defineConfig({
     // startup, so this empty string counts as already-defined and the real
     // key in `.env` never overwrites it.
     //
-    // The two seam variables point the server at the fixture content bundle
-    // (G-17). They are set here, in the process Playwright starts, and nowhere
+    // The two seam variables point the server at the fixture content bundle.
+    // They are set here, in the process Playwright starts, and nowhere
     // that builds or deploys the image (__tests__/lint/test-seams.test.ts).
     //
     env: { RESEND_API_KEY: '', MAKRAI_TEST_SEAMS: '1', MAKRAI_CONTENT_ROOT: CONTENT_ROOT },
   },
   /**
-   * Task 10: `setup` builds the shared 20-user fixture and saves one
+   * `setup` builds the shared 20-user fixture and saves one
    * `storageState` per user ONCE (e2e/fixtures/auth.setup.ts), then every
    * other project depends on it having already run. Existing specs
    * (auth.spec.ts, org-routing.spec.ts, project.spec.ts, security.spec.ts)
@@ -112,7 +108,7 @@ export default defineConfig({
   projects: [
     // `content` publishes the two fixture framework_versions rows into the
     // database the server uses, so a live save does not answer 503
-    // content_not_published (K-2). `setup` waits for it.
+    // content_not_published. `setup` waits for it.
     { name: 'content', testMatch: /content\.setup\.ts/ },
     { name: 'setup', testMatch: /auth\.setup\.ts/, dependencies: ['content'] },
     {
@@ -132,8 +128,8 @@ export default defineConfig({
       testMatch: /db-outage\.spec\.ts/,
       dependencies: ['setup', 'chromium'],
     },
-    // The working report's focus tests (SC 2.4.11) in Firefox, which scrolls to a focused control by its own rule (the owner,
-    // 28 Nov 2026: "Add Firefox for these tests"). Only those tests: the rest of the spec uses Chromium-only features (page.pdf).
+    // The working report's focus tests (SC 2.4.11) in Firefox, which scrolls to a focused control by its own rule.
+    // Only those tests: the rest of the spec uses Chromium-only features (page.pdf).
     // It takes the channel from the top-level `use` like every project, so run it with E2E_BROWSER_CHANNEL unset (that names a
     // Chromium build; CI sets none). CI runs it in one e2e shard, after the fixture is built.
     {

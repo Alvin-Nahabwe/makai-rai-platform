@@ -666,7 +666,7 @@ describe('no product claims', () => {
   });
 
   it('FR-PUB-01: data-legal-text appears in exactly one source file, components/legal/LegalTextView.tsx, once', () => {
-    // The attribute exempts words from the claim-word crawl and unit check (owner ruling R1), so it is fenced like
+    // The attribute exempts words from the claim-word crawl and unit check, so it is fenced like
     // data-claims-allowed: a second place would let a claim through on a screen that is not a legal text.
     expect(
       legalTextMarkers(['app', 'components', 'lib']),
@@ -675,7 +675,7 @@ describe('no product claims', () => {
   });
 
   it('FR-PUB-01 FR-RM-01: data-source-note sits only on ReferencesList\'s relevance note, and only S-26 renders ReferencesList', () => {
-    // The marker exempts a cited figure from the percentage checks (ruling 2), so it is fenced like data-claims-allowed:
+    // The marker exempts a cited figure from the percentage checks, so it is fenced like data-claims-allowed:
     // anywhere else it would let "40% of your items" through. Review r1 I-2.
     expect(sourceNoteProblems(process.cwd(), ['app', 'components', 'lib'])).toEqual([]);
     const dir = mkdtempSync(join(tmpdir(), 'claims-note-'));
@@ -1125,7 +1125,7 @@ describe('no product claims', () => {
   });
 
   it("FR-PUB-01: a cited figure in a reference's relevance note passes; a % in a question or an area description, or a claim word in a note, is a hit", () => {
-    // SRS 7.5.3 bans a percentage "next to the team's items"; a cited study's figure is not one (coordinator ruling 2).
+    // SRS 7.5.3 bans a percentage "next to the team's items"; a cited study's figure is not one.
     const dir = plantedBundle({
       questions: [{ id: 'Q-PP-01', text: 'Do 40% of your items have a decision?' }],
       areas: [{

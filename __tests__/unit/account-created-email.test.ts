@@ -23,7 +23,7 @@ const htmlOf = (org: string) =>
 /**
  * E-06 (FR-ACC-10, SRS 7.5.9 line 2606): the notice to an invited address that an account was
  * created for it. SRS 6.1 rules 1 to 3: no record text, no email address in a link, the
- * organisation name escaped in the HTML part. Plan 1B Task 6 (C9; ruling L5-19): two links, the reset page and then the
+ * organisation name escaped in the HTML part. Plan 1B Task 6: two links, the reset page and then the
  * sign-in page, each alone on its line, neither with a query string.
  */
 

@@ -34,9 +34,9 @@ const one = (v: string | string[] | undefined): string | undefined => (Array.isA
  * grants the platform role, so there is no control for it. A refusal comes back as `?error=<code>` and is
  * shown as one alert; an unknown code shows nothing. The list comes 50 at a time with "Show more" (UX-40).
  *
- * The table is the kit's (plan 1A Task 19, ruling L5-2). The action cell keeps its native form, with a native input
+ * The table is the kit's. The action cell keeps its native form, with a native input
  * and button in the kit's classes: the input is described by the warning sentence outside it, and the button carries
- * an accessible name with the account's name, which the kit's TextInput and Button cannot take (ruling T19-j).
+ * an accessible name with the account's name, which the kit's TextInput and Button cannot take.
  * Their styles come from the kit's styles entries imported above, never from a kit stylesheet (rulings X-6, X-7).
  *
  * A signed-in account without the platform role gets only the refusal line, with status 200 (owner default

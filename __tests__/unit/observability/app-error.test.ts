@@ -7,7 +7,7 @@ import {
 } from '@/lib/observability/appError';
 
 /**
- * D-430: the APP_ERROR line. It names the kind, the route and the error's class, and never an
+ * The APP_ERROR line. It names the kind, the route and the error's class, and never an
  * error message, a stack, an address, an id, an organisation slug, a token or a query string.
  */
 

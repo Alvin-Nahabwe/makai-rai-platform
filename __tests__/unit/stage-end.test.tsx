@@ -144,7 +144,7 @@ describe('StageEnd (design G3)', () => {
     expect(render({ summary: summary([g], false) })).not.toContain('data-control');
   });
 
-  // Task 13 re-review m2: with area findings the area's list is the screen's first "Suggested controls", so it carries the term's
+  // With area findings the area's list is the screen's first "Suggested controls", so it carries the term's
   // definition, once; a later area's list does not.
   it('with area findings: the first area\'s list defines "control" beside it, once', () => {
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];

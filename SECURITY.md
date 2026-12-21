@@ -1,7 +1,7 @@
 # Security policy
 
-This project scores other teams on whether they can show their governance works. It would be a poor
-advertisement for that if someone who found a flaw here had nowhere to send it.
+This platform holds other teams' records of how they govern an AI system. Someone who finds a flaw
+in it needs somewhere to send the report.
 
 ## Reporting a vulnerability
 
@@ -17,9 +17,7 @@ preference:
    other than email.
 2. **GitHub private vulnerability reporting** — the **Security** tab → **Report a
    vulnerability**, which opens a draft advisory visible only to you and the maintainers.
-   *Not usable yet:* GitHub offers this on public repositories only, and this repository is
-   private. Enabling it is a prerequisite for going public, at which point it becomes the
-   preferred route because it keeps the report, the fix and the advisory in one place.
+   *Not enabled on this repository at present.* Until it is, use the email address.
 
 ## Check what is already known first
 
@@ -71,18 +69,18 @@ issue saying a security report went unanswered — with no detail in it.
 
 ## Supported versions
 
-The project is **pre-production**. A release is a git tag `vX.Y.Z` that equals the `version` in
+A release is a git tag `vX.Y.Z` that equals the `version` in
 `package.json` and sits on a commit of `main`; `.github/workflows/release.yml` builds its container
 images from that tag, and the production host runs released images by digest (`docs/runbooks/deployment.md`
 section 8). The first release is `0.2.0`: `0.1.0` was never published or deployed, and nothing
 earlier is supported. Only the **latest release** and the current state of **`main`** are supported.
-Nothing is backported, because there is nowhere to backport to.
+Nothing is backported.
 
 ## Security model — one thing reporters should know
 
 Tenant isolation is enforced by **PostgreSQL row-level security**, not by application code. A tenant
 query runs inside one interactive transaction that sets the transaction-scoped setting
-`app.current_org_id` (`lib/data/tenant.ts:218`) over a restricted, `NOBYPASSRLS` database role;
+`app.current_org_id` (`withOrg`, `lib/data/tenant.ts`) over a restricted, `NOBYPASSRLS` database role;
 policies compare that setting against each row's `orgId` and return nothing when it is unset.
 Authorization is a separate, application-side concern that never appears in a policy. Reasoning,
 controls and accepted limits: `docs/adr/0001-data-access-architecture.md`.

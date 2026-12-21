@@ -16,7 +16,7 @@ export type DecisionSlotProps = {
 };
 
 /**
- * The seam between the question page's frame (lane 1) and the decision card (lane 2). The page renders the decision
+ * The seam between the question page's frame and the decision card. The page renders the decision
  * through this slot and nothing else, so the frame never holds the decision's own parts.
  *
  * Lane 2's card renders the whole decision for a person who may record (the saved mark, the fields, evidence, the

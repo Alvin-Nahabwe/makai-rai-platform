@@ -30,7 +30,7 @@ test.afterEach(closeOpenedContexts);
 
 const WARNING = IDLE_TEXTS.warningTitle;
 const FAILED = IDLE_TEXTS.stayFailed;
-/** Every signed-out notice says this, whatever the reason (plan 1B Task 4). */
+/** Every signed-out notice says this, whatever the reason. */
 const ENDED = IDLE_TEXTS.endedKept;
 const SEAM_RUN = process.env.MAKRAI_TEST_IDLE_SECONDS === '180';
 const SHORT = { timeout: 10_000 };

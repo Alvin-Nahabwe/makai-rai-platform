@@ -3,7 +3,7 @@
  * 423, CONSOLIDATED section 8 rows 1, 2 and 7, voice rule 3), and the line for evidence a restored draft holds. They show on
  * the question page, the stage page and the history page, through lib/question/saveOutcome.ts and lib/question/draft.ts,
  * which keep their exported names and read this module (ruling X-2: a client file imports a module of its own screens'
- * words). "Your text" is what the person typed; "your decision" the record (the owner's decision D2).
+ * words). "Your text" is what the person typed; "your decision" the record.
  */
 export const DECISION_OUTCOME_COPY = Object.freeze({
   save: Object.freeze({

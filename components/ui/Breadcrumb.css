@@ -1,4 +1,4 @@
-/* Breadcrumb (plan 1A Task 5). The items wrap onto further lines rather than scroll or truncate (long organisation and
+/* Breadcrumb. The items wrap onto further lines rather than scroll or truncate (long organisation and
    project names, Review Focus 2). The separator is a small chevron drawn from two borders of an empty generated box, in
    currentColor: no text character, nothing read aloud, and forced colours keep it. Links are underlined (decision B4). */
 .ui-breadcrumb {

@@ -4,7 +4,7 @@ import type { Tally } from '@/lib/ui/marks';
 import type { FindingView, FollowUpItem, StageReviewView, UserRef } from '@/types/api';
 import type { CalendarDate, Stage, UtcInstant } from '@/types/record';
 
-/** Home's data types (plan 1B Task 9, spec 9.1): the next step, the changes since, and each role's variant. */
+/** Home's data types: the next step, the changes since, and each role's variant. */
 
 /** The person's newest saved entry in an active project of the organisation. */
 export type SavedRef = { projectId: string; projectName: string; stage: Stage; questionId: string; at: UtcInstant };
@@ -13,7 +13,7 @@ export type SavedRef = { projectId: string; projectName: string; stage: Stage; q
 export type NextStep = { projectId: string; projectName: string; stage: Stage; questionId: string; questionText: string;
   position: { n: number; of: number }; rule: 'next-open' | 'last-saved' | 'first-open'; lastSavedOn: UtcInstant | null };
 
-/** The project page's primary action (plan 1C C11): where it goes and which of its two words it carries. */
+/** The project page's primary action: where it goes and which of its two words it carries. */
 export type ContinueTarget = { stage: Stage; questionId: string | null; label: 'continue' | 'start' };
 
 /**

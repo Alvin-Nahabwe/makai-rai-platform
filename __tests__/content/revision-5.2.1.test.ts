@@ -1,12 +1,12 @@
 /**
- * Content 5.2.1 is drafted from 5.1.0's text, not from 5.2.0's (Task 7; ruling P6). It is 5.1.0 plus the rows in
+ * Content 5.2.1 is drafted from 5.1.0's text, not from 5.2.0's. It is 5.1.0 plus the rows in
  * `docs/content/question-set-5.2.1/changes.json`, with `meta.version` 5.2.1, in the row format of 5.2.0's:
  * `{ row, id, file, field, from, to, decision, final }`. A field may be a path inside the holder (`answerLabels.done`); `from`
  * is the 5.1.0 value, or null where 5.1.0 has none; `to`/`final` null removes the field (the reason prompt of a question that
  * gets answer prompts). The owner signed all seven batches (`data/content/5.2.1/signoffs.json`, 28 Nov 2026: "Sign all seven
  * (Recommended)"); it ran until 5.3.0 was signed and switched on (1 Dec 2026).
  *
- * From 5.2.1 the approved proposal gives each question's `practiceSameAs` (D-426, ruling P90). The committed proposal says
+ * From 5.2.1 the approved proposal gives each question's `practiceSameAs`. The committed proposal says
  * 'approved' since the owner signed, so the content check reads it as committed.
  *
  * The three stages are drafted one at a time. A stage dispatch adds its stage to DRAFTED_STAGES; the checks that need wording
@@ -80,7 +80,7 @@ const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post
 /**
  * Done prompts that cannot ask where the work is recorded and keep every 5.1.0 element within 200 code points; each is in its
  * stage's sitting file under "For your decision" with the options, never trimmed (owner's answer, 27 Nov 2026). Q-PO-06 left
- * the set in the post-processing round-2 fix: "Link the record." asks for it within its 5.1.0 length (review A, I-2).
+ * the set in the post-processing round-2 fix: "Link the record." asks for it within its 5.1.0 length.
  */
 const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
 
@@ -351,7 +351,7 @@ describe('content 5.2.1, the draft for the owner', () => {
     // practiceSameAs (D9; the owner's 5.2.0 answer was "Keep D9 as is (Recommended)"): the three questions whose good practice
     // changed in 5.1.0 do not list 5.0.0, so an answer saved under 5.0.0 still raises the marker on them.
     for (const id of ['Q-PO-07', 'Q-PO-15', 'Q-PO-22']) expect(now.get(id).practiceSameAs, id).toEqual(['5.1.0', '5.2.0']);
-    // Q-PO-01's Not applicable label: "Keep as drafted (Recommended)" kept this label (ruling P97).
+    // Q-PO-01's Not applicable label: "Keep as drafted (Recommended)" kept this label.
     expect(now.get('Q-PO-01').answerLabels.not_applicable).toBe('It will never be used outside the study');
   });
 
@@ -370,7 +370,7 @@ describe('content 5.2.1, the draft for the owner', () => {
     expect(q.get('Q-PO-07').text).not.toMatch(/how confident they are/);
     // Q-PO-11's Done label is "Every measure our setting needs": a measure still to do belongs to Partly.
     expect(q.get('Q-PO-11').answerPrompts.done, 'Q-PO-11 done').not.toMatch(/still to do/);
-    // Not applicable prompts ask why without a qualifier or a condition under which the practice still applies (ruling P100).
+    // Not applicable prompts ask why without a qualifier or a condition under which the practice still applies.
     const conditions = [/outside your team/, /outside the build team/, /beyond the study/, /only ever/, /only your own team/,
       /no group of people could fare/, /long enough/, /\bin one place\b/, /only one setting/, /changes no one's work/];
     // 5.1.0's "when" stays on the Not yet prompts that also carry the not-in-use note.
@@ -381,7 +381,7 @@ describe('content 5.2.1, the draft for the owner', () => {
   it.runIf(DRAFTED_STAGES.includes('post-processing'))('post-processing answers the round-2 review (28 Nov 2026)', () => {
     const q = byId(NEW);
     // A prompt shows only once its answer is chosen, so the "not in use yet" condition must reach a team on the card itself:
-    // the owner's 5.2.0 word "ever" in the Not applicable labels (review A, I-1); Q-PO-01 carries "never" (ruling P97).
+    // the owner's 5.2.0 word "ever" in the Not applicable labels; Q-PO-01 carries "never".
     for (const id of ['Q-PO-02', 'Q-PO-17']) expect(q.get(id).answerLabels.not_applicable, `${id} not_applicable`).toMatch(/\bever applies$/);
     // Q-PO-03: a fully automated system "acts" with no person, so the prompt no longer offers that reason (review B, I-1).
     expect(q.get('Q-PO-03').answerPrompts.not_applicable).not.toMatch(/no one acts/);

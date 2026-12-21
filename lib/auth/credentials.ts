@@ -71,7 +71,7 @@ export async function authorizeCredentials(
     result = await checkCredentials(credentials, request);
     return result;
   } finally {
-    // Every answer but a success waits out the floor, a check that threw included (C4 finding F5): how soon a failure
+    // Every answer but a success waits out the floor, a check that threw included: how soon a failure
     // answers must not tell more than a refusal does. The comparison is done, so the admission slot goes back before the
     // wait and the floor never holds one of the four.
     if (result === null) {

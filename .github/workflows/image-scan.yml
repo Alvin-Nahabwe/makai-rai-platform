@@ -18,7 +18,7 @@ name: Image scan
 #
 # The two compose digests are read from the compose file when the job runs and
 # never copied here, so the pins in docker/docker-compose.prod.yml stay the only
-# place they live (D-13). The only digest in this file is Trivy's own.
+# place they live. The only digest in this file is Trivy's own.
 #
 # Needs a release to exist: until the first v* tag is released there is no
 # `web:` line to read, the scan fails, and so does its ping. That is the right
@@ -150,7 +150,7 @@ jobs:
       # read-only and named by --ignorefile. It records CVE-2025-68121 in gosu,
       # the Go helper of the pinned postgres image, as not affected: a match on
       # the Go version, for TLS code the binary does not contain. It has no
-      # expiry; it goes when the scan stops reporting the CVE (ruling T18-S2).
+      # expiry; it goes when the scan stops reporting the CVE.
       # The release images and nginx get no ignore file for vulnerabilities, and
       # the flags that decide the exit code are the same for all four. No image
       # gets one for secrets: when `secret` is in $SCANNERS it runs as a second

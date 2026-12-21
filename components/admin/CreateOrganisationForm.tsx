@@ -157,7 +157,7 @@ export type CreateOrganisationFormViewProps = {
   draft: CreateDraft; errors: FieldErrors;
   status: string; busy: boolean; result: CreateResult | null;
   /**
-   * Which control sent the request in flight (ruling L5-25): it alone shows busy, and the other write control on the
+   * Which control sent the request in flight: it alone shows busy, and the other write control on the
    * screen is disabled. Left out, both show busy while `busy` is true (a static render of the view).
    */
   pressed?: CreatePressed | null;
@@ -174,14 +174,14 @@ export type CreateOrganisationFormViewProps = {
  * S-24's create form as markup, from its state (vitest has no DOM library; the e2e drives the real one). The
  * status region is mounted from the first render and keeps its place, so each text put in it is announced
  * (4.1.3); the email-failure sentence goes there, and the link box is told so (`noticeShownElsewhere`) and keyed by
- * the invitation, so a copy result never carries over. The fields are the kit's (plan 1A Task 19, ruling L5-3), in the
+ * the invitation, so a copy result never carries over. The fields are the kit's, in the
  * order name, legal name, first Owner's email, show link, with no fieldset (a second group breaks the specs' locators).
  */
 export function CreateOrganisationFormView({ statusRef, ...p }: CreateOrganisationFormViewProps): ReactElement {
   const formId = useId();
   const d = p.draft;
   const created = p.result?.kind === 'created' ? p.result.response : null;
-  /** Busy for its own request; disabled while the other control's request is in flight (ruling L5-25). */
+  /** Busy for its own request; disabled while the other control's request is in flight. */
   const pressed = p.pressed ?? null;
   const busyFor = (which: CreatePressed) => p.busy && (pressed === null || pressed === which);
   const unavailableFor = (which: CreatePressed) => p.busy && pressed !== null && pressed !== which;

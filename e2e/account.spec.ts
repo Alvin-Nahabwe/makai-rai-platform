@@ -128,7 +128,7 @@ async function signInPage(page: Page, account: Pick<FixtureAccount, 'email' | 'p
 
 /**
  * Waits for the scroll to stop: `html { scroll-behavior: smooth }` means a box measured right after a focus or a key press is
- * read on a page in motion (ruling T16-22). From 1024 px the scroller is the root layout's `.page-frame` (it held main.shell__main
+ * read on a page in motion. From 1024 px the scroller is the root layout's `.page-frame` (it held main.shell__main
  * until the shell's fix round 4, D23), below it the window. Settled is
  * the same position on two polls 100 ms apart; the predicate is synchronous because waitForFunction takes a returned Promise
  * as a truthy answer at once.
@@ -269,7 +269,7 @@ test.describe('My account and sessions', () => {
     await page.fill('#email', b.email);
     await page.fill('#password', b.password);
     await page.locator('button[type="submit"]').click();
-    await page.getByRole('button', { name: AUTH_COPY.removeAndContinue }).click(); // D16 asks first (plan 1B Task 5)
+    await page.getByRole('button', { name: AUTH_COPY.removeAndContinue }).click(); // D16 asks first
     await page.waitForURL((url) => url.pathname !== '/login');
     const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('makrai.draft.v1:')));
     expect(keys).toEqual([keyOf(b.userId)]);

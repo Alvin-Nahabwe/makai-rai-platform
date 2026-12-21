@@ -15,7 +15,7 @@
 # controller's.
 #
 # The data lives on the named volume v060-pg-bK-data, never on tmpfs: `docker stop` empties a tmpfs data
-# directory, and e2e/db-outage.spec.ts stops and starts this container (finding WI-02). Nothing is pulled
+# directory, and e2e/db-outage.spec.ts stops and starts this container. Nothing is pulled
 # (--pull=never): the image is already on the machine. The password below is the well-known local dev
 # password of vitest.config.ts, for a database that listens on loopback only; it is never printed.
 set -euo pipefail

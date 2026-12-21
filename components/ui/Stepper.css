@@ -1,4 +1,4 @@
-/* Stepper (plan 1A Task 5): the steps in a row that wraps, no line joining them and nothing filled in proportion. Each
+/* Stepper: the steps in a row that wraps, no line joining them and nothing filled in proportion. Each
    disc is a 16 px circle made only of its own border, in currentColor: a 2 px ring when upcoming, a 4 px ring in the
    action text colour when current, and a ring as thick as its radius, so a filled disc, when done. A border, not a
    background, so forced colours keep every state; the widths tell them apart there. No tick. */

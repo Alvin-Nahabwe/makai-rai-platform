@@ -1,14 +1,6 @@
 # Deployment Runbook
 
-> **NOT YET EXECUTED.** The domain is `makrai.org` (confirmed 2026-08-18), but
-> nothing is configured: no server, no DNS, no TLS. This runbook has never been
-> run end to end, and the 2026-08-17 audit found the procedure as written cannot
-> produce a working deployment — it starts after the server already exists and
-> omits roughly nine provisioning steps. Expect to correct it while performing
-> the first real deployment, not before.
-
 > RAI Toolkit Platform — `makrai.org`
-> Last updated: 2026-10-31
 
 Commands in this file that were added or changed after 13 November 2026 carry a recorded run
 under `docs/runbooks/runs/` or the words "Not run" beneath them. Older commands have no record

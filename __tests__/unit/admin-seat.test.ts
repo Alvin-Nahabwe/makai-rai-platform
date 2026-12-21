@@ -4,7 +4,7 @@ import path from 'node:path';
 import { adminSeat, AUTH_DIR } from '../../e2e/fixtures/manifest';
 
 /**
- * The platform administrator seat of the e2e setup (units/ORG.md Task 8b; R11-17, R11-31): one administrator per
+ * The platform administrator seat of the e2e setup: one administrator per
  * e2e run, got or created by the setup, signed in through /login, and used by the no-score crawl, the
  * research-consent crawl and the CSP sweep instead of an administrator of their own.
  */

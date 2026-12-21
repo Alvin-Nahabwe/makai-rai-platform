@@ -259,7 +259,7 @@ export function loadContent(semver: ContentSemver): LoadedContent {
 
 /**
  * Every content version this deployment lists, newest first (major, minor and patch compared as numbers, then the text): what a sealed
- * document reads to name an area its seal's content no longer holds (findings release ruling T6-R5). Each is loaded as `loadContent`
+ * document reads to name an area its seal's content no longer holds. Each is loaded as `loadContent`
  * loads it.
  */
 export function listedContents(): LoadedContent[] {

@@ -17,10 +17,10 @@ import { logSecurityEvent } from '@/lib/security-logger';
 import { redactPathForLog } from '@/lib/redact';
 
 /**
- * Task 6 (active org as a URL segment): deliberately UNCHANGED here. The
- * `/orgs/[slug]/*` matcher already falls out of the existing generic page
- * pattern below, so no new route needs listing. What this function must NOT
- * grow, now that org membership is a real thing routes can be gated on, is
+ * The active org is a URL segment, and this function is deliberately
+ * UNCHANGED for it. The `/orgs/[slug]/*` matcher already falls out of the
+ * existing generic page pattern below, so no new route needs listing. What
+ * this function must NOT grow, now that org membership is a real thing routes can be gated on, is
  * any check of WHICH org a request may reach, or any OTHER authorization
  * decision that needs a fresh database read (`mustChangePassword`,
  * `isActive`, `sessionEpoch`, org membership) — ADR-0002 requires those read
@@ -29,25 +29,21 @@ import { redactPathForLog } from '@/lib/redact';
  * enforced by an ESLint rule banning any other import of `auth` from
  * `lib/auth`. That is an architectural decision, not a runtime one.
  *
- * CHECKED, 2026-08-05 (CRITICAL-1): "enforced by an ESLint rule" was FALSE
- * from Task 5 until this fix — a second `no-restricted-imports` block added
- * for the `createOrgContext` ban (D-089) silently replaced this one's
- * options wherever both applied, because flat config replaces a rule's
- * options per matching object rather than merging them. `eslint.config.mjs`
- * now carries all three bans in one non-colliding block, and
+ * The ESLint rule is enforced because `eslint.config.mjs` carries all three
+ * import bans in one non-colliding block: flat config replaces a rule's
+ * options per matching object rather than merging them, so a second
+ * `no-restricted-imports` block for the `createOrgContext` ban would silently
+ * replace this one's options wherever both applied.
  * `__tests__/lint/effective-config.test.ts` pins the RESOLVED config so this
  * sentence stays checked rather than trusted.
  *
- * CORRECTION, 2026-08-05: this comment previously justified the split by
- * saying proxy "runs on the edge runtime, where Prisma cannot reach
- * Postgres". That is false for this Next.js version and was asserting a
- * guarantee the code no longer provides (exactly the D-081 shape) —
- * verified against `node_modules/next/dist/docs/01-app/02-guides/upgrading/
- * version-16.md`: "The edge runtime is NOT supported in `proxy`. The
+ * The split is not forced by the runtime. Proxy does not run on the edge
+ * runtime: `node_modules/next/dist/docs/app/guides/upgrading/
+ * version-16.md` says "The edge runtime is NOT supported in `proxy`. The
  * `proxy` runtime is `nodejs`, and it cannot be configured." `middleware`
  * (edge-capable) was renamed to `proxy` (Node.js-only) in v16; this file is
- * `proxy.ts`. So Prisma could physically run here now. The reason it still
- * does not is the one stated above: a second identity/org-resolution path
+ * `proxy.ts`. So Prisma could physically run here. The reason it does not
+ * is the one stated above: a second identity/org-resolution path
  * here would be exactly the divergence-between-checks ADR-0002 exists to
  * close, independent of what the runtime permits.
  *
@@ -75,10 +71,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  // Sign-in is never limited by the client address (SRS FR-ACC-05, NFR-SEC-06, ruling 10): many people sign in from one
+  // Sign-in is never limited by the client address (SRS FR-ACC-05, NFR-SEC-06): many people sign in from one
   // institutional address. NextAuth's routes are limited per account and by the process-wide admission instead
-  // (lib/auth/credentials.ts, lib/auth/signInAdmission.ts). The session reads are the exception and go on below
-  // (ruling RE-2). The handler still gets no client-sent `x-pathname`. (The liveness probe has its own key, 600 a minute
+  // (lib/auth/credentials.ts, lib/auth/signInAdmission.ts). The session reads are the exception and go on below.
+  // The handler still gets no client-sent `x-pathname`. (The liveness probe has its own key, 600 a minute
   // per address, in lib/rate-limit.ts.)
   const sessionRead = pathname.replace(/\/+$/, '') === SESSION_READ_PATH;
   if (isSignInPath(pathname) && !sessionRead) {
@@ -93,10 +89,9 @@ export async function proxy(request: NextRequest) {
   // `CF-Connecting-IP` (docker/nginx/default.conf), so what arrives here is a
   // single value written by our own proxy, not by the client. That is only
   // trustworthy because the Hetzner Cloud Firewall admits Cloudflare alone --
-  // verified 2026-08-29, when check 1b of docs HETZNER_FIREWALL_SETUP.md
-  // returned 521 from a Cloudflare address while a direct request from
-  // elsewhere timed out. **If that firewall is ever loosened, this line
-  // becomes worse than what it replaced**, because it would then trust a
+  // verified 2026-08-29: a request through a Cloudflare address returned 521
+  // while a direct request from elsewhere timed out. **If that firewall is
+  // ever loosened, this line becomes worse than what it replaced**, because it would then trust a
   // header an attacker can set directly.
   //
   // The previous code read `x-forwarded-for ?? x-real-ip ?? '127.0.0.1'`. The
@@ -114,9 +109,8 @@ export async function proxy(request: NextRequest) {
 
   // Extract userId from JWT (if authenticated).
   //
-  // Fix round 1, Important 2 (task-6-report.md): before this, `getToken`
-  // was called with no `secret`. `getToken`, as imported here from
-  // `next-auth/jwt`, is a PLAIN re-export of `@auth/core/jwt`'s own
+  // `getToken` must be given its `secret` explicitly. As imported here from
+  // `next-auth/jwt`, it is a PLAIN re-export of `@auth/core/jwt`'s own
   // `getToken` (`node_modules/next-auth/jwt.js` is just `export * from
   // "@auth/core/jwt"`, verified by reading the runtime file, not the type
   // declaration) — and that implementation reads NO environment variable
@@ -124,25 +118,21 @@ export async function proxy(request: NextRequest) {
   // passed in, with no `?? process.env.AUTH_SECRET` default anywhere in
   // it. (`@auth/core/jwt.js`'s own module doc claims it "uses the
   // AUTH_SECRET environment variable" — that claim does NOT hold for this
-  // call path; proven live, twice: `__tests__/unit/auth-secret.test.ts`
-  // shows `getToken({req})` throws `MissingSecret` even with
-  // `NEXTAUTH_SECRET` set in `process.env`, and an earlier ad hoc script
-  // against this project's real `.env` reproduced the identical throw.)
+  // call path: `__tests__/unit/auth-secret.test.ts` shows `getToken({req})`
+  // throws `MissingSecret` even with `NEXTAUTH_SECRET` set in `process.env`.)
   // This project's `.env`/`.env.example`/`docker-compose.prod.yml` set
   // `NEXTAUTH_SECRET` throughout — `AUTH_SECRET` is set nowhere in this
-  // codebase — so `getToken` threw on every call carrying a session
-  // cookie, unconditionally. The catch
-  // below swallowed that unconditionally under a comment reading "no token
-  // available", which was true for a genuinely absent cookie but FALSE for
-  // this case — `userId` was always `null`, and every `keyBy: 'userId'`
-  // rate-limit rule (D-151's evidence-upload rule, `DELETE:/api/users/me`
-  // at max 1/hour, `default`) silently fell back to the client-controlled
-  // `x-forwarded-for` header (D-114 Finding 2, which recorded this as a
-  // possibility; it was in fact the UNCONDITIONAL current state). Fixed by
-  // passing the same `requireAuthSecret()` (lib/auth/secret.ts) `lib/auth.ts`
-  // now passes explicitly to `NextAuth()`, so the two cannot drift apart.
+  // codebase — so a `getToken` call without a secret throws on every call
+  // carrying a session cookie. Treating that throw as "no token available" is
+  // right for a genuinely absent cookie but FALSE for this case — `userId`
+  // would always be `null`, and every `keyBy: 'userId'`
+  // rate-limit rule (the evidence-upload rule, `DELETE:/api/users/me`,
+  // `default`) would silently fall back to the client-controlled
+  // `x-forwarded-for` header. So the same `requireAuthSecret()`
+  // (lib/auth/secret.ts) that `lib/auth.ts` passes explicitly to `NextAuth()`
+  // is passed here, so the two cannot drift apart.
   //
-  // What a throw means NOW: `@auth/core/jwt.js`'s own `getToken`
+  // What a throw means: `@auth/core/jwt.js`'s own `getToken`
   // (confirmed by reading its source directly, not assumed) already wraps
   // the actual token DECODE in its own try/catch and resolves a
   // corrupted/tampered/undecodable token to `null` -- NOT a throw. The
@@ -150,14 +140,13 @@ export async function proxy(request: NextRequest) {
   // `requireAuthSecret()` itself failing (NEXTAUTH_SECRET unset after the
   // process started -- which would also break `lib/auth.ts`'s own
   // NextAuth() call, so this is not a QUIET failure mode either way) or a
-  // genuine unexpected library error. So a throw here is no longer the
-  // "no token available" case this comment used to claim -- it is logged,
-  // not swallowed, precisely because it is now the ANOMALOUS case (D-114
-  // Finding 2's fix). Rate limiting still fails OPEN to IP-based limiting
-  // on this path (a deliberate choice, not an oversight: the app is
-  // already broken in a louder way if requireAuthSecret() is what threw,
-  // since lib/auth.ts's own login flow would be down too) -- but loudly,
-  // not silently.
+  // genuine unexpected library error. So a throw here is not the "no token
+  // available" case -- it is logged, not swallowed, precisely because it is
+  // the ANOMALOUS case. Rate limiting still fails OPEN to IP-based limiting
+  // on this path (a deliberate choice, not an oversight: the app is already
+  // broken in a louder way if requireAuthSecret() is what threw, since
+  // lib/auth.ts's own login flow would be down too) -- but loudly, not
+  // silently.
   let userId: string | null = null;
   try {
     const token = await getToken({
@@ -166,8 +155,8 @@ export async function proxy(request: NextRequest) {
       // Without this, `getToken` looks for `authjs.session-token` and salts
       // with that name, while production writes `__Secure-authjs.session-token`
       // -- so every authenticated request resolved to `null` and every
-      // `keyBy: 'userId'` rule silently fell back to IP keying. Audit finding
-      // DEP-04; `lib/auth/secureCookie.ts` explains the derivation and why it
+      // `keyBy: 'userId'` rule silently fell back to IP keying.
+      // `lib/auth/secureCookie.ts` explains the derivation and why it
       // reads configuration rather than a request header.
       secureCookie: usesSecureCookies(),
     });
@@ -176,8 +165,7 @@ export async function proxy(request: NextRequest) {
     }
   } catch (e) {
     // The logging attempt itself must not be able to turn "log this
-    // anomaly and fail open" into "crash the request" -- a
-    // silent-failure-hunter finding on this exact fix: `String(e)` is not
+    // anomaly and fail open" into "crash the request": `String(e)` is not
     // airtight (an object with a poisoned `toString`/`Symbol.toPrimitive`
     // can make it throw), and nothing wraps the ORIGINAL call. Every real
     // error this specific chain (`getToken`/`requireAuthSecret`) can throw
@@ -194,7 +182,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // A session read is counted under its one key whatever trailing slash it came with (RE-2).
+  // A session read is counted under its one key whatever trailing slash it came with.
   const result = checkRateLimit(method, sessionRead ? SESSION_READ_PATH : pathname, ip, userId);
 
   if (!result.success) {
@@ -215,10 +203,10 @@ export async function proxy(request: NextRequest) {
       });
     }
     // The one key whose refusal a browser navigation can meet: the team export is a plain link on S-20, so a
-    // JSON body would be shown raw. A navigation to it goes back to S-20 of the same scope instead
-    // (contract Routes row 20, owner question B4). The slug and project id are checked by
+    // JSON body would be shown raw. A navigation to it goes back to S-20 of the same scope instead.
+    // The slug and project id are checked by
     // `exportRefusalLocation`; when it answers null the JSON 429 below stands.
-    // A working-report download is a plain link on the report page too (v0.9.0 security review M1): a refused navigation goes back
+    // A working-report download is a plain link on the report page too: a refused navigation goes back
     // to that page, which says why (`reportRefusalLocation`, the same function the route's own refusals use).
     const exportPath = method === 'GET' ? /^\/api\/v1\/orgs\/([^/]+)\/export$/.exec(pathname) : null;
     const reportPath = method === 'GET' ? /^\/api\/v1\/orgs\/([^/]+)\/projects\/([^/]+)\/working-report$/.exec(pathname) : null;

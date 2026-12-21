@@ -270,7 +270,7 @@ describe('the decider the answer holds, named from the page', () => {
   });
 
   /**
-   * A departed decider the form has shown as the chosen one stays offered until the answer is saved or discarded (ruling P58), so a
+   * A departed decider the form has shown as the chosen one stays offered until the answer is saved or discarded, so a
    * pick of someone else (one arrow key on a closed select) can be undone. `held` is their account ids (DecisionForm `heldDeciders`).
    */
   it('a departed decider the form has held stays listed after the answer moves to someone else, named as before', () => {
@@ -390,7 +390,7 @@ describe('one name source: the panel the form reads, named by the latest name he
 });
 
 /**
- * The card line "Decided by: … Entered by: … on <time>." (ruling P63): DecisionCard draws it on the server, its time in the
+ * The card line "Decided by: … Entered by: … on <time>.": DecisionCard draws it on the server, its time in the
  * platform zone; the client form gives only the names before the time (CardEntryNames), by the name the tab heard last. So the
  * zone is formatted once, on the server, and a browser's own zone names cannot differ from the server's at hydration. The
  * protected decision-card.test.tsx ("one zone constant for the card and the history") guards the card's side; this, the form's.

@@ -16,7 +16,7 @@ import {
 } from '@/lib/documents/resolve';
 
 /**
- * Page 1 of the working report, "Where this project stands" (path to outputs, Task 7; design G1 and §7). A pure function of a draft
+ * Page 1 of the working report, "Where this project stands". A pure function of a draft
  * record and the running content: no I/O but the release resources file, no clock. It builds the summary; Task 8 renders it.
  *
  * The source is open findings, not answers, so page 1 and the draft mitigation plans list the same open items. Controls are
@@ -56,8 +56,8 @@ export type WorkingReportSummary = {
   omittedByStage: Readonly<Record<Stage, number>>;
   nextSteps: AreaGroup[];
   riskAccepted: Array<{ findingId: string; title: string; reason: string; areaName: string | null }>;
-  /** `answer` is the label of the version the answer was saved under, as an open item's (design §7.2; ruling P112). */
-  /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's (ruling P113). */
+  /** `answer` is the label of the version the answer was saved under, as an open item's. */
+  /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. */
   inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string }>;
   /**
    * `answer` and `questionWhenAnswered` as an "Already in place" item's (owner, 29 Nov 2026, "Make them match"); `why` is the
@@ -110,7 +110,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
    * content is in the record (`lib/data/documents.ts` loads one per content version a row names); a missing one is a fault,
    * named here as `resolve.ts`'s `extract` names it, never covered by the running words.
    */
-  // One lookup for both lists below, failing the same way (review M-2, M-4): a missing content or question is named, never filled in.
+  // One lookup for both lists below, failing the same way: a missing content or question is named, never filled in.
   const ownQuestion = (d: SealedDecision): LoadedQuestion => {
     const own = r.contents.get(d.row.contentVersionId);
     if (own === undefined) throw new Error(`workingReport: content ${d.row.contentVersionId} of ${d.row.id} is not in the record`);

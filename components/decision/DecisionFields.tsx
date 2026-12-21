@@ -23,7 +23,7 @@ import './DecisionFields.css';
 const F = DECISION_FORM_COPY;
 
 /**
- * Lane 6's first-use rule (lane 2 T3c item 10a): each status card's word is the status's term and its help sentence is
+ * Lane 6's first-use rule: each status card's word is the status's term and its help sentence is
  * the status's definition (STATUS_OPTIONS' help is the vocabulary's own sentence), so the card is the term's first use with
  * its definition beside it, and the Not applicable sentence is not read as a use of "Does not apply".
  */
@@ -103,7 +103,7 @@ function deciderName(d: Decider | null, data: QuestionPanelData, departed: Depar
 
 /**
  * The fields of S-12's "Record a decision" (W-3, SRS lines 1835-1942; UX-09 to UX-12; FR-DEC-01, FR-DEC-10), on the
- * kit's fields (plan 1A Task 17): RadioCards for the status and the personal data question's answer, CheckboxGroup for
+ * kit's fields: RadioCards for the status and the personal data question's answer, CheckboxGroup for
  * a checklist, Select for the main reason and Decided by, TextArea for the reason and DateField for the date. Every
  * control keeps its id and name, and each error and help is linked by `aria-describedby`. A controlled component: every
  * change goes to `onChange` with the whole draft, and the parent keeps the draft. Who and when open as one line, "Decided
@@ -175,7 +175,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
 
   const codes = value.status === 'not_yet' || value.status === 'not_applicable' ? data.reasonCodes.filter((c) => c.status === value.status) : null;
   // The chosen main reason, of the chosen status: its signed-off line on when to use it sits under the select, and what the
-  // reason must say for it joins the reason's hint (spec 9.3 items 2 and 3; plan 1C Task 5 item 4).
+  // reason must say for it joins the reason's hint.
   const chosenCode = q.type !== 'gate' && codes !== null ? codes.find((c) => c.code === value.reasonCode) ?? null : null;
   const reasonCode = q.type !== 'gate' && codes !== null ? (
     <div className="decision-fields__reason-code">

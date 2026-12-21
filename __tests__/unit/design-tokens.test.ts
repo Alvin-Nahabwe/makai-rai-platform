@@ -32,7 +32,7 @@ function screenCss(source: string): string {
 }
 
 const css = screenCss(readFileSync('app/globals.css', 'utf8'));
-/** The shell's own stylesheet (plan 1A Task 11): the rail, the top bar and its Menu button are drawn there. */
+/** The shell's own stylesheet: the rail, the top bar and its Menu button are drawn there. */
 const shellCss = screenCss(readFileSync('components/layout/shell.css', 'utf8'));
 
 // ── minimal CSS reading ─────────────────────────────────────────────────

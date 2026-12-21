@@ -9,7 +9,7 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 
 /**
- * First visit, or no active project yet (spec 9.1; review M13): one sentence on what the platform is for, then one
+ * First visit, or no active project yet: one sentence on what the platform is for, then one
  * action: "Create a project" for a role that can create one, or the sentence that says who can. An organisation whose
  * projects are all archived is told where they are (B#31), with the way to them.
  */

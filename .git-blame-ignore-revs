@@ -1,0 +1,8 @@
+# Commits that changed comments only, across many files. `git blame` skips them when told to:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view reads this file without that setting.
+
+# Remove task, review and register labels from comments (595 files).
+468ea1c29b6fcacd96237c316f4ef6032550575e
+# Stop citing private records in config and CI comments (14 files).
+815488ef0e7373313103a03d60b09c1b5c400daa

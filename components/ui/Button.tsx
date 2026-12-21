@@ -54,7 +54,7 @@ function content(children: ReactNode, icon: IconName | undefined, iconPosition: 
 }
 
 /**
- * A button of the kit (plan 1A Task 4, spec 7.5): primary (the action orange, one per view), secondary, quiet, and
+ * A button of the kit: primary (the action orange, one per view), secondary, quiet, and
  * destructive (decision B6: the surface, ink and the control border, never orange and never red; the caller keeps it
  * away from the primary button). An error is the caller's StatusRegion's to show, never the button's.
  *

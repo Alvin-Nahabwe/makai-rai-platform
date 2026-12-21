@@ -16,7 +16,7 @@ export type PageHeaderProps = {
 const shown = (node: ReactNode) => node !== undefined && node !== null && node !== false;
 
 /**
- * The top of a page (plan 1A Task 5): the breadcrumb, then the page's one <h1>, then its small code, then a lead and
+ * The top of a page: the breadcrumb, then the page's one <h1>, then its small code, then a lead and
  * the page's actions. The <h1> holds the title's words alone, so the heading's name is the title; the code follows it
  * as its own element. Every optional part is left out when not given. A server component: it has no handler of its own.
  */

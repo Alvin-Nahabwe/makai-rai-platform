@@ -10,7 +10,7 @@ export type BreadcrumbProps = {
 };
 
 /**
- * Where this page sits (plan 1A Task 5): a <nav> named "Breadcrumb" holding an ordered list. The last item is the
+ * Where this page sits: a <nav> named "Breadcrumb" holding an ordered list. The last item is the
  * current page and the only one with aria-current="page": text, or a link to the page when the caller gives it an
  * address. The separator is drawn by CSS from borders, with no text, so nothing is read between the items. The links
  * never prefetch (ListLink): a breadcrumb sits on every page header, and prefetching its ancestors on each view would

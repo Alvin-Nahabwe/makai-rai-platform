@@ -3,7 +3,7 @@ import { DECISION_VERSION_IDS, firstUseViolations, ROLE_IDS, type TextNodeInfo }
 import * as terms from '@/lib/vocabulary/terms';
 
 /**
- * Plan 1A, Task 9: a screen's first use of a defined term sits beside its definition. The rule is pure; the browser
+ * A screen's first use of a defined term sits beside its definition. The rule is pure; the browser
  * spec e2e/vocabulary-first-use.spec.ts collects the text nodes of `main` (outside `nav`) and calls it. Each fixture
  * below is a list of nodes in document order, as that collector returns them.
  */

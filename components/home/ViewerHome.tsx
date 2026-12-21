@@ -8,7 +8,7 @@ import { AllProjects } from '@/components/home/ReviewerHome';
 import type { FirstUses } from '@/components/home/firstUse';
 
 /**
- * A Viewer's Home (spec 9.1): the mitigations assigned to them when there are any (their own work; lane lead, fix
+ * A Viewer's Home: the mitigations assigned to them when there are any (their own work; lane lead, fix
  * round 1), what the team recorded in the last 14 days, and what is still open in each active project, as the same stage
  * plates a person who records sees, without the "Next:" line or the "you are here" stop. No next step and no recording
  * link (T9.5); a stage's name and a project's name still lead to their pages, which a Viewer reads.

@@ -117,7 +117,7 @@ export function CopyFallback({ text }: { text: string }): ReactElement {
     if (el === null) return;
     el.focus();
     el.select();
-    revealFocused(el);   // D-398 item 8: a focus() alone can leave the box cut by the window's edge
+    revealFocused(el);   // A focus() alone can leave the box cut by the window's edge
   }, []);
   return (
     <div className="ui-field">
@@ -149,7 +149,7 @@ export function WithdrawConfirm(p: {
   async function send(fromRetry = false): Promise<void> {
     retried.current = fromRetry;
     setBusy(true);
-    // A Retry keeps its line and stays, busy and focused, until the answer (D-398 item 4); a first send clears the line.
+    // A Retry keeps its line and stays, busy and focused, until the answer; a first send clears the line.
     if (!fromRetry) setFailure('');
     const out = await withdrawSend({ orgSlug: p.orgSlug, documentId: p.document.id, reason, retry, unknown });
     setBusy(false);

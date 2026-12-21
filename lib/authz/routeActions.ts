@@ -120,7 +120,7 @@ export const RETRY_KEYED_WRITES: Readonly<Record<string, readonly Method[]>> = {
 /**
  * The write methods that carry no request id, each with its reason. The reasons are exactly three:
  *  - 'writes nothing': the document preview creates no row;
- *  - 'removed by RM': the legacy assessment writes, deleted with their routes (finding R2-02);
+ *  - 'removed by RM': the legacy assessment writes, deleted with their routes;
  *  - 'keyed by MEM or PRJ (owner answer A1)': contract Routes rows 21 to 29. They use the receipt mode of
  *    `idempotentWrite`, and MEM (rows 25 to 29) or PRJ (rows 21 to 24) moves each row to
  *    `RETRY_KEYED_WRITES` in the commit that makes the route take a `requestId` and adds its replay case.
@@ -149,7 +149,7 @@ export const UNKEYED_WRITES: Readonly<Record<string, { methods: readonly Method[
  *    (INFRA-12). It asks the database `SELECT 1` and nothing about any user or
  *    organisation, and answers a bare `{"status":"ok"}` or `{"status":"unavailable"}`
  *    to callers who carry no credentials.
- *  - `client-error` — the browser's error report (D-430). Public and same-origin,
+ *  - `client-error` — the browser's error report. Public and same-origin,
  *    like `health`: no session, so a signed-out page can report, and the route reads
  *    no organisation data. It stores nothing and prints one `APP_ERROR` line; `proxy.ts`
  *    rate-limits it to 20 a minute per address.
@@ -170,7 +170,7 @@ export const UNKEYED_WRITES: Readonly<Record<string, { methods: readonly Method[
  *    `Membership`. There is no `GET` on this route: the public preview (org
  *    name, invited email, role, inviter) is read server-side by
  *    `app/(public)/invitations/[token]/page.tsx` calling `invitationByToken`
- *    directly, not via this API (D-121). `register` is gated on the token
+ *    directly, not via this API. `register` is gated on the token
  *    alone: it is the one way an account is created (FR-ACC-01), and
  *    deriving the invited email server-side is what makes it safe, not an
  *    auth check — see that route's own module doc.

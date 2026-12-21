@@ -57,7 +57,7 @@ export interface WriteFailure {
 export function closeFailureText(f: WriteFailure): string {
   if (f.fieldsOnly !== true) return f.text;
   // A per-question close refused on its version (closeByDecision's per-question branch in lib/data/findings.ts) was overtaken by a newer decision: the button only
-  // ever sends the version the page offered, so "Choose the decision version" would ask for a choice it does not give (Task 13a item 3).
+  // ever sends the version the page offered, so "Choose the decision version" would ask for a choice it does not give.
   return f.fields.map((x) => (x.field === 'decisionVersionId' && x.message === FINDINGS_COPY.fields.closingDecisionVersionId
     ? FINDINGS_COPY.failures.decisionStale : x.message)).join(' ');
 }
@@ -75,7 +75,7 @@ export function closedByText(c: FindingClosedConflict, timeZone?: string): strin
  * The failure a write's outcome shows, or `null` when it saved. `kept` is the sentence that says where the words are
  * (`KEPT_ON_DEVICE` for a form with a draft, `KEPT_IN_FORM` for the others). The texts are M-05 to M-09 and M-12 (SRS
  * 7.5.7), 7.4.4's closed-finding sentence, and, for the refusals the SRS words no text for, one plain sentence each.
- * `again` is the action's own button label for a form with no Retry button (ruling L5-5); omitted, the lines say "Select Retry.".
+ * `again` is the action's own button label for a form with no Retry button; omitted, the lines say "Select Retry.".
  */
 export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZone?: string, again?: string): WriteFailure | null {
   if (outcome.kind === 'saved') return null;

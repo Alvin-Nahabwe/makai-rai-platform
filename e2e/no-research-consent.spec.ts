@@ -117,7 +117,7 @@ test.afterAll(async () => {
   await testDb.$disconnect();
 });
 
-// Signed out, as a fixture owner, and as the platform administrator (units/ORG.md Task 8b, R11-31), whose pass is
+// Signed out, as a fixture owner, and as the platform administrator, whose pass is
 // the one that renders the administrator pages; an organisation page answers the administrator 404 (FR-ORG-03).
 for (const who of ['signed out', 'owner', 'administrator'] as const) {
   const signedIn = who !== 'signed out';

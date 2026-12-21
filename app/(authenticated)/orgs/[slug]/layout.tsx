@@ -61,7 +61,7 @@ export default async function OrgLayout({
   // string — is what gets recorded.
   //
   // Fire-and-forget, not awaited into the response: this is a hint for a
-  // future redirect target and nothing else (D-069) — the render must not
+  // future redirect target and nothing else — the render must not
   // block on it, and a failure here must not turn a successful page load
   // into an error. Swallowed rather than propagated for that one reason:
   // nothing downstream depends on this write succeeding, and the NEXT

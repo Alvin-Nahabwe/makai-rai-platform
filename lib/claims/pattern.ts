@@ -117,7 +117,7 @@ export const NEVER_LIST: Array<[word: string, sentence: string]> = [
   ['complete your project', 'Complete your project'], ['complete the review', 'Complete the review'],
   ['level: B', 'Level: B'], ['level III', 'Level III'], ['level A', 'Level A'],
   ['failure', 'A robustness failure'], ['failures', 'Two failures were found'],
-  // C4 round 2 (ruled): "approved" is banned as something the platform gives; the SRS needs the team's own approvals.
+  // C4 round 2: "approved" is banned as something the platform gives; the SRS needs the team's own approvals.
   ['approved (a status label alone)', 'Approved'], ['approved by the platform', 'Approved by MAK-AI'],
   ['platform-approved', 'A platform-approved plan'], ['approval from the platform', 'Needs approval from the platform'],
   // C4 round 2 (M-1): more ways the banned senses appear.

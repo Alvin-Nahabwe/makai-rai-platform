@@ -35,7 +35,7 @@ const damagedUnreadable = (n: number) => review(n, { latestSeal: { ...SEAL, id: 
 const damagedBytes = (n: number) => review(n, { latestSeal: { ...SEAL, id: `s${n}`, reviewId: `r${n}`, bytesMatch: false } });
 
 /**
- * The five columns of the design's table (design G2, §8), as the controller's rulings amend the brief's: an archived
+ * The five columns of the design's table, as the controller's rulings amend the brief's: an archived
  * project shows no seal step at all, whatever its reviews (Review Focus 3), so the archived column is hidden throughout.
  */
 const COLUMNS: Record<string, { reviews: StageReviewView[]; archived: boolean }> = {
@@ -86,7 +86,7 @@ const TABLE: Record<OrgRole, Record<keyof typeof COLUMNS, SealStepState>> = {
 const CONTROL_NEEDS: Partial<Record<SealStepState['kind'], Array<'review:open' | 'review:seal'>>> = {
   ask: ['review:open'], open_and_seal: ['review:open', 'review:seal'], seal: ['review:seal'],
 };
-/** A damaged seal's control (fix round 1, Important 3) is the seal link or the ask button, with their permissions. */
+/** A damaged seal's control is the seal link or the ask button, with their permissions. */
 const needsOf = (s: SealStepState): Array<'review:open' | 'review:seal'> =>
   s.kind === 'damaged' ? (s.action === 'seal' ? ['review:seal'] : s.action === 'ask' ? ['review:open'] : []) : CONTROL_NEEDS[s.kind] ?? [];
 

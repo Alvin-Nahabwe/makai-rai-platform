@@ -50,12 +50,12 @@ export interface SealedFinding {
   finding: FindingView; mitigations: MitigationVersionView[]; acceptedRisk: AcceptedRiskView | null; events: FindingEventView[];
 }
 /**
- * One line of an area finding as a `/2` seal holds it (findings release design §6.8, ruling PR-3): its raising version, and its
+ * One line of an area finding as a `/2` seal holds it: its raising version, and its
  * status and answer at sealing, derived from the rows the seal names. `answer` is the sealed version's label in the words of the
  * content it was saved under; null for a withdrawn question or one the gate left out.
  */
 export interface SealedLine {
-  /** `raisingSemver`: the content version the raising version was saved under, as the seal names it (ruling T6-R4). */
+  /** `raisingSemver`: the content version the raising version was saved under, as the seal names it. */
   id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingSemver: string;
   status: 'short' | 'in_place' | 'withdrawn'; answer: string | null;
 }
@@ -87,7 +87,7 @@ export type SealedStage = SnapshotStage & { seal: StageSeal };
 /**
  * Where a snapshot's rows come from: seals (an issued document), or the current answers at `takenAt` (a draft; ADR 0023).
  * `omittedAnswers` counts the current answers a draft left out because the running content no longer holds their question
- * (conflict 23): the working report's page 1 is to print a line for them (Task 7), so nothing is dropped without a word.
+ * (conflict 23): the working report's page 1 is to print a line for them, so nothing is dropped without a word.
  */
 export type SnapshotProvenance =
   | { kind: 'sealed' }
@@ -96,7 +96,7 @@ export type SnapshotProvenance =
     /**
      * Finding id -> its question's words in the content version its raising decision was recorded against, for each title-less
      * shortfall finding whose question the running content no longer holds; null when that version is not listed or lacks the
-     * question (Task 6 fix I1). Such a finding prints from here, never from the running content, and is never dropped.
+     * question. Such a finding prints from here, never from the running content, and is never dropped.
      */
     recordedQuestionWords: ReadonlyMap<string, string | null>;
   };
@@ -143,7 +143,7 @@ const FINDING_STATE_WORD: Readonly<Record<string, string>> = {
   open: 'Open', closed_mitigation: 'Closed by a mitigation', closed_accepted_risk: 'Closed by an accepted risk', withdrawn: 'Withdrawn',
 };
 
-/** A table of words, read by key; a key with no word is a defect, not a blank (silent-failure review M3). */
+/** A table of words, read by key; a key with no word is a defect, not a blank. */
 function word<K extends string>(table: Readonly<Record<K, string>>, key: string, what: string): string {
   if (!Object.hasOwn(table, key)) throw new Error(`documents: no word for ${what} "${key}"`);
   return table[key as K];
@@ -156,7 +156,7 @@ function erasedAt(snap: DocumentSnapshot, table: keyof DocumentSnapshot['erasure
 
 /**
  * A text the row holds, else the SRS 7.5.6 line for erased text, else a thrown error: a null with no tombstone is a broken row, and
- * "erased" is never printed for a text that was not (silent-failure review H1, M8).
+ * "erased" is never printed for a text that was not.
  */
 export function textOf(snap: DocumentSnapshot, table: keyof DocumentSnapshot['erasures'], id: string, field: string, value: string | null): string {
   if (value !== null) return value;
@@ -282,7 +282,7 @@ function provenanceOf(d: SealedDecision): string {
 const linkOf = (e: EvidenceItemView): string | null => e['url'];
 
 /**
- * One evidence item as a document prints it, with the SRS 7.5.6 lines for erasure (silent-failure review H6, H7): erased link text
+ * One evidence item as a document prints it, with the SRS 7.5.6 lines for erasure: erased link text
  * reads `docTextErasedLine` ("Text erased on <date> at the organisation's request."), an erased file name "File name erased", and a file
  * whose bytes were erased `fileErasedLine` ("<file name>: file erased on <date> at the organisation's request. ...").
  * A text that is null with no tombstone is a broken row and throws.
@@ -454,7 +454,7 @@ function typedPart(entry: FieldMapEntry, structured: 'ethics_approval' | undefin
 const NONE = 'None';
 
 /**
- * A risk area as a document prints it: its name, then its code (lane 6 row C12, voice rule 8); the code alone when the content has no
+ * A risk area as a document prints it: its name, then its code; the code alone when the content has no
  * name. The name comes from the running content, as it always has, except in the area layout, which reads its own content (the
  * seal's version, review M-7) first.
  */
@@ -482,7 +482,7 @@ function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
 }
 
 /**
- * The content the area layout of a stage reads (design §6.8; review M-7): a sealed stage's own content version, a draft's running
+ * The content the area layout of a stage reads: a sealed stage's own content version, a draft's running
  * content, when that content uses area findings; null otherwise, and the stage prints as it did before the findings release (every
  * `/1` seal does: its content predates area findings).
  */
@@ -513,7 +513,7 @@ function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSn
 }
 
 /**
- * The content that words a line (design §6.8; ruling T6-R2): the stage's layout content when it holds the question with a gap sentence,
+ * The content that words a line: the stage's layout content when it holds the question with a gap sentence,
  * else the content its raising version was saved under, as the seal names it (T6-R4; a seal made on content without area findings, or a question the layout no
  * longer holds). A line neither words is FindingIntegrityError: an area finding never prints without its lines.
  */
@@ -547,8 +547,8 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
 
 /**
  * "Risk area:" of a finding (review sfh M1). An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
- * document: the seal's own content (review M-7); an area it no longer holds is named from the newest listed content holding it, marked
- * retired (ruling T6-R5); one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`, as before.
+ * document: the seal's own content; an area it no longer holds is named from the newest listed content holding it, marked
+ * retired; one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`, as before.
  */
 function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot, layout: LoadedContent | null): string {
   if (f.source === 'area') return `Risk area: ${areaFindingText(f, sealed, snap)}`;
@@ -629,7 +629,7 @@ function inAreaOrder(items: readonly SealedFinding[], sealed: SnapshotStage, lay
  * A question's words as the seal's content held them (its manifest names the version, as MP-07 reads it). When this deployment does not list
  * that version (`loadContent` answers `unknown_content_version`), the manifest names none, or the version lacks the question, the running
  * content's words are printed:
- * the question's current wording, beside its code (lane 6 rows C1, C2). Any other failure to read content is a fault and is thrown.
+ * the question's current wording, beside its code. Any other failure to read content is a fault and is thrown.
  */
 function sealedQuestionWords(sealed: SnapshotStage, snap: DocumentSnapshot, questionId: string): string {
   // A stored seal's manifest always names its content (trustedManifest checks it); a snapshot built by hand may not, and reads as unlisted.
@@ -644,7 +644,7 @@ function sealedQuestionWords(sealed: SnapshotStage, snap: DocumentSnapshot, ques
 }
 
 /**
- * A finding's title: a shortfall finding is raised with none, so it is named by its question's words and code (lane 6 rows C1, C2); a null on
+ * A finding's title: a shortfall finding is raised with none, so it is named by its question's words and code; a null on
  * any other is an erasure. `sealed` is the stage whose seal lists the finding.
  */
 export function findingTitle(f: FindingView, sealed: SnapshotStage, snap: DocumentSnapshot): string {
@@ -749,7 +749,7 @@ function sealedVersion(snap: DocumentSnapshot, id: string): SealedDecision | und
 function closingCause(m: MitigationVersionView, f: FindingView, snap: DocumentSnapshot): string | null {
   if (m.kind === 'decision_withdrawn') return FINDINGS_COPY.mitigation.closedBecauseDecisionWithdrawn;
   switch (f.source) {
-    // An area finding closed by decision names no version (design §6.5, review I-6): its own label, as `causeOf` gives it.
+    // An area finding closed by decision names no version: its own label, as `causeOf` gives it.
     case 'area': if (m.kind === 'decision_changed' && m.closureDecisionVersionId === null) return FINDINGS_COPY.mitigation.closedByDecision; break;
     case 'shortfall': case 'team': break;
     default: return unknownFindingSource(f.source, 'closingCause');
@@ -840,7 +840,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
 
 const MITIGATION_STATUS_WORD: Readonly<Record<string, string>> = { planned: 'Planned', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' };
 
-/** The owner's sentence for a done mitigation that closed its finding because of a decision (register row D-408). */
+/** The owner's sentence for a done mitigation that closed its finding because of a decision. */
 const CLOSED_BY_DECISION: Readonly<Record<string, string>> = {
   decision_changed: FINDINGS_COPY.mitigation.closedBecauseDecisionChanged,
   decision_withdrawn: FINDINGS_COPY.mitigation.closedBecauseDecisionWithdrawn,
@@ -848,7 +848,7 @@ const CLOSED_BY_DECISION: Readonly<Record<string, string>> = {
 
 /**
  * What a mitigation did, as a document prints it. A done mitigation of a decision kind that never had text and was never erased
- * (`closeByDecision` writes it so) prints the owner's sentence (D-408); every other row goes through `textOf`, so any other null
+ * (`closeByDecision` writes it so) prints the owner's sentence; every other row goes through `textOf`, so any other null
  * with no tombstone still throws.
  */
 function mitigationWhat(m: MitigationVersionView, snap: DocumentSnapshot): string {

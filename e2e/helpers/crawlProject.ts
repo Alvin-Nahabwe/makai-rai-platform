@@ -3,7 +3,7 @@ import { expect, type APIRequestContext } from '@playwright/test';
 /**
  * The crawl's OWN project, made through the existing APIs before anything is crawled (never through the browser): a
  * decision on Q-PP-01 (S-12 links its history, S-13), a team finding (S-15) and an opened and sealed stage review (S-16,
- * S-17). Moved from e2e/claims-crawl.spec.ts unchanged apart from the parameters (plan 1A Task 9, fix round 1);
+ * S-17). Moved from e2e/claims-crawl.spec.ts unchanged apart from the parameters;
  * e2e/vocabulary-first-use.spec.ts seeds its own the same way. `api` posts as an owner of `slug`; only its `post` is
  * used, so a caller under the loopback guard (e2e/helpers/loopbackOnly.ts) can pass one that sends absolute URLs with
  * `maxRedirects: 0`.

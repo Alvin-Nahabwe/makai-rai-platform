@@ -50,7 +50,7 @@ export interface ChangePasswordViewProps {
 }
 
 /**
- * S-29's form, which S-21's **Change password** opens too, in the gate frame's card (plan 1B Task 3): the current password
+ * S-29's form, which S-21's **Change password** opens too, in the gate frame's card: the current password
  * and one new one, no confirm field, and one Show passwords toggle for both, which aria-controls names. Forced, the lead
  * says so first and nothing links away (T3.2): the frame's Sign out is the only way out. Voluntary, the footer leads back
  * to My account. The error line sits after the submit button (spec 9.7).
@@ -111,7 +111,7 @@ export function ChangePasswordForm({ forced }: { forced: boolean }) {
       next = { kind: 'error', message: CHANGE_PASSWORD_COPY.notChanged };
     }
     if (next.kind === 'done') {
-      // This browser is signed out after a change, and the person signs straight back in as the same account (R-53).
+      // This browser is signed out after a change, and the person signs straight back in as the same account.
       // The drafts belong to that account, so they are kept here, unlike the other person-started sign-outs. If another
       // account signs in next on this device, `purgeOtherAccounts` clears them (NFR-PRIV-06; controller ruling, 7 Nov 2026).
       try {

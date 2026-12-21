@@ -7,7 +7,7 @@ import { PROJECT_WRITE_COPY } from '@/lib/project/write/copy';
 import { TERM_PROJECT } from '@/lib/vocabulary/terms';
 
 /**
- * Plan 1B Task 12: Projects (S-32) as one list, active and archived (spec 8; plan rule C8). The view renders from
+ * Projects (S-32) as one list, active and archived. The view renders from
  * loaded rows; the page's own reads, gates and paging are __tests__/integration/prj-stage-view.test.ts and
  * __tests__/integration/projects-for-findings.test.ts. Nothing here clicks or moves focus: e2e/prj-screens.spec.ts.
  */
@@ -163,7 +163,7 @@ describe('Projects, one list (plan 1B Task 12)', () => {
     const src = readFileSync('components/project/UnarchiveProjectButton.tsx', 'utf8');
     expect(src).toMatch(/useProjectsListAnnounce\(\)/);
     expect(src.match(/say\(C\.unarchived\(/g)).toHaveLength(2);   // the 204, and the 409 that means another person did it
-    // a 409 says "active again" only for not_archived: request_id_reused wrote nothing (silent-failure review F1)
+    // a 409 says "active again" only for not_archived: request_id_reused wrote nothing
     expect(src).toMatch(/if \(code === 'not_archived' && p\.projectName !== undefined\) say\(C\.unarchived\(/);
   });
 

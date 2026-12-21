@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TIP_IDLE, tipReduce, tipVisible, type TipState } from '@/lib/shell/tipDismiss';
 
 /**
- * D-014 round 3: the "Report a problem" tooltip meets WCAG 1.4.13. Dismissible: Escape hides it while the pointer and focus stay
+ * The "Report a problem" tooltip meets WCAG 1.4.13. Dismissible: Escape hides it while the pointer and focus stay
  * where they are, and it stays hidden until the button has lost both hover and focus. Persistent: it is visible while either holds.
  */
 const run = (...events: Parameters<typeof tipReduce>[1][]): TipState => events.reduce(tipReduce, TIP_IDLE);

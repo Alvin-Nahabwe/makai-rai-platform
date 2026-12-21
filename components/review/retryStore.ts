@@ -12,7 +12,7 @@ import type { RetryState } from '@/lib/client/retrySafeWrite';
 export type RetryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const NONE: RetryState = { requestId: null, sentBody: null };
-/** Per signed-in account (C4 round 3, F1): another account signing in in this tab must never send this one's id. */
+/** Per signed-in account: another account signing in in this tab must never send this one's id. */
 export const sealRetryKey = (userId: string, reviewId: string) => `makrai.retry.v1:seal:${userId}:${reviewId}`;
 export const openRetryKey = (userId: string, projectId: string) => `makrai.retry.v1:open:${userId}:${projectId}`;
 /** An 8-4-4-4-12 hex request id, as the routes accept (lib/data/idempotency.ts isRequestId; not imported: a server module). */
@@ -33,7 +33,7 @@ export function loadRetry(storage: RetryStorage | null, key: string): RetryState
     const v: unknown = JSON.parse(storage.getItem(key) ?? 'null');
     if (typeof v !== 'object' || v === null) return NONE;
     const { requestId, sentBody } = v as Record<string, unknown>;
-    // A requestId the route would refuse (not a UUID) is no stored state, so it cannot lock the page (C4 round 3, F3).
+    // A requestId the route would refuse (not a UUID) is no stored state, so it cannot lock the page.
     return typeof requestId === 'string' && REQUEST_ID.test(requestId) && typeof sentBody === 'string' ? { requestId, sentBody } : NONE;
   } catch {
     return NONE;   // a damaged value or a blocked storage: nothing stored
@@ -57,7 +57,7 @@ export function clearRetry(storage: RetryStorage | null, key: string): void {
 }
 
 /**
- * What happens to the stored id after a reply (C4 round 3, F2): cleared once the write is known (a seal or review in a
+ * What happens to the stored id after a reply: cleared once the write is known (a seal or review in a
  * 2xx), and when the id can no longer succeed (another write took the number; the id was used for another request or
  * account); kept while the write may still have landed (a lost reply, a 2xx that is not the object, a server failure)
  * and on a refusal the same id may meet again (a role or archive change cannot make a new id succeed either).

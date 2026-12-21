@@ -12,7 +12,7 @@ import { pdfPageRuns } from '../helpers/pdfText';
 import { readSeal1Fixture, restoreSeal1Fixture, seal1Ctx, type Seal1Output } from '../helpers/seal1Fixture';
 
 /**
- * Review Focus 1 (findings release Task 6): a stage sealed under `makrai.seal/1` before the release still verifies, and every
+ * Review Focus 1: a stage sealed under `makrai.seal/1` before the release still verifies, and every
  * document of it renders exactly as v0.12.0 rendered it, whether the running content is the seal's own (0.0.1-fixture) or a
  * version that uses area findings (0.0.3-fixture, as 5.3.0 will be in production). The expected values were produced by
  * v0.12.0 itself (__tests__/fixtures/seal-1-v0.12.0.json); nothing here recomputes them.

@@ -33,7 +33,7 @@ export interface StagePageData {
  * content's module order with each one's current decision, open findings, the newest review's "changed since seal",
  * and the reworded marker. The project is read inside `withOrg`, so another organisation's project is not found
  * (NFR-SEC-02). Each read is its producer's service; until a producer merges its stub answers an empty value.
- * Moved verbatim from the stage page (plan 1C Task 2); `marks` and `scopeAnswer` are shaped from the reads above, no new one.
+ * Moved verbatim from the stage page; `marks` and `scopeAnswer` are shaped from the reads above, no new one.
  */
 export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId: string, stage: Stage): Promise<StagePageData | null> {
   const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } } } }));
@@ -53,7 +53,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   const newest = reviews.reduce<(typeof reviews)[number] | null>((a, r) => (a === null || r.numberInStage > a.numberInStage ? r : a), null);
   const changed = newest === null ? null : await changedSinceSeal(ctx, newest.id);
   const open = new Map<string, number>();
-  // Each open finding flags the questions it holds (review C-1, design §6.1): an earlier or team finding its question, an area
+  // Each open finding flags the questions it holds: an earlier or team finding its question, an area
   // finding every question on its lines (a question on lines of two open area findings, T3-R3, counts in both).
   const bump = (questionId: string) => open.set(questionId, (open.get(questionId) ?? 0) + 1);
   for (const f of findings) {

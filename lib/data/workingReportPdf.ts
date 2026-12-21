@@ -12,8 +12,8 @@ import { toPdfTree } from '@/lib/documents/render/pdfTree';
 import { createPdfWorkerPool, pdfRenderLanes, type PdfWorkerPool } from '@/lib/documents/render/pdfWorkerPool';
 
 /**
- * The working report as a download (path to outputs, Task 9; design §7). A thin wrapper: the order of the parts is
- * `workingReportPages`'s in lib/documents/workingReport.ts and the pages are `composeWorkingReport`'s (Task 8), each defined once
+ * The working report as a download. A thin wrapper: the order of the parts is
+ * `workingReportPages`'s in lib/documents/workingReport.ts and the pages are `composeWorkingReport`'s, each defined once
  * (conflict 14), so this module defines no order of its own. It is the one lib/data module that renders.
  *
  * The render runs after the snapshot's transaction has closed, so a slow render holds no connection and no snapshot (§5, the workshop).

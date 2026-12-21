@@ -7,7 +7,7 @@
  * The set is the union of two lenses over the test files in __tests__/ and e2e/ as they are at the base tag, stage-1-base:
  *   (a) the file path matches NAME_LENS (the path, as F14's find | grep did: 57 files);
  *   (b) the file loads one of the modules in IMPORT_LENS (import, import(), require, vi.mock, vi.doMock; alias or relative).
- * The lenses disagree on many files (finding F14), so the union is the set. `humanRead` and `mainMerges`
+ * The lenses disagree on many files, so the union is the set. `humanRead` and `mainMerges`
  * are kept from an existing output file, so a reviewer's list survives a regeneration.
  */
 import { execFileSync } from 'node:child_process';

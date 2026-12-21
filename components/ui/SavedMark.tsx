@@ -37,11 +37,11 @@ export type SavedMarkProps = {
    */
   savedTime?: ReactNode;
   /**
-   * Additive (lane 2 T5, review A A3c-2): the history link as the caller renders it, in place of the plain anchor built from
+   * Additive: the history link as the caller renders it, in place of the plain anchor built from
    * `historyHref` (the decision card passes one that a held Save turns into text). Absent, the mark is exactly as before.
    */
   historyLink?: ReactNode;
-  /** Additive (lane 2 T5, design N4): the saved shape as the caller draws it, in place of the default folded-page shape. */
+  /** Additive: the saved shape as the caller draws it, in place of the default folded-page shape. */
   shape?: ReactNode;
 };
 

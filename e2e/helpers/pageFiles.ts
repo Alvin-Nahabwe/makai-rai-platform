@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * The page-file functions of e2e/claims-crawl.spec.ts, moved here unchanged (plan 1A Task 9, fix round 1) so that
+ * The page-file functions of e2e/claims-crawl.spec.ts, moved here unchanged so that
  * e2e/vocabulary-first-use.spec.ts starts from the same files and holds itself to the same coverage gate, and both
  * specs tell S-06's legal routes the same way.
  */

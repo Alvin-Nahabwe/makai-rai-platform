@@ -63,7 +63,7 @@ async function contextFor(browser: Browser, signedIn: boolean, colorScheme: 'lig
 }
 
 /**
- * UX-41 with the logos (route task 1): the only images a shell page may show, each as [file, alt, place]. The MAK-AI logo
+ * UX-41 with the logos: the only images a shell page may show, each as [file, alt, place]. The MAK-AI logo
  * is decorative beside the visible name in the rail's brand (alt ""), names the narrow bar's link to Home ("MAK-AI RAI
  * Platform"), and is "MAK-AI" in the footer and on the sign-in pages (their own sized file); the DSWB logo is in the
  * footer only. The file is read from both `src` and `srcset` (a 2x screen shows the srcset's file). Anything else is
@@ -76,7 +76,7 @@ const LOGO_PLACES: ReadonlyArray<ShownImage> = [
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: '', place: 'rail-brand' },
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: 'MAK-AI RAI Platform', place: 'bar-brand' },
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: 'MAK-AI', place: 'footer' },
-  // Lane 5's gate frame (components/layout/GateFrame.tsx, `.gate__brand`; the not-found page draws the same brand in `[data-gate-look]`, app/not-found.tsx): the same logo, decorative beside the name (ruling I-3).
+  // Lane 5's gate frame (components/layout/GateFrame.tsx, `.gate__brand`; the not-found page draws the same brand in `[data-gate-look]`, app/not-found.tsx): the same logo, decorative beside the name.
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: '', place: 'gate-brand' },
   { src: '/logo-dswb-white-125.webp', srcset: '/logo-dswb-white-125.webp 1x, /logo-dswb-white-250.webp 2x', alt: 'Data Science Without Borders', place: 'footer' },
   { src: '/logo-makai-252.png', srcset: '/logo-makai-252.png 1x, /logo-makai-504.png 2x', alt: 'MAK-AI', place: 'sign-in' },

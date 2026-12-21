@@ -66,7 +66,7 @@ function recordOf(c: LoadedContent, batch: SignOffBatch, s: Signer): SignOffReco
 
 /**
  * A record for a stage's texts, the help and reason codes, or `risk-mapping`, from the loaded content. A `question-set:<stage>`
- * batch is refused (ruling P90): it is signed only from the approved proposal (`buildQuestionSetRecord`, `--from-proposal`), so its
+ * batch is refused: it is signed only from the approved proposal (`buildQuestionSetRecord`, `--from-proposal`), so its
  * ids, stems and `practiceSameAs` are checked against what the owner approved.
  */
 export function buildRecord(c: LoadedContent, batch: Exclude<SignOffBatch, QuestionSetBatch>, s: Signer): SignOffRecord {
@@ -174,7 +174,7 @@ function main(argv: string[]): void {
   const file = raw as SignOffsFile;
   const next = appendRecord(file, record);
   const line = `${record.batch} ${record.sha256} (${record.items.length} items)`;
-  // The operator must be able to tell a write from a skipped duplicate (silent-failure review M-7).
+  // The operator must be able to tell a write from a skipped duplicate.
   if (next === file) {
     console.log(`${line} already in ${signoffsFile}; nothing written`);
     return;

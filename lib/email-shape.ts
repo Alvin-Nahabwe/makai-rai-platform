@@ -6,7 +6,7 @@
  * export) read that file with `grep -E`, and `redactText` runs this constant through
  * JavaScript. They are held equal by `__tests__/unit/redact.test.ts`, and the two engines
  * are shown to agree on a corpus by `__tests__/lint/email-scan.test.ts`. Edit them together
- * or not at all (D-09).
+ * or not at all.
  *
  * `lib/validate.ts` also requires a whole address to match it, so that every address the
  * platform accepts is one the redactor and the scan can see.

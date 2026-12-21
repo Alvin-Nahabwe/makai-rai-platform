@@ -5,7 +5,7 @@ import { DRAFT_KEY_PREFIX } from '@/lib/client/draftKeys';
 export { DRAFT_KEY_PREFIX };
 
 /**
- * `LAST_PROJECT_PREFIX` of lib/client/lastProject.ts, written here for the same reason (plan 1A Task 12, fix round 1 F1c):
+ * `LAST_PROJECT_PREFIX` of lib/client/lastProject.ts, written here for the same reason:
  * this module is on two public pages, and importing the store put it in their first visit. A test pins the two equal.
  */
 export const LAST_PROJECT_KEY_PREFIX = 'makrai:last-project:';
@@ -114,7 +114,7 @@ function endedUrl(data: unknown): string | null {
  * A person-started sign-out that first removes this account's drafts from this device (NFR-PRIV-06), as the sidebar's
  * sign-out does. The draft store is imported inside the call, never at module load: imported statically it put about
  * 10 KB of source into the first visit of S-04 and S-05, over the owner's NFR-PERF-02 limit for those pages. It also removes
- * this account's last-project keys (plan 1A Task 12, L2-66), outside the drafts' try, so that does not depend on the
+ * this account's last-project keys, outside the drafts' try, so that does not depend on the
  * store's chunk loading.
  *
  * The sign-out is asked of next-auth without its redirect, and the browser leaves the page only when the answer says the
@@ -127,7 +127,7 @@ export async function signOutClearingDrafts(userId: string, callbackUrl: string)
   try {
     const store = (await withTimeout(import('@/lib/client/drafts'), DRAFT_STORE_LOAD_MS)).openDraftStore();
     // Null: the store's probe write was refused (storage full, or writes blocked), which says nothing about whether the
-    // account's drafts can be removed. They are swept directly, as when the chunk cannot load (ruling L5-24): M-41 has
+    // account's drafts can be removed. They are swept directly, as when the chunk cannot load: M-41 has
     // promised the deletion.
     if (store === null) sweepAccountDrafts(userId);
     else store.purgeAccount(userId);

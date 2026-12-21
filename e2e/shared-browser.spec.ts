@@ -40,7 +40,7 @@ async function pressSignIn(page: Page, account: Pick<FixtureAccount, 'email' | '
   await page.locator('button[type="submit"]').click();
 }
 
-/** The question is the page's h1 once the sign-in has worked (ruling L5-27). */
+/** The question is the page's h1 once the sign-in has worked. */
 const question = (page: Page) => page.getByRole('heading', { level: 1, name: AUTH_COPY.otherTextTitle });
 
 test.describe('D16: unsaved text of another account on a shared browser', () => {

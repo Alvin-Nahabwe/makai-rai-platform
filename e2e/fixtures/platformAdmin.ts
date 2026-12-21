@@ -4,7 +4,7 @@ import { buildPlatformAdmin, type FixtureAccount } from '../../__tests__/helpers
 import { stubAcceptanceRows } from '../../__tests__/helpers/legalStub';
 
 /**
- * The e2e setup's one platform administrator (units/ORG.md Task 8b; R11-17). The database keeps a single account with
+ * The e2e setup's one platform administrator. The database keeps a single account with
  * the platform role (NFR-SEC-19, trigger users_platform_admin_single), so the setup never makes a second one:
  *
  *  - with no administrator it builds one through K0a's builder, and refuses to go on when that account's password is

@@ -8,7 +8,7 @@ import { decode, textOf } from '../../helpers/markup';
 import { HOSTILE_STRINGS } from '../../helpers/hostile';
 
 /**
- * Plan 1B Task 10: Home's "Your next step" card (sketch home.png), as static markup. The card is a server component; LocalTime writes the UTC day on the server render.
+ * Home's "Your next step" card (sketch home.png), as static markup. The card is a server component; LocalTime writes the UTC day on the server render.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ slug: 'o' }) }));
 

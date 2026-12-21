@@ -24,7 +24,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     shortfalls: 'Partly or not yet',
     doneNoEvidence: 'Done, no evidence attached',
     changedSinceSeal: (n: number | null): string => (n === null ? 'Changed since the last seal' : `Changed since seal ${n}`),
-    /** Spec 8's words (lane 1 Task 2): the filter names what changed and since when. */
+    /** Spec 8's words: the filter names what changed and since when. */
     reworded: 'Good practice changed since the decision',
     /** Spec 8 and 9.7's words: where the unsaved text is kept. */
     drafts: 'Not saved in this browser',
@@ -45,7 +45,7 @@ export const STAGE_LIST_COPY = Object.freeze({
   /**
    * The route's line (owner's answer R1, 15 November 2026; lane 1 Task 2): the words a question's row and a folded run
    * add. The interface never says "stop" or "line" (spec principle 4). `youAreHere` is the kit's UI_COPY.plate.youAreHere,
-   * repeated here because this list imports only its own copy module (ruling X-2); __tests__/unit/route-column.test.tsx
+   * repeated here because this list imports only its own copy module; __tests__/unit/route-column.test.tsx
    * holds the two equal.
    */
   line: Object.freeze({
@@ -57,7 +57,7 @@ export const STAGE_LIST_COPY = Object.freeze({
      * question page's strip reads it: QUESTION_COPY.frame.personalDataAnswered), never "scope" or a bare "answered".
      */
     personalDataAnswered: (n: number): string => `${n} personal data ${n === 1 ? 'question' : 'questions'} answered`,
-    /** The name of a row's (i) for a term its question first uses (fix round 4), as the question page's strip names it. */
+    /** The name of a row's (i) for a term its question first uses, as the question page's strip names it. */
     whatMeans: (term: string): string => `What does "${term}" mean?`,
     /** Between a folded run's tally items, as the sketch writes them. */
     tallySeparator: ' · ',
@@ -70,7 +70,7 @@ export const STAGE_LIST_COPY = Object.freeze({
   summary: (n: number, noDecision: number): string => `${n} questions · ${noDecision} with no decision`,
   /**
    * The parts of a question plate's one line of state, joined by `separator`. Each part stands alone: the line follows the
-   * plate's status mark, not the status words, so its first part starts with no separator (plan 1C Task 3).
+   * plate's status mark, not the status words, so its first part starts with no separator.
    */
   row: Object.freeze({
     separator: ' · ',
@@ -83,7 +83,7 @@ export const STAGE_LIST_COPY = Object.freeze({
   /**
    * Under the filter group, once storage has been read and this browser keeps none: the "Not saved yet" option then shows
    * no count. Ruled in lib/decision/form/copy.ts as DECISION_FORM_COPY.noStorage; repeated here, word for word, because this
-   * list imports only its own copy module (ruling X-2), and __tests__/unit/stage-route.test.tsx holds the two equal.
+   * list imports only its own copy module, and __tests__/unit/stage-route.test.tsx holds the two equal.
    */
   noStorage: 'This browser cannot keep a copy of your text. Save before you leave this page.',
 });

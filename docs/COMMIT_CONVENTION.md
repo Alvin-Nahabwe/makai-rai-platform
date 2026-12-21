@@ -2,6 +2,11 @@
 
 Adopted **2026-08-18**. Forward-only — see §8.
 
+The measurements, examples and descriptions of the repository in this document are as they stood
+on that date. The register, audit and planning documents it cites are the maintainers' working
+records and have since moved out of this repository, and the repository is now public. Every
+rule here is in force as written, the forward-only scope in §8 included.
+
 ## 1. Why this exists
 
 The repo's message quality changed on a date. Of 237 non-merge commits, the 51 written before
@@ -287,7 +292,7 @@ it to where it was always supposed to live.
 |---|---|---|---|
 | **Commit** | one diff | anyone running `git log` / `git blame` | why the change, evidence, machine-readable trailers |
 | **PR body** | one branch | a person deciding whether to trust or revert | product-level framing, a verification table stating what was *not* verified, risk and reversibility, links to audit/plan/ADR |
-| **`docs/DEFERRED_REGISTER.md`** | one decision not taken | a future session | why deferred, pick-up trigger, closure evidence |
+| **The maintainers' register** (kept outside this repository) | one decision not taken | a future session | why deferred, pick-up trigger, closure evidence |
 
 **PR bodies here are already close to right** and need no redesign — all seven use headings,
 tables, verbatim command output in fenced blocks, and explicit statements of what is not claimed.
@@ -319,5 +324,4 @@ Nothing earlier is safe to rewrite, and that is not a preference:
   `PRIVATE` (`gh repo view --json visibility`), so the setting could not be re-confirmed on
   2026-08-18. The first two reasons stand without it.
 
-A commit predating 2026-08-18 is judged by the rules in force when it was written, per
-`AGENTS.md §7.3`.
+A commit predating 2026-08-18 is judged by the rules in force when it was written.

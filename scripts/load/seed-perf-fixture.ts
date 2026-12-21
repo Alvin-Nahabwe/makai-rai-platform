@@ -1,6 +1,6 @@
 /**
  * NFR-PERF-04's fixture (SRS line 3208) on a loopback database, for the load step V runs on the candidate
- * (scripts/load/save-decisions.mjs --manifest). Read per project (ruling R17-10): one organisation; 3 projects; in each,
+ * (scripts/load/save-decisions.mjs --manifest). Read per project: one organisation; 3 projects; in each,
  * every question of the running content answered with 5 versions, 60 findings, 40 evidence files, and 3 seals in each of
  * the three stages; plus ten seats for the load script's ten virtual users, one owner and nine admins (R17-1 (d)).
  *

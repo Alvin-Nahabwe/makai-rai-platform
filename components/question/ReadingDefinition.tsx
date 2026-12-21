@@ -5,7 +5,7 @@ import type { DefinedEntry } from '@/lib/vocabulary/types';
 import './reading.css';
 
 /**
- * A vocabulary definition printed in the reading view WITH its term (design review S4-1): "Finding: <the vocabulary's
+ * A vocabulary definition printed in the reading view WITH its term: "Finding: <the vocabulary's
  * sentence>", so a reader can tell which sentence defines which word. The term is the vocabulary entry's own word; the
  * sentence is the kit's Definition, unchanged. One paragraph each, so each definition is the block of its term.
  */

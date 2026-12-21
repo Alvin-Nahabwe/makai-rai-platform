@@ -231,7 +231,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
   }
 
   function onRetry(): void {
-    // The Retry leaves with the failure line: focus moves first to the button that sends, which stays, busy (D-398, UX-42).
+    // The Retry leaves with the failure line: focus moves first to the button that sends, which stays, busy (UX-42).
     (state.failedIn === 'issuing' ? issueRef : generateRef).current?.focus();
     dispatch({ kind: 'retry' });
     if (state.failedIn === 'issuing') void issue(); else void generate();

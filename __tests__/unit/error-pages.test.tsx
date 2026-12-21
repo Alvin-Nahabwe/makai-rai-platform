@@ -24,7 +24,7 @@ import { PRODUCT_NAME, pageTitle } from '@/lib/ui/title';
 import { escapeRe } from '../helpers/escapeRe';
 
 /**
- * Plan 1B Task 14 (lane 7 D5): the error page, the last-resort error page and the two not-found pages. The root not-found
+ * Plan 1B Task 14: the error page, the last-resort error page and the two not-found pages. The root not-found
  * page is in the gate frame's look, drawn with lib/errors/frame.ts's inline role-token styles on the server, with no
  * stylesheet and no GateFrame: its entry is on every page's first load (the owner's ruling of 15 November, after lane 7's
  * measurement). The error and last-resort pages keep their look until a later release (a listed departure: in a client

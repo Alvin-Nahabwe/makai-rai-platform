@@ -135,7 +135,7 @@ test('UX-06 R8: to-do counts come before recorded counts; status is words in ink
 
 test('NFR-A11Y-02 FR-PRJ-03: keyboard only, an owner opens S-10, archives with the inline confirmation, and sees the banner', async ({ browser }) => {
   const page = await signedIn(browser, fx.members.owner);
-  // From the projects list: Home now shows one project's stages (plan 1B Task 10), not a card per project.
+  // From the projects list: Home now shows one project's stages, not a card per project.
   await page.goto(path('/projects'));
   // Anchored to the whole text: the kit Table's focusable scroll region also holds the name in its text, and Enter does nothing there.
   await tabUntil(page, new RegExp(`^${escapeRe(KEYBOARD_NAME)}$`));
@@ -209,7 +209,7 @@ test('L5-4 D-398: Archive opens on Cancel; while the request is held the confirm
   await expect(page.getByText(PROJECT_WRITE_COPY.archive.archiving)).toBeVisible();
   await expect(confirm).toBeFocused();
   await expect(confirm).toHaveAttribute('aria-busy', 'true');
-  await page.keyboard.press('Enter');   // a second press on the busy confirm button sends nothing (register D-386)
+  await page.keyboard.press('Enter');   // a second press on the busy confirm button sends nothing
   release();
   await expect(page.getByText(PROJECT_WRITE_COPY.archive.archived)).toBeVisible();
   await expectFocusOnArchiveControl(page);
@@ -484,7 +484,7 @@ test('SPEC-2 F8: a 422 on a field in the closed details opens them and shows the
   await owner.getByRole('button', { name: 'Archive project' }).last().click();
   await expect(owner.getByRole('status').filter({ hasText: PROJECT_WRITE_COPY.forbidden })).toBeVisible();
   await expect(owner.getByRole('button', { name: 'Archive project' })).toBeDisabled();
-  await expect(owner.locator('.archive-control')).toBeFocused();   // ruling L5-4: the stop path leaves focus on the control's container
+  await expect(owner.locator('.archive-control')).toBeFocused();   // The stop path leaves focus on the control's container
 });
 
 test('FR-PRJ-01: an assessor creates a project with every descriptive field and edits one; S-10 shows both', async ({ browser }) => {
@@ -500,7 +500,7 @@ test('FR-PRJ-01: an assessor creates a project with every descriptive field and 
   await page.getByLabel('Funding source').fill('GIZ');
   await page.getByLabel('Regulatory context').fill('A national data-protection act');
   await page.getByLabel(PROJECT_FORM_COPY.labels.developmentStage).selectOption('development');
-  // the two dates are the kit's DateField: three boxes each (plan 1B Task 13)
+  // the two dates are the kit's DateField: three boxes each
   await page.locator('#projectStart-day').fill('1');
   await page.locator('#projectStart-month').fill('9');
   await page.locator('#projectStart-year').fill('2026');
@@ -675,7 +675,7 @@ for (const width of [1280, 360, 320]) {
 }
 
 test('NFR-SEC-11 FR-PRJ-01: hostile project text shows as text on S-08, S-10 and S-32', async ({ browser }) => {
-  // A Viewer: Home (plan 1B Task 10) names every active project only in a Viewer's "Still open"; a person who records
+  // A Viewer: Home names every active project only in a Viewer's "Still open"; a person who records
   // sees one project's stages, which need not be this one. S-10 and S-32 read the same for every role.
   const page = await signedIn(browser, fx.members.viewer);
   failOnDialog(page);
@@ -711,7 +711,7 @@ test('FR-RM-04 UX-06 UX-07: each stage count on S-10 and S-08 is a whole number 
   test.setTimeout(120_000);
   const sentinels = { 'pre-processing': [41], 'in-processing': [29], 'post-processing': [13] };
   const sum = Object.values(sentinels).reduce((n, [count]) => n + count, 0);
-  // Fixture text with no digits: Home (plan 1B Task 10) lists an Owner's findings with no mitigation by title, and the
+  // Fixture text with no digits: Home lists an Owner's findings with no mitigation by title, and the
   // default titles ("Fixture title 83") would put the sum on the page as the team's own words, not as a count.
   const sentinelOrg = await buildOrg({ label: 'prjsent', text: (field) => `Sentinel ${field}` });
   // The organisation's name carries buildOrg's random run id, whose digits can be the sum (about one id in 150 holds a whole

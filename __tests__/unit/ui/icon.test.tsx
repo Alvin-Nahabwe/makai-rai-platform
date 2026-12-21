@@ -4,14 +4,14 @@ import { Icon } from '@/components/ui/Icon';
 import { ICONS } from '@/components/ui/icons';
 import type { IconName } from '@/components/ui/types';
 
-/** Plan 1A Task 3, spec 7.5: one open-licensed set, inline SVG, one stroke weight, hidden from assistive technology. */
+/** One open-licensed set, inline SVG, one stroke weight, hidden from assistive technology. */
 
 const NAMES: readonly IconName[] = ['home', 'folder', 'flag', 'book-open', 'circle-help', 'users', 'building-2', 'user', 'log-out',
   'sun', 'moon', 'menu', 'x', 'chevron-left', 'chevron-right', 'chevron-down', 'chevrons-up-down', 'arrow-up',
   'paperclip', 'download', 'plus', 'info', 'triangle-alert', 'wifi-off', 'archive', 'clock', 'external-link', 'circle-check',
-  // Lane 4 Task B round 1: "Edit project details" on S-10 (fetched 15 Nov 2026 with the owner's approval).
+  // "Edit project details" on S-10 (fetched 15 Nov 2026 with the owner's approval).
   'pencil',
-  // D-014: the rail's "Report a problem" icon (fetched 3 Dec 2026 with the owner's approval).
+  // The rail's "Report a problem" icon (fetched 3 Dec 2026 with the owner's approval).
   'mail'];
 
 describe('Icon', () => {

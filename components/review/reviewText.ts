@@ -87,7 +87,7 @@ export function previewLines(p: SealPreview, sealNumber: number, reasonLabels: R
 export const SEAL_STATUS = Object.freeze({
   sending: REVIEW_COPY.confirm.sending,
   slow: REVIEW_COPY.confirm.slow,
-  // Task 18 Q1: the seal may have arrived, and Retry replays the same request id, so "It will not seal twice." is true.
+  // The seal may have arrived, and Retry replays the same request id, so "It will not seal twice." is true.
   lost: REVIEW_COPY.confirm.lost,
 });
 
@@ -102,9 +102,9 @@ export function draftsHref(orgSlug: string, projectId: string, stage: Stage): st
 }
 
 /**
- * "What sealing means" (AL-2's link, contract G050): Help's section of that name (plan 1A Task 12, W2). The link's words are
+ * "What sealing means" (AL-2's link, contract G050): Help's section of that name. The link's words are
  * HELP_COPY.sealing.heading, imported by the server pages that print it; this module is imported by client components, so
- * it does not import the Help copy itself (ruling X-2).
+ * it does not import the Help copy itself.
  */
 export const SEAL_PROOF_HREF = '/help#what-sealing-means';
 
@@ -193,7 +193,7 @@ export function isReviewBody(v: unknown): v is StageReviewView {
 }
 
 /**
- * The open form's lost reply (Task 18 Q1). Pressing the form's button again replays the same request id for the same
+ * The open form's lost reply. Pressing the form's button again replays the same request id for the same
  * stage and note (requestIdFor), so "It will not open twice." is true.
  */
 export const OPEN_LOST = REVIEW_COPY.open.lost;

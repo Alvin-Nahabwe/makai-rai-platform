@@ -27,7 +27,7 @@ const { TERM_ASSESSOR } = await import('@/lib/vocabulary/terms');
 const { GATE_COPY } = await import('@/lib/shell/copy');
 
 /**
- * Plan 1B Task 6 (rulings L5-14, L5-15): S-04 in the gate frame's public variant. The card says who invited the person, as
+ * Plan 1B Task 6: S-04 in the gate frame's public variant. The card says who invited the person, as
  * what, what that role means (the vocabulary's sentence), and until when; the frame's route is this door's steps. An
  * unusable link shows M-23 under its heading and nothing about the organisation, role or inviter, in the card or the frame.
  */

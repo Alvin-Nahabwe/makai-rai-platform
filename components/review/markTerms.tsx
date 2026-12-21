@@ -5,7 +5,7 @@ import { TERM_MITIGATION_PLAN } from '@/lib/vocabulary/terms';
 import type { VocabularyEntry } from '@/lib/vocabulary/types';
 
 /**
- * Marking a term inside a fixed text, such as a heading or a line built from copy (spec 6; lane 6, B4): the words stay
+ * Marking a term inside a fixed text, such as a heading or a line built from copy: the words stay
  * as written and the first use of the term is wrapped in `Term`, reading a use as the first-use rule does
  * (lib/vocabulary/firstUse.ts). No styles, so a component that repeats on a page (SealMarker) can use it.
  */

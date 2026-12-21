@@ -6,7 +6,7 @@ import type { LoadedContent } from '@/types/content';
 import type { DraftRecord } from '@/lib/data/documents';
 import type { SealedDecision, SealedFinding, SnapshotStage } from '@/lib/documents/resolve';
 
-/** Hand-built draft records over the fixture bundle (path to outputs, Task 8): decisions, findings and a whole record, with fixture ids only. */
+/** Hand-built draft records over the fixture bundle: decisions, findings and a whole record, with fixture ids only. */
 export const TAKEN: UtcInstant = '2026-11-19T14:05:09.000Z';
 export const CV: ContentRef = { contentVersionId: 'cv1', semver: '0.0.1-fixture', contentHash: 'h' };
 const user = (name: string): UserRef => ({ userId: `u-${name}`, name, formerMember: false });

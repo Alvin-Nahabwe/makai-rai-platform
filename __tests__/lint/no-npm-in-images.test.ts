@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 /**
- * The npm CLI that ships in the `node:22-alpine` base image carries cross-spawn 7.0.6 (CVE-2026-137199, register row D-456), and
+ * The npm CLI that ships in the `node:22-alpine` base image carries cross-spawn 7.0.6 (CVE-2026-137199), and
  * a container scan fails on it. Neither production image needs npm to do its job: the web image runs `node server.js`, and the
  * migrator runs Prisma from the project's own `node_modules`. So the `runner` and `migrator` stages delete npm, its two bin links
  * and `npx`, and the migrator gets a small stand-in `npx` (`docker/npx-standin.sh`) so that every operator command written as

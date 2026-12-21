@@ -139,7 +139,7 @@ it('NFR-PERF-04: a 429 during sign-in is waited out (Retry-After, else 2 s) for 
   expect(signInRetryDelay(429, '61', 0)).toBeNull(); // a single wait longer than the whole budget
 });
 
-// ---- what the run records and reports (C4 round 1 items 6 and 7) -------------------------------------------
+// ---- what the run records and reports -------------------------------------------
 
 const API_JSON = { apiJson: true };
 const fill = (s: ReturnType<typeof newStats>, key: string, n: number, status: number, ms: number, answer: object = {}) => {

@@ -25,7 +25,7 @@ import { NewerLegalTextNotice } from '@/components/legal/NewerLegalTextNotice';
  * label; the rail picks one by the address. Only each organisation's slug and name, and never the account's
  * platform role field, are passed on (lib/shell/data.ts). The warning stays outside AppShell, before it.
  *
- * `project` is the `@project` parallel-route slot (owner ruling R4): on a project's pages, the rail's project block and the
+ * `project` is the `@project` parallel-route slot: on a project's pages, the rail's project block and the
  * narrow top bar's project context, read on the server past the project page's own gates (app/(authenticated)/@project/…,
  * lib/shell/project.ts); on every other address nothing, including after a client-side navigation away from a project.
  */

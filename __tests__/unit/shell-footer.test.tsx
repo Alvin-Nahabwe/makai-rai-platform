@@ -66,7 +66,7 @@ describe('skip link', () => {
   });
 
   it('UX-04: every <main> under app/ carries the skip-link target and a tab stop', () => {
-    // The signed-in pages' <main> is AppShell's (plan 1A Task 11), so that file is read too.
+    // The signed-in pages' <main> is AppShell's, so that file is read too.
     const tags = [...mainTagsUnder('app'), ...mainTagsIn('components/layout/AppShell.tsx')];
     expect(tags.length, '<main> tags found under app/ and in AppShell').toBeGreaterThanOrEqual(6);
     expect(tags.map(([file]) => file), 'the signed-in main').toContain('components/layout/AppShell.tsx');

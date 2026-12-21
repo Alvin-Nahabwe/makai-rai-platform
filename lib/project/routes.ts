@@ -11,7 +11,7 @@ import type { LoadedContent } from '@/types/content';
 import { STAGES, type ScopeAnswer, type Stage } from '@/types/record';
 
 /**
- * The project page's per-stage routes (lane 4 Task A; spec 7.2, 9.2; plan 1C Task 8): each stage as a row of marks, one per
+ * The project page's per-stage routes: each stage as a row of marks, one per
  * question in question order, its tally, and its questions with no decision in words. The marks are the stage page's
  * (lib/question/stagePage.ts), shaped from the same exported helpers with the same rule, so S-10 and S-11 agree for the
  * same stored data (__tests__/integration/project-routes.test.ts pins it). Server only: nothing here reaches the client

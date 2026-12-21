@@ -41,7 +41,7 @@ export const metadata: Metadata = { title: pageTitle(ORG_COPY.titles.invitation)
  * same soft-identity behaviour (an invalid/expired/revoked session is
  * "anonymous" here, not an error) without this page ever seeing the token.
  *
- * In the gate frame's public variant since plan 1B Task 6 (rulings L5-14, L5-15): the card says who invited the person, as
+ * In the gate frame's public variant since plan 1B Task 6: the card says who invited the person, as
  * what, what that role means (the vocabulary's sentence, plain text) and until when; the frame's route is this door's
  * steps. Signed out: Your details, Accept the terms, Join, following the new-account form's step (InvitationRoute in the
  * frame's routeSlot, ruling L5-28). The frame is GatePublicFrame and the card AuthCardBase, so the first visit carries

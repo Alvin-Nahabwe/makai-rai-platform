@@ -6,7 +6,7 @@ import './OrgChooser.css';
 export type OrgChoice = { slug: string; name: string; roleLabel: string };
 
 /**
- * S-07's list (plan 1B Task 8, ruling L5-17): one item plate per organisation the person is an active member of, each
+ * S-07's list: one item plate per organisation the person is an active member of, each
  * linking to that organisation's Home and saying the person's role there ("You are an Owner"). `roleLabel` is the role with
  * its article from `roleWithArticle` (lib/org/copy.ts), chosen through the fixed role map, never a raw value. The list keeps
  * role="list" because Safari drops the list role from a list styled `list-style: none`. Server code: ORG_COPY is server-only.

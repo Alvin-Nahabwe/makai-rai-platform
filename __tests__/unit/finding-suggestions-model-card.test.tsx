@@ -5,7 +5,7 @@ import { TERM_MODEL_CARD } from '@/lib/vocabulary/terms';
 import type { ContentControl } from '@/types/content';
 
 /**
- * Lane 6, FX3 (S-15, ruling X-5): the finding page defines "model card" once, on the first listed control whose description
+ * Lane 6, FX3 (S-15): the finding page defines "model card" once, on the first listed control whose description
  * uses it, because the cards repeat on a page and ControlCard defines nothing unless asked. IP-05's fixture controls are
  * C-13, C-15 and C-18, in that order.
  */

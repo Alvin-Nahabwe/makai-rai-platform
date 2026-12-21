@@ -48,7 +48,7 @@ function ChangeSummary({ item }: { item: AcceptanceChange & { lastAccepted: stri
 }
 
 /**
- * S-05's body (plan 1B Task 7; spec 9.8): the texts the person must accept (mode `required`) or may accept (`offer`), each
+ * S-05's body: the texts the person must accept (mode `required`) or may accept (`offer`), each
  * with its box. A text accepted before at an older version first says which text changed, from which version to which,
  * the plain summary of what changed (LEGAL_CHANGE_SUMMARIES, owner-approved, server-only), and links its full words; a
  * first acceptance shows none of that. When a required text changed, the heading is "The terms have changed". Each text's

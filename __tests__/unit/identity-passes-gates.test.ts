@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Identity } from '@/lib/auth/identity';
 
 /**
- * `identityPassesGates` (plan 1A Task 12, ruling L2-67): whether an identity already resolved would pass requireIdentity()'s
+ * `identityPassesGates`: whether an identity already resolved would pass requireIdentity()'s
  * second and third gates on a page that exempts nothing. The Help layout uses it to decide between the signed-in shell and
  * the public header, so a person who owes a password change or an acceptance never gets a rail they cannot use.
  */

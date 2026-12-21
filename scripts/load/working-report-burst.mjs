@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Measures the working report PDF under a workshop-sized burst (path to outputs, Task 16; design §5).
+// Measures the working report PDF under a workshop-sized burst.
 //
 //   LOAD_BASE_URL=http://localhost:3310 LOAD_ORG_SLUG=<slug> LOAD_EMAIL=<assessor email> LOAD_PASSWORD=<password> \
 //     MAKRAI_CONTENT_ROOT=<fixture content root> node scripts/load/working-report-burst.mjs

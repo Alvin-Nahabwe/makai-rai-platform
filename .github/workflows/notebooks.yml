@@ -1,5 +1,5 @@
 # The notebook job (FR-SUG-07): checks each released notebook against the SHA-256 in data/resources.json and runs every
-# notebook source in a locked environment. Separate from ci.yml so its minutes (RK-24) are spent only when a notebook input
+# notebook source in a locked environment. Separate from ci.yml so its minutes are spent only when a notebook input
 # changes. Read-only token, and it runs on a GitHub-hosted runner only.
 name: Notebooks
 
@@ -56,7 +56,7 @@ jobs:
             echo "notebooks/requirements.txt does not exist yet and there is no notebook source to run"
           fi
 
-      # The tests of the evidence checker, the dataset helper in each notebook and the executor (C-NB fix round 1).
+      # The tests of the evidence checker, the dataset helper in each notebook and the executor.
       # They run in the locked environment the previous step built, so they need no network and no dataset.
       - name: Test the notebook tools
         if: ${{ hashFiles('notebooks/requirements.txt') != '' }}

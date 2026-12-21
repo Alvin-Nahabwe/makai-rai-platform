@@ -14,7 +14,7 @@ import { SHELL_COPY } from '@/lib/shell/copy';
 const noSubscription = () => () => undefined;
 
 /**
- * The "Report a problem" dialog (D-014): the help address as selectable text, then Cancel (first, so it takes focus: Dialog
+ * The "Report a problem" dialog: the help address as selectable text, then Cancel (first, so it takes focus: Dialog
  * focuses the first focusable element), Copy address, and Open email, a link to a `mailto:` whose body opens with this page's
  * address without its query or fragment (lib/help/reportMailto.ts). Nothing is sent or stored by the platform.
  *

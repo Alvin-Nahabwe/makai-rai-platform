@@ -8,7 +8,7 @@
    door page loads. */
 
 /* ── The frame ── */
-/* It fills the viewport at every width, as the shell does, so the site footer never floats mid-screen (review M-3). */
+/* It fills the viewport at every width, as the shell does, so the site footer never floats mid-screen. */
 .gate {
   min-block-size: 100vh;
   background-color: var(--color-ground);
@@ -39,7 +39,7 @@ body:has(.gate--public) {
 .gate__header {
   background-color: var(--color-shell);
   color: var(--color-shell-ink);
-  /* A 1 px edge between the navy and the page (review I-5): in dark mode the shell and the ground are 1.04:1 apart. A border,
+  /* A 1 px edge between the navy and the page: in dark mode the shell and the ground are 1.04:1 apart. A border,
      so forced colours keep the edge too (M-2). The band's is on its block end; the column's, on its inline end (below). */
   border-block-end: 1px solid var(--color-border-container);
 }
@@ -62,7 +62,7 @@ body:has(.gate--public) {
 
 .gate__logo {
   display: block;
-  /* Narrower than the logo (a band at 200 % zoom), it shrinks whole instead of squashing (D1 closing review CR-1). */
+  /* Narrower than the logo (a band at 200 % zoom), it shrinks whole instead of squashing. */
   max-inline-size: 100%;
   block-size: auto;
   margin-block-end: var(--space-1);
@@ -138,7 +138,7 @@ body:has(.gate--public) {
   font-size: var(--font-size-h2);
 }
 
-/* 24rem, not 30rem: the query measures the card's content box, which is under 30rem on every default card (review R2-1). */
+/* 24rem, not 30rem: the query measures the card's content box, which is under 30rem on every default card. */
 @container (width < 24rem) {
   .gate__card h1 {
     font-size: var(--font-size-h2);

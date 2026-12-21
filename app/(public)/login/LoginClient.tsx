@@ -22,11 +22,11 @@ import { Button } from '@/components/ui/Button';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { TextInput } from '@/components/ui/TextInput';
 
-/** Owner copy (C4 ruling SC-1): the admission's 503 `sign_in_busy` (lib/auth/signInAdmission.ts). */
+/** Owner copy: the admission's 503 `sign_in_busy` (lib/auth/signInAdmission.ts). */
 export const SIGN_IN_BUSY = SIGN_IN_COPY.busy;
-/** Owner copy (C4 ruling SC-1): any other failure on the server, a database outage included. */
+/** Owner copy: any other failure on the server, a database outage included. */
 export const SIGN_IN_SERVER_PROBLEM = SIGN_IN_COPY.serverProblem;
-/** Owner copy (C4 ruling F2): no readable answer came back (a lost connection, or a gateway's HTML error page). */
+/** Owner copy: no readable answer came back (a lost connection, or a gateway's HTML error page). */
 export const SIGN_IN_CONNECTION_LOST = SIGN_IN_COPY.connectionLost;
 
 /** The admission's 429 `rate_limited`, with the wait its url carries in `code`, in whole minutes rounded up. */
@@ -246,14 +246,14 @@ export interface LoginViewProps {
 }
 
 /**
- * S-01's markup for a given state (FR-ACC-05), in the gate frame's card (plan 1B Task 2): the heading; the signed-out line
+ * S-01's markup for a given state (FR-ACC-05), in the gate frame's card: the heading; the signed-out line
  * when the last session in this tab ended by the clock; the success notice; the form, with the error line beside the
  * submit button (spec 9.7); then the footer. It offers no way to make an account: accounts come only from an invitation,
  * and the footer says so.
  */
 export function LoginView(v: LoginViewProps) {
   if (v.confirm) {
-    // Signed in already: only the question is left on this page (D16), as its heading (ruling L5-27), with no link away.
+    // Signed in already: only the question is left on this page (D16), as its heading, with no link away.
     return (
       <AuthCard title={v.confirm.who === 'other' ? AUTH_COPY.otherTextTitle : AUTH_COPY.unknownTextTitle}>
         <OtherAccountTextConfirm kind={v.confirm.who} removing={v.confirm.removing} leaving={v.confirm.leaving} message={v.confirm.message}

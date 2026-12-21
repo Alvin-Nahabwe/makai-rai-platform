@@ -66,7 +66,7 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
 
   async function deleteAndSignOut(): Promise<void> {
     setBusy(true);
-    // Not signed out (ruling L5-11): no navigation. The drafts are already gone, so the warning closes (d2-sfh-2 finding 2)
+    // Not signed out: no navigation. The drafts are already gone, so the warning closes
     // and the rail's status line says the person is still signed in.
     if (!(await deleteDraftsAndSignOut(userId, onPhase))) {
       setBusy(false);

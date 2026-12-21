@@ -1,5 +1,5 @@
 /**
- * Content retention (ruling T6-R4, register D-454): every content version that a `/2` seal names, or that a sealed line's
+ * Content retention: every content version that a `/2` seal names, or that a sealed line's
  * raising decision version was saved under, stays listed in `data/content/index.json`, with its files, in every later
  * release. A delisted version makes the documents of those seals fail to render.
  *

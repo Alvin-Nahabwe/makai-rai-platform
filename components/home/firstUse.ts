@@ -18,7 +18,7 @@ export type RecorderSection = 'next' | 'assigned' | 'since' | 'lead' | 'stages';
  * The recorder's two columns, in document order (= reading order). With a next step, the sketch's composition: the next
  * step, "Assigned to you" and "Since…" on the left; the lead lists and the stages on the right. Without one (an Owner or
  * Admin who has not recorded, spec 9.1), the stages and the lead lists take the left, main column so the stages start in
- * the first view and their "Next:" links are the way in; "Assigned to you" and "Since…" move to the right (fix round 2, #8).
+ * the first view and their "Next:" links are the way in; "Assigned to you" and "Since…" move to the right.
  */
 export function recorderColumns(data: Extract<HomeData, { variant: 'recorder' }>): [RecorderSection[], RecorderSection[]] {
   return data.next === null ? [['lead', 'stages'], ['assigned', 'since']] : [['next', 'assigned', 'since'], ['lead', 'stages']];

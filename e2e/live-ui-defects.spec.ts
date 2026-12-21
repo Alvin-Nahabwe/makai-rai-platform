@@ -110,7 +110,7 @@ test.describe('U12 (c): at phone width the members and accounts tables keep ever
   /**
    * An account whose name holds one long word with no break in it, dated before every other so it is on the accounts
    * page's first 50 rows. Such a word made the table wider than its wrapper between the card threshold and the table's
-   * natural width, and the wrapper scrolled the row actions out of sight (plan 1A Task 19 fix round 1, item A6).
+   * natural width, and the wrapper scrolled the row actions out of sight.
    */
   const LONG_NAME_EMAIL = `u12c-long-name-${Date.now()}@fixture.test`;
 
@@ -174,7 +174,7 @@ test.describe('U12 (c): at phone width the members and accounts tables keep ever
   }
 
   /**
-   * The selectors of both pages, which are the kit's Table (plan 1A Task 19): the table, its column headings, its cells
+   * The selectors of both pages, which are the kit's Table: the table, its column headings, its cells
    * and the narrow layout's label in a cell, which the kit writes as a span hidden from assistive technology
    * (`.ui-table__cell-label`); each row is named by a row header.
    */
@@ -202,7 +202,7 @@ test.describe('U12 (c): at phone width the members and accounts tables keep ever
       actions: '.ui-table button',
       expected: [/^Deactivate /],
       // 768, 900 and 1024: a tablet, a small laptop and a tablet in landscape, where the table's wrapper is wider than the
-      // kit's 640 px card threshold, so the six columns must fit it (fix round 1, item A6).
+      // kit's 640 px card threshold, so the six columns must fit it.
       widths: [320, 390, 768, 900, 1024],
       s: KIT_TABLE,
     },

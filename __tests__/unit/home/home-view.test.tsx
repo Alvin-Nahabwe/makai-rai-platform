@@ -17,7 +17,7 @@ import { decode, textOf } from '../../helpers/markup';
 import { HOSTILE_STRINGS } from '../../helpers/hostile';
 
 /**
- * Plan 1B Task 10: Home, every variant, as static markup (the page's components are server components; LocalTime writes
+ * Home, every variant, as static markup (the page's components are server components; LocalTime writes
  * the UTC day on the server render). One case per variant and per state the brief lists, the principle-7 checks, the
  * first-use definitions, and the unsaved-changes line's rule (its sentence is a pure function of the draft store).
  */

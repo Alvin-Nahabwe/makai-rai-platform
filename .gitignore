@@ -30,9 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env files. Every `.env.<name>` is ignored except two: the template, and
+# `.env.new`, which the production checkout's deploy step leaves behind
+# when a write fails. The pre-deploy check (docs/runbooks/deployment.md,
+# 8.2) relies on `git status` showing that file.
 .env
+.env.*
 !.env.example
+!.env.new
 
 # vercel
 .vercel
@@ -47,38 +52,22 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 
-# Task 10: Playwright storageState files are live session cookies for the
-# 20-user fixture (e2e/fixtures/auth.setup.ts) — credential material, not
-# source, and regenerated fresh on every `npm run test:e2e` run.
+# Playwright storageState files: live session cookies for the end-to-end
+# fixture accounts (e2e/fixtures/auth.setup.ts). Credential material, written
+# fresh by every end-to-end run.
 /e2e/fixtures/.auth/
 
-# Agent-tooling scratch directories. These hold working material for the
-# assistants that build this project — briefs, ledgers, per-task reports,
-# plugin caches. None of it is source, and none of it is meaningful to anyone
-# reading the repository.
-#
-# Ignored at the ROOT rather than by a nested .gitignore inside each directory:
-# a nested file only protects a subtree that already exists, so a newly
-# installed plugin writing to a new top-level path is unprotected until someone
-# notices. /.impeccable/ is exactly that case — the plugin was installed on
-# 2026-08-17 and writes hook.cache.json into the project root.
-#
-# Note the standing hazard, recorded because it has already cost this project
-# real work: material under these paths is INVISIBLE to review and is destroyed
-# by `git clean -fdx`. A regression probe for D-185 was lost that way. If
-# something here becomes evidence for a claim, commit it somewhere else first —
-# never cite a path under an ignored directory from a commit message or a code
-# comment (see docs/COMMIT_CONVENTION.md and register row D-207).
+# Scratch directories of development tooling. Ignored here, at the root,
+# because a nested .gitignore protects only a directory that already exists.
+# Nothing under them is reviewed and `git clean -fdx` deletes them, so never
+# cite one of these paths from a commit message or a code comment
+# (docs/COMMIT_CONVENTION.md).
 /.superpowers/
 /.impeccable/
 
-# Working material for the team and its tooling — deliberately NOT in this
-# repository. A repository holds the software and what is needed to build, run,
-# review and operate it. It is not a filing cabinet for planning notes, audit
-# transcripts, agent instructions, or a project-management ledger.
-#
-# These files remain on disk (the tooling reads them) and are version-controlled
-# separately in ../toolkit-process.
+# The maintainers' working material: planning notes, review records and
+# instructions for their tooling. It is kept outside this repository; these
+# entries keep a local copy from being committed.
 AGENTS.md
 CLAUDE.md
 /docs/SKILLS_INVENTORY.md
@@ -97,8 +86,6 @@ CLAUDE.md
 /__tests__/lint/register-integrity.test.ts
 /scripts/audit-coverage-diff.sh
 
-# Throwaway lint probes written into app/ by
-# __tests__/lint/effective-config.test.ts. They are deliberate lint
-# violations and must never be committed; the test also sweeps stale ones
-# before writing, so a killed run cannot leave the lint gate red.
+# Lint probes that __tests__/lint/effective-config.test.ts writes into app/.
+# They are deliberate lint violations and must never be committed.
 /app/__effective_config_probe*.ts

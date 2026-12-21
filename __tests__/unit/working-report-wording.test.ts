@@ -10,7 +10,7 @@ import { contentWith } from '../helpers/contentWith';
 import { TAKEN, fullRecord } from '../helpers/draftRecord';
 
 /**
- * Fix wave item 11 (final review M1, M2): the screen and the PDF of the working report say one thing one way. The screen's wording is
+ * Fix wave item 11: the screen and the PDF of the working report say one thing one way. The screen's wording is
  * kept (no test pinned the PDF's): an empty draft field reads "Not recorded yet" (an issued document keeps "Not recorded"); an open
  * item's place reads "<stage>, question <id>"; a control's notebook reads "notebook available".
  */

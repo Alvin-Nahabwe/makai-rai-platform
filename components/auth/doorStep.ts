@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * Which step of a door page the person is on, when that step changes in the browser and the page's server parts must
- * follow it (plan 1B fix round 2, rulings L5-27 and I-6): the route in the gate frame's column and the card's heading are
+ * follow it: the route in the gate frame's column and the card's heading are
  * rendered outside the client form that knows the step. One store per page; the server and the first render see
  * `initial`, so the page's HTML never depends on the browser.
  */

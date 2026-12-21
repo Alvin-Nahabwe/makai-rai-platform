@@ -1,6 +1,6 @@
 /**
  * The words of Guidance: the framework page (S-26), the controls page (S-27) and the research sources list on S-26
- * (copy audit D, EX1 to EX24, as ruled for plan 1A Task 19). Server only: no client file may import it (ruling X-2).
+ * (copy audit D, EX1 to EX24, as ruled for plan 1A Task 19). Server only: no client file may import it.
  */
 export const GUIDANCE_COPY = Object.freeze({
   titles: Object.freeze({ framework: 'Framework', controls: 'Controls' }),

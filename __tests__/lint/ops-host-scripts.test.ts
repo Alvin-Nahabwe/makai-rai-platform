@@ -1395,7 +1395,7 @@ describe('ssh: the operator key, then a TOTP code', () => {
   });
 
   it('no NOPASSWD rule is tracked', () => {
-    // GUARD ONLY (D-01). Nothing in the repository holds a sudo rule today, so this can
+    // GUARD ONLY. Nothing in the repository holds a sudo rule today, so this can
     // fail only if one is added; it is not evidence about the host. The proof for M0-10
     // is the live check after the old key is removed: `sudo -l -U <operator>` lists no
     // NOPASSWD entry. Tracked and new files both count, as in runbook-paths.test.ts.
@@ -1748,7 +1748,7 @@ function runbookCommands(): Array<{ file: string; command: string }> {
 }
 
 // ---------------------------------------------------------------------------
-// The hourly synthetic journey (Task 20b)
+// The hourly synthetic journey
 
 /**
  * GitHub's `schedule` fires hours late or not at all, and the project publishes

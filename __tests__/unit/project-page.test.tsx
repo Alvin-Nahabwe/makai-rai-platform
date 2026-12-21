@@ -19,7 +19,7 @@ import type { ProjectRoutes, StageRoute } from '@/lib/project/routes';
 import type { ContinueTarget } from '@/lib/home/types';
 
 /**
- * S-10 rebuilt to the Route sketch (lane 4 Task A; spec 9.2, 7.1, 7.2, 7.5; plan 1C Task 8; owner ruling R5): each stage is
+ * S-10 rebuilt to the Route sketch: each stage is
  * a vertical line whose sections are stops, in this order: the stage's name, Still open in this stage, Recorded so far,
  * Reviews, and a last stop with the next question and "All questions in this stage". The page's one primary action sits on
  * the line of the stage the person last saved in; the quiet "This project" row is at the foot with Archive last.
@@ -558,7 +558,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const row = owner.slice(owner.indexOf('<nav class="project-actions"'));
     expect(row).toMatch(new RegExp(`^<nav class="project-actions" aria-labelledby="project-actions-heading"><h2 id="project-actions-heading">${P.thisProject}</h2>`));
     const order = [`>${P.findings}</a>`, `>${P.overview.downloadRecords}</a>`, `>${P.editProjectDetails}</a>`, 'Archive project'].map((w) => row.indexOf(w));
-    // Each link of the row has its sketch icon; Edit project details has the pencil (round 1).
+    // Each link of the row has its sketch icon; Edit project details has the pencil.
     expect(row).toMatch(new RegExp(`href="/orgs/o/projects/p1/edit"><svg class="ui-icon"[^>]*><path d="M21\\.174 6\\.812[^"]*"></path><path d="m15 5 4 4"></path></svg>${P.editProjectDetails}</a>`));
     expect(order.every((i) => i > -1), order.join(',')).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

@@ -358,7 +358,7 @@ export function checkCoverage(i: CoverageInput): CoverageResult {
   for (const a of actionById.values()) {
     if (a.action === 'reword' && (typeof a.text !== 'string' || a.text.trim() === '')) fail(`reword of ${a.id} has no text`);
   }
-  // R-61: a proposal states the stem it revises; a stem that is not the v0.5.0 one means the wrong input.
+  // A proposal states the stem it revises; a stem that is not the v0.5.0 one means the wrong input.
   for (const a of actionById.values()) {
     const q = baseById.get(a.id);
     if (q !== undefined && q.text !== a.originalText) fail(`originalText of ${a.id} is not the v0.5.0 stem`);

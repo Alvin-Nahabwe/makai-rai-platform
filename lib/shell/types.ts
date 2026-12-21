@@ -2,9 +2,9 @@ import type { IconName } from '@/components/ui/types';
 import type { Stage } from '@/types/record';
 
 /**
- * The shell's data (plan 1A Task 11, ruling L2-50). Types only, so a client component can import them. What reaches the client
+ * The shell's data. Types only, so a client component can import them. What reaches the client
  * is exactly this: an organisation is its slug and its name, never another column of its row (security obligation T2), and
- * the account's platform role field is not here at all (D-10).
+ * the account's platform role field is not here at all.
  */
 
 /** One of the person's own active organisations. */
@@ -37,7 +37,7 @@ export type RailItem = {
 };
 
 /**
- * One stage of the project in context, as the rail's project block shows it (owner ruling R4): the number of questions
+ * One stage of the project in context, as the rail's project block shows it: the number of questions
  * of the stage and how many of them have no decision, both stageView's own counts (lib/data/projects.ts, `questions` and
  * `noDecision`). A stage is started when fewer questions have no decision than it holds.
  */

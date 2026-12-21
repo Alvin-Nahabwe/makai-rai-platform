@@ -3,7 +3,7 @@ name: Synthetic journey
 # A manual, off-host smoke test: `gh workflow run synthetic.yml`. It answers one
 # question during an incident: is it the host or the world? It signs in to
 # https://makrai.org as a synthetic account, saves a decision and reads it back
-# (scripts/synthetic-journey.mjs; RL 2.3), from a GitHub runner, which is not the
+# (scripts/synthetic-journey.mjs), from a GitHub runner, which is not the
 # host. The same journey runs every hour from the host (ops/host/makrai-synthetic.sh,
 # in root's crontab; ops/host/README.md, "Hourly synthetic journey (Task 20b)"). If
 # the host's journey is failing, a run here that passes points at the host and its
@@ -56,7 +56,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Reads .nvmrc rather than restating it, as ci.yml does (D-192).
+      # Reads .nvmrc rather than restating it, as ci.yml does.
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

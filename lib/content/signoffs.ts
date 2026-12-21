@@ -76,7 +76,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       // Each area's controls with every field the question page and the report show, so a control's text changed after the
       // sign-off leaves this batch unsigned (anti-goal 3).
       areas: [...c.areas.values()].map((a) => ({
-        // D-417: the name the control card shows under "Also helps with" is signed too, so a renamed area leaves this batch unsigned.
+        // The name the control card shows under "Also helps with" is signed too, so a renamed area leaves this batch unsigned.
         id: a.id, name: a.name,
         controls: (a.controls ?? []).map((id) => {
           const k = c.controls.get(id);

@@ -31,7 +31,7 @@
   min-block-size: var(--target-min);
 }
 
-/* Spec 7.1, as the question page's strip (fix round 3, S3-N4): the overdue count is an ink link; red only on the clock
+/* Spec 7.1, as the question page's strip: the overdue count is an ink link; red only on the clock
    and the word "overdue". */
 .stage-route__overdue .ui-icon,
 .stage-route__overdue-word {
@@ -129,7 +129,7 @@
 
 .stage-route__chip input {
   margin: 0;
-  /* Ink, not orange: orange is for actions and "You are here" only (design fix round 1, S3-4). */
+  /* Ink, not orange: orange is for actions and "You are here" only. */
   accent-color: var(--color-ink);
 }
 
@@ -138,7 +138,7 @@
   color: var(--color-ink);
 }
 
-/* A topic: a quiet label ON the line (design fix round 1, S3-3), in the text's column (the 42 px marks column and its
+/* A topic: a quiet label ON the line, in the text's column (the 42 px marks column and its
    gap), tied to the rule by a short tick, its count under it. The sections sit flush, so nothing breaks the line. */
 .stage-route__topic,
 .stage-route__topic-count {

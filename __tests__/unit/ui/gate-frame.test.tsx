@@ -118,7 +118,7 @@ describe('GateFrame, public (inside the (public) layout\'s own header and main)'
     const html = publicFrame(ROUTE);
     expect(html).not.toMatch(/<header|<main|<form|<a /);
     expect(hrefs(html)).toEqual([]);
-    // Ruling L5-26 (design review I-2): the light header names the platform, so the public column shows the logo alone.
+    // Ruling L5-26: the light header names the platform, so the public column shows the logo alone.
     expect(html).toMatch(/^<div class="gate gate--public"><div class="gate__header"><div class="gate__column"><div class="gate__brand"><img src="\/logo-makai-white-154\.webp" srcSet="\/logo-makai-white-154\.webp 1x, \/logo-makai-white-308\.webp 2x" width="154" height="36" alt="" decoding="async" class="gate__logo"\/><\/div>/);
     expect(html).not.toContain('gate__product');
     expect(html).toContain('<div class="gate__main"><div class="gate__card"><h1>Title</h1></div></div>');

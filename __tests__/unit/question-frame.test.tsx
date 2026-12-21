@@ -173,7 +173,7 @@ describe('the top strip (R4), shown from 1160px', () => {
     expect(words).toEqual(['3 done', '2 partly', '1 not yet', '1 not applicable', '1 personal data question answered', '16 no decision']);
     for (const i of items) expect(i).toMatch(/^<svg class="ui-mark__shape" data-shape-kind="[a-z_]+" width="16" height="16"[\s\S]*<\/svg><b>\d+<\/b> /);
     expect(tally).toContain('data-mark-kind="done"');
-    // Named by a label, not a heading: no heading comes before the page's h1 (fix round 1, M2).
+    // Named by a label, not a heading: no heading comes before the page's h1.
     expect(html).toContain(`<ul class="question-top__tally" role="list" aria-label="${esc(QUESTION_COPY.frame.tallyHeading)}">`);
     expect(html).not.toMatch(/<h[1-6]\b/);
     // The retired "scope question" never shows (vocabulary: personal-data-question-scope-question).

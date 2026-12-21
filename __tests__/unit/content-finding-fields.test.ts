@@ -10,7 +10,7 @@ import { checkAreaLineCap, validateContentVersion } from '@/lib/content/validate
 
 /**
  * The findings release's content fields (design section 5): `primaryArea`, `tier`, `gapSentence` and `noControlCovers` on the
- * non-gate questions, the content check's rules for them, QC-02 amended (D-411, rulings T1-R1 to T1-R3), and the fixture
+ * non-gate questions, the content check's rules for them, QC-02 amended, and the fixture
  * `0.0.3-fixture`. Production content 5.2.1 is the test base: each case works on a temporary copy relabelled 5.3.0.
  *
  * The 5.2.1 copy changes two questions before it takes the fields, because a primary area must lie in the question's own stage and

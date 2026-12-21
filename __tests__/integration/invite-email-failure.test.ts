@@ -17,7 +17,7 @@ import { sessionFor, clearSession } from '../helpers/authSession';
  * purpose, at the route, so a regression that lets the throw escape the
  * inner catch (-> 500, destroying the copy-link the invitation row already
  * created) is caught here instead of surfacing three files away as a
- * confusing e2e failure (D-188).
+ * confusing e2e failure.
  *
  * Both env vars are stubbed explicitly rather than left to inherit `.env`:
  * a real `vitest run` does NOT auto-load `.env` (verified directly -- a

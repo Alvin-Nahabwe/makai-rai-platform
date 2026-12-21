@@ -8,12 +8,12 @@ import { QUESTION_COPY } from '../lib/question/copy';
 import { TERM_FINDING } from '../lib/vocabulary/terms';
 
 /**
- * The question page's frame to the Route sketch (lane 1 Task 1): the top strip from 1160px (breadcrumb, the stage's
+ * The question page's frame to the Route sketch: the top strip from 1160px (breadcrumb, the stage's
  * tally, the follow-up counts with their definitions), the position strip under it, the guidance aside (risk areas, the
  * folded list), print, the frame's states, and the 1280 by 800 gate (spec 9.3 item 7, joint with lane 2): the decision
  * slot must start at or above 230px with a long real question in the heading. The save bar is pinned to the window's bottom
  * wherever the slot starts, so "Save decision" is in view at 800 either way; the gate measures how much of the card shows
- * above the pinned save bar in the first view. Screenshots go to this test's output folder (fetched with `remote.sh --fetch`). Since the join (lane 2 task 4) the
+ * above the pinned save bar in the first view. Screenshots go to this test's output folder (fetched with `remote.sh --fetch`). The
  * slot holds the decision card alone, `[data-region="answer-form"]`, so the slot's top is the card's top; a reader gets no
  * card.
  */
@@ -108,7 +108,7 @@ async function decide(baseURL: string, projectId: string, questionId: string, st
 }
 
 /**
- * The full tally the sketch draws, at two digits (fix round 1, I1; owner's ruling of 11:00): the project gets one real
+ * The full tally the sketch draws, at two digits: the project gets one real
  * decision of every kind (done, partly, not yet, not applicable, the personal data question at No, so two do not apply),
  * which raises real open findings; then, because the fixture stage has 24 questions, the counts are set in the page to
  * the two-digit numbers (9 done, 16 partly, 12 not yet, 1 not applicable, 2 do not apply, 1 answered, 13 no decision,
@@ -241,7 +241,7 @@ test('R4: the top strip at 1280 is one line of breadcrumb and one of tally, with
   // One line each: the tally's line is no taller than one 24px line plus its leading.
   const line = await box(strip.locator('.question-top__tally'));
   expect(line.height, 'the tally is one line at 1280').toBeLessThanOrEqual(30);
-  // TermTip, a toggletip (coordinator's ruling, fix round 2): focus alone opens nothing; Enter or Space on the focused (i)
+  // TermTip, a toggletip: focus alone opens nothing; Enter or Space on the focused (i)
   // opens it and a second press closes it; Escape closes it; a click opens it; a press inside keeps it open; focus leaving
   // closes it. The link is described by it. The sentence is the vocabulary's.
   const def = page.locator('#term-tip-finding-def');
@@ -356,7 +356,7 @@ test('guidance: the risk areas sit under Why this is asked as links to their car
 
 // Quarantined by the owner's decision of 20 Nov 2026 (question box: "Quarantine, design later (Recommended)"): the print
 // rules hide classes the decision card no longer renders, and hiding the form would drop the decision from the printout.
-// Register D-423: print a writer's saved decision as text, then lift this fixme. v0.8.0 shipped it failing (v0.8.0.md:108).
+// Print a writer's saved decision as text, then lift this fixme. v0.8.0 shipped it failing (v0.8.0.md:108).
 test.fixme('print: the strips, the route column and the form controls are hidden; the question and the guidance stay', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openQuestion(page, 'assessor', Q, baseURL!);

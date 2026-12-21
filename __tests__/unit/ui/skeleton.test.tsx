@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { textOf } from '@/__tests__/helpers/markup';
 
-/** Plan 1A Task 6, decision B12: a static placeholder that announces once, through a visually hidden status line. */
+/** A static placeholder that announces once, through a visually hidden status line. */
 
 const CSS = readFileSync('components/ui/Skeleton.css', 'utf8');
 

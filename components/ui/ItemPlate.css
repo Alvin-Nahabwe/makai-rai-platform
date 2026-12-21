@@ -1,4 +1,4 @@
-/* Item plate (plan 1A Task 5): the name, its small code, then the mark and one line of state, then the "You are here"
+/* Item plate: the name, its small code, then the mark and one line of state, then the "You are here"
    pin when current. The plate has a 1 px container border; the current one has a 2 px border in the action text colour
    and gives the extra pixel back in its padding, so nothing moves. The state is carried by the border's WIDTH and by
    the pin's words, so it holds in forced colours, which repaint every border's colour. With an address the name's link

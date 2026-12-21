@@ -54,7 +54,7 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
    * D-107. Organization creation was unbounded: it matched no key, fell to
    * `default` at 60/min, and nothing capped the total. Organization slugs are
    * derived from the name and first-come, so an account creating them freely is
-   * the throughput for squatting a real institution's slug (D-201) --
+   * the throughput for squatting a real institution's slug --
    * irreversible, and the reason this is a limit rather than a nicety.
    *
    * The trailing '$' is load-bearing: without it this key is a prefix of every
@@ -86,7 +86,7 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   'GET:/api/v1/orgs/*/export': { window: 60 * 60 * 1000, max: 3, keyBy: 'userId' },
   /**
    * v0.9.0 security review M1: working-report downloads, 10 a minute per person across every organisation and project. Under
-   * `default` each project id was a bucket of its own (D-151), so requests for made-up ids were never limited, and each took a
+   * `default` each project id was a bucket of its own, so requests for made-up ids were never limited, and each took a
    * place in the render queue every organisation shares (lib/data/workingReportPdf.ts: 2 running, 40 waiting) before it answered
    * 404. Ten covers the whole report and its six parts with room for retries. For a navigation, `proxy.ts` answers a refusal with
    * a 303 to the report page.
@@ -135,7 +135,7 @@ if (typeof setInterval !== 'undefined') {
  * plain literal prefix cannot skip over a variable segment (an org slug, a
  * project id) to reach a fixed suffix beyond it: injecting the bare
  * 'POST:/api/v1/orgs' made /projects and /members both resolve to the same
- * limit (task-6-report.md). Segment count must be >= the key's (mirrors
+ * limit. Segment count must be >= the key's (mirrors
  * the original `startsWith`'s "the target may continue past the key" prefix
  * semantics);
  * every non-'*' key segment must match literally, and every '*' segment
@@ -150,7 +150,7 @@ function keyMatches(target: string, k: string): boolean {
   // `startsWith` below captures all of them. '*' does not help either: it
   // stands for a segment that must be PRESENT, and creation has no segment
   // after 'orgs'. Injecting the bare key once made /projects and /members both
-  // resolve to the wrong limit (task-6-report.md); this is the form that does
+  // resolve to the wrong limit; this is the form that does
   // not.
   if (k.endsWith('$')) return target === k.slice(0, -1);
   if (!k.includes('*')) return target.startsWith(k);

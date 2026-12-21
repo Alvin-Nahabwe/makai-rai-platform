@@ -6,7 +6,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingPageData } from '@/lib/findings/pageData';
 
 /**
- * S-15's history (W-5's last region), split from FindingPageView.tsx so that file keeps its size (design §10; Task 7). Unchanged
+ * S-15's history (W-5's last region), split from FindingPageView.tsx so that file keeps its size. Unchanged
  * from there: one line per event, mitigation version, closing record and acceptance, in `findingSeq` order.
  */
 

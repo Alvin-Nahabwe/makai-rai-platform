@@ -6,7 +6,7 @@ import { routeFiles, routeLabel } from '../../scripts/redesign/screen-stages.mjs
 /**
  * Plan 1B Task 1 (C1, T1.1 to T1.7): the signed-in pages that live outside the shell (S-05 acceptances, S-29 change
  * password, S-07 the organisation chooser at `/`) form the route group app/(gate), rendered in the gate frame. A route
- * group changes no address (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/route-groups.md:12),
+ * group changes no address (node_modules/next/dist/docs/app/api-reference/file-conventions/route-groups.md:12),
  * so every address of v0.6.0 is still served, and the gates run in each page as before.
  */
 
@@ -125,7 +125,7 @@ describe('the (gate) route group (plan 1B Task 1)', () => {
     // is looked at. The data readers among them are the identity lane's own four.
     const ALLOWED = [
       './ChangePasswordForm', '@/lib/auth/copy', '@/lib/auth/identity', '@/lib/auth/idle', '@/lib/auth/idleDeadline',
-      // plan 1B Task 8: the chooser words each organisation's role with orgRoleLabel, which reads the person's own
+      // The chooser words each organisation's role with orgRoleLabel, which reads the person's own
       // memberships by their own id (membershipsForUser, the identity lane).
       '@/lib/authz/roleLabel',
       '@/lib/client/draftKeys', '@/lib/client/signOutPress', '@/lib/client/useHydrated', '@/lib/data/acceptances',
@@ -161,7 +161,7 @@ describe('the (gate) route group (plan 1B Task 1)', () => {
     // when gate 3 or no gate holds the account (not to a flagged one, gate 2), and only after a Sign out press finds drafts.
     const m41 = '"/account#drafts-on-this-device"';
     expect(code('components/layout/GateSignOut.tsx').split(m41)).toHaveLength(2);
-    // And S-21's voluntary change (plan 1B Task 3, T3.2): Back to My account, in the view's footer only when the identity is
+    // And S-21's voluntary change: Back to My account, in the view's footer only when the identity is
     // not flagged (`forced` is identity.mustChangePassword, read by the page on the server, T3.1).
     const back = '<Link href="/account">';
     const form = `${GATE}/change-password/ChangePasswordForm.tsx`;

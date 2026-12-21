@@ -7,7 +7,7 @@ import { PRODUCT_NAME } from '@/lib/ui/title';
  * The header of the signed-out pages (SRS 7.1.1): the product name, About, Sign in and the theme switch (in the header, not
  * fixed over the page, so it never covers a link). The signed-in pages have the shell's rail instead. `signInHref` (default
  * `/login`) is passed only by Help's layout, as the fixed string `/` for a signed-in person who still owes a step, so Sign
- * in takes them to it (plan 1A Task 12, ruling L2-70); it is never built from input.
+ * in takes them to it; it is never built from input.
  */
 export default function PublicHeader({ signInHref = '/login' }: { signInHref?: string }) {
   return (

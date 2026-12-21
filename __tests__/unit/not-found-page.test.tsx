@@ -24,8 +24,8 @@ import { SHELL_COPY } from '@/lib/shell/copy';
  * line 2574). One page for a missing page, a missing record and a non-member,
  * with the same words for all three, so it can never tell a non-member that an
  * organisation exists. Status 404 is the framework's: `notFound()` sends it
- * before streaming starts (node_modules/next/dist/docs/01-app/03-api-reference/
- * 03-file-conventions/not-found.md), which the e2e case checks on a real server.
+ * before streaming starts (node_modules/next/dist/docs/app/api-reference/
+ * file-conventions/not-found.md), which the e2e case checks on a real server.
  */
 
 const M27 = NOT_FOUND_COPY.body;

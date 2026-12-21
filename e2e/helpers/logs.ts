@@ -20,7 +20,7 @@ export const SERVER_LOG = 'test-results/server.log';
  *
  * A missing file or one of size 0 is a failure at the call, not an empty capture: the web server has
  * printed its first line before any test runs, so a missing or empty log means the redirect broke, and
- * an empty capture would pass `expectNoMarkersOrEmails` for the wrong reason (round 10, R10-12). A file
+ * an empty capture would pass `expectNoMarkersOrEmails` for the wrong reason. A file
  * smaller at `stop()` than at the call was truncated or replaced, so `stop()` rejects.
  */
 export function captureFrom(path: string): { stop(): Promise<string[]> } {

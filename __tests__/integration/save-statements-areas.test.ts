@@ -76,7 +76,7 @@ const save = (role: OrgRole, b: SaveDecisionRequest) => saveDecision(ctxFor(fx, 
   { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b }));
 
 /**
- * Findings release Task 13a (ruling on Task 4's fix round): the same count under content that uses area findings
+ * Findings release Task 13a: the same count under content that uses area findings
  * (0.0.3-fixture, shaped as 5.3.0: every non-gate question has a primary area). A Partly save of Q-PP-04 is the first into
  * its primary area PP-03 here, so it opens the area finding and adds the first line. Beside the 13 statements above it
  * looks up the open areas holding the question's lines (T4-R8), takes its primary area's key under the READ COMMITTED check

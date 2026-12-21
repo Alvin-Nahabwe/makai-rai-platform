@@ -1,4 +1,4 @@
-/* The top of a page (plan 1A Task 5). The title and its code share a line while they fit and wrap otherwise; the code is
+/* The top of a page. The title and its code share a line while they fit and wrap otherwise; the code is
    small and muted, after the words (voice rule 8). Long titles wrap anywhere rather than scroll (Review Focus 2). The
    actions wrap below the lead on a narrow screen and keep their order. */
 .ui-page-header {

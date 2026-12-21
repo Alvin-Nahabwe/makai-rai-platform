@@ -2,7 +2,7 @@
 /**
  * The words of stage reviews and seals: the open form, the review, the seal page, the seal check, and the review
  * components other pages mount (plan 1A Task 18, part 18b; audit C, as ruled in Task 18's answers Q1, Q3, Q6, Q9).
- * Imported by the client components of these screens, so it holds these screens' words and nothing else (ruling X-2).
+ * Imported by the client components of these screens, so it holds these screens' words and nothing else.
  */
 export const REVIEW_COPY = Object.freeze({
   titles: Object.freeze({
@@ -154,7 +154,7 @@ export const REVIEW_COPY = Object.freeze({
     /** The request is idempotent per stage (clause 10), so pressing again returns the review it may already have opened. */
     lost: (button: string): string => `Not opened yet. We did not get a reply in time, so the review may already be open. Select ${button} again. It will not open twice.`,
     server: (button: string): string => `Not opened. The server had a problem. Select ${button} again.`,
-    /** A number another open took on both of the service's tries (fix round 1): pressing again returns the review that open made. */
+    /** A number another open took on both of the service's tries: pressing again returns the review that open made. */
     numberTaken: (button: string): string => `Not opened. Someone opened a review of this stage at the same moment. Select ${button} again.`,
     /** The name of the (i) button beside the step's first use of "seal", as the project page's (lib/project/copy.ts whatMeans). */
     whatMeans: (term: string): string => `What does "${term}" mean?`,

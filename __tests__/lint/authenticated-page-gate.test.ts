@@ -76,7 +76,7 @@ describe('every signed-in page runs the gates on a client-side navigation (A7)',
       .toEqual(['g/a/page.tsx', 'g/c/d/page.tsx']);
     // requireIdentityForApi is the API gate, not the page gate.
     expect(ungatedPages(tree({ 'g/a/layout.tsx': 'await requireIdentityForApi();' }), 'g')).toEqual(['g/a/page.tsx', 'g/c/d/page.tsx']);
-    // Route task 1: an empty page in a parallel-route slot reads nothing and needs no gate; a slot page that reads does,
+    // An empty page in a parallel-route slot reads nothing and needs no gate; a slot page that reads does,
     // and an empty page outside a slot is still a page.
     const slots = tree({
       'g/@s/x/page.tsx': '/** nothing */\nexport default function NoProject() {\n  return null;\n}\n',

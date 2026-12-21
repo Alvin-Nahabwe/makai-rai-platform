@@ -30,7 +30,7 @@ export function findingSuggestionCount(p: FindingSuggestionsProps): number {
  * no count line (SRS W-5, line 1996). SRS W-5 note 5: the controls are collapsed to their names on one line, with the full cards
  * in a closed "Show details".
  *
- * Lane 6 (ruling X-5, spec 6): the cards repeat on a page, so this slot defines "model card" once: the first card whose
+ * Lane 6: the cards repeat on a page, so this slot defines "model card" once: the first card whose
  * description uses it gets `defineModelCard`, which prints the term as the line's subject before its definition. A control's
  * name ("Model Documentation (Model Card)") is a framework name, not a use of the term (ruling X-1 (3)), so the names line
  * marks nothing.

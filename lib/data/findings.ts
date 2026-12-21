@@ -273,7 +273,7 @@ export type RaisedFinding =
  * new finding carries `derivedRequestId(request.requestId, 'findings:' + version.id)` and `request.digest`. No log
  * line here: DEC-a logs `FINDING_RAISED` after its save commits (contract `FINDING_RAISED` row, gap G040).
  *
- * Findings release (design §6.3, ruling PR-1): when the version's own content version (the running one it was saved
+ * Findings release: when the version's own content version (the running one it was saved
  * against) uses area findings, no shortfall finding is raised: `raiseAreaLine` (lib/data/areaFindings.ts) adds a line to
  * the area finding of the question's primary area instead, under that area's lock, and the result says which.
  */
@@ -430,7 +430,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
           await tx.mitigationEvidence.createMany({ data: req.evidenceIds.map((evidenceId) => ({ orgId: ctx.orgId, versionId: created.id, evidenceId })) });
         }
         closed = (await loadFinding(tx, w.projectId, w.findingId)).state === 'closed_mitigation';
-        // Design §6.5 (re-review M-6): a version that closes an area finding (done, or a cancel of its last open work) while an
+        // Design §6.5: a version that closes an area finding (done, or a cancel of its last open work) while an
         // earlier finding in the area is open is refused; the throw rolls this transaction back, so nothing is written.
         if (closed && areaId !== null) await assertNoEarlierFindingOpen(tx, w.projectId, record.finding.stage as Stage, areaId);
         return mitigationViewById(tx, created.id);
@@ -627,13 +627,13 @@ export async function reopenFinding(
   return writeEvent(ctx, actor, a, digest, 'reopened', async (tx, r) => {
     if (r.state === 'withdrawn') throw new ConflictError('finding_withdrawn');
     if (r.state === 'open') throw new ConflictError('finding_already_open');
-    // FR-FND-01 keeps one open shortfall per question: with another one open, this one stays closed (ruling SFH-3).
+    // FR-FND-01 keeps one open shortfall per question: with another one open, this one stays closed.
     if (r.finding.source === 'shortfall') {
       const others = await loadRecords(tx, {
         projectId: a.projectId, questionId: r.finding.questionId, source: 'shortfall', id: { not: r.finding.id },
       });
       if (others.some((o) => o.state === 'open')) throw new ConflictError('finding_already_open');
-      // Design §6.5 (re-review I-8, PR-7): nor while the question has a line in an open area finding, which represents it now.
+      // Design §6.5: nor while the question has a line in an open area finding, which represents it now.
       // findings_shortfall_check: a shortfall finding names its question.
       if (r.finding.questionId === null) throw new FindingIntegrityError(`findings: shortfall finding ${r.finding.id} names no question`);
       const holding = await loadRecords(tx, { projectId: a.projectId, source: 'area', lines: { some: { questionId: r.finding.questionId } } });
@@ -655,7 +655,7 @@ export async function reopenFinding(
 }
 
 /**
- * Route 10 (FR-FND-07, R-9): withdraw a team finding raised in error, with a reason. A shortfall finding cannot be
+ * Route 10 (FR-FND-07): withdraw a team finding raised in error, with a reason. A shortfall finding cannot be
  * withdrawn (409 `cannot_withdraw_shortfall`: its decision is withdrawn instead, FR-DEC-08), nor an area finding (409
  * `cannot_withdraw_area`, findings release design §6.5); a withdrawn one answers 409
  * `finding_withdrawn`. The object rule (S-15 row, SRS line 1608) is judged on the finding read under the lock: its
@@ -687,7 +687,7 @@ export async function withdrawFinding(
  * kind `decision_withdrawn` for a withdrawal, otherwise `decision_changed`; status done; owned by the person acting; due
  * today (East Africa Time); no `what`; `closureDecisionVersionId` the version.
  *
- * On an area finding (findings release design §6.5, PR-2, PR-7), under the area key of its `riskArea` and then its finding
+ * On an area finding, under the area key of its `riskArea` and then its finding
  * lock, the body is `{ lines }` and the refusals are, in this order: a body of the other shape (422 on that field), not open
  * (409 `finding_not_open`), open work (409 `finding_has_open_work`), an open earlier finding shown in the area (409
  * `earlier_finding_open`), a line set that is not the area finding's lines with each question's current version (409
@@ -863,7 +863,7 @@ function gateOf(content: LoadedContent, questionId: string): string | null {
 /**
  * One line's live status (design §6.5): an area finding's line, or the one question an earlier (shortfall) finding stands for,
  * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
- * withdrawn (ruling T4-R6) and shows under "Question removed".
+ * withdrawn and shows under "Question removed".
  */
 export interface LineState {
   questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null;
@@ -1024,7 +1024,7 @@ async function areaVerdicts(
  * question's current version is done or not applicable (`decision_done`, that version); it is a withdrawal of the
  * version that raised the finding (`decision_withdrawn`, the withdrawal); the question carries a condition on a gate (in
  * the running content, FR-CNT-04) whose current version answers "no" (`gate_no`, the gate's version). A finding whose mitigations already hold a done decision closure naming that same
- * version is left out: the decision has acted once, and a repeat would only add versions (ruling SFH-4).
+ * version is left out: the decision has acted once, and a repeat would only add versions.
  *
  * And each open area finding of `records` (design §6.5) that S-14 offers under "Decision now done: close it": every line in
  * place or withdrawn (`areaLineSets`), no mitigation Planned or In progress, no earlier finding shown in its area open, and
@@ -1175,7 +1175,7 @@ export async function earlierFindingClosable(tx: TenantTx, projectId: string, fi
 }
 
 /**
- * R4's rule, written once (Task 5 re-review N1): an earlier finding can be closed by a decision now when a decision closure is
+ * R4's rule, written once: an earlier finding can be closed by a decision now when a decision closure is
  * available for it and no mitigation of it is planned or in progress. `openShortfallForQuestion` and `earlierFindingClosable` both
  * read it.
  */

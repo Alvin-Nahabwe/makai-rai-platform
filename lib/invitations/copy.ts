@@ -1,6 +1,6 @@
 /**
- * The words the invitation page's client half shows (plan 1A Task 16b). This module imports nothing: the public
- * invitation page loads it in the browser, and a copy module ships whole (ruling T16-18), so it holds `INVITATION_COPY`
+ * The words the invitation page's client half shows. This module imports nothing: the public
+ * invitation page loads it in the browser, and a copy module ships whole, so it holds `INVITATION_COPY`
  * only. The page's own server-rendered words and M-23 are `INVITATION_PAGE_COPY` in `lib/org/copy.ts`; the copy-link
  * box of the members screens is `lib/invitations/link/copy.ts`; route 32's answer is in `lib/http/api/copy.ts`.
  */
@@ -29,14 +29,14 @@ export const INVITATION_COPY = Object.freeze({
   showPassword: 'Show password',
   passwordHint: (min: number): string => `At least ${min} characters.`,
   continue: 'Continue',
-  /** Step 2's first line and the way back to step 1 (ruling L5-29): step 1 says the name cannot be changed later. */
+  /** Step 2's first line and the way back to step 1: step 1 says the name cannot be changed later. */
   creatingFor: (name: string): string => `Creating an account for ${name}.`,
   changeDetails: 'Change your details',
   createAccount: 'Create account',
   creating: 'Creating your account...',
   alreadyHave: 'Already have an account with this email?',
   signInToAccept: 'Sign in to accept',
-  /** The steps of joining in the gate frame's route (plan 1B Task 6, ruling L5-14), drawn in the browser as the step
-   * changes (ruling L5-28); "Accept the terms" is GATE_COPY's. */
+  /** The steps of joining in the gate frame's route, drawn in the browser as the step
+   * changes; "Accept the terms" is GATE_COPY's. */
   stops: Object.freeze({ details: 'Your details', join: 'Join' }),
 });

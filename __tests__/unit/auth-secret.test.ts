@@ -48,7 +48,7 @@ describe('requireAuthSecret', () => {
  * against a REAL session cookie encoded with `encode()` (also from
  * `next-auth/jwt`, the exact library NextAuth itself uses to mint one at
  * login) using the SAME secret and the SAME default cookie name/salt --
- * confirmed live (task-6-report.md) that `@auth/core/jwt`'s `getToken`
+ * confirmed live that `@auth/core/jwt`'s `getToken`
  * defaults `salt` to `cookieName`, so nothing beyond `secret` needs to be
  * threaded through for this to round-trip correctly.
  */

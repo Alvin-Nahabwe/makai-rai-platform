@@ -54,7 +54,7 @@ export function closeOnBlur(
 
 /**
  * A term's definition one step away (spec 6, the owner's ruling of 15 November 2026, 11:00): a small (i) button, a 24px
- * target, right after the term. It is a toggletip (coordinator's ruling, fix round 2): a click, a tap, or Enter or Space
+ * target, right after the term. It is a toggletip: a click, a tap, or Enter or Space
  * on the focused button opens the vocabulary's own sentence for it in a popover, and a second press, Escape, a press
  * elsewhere or focus leaving closes it. Focus alone does not open it, so a Tab passing through opens nothing. The button
  * is named by `label` and described by the definition, so a screen reader hears both on focus; the definition is the

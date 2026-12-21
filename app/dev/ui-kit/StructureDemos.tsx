@@ -5,7 +5,7 @@ import { Table, type TableColumn, type TableSort } from '@/components/ui/Table';
 import { SORT_WORDS } from '@/lib/ui/copy';
 
 /**
- * The gallery's sortable table (plan 1A Task 5). The Table sorts nothing: like a real screen, this demo holds the rows,
+ * The gallery's sortable table. The Table sorts nothing: like a real screen, this demo holds the rows,
  * works out the direction (a new column starts A to Z or earliest first; the same column again turns it round) and
  * hands the Table the rows in order. Sample data only; nothing is sent anywhere.
  */

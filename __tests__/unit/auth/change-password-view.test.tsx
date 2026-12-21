@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Plan 1B Task 3: S-29's forced change and S-21's voluntary change in the gate frame's card (T3.1 to T3.3). The form's
+ * S-29's forced change and S-21's voluntary change in the gate frame's card (T3.1 to T3.3). The form's
  * answers (422 under the field, 400 at the top) are __tests__/unit/account-page.test.tsx's.
  */
 vi.mock('next/navigation', async (orig) => ({

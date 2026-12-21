@@ -274,7 +274,7 @@ function classifyPermissions(value: unknown): { writes: boolean; problems: strin
 }
 
 /**
- * The one writer P1 admits besides release.yml#release (Task 19): the scheduled job that renews
+ * The one writer P1 admits besides release.yml#release: the scheduled job that renews
  * security.txt's `Expires` and opens a PR. It is a name, a pair of scopes and a condition, all three
  * at once, in one workflow file. It is deliberately not a category: the same job in another file, a
  * different job id with the same grant, a wider or narrower grant, or a missing or different
@@ -1206,7 +1206,7 @@ describe('image-scan.yml', () => {
     expect(at(check.name), 'the scanners input is checked before the images are scanned').toBeLessThan(at('Scan the images with Trivy'));
   });
 
-  // The postgres exception file (ruling T18-S2) and how it is read, here for the scan loop's tests too.
+  // The postgres exception file and how it is read, here for the scan loop's tests too.
   const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
   const iso = (d: Date) => d.toISOString().slice(0, 10);
 

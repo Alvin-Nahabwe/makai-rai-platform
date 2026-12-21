@@ -9,7 +9,7 @@ import { addDecision, addProject, buildOrg, type OrgFixture } from '../helpers/r
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 /**
- * D-431: ops/host/makrai-usage-report.sh run end to end, as the host runs it, against the slot's own Postgres
+ * ops/host/makrai-usage-report.sh run end to end, as the host runs it, against the slot's own Postgres
  * container. The only stand-in is `docker`: it turns the production container name into E2E_DB_CONTAINER and
  * runs the real `docker exec -i ... psql`. So the real script sends the real SQL through the real psql, and
  * what comes back is what the formatter prints. With no E2E_DB_CONTAINER the test throws; it never skips.

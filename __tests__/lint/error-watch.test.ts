@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 /**
- * `ops/host/makrai-error-watch.sh` (D-430) counts the `APP_ERROR` lines the web container
+ * `ops/host/makrai-error-watch.sh` counts the `APP_ERROR` lines the web container
  * printed since the last run and pings the healthchecks check `makrai-errors`. Only a `kind=server`
  * line turns the check red (`/fail`, and the 60-minute hold); a `kind=client` line is listed in the
  * body of the run, which is a success ping when no server line is in the window. The failure the

@@ -34,7 +34,7 @@ const RETIRED_IDENTIFIERS: { name: string; pattern: RegExp }[] = [
  * string here, not adding a path -- the exemption is visibly scoped to the
  * exact identifier earned.
  *
- *   - schema-shape.test.ts (Task 3, 2026-08-26) asserts `AssessmentMode` no
+ *   - schema-shape.test.ts asserts `AssessmentMode` no
  *     longer exists as a Postgres type, which requires querying pg_type for
  *     the literal string "AssessmentMode". It has no legitimate reason to
  *     name any of the other four retired identifiers, so those still fail it.

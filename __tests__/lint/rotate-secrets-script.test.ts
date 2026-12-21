@@ -18,7 +18,7 @@ import {
 } from './helpers/rotate-sandbox';
 
 /**
- * `ops/host/makrai-rotate-secrets.sh` rotates the production secrets an AI-run process held (Task 24):
+ * `ops/host/makrai-rotate-secrets.sh` rotates the production secrets an AI-run process held:
  * NEXTAUTH_SECRET, the owner role's password, makrai_app's password, BACKUP_PASSPHRASE, and optionally
  * ADMIN_PASSWORD. It replaces a pasted runbook, so what the runbook and its adversarial verification
  * (`task-24-preflight.md`, defects T24-C1..C4 and T24-V1..V18) required is held here.
@@ -4608,7 +4608,7 @@ describe('ops/host/README.md: Rotating the production secrets (Task 24)', () => 
     const bad = commands.filter((c) => rootTouches(c, README_APP_PATH));
     expect(bad, bad.join('\n')).toEqual([]);
     expect(commands).toContain('makrai-rotate-secrets.sh recover-deploy-new');
-    // Round 5: the escrow pipe reads .env as the operator, who owns it.
+    // The escrow pipe reads .env as the operator, who owns it.
     expect(commands.some((c) => c.includes(`"sudo -u <operator> sed -n 's/^BACKUP_PASSPHRASE=//p' /srv/makrai/app/.env | tail -n 1 | tr -d '\\n'" | wl-copy`))).toBe(true);
     expect(commands).toContain('sudo -u <operator> rm -f /srv/makrai/app/.env.new');
     // The installed copy is staged from the checkout into root's own 0700 directory and hash-checked: install, not a redirect.

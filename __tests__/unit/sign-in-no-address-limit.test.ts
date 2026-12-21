@@ -65,7 +65,7 @@ describe('no sign-in limit keyed on the address (NFR-SEC-06)', () => {
     for (let i = 0; i < 120; i++) expect((await proxy(req('GET', '/api/auth/session', '10.0.0.6'))).status).not.toBe(429);
     expect((await proxy(req('GET', '/api/auth/session', '10.0.0.6'))).status).toBe(429);
     expect((await proxy(req('GET', '/api/auth/session', '10.0.0.7'))).status).not.toBe(429);
-    // The credentials POST stays exempt for the same address (ruling 10).
+    // The credentials POST stays exempt for the same address.
     expect((await proxy(req('POST', '/api/auth/callback/credentials', '10.0.0.6'))).status).not.toBe(429);
   });
 });

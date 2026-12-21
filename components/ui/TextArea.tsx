@@ -20,7 +20,7 @@ export type TextAreaProps = Omit<TextInputProps, 'type' | 'maxLength' | 'onChang
 };
 
 /**
- * A labelled text area with a count (plan 1A Task 4, spec 7.5). The count is plain text, not a live region: a count
+ * A labelled text area with a count. The count is plain text, not a live region: a count
  * announced on every keystroke would talk over the typing. Past the limit it takes `--over` and the caller's sentence.
  * Characters are code points, so an emoji counts once, as the 4,000 limit is measured (lib/decision/rules.ts
  * reasonLength).

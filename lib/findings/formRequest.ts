@@ -31,7 +31,7 @@ export function formRequestOf(
   if (control === undefined && add === undefined) return { kind: 'none' };
   // A repeated `control` (an array), an empty one, or one not shaped like a control id names no single control (T13-R3: unechoed).
   if (Array.isArray(control) || (control !== undefined && !CONTROL_ID.test(control))) return { kind: 'refused', control: null, reason: 'malformed' };
-  // Any `add` value opens the form as `add=1` does (round 2, N4): only a control can be malformed.
+  // Any `add` value opens the form as `add=1` does: only a control can be malformed.
   const id = control ?? null;
   if (!f.open) return { kind: 'refused', control: id, reason: 'not_open' };
   if (!f.canMitigate) return { kind: 'refused', control: id, reason: 'cannot_add' };

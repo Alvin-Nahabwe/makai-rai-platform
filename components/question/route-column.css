@@ -5,7 +5,7 @@
  * the locked sketch's `.route` rules. Design tokens only; no kit class restyled.
  */
 .route-column {
-  /* The heading starts on the main column's top edge (design fix round 1, S1a-1): the grid's own gap is the only space. */
+  /* The heading starts on the main column's top edge: the grid's own gap is the only space. */
   padding-block-start: 0;
 }
 

@@ -25,7 +25,7 @@ import type { FieldError } from '@/types/record';
  * while one is in flight does nothing. After a save the retry state is cleared, so the same action later (reopening again)
  * is a new request and not a replay of the first.
  */
-/** `again` is the label of the button that sends this write: its failure lines say "Select <again> again." (ruling L5-5). */
+/** `again` is the label of the button that sends this write: its failure lines say "Select <again> again.". */
 export function useFindingWrite(url: string, kept: string, again: string): {
   phase: 'idle' | 'saving' | 'slow'; failure: WriteFailure | null;
   send: <T>(body: Record<string, unknown>) => Promise<{ status: number; body: T } | null>;
@@ -173,7 +173,7 @@ const C = FINDINGS_COPY.actions;
  * status, so "Reopened." survives the refresh that turns the finding open again. Every control only asks: each write is
  * re-checked by its route.
  *
- * Focus (ruling X-4; register D-398 item 9): opening the withdrawal's confirmation, or the reopen form that replaces its
+ * Focus: opening the withdrawal's confirmation, or the reopen form that replaces its
  * trigger, puts focus on the reason, the first field; Cancel puts it back on the trigger. A refused submit focuses the
  * summary's title. The reason's summary is the kit's: every error it lists is the reason's.
  */
@@ -187,7 +187,7 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
   const [attempt, setAttempt] = useState(0);
   const withdrawTrigger = useRef<HTMLButtonElement>(null);
   // After a reopen, a withdrawal or an acceptance the pressed control is gone: the status line that holds the outcome takes
-  // focus (B1, ruling L5-4), once it holds it. It stays in place through the refresh.
+  // focus, once it holds it. It stays in place through the refresh.
   const statusLine = useRef<HTMLDivElement>(null);
   const [focusStatus, setFocusStatus] = useState(0);
   useEffect(() => {

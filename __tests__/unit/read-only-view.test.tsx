@@ -35,7 +35,7 @@ vi.mock('@/lib/auth/identity', () => ({ requireIdentity: (...a: unknown[]) => re
 vi.mock('@/lib/auth/context', () => ({ requireOrgContextFor: (...a: unknown[]) => requireOrgContextFor(...a) }));
 vi.mock('@/lib/question/panel', () => ({ loadQuestionPanel: (...a: unknown[]) => loadQuestionPanel(...a) }));
 vi.mock('@/lib/question/openWork', () => ({ loadQuestionOpenWork: (...a: unknown[]) => loadQuestionOpenWork(...a) }));
-// The route column's stage list (lane 7) is not this file's subject: its load answers the fixture stage with nothing
+// The route column's stage list is not this file's subject: its load answers the fixture stage with nothing
 // recorded (the page refuses a null one, lane 1 Task 1).
 vi.mock('@/lib/question/stagePage', async () => {
   const { stageFixture } = await import('../helpers/stageFixture');
@@ -119,7 +119,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
       expect(c).toContain('<blockquote class="reading-decision__reason">We compared a rules engine first.</blockquote>');
       expect(c).toContain('Audit report');
       expect(c).toContain('representativeness-check.pdf');
-      // The evidence is a part of the card, not a landmark of its own (review M7): a div with its heading.
+      // The evidence is a part of the card, not a landmark of its own: a div with its heading.
       expect(c).toContain('<div class="reading-evidence"><h3>Evidence</h3>');
       expect(c).not.toMatch(/<section[^>]*aria-labelledby="s12-evidence"/);
       // Who decided, bold under the quotation; who entered it, quietly, with the received time (principle 4: both pairs).
@@ -147,7 +147,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(m).toContain('<section data-region="current-decision" aria-labelledby="s12-current-decision" class="reading-decision"><div class="reading-decision__head"><h2 id="s12-current-decision">What the team decided</h2>');
     expect(m).toContain('<section data-region="open-work" aria-labelledby="s12-open-work" class="still-open"><h2 id="s12-open-work">Still open on this question: 2 findings</h2>');
     // The main column holds the question, the card, what is still open (spec 9.3: directly under the decision; design fix
-    // S4-N2) and a Reviewer's raise link after it (coordinator's ruling on review S1a-4), in that order and nothing else:
+    // S4-N2) and a Reviewer's raise link after it, in that order and nothing else:
     // the seal note (a sentence about saving) and the foot's way on are the writer's; the reader's way on is in the aside.
     // A Viewer gets no finding link.
     expect(regions(m)).toEqual(['question', 'current-decision', 'open-work', 'finding-link']);
@@ -330,7 +330,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(c).toContain('In seal 1 of Pre-processing review 1');
     expect(aside(await render({ ...VIEWER, current: withdrawn, historyCount: 3 }))).toContain('Seal 1 of Pre-processing review 1 keeps version 3 of this decision.');
     // The version the seal keeps is the withdrawal, version 3: the card names it on its version line, as the history page
-    // lists a withdrawal as a version, so the aside names nothing the card does not show (review M2).
+    // lists a withdrawal as a version, so the aside names nothing the card does not show.
     expect(c).toMatch(/<p class="reading-decision__version"><span>Version 3<\/span><span aria-hidden="true"> · <\/span><span>saved 10 Nov 2026<\/span>/);
   });
 
@@ -342,7 +342,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
 
   it('the first use of "finding" and "mitigation" on the page sits beside their vocabulary definitions, under the heading', async () => {
     const open = main(await render(VIEWER)).match(/<section data-region="open-work"[\s\S]*?<\/section>/)![0];
-    // Each definition shows its term (design review S4-1): a reader can tell which sentence defines which word.
+    // Each definition shows its term: a reader can tell which sentence defines which word.
     expect(open).toContain(`</h2><p class="reading-def"><b class="reading-def__term">Finding:</b> <span class="ui-definition" data-definition="finding">${TERM_FINDING.definition}</span></p>`);
     expect(open).toContain(`<p class="reading-def"><b class="reading-def__term">Mitigation:</b> <span class="ui-definition" data-definition="mitigation">${TERM_MITIGATION.definition}</span></p>`);
     expect(open).toContain(TERM_FINDING.definition);
@@ -418,10 +418,10 @@ describe('the read-only question page (plan 1C Task 7)', () => {
 
   it('spec 9.7: in a sealed copy, one sentence per review names the seal and the version it keeps, with the vocabulary\'s definitions', async () => {
     const a = aside(await render(VIEWER));
-    // A part of the reader's aside, not a landmark of its own (review M7): a div with its heading.
+    // A part of the reader's aside, not a landmark of its own: a div with its heading.
     expect(a).toMatch(/<div class="reading-aside__seal"><h2>In a sealed copy<\/h2><p>Seal 1 of Pre-processing review 1 keeps version 2 of this decision.<\/p>/);
     expect(a).not.toContain('<section');
-    // Each definition shows its term, the vocabulary's own word (design review S4-1).
+    // Each definition shows its term, the vocabulary's own word.
     expect(a).toContain(`<p class="reading-def"><b class="reading-def__term">Stage review:</b> <span class="ui-definition" data-definition="stage-review">${TERM_STAGE_REVIEW.definition}</span></p>`);
     expect(a).toContain(`<p class="reading-def"><b class="reading-def__term">Seal:</b> <span class="ui-definition" data-definition="seal">${TERM_SEAL.definition.replace("'", '&#x27;')}</span></p>`);
     // Two seals of one review: the highest speaks.

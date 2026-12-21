@@ -23,7 +23,7 @@ export type PositionStripProps = {
  * of N" in bold, then the next question's number and mark with `›`. Previous and next are the panel's `previousId` and
  * `nextId`, so they skip a question the personal data answer switched off. Each link's accessible name is the question in
  * words with its number and status in words; the marks are drawn hidden. No "All questions" here: on narrow screens the
- * top bar holds it (coordinator's ruling 5). workspace.css hides the strip from 1160px, where the breadcrumb and the route
+ * top bar holds it. workspace.css hides the strip from 1160px, where the breadcrumb and the route
  * column do its job.
  */
 export function PositionStrip({ previous, next, n, total, marks, currentId, scopeAnswer }: PositionStripProps): ReactElement {

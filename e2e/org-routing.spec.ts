@@ -42,7 +42,7 @@ test.describe('Org URL routing', () => {
     await expect(page).toHaveURL('/');
     await expect(page.locator('h1')).toHaveText(ORG_COPY.chooser.heading);
     await expect(page.locator(`a[href="/orgs/${fx.org.slug}/dashboard"]`)).toHaveCount(1);
-    // Plan 1B Task 8: the plate names the organisation and says the person's role there, in the labelled list.
+    // The plate names the organisation and says the person's role there, in the labelled list.
     const list = page.getByRole('list', { name: ORG_COPY.chooser.listLabel });
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expect(list).toContainText(fx.org.name);

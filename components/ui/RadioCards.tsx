@@ -47,7 +47,7 @@ export type RadioCardsProps = {
 };
 
 /**
- * A choice of one, as cards (plan 1A Task 4, spec 7.5): the whole card selects, and the selection is a thicker border
+ * A choice of one, as cards: the whole card selects, and the selection is a thicker border
  * in the selected colour plus the mark. Each card draws one control (critique P1 4): an empty ring while it is not chosen,
  * and its option's mark once it is (a ring with a dot where the option has no mark). The mark is drawn only on the chosen
  * card, so no unchosen answer shows Done's green check. The native radio stays for its semantics and its arrow keys as a

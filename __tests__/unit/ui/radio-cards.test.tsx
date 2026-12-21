@@ -5,7 +5,7 @@ import { RadioCards, type RadioCardsProps } from '@/components/ui/RadioCards';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 4: RadioCards. The radio's accessible name must be exactly its label: protected browser tests find it
+ * RadioCards. The radio's accessible name must be exactly its label: protected browser tests find it
  * with getByRole('radio', { name: 'Done', exact: true }) (e2e/helpers/session.ts:147, e2e/decision-save.spec.ts:323).
  */
 

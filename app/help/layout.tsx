@@ -14,11 +14,11 @@ import { MAIN_CONTENT_ID } from '@/components/layout/SkipLink';
  * with the idle warning first, outside it, as on every signed-in page (UX-43). Everyone else gets the public header: a
  * signed-out visitor, and a signed-in person who still owes a step, who must not see a rail they cannot use (review L4;
  * spec 8, screen 13). For that person the header's "Sign in" goes to `/`, which runs requireIdentity() and so sends them
- * to the step they owe (ruling L2-70); the value is this fixed string, never input (S7). The shell data and the deadlines
+ * to the step they owe; the value is this fixed string, never input (S7). The shell data and the deadlines
  * are read only after the gates pass, so a gated or signed-out request reads no membership and sends nothing about the
  * person to the browser. No catch: a database error for a signed-in visitor is the error page, as on every signed-in page,
  * never the public header. Unreadable deadlines give no warning and the signed-in layout's one fixed log line: past the
- * gates the visitor is signed in and inside the shell, which is that layout's case, not `/`'s (fix round 1, F5). So Help
+ * gates the visitor is signed in and inside the shell, which is that layout's case, not `/`'s. So Help
  * is the second source of `idle_deadline_unreadable`, beside app/(authenticated)/layout.tsx.
  */
 export default async function HelpLayout({ children }: { children: React.ReactNode }) {

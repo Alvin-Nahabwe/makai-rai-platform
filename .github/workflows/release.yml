@@ -19,8 +19,9 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
 # Read-only by default. Only the `release` job below widens it, to the two
-# permissions it needs to publish (P1). The gate that decides whether it may
-# run holds neither.
+# permissions it needs to publish (P1 in
+# __tests__/lint/release-and-deploy.test.ts). The gate that decides whether it
+# may run holds neither.
 permissions:
   contents: read
 
@@ -32,16 +33,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # P3. A release is built only when the tag equals the version in package.json
-  # AND the tagged commit is on main. Both checks run before the release job
-  # starts, and in a job that can write nothing.
+  # P3 in __tests__/lint/release-and-deploy.test.ts: a release is built only
+  # when the tag equals the version in package.json AND the tagged commit is
+  # on main. Both checks run before the release job starts, and in a job that
+  # can write nothing.
   #
   # What this is, and is not. A workflow runs from the tagged commit's own copy
   # of this file, so whoever can push a tag can also push a commit that removes
   # these checks. This gate stops a mistake (a tag on the wrong commit, a tag
   # that was not bumped to), not an attacker with push access. The control for
-  # that is a ruleset on `v*` tags, which GitHub does not offer on the private
-  # repository (GAP2B-07) and Task 34 adds on the public one.
+  # that is a ruleset on `v*` tags. A ruleset is a repository setting, so
+  # nothing in this file creates one or shows whether one exists.
   gate:
     name: tag equals package.json and is on main
     runs-on: ubuntu-latest

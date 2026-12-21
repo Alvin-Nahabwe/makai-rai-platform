@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes the stage of each defect in CONSOLIDATED section 7 (plan 1A, Task 0, Step 4).
+ * Writes the stage of each defect in CONSOLIDATED section 7.
  *
  *   node scripts/redesign/defect-stages.mjs <CONSOLIDATED.md> <screen-stages.md> <app-dir> <assignments.json> > defect-stages.md
  *

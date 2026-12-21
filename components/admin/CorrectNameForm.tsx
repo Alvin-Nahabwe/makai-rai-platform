@@ -29,7 +29,7 @@ export function correctNameError(value: string, current: string): string | undef
  * S-24's name change (FR-ORG-10; route 42). The earlier name is kept in the change's row on S-30, and documents
  * already issued keep the name they printed, which the result says.
  *
- * Focus (ruling L5-14): "Change the name" is replaced by the form, which opens on its field; Cancel gives focus back to
+ * Focus: "Change the name" is replaced by the form, which opens on its field; Cancel gives focus back to
  * "Change the name". After a save, focus goes to the status line, which holds the result.
  */
 export function CorrectNameForm({ orgId, name, send }: { orgId: string; name: string; send?: Send }): ReactElement {

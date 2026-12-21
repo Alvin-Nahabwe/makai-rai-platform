@@ -1,4 +1,4 @@
-// Runbook commands show a run (NFR-MNT-06, register row D-340).
+// Runbook commands show a run (NFR-MNT-06).
 //
 // A command added to or changed in a covered runbook carries the record of one run beside it in the commit, or the
 // words "Not run" beneath it in the runbook. This module holds the one implementation: the extraction of command

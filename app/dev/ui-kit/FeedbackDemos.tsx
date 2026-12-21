@@ -7,7 +7,7 @@ import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 
 /**
- * The gallery's live feedback demos (plan 1A Task 6): a status line that receives its message after the page loads, and a
+ * The gallery's live feedback demos: a status line that receives its message after the page loads, and a
  * dialog the browser spec opens and closes with Escape. Nothing is sent anywhere; each demo only shows what happened.
  */
 

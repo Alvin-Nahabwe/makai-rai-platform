@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ButtonLink } from '@/components/ui/Button';
 
-/** Plan 1A Task 6: EmptyState says why a place is empty and how it fills (voice rule 2). */
+/** EmptyState says why a place is empty and how it fills (voice rule 2). */
 
 describe('EmptyState', () => {
   it('renders the title, the words and the action as given', () => {

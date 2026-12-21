@@ -7,7 +7,7 @@ import { ForgotPasswordClient } from './ForgotPasswordClient';
 
 export const metadata = { title: pageTitle(AUTH_COPY.titles.forgotPassword) };
 
-/** Ask for the link here, set the new password from it, then sign in with it (ruling L5-6). */
+/** Ask for the link here, set the new password from it, then sign in with it. */
 const ROUTE: readonly GateStop[] = [
   { label: AUTH_COPY.recoveryStops.askForLink, state: 'current' },
   { label: AUTH_COPY.recoveryStops.setNewPassword, state: 'upcoming' },
@@ -15,7 +15,7 @@ const ROUTE: readonly GateStop[] = [
 ];
 
 /**
- * S-02 Forgot password (FR-ACC-06), in the public gate frame (plan 1B Task 2): ask for a reset link by email; the answer
+ * S-02 Forgot password (FR-ACC-06), in the public gate frame: ask for a reset link by email; the answer
  * never says whether an account exists. The card's heading, lead, form and way back are ForgotPasswordClient.tsx's.
  */
 export default function ForgotPasswordPage() {

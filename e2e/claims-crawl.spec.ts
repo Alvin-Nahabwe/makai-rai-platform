@@ -46,7 +46,7 @@ test.afterEach(closeOpenedContexts);
  * `data/content`. Most pages show only the application's own words; S-26 (`/explore/framework`) shows the content's
  * area texts and research sources. Those that hold a claim word stay unchanged in v1 (ruling 2, coordinator ruling 6
  * of 5 Nov 2026) and are exempt as the content allow-list's `{ path, text }` entries name them (CONTENT_TEXTS,
- * C4 fix round 1); a cited work's verbatim title is exempt the same way (ruling 3). A framework area or control
+ * C4 fix round 1); a cited work's verbatim title is exempt the same way. A framework area or control
  * name is exempt wherever it appears verbatim (FRAMEWORK_NAMES), as in the source and content lint.
  * Generated documents are not pages; DOC-a and DOC-b run the phrase test over their output.
  */
@@ -96,7 +96,7 @@ const OWNED_ELSEWHERE: Record<string, string[]> = {};
 
 /**
  * The content allow-list: `__tests__/lint/claim-allowlist.json`, the file PUB's content gate reads
- * (`__tests__/lint/no-product-claims.test.ts`), so one list governs content and rendered pages (coordinator ruling 3).
+ * (`__tests__/lint/no-product-claims.test.ts`), so one list governs content and rendered pages.
  */
 const CONTENT_ALLOWLIST = path.join(process.cwd(), '__tests__', 'lint', 'claim-allowlist.json');
 
@@ -122,7 +122,7 @@ function contentAllowedTexts(file: string, onlyFile?: string): string[] {
 const CONTENT_ALLOWED: readonly string[] = contentAllowedTexts(CONTENT_ALLOWLIST);
 /**
  * The allow-listed framework texts a body or note node may equal: only the `assessmentAreas.json#` entries, which are
- * what /explore/framework and /explore/controls show (coordinator ruling on re-review RR1-4). The question bank's
+ * what /explore/framework and /explore/controls show. The question bank's
  * option entries (Q-PO-11's three) stay with the lint: a short option shown as a whole node can read as a platform
  * claim beside a neighbouring node ("Achieved:"), and no crawled page needs them.
  */
@@ -192,7 +192,7 @@ async function readWords(page: Page, who: string, pathname = ''): Promise<Words>
   const words = await page.evaluate(({ sourceTitle, statusWords, legalRoute }) => {
     const skip = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
     const outside = (el: Element) => el.closest('[data-claims-allowed]') === null;
-    // The words of a published legal text (owner ruling R1): the block LegalTextView marks, on S-06's two routes only. A marker
+    // The words of a published legal text: the block LegalTextView marks, on S-06's two routes only. A marker
     // anywhere else exempts nothing, and the attributes below are read inside it as everywhere.
     const inLegalText = (el: Element) => legalRoute && el.closest('[data-legal-text]') !== null;
     const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -509,7 +509,7 @@ test('FR-PUB-01 FR-FUP-01 (helper): the mitigation status word passes inside .st
 });
 
 test('FR-PUB-01 (helper): a cited figure in a source note (data-source-note) passes the claim check; a % in a question or an area description, or a claim word in a note, is flagged', async ({ page }) => {
-  // SRS 7.5.3 bans a percentage "next to the team's items"; a cited study's figure is not one (coordinator ruling 2).
+  // SRS 7.5.3 bans a percentage "next to the team's items"; a cited study's figure is not one.
   await page.setContent(`<!doctype html><title>t</title><main>
     <h3>Do 40% of your items have a decision?</h3>
     <p class="area-card__desc">Fine for 12% of rows.</p>
@@ -526,7 +526,7 @@ test('FR-PUB-01 (helper): a cited figure in a source note (data-source-note) pas
 });
 
 test('FR-RM-01 (helper): a percentage in a cited study\'s note (data-source-note) passes; a percentage elsewhere, or a score word in the note, still fails', async ({ page }) => {
-  // SRS 7.5.3 bans a percentage "next to the team's items"; a cited figure is not one (coordinator ruling 2).
+  // SRS 7.5.3 bans a percentage "next to the team's items"; a cited figure is not one.
   const note = '<span data-source-note>error rates up to 34.7% for darker-skinned women</span>';
   await page.setContent(`<!doctype html><title>t</title><main><p>A study. ${note}</p></main>`);
   await expect(expectNoScoreShapes(page, 'self-test')).resolves.toBeUndefined();

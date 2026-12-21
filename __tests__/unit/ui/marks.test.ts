@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { markKindOf, tallyOf } from '@/lib/ui/marks';
 
-/** Plan 1A Task 3: which mark a question shows (spec 7.2's table), and the counts a tally is written from. */
+/** Which mark a question shows (spec 7.2's table), and the counts a tally is written from. */
 
 describe('markKindOf', () => {
   it('markKindOf', () => {

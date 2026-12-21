@@ -8,7 +8,7 @@ import type { Stage } from '@/types/record';
 vi.unmock('@/lib/content/root');
 
 /**
- * D-431: the usage report's denominator is a count table inside ops/host/makrai-usage-report.sql, because the
+ * The usage report's denominator is a count table inside ops/host/makrai-usage-report.sql, because the
  * host reaches the database and not the content files. This guard fails when a content version, its question
  * counts, the gate, or the stage-applicability table drifts from what the SQL says.
  */

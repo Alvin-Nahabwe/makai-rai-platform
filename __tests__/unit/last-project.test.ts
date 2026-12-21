@@ -215,7 +215,7 @@ describe('L2-66 S4: every person-started sign-out clears this person\'s last-pro
     expect(viaStrict).toEqual(['components/decision/SignOutWithDraftsGuard.tsx', 'components/layout/Rail.tsx', 'lib/client/signOutPress.ts']);
     for (const f of ['components/decision/SignOutWithDraftsGuard.tsx', 'components/layout/Rail.tsx']) expect(read(f), f).toMatch(/clearLastProjects\(/);
     for (const f of callers.filter((c) => !c.includes('change-password') && !c.endsWith('signOutClearingDrafts.ts'))) expect(read(f), f).toMatch(/clearLastProjects\(/);
-    // signOutClearingDrafts is on two public pages, so it sweeps the keys itself (fix round 1, F1c), with no import of the store.
+    // signOutClearingDrafts is on two public pages, so it sweeps the keys itself, with no import of the store.
     expect(read('lib/client/signOutClearingDrafts.ts')).toMatch(/sweepLastProjects\(userId\);/);
     expect(read('lib/client/signOutClearingDrafts.ts')).not.toMatch(/from '@\/lib\/client\/lastProject'/);
     expect(read('app/(gate)/change-password/ChangePasswordForm.tsx')).not.toMatch(/clearLastProjects/);

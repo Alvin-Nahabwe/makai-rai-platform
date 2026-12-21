@@ -4,7 +4,7 @@ import { tallyWords } from '@/lib/ui/copy';
 import type { StatusMarkKind } from '@/components/ui/types';
 import type { StageRow } from '@/lib/question/stageList';
 
-/** Plan 1C Task 2: a stage as a row of marks (spec 7.2): its stops and its tally, from the stage's rows and marks. */
+/** A stage as a row of marks: its stops and its tally, from the stage's rows and marks. */
 const row = (questionId: string, over: Partial<StageRow> = {}): StageRow => ({
   questionId, questionType: 'likert-5', text: `${questionId} text`, moduleId: 'M1', moduleTitle: 'Problem Formulation', statusText: 'No decision',
   versionNumber: null, declaredDate: null, openFindings: 0, changedSinceSeal: false, reworded: false, inPlace: null, kind: 'none', evidenceCount: 0, ...over,

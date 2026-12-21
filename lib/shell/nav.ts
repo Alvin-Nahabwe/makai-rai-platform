@@ -4,7 +4,7 @@ import type { RailItem, ShellOrg } from '@/lib/shell/types';
 import { STAGES, type Stage } from '@/types/record';
 
 /**
- * The rail's items and the role under the person's name (plan 1A Task 11, ruling L2-49), as pure functions of the address and
+ * The rail's items and the role under the person's name, as pure functions of the address and
  * the person's own data: no React, no data access, no storage. Every address is a fixed application path or is built from one
  * slug through orgHref (lib/org-nav.ts) (security obligation T5). That slug is railOrgSlug's: the address's own slug, or else
  * (S4) one of the person's own organisations, matched by slug against ShellData.orgs (their active memberships): the last
@@ -74,7 +74,7 @@ type Draft = Omit<RailItem, 'label' | 'current'>;
  * The rail's items, in order. The MAK-AI administrator has Organisations and Accounts (S-23, S-25, SRS line 1514) and no
  * organisation item (FR-ORG-03); a person in an organisation has Home, Projects, Findings and Guidance, then Members and
  * Organisation details; an account in no organisation has only Guidance (SRS 7.1.1). My account comes last for everyone.
- * Help (plan 1A Task 12, L2-48) follows Guidance for a person in an organisation and for an account in none; the
+ * Help follows Guidance for a person in an organisation and for an account in none; the
  * administrator's rail has none (answer iv). At most one item is current.
  */
 export function railItems(input: {

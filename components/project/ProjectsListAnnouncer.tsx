@@ -20,7 +20,7 @@ export type ProjectsListAnnounce = {
 const AnnounceContext = createContext<ProjectsListAnnounce | null>(null);
 
 /**
- * The line to show (re-review N1): a pending sentence is said only once the list rendered from the server no longer has its
+ * The line to show: a pending sentence is said only once the list rendered from the server no longer has its
  * project among the archived rows, so the line never says "active again" over a row that still reads Archived. Before the
  * refresh lands the project is still in `archivedIds` (its Unarchive was on an archived row); after it, it is not, whether
  * the refreshed page shows it among the active rows or past the shown page.

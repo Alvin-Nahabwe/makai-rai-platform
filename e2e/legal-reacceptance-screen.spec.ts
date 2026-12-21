@@ -15,7 +15,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Plan 1B Task 7 Step 6 (spec 9.8): an account that accepted version 1 of the three texts sees, on S-05, which texts
+ * Plan 1B Task 7 Step 6: an account that accepted version 1 of the three texts sees, on S-05, which texts
  * changed, from version 1 to the current one, and the owner-approved summary of what changed before each box; it accepts
  * and reaches Home, or chooses Sign out. Each account is made per test with buildOrg ('version-1'), and each context signs
  * in from its own client address.

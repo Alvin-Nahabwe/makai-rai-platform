@@ -8,7 +8,7 @@ import { draftKey, openDraftStore as openOldStore } from '../__tests__/fixtures/
 
 /**
  * Task 5 of the skills redo, in the browser: the conflict view's in-place Discard confirm and what Discard stops (owner, 27 Nov 2026;
- * ruling P75), the neutral line after "Edit my version" (ruling P77), focus after "Save my version", the stage list after Discard
+ * ruling P75), the neutral line after "Edit my version", focus after "Save my version", the stage list after Discard
  * (OOS-3), and a draft a v0.11.0 build kept restoring under this build (Review Focus 3), the reason box shown with its typed text.
  */
 const Q = 'Q-PP-01';

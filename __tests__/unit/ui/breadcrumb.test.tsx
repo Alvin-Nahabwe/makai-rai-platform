@@ -6,7 +6,7 @@ import type { BreadcrumbItem } from '@/components/ui/types';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1A Task 5: Breadcrumb. A <nav> named UI_COPY.breadcrumbLabel holding an ordered list; the last item is the
+ * Breadcrumb. A <nav> named UI_COPY.breadcrumbLabel holding an ordered list; the last item is the
  * current page and the only one with aria-current="page"; the separator is drawn by CSS and has no text.
  */
 

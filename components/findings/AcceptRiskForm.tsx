@@ -61,7 +61,7 @@ export function AcceptRiskForm(p: AcceptRiskFormProps): ReactElement {
   const keep = p.mode === 'keep_accepted';
   const trigger = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
-  // The form replaces "Keep the risk accepted": a press puts focus on its first field, "Accepted by" (ruling X-4).
+  // The form replaces "Keep the risk accepted": a press puts focus on its first field, "Accepted by".
   useEffect(() => {
     if (!open || !pressed.current) return;
     pressed.current = false;

@@ -26,7 +26,7 @@ type Environment = Readonly<Record<string, string | undefined>>;
  * The test suite cannot catch this — `vitest.config.ts` hardcodes the URLs, so
  * it proves the test configuration rather than the deployed one. Hence a
  * load-time check here and an identity assertion on the live connection in
- * `withOrg`. Found by the C6 re-drive (D-086); it survived every earlier pass.
+ * `withOrg`. Found by the C6 re-drive; it survived every earlier pass.
  *
  * `env` exists for `verifyDatabaseRoles`, which checks the environment it is handed;
  * every client passes nothing and reads `process.env`.
@@ -215,7 +215,7 @@ const instances = new Map<string, object>();
 /**
  * Returns a process-wide singleton for `key`, constructed lazily on first use.
  *
- * TWO memo tiers, and the distinction is load-bearing (fix round 4, D-157):
+ * TWO memo tiers, and the distinction is load-bearing:
  *
  *   1. `instances`, module-scoped — the singleton itself, in EVERY environment.
  *   2. `globalThis[key]`, read AND written outside production only — a bridge
@@ -249,7 +249,7 @@ const instances = new Map<string, object>();
  * omission visible at the call site instead of relying on the next author
  * remembering three lines of boilerplate.
  *
- * LAZY (fix round 2, task-6-report.md, D-156).
+ * Construction is lazy.
  * NOTE: fix round 4 is what makes the sentence below about "reuses the cached
  * real instance" true in production as well as in dev. Before it, that clause
  * described the intent rather than the behaviour. `create` used to run the
@@ -261,7 +261,7 @@ const instances = new Map<string, object>();
  * module to inspect it — so `create` (which calls `requireDatabaseUrl`,
  * throwing if unset, then constructs a real `pg.Pool`) ran DURING THE BUILD.
  * That was invisible for most of this project's life because `.env` was
- * copied into the Docker builder stage by `docker/Dockerfile:18`'s
+ * copied into the Docker builder stage by `docker/Dockerfile`'s
  * `COPY . .` — the same leak D-149 existed to close. Closing that leak
  * (a correct, necessary fix) removed `DATABASE_URL` from the build
  * environment along with the secret, and the eager construction here broke
@@ -398,7 +398,7 @@ export function hmrSingleton<T extends object>(key: string, create: () => T): T 
   // always-strict ES modules -- would be a quiet regression in exactly
   // the property a frozen, adversarially-reviewed object exists to hold.
   //
-  // REFLECTIVE NOTE, fix round 3 (task-6-report.md), because someone WILL
+  // REFLECTIVE NOTE, fix round 3, because someone WILL
   // run this and be alarmed otherwise: `Object.isFrozen(identityDb)` now
   // reports `false` (was `true` before this Proxy existed). That is
   // INHERENT to any Proxy over a lazily-constructed target -- freezing the

@@ -4,7 +4,7 @@
  * `app/api/v1/orgs/[slug]/members/route.ts` built invitation links from
  * `req.nextUrl.origin`. Behind nginx that is not the public address: the
  * standalone Next server binds to `process.env.HOSTNAME`, which Docker sets to
- * the container id (register row D-236), so every invitation email carried
+ * the container id, so every invitation email carried
  *
  *     https://1038b2a33d91:3000/invitations/<token>
  *

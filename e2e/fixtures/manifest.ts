@@ -15,7 +15,7 @@ export const AUTH_DIR = path.join(__dirname, '.auth');
 
 export type FixtureManifestUser = FixtureUser & { storageStatePath: string };
 
-/** The platform administrator's seat: a label and its storage state, never the account's password (Task 8b). */
+/** The platform administrator's seat: a label and its storage state, never the account's password. */
 export type AdminSeat = { label: 'platform administrator'; storageStatePath: string };
 
 export type FixtureManifest = {

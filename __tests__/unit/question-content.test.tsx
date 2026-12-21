@@ -75,7 +75,7 @@ describe('QuestionContent', () => {
     expect(css).toMatch(/\.question-content__ways-summary \{[^}]*min-block-size: 44px;[^}]*color: var\(--color-link\);[^}]*text-decoration: underline;/);
     // The focus ring is the global :focus-visible rule's, never taken away here.
     expect(css).not.toMatch(/outline: none|outline: 0/);
-    // Colour roles only (plan 1A Task 17): no name of the legacy aliases block of app/globals.css.
+    // Colour roles only: no name of the legacy aliases block of app/globals.css.
     expect(css).not.toMatch(/var\(--(text-muted|text-primary|text-body|font-size-(sm|lg|base)|tint-brand-fg)\)/);
   });
 

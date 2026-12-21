@@ -30,13 +30,13 @@ export interface InlineConfirmProps {
 /**
  * The confirmation of an action that cannot be undone or that changes what others rely on (UX-29): it appears in place, names
  * the object and the consequence, and its button repeats the action. It is not a modal and not `window.confirm`. Cancel comes
- * first, in the markup and on screen, on every width (plan 1A Task 6), and is never disabled or busy.
+ * first, in the markup and on screen, on every width, and is never disabled or busy.
  *
- * Busy (D-386, SC 2.4.3): while `busy` the confirm button is the kit's Button busy state: `aria-busy="true"`, a spinner, and
+ * Busy (SC 2.4.3): while `busy` the confirm button is the kit's Button busy state: `aria-busy="true"`, a spinner, and
  * a press that does nothing, so a second press cannot send twice while the button keeps keyboard focus. `canConfirm` false
  * disables it, busy or not.
  *
- * In view (D-386, SC 2.4.11): a confirmation that opens is wholly in view, and so is whatever takes focus inside it, on every
+ * In view (SC 2.4.11): a confirmation that opens is wholly in view, and so is whatever takes focus inside it, on every
  * screen that uses it, without the screen doing anything. Two things do it (components/ui/revealInView.ts), each an instant
  * nearest-edge scroll:
  *   - On open, in a layout effect, which runs before every caller's own effects and so before a caller's focus(): the whole

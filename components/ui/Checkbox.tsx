@@ -80,7 +80,7 @@ function currentValues(values: readonly string[] | undefined, box: HTMLInputElem
   return Array.from(group.querySelectorAll<HTMLInputElement>('.ui-checkbox__input:checked'), (b) => b.value);
 }
 
-/** A set of checkboxes under one legend, for "Which of these are in place?" (plan 1C). */
+/** A set of checkboxes under one legend, for "Which of these are in place?". */
 export function CheckboxGroup({
   name, legend, legendHint, options, values, defaultValues, onChange, error, disabled = false, 'aria-describedby': callerDescribedBy,
 }: CheckboxGroupProps): ReactElement {

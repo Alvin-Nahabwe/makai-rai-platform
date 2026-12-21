@@ -31,7 +31,7 @@ export type ConflictViewProps = {
   mineKeptEvidence?: number;
   /** The browser cannot keep drafts (the form's own state): the confirm says the version goes from this page, not this browser. */
   storageUnavailable?: boolean;
-  /** Files still uploading, which Discard stops (ruling P75): the confirm says so. */
+  /** Files still uploading, which Discard stops: the confirm says so. */
   uploading?: number;
 };
 
@@ -97,7 +97,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   const mine: Array<[string, string]> = [
     [C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question)],
     [C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason],
-    // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026" (review round 1, B-M3).
+    // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026".
     [C.decidedBy, `${p.mineDecidedBy || C.notChosen}${'field' in mineDate ? '' : `, ${formatDeclaredDate(mineDate.date)}`}`],
     [C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', ')],
     ...((p.mineKeptEvidence ?? 0) > 0 ? [[C.also, keptEvidenceLine(p.mineKeptEvidence ?? 0)] as [string, string]] : []),

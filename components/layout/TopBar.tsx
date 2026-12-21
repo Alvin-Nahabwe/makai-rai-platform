@@ -65,7 +65,7 @@ export default function TopBar({ shell, project, reportEmail, initialReportOpen 
   const lastPathname = useRef(pathname);
   // No state in the server markup: the mount sync and every toggle set it (L2-44 amended).
   const [expanded, setExpanded] = useState<boolean | undefined>(undefined);
-  // The "Report a problem" dialog (D-014). Rendered below, outside the panel; only when there is an address to show, and only while open.
+  // The "Report a problem" dialog. Rendered below, outside the panel; only when there is an address to show, and only while open.
   const [reportOpen, setReportOpen] = useState(initialReportOpen);
   const reportWasOpen = useRef(false);
 

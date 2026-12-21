@@ -8,7 +8,7 @@ import { tallyOf } from '../lib/ui/marks';
 import type { StatusMarkKind } from '../components/ui/types';
 
 /**
- * The development gallery /dev/ui-kit (plan 1A Task 3): every components/ui component in every state, driven in a
+ * The development gallery /dev/ui-kit: every components/ui component in every state, driven in a
  * real browser. The page is served because Playwright's server sets MAKRAI_TEST_SEAMS=1 (lib/ui/devGallery.ts);
  * its 404 in production is unit-tested in __tests__/unit/ui/dev-gallery.test.tsx.
  *
@@ -238,7 +238,7 @@ test.describe('RouteRow', () => {
     await expectNoHorizontalScroll(page);
     await expect(row.locator('[aria-current="step"]')).toHaveCount(1);
     await expect(row.getByRole('link', { name: 'Sample question 4: Not yet' })).toHaveAttribute('aria-current', 'step');
-    // The tally, keyed by the marks (lane 4 Task B): a list whose items, as assistive technology reads them, say the tally in
+    // The tally, keyed by the marks: a list whose items, as assistive technology reads them, say the tally in
     // words in its order. The gallery's row counts its stops' kinds with 2 done questions lacking evidence.
     const kinds = await stops.evaluateAll((els) => els.map((el) => el.getAttribute('data-mark-kind')));
     const tally = section(page, 'route-row').locator('.ui-route-row').first().locator('ul.ui-route-row__tally');
@@ -916,7 +916,7 @@ test.describe('InlineConfirm', () => {
     }
     await expect(groups.nth(1).getByRole('button', { name: 'Archive project' })).toHaveClass(/ui-button--destructive/);
     await expect(groups.nth(1).getByRole('button', { name: 'Keep it open' })).toBeVisible();
-    // SC 2.4.3 (D-386): busy is the kit's Button busy state, not disabled, so a focused confirm button keeps focus while its
+    // SC 2.4.3: busy is the kit's Button busy state, not disabled, so a focused confirm button keeps focus while its
     // request is sent, and a press on it confirms nothing.
     const busy = groups.nth(2).getByRole('button', { name: 'Revoke invitation' });
     await expect(busy).toHaveAttribute('aria-busy', 'true');
