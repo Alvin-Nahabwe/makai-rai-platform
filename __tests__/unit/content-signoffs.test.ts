@@ -12,7 +12,7 @@ import { DOCUMENT_TYPES } from '@/types/record';
 
 /**
  * Sign-off digests and the completeness rules of a content version (FR-CNT-02, SRS 10.1.0 step 4, 10.1.10 QC-01,
- * QC-02, QC-05, QC-06; R-61). Every case works on a temporary copy of H0's fixture bundle, read with plain file
+ * QC-02, QC-05, QC-06). Every case works on a temporary copy of the fixture bundle, read with plain file
  * reads, so nothing here goes through the mocked `@/lib/content/root`; the one case that reads the real 5.0.0
  * starting files names no question id.
  */
@@ -31,7 +31,7 @@ const write = (p: string, v: unknown) => writeFileSync(p, JSON.stringify(v, null
 const sha256 = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 const tempDir = () => { const r = mkdtempSync(join(tmpdir(), 'cnt-signoffs-')); roots.push(r); return r; };
 
-/** A temporary copy of one of H0's fixture versions, under a temporary content root, so its directory name is the semver. */
+/** A temporary copy of one of the fixture versions, under a temporary content root, so its directory name is the semver. */
 function copyFixture(semver: string): string {
   const dir = join(tempDir(), semver);
   cpSync(join(FIXTURES, semver), dir, { recursive: true });
@@ -49,7 +49,7 @@ function editQuestion(dir: string, id: string, edit: (q: Json) => Json): void {
   });
 }
 /**
- * H0's fixture keeps 4.0.0's conditional help texts on the follow-up questions ("When data representativeness was
+ * The fixture keeps 4.0.0's conditional help texts on the follow-up questions ("When data representativeness was
  * not audited ..."), which QC-06 refuses in a complete version; a complete copy rewrites them first.
  */
 function completeCopy(semver: string): string {
@@ -65,7 +65,7 @@ function completeCopy(semver: string): string {
   return dir;
 }
 const loadDir = (dir: string) => buildLoadedContent(basename(dir), (f) => readFileSync(join(dir, f)));
-/** Writes signoffs.json with one record per batch, built from the current texts, as C-TXT's sign-off script does. */
+/** Writes signoffs.json with one record per batch, built from the current texts, as the sign-off script does. */
 function signAll(dir: string): void {
   const c = loadDir(dir);
   write(join(dir, 'signoffs.json'), { records: BATCHES.map((batch) => {
@@ -99,12 +99,12 @@ const RP3 = 'Say how consent was obtained (written, oral with a witness, communi
 
 describe('sign-offs and completeness', () => {
   it('FR-CNT-02: the sentence counter on the SRS worked examples', () => {
-    expect(sentenceCount(RP3)).toBe(4);           // SRS line 4069, 324 code points
+    expect(sentenceCount(RP3)).toBe(4);           // 324 code points
     expect(sentenceCount('Teams often assume AI is the answer before checking whether a rule, a dashboard or a better manual process would do as well. A model that is not needed still costs money, power and upkeep, and its errors fall on the people it serves.')).toBe(2);
   });
 
   it('FR-CNT-02: a fixture copy with every batch signed is complete; a missing batch is named', () => {
-    const dir = completeCopy('0.0.1-fixture');           // temp copy of H0's fixture under a temp content root
+    const dir = completeCopy('0.0.1-fixture');           // temp copy of the fixture under a temp content root
     signAll(dir);                                       // writes signoffs.json: one record per batch from signOffPayload, signOffHash, signOffItems
     expect(validateContentVersion(dir, { baselineDir: 'data', proposalFile: null, completeness: true })).toEqual([]);
     dropRecord(dir, 'question-set:in-processing');
@@ -171,11 +171,11 @@ describe('sign-offs and completeness', () => {
       write(join(dir, 'assessmentAreas.json'), f);
       return f.areas[1].id;
     };
-    // http: refused only at release, so a 4.0.0 http link waits for C-TXT and does not fail the starting files.
+    // http: refused only at release, so a 4.0.0 http link does not fail the starting files.
     const id = setUrl('http://example.org/paper');
     expect(check(dir)).toEqual([`0.0.1-fixture: risk area ${id}: source link "http://example.org/paper" is not https (NFR-SEC-11)`]);
     expect(check(dir, { completeness: false })).toEqual([]);
-    // Any other scheme, or a link that does not parse, is refused at every run (review r1 M-3).
+    // Any other scheme, or a link that does not parse, is refused at every run.
     for (const url of ['javascript:alert(1)', 'data:text/html,x', 'not a url', 'ftp://example.org/paper']) {
       setUrl(url);
       const line = `0.0.1-fixture: risk area ${id}: source link ${JSON.stringify(url)} is not an http or https link (NFR-SEC-11)`;
@@ -216,7 +216,7 @@ describe('sign-offs and completeness', () => {
     expect(check(revised({ survivorGaps: ['PP-01'] }), { proposalFile: proposal(), completeness: false }).join('\n')).toMatch(/Q-PP-01.*QC-02/);
     // a reword the bank does not carry
     expect(check(revised(), { proposalFile: proposal('Q-PP-24', 'Another stem?'), completeness: false }).join('\n')).toMatch(/Q-PP-04.*reword/);
-    // a new id that is a 4.0.0 id, here the id of a question the same proposal cuts (R-61: a cut id is never reused)
+    // a new id that is a 4.0.0 id, here the id of a question the same proposal cuts (a cut id is never reused)
     const reused = check(revised({ newId: 'Q-PP-05', drop: ['Q-PP-05'] }), { proposalFile: proposal('Q-PP-05', undefined, ['Q-PP-05']), completeness: false }).join('\n');
     expect(reused).toMatch(/Q-PP-05.*4\.0\.0 id.*R-61/);
     // the replacing question must be the one the approved proposal's newQuestions entry describes
@@ -333,7 +333,7 @@ describe('sign-offs and completeness', () => {
     const areas = (dir: string, edit: (a: Json) => void) => { const f = json(join(dir, 'assessmentAreas.json')); edit(f); write(join(dir, 'assessmentAreas.json'), f); };
     const cases: Array<[(dir: string) => void, RegExp]> = [
       [(d) => areas(d, (f) => { f.areas[0].controls = {}; }), /risk area \S+: controls is not a list of control ids/],
-      // S-26 maps each area's references; one that is not a list, or an entry that is not an object, is a line (review r1 M-2).
+      // S-26 maps each area's references; one that is not a list, or an entry that is not an object, is a line.
       [(d) => areas(d, (f) => { f.areas[0].references = { citation: 'A title.' }; }), /risk area PP-01: references is not a list/],
       [(d) => areas(d, (f) => { f.areas[0].references = [null]; }), /risk area PP-01: references\[0\] is not an object/],
       [(d) => areas(d, (f) => { f.areas[0].references = ['A title.']; }), /risk area PP-01: references\[0\] is not an object/],
@@ -345,7 +345,7 @@ describe('sign-offs and completeness', () => {
       [(d) => areas(d, (f) => { f.controls[0].resources = [{ title: 't', url: 'http://plain.example/x' }]; }), /control \S+: resource link "http:\/\/plain\.example\/x" is not https/],
       [(d) => areas(d, (f) => { f.controls[0].resources = [{ title: 't', url: 'javascript:alert(1)' }]; }), /resource link "javascript:alert\(1\)" is not https/],
       [(d) => writeFileSync(join(d, 'projectConfig.json'), '{'), /projectConfig\.json is not valid UTF-8 JSON/],
-      // The two optional keys of projectConfig.json (G7, G6): a malformed one is a line, never read as absent.
+      // The two optional keys of projectConfig.json: a malformed one is a line, never read as absent.
       [(d) => writeFileSync(join(d, 'projectConfig.json'), JSON.stringify({ controlSuggestionsApproved: false })), /controlSuggestionsApproved is not true/],
       [(d) => writeFileSync(join(d, 'projectConfig.json'), JSON.stringify({ stageApplicability: { concept: [] } })), /stageApplicability/],
       // An area's stage decides the stage S-26 shows it under: not a stage at all, or not its 4.0.0 stage (SRS 10.1.1).
@@ -354,7 +354,7 @@ describe('sign-offs and completeness', () => {
       // Every text S-26 and S-12 show as a heading, a label or a link name must be there (no "Principle: undefined").
       [(d) => areas(d, (f) => { f.areas[0].name = ''; }), /risk area PP-01: name is not a non-empty text/],
       [(d) => areas(d, (f) => { delete f.areas[0].principle; }), /risk area PP-01: principle is not a non-empty text/],
-      // S-26 links each principle to its About section; one the slug map lacks would show unlinked (review r1 M-6).
+      // S-26 links each principle to its About section; one the slug map lacks would show unlinked.
       [(d) => areas(d, (f) => { f.areas[0].principle = 'Kindness'; }), /risk area PP-01: principle "Kindness" has no section of the About page \(principleSlugMap\)/],
       [(d) => areas(d, (f) => { f.areas[0].description = '   '; }), /risk area PP-01: description is not a non-empty text/],
       [(d) => areas(d, (f) => { f.controls[0].name = 7; }), /control C-01: name is not a non-empty text/],
@@ -501,7 +501,7 @@ describe('sign-offs and completeness', () => {
   });
 
   it('FR-CNT-01: the committed 5.0.0 starting files are valid without completeness', () => {
-    // 5.0.0 is the revised question set (C-TXT Task 6), so it is valid against the approved proposal, not as the 4.0.0 set.
+    // 5.0.0 is the revised question set, so it is valid against the approved proposal, not as the 4.0.0 set.
     const proposalFile = 'docs/content/question-set-5.0.0/proposal.json';
     expect(validateContentVersion('data/content/5.0.0', { baselineDir: 'data', proposalFile, completeness: false })).toEqual([]);
   });
@@ -518,7 +518,7 @@ describe('sign-offs and completeness', () => {
  * The sign-off script names the version it signs (`--version`, required): a run that omits it, or names a version
  * data/content/index.json does not list, writes nothing, and so does a run with the content test seam open. The script
  * reads and writes under its working directory (`loadContent` reads `<cwd>/data/content`), so each case runs it in a
- * temporary repository holding H0's fixture bundle as 5.0.0 and as 5.1.0, never in this one.
+ * temporary repository holding the fixture bundle as 5.0.0 and as 5.1.0, never in this one.
  */
 describe('the sign-off command', () => {
   const REPO = process.cwd();
@@ -653,7 +653,7 @@ describe('sign-off payload keys added by per-question wording (D2)', () => {
       const { reasonPrompt: _dropped, ...rest } = q;
       return { ...rest, answerLabels: labels, answerPrompts: prompts, practiceSameAs: ['5.0.0'] };
     });
-    // The fixture's non-gate questions carry the new keys (D8), so a question "without the keys" is made one here: Q-PP-02 in its 5.1.0 shape.
+    // The fixture's non-gate questions carry the new keys, so a question "without the keys" is made one here: Q-PP-02 in its 5.1.0 shape.
     editQuestion(dir, 'Q-PP-02', (q) => {
       const { answerLabels: _l, answerPrompts: _p, ...rest } = q;
       return { ...rest, reasonPrompt: 'Say what was done and why.' };

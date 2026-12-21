@@ -5,12 +5,11 @@ import { TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib
 /**
  * The fixed texts of a decision (SRS 7.5.6, 7.5.7 M-03 and M-11, FR-DEC-01's outside roles, FR-DEC-08's
  * withdrawal codes), shared by the decision service and the S-12 form so each text has one copy. Imports
- * only `types/` and the vocabulary's terms, so a client component can import it (00-contract.md, "Further cross-unit
- * symbols").
+ * only `types/` and the vocabulary's terms, so a client component can import it.
  *
- * Texts the SRS does not fix are the defaults of owner question B1 (`reviews/owner-questions.md`):
+ * Texts the SRS does not fix are defaults:
  * `M11.scopeAnswer`, `reasonCode`, `reasonCodeNotAllowed`, `reasonNul`, `dayWithoutMonth`, `monthRange`,
- * `yearFormat`, `unchanged`, `WITHDRAW_COPY.consequence`, and the `REQUEST_MESSAGES` below. An owner answer
+ * `yearFormat`, `unchanged`, `WITHDRAW_COPY.consequence`, and the `REQUEST_MESSAGES` below. Changing one
  * changes this file and its test only.
  */
 
@@ -27,7 +26,7 @@ export function daysInMonth(month: number, year: number): number {
 }
 
 export const STATUS_OPTIONS: ReadonlyArray<{ value: DecisionStatus; label: string; help: string }> = Object.freeze([
-  // Plan line 926 (spec 6): each status's help is the vocabulary's own definition of the status.
+  // Each status's help is the vocabulary's own definition of the status.
   { value: 'done', label: 'Done', help: TERM_DONE.definition },
   { value: 'partly', label: 'Partly', help: TERM_PARTLY.definition },
   { value: 'not_yet', label: 'Not yet', help: TERM_NOT_YET.definition },
@@ -35,7 +34,7 @@ export const STATUS_OPTIONS: ReadonlyArray<{ value: DecisionStatus; label: strin
 ]);
 
 /**
- * The help line under an answer whose label is the question's own (content 5.2.0, D6): it says which of the four shared
+ * The help line under an answer whose label is the question's own (content 5.2.0): it says which of the four shared
  * answers the label counts as, so the stored meaning stays visible beside the question's words.
  */
 export function countsAs(word: string): string {
@@ -45,13 +44,13 @@ export function countsAs(word: string): string {
 /** The name the server writes to a deleted account (lib/data/identity.ts `DELETED_USER_NAME`; a unit test holds the two equal). */
 export const DELETED_USER = 'Deleted user';
 /**
- * A former member's name outside the Decided by list (owner, 27 Nov 2026, "No suffix on Deleted user"): "<name> (former member)",
+ * A former member's name outside the Decided by list: "<name> (former member)",
  * but "Deleted user" alone, since a deleted account has left by definition.
  */
 export const formerMemberName = (name: string): string => (name === DELETED_USER ? name : `${name} (former member)`);
 export const FINDING_NOTE = 'If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in.';
 /**
- * The finding note on a question with its own labels (owner, 27 Nov 2026, M-2): today's sentence, then the two labels that
+ * The finding note on a question with its own labels: today's sentence, then the two labels that
  * count as Partly and Not yet, so a pointer user can match the note to the cards before choosing. `null`: today's sentence.
  */
 export const findingNote = (labels: { partly: string; notYet: string } | null): string =>
@@ -71,8 +70,7 @@ export function reasonCount(n: number): string {
 }
 
 /**
- * The answer form's one line for who and when (design 2026-11-22 section 2 item 1; the owner's "Default who and when",
- * "Prefill today" and "Keep earlier decider" of 19 and 22 Nov 2026): "Decided by you, 22 Nov 2026", then the Change button.
+ * The answer form's one line for who and when: "Decided by you, 22 Nov 2026", then the Change button.
  * `decider` is how the line names the person ("you", a name, or an outside role's label, as M-03 names them); `dateText` is
  * the date the form holds, written as the interface writes a declared date (`formatDeclaredDate`, by the caller), or null while
  * the device's date is not yet known (the server render), which reads "today".
@@ -135,14 +133,14 @@ export const M11: Readonly<{
   dateLater: 'The date cannot be later than today.',
   monthDays: (month: number, year: number) => `${MONTHS[month - 1]} has ${daysInMonth(month, year)} days.`,
   webAddress: 'Enter a web address that starts with http:// or https://.',
-  // The parameter stays (the type is frozen across lanes, ruling T17-c); the sentence names the current decision, not its number.
+  // The parameter stays (the type is frozen); the sentence names the current decision, not its number.
   unchanged: (_n: number) => 'Nothing has changed since the current decision. Change something before you save.',
 });
 
 /**
  * Field messages for requests the S-12 form never sends (a hand-made or stale request: a status on the scope
- * question, options the question does not have, a question the running content does not hold). Not in the
- * contract's symbol list; the server and the shared rules use them so every refusal names its field.
+ * question, options the question does not have, a question the running content does not hold). The server and the
+ * shared rules use them so every refusal names its field.
  */
 export const REQUEST_MESSAGES = Object.freeze({
   body: 'Something went wrong. Reload the page and try again.',
@@ -169,8 +167,8 @@ export function problemSummary(n: number): string {
 
 /**
  * Who decided. `record` (S-13, documents) follows 7.5.8: a member by account name, a former member
- * "(former member)" (call R-19), someone without a platform account "(no platform account)". `confirmation` (M-03, UX-11's test text,
- * SRS line 2311) says "you" for the viewer, the name for another member, and the bare role label.
+ * "(former member)", someone without a platform account "(no platform account)". `confirmation` (M-03, UX-11's test text)
+ * says "you" for the viewer, the name for another member, and the bare role label.
  */
 export function deciderLabel(d: DeciderView, viewerId: string, form: 'confirmation' | 'record'): string {
   if (d.kind === 'outside_role') {
@@ -181,7 +179,7 @@ export function deciderLabel(d: DeciderView, viewerId: string, form: 'confirmati
   return d.user.formerMember ? formerMemberName(d.user.name) : d.user.name;
 }
 
-/** M-03's words: "Saved at <time> as version <n>. Decided by: <decider>." (copy audit B row 345); no decider, no second sentence. */
+/** M-03's words: "Saved at <time> as version <n>. Decided by: <decider>."; no decider, no second sentence. */
 export function savedLine(timeText: string, versionNumber: number, decider: string | null): string {
   return decider === null ? `Saved at ${timeText} as version ${versionNumber}.` : `Saved at ${timeText} as version ${versionNumber}. Decided by: ${decider}.`;
 }
@@ -192,12 +190,12 @@ export function savedMessage(v: DecisionVersionView, timeText: string, viewerId:
 }
 
 /**
- * The line at the top of the question (or the stage's end screen) a clean Save moves the person to (answer cost, design 2 item 3):
+ * The line at the top of the question (or the stage's end screen) a clean Save moves the person to:
  * UX-11's save confirmation, naming who decided and when, as `savedMessage` does. `decider` is `deciderLabel(…, 'confirmation')`
  * ("you" for the person's own answer); `declaredDateText` is the declared date as the interface writes it (`formatDeclaredDate`).
  */
 export function savedArrivalLine(questionNumber: number, label: string, decider: string, declaredDateText: string): string {
-  // Step B (owner, 27 Nov 2026, "…is saved as ‘No, not yet’: …"): the saved answer in its question's own words, in ‘ ’.
+  // "…is saved as ‘No, not yet’: …": the saved answer in its question's own words, in ‘ ’.
   return `Your answer to question ${questionNumber} is saved as ‘${label}’: decided by ${decider}, ${declaredDateText}.`;
 }
 
@@ -216,7 +214,7 @@ export const WITHDRAW_COPY: Readonly<{
 }> = Object.freeze({
   trigger: 'Withdraw this decision',
   action: 'Withdraw decision',
-  // The signature stays (versionNumber, questionId); the question names the decision (copy audit B row 348).
+  // The signature stays (versionNumber, questionId); the question names the decision.
   objectName: (_versionNumber: number, questionId: string) => `Withdraw the decision on ${questionId}?`,
   consequence: 'The question returns to "no decision". Every version stays in the history.',
   codeLabel: 'What kind of mistake was it?',
@@ -226,7 +224,7 @@ export const WITHDRAW_COPY: Readonly<{
   retry: 'Retry',
 });
 
-/** Page titles of the question and history pages (spec 7.5): the page's own heading, from data the page already loads. */
+/** Page titles of the question and history pages: the page's own heading, from data the page already loads. */
 export const DECISION_COPY = Object.freeze({
   titles: Object.freeze({
     question: (questionId: string, moduleTitle: string): string => `${questionId} \u00b7 ${moduleTitle}`,

@@ -2,7 +2,7 @@ import type { EmailContent } from '../templates';
 import { escapeHtml } from '../escape';
 
 /**
- * The sign-in alert to the owner (NFR-OBS-04): counts and a time only, no account id, email or name (obligation B16).
+ * The sign-in alert to the owner (NFR-OBS-04): counts and a time only, no account id, email or name.
  * `failures` and `accounts` describe a spray within the hour to `at`; `locks` one account's locks within the 24 hours to
  * `at`. Pure: no I/O; lib/auth/signInAlerts.ts sends it.
  */

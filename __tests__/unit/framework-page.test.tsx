@@ -12,16 +12,16 @@ import { GUIDANCE_COPY } from '@/lib/guidance/copy';
 import { TERM_CONTROL, TERM_MODEL_CARD, TERM_RISK_AREA, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3 } from '@/lib/vocabulary/terms';
 
 /**
- * S-26, the framework reference page (FR-CNT-01, UX-36; contract Screens row S-26): a server component that lists
+ * S-26, the framework reference page (FR-CNT-01, UX-36): a server component that lists
  * every stage, module, risk area and control of the running content in its HTML, before any script runs. It runs on
- * H0's fixture bundle (the running content of every vitest file).
+ * the fixture bundle (the running content of every vitest file).
  */
 
 /** React's text escaping of `&`, `<`, `>`, `"` and `'`. */
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const PAGE = 'app/(authenticated)/explore/framework/page.tsx';
 
-// The page calls the gate first (security review 0.7.0, L-1); here it lets every render through.
+// The page calls the gate first; here it lets every render through.
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: vi.fn(async () => ({ userId: 'u-1' })) }));
 
 afterEach(() => {
@@ -53,8 +53,8 @@ describe('S-26 framework page', () => {
 
   it('FR-CNT-01 FR-PUB-01 (7.5.1, 7.5.3): S-26\'s own copy says none of the never-said words, and has no emoji, curly quote or dash', async () => {
     // The page's own words only: every content text (names, descriptions, contexts, principles, module titles, sources)
-    // is replaced by a neutral one, because the wording of the content is C-TXT's (its QC-03) and is reported, not
-    // tested, here. What remains is the page's headings, labels, counts and scope text.
+    // is replaced by a neutral one, because the wording of the content is reported, not tested, here (QC-03).
+    // What remains is the page's headings, labels, counts and scope text.
     vi.resetModules();
     vi.doMock('@/lib/content/loader', async (orig) => {
       const m = await orig<typeof import('@/lib/content/loader')>(); const c = m.runningContent();
@@ -68,7 +68,7 @@ describe('S-26 framework page', () => {
     const { default: Page } = await import('@/app/(authenticated)/explore/framework/page');
     const text = renderToStaticMarkup(await Page()).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
     expect(text).toContain('Content text');
-    // SRS 7.5.3 (line 2472): PUB's one pattern of the words that never appear (lib/claims/pattern.ts).
+    // SRS 7.5.3: the one pattern of the words that never appear (lib/claims/pattern.ts).
     expect(claimMatches(text)).toEqual([]);
     expect(isClaim(text)).toBe(false);
     // 7.5.1: no emoji, no curly quotes, no em or en dashes.
@@ -177,7 +177,7 @@ describe('S-26 framework page', () => {
     const thick = all.flatMap((r) => [...r.body.matchAll(oneSide)]
       .filter((m) => /\b([2-9]|\d{2,})(\.\d+)?px\b|\b(medium|thick)\b/.test(m[3]))
       .map((m) => `${r.file} ${r.selector}: ${m[0].trim()}`))
-      // The open/closed marker is a triangle drawn from borders (review r1 M-5), not an accent; the stage heading's rule
+      // The open/closed marker is a triangle drawn from borders, not an accent; the stage heading's rule
       // underlines a heading across the full width.
       .filter((x) => !/\.references-list__toggle::before: border-inline-start/.test(x) && !/\.framework-stage__title: border-bottom/.test(x));
     expect(thick).toEqual([]);

@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 
 /**
- * Text from spawned processes, for tests that match it (C4 item 12): the child runs with
+ * Text from spawned processes, for tests that match it: the child runs with
  * NO_COLOR=1 (and FORCE_COLOR=0) and every ANSI escape is stripped from what comes back, so a
  * colouring environment cannot change what a match sees.
  */

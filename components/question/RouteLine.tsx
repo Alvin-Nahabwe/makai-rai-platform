@@ -25,7 +25,7 @@ export type RouteLineItem = {
   here: boolean;
   /** The next question that applies: its meta line leads with "Next question". */
   next: boolean;
-  /** Shown after the status only on the open question, as the sketch draws it; null otherwise. */
+  /** Shown after the status only on the open question; null otherwise. */
   version: number | null;
   /** The rest of the meta line, each part already in words (dates, findings, seal, good practice, the draft). */
   state: string[];
@@ -58,7 +58,7 @@ function Row({ item }: { item: RouteLineItem }): ReactElement {
           </span>
         </span>
       </ListLink>
-      {/* The term's (i) after the link, never inside it: one control per row (fix round 4). */}
+      {/* The term's (i) after the link, never inside it: one control per row. */}
       {item.terms.length > 0 ? (
         <span className="route-line__tips">
           {item.terms.map((t) => <TermTip key={t.id} of={t} id={`route-term-tip-${t.id}`} label={L.line.whatMeans(t.term)} />)}
@@ -101,7 +101,7 @@ function Run({ part }: { part: Extract<RoutePart<RouteLineItem>, { kind: 'run' }
 }
 
 /**
- * The stage's questions as one line (owner's answer R1, 15 November 2026; the sketch's `.route`): a navy rule with each
+ * The stage's questions as one line: a navy rule with each
  * question's mark on it, the question in words clamped to two lines, and a meta line of its code and its status in words.
  * Rows and runs come from lib/question/route.ts (foldRoute); the rule itself is drawn by the `.route-line` wrapper the
  * caller puts round one or more of these lists.

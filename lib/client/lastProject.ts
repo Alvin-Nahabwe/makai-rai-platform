@@ -3,19 +3,19 @@
  * keys. lib/client/signOutClearingDrafts.ts removes them too, without importing this file, to stay off the public pages'
  * first visit. This module imports nothing, which keeps it small wherever it is loaded.
  *
- * The key carries the person's own id and the organisation's slug (S4), so a second person on the same browser never reads
- * the first person's value; each person-started sign-out (the rail's, with or without drafts, and the four others of ruling
- * L2-66) removes this person's keys. The sign-out after a password change and the idle sign-out run no such code, so their
+ * The key carries the person's own id and the organisation's slug, so a second person on the same browser never reads
+ * the first person's value; each person-started sign-out (the rail's, with or without drafts, and the four others)
+ * removes this person's keys. The sign-out after a password change and the idle sign-out run no such code, so their
  * keys stay until another person opens a project on this browser: rememberLastProject removes every key that is not the
  * writer's. Until then such a key (a user id, an organisation slug, a project id; no name) is on the device.
  * The value is only a convenience for the rail's Findings link: the Projects page accepts it only when it is the id of one
- * of the organisation's own projects (S1), so a value that is missing, stale or unreadable costs one extra choice, never
+ * of the organisation's own projects, so a value that is missing, stale or unreadable costs one extra choice, never
  * access. That is why every failure here yields "nothing remembered" rather than an error.
  */
 
 export const LAST_PROJECT_PREFIX = 'makrai:last-project:';
 export const LAST_PROJECT_KEY = (userId: string, orgSlug: string): string => `${LAST_PROJECT_PREFIX}${userId}:${orgSlug}`;
-/** Announced on `window` after a write, so a rail that is already on screen reads the new value (P2). */
+/** Announced on `window` after a write, so a rail that is already on screen reads the new value. */
 export const LAST_PROJECT_EVENT = 'makrai:last-project';
 
 /** The stored project id, or null when none is stored or storage cannot be read (absent, or refused by a privacy mode). */
@@ -29,8 +29,8 @@ export function readLastProject(userId: string, orgSlug: string): string | null 
 }
 
 /**
- * Stores the project id and announces the write, after removing every last-project key that is not this person's (ruling
- * L2-75: the keys an idle or password-change sign-out left behind). Storage that refuses the write leaves nothing stored
+ * Stores the project id and announces the write, after removing every last-project key that is not this person's (the keys
+ * an idle or password-change sign-out left behind). Storage that refuses the write leaves nothing stored
  * and announces nothing.
  */
 export function rememberLastProject(userId: string, orgSlug: string, projectId: string): void {
@@ -69,7 +69,8 @@ export function clearLastProjects(userId: string): void {
       localStorage.removeItem(k);
     } catch {
       // Storage that listed the key but refuses to remove it: the key stays on this device. Said once per key, as the
-      // drafts' sign-out says its fallback, because a leftover key is what S4 exists to prevent.
+      // drafts' sign-out says its fallback, because a leftover key keeps this person's id, the organisation's slug and a
+      // project id on this device.
       console.warn('A last-project key could not be removed at sign-out.');
     }
   }

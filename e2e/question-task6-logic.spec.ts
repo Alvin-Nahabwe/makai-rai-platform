@@ -5,10 +5,10 @@ import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 
 /**
- * Task 6 of the skills redo: two of the owner's logic decisions on the question page (27 Nov 2026, "Take the recommendations").
- * - CV-JUMP: "hold the pre-reply rendering while the page moves on": after a clean Save that moves to the next question, the card
+ * Two logic rules of the question page:
+ * - Hold the pre-reply rendering while the page moves on: after a clean Save that moves to the next question, the card
  *   does not change while the next page loads (nothing in it disappears, opens or moves). A save that stays still redraws (other specs).
- * - CV-STALEVIEW: "the view follows the newest version without moving focus": a version saved while the conflict view is open, and
+ * - The view follows the newest version without moving focus: a version saved while the conflict view is open, and
  *   brought by the page's reload, is the one the view describes and acts on, and focus stays where the person put it.
  */
 const Q = 'Q-PP-01';
@@ -86,7 +86,7 @@ test('CV-JUMP: after a clean Save that moves on, the card stays as it was after 
   // The reply has been handled (the save bar says the answer is saved) and the move is under way; two frames for any redraw it causes.
   await expect(saveStatus(page)).toContainText(/saved/i);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  // The owner's "Clear the false line" (27 Nov 2026): the draft was removed with the save, so the line saying it is kept is gone.
+  // The draft was removed with the save, so the line saying it is kept is gone.
   await expect(page.locator('.save-status__unsaved-live')).toHaveText('');
   expect(await cardAsSeen(page)).toEqual(afterClick);
   move.release();
@@ -109,7 +109,7 @@ test('CV-STALEVIEW: a version saved while the conflict view is open becomes the 
   // The person moves to "Save my version"; meanwhile a third version is saved, and the page's reload brings it.
   const saveMine = view.getByRole('button', { name: C.saveMine, exact: true });
   await saveMine.focus();
-  // Ruling P89: the view's sentence is a polite live region from the start, so its change is announced; no new words, no focus move.
+  // The view's sentence is a polite live region from the start, so its change is announced; no new words, no focus move.
   const sentence = view.locator('[data-conflict-sentence][aria-live="polite"]');
   await expect(sentence).toHaveAttribute('aria-atomic', 'true');
   await expect(sentence).toContainText(/Fixture a owner 0 saved a newer version at /);
@@ -121,7 +121,7 @@ test('CV-STALEVIEW: a version saved while the conflict view is open becomes the 
   await expect(view).toContainText('Assessor saved again');
   await expect(sentence).toContainText(/Fixture a assessor 0 saved a newer version at /);
   await expect(saveMine).toBeFocused();
-  // Tests I-3: the save bar's M-10 line (hidden while the view is open) names the same newer version as the view.
+  // The save bar's M-10 line (hidden while the view is open) names the same newer version as the view.
   await expect(page.locator('[data-region="answer-form"] .save-status [role="alert"]')).toContainText(/Fixture a assessor 0 saved a newer version at /);
   // "Save my version" saves over the version the view describes: version 4, not a second conflict.
   const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/decisions$/.test(new URL(r.url()).pathname));

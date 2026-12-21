@@ -3,7 +3,7 @@ import { continueTarget, nextStep } from '@/lib/home/nextStep';
 import { openQuestionIds } from '@/lib/data/projects';
 import type { ScopeAnswer, Stage, StoredDecisionStatus } from '@/types/record';
 
-/** Plan 1B Task 9 step 1 (rule C2): the next question with no decision after the last-saved one, wrapping round. */
+/** The next question with no decision after the last-saved one, wrapping round. */
 const Q = ['q1', 'q2', 'q3', 'q4', 'q5'].map((id) => ({ id, text: `Text of ${id}` }));
 const OPEN = new Set(['q2', 'q4']);
 
@@ -66,7 +66,7 @@ describe('openQuestionIds', () => {
   });
 });
 
-/** Plan 1C C11 (cut): the project page's primary action delegates to nextStep and has no rule of its own (case at plan line 372). */
+/** The project page's primary action delegates to nextStep and has no rule of its own. */
 type StageIn = { questions: ReadonlyArray<{ id: string; text: string }>; open: ReadonlySet<string> };
 const qs = (prefix: string) => ['1', '2', '3', '4'].map((n) => ({ id: `${prefix}${n}`, text: `Text of ${prefix}${n}` }));
 const stages = (open: Partial<Record<Stage, string[]>>): Record<Stage, StageIn> => ({

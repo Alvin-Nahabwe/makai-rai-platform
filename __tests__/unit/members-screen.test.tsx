@@ -10,8 +10,8 @@ import MembersManager, { invitedWords } from '@/app/(authenticated)/orgs/[slug]/
 import type { InvitationView, MemberView } from '@/types/api';
 
 /**
- * MEM Task 1 (and Task 7's S-22 cases below). vitest's environment is `node` and no DOM library is installed
- * (G-23; R12-15), so this file reads react-dom/server markup. Every case that presses, types or moves focus is a
+ * vitest's environment is `node` and no DOM library is installed,
+ * so this file reads react-dom/server markup. Every case that presses, types or moves focus is a
  * Playwright case in e2e/members.spec.ts.
  */
 const text = (html: string) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
@@ -85,7 +85,7 @@ describe('S-22 MembersManager', () => {
     const id = new RegExp(`<label[^>]*for="([^"]+)"[^>]*>${escapeRe(MEMBERS_COPY.invite.roleLabel)}<`).exec(html)?.[1];
     const options = [...(new RegExp(`<select[^>]*id="${id}"[^>]*>([\\s\\S]*?)</select>`).exec(html)?.[1] ?? '').matchAll(/<option\b[^>]*value="([^"]*)"[^>]*>([^<]*)<\/option>/g)]
       .map((x) => ({ value: x[1], label: x[2] }));
-    // Ruling L5-18: the options now read words ("Admin"), so the check is on the values (the keys the route takes) and on
+    // The options read words ("Admin"), so the check is on the values (the keys the route takes) and on
     // the labels (the vocabulary's words) both; a check on one alone would pass with the other wrong.
     expect(options.map((o) => o.value)).toEqual(['', 'admin', 'assessor', 'reviewer', 'viewer']);
     expect(options.map((o) => o.label)).toEqual([MEMBERS_COPY.invite.rolePlaceholder, 'Admin', 'Assessor', 'Reviewer', 'Viewer']);

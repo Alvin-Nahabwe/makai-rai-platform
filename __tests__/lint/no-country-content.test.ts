@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import AboutPage from '@/app/(public)/about/page';
 
 /**
- * CONSOLIDATED section 4 (owner ruling, country content): the UNCST table ("Which fields answer Uganda's six AI
+ * The UNCST table ("Which fields answer Uganda's six AI
  * protocol issues") left About and the documents page (S-18), with its component, stylesheet, reader and data file.
  * The property is held over the tree, not over the list of files that once held it, so the table or its words coming
  * back anywhere under the scanned roots fails here. The rendered S-18 needs the database, so it is checked for every

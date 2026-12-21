@@ -16,7 +16,7 @@ import {
 } from '../../scripts/runbook-commands.mjs';
 
 /**
- * NFR-MNT-06 / D-340: a command added to or changed in a runbook carries a recorded run beside it, or the words
+ * NFR-MNT-06: a command added to or changed in a runbook carries a recorded run beside it, or the words
  * "Not run" in the runbook. This file holds the rule (the real tree passes, the baseline is frozen, every runbook
  * is covered) and plants each kind of finding on small synthetic inputs, so the check is seen to fail.
  */
@@ -39,8 +39,7 @@ const BASELINE_SHA256 = '05c01f32f4886673d2fbf02096220761d1fe1c7db292b5562bbed69
 
 /**
  * Placeholders (`<operator>` and the like) in each covered file's command blocks. These numbers may only go down:
- * each is the count of placeholders that predate the rule; filling them is register row D-363
- * (toolkit-process `docs/DEFERRED_REGISTER.md`).
+ * each is the count of placeholders that predate the rule.
  */
 const PLACEHOLDERS: Record<string, number> = {
   'docs/runbooks/deployment.md': 73,

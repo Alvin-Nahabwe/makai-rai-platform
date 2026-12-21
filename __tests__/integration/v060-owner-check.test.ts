@@ -5,7 +5,7 @@ import { Client } from 'pg';
 import { resetDb } from '../helpers/db';
 
 /**
- * FR-ORG-04, SRS 9.5 step 0 (lines 553, 3684): the first v0.6.0 migration removes every
+ * FR-ORG-04, SRS 9.5 step 0: the first v0.6.0 migration removes every
  * membership of a platform-administrator account; an organisation that this leaves
  * with no owner is archived (`deletedAt` set) when it has no project, and otherwise the
  * migration aborts naming it.
@@ -42,7 +42,7 @@ async function withRolledBack<T>(fn: (c: Client) => Promise<T>): Promise<T> {
 }
 
 async function disableLockTriggersIfPresent(c: Client): Promise<void> {
-  // Valid with or without triggers on the table (contract executed claim E-19 T7).
+  // Valid with or without triggers on the table.
   await c.query('ALTER TABLE "memberships" DISABLE TRIGGER USER');
   await c.query('ALTER TABLE "users" DISABLE TRIGGER USER');
 }

@@ -8,15 +8,15 @@ import { EMAIL_SHAPE_SOURCE, redactText } from '../../lib/redact';
 
 /**
  * `ops/host/makrai-email-scan.sh` is the only thing that is allowed to look for account
- * emails in the logs (global constraint 5). It has to be able to do that without ever
+ * emails in the logs. It has to be able to do that without ever
  * showing one, and it has to fail loudly when it has nothing to look with, because a scan
  * that cannot find anything and says "0 hits" is worse than no scan.
  *
  * THESE TESTS RUN THE SCRIPT, with `docker`, `journalctl` and `curl` replaced by stand-ins
  * that record what they were called with. That shows what the script does with the
  * answers it is given. It cannot show that the real journal holds the tags it is told to
- * read, or that the real database answers as the stand-in does: step 4 of Task 12 does
- * that, on the server, after a sign-in.
+ * read, or that the real database answers as the stand-in does: that is
+ * checked on the server, after a sign-in.
  *
  * Every address here uses a reserved example domain.
  */
@@ -45,13 +45,13 @@ const PATTERNS = `${OWNER}\n${SECOND}\n`;
 
 /**
  * How the scan selects the nginx container's lines: the name its journald driver records, AND
- * the trusted unit (S4). Any local process can send a CONTAINER_NAME field; none can send a
+ * the trusted unit. Any local process can send a CONTAINER_NAME field; none can send a
  * `_SYSTEMD_UNIT`, which journald sets itself.
  */
 const NGINX_MATCH = 'CONTAINER_NAME=docker-nginx-1';
 const DOCKER_UNIT = '_SYSTEMD_UNIT=docker.service';
 /**
- * How the scan selects sshd's lines (T22c-1): the trusted `_COMM` of the record, which journald
+ * How the scan selects sshd's lines: the trusted `_COMM` of the record, which journald
  * sets from the process and a message cannot change. Two values of the same field are OR'd.
  * OpenSSH 9.8 and later logs from sshd-session.
  */
@@ -84,7 +84,7 @@ type Opts = {
   nginx?: string;
   /** Lines a local process (its _COMM is `sudo`) sent with CONTAINER_NAME=docker-nginx-1 but under its own unit. */
   forged?: string;
-  /** Lines from sshd (T22c-1): their trusted _COMM is `sshdComm`. Absent = none. */
+  /** Lines from sshd: their trusted _COMM is `sshdComm`. Absent = none. */
   sshd?: string;
   /**
    * Lines served ONLY to the dedicated pass that reads sshd by `_COMM`, and not to the export read that
@@ -339,7 +339,7 @@ describe('makrai-email-scan.sh refuses to scan with nothing to scan with', () =>
   });
 
   it('refuses when psql returns nothing at all, not even an empty table', () => {
-    // The brief's case: docker stubbed so psql returns nothing. users is 0 as well.
+    // Docker stubbed so psql returns nothing. users is 0 as well.
     const r = run({ journal: JOURNAL });
     expect(r.status).toBe(2);
     expect(r.stderr).toContain('EMPTY-PATTERNS');
@@ -594,8 +594,8 @@ describe('makrai-email-scan.sh counts address shapes from nginx apart (R22-3)', 
   });
 
   it('ends a run that sends an alert with its counts line, so a log taking both streams ends in it', () => {
-    // The crontab appends stdout and stderr to /var/log/makrai/email-scan.log, and Task 25
-    // reads its last line. The library reports the alert on stderr, after the scan is done.
+    // The crontab appends stdout and stderr to /var/log/makrai/email-scan.log, and its
+    // last line is read. The library reports the alert on stderr, after the scan is done.
     const r = run({
       ...scanned,
       args: ['--ping'],
@@ -945,7 +945,7 @@ describe('makrai-email-scan.sh --ping', () => {
 });
 
 describe("makrai-lib.sh's alert never shows what the provider said", () => {
-  // M2. When Resend refuses a mail in testing mode its body names the account owner's
+  // When Resend refuses a mail in testing mode its body names the account owner's
   // address ("You can only send testing emails to your own email address (...)"). The
   // library used to print the first 300 bytes of that body to stderr, which a scheduled
   // job's log would then keep. It prints the status and nothing else.
@@ -1116,7 +1116,7 @@ describe('the script itself', () => {
   it('sources the shared library, reads .env only through read_env, never executing it, and pings through it', () => {
     const text = code.join('\n');
     expect(text).toMatch(/makrai-lib\.sh/);
-    // T22-3: root never sources the operator-writable .env.
+    // Root never sources the operator-writable .env.
     expect(code.some((l) => /^read_env( [A-Z_]+)+$/.test(l))).toBe(true);
     expect(text).not.toMatch(/\bload_env\b/);
     expect(text.split('\n').filter((l) => /\.env\b/.test(l))).toEqual([]);
@@ -1126,7 +1126,7 @@ describe('the script itself', () => {
   });
 
   it('keeps the pattern list off disk: its working directory is made in /dev/shm unless TMPDIR says otherwise', () => {
-    // M8. /tmp is ext4 on the host and `shred` is best effort on a journaling filesystem;
+    // /tmp is ext4 on the host and `shred` is best effort on a journaling filesystem;
     // a SIGKILL leaves the list until tmp cleanup. /dev/shm is tmpfs.
     const text = code.join('\n');
     expect(text).toMatch(/mktemp -d -p "\$\{TMPDIR:-\/dev\/shm\}"/);
@@ -1192,7 +1192,7 @@ describe('the shape expression, in grep -E and in JavaScript', () => {
 
 describe('the one place the two engines are meant to differ', () => {
   it('a percent-encoded address is redacted by redactText and not counted by the shell scan', () => {
-    // M7, and a limit on purpose: the redactor also reads `user%40example.org`, which is how an
+    // A limit on purpose: the redactor also reads `user%40example.org`, which is how an
     // address looks in a path or a query string. The scan keeps the plain expression, because
     // what it reads is nginx's `$uri`, where the "@" has already been decoded. This pins the
     // difference, so that changing either side is a decision and not an accident.

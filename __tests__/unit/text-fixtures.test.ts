@@ -4,7 +4,7 @@ import { HOSTILE_FILE_NAMES, HOSTILE_STRINGS, hostileText } from '../helpers/hos
 import { MARKER_PATTERN, markerFor, markerText } from '../helpers/markers';
 
 /**
- * The marker and hostile-text fixtures (unit H0). A marker is a string no real text contains, planted in
+ * The marker and hostile-text fixtures. A marker is a string no real text contains, planted in
  * every free-text field so a log scan can tell record text from anything else (NFR-PRIV-03). The hostile
  * strings are what a team could type to run script in a page (NFR-SEC-11).
  */

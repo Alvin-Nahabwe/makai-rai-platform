@@ -7,7 +7,7 @@ import { rememberFixtureRow, setRunningFixture } from '../setup/content';
 import { testDb } from './db';
 
 /**
- * The fixture content bundle's side of the test harness (G-17). `useFixtureContent` makes one of the three
+ * The fixture content bundle's side of the test harness. `useFixtureContent` makes one of the three
  * fixture versions the running content version and publishes its `framework_versions` row, so a decision
  * can be recorded against it. `computeVersionBundleHash` is for scripts and tests only; nothing under
  * `app/` or `lib/` imports it.

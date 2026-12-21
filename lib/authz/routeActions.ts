@@ -7,7 +7,7 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
  * consult" — one entry per org-scoped `app/api/v1/orgs/[slug]/**` route,
  * one key per HTTP method it implements.
  *
- * This is the artifact the Task 11 matrix tests read. If a handler consults
+ * This is the artifact the matrix tests read. If a handler consults
  * a DIFFERENT action than the one declared here, observed behaviour
  * diverges from this table and that test's cell fails — so a change to a
  * route's authorization requirement is a change to this file, not just the
@@ -36,8 +36,7 @@ export const ROUTE_ACTIONS: Record<string, Partial<Record<Method, Action>>> = {
   },
   'app/api/v1/orgs/[slug]/members/leave/route.ts': { POST: 'member:leave' },
 
-  // v0.6.0 routes (contract "Routes", org-scoped rows 1 to 22, 28 and 29). Each file is a gated stub from
-  // unit/k0b and is in PENDING_ROUTES until its producer implements it.
+  // v0.6.0 routes.
   'app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts': { POST: 'decision:write' },
   'app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal/route.ts': { POST: 'decision:withdraw' },
   'app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/decision/route.ts': { GET: 'record:read' },
@@ -50,7 +49,7 @@ export const ROUTE_ACTIONS: Record<string, Partial<Record<Method, Action>>> = {
   'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/withdrawal/route.ts': { POST: 'finding:withdraw' },
   'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/close-by-decision/route.ts': { POST: 'mitigation:write' },
   'app/api/v1/orgs/[slug]/projects/[id]/reviews/route.ts': { POST: 'review:open' },
-  // Design G2 (path to outputs): the seal request opens the stage's review, so it consults review:open.
+  // The seal request opens the stage's review, so it consults review:open.
   'app/api/v1/orgs/[slug]/projects/[id]/reviews/seal-request/route.ts': { POST: 'review:open' },
   'app/api/v1/orgs/[slug]/projects/[id]/reviews/[reviewId]/seals/route.ts': { POST: 'review:seal' },
   'app/api/v1/orgs/[slug]/projects/[id]/reviews/[reviewId]/seals/[sealId]/check/route.ts': { GET: 'record:read' },
@@ -121,8 +120,7 @@ export const RETRY_KEYED_WRITES: Readonly<Record<string, readonly Method[]>> = {
  * The write methods that carry no request id, each with its reason. The reasons are exactly three:
  *  - 'writes nothing': the document preview creates no row;
  *  - 'removed by RM': the legacy assessment writes, deleted with their routes;
- *  - 'keyed by MEM or PRJ (owner answer A1)': contract Routes rows 21 to 29. They use the receipt mode of
- *    `idempotentWrite`, and MEM (rows 25 to 29) or PRJ (rows 21 to 24) moves each row to
+ *  - 'keyed by MEM or PRJ': routes that use the receipt mode of `idempotentWrite`. Each moves to
  *    `RETRY_KEYED_WRITES` in the commit that makes the route take a `requestId` and adds its replay case.
  *    No such reason remains at the release candidate.
  */
@@ -145,23 +143,23 @@ export const UNKEYED_WRITES: Readonly<Record<string, { methods: readonly Method[
  *  - `admin/users/[id]/role` — platform-role (not org-role) administration
  *    over `User`, a non-tenant model; gated by `identity.platformRole`,
  *    which is a different axis than the org `Action` enum entirely.
- *  - `health` — liveness for the uptime monitor and the container healthcheck
- *    (INFRA-12). It asks the database `SELECT 1` and nothing about any user or
+ *  - `health` — liveness for the uptime monitor and the container healthcheck.
+ *    It asks the database `SELECT 1` and nothing about any user or
  *    organisation, and answers a bare `{"status":"ok"}` or `{"status":"unavailable"}`
  *    to callers who carry no credentials.
  *  - `client-error` — the browser's error report. Public and same-origin,
  *    like `health`: no session, so a signed-out page can report, and the route reads
  *    no organisation data. It stores nothing and prints one `APP_ERROR` line; `proxy.ts`
  *    rate-limits it to 20 a minute per address.
- *  - v0.6.0 (contract "Routes", rows 30, 33, 34, 37, 40 to 46), gated stubs from unit/k0b:
- *    `acceptances` (row 30: identity alone, `requireIdentityForApi`, usable before the acceptances exist);
- *    `password-reset` and `password-reset/complete` (rows 33, 34: public, a person who cannot sign in);
- *    `users/me/preferences` (row 37: self-service on the caller's own identity row);
- *    `internal/reminders` (row 40: the reminder job's bearer token, no session, nginx refuses the path);
- *    `admin/organisations/**` (rows 41 to 46: the platform role `admin`, a different axis than the org
+ *  - v0.6.0 routes:
+ *    `acceptances` (identity alone, `requireIdentityForApi`, usable before the acceptances exist);
+ *    `password-reset` and `password-reset/complete` (public, a person who cannot sign in);
+ *    `users/me/preferences` (self-service on the caller's own identity row);
+ *    `internal/reminders` (the reminder job's bearer token, no session, nginx refuses the path);
+ *    `admin/organisations/**` (the platform role `admin`, a different axis than the org
  *    `Action` enum, as `admin/users/[id]/role`).
  *  - `invitations/[token]` and `invitations/[token]/register` — the
- *    invitation-acceptance flow (contract rows 32 and 31). Both run BEFORE the
+ *    invitation-acceptance flow. Both run BEFORE the
  *    caller has any membership in the invitation's org: `POST
  *    .../invitations/[token]` (accept) is gated on identity alone via
  *    `requireIdentityForApi` — same shape as `users/me/*` above — and the org

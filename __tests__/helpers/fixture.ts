@@ -14,10 +14,9 @@ import { buildOrg } from './recordFixture';
  * because the sole member always created whatever they act on. With 2, member `index 0` creates
  * a resource and member `index 1` acts on it.
  *
- * v0.6.0: built on the record fixture builder's `buildOrg` (./recordFixture) through `testDb`
- * (00-contract.md, Test harness API and revocation table), no longer through
- * the preauth bootstrap, invitation-acceptance and member-invitation writers: ACC-a and ORG
- * remove those, and ORG's step-8 migration revokes the grants they used. Every seat holds the v1
+ * v0.6.0: built on the record fixture builder's `buildOrg` (./recordFixture) through `testDb`,
+ * no longer through the preauth bootstrap, invitation-acceptance and member-invitation writers:
+ * those are removed, and a migration revokes the grants they used. Every seat holds the v1
  * acceptances of `fixtureLegalTexts()`, so the accounts pass the acceptance gate (FR-ACC-04).
  * `__tests__/integration/fixture.test.ts` pins the shape.
  */
@@ -31,9 +30,8 @@ export const FIXTURE_PASSWORD = 'FixturePass123!';
 export type FixtureUser = {
   userId: string;
   email: string;
-  /** Included beyond the brief's "at minimum" shape: `auth.setup.ts` needs
-   * a plaintext to submit through the real /login form. Always
-   * `FIXTURE_PASSWORD`. */
+  /** `auth.setup.ts` needs a plaintext to submit through the real /login form.
+   * Always `FIXTURE_PASSWORD`. */
   password: string;
   orgSlug: string;
   role: OrgRole;

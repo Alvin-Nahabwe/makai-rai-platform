@@ -2,7 +2,7 @@
  * Template rules (SRS 10.4.1, criteria TC-1 to TC-7) for the nine HTML templates.
  *
  * Content tests: no database, no server. They read the files with `fs` only
- * and never call `loadContent` (contract "Content bundle"; the tests name no
+ * and never call `loadContent` (the tests name no
  * question id).
  *
  * The templates live in `public/templates` while they are served. A template
@@ -30,7 +30,7 @@ const HELD_DIR = path.join(ROOT, 'docs/content/templates-review');
 
 const TEMPLATE_IDS = ['C-01', 'C-02', 'C-07', 'C-11', 'C-17', 'C-19', 'C-25', 'C-26', 'C-28'];
 
-/** SRS 10.4.1 TC-2, line 4514, verbatim. */
+/** SRS 10.4.1 TC-2, verbatim. */
 const NOTICE =
   "This is your team's own record. It is not an approval by MAK-AI or anyone else, and it is not legal advice.";
 
@@ -435,14 +435,14 @@ function staleExemptions(html: string, exempt: readonly string[]): string[] {
 }
 
 /**
- * REACH-1: the files of public/templates are held to the shared claims list (lib/claims/pattern.ts). A string it flags
- * is exempt only by its exact text, once per listed occurrence, and only while the file has the sha256 the owner passed (CW-05, 6 Nov). The TC-2 notice is exempt in
- * every file (the SRS mandates it, SRS 10.4.1 TC-2). A new flagged string fails; an exemption that no longer matches
- * a flagged string fails. These are ordinary words of the templates' own guidance ("failure modes", "percentage",
- * "Completed by" as a signature label), not claims the platform makes.
+ * The files of public/templates are held to the shared claims list (lib/claims/pattern.ts). A string it flags
+ * is exempt only by its exact text, once per listed occurrence, and only while the file has the sha256 the owner
+ * passed. The TC-2 notice is exempt in every file (the SRS mandates it, SRS 10.4.1 TC-2). A new flagged string
+ * fails; an exemption that no longer matches a flagged string fails. These are ordinary words of the templates' own
+ * guidance ("failure modes", "percentage", "Completed by" as a signature label), not claims the platform makes.
  */
 const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-01_alternatives-analysis.html': {
     sha256: '4f029a26f4048f501103b51b70c0648d2b8bb4bc94b5d56dc3e275552ccbddd4',
     strings: [
@@ -451,7 +451,7 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "Consider: is the accuracy gain worth the added complexity? Could a simpler method achieve 80% of the benefit at 20% of the cost?",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-02_cost-benefit-impact.html': {
     sha256: '05db63996ed71078e0a9dd4a76aceb3568c946f7156db289e605f03853aaf086',
     strings: [
@@ -460,14 +460,14 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "Completed by",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-07_stakeholder-impact-mapping.html': {
     sha256: '2ab7e2c7995237ca055c34b960d3dd88ac84202c9e35c6e0716b13c9a8c438e4',
     strings: [
       "Completed by",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-17_model-card.html': {
     sha256: 'ca930c6327239d01aeb7f48abfbe579ef5e4f74be170eeab0610bf9cd32e8f26',
     strings: [
@@ -476,7 +476,7 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "Under what conditions does the model fail? What are its boundaries?",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-19_datasheet.html': {
     sha256: 'b078ab38addaada17d28700df05e92c6dfb2c116a13b46087c8b69ba6c6f1d7f',
     strings: [
@@ -486,7 +486,7 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "approved",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-25_feedback-redress.html': {
     sha256: '7341a13b53f02478f35517abf52749e0faeed028234be5140d83283f267980eb',
     strings: [
@@ -495,14 +495,14 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "e.g., Agricultural credit scoring system, rural Uganda",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-26_governance-raci.html': {
     sha256: 'abb2157415de818e07dd54436e378df8c853d0c16689f9e4fdd50e53bcfc06b9',
     strings: [
       "Completed by",
     ],
   },
-  // owner-passed at CW-05, 6 Nov
+  // owner-passed, 6 Nov
   'C-28_codebook-deployment.html': {
     sha256: '277ebffe57fb39305e1f05abdf89baae8bb93ce9bf5b454adf8de3b11cb437f3',
     strings: [
@@ -542,13 +542,13 @@ describe.each(TEMPLATES)('$file', ({ file, html, served }) => {
     expect(h2s(html)).toContain('Team sign-off');
     expect(find(everything, /Review\s*&\s*(Approval|Sign-off)|Approval\s+status/i)).toBeUndefined();
     if (served) {
-      // REACH-1: the shared list of lib/claims/pattern.ts. A string is exempt only by its exact text (EXEMPT_CLAIMS).
+      // The shared list of lib/claims/pattern.ts. A string is exempt only by its exact text (EXEMPT_CLAIMS).
       const exempt = EXEMPT_CLAIMS[file];
       expect(exempt, `${file} has exemptions bound to its sha256`).toBeDefined();
       expect(createHash('sha256').update(html).digest('hex'), `${file} changed since the owner passed it: its exemptions are void`).toBe(exempt?.sha256);
       expect(unexemptedClaims(html, exempt?.strings ?? [])).toEqual([]);
     } else {
-      // A held-back file is not served yet; the shared list is applied when it is released (unit/c-tpl-2).
+      // A held-back file is not served yet; the shared list is applied when it is released.
       expect(find(everything, CLAIMS_CORE)).toBeUndefined();
     }
   });
@@ -723,7 +723,7 @@ describe('the rules reject what they guard against', () => {
   });
 
   it('TC-2 FR-PUB-01 REACH-1: an exemption covers one occurrence of its string, and only while it is listed once per occurrence', () => {
-    // the probe of the re-review: a second bare status label of the same text must not ride on the first one's exemption
+    // a second bare status label of the same text must not ride on the first one's exemption
     expect(unexemptedClaims('<p>Approved</p><p>Completed by</p>', ['Approved', 'Completed by'])).toEqual([]);
     expect(unexemptedClaims('<p>Approved</p><p>Completed by</p><p>Approved</p>', ['Approved', 'Completed by'])).toEqual(['Approved']);
     expect(unexemptedClaims('<p>Approved</p><p>Approved</p>', ['Approved', 'Approved'])).toEqual([]);
@@ -773,19 +773,16 @@ describe('the rules reject what they guard against', () => {
 });
 
 /**
- * The first-pass findings of SRS 10.4.2, one assertion per finding. The line
- * numbers are into records/plans/2026-10-28-v1-srs.md. Values are verbatim
- * from the SRS line named.
+ * The first-pass findings of SRS 10.4.2, one assertion per finding. Values are
+ * verbatim from the SRS.
  */
 describe('review findings, SRS 10.4.2', () => {
   it('TC-1 C-01: draws on MAP 1.1, no proportionality claim, no impact-level claim', () => {
-    // line 4544
     expect(t('C-01')).not.toMatch(/proportionality assessment|impact-level approach/i);
     expect(t('C-01')).toMatch(/draws on/i);
   });
 
   it('TC-2 TC-4 C-02: no approval verdict; environmental prompt; EU Article 27 as one model', () => {
-    // line 4546
     expect(t('C-02')).not.toMatch(/Conditionally approved|Approval status/);
     expect(t('C-02')).toContain('Environmental cost: compute, energy and where it runs');
     expect(t('C-02')).not.toMatch(/Per EU AI Act Art\. 27/);
@@ -793,7 +790,6 @@ describe('review findings, SRS 10.4.2', () => {
   });
 
   it('TC-2 TC-3 TC-4 C-11: no GDPR as governing law; rights by applicable law; DC-15 ethics states', () => {
-    // lines 4550-4554
     expect(t('C-11')).not.toMatch(/Per GDPR Art/);
     expect(t('C-11')).toContain(
       "List the rights your participants have under the law that applies to you (for example Uganda's Data Protection and Privacy Act 2019) and under your ethics approval.",
@@ -802,32 +798,29 @@ describe('review findings, SRS 10.4.2', () => {
   });
 
   it('TC-2 TC-3 C-11: guidance says should with the reason, national steps are examples, ownership and storage are asked', () => {
-    // lines 4550-4554
     expect(t('C-11')).not.toMatch(/must be clearly disclosed|participants must have the right/i);
     expect(t('C-11')).toMatch(/data-protection clearance/i);
     expect(t('C-11')).toMatch(/data ownership/i);
     expect(t('C-11')).toMatch(/where will the data be stored/i);
-    // The unverified facts of SRS line 4578 are left out until the owner confirms them.
+    // The unverified facts are left out until the owner confirms them.
     expect(t('C-11')).not.toMatch(/Research Data Alliance|H3Africa/);
   });
 
   it('TC-2 TC-4 C-17: evaluation data, own threshold, no pass or fail, typed values', () => {
-    // line 4556
     expect(t('C-17')).not.toMatch(/Pass\s*\/\s*Fail/i);
     expect(t('C-17')).toContain("the team's own threshold");
     expect(t('C-17')).toContain('Values are typed by the team; the platform does not compute them.');
-    expect(t('C-17')).toMatch(/code, data and model versions/i); // CG-05, line 4263
+    expect(t('C-17')).toMatch(/code, data and model versions/i); // CG-05
     expect(t('C-17')).toContain('Evaluation data');
     expect(t('C-17')).toContain('Fairness metrics');
     expect(t('C-17')).toContain('Environmental note: compute and energy'); // MC-33, 10.3.3
   });
 
   it('TC-1 TC-3 TC-4 C-19: citation, ownership, storage, folded prompts, no C-12 template pointer', () => {
-    // line 4558
     expect(t('C-19')).toContain('Gebru et al. (2021); first circulated 2018');
     for (const s of ['Data ownership and benefit-sharing', 'Where the data is stored']) expect(t('C-19')).toContain(s);
     expect(t('C-19')).not.toContain('C-12 Labeling QA');
-    // The four prompts folded in from datasheet-template.md (line 4566) and DC-35 (10.3.2).
+    // The four prompts folded in from the datasheet template and DC-35 (10.3.2).
     for (const s of [
       'Relationships between instances',
       'Known errors',
@@ -840,50 +833,47 @@ describe('review findings, SRS 10.4.2', () => {
   });
 
   it('TC-1 TC-2 C-25: Articles 85 and 86 as models', () => {
-    // line 4560
     expect(t('C-25')).not.toMatch(/\(per Art\. 86\)|must be able to request explanations/);
     expect(t('C-25')).toMatch(/as models|one model/i);
   });
 
   it('TC-1 C-26: the RACI method', () => {
-    // line 4562
     expect(t('C-26')).not.toMatch(/PMI RACI methodology/);
     expect(t('C-26')).toContain('the RACI method');
     expect(t('C-26')).toContain('Roles, responsibilities and authorities');
   });
 
   it('TC-1 TC-2 C-28: guidance, review schedule, folded prompts', () => {
-    // line 4564
     expect(t('C-28')).not.toContain('Audit and compliance schedule');
     expect(t('C-28')).toContain('Review schedule, and the rules that apply');
     expect(t('C-28')).not.toMatch(/deployment documentation requirements/i);
-    // The four prompts folded in from codebook-template.md (line 4566).
+    // The four prompts folded in from the codebook template.
     for (const s of ['Known failure modes', 'Retraining triggers', 'Version control', 'Tests before deployment']) {
       expect(t('C-28')).toContain(s);
     }
   });
 
   it('TC-1 TC-2 C-07: the NIST AI RMF is guidance, not stakeholder requirements', () => {
-    // re-check R1, SRS line 4564 (the framework is voluntary guidance)
+    // The framework is voluntary guidance
     expect(t('C-07')).not.toMatch(/identification requirements/i);
     expect(t('C-07')).toContain('guidance on identifying stakeholders');
   });
 
   it('TC-4 C-11 C-19: the ethics field records committee, reference and date, and why and who decided if not required', () => {
-    // re-check R5 and R2, CG-10 (SRS line 4268), the same wording in both templates
+    // CG-10, the same wording in both templates
     for (const id of ['C-11', 'C-19']) {
       expect(t(id), id).toContain('Committee name, reference number and date. If not required, say why and who decided.');
     }
   });
 
   it('TC-4 C-17 C-19: the template says the platform fills many fields from the team record', () => {
-    // re-check R1 and R3, SRS line 4516: no prompt asks for what a document takes from the record without saying so
+    // No prompt asks for what a document takes from the record without saying so
     for (const id of ['C-17', 'C-19']) {
       expect(t(id), id).toContain('fills many of these fields from the decisions your team records there');
     }
   });
 
-  // TC-4 (SRS lines 4516, 4558): the section order of the datasheet and the model card template
+  // TC-4: the section order of the datasheet and the model card template
   // equals the section order of the data card and model card field maps.
   const norm = (names: string[]) => names.map((n) => n.toLowerCase().replace(/\s*&\s*/g, ' and ').replace(/\s+/g, ' ').trim());
   const mapSections = (type: 'data_card' | 'model_card'): string[] => {

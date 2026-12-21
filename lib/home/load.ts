@@ -16,9 +16,9 @@ import type { ContinueTarget, HomeBase, HomeData, NextStep, RouteStop, StageOpen
 
 /**
  * Home's "Your next step", server only. `userId` is the signed-in person's, from
- * `requireIdentity()` in the page (T9.2). A role that records no decision gets `null` before any read of decisions (T9.5).
- * Every read runs inside `withOrg` (T9.1) and archived projects never supply the step (T9.4). No error is caught: a failed
- * read is an error, never "no next step" (T9.7).
+ * `requireIdentity()` in the page. A role that records no decision gets `null` before any read of decisions.
+ * Every read runs inside `withOrg` and archived projects never supply the step. No error is caught: a failed
+ * read is an error, never "no next step".
  */
 export async function loadNextStep(ctx: OrgContext, userId: string): Promise<NextStep | null> {
   if (!can(ctx.role, 'decision:write')) return null;
@@ -39,7 +39,7 @@ export async function loadNextStep(ctx: OrgContext, userId: string): Promise<Nex
 /**
  * The step in one project and stage: `nextStep` over the stage's applicable questions, in the question page's order. Its
  * position is the question page's (`loadQuestionPanel`): the place among EVERY question of the stage, switched off by the
- * personal data answer or not, of that many (workshop walk S3), so "Question n of m" reads the same on Home and on the page.
+ * personal data answer or not, of that many, so "Question n of m" reads the same on Home and on the page.
  */
 async function stepIn(
   ctx: OrgContext, where: { projectId: string; projectName: string; stage: Stage }, after: string | null, lastSavedOn: UtcInstant | null,
@@ -57,8 +57,8 @@ async function stepIn(
 }
 
 /**
- * The two inputs `nextStep` takes for one stage, computed in ONE place so Home and the project page cannot differ (plan 1C
- * C11, ruling L5): the questions that apply under the gate's current scope answer, in question order (the list Previous
+ * The two inputs `nextStep` takes for one stage, computed in ONE place so Home and the project page cannot differ:
+ * the questions that apply under the gate's current scope answer, in question order (the list Previous
  * and Next walk on the question page), and the open set from `openQuestionIds`. Reads the stage's current rows on `tx`.
  */
 async function stageInputs(tx: TenantTx, projectId: string, stage: Stage): Promise<StageInputs> {
@@ -80,10 +80,10 @@ type StageInputs = { questions: ReadonlyArray<{ id: string; text: string }>; ope
 
 /**
  * The project page's primary action, server only, on Home's rule. `userId` is the signed-in
- * person's, from `requireIdentity()` in the page (S2). A role that records no decision, or an archived project, gets `null`
- * before any read (S4). Then two transactions, one after the other, both inside `withOrg` (S1): the person's last save in
- * this project, then the three stages' current rows (one statement after another in one transaction). No error is caught
- * (S5): a failed read is an error, never "no action".
+ * person's, from `requireIdentity()` in the page. A role that records no decision, or an archived project, gets `null`
+ * before any read. Then two transactions, one after the other, both inside `withOrg`: the person's last save in
+ * this project, then the three stages' current rows (one statement after another in one transaction). No error is caught:
+ * a failed read is an error, never "no action".
  *
  * PRECONDITION: `project` comes from a read already made under this same `ctx` (the page: `loadProjectOverview`, then
  * `notFound()`). This function does not check that the project exists or is visible: for an id with no visible row
@@ -107,18 +107,18 @@ export async function loadContinueTarget(
 
 // ─── Home's data for every role and state ─────────────────────────────────────────────
 
-/** How many groups of changes Home lists before "more" (plan 1B Task 9's test: capped at 10). */
+/** How many groups of changes Home lists before "more" (capped at 10). */
 const CHANGE_GROUPS = 10;
-/** The Viewer's "recorded in the last 14 days" (spec 9.1). */
+/** The Viewer's "recorded in the last 14 days". */
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
  * Home's data, server only. `identity` is the signed-in person's, from `requireIdentity()` in
- * the page, never a query value (T9.2). The variant comes from `ctx.role`, which `requireOrgContextFor` read on the server,
- * in review M13's order (T9.5): no active project gives `first-time` for every role; then a Viewer, a Reviewer, and
- * otherwise a person who records, with the lead lists for an Owner or Admin only. Every read runs inside `withOrg` (T9.1)
- * through the functions the plan's source table names; archived projects supply nothing but `archivedCount` (T9.4). No
- * error is caught: a failed read is an error, never an empty Home (T9.7).
+ * the page, never a query value. The variant comes from `ctx.role`, which `requireOrgContextFor` read on the server:
+ * no active project gives `first-time` for every role; then a Viewer, a Reviewer, and
+ * otherwise a person who records, with the lead lists for an Owner or Admin only. Every read runs inside `withOrg`;
+ * archived projects supply nothing but `archivedCount`. No
+ * error is caught: a failed read is an error, never an empty Home.
  */
 export async function loadHome(
   ctx: OrgContext, identity: { userId: string; name: string }, opts: { orgSlug: string; welcome: boolean; today: CalendarDate; now: Date },
@@ -228,7 +228,7 @@ async function reviewerHome(ctx: OrgContext, base: HomeBase, active: readonly Pr
     variant: 'reviewer', base, assigned,
     unsealed: reviews.filter((r) => r.latestSeal === null),
     changedSinceSeal: reviews.filter((r) => r.latestSeal !== null && r.changedSinceLatestSeal),
-    // Ruling T5-R2: an area finding is raised by no one as an act (its raisedById is the first line's saver), so it is not "yours".
+    // An area finding is raised by no one as an act (its raisedById is the first line's saver), so it is not "yours".
     raisedByMe: per.flatMap((x) => x.findings).filter((f) => f.source !== 'area' && f.raisedBy.userId === userId && f.state === 'open'),
   };
 }
@@ -237,7 +237,7 @@ async function reviewerHome(ctx: OrgContext, base: HomeBase, active: readonly Pr
  * A Viewer: the mitigations assigned to them (empty when none), what the team recorded in the last 14 days, and what is
  * still open in each active project. Its stops lead to
  * the question page, which a Viewer reads as the reading view (record:read), and none is current: nothing here records
- * (T9.5 forbids recording links, not reading ones; the lane lead's ruling on Task 2's point 4).
+ * (recording links are forbidden here, reading ones are not).
  */
 async function viewerHome(
   ctx: OrgContext, base: HomeBase, active: readonly ProjectRow[], userId: string, opts: { orgSlug: string; today: CalendarDate; now: Date },

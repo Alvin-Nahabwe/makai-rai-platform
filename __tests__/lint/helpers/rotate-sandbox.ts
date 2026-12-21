@@ -43,7 +43,7 @@ const STUBS = process.env.ROTATE_STUBS ?? path.join(__dirname, 'rotate-stubs');
 
 export const hex = (seed: string): string => createHash('sha256').update(`rotate-fixture-${seed}`).digest('hex');
 
-/** The values production holds before Task 24, invented. */
+/** The values production holds before the rotation, invented. */
 export const OLD = {
   nextauth: hex('old-nextauth'),
   pgpw: hex('old-owner'),
@@ -202,7 +202,7 @@ export function makeBox(o: BoxOpts = {}) {
     const head = `#!${realBin('bash')}\nprintf '%s\\n' "${name} $*" >> "$REC/argv"\n`;
     // awk-drop-line: the first awk that writes a new .env line loses its last output line (an awk that mangles its output)
     // root-owned: files the stand-in reports as root's (a test cannot chown): `stat -L -c FORMAT FILE` on one of them, or on a
-    // descriptor that names one, prints root for %U (SEC-HARDLINK: set_env makes .env.new as root).
+    // descriptor that names one, prints root for %U (set_env makes .env.new as root).
     const owner = name === 'stat'
       ? `if [ -e "$WORLD/app-owner" ] && [ "$1" = -c ] && [ "$2" = %U ] && [ "$3" = ${app} ]; then\n  cat "$WORLD/app-owner"\n  exit 0\nfi\n`
         + `if [ -e "$WORLD/root-owned" ] && [ "$1" = -L ] && [ "$2" = -c ] && [ $# -eq 4 ]; then\n  t=$(/usr/bin/readlink -f -- "$4" 2>/dev/null) || t=\n  if [ -n "$t" ] && /usr/bin/grep -qxF -- "$t" "$WORLD/root-owned"; then exec ${real} -L -c "\${3//%U/root}" -- "$4"; fi\nfi\n`

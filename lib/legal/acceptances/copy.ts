@@ -3,7 +3,7 @@ import type { AcceptedKind } from '@/types/legal';
 
 /**
  * The words of the acceptances form (S-05, and the second step of S-04) and of the sends that record them.
- * The page `/acceptances` loads this module whole (ruling T16-18, 156 of 160 KB): it imports `verbatim` and types only, and
+ * The page `/acceptances` loads this module whole (156 of 160 KB): it imports `verbatim` and types only, and
  * nothing else goes in it. Words only a server reads live in `lib/legal/copy.ts`.
  */
 
@@ -20,23 +20,26 @@ function listOf(names: readonly string[]): string {
 }
 
 export const ACCEPTANCES_COPY = Object.freeze({
-  /** The page's heading in modes `required` and `invitation` (audit A 190). Offer mode's heading is `offerLegend`. */
+  /** The page's heading in modes `required` and `invitation`. Offer mode's heading is `offerLegend`. */
   legend: 'Accept the terms to continue',
   offerLegend: (names: readonly string[]): string => `A new version of the ${listOf(names)}`,
   lead: 'Read each text. Then tick each box.',
   version: (version: string, date: string): string => `Version ${version}, published ${date}.`,
   readLink: (name: string): string => `Read the ${name}`,
   opensInNewTab: '(opens in a new tab)',
-  /** Under an unticked box (audit A 206). */
+  /** Under an unticked box. */
   tickThis: 'Tick this box to continue.',
-  /** In the summary at the top and in route 31's answer (audit A 206); `acceptanceError` in `lib/legal/kinds.ts` is its one reader. */
+  /**
+   * In the summary at the top and in the answer of `POST /api/v1/invitations/[token]/register`; `acceptanceError` in
+   * `lib/legal/kinds.ts` is its one reader.
+   */
   tickBoxFor: (name: string): string => `Tick the box for the ${name}.`,
-  /** The title of the error summary: no audit row words it; it is the audited text of E-API-7, as the coordinator ruled. */
+  /** The title of the error summary. */
   summaryTitle: 'Some answers need fixing.',
   submit: 'Accept and continue',
-  /** While a send is in flight (audit A 198). */
+  /** While a send is in flight. */
   saving: 'Saving...',
-  /** Mode `required` (audit A 194, KEEP): the words around two links. */
+  /** Mode `required`: the words around two links. */
   alternativesBefore: 'If you do not want to accept, you can ',
   deleteAccount: 'delete your account',
   alternativesOr: ' or ',
@@ -49,14 +52,14 @@ export const ACCEPTANCES_COPY = Object.freeze({
    * is what works.
    */
   stillSignedIn: 'You are still signed in. Check your internet connection and try again. If that does not work, reload the page.',
-  /** Mode `invitation` (audit A 195). */
+  /** Mode `invitation`. */
   closePage: 'If you do not want to accept, close this page. Your account will not be created.',
   notNow: 'Not now',
   tryAgain: 'Try again',
-  /** The wait in a 429 (audit A 185): two sentences, one for a single minute. */
+  /** The wait in a 429: two sentences, one for a single minute. */
   rateLimited: (minutes: number): string =>
     minutes === 1 ? 'Too many attempts. Wait 1 minute, then try again.' : `Too many attempts. Wait ${minutes} minutes, then try again.`,
-  /** What a send that did not finish says, by what was being sent (audit A 186, 187). */
+  /** What a send that did not finish says, by what was being sent. */
   send: Object.freeze({
     account: Object.freeze({
       /** No reply: the account may have been created all the same. */

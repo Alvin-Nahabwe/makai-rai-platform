@@ -1,7 +1,7 @@
 import type { ContentQuestion, LoadedContent, LoadedQuestion } from '@/types/content';
 
 /**
- * A question's risk areas (plan 1C Task 4; owner's answer 17.5): its `gaps` ids first, then the area of every option in
+ * A question's risk areas: its `gaps` ids first, then the area of every option in
  * its `optionGapMap`, each id once. This is QC-02's FULL reading, and the content validator (lib/content/validate.ts)
  * reads it through this function, so the page and the validator cannot disagree. The validator hands in content that
  * has not been checked yet, so the walk takes unknown shapes and keeps only string ids; a malformed entry is the

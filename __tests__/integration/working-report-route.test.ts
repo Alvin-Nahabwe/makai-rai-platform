@@ -13,9 +13,9 @@ import { pdfPageRuns } from '../helpers/pdfText';
 import { eatDate } from '@/lib/followup/overdue';
 
 /**
- * Task 9 (path to outputs): the working report PDF route. Design G1, §4 anti-goal 5 (a draft never lands in issued_documents),
- * §5 (read access only; a PDF renders only on its own GET), §7 (one PDF of the whole report, and each draft on its own).
- * Its refusals are compared with the issued-document PDF route's (route 17), the same session and slug, not with copied literals.
+ * The working report PDF route: a draft never lands in issued_documents,
+ * read access only; a PDF renders only on its own GET; one PDF of the whole report, and each draft on its own.
+ * Its refusals are compared with the issued-document PDF route's, the same session and slug, not with copied literals.
  */
 
 vi.setConfig({ testTimeout: 120_000 });
@@ -75,11 +75,11 @@ describe('working report route: who may download', () => {
     sessionAs(b.members.admin.userId);
     const foreign = await get({ slug: b.org.slug });
     const missing = await get({ slug: b.org.slug, id: '00000000-0000-4000-8000-000000000000' });
-    const routeFor = await getDocPdf(b.org.slug);   // route 17's answer to a document it does not hold
+    const routeFor = await getDocPdf(b.org.slug);   // the issued-document PDF route's answer to a document it does not hold
     const body = await routeFor.json();
     expect([foreign.status, await foreign.json()]).toEqual([routeFor.status, body]);
     expect([missing.status, await missing.json()]).toEqual([404, body]);
-    // A member of A on B's slug (not a member there): the same answer route 17 gives that request.
+    // A member of A on B's slug (not a member there): the same answer the issued-document PDF route gives that request.
     sessionAs(fx.members.admin.userId);
     const nonMember = await get({ slug: b.org.slug });
     const nonMemberDoc = await getDocPdf(b.org.slug);
@@ -138,7 +138,7 @@ describe('working report route: what it writes and sends', () => {
       WORKING_REPORT_PAGE.title, 'Data card:pre-processing', 'Model card:in-processing', 'Mitigation plan:pre-processing', 'Mitigation plan:in-processing',
     ]);
 
-    // m1: the whole report is each part's own PDF, page for page, in that order.
+    // The whole report is each part's own PDF, page for page, in that order.
     const all = pdfPageRuns(await pdfOf(await get()));
     let at = 0;
     for (const part of ['summary', 'data_card', 'model_card', 'mitigation_plan:pre-processing', 'mitigation_plan:in-processing']) {

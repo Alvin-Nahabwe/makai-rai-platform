@@ -37,7 +37,7 @@ describe('the identity lane role', () => {
   });
 
   it('is refused every tenant record table', async () => {
-    // Generated, not hand-listed (F-03): every table in public that carries a policy,
+    // Generated, not hand-listed: every table in public that carries a policy,
     // minus the tables ADR-0009 grants this role. A tenant table added later is covered
     // the moment it gets its org_isolation policy.
     const granted = new Set(Object.keys(adrGrants('makrai_identity')));
@@ -70,7 +70,7 @@ describe('pre-organisation lookups on the identity lane', () => {
   beforeEach(resetDb);
 
   it('serves pre-organisation lookups with no org context', async () => {
-    // Review Focus 1. U is active in orgs A and B and holds a pending invitation to C.
+    // U is active in orgs A and B and holds a pending invitation to C.
     // Fixtures go in through the superuser testDb so that only the calls under test run
     // on the identity lane, and none of them is given an organisation context.
     const u = await testDb.user.create({ data: { email: 'lane-u@x.org', name: 'U', passwordHash: 'x' } });
@@ -170,7 +170,7 @@ describe('the boot check', () => {
    * request a 500) after a rejected register(), and never retries it. process.exit is
    * stubbed to throw so the test process survives and the call can be observed.
    *
-   * register() also wraps console.error first (RL 2.3 / 7.12: no email in any log), so the
+   * register() also wraps console.error first (no email in any log), so the
    * spy below sees ONE finished string, `util.format` of the arguments, not the separate
    * message and Error it was called with. The assertions read that string.
    */

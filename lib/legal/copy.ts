@@ -15,7 +15,7 @@ export const LEGAL_COPY = Object.freeze({
     /** One version of a text: its heading (`legalTextHeading`), then the version. */
     version: (heading: string, version: string): string => `${heading}, version ${version}`,
   }),
-  /** Route 30's answer for a body with no kind (audit A 263). */
+  /** The answer of `POST /api/acceptances` for a body with no kind. */
   route: Object.freeze({
     tickOne: 'Tick at least one box.',
   }),
@@ -25,10 +25,10 @@ export const LEGAL_COPY = Object.freeze({
 export const LEGAL_PAGE_COPY = Object.freeze({
   /** "Version 2, published 1 Dec 2026" (7.5.8 dates), the line under the heading and the link text of a past version. */
   versionLine: (version: string, date: string): string => `Version ${version}, published ${date}`,
-  /** The label of the fingerprint: "File ", the vocabulary's term "fingerprint", then this (audit A 111). */
+  /** The label of the fingerprint: "File ", the vocabulary's term "fingerprint", then this. */
   fingerprintBefore: 'File ',
   fingerprintAfter: ', for checking that this text has not changed',
-  /** The words of the link to this version (audit A 113), and the sentence that follows the link in the same paragraph. */
+  /** The words of the link to this version, and the sentence that follows the link in the same paragraph. */
   linkToVersion: (version: string): string => `Link to version ${version}`,
   textWillNotChange: 'This text will not change.',
   pastVersions: 'Past versions',
@@ -42,7 +42,7 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
   heading: 'What I have accepted',
   empty: 'You have not accepted any legal texts yet.',
   accepted: (name: string, version: string, date: string): string => `${name}, version ${version}. Accepted on ${date}.`,
-  /** After a row that no longer counts as an acceptance (audit A 104). */
+  /** After a row that no longer counts as an acceptance. */
   olderVersion: 'This was an older version. Accept the current version.',
   newerAvailable: (version: string): string => `Version ${version} is now available.`,
   read: 'Read',
@@ -51,9 +51,7 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
 
 /**
  * What changed in each published version after version 1 of an accepted kind, by version: the
- * owner-approved summaries (O7, 15 Nov 2026), copied exactly from records/plans/2026-11-11-ux-redesign/legal-v2/
- * change-summaries.md, one paragraph per text, except privacy '3': that one is the owner's approval of 4 December 2026
- * (D-431), recorded in `Claude outputs/2026-11-29-findings-release-decisions.md`, not part of the 15 Nov pack. Plain summaries, not quoted legal text, so they are not wrapped in
+ * owner-approved summaries, one paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
  * `verbatim` and the vocabulary lint reads them. Never reworded here: __tests__/unit/legal-change-summaries.test.ts pins
  * the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
  */

@@ -14,8 +14,8 @@ import { isRequestId } from '@/lib/data/idempotency';
 
 /**
  * An absolute URL on the public site, for a redirect. NOT `new URL(path, request.url)`:
- * the standalone server builds `request.url` from the address it binds to ($HOSTNAME,
- * D-236), so behind nginx its host is the container id, or `0.0.0.0` since the runner
+ * the standalone server builds `request.url` from the address it binds to ($HOSTNAME),
+ * so behind nginx its host is the container id, or `0.0.0.0` since the runner
  * image sets `ENV HOSTNAME=0.0.0.0`. A `Location` on either goes nowhere for a browser.
  * The origin comes from configuration, as it does for invitation links
  * (lib/publicOrigin.ts). `__tests__/unit/redirect-origin.test.ts` holds this route, and
@@ -32,7 +32,7 @@ function field(form: FormData, name: string): string | null {
 }
 
 /**
- * Route 47, the MAK-AI administrator's account actions on S-25 (`/admin/accounts`): deactivate or
+ * The MAK-AI administrator's account actions on S-25 (`/admin/accounts`): deactivate or
  * reactivate an account, and the platform role. Driven by the HTML forms on S-25, so it reads form data
  * (AdminUserForm) and answers with a 303 back to S-25, never JSON for an expected case.
  *
@@ -41,8 +41,8 @@ function field(form: FormData, name: string): string | null {
  *    definer function that raises `sessionEpoch` on deactivation (every session ends, ADR-0002), voids
  *    reset tokens and writes one organisation_events row per organisation of the account, or one
  *    platform_events row (FR-ORG-07, FR-ORG-09). Deactivating the only active owner of an organisation
- *    needs the reference of the controller's written request.
- *  - `role=admin` is always refused (NFR-SEC-19, SRS line 3003): the only caller is the one administrator,
+ *    needs the reference of the organisation's written request.
+ *  - `role=admin` is always refused (NFR-SEC-19): the only caller is the one administrator,
  *    so a grant would make a second. A member is refused naming the membership (NFR-SEC-04 (d)).
  *  - `role=assessor` sets the platform role as before.
  *

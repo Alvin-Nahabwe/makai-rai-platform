@@ -10,9 +10,9 @@ import { failOnDialog } from './helpers/dialogs';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 
 /**
- * G1, anti-goals 1, 3 and 4 of "Path to outputs" (design §4, §5): the working report page, `…/projects/<id>/report`. The fixture
+ * The working report page, `…/projects/<id>/report`. The fixture
  * organisation of e2e/fixtures/manifest.ts; the project, its answers and its open items are made through the real routes with each
- * seat's own session. The fixture content has no approved risk-area mapping, so no control is suggested (anti-goal 3).
+ * seat's own session. The fixture content has no approved risk-area mapping, so no control is suggested.
  */
 const W = PROJECT_COPY.workingReport;
 
@@ -306,7 +306,7 @@ test('anti-goal 4: the page holds no control a role can see and not use (links o
     await page.goto(project.address);
     await expect(page.locator('[data-report-draft]')).toBeVisible();
     await expectNoSeriousA11yViolations(page, `working report, ${role}`);
-    // Controller's ruling (fix wave item 5): a term tip's (i) is usable by every role (it only opens the term's definition), so it
+    // A term tip's (i) is usable by every role (it only opens the term's definition), so it
     // is the one button allowed; every other button, and every textbox, is still 0.
     await expect(page.locator('main').getByRole('button').and(page.locator(':not(.ui-term-tip__button)'))).toHaveCount(0);
     const tips = page.locator('main').getByRole('button').and(page.locator('.ui-term-tip__button'));

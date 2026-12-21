@@ -18,7 +18,7 @@ const ROUTE_POST = 'app/api/v1/orgs/[slug]/projects/route.ts::POST';
  * rationale for deleting lib/authz.ts: "a colleague in the same org
  * legitimately reads a project they did not create". No `createdById`
  * filter, and no `orgId` filter — RLS scopes to the org under the GUC
- * `withOrg` sets; the absent `where` clause is the point (task brief).
+ * `withOrg` sets; the absent `where` clause is the point.
  *
  * No `createdBy` relation `include` — `makrai_app` (the role `withOrg`
  * connects as) has no grant on `users` at all (see `lookupUserNames`'s
@@ -59,22 +59,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     // otherwise `name` leaks into the nested ProjectMetadata.create (which has no `name`).
     const { requestId, name, description, aiSystemType, ...metadataFields } = raw;
 
-    // Every refusal is a 422 `validation` naming the form's own field (contract Error codes), so the form shows it there.
+    // Every refusal is a 422 `validation` naming the form's own field, so the form shows it there.
     const nameResult = validateString(name, 'Project name', 200, true, 'project name');
     const nameError = requireNonBlank(nameResult, 'Project name', 'project name');
     if (nameError) throw new ValidationFailed([{ field: 'name', message: nameError.message }]);
     const descResult = validateString(description, 'Description', 2000, false, 'description');
     if (descResult.error) throw new ValidationFailed([{ field: 'description', message: descResult.error.message }]);
-    // IMPORTANT-2: validate the metadata keys against the real `ProjectMetadata` schema
+    // Validate the metadata keys against the real `ProjectMetadata` schema
     // BEFORE they reach Prisma, shared with the PATCH route (lib/validate.ts) so the two cannot drift.
     const metadataResult = validateMetadataFields(metadataFields);
     if (metadataResult.error) throw new ValidationFailed([{ field: metadataResult.error.field, message: metadataResult.error.message }]);
     const valueProblem = validateProjectMetadataValues({ ...metadataResult.value, ...(aiSystemType === undefined ? {} : { aiSystemType }) });
     if (valueProblem) throw new ValidationFailed([valueProblem]);
-    // A request id that is not a UUID is refused before the digest, which throws on a number (F4).
+    // A request id that is not a UUID is refused before the digest, which throws on a number.
     assertRequestId(raw);
 
-    // Owner answer A1: the create runs once per request id; a replay re-reads the project it made.
+    // The create runs once per request id; a replay re-reads the project it made.
     const digest = requestDigest({ path: {}, body: raw });
     const outcome = await idempotentWrite(ctx, {
       table: 'request_receipts', route: ROUTE_POST, requestId: requestId as string, digest, actorUserId: identity.userId,

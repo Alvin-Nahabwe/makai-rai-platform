@@ -1,4 +1,4 @@
-/** The text of the reminder-emails setting on the account page (S-21; 7.4.2 row S-21, SRS line 2389; W-12, SRS line 2269). */
+/** The text of the reminder-emails setting on the account page (S-21; 7.4.2 row S-21; W-12). */
 export const REMINDER_SETTING_COPY = {
   label: 'Email me when a mitigation assigned to me is due or overdue',
   note: 'This only turns the emails on or off. Your mitigations still show on Home.',

@@ -40,7 +40,7 @@ import { SortableTableDemo } from './StructureDemos';
 /**
  * The development gallery: every components/ui component in every state, for the browser spec
  * e2e/ui-kit.spec.ts and for looking at. It is not user-facing and answers 404 in production (lib/ui/devGallery.ts).
- * Each component has one section below; a later task adds its component as one more section. The sample text here is
+ * Each component has one section below. The sample text here is
  * gallery text, not interface words, so it is written inline.
  */
 
@@ -102,7 +102,7 @@ export default async function UiKitPage(): Promise<ReactElement> {
         <StateTable caption="Sizes" rows={([16, 18, 20, 24] as const).map((size) => [`${size} px`, <span key={size}><Icon name="info" size={size} /> Information</span>])} />
       </KitSection>
 
-      {/* Findings release Task 7: the tier word (design §7), both variants; the page follows the theme, so light and dark are checked here. */}
+      {/* The tier word, both variants; the page follows the theme, so light and dark are checked here. */}
       <KitSection id="tier-word" title="Tier word">
         <StateTable caption="Both tiers" rows={[
           ['must-have', <TierWord key="m" tier="must-have" />],

@@ -10,15 +10,14 @@ import { legalTextVersion } from '../../lib/legal/registry';
 import { ACCEPTED_KINDS, CONSENT_TYPE_FOR } from '../../types/legal';
 
 /**
- * The record fixture builder of 00-contract.md, Test harness API (K0a): one organisation with a
+ * The record fixture builder: one organisation with a
  * member of each role, and the v0.6.0 record rows, written through `testDb`, the owner role
  * `makrai` (a superuser in the test container), so row-level security does not apply and the
  * triggers do: received times are the database's, append-only rows cannot be changed, and
  * findingSeq is checked across a finding's events, mitigation versions and accepted risks.
  *
- * Tests set up the records they need here and read them with their own unit's code (contract,
- * "Fixture setup, not another unit's service"). Nothing here calls a service; nothing under
- * app/, lib/ or components/ may import this file (NFR-PRIV-05; record-fixture.test.ts).
+ * Tests set up the records they need here and read them with the code under test. Nothing here calls a
+ * service; nothing under app/, lib/ or components/ may import this file (NFR-PRIV-05; record-fixture.test.ts).
  */
 
 export type Acceptances = 'current' | 'version-1' | 'pre-v1' | 'none';
@@ -202,7 +201,7 @@ export async function addFinding(fx: OrgFixture, projectId: string,
   return { id: row.id };
 }
 
-/** The next findingSeq of a finding across its three tables (the trigger checks the same, 5.3 item 11). */
+/** The next findingSeq of a finding across its three tables (the trigger checks the same). */
 async function nextFindingSeq(orgId: string, findingId: string): Promise<number> {
   const [{ n }] = await testDb.$queryRaw<{ n: number }[]>`SELECT (coalesce(max(s), 0) + 1)::int AS n FROM (
     SELECT "findingSeq" s FROM finding_events WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
@@ -212,11 +211,11 @@ async function nextFindingSeq(orgId: string, findingId: string): Promise<number>
 }
 
 /**
- * A closing record as route 11 wrote it before route decision R11 (releases up to 0.7.0), when it still accepted a close
+ * A closing record as the close-by-decision route wrote it in releases up to 0.7.0, when it still accepted a close
  * while a mitigation was Planned or In progress: version 1 of a new mitigation, status done, kind `decision_changed` (or
  * `decision_withdrawn`), no `what`, owned and entered by the member who pressed, due `dueDate`, `closureDecisionVersionId`
- * the decision version. Route 11 now refuses that close (409 `finding_has_open_work`), but stored data can hold it, and
- * the pages still read it (B2 `closeBlocked`, R2's history line).
+ * the decision version. The route now refuses that close (409 `finding_has_open_work`), but stored data can hold it, and
+ * the pages still read it (`closeBlocked`, the history line).
  */
 export async function addPreR11ClosingRecord(fx: OrgFixture, findingId: string,
   c: { decisionVersionId: string; withdrawn?: boolean; by?: OrgRole; dueDate: CalendarDate }): Promise<{ id: string; mitigationId: string }> {
@@ -288,7 +287,7 @@ export async function addStageReview(fx: OrgFixture, projectId: string, r: { sta
   return { id: row.id, numberInStage };
 }
 
-/** A seal row over the given bytes (default `{}`) and their SHA-256; a test that needs a real manifest calls REV-a's sealStageReview. */
+/** A seal row over the given bytes (default `{}`) and their SHA-256; a test that needs a real manifest calls sealStageReview. */
 export async function addSealRow(fx: OrgFixture, reviewId: string, s: { manifest?: Buffer; contentVersionId?: string; by?: OrgRole } = {}): Promise<{ id: string; sealNumber: number; fingerprint: string }> {
   const manifest = s.manifest ?? Buffer.from('{}');
   const fingerprint = sha256Hex(manifest);
@@ -303,14 +302,14 @@ export async function addSealRow(fx: OrgFixture, reviewId: string, s: { manifest
   return { id: row.id, sealNumber, fingerprint };
 }
 
-/** An issued document of the review's project, its home seal the first of `sealIds`; issuedAt a whole database second (gap G065). */
+/** An issued document of the review's project, its home seal the first of `sealIds`; issuedAt a whole database second. */
 export async function addIssuedDocument(fx: OrgFixture, reviewId: string, d: { documentType: DocumentType; sealIds: string[]; pdf?: Buffer; by?: OrgRole }): Promise<{ id: string; sha256: string }> {
   if (d.sealIds.length === 0) throw new TypeError('addIssuedDocument: at least one seal (the home seal)');
   const review = await testDb.stageReview.findUniqueOrThrow({ where: { id: reviewId }, select: { projectId: true } });
   const pdf = d.pdf ?? Buffer.from(`%PDF-fixture ${nextSeq()}`);
   const sha256 = sha256Hex(pdf);
   // A whole second within the 120 s the issue trigger allows, one past the latest document of
-  // this seal and type, so (orgId, sealId, documentType, issuedAt) never collides (C4 CR-1).
+  // this seal and type, so (orgId, sealId, documentType, issuedAt) never collides.
   // 118, not 119: the trigger reads the clock again at the insert, a statement later, and
   // date_trunc can already sit up to a second behind it, so 119 could land past 120 s.
   const [{ issuedAt }] = await testDb.$queryRaw<{ issuedAt: Date }[]>`

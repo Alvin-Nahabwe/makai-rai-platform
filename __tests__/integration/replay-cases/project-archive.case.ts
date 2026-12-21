@@ -5,7 +5,7 @@ import { testDb } from '../../helpers/db';
 import { addProject } from '../../helpers/recordFixture';
 
 /**
- * Contract route row 21: the owner archives a project; rows() counts the organisation's archived projects, over both
+ * The owner archives a project; rows() counts the organisation's archived projects, over both
  * projects, so a refused call that archived the other one fails the case.
  */
 export const replayCase: ReplayCase = {

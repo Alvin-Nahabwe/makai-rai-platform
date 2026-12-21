@@ -86,8 +86,7 @@ export function extractCommandBlocks(markdown, file) {
 
 /**
  * The number of placeholders (`<operator>` and the like) in command block lines. The pattern is duplicated on
- * purpose in the process repository's own checker (`toolkit-process/scripts/claims/lib/steps.mjs`): the two
- * repositories share no code.
+ * purpose in a checker outside this repository: the two repositories share no code.
  * @param {string} markdown
  * @param {string} file
  * @returns {number}

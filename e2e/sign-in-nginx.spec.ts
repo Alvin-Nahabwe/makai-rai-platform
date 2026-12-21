@@ -6,8 +6,8 @@ import { testDb } from '../__tests__/helpers/db';
 import { buildOrg, type FixtureMember } from '../__tests__/helpers/recordFixture';
 
 /**
- * Sign-in through the production nginx configuration (SRS FR-ACC-05, NFR-SEC-06 "Verified by"; FR-ACC-06; NFR-SEC-07;
- * obligations B4, B5, B6, B9, B13). Run only by playwright.nginx.config.ts, which starts the mail catcher, the app on
+ * Sign-in through the production nginx configuration (SRS FR-ACC-05, NFR-SEC-06 "Verified by"; FR-ACC-06; NFR-SEC-07). Run only by
+ * playwright.nginx.config.ts, which starts the mail catcher, the app on
  * `next start` (NEXTAUTH_URL https://makrai.org, Resend pointed at the catcher) and nginx from scripts/nginx-test/up.sh,
  * and sets E2E_MAIL_OUT; under the default config both variables are unset and the whole file is skipped.
  *
@@ -22,7 +22,7 @@ const K = Number(/:(\d+)$/.exec(NGINX)?.[1] ?? '8440') - 8440;
 const CONTAINER = `v060-nginx-b${K}`;
 /**
  * Health reads during the 50 sign-ins. 50 reads take about as long as the burst's comparisons, so the 95th percentile
- * measures reads made while bcrypt runs; with 100, most reads came after the burst and diluted it (bcrypt_pool ruling).
+ * measures reads made while bcrypt runs; with 100, most reads came after the burst and diluted it.
  * /api/health has its own limit, 600 a minute per address (lib/rate-limit.ts), so 50 fit with room.
  */
 const HEALTH_SAMPLES = 50;

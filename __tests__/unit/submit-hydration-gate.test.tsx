@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { STUB_LEGAL_TEXTS } from '../helpers/legalStub';
 
 /**
- * NFR-SEC password-in-URL (unit FIXPW). Each form that carries a credential or an email address names method="post"
+ * NFR-SEC password-in-URL. Each form that carries a credential or an email address names method="post"
  * and keeps its submit button disabled until React has hydrated, so a native submit before then does nothing. These
  * render each view with `hydrated={false}` (the server render's value) and with the prop left out (a static render of
  * the view alone), and read the submit button's `disabled` attribute. vitest runs in `node`, so the markup is the evidence.
@@ -82,8 +82,8 @@ describe('containers pass the hydration state to their view (NFR-SEC)', () => {
 
 /**
  * S-22's invite form names its fields (the kit's TextInput, Select and Checkbox require `name`), so a native submit
- * before hydration would post a third person's email address and role to the page (plan 1A Task 19 fix round 1;
- * security review M1). A server render is the pre-hydration state: the manager, rendered whole, must show its submit
+ * before hydration would post a third person's email address and role to the page. A server render is the pre-hydration
+ * state: the manager, rendered whole, must show its submit
  * button disabled. The browser specs press Invite after hydration (e2e/members.spec.ts).
  */
 describe('S-22 invite form waits for hydration (NFR-SEC)', () => {

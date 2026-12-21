@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 /**
- * NFR-SEC-11 (unit H0). Team-written text is rendered as text, never as markup, and escaping carries the
+ * NFR-SEC-11. Team-written text is rendered as text, never as markup, and escaping carries the
  * weight because the nginx content security policy allows inline scripts. React escapes everything except
  * what is passed through `dangerouslySetInnerHTML`, so the one use in `app` and `components` is the fixed
  * theme script in `app/layout.tsx`, which holds no team text.
@@ -47,6 +47,6 @@ it('NFR-SEC-11: the one use passes a fixed constant that holds no team text', ()
   expect(declaration, 'themeInitScript is a template literal constant').not.toBeNull();
   expect(declaration![1], 'no interpolation in the constant').not.toContain('${');
   expect(src.match(/themeInitScript/g)).toHaveLength(2); // the declaration and the one use
-  // H-S8 allows exactly one use in app/layout.tsx: a second use, with any value, would pass the checks above.
+  // Exactly one use is allowed in app/layout.tsx: a second use, with any value, would pass the checks above.
   expect(src.match(new RegExp(USE.source, 'g')), 'uses of dangerouslySetInnerHTML in app/layout.tsx').toHaveLength(1);
 });

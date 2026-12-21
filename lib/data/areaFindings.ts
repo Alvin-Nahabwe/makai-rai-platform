@@ -11,15 +11,15 @@ import type { LoadedContent } from '@/types/content';
 import type { DecisionStatus, Stage } from '@/types/record';
 
 /**
- * Area findings (findings release design §6.1 to §6.3): one open finding per (project, stage, risk area), holding one line per
+ * Area findings: one open finding per (project, stage, risk area), holding one line per
  * question whose Partly or Not yet save put it there. This module raises lines from a save and holds the area key and the
- * area checks the area-finding actions in lib/data/findings.ts take (design §6.5).
+ * area checks the area-finding actions in lib/data/findings.ts take.
  */
 
 /**
  * The area key was asked for outside READ COMMITTED, on which the one-open-area-finding rule relies (below). A bug, never a
  * person's mistake: it answers the unmapped 500, whose log line names this class (lib/http/toResponse.ts), so the cause is
- * readable from the log without the message (task-3-rereview N1).
+ * readable from the log without the message.
  */
 export class AreaIsolationError extends Error {
   constructor(isolation: string) {
@@ -29,13 +29,13 @@ export class AreaIsolationError extends Error {
 }
 
 /**
- * The area's advisory lock (design §6.2), held to the end of the transaction:
+ * The area's advisory lock, held to the end of the transaction:
  * `pg_advisory_xact_lock(hashtextextended('area:'||projectId||':'||stage||':'||areaId, 0))`. Every writer that could open,
  * close or add to an area finding of (project, stage, area) holds it, so at most one is open. Order in every writer: what
  * the write waits on before it (a receipt-mode write's request key; on the decision save, which runs `idempotentWrite` in
  * record mode and takes no request key, the `decision_versions` unique-index entry of its insert), then this key, then
  * `finding:<id>` locks in id order. Every writer takes one area key, except the decision save and withdrawal, which may take
- * several and takes them sorted by area id in one place, `lockAreasForDecisionSave` (ruling T4-R8; Task 4 re-review M-a); a
+ * several and takes them sorted by area id in one place, `lockAreasForDecisionSave`; a
  * later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
  * never inserts a decision version and never takes `projects ... FOR UPDATE`.
  *
@@ -50,13 +50,13 @@ export async function lockArea(tx: TenantTx, projectId: string, stage: Stage, ar
 }
 
 /**
- * Design §6.3, inside the decision save's transaction after the version insert, for content that uses area findings. Only a
+ * Inside the decision save's transaction after the version insert, for content that uses area findings. Only a
  * Partly or Not yet save takes the area key; any other status raises nothing and takes no lock. Holding the key
  * of the question's `primaryArea` in `content`, then the `finding:<id>` lock of each finding the steps read, in id order:
  *  1. the question has an open earlier (shortfall) finding: nothing;
  *  2. L, the latest by raising version number of the question's earlier findings and of the area findings holding a line of
  *     the question (an area finding's raising version is that line's), is closed by an accepted risk, and this save neither
- *     follows a Done or Doesn't apply since nor is worse than the accepted answer (`raisesAfterAcceptance`, ruling PR-4):
+ *     follows a Done or Doesn't apply since nor is worse than the accepted answer (`raisesAfterAcceptance`):
  *     nothing;
  *  3. the open area finding of (project, stage, area) already holds a line for the question: nothing;
  *  4. otherwise a line, on the open area finding, inserted first when none is open (request id derived
@@ -91,7 +91,7 @@ export async function raiseAreaLine(
 
   // 3. Already a line on the open area finding.
   const open = (await loadRecords(tx, areaWhere)).filter((r) => r.state === 'open');
-  // Every writer that opens one holds this area's key (design §6.3, "at most one open area finding").
+  // Every writer that opens one holds this area's key (at most one open area finding).
   if (open.length > 1) throw new Error(`areaFindings: ${open.length} open area findings for ${projectId} ${stage} ${areaId}`);
   const current = open.at(0)?.finding.id ?? null;
   if (current !== null && (await tx.findingLine.count({ where: { areaFindingId: current, questionId } })) > 0) return null;
@@ -144,12 +144,12 @@ async function latestByRaisingVersion(
   return ranked.reduce((a, b) => (b.n > a.n ? b : a)).record;
 }
 
-// ─── Area-finding actions (design §6.2, §6.5) ────────────────────────────────────────────────────
+// ─── Area-finding actions ────────────────────────────────────────────────────────────────────────
 
 /**
- * The area key an action on an existing finding takes, before any `finding:<id>` lock (design §6.2), and the area it names:
+ * The area key an action on an existing finding takes, before any `finding:<id>` lock, and the area it names:
  *  - an area finding: the key of its own `riskArea`;
- *  - an earlier (shortfall) finding, only when `earlier` (its reopen, §6.5): the key of the area its question's `primaryArea`
+ *  - an earlier (shortfall) finding, only when `earlier` (its reopen): the key of the area its question's `primaryArea`
  *    in running content names (`placeEarlierFinding`), the key a save of that question takes; none when running content
  *    does not use area findings (no save then raises a line under any key) or no longer holds the question;
  *  - anything else (a team finding, a finding not found, which the caller then answers 404): none.
@@ -178,7 +178,7 @@ export async function lockAreaOfFinding(
 }
 
 /**
- * Whether an earlier finding shown in the area of (project, stage, `areaId`) is open (design §6.5, §6.6): an earlier finding
+ * Whether an earlier finding shown in the area of (project, stage, `areaId`) is open: an earlier finding
  * is shown in the area its question's `primaryArea` in running content names. When running content does not use area
  * findings, no earlier finding is placed in any area: false. Read under the area key by the writers, because an earlier
  * finding becomes open again only by its reopen, which takes the same key (`lockAreaOfFinding`).
@@ -197,7 +197,7 @@ export async function earlierFindingOpenInArea(tx: TenantTx, projectId: string, 
 /**
  * Of `records` (findings of one project; only its shortfall records are read), every (stage, area) in which an earlier finding
  * shown there is open, as a test: placed as `earlierFindingOpenInArea` places them; none without area findings. Pure, so a caller
- * that already loaded every shortfall record of the project answers from them without a second read (Task 4 re-review M-d).
+ * that already loaded every shortfall record of the project answers from them without a second read.
  */
 export function earlierAreasOf(records: readonly FindingRecord[]): (stage: string, areaId: string) => boolean {
   const content = runningContent();
@@ -212,15 +212,15 @@ export function earlierAreasOf(records: readonly FindingRecord[]): (stage: strin
   return (stage, areaId) => open.has(`${stage}\u0000${areaId}`);
 }
 
-/** `earlierAreasOf` over every shortfall record of the project, read once (two statements) for a list of area findings (ts M2). */
+/** `earlierAreasOf` over every shortfall record of the project, read once (two statements) for a list of area findings. */
 export async function openEarlierAreas(tx: TenantTx, projectId: string): Promise<(stage: string, areaId: string) => boolean> {
   if (!usesAreaFindings(runningContent())) return () => false;
   return earlierAreasOf(await loadRecords(tx, { projectId, source: 'shortfall' }));
 }
 
 /**
- * Design §6.5: an area action that would leave the area finding of (project, stage, `areaId`) closed is
- * refused while an earlier finding shown in that area is open: 409 `earlier_finding_open` with the design's sentence.
+ * An area action that would leave the area finding of (project, stage, `areaId`) closed is
+ * refused while an earlier finding shown in that area is open: 409 `earlier_finding_open` with `FINDINGS_COPY.failures.earlierFindingOpen`.
  */
 export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string, stage: Stage, areaId: string): Promise<void> {
   if (await earlierFindingOpenInArea(tx, projectId, stage, areaId)) {
@@ -228,10 +228,10 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
   }
 }
 
-// ─── Decision saves (ruling T4-R8, db-review M1) ─────────────────────────────────────────────────
+// ─── Decision saves ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * The area keys a decision save or withdrawal takes after its insert (ruling T4-R8, partly reversing PR-6), so that route 11's
+ * The area keys a decision save or withdrawal takes after its insert, so that `closeByDecision`'s
  * staleness check, which reads each line's current version under the area key, is serialised against every write that can
  * change a line's status:
  *  - a save or withdrawal of a question holding a line in an area finding of its stage: that area's key;
@@ -242,7 +242,7 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
  * locks. Only content that uses area findings takes any (no statement otherwise, so a save under earlier content sends what it
  * sent before). An area finding holding such a line is keyed whatever its state. The key is per (project, stage, area), not per
  * finding: a closed holder's key is the same key the area's open finding, every Partly save in the area and every reopen take,
- * so it can serialise this save behind unrelated work in that area (Task 4 re-review M-b); that is accepted as a superset.
+ * so it can serialise this save behind unrelated work in that area; that is accepted as a superset.
  */
 export async function lockAreasForDecisionSave(
   tx: TenantTx, projectId: string, stage: Stage, questionId: string, status: string | null, content: LoadedContent,

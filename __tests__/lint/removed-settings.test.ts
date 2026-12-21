@@ -6,7 +6,7 @@ import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 /**
- * FR-OPS-02, FR-OPS-03, NFR-SEC-14 (SRS lines 1149, 1155): the settings the rulings close are gone, and the one
+ * FR-OPS-02, FR-OPS-03, NFR-SEC-14: the retired settings are gone, and the one
  * secret the reminder route needs reaches the web container only, with no value in the repository.
  */
 

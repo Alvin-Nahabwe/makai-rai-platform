@@ -1,5 +1,5 @@
 /**
- * Writes the drafted texts of the three stage files into content 5.0.0's question bank, in place (CW-01, CW-03).
+ * Writes the drafted texts of the three stage files into content 5.0.0's question bank, in place.
  * Idempotent: run again on the same files it changes nothing.
  *
  *   npx tsx scripts/content/apply-texts.ts [--texts docs/content/texts-5.0.0] [--bank data/content/5.0.0/questionBank.json]
@@ -20,7 +20,7 @@ import { isMainModule } from './cli';
 
 /**
  * A question's texts. From content 5.2.0 a non-gate question words its answers itself (`answerLabels`, `answerPrompts`) and has
- * no `reasonPrompt`; the gate, and content before 5.2.0, keep `reasonPrompt` (M-9). An entry carries one form or the other.
+ * no `reasonPrompt`; the gate, and content before 5.2.0, keep `reasonPrompt`. An entry carries one form or the other.
  */
 export interface TextEntry {
   expectedPractice: string;

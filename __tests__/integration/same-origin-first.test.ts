@@ -3,9 +3,9 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Threat A17 (NFR-SEC-08; ACC-a Task 13): after the rebase onto unit/authz, AUTHZ's origin check is still the first
- * statement of every write handler both units edit. Read from the source with the TypeScript compiler API, so a
- * statement moved above it (an identity read, a body parse) is seen whatever the formatting.
+ * NFR-SEC-08: the origin check is the first statement of each write handler listed in the cases below. Read from the
+ * source with the TypeScript compiler API, so a statement moved above it (an identity read, a body parse) is seen
+ * whatever the formatting.
  */
 
 /** The exported handler `method` of `file`: a function declaration, or a const bound to a function. */

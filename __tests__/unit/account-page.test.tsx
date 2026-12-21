@@ -5,10 +5,10 @@ import type { Identity } from '@/lib/auth/identity';
 import { escapeRe } from '../helpers/escapeRe';
 
 /**
- * S-21 My account (W-12, SRS lines 2253-2283; FR-ACC-04, FR-ACC-07, FR-ACC-08, FR-EXP-03) and S-29's form. The four
- * slots belong to other units and are rendered with their contract props (contract "Screens and slots"); each is mocked
- * here to record what it was given. vitest runs in `node` with no jsdom or testing-library (an install is a download,
- * G-23), so the markup is read from react-dom/server and the button's work is a pure function driven with fakes; the
+ * S-21 My account (W-12; FR-ACC-04, FR-ACC-07, FR-ACC-08, FR-EXP-03) and S-29's form. The four
+ * slots are other modules' components; each is mocked here to record
+ * what it was given. vitest runs in `node` with no jsdom or testing-library (an install is a
+ * download), so the markup is read from react-dom/server and the button's work is a pure function driven with fakes; the
  * clicks run in e2e/account.spec.ts.
  */
 vi.mock('@/components/legal/MyAcceptances', () => ({ MyAcceptances: vi.fn(() => null) }));
@@ -51,7 +51,7 @@ describe('S-21 My account', () => {
     expect(markup).toContain(SIGN_OUT_EVERYWHERE_COPY.explains);
     expect(markup).toMatch(new RegExp(`<a [^>]*href="/change-password"[^>]*>${escapeRe(ACCOUNT_COPY.page.changePassword)}</a>`));
     expect(vi.mocked(MyAcceptances)).toHaveBeenLastCalledWith({ userId: id.userId }, undefined);
-    // FX2: the page also hands the setting its label with "mitigation" marked, and that term's definition (account-terms.test.tsx).
+    // The page also hands the setting its label with "mitigation" marked, and that term's definition (account-terms.test.tsx).
     expect(vi.mocked(ReminderEmailsSetting)).toHaveBeenLastCalledWith({ enabled: false, label: expect.anything(), hint: { id: 'account-mitigation-definition', node: expect.anything() } }, undefined);
     expect(vi.mocked(DraftsOnThisDevice)).toHaveBeenLastCalledWith({ userId: id.userId }, undefined);
     expect(vi.mocked(PersonalExportAndDeletion)).toHaveBeenLastCalledWith({ userId: 'u1', lastActiveOwnerOf: [] }, undefined);
@@ -61,7 +61,7 @@ describe('S-21 My account', () => {
     const markup = html(<AccountRegions identity={id} reminderEmails lastActiveOwnerOf={[]} />);
     const headings = [...markup.matchAll(/<section aria-labelledby="([^"]+)"><h2 id="\1"[^>]*>([^<]+)<\/h2>/g)].map((m) => m[2]);
     expect(headings).toEqual([ACCOUNT_COPY.page.detailsHeading, ACCOUNT_COPY.page.passwordHeading, ACCOUNT_COPY.page.devicesHeading]);
-    expect(headings).toEqual(['Name and email', 'Password', 'Signed-in devices']); // audit A 78, 81, 83: the h2 no longer repeats the h1
+    expect(headings).toEqual(['Name and email', 'Password', 'Signed-in devices']); // the h2 no longer repeats the h1
     expect(markup).toMatch(new RegExp(`<h1[^>]*>${escapeRe(ACCOUNT_COPY.page.heading)}</h1>`));
     // One column that may shrink below its content's width, and the name and email wrap anywhere, so a long unbroken
     // value stays inside the page.
@@ -93,7 +93,7 @@ describe('S-21 My account', () => {
     const gone = vi.fn(async () => new Response('{"error":"Unauthorized"}', { status: 401 }));
     expect(await signOutEverywhere(gone as unknown as typeof fetch, signOutImpl)).toEqual({ kind: 'error', message: SIGN_OUT_EVERYWHERE_COPY.signedOutHere });
     expect(signOutImpl).toHaveBeenCalledWith({ redirect: false });
-    // The alert is not a paragraph inside the region's paragraph (C4 CR-3: <p> in <p> is invalid HTML).
+    // The alert is not a paragraph inside the region's paragraph (<p> in <p> is invalid HTML).
     const markup = html(<AccountRegions identity={id} reminderEmails lastActiveOwnerOf={[]} />);
     expect(markup).not.toMatch(/<p>(?:(?!<\/p>).)*<button/);
   });
@@ -173,7 +173,7 @@ describe('1A-16c: the words of My account, word for word (audit A 78 to 87)', ()
 describe('1A-16c: the words of My data and Delete my account, word for word (audit A 88 to 98)', () => {
   it('A 89, 90, 94, 96: the rewritten texts', () => {
     expect(PERSONAL_DATA_COPY.downloadIntro).toBe('You can download a file with your data. It has your account details, your memberships, the legal texts you accepted and your reminder setting. It also lists the records you entered or were named in. It does not include the text of those records. That text belongs to your organisation.');
-    // Owner's written exception (15 Nov 2026): a deleted account is shown as "Deleted user", the name lib/data/identity.ts writes and the approved legal texts promise.
+    // A deleted account is shown as "Deleted user", the name lib/data/identity.ts writes and the approved legal texts promise.
     expect(PERSONAL_DATA_COPY.deleteConsequence).toBe('Your name and email are removed and you are signed out everywhere. Records you entered stay with your organisations, shown as entered by "Deleted user". This cannot be undone.');
     expect(PERSONAL_DATA_COPY.passwordLabel).toBe('Your current password');
     expect(PERSONAL_DATA_COPY.download).toBe('Download my data');

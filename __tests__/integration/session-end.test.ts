@@ -5,7 +5,7 @@ import { buildOrg, buildPlatformAdmin, type FixtureMember } from '../helpers/rec
 import { sessionFor, clearSession } from '../helpers/authSession';
 
 /**
- * NFR-SEC-07 (SRS line 2937; obligation B12): a session ends on its next request after each of the five cases, through
+ * NFR-SEC-07: a session ends on its next request after each of the five cases, through
  * the one epoch check in `resolveIdentity` (lib/auth/identity.ts). These pin the existing mechanism for every case the
  * account actions now reach; they add no behaviour. The live half, with a real cookie on a running server, is
  * e2e/account.spec.ts.

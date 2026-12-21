@@ -21,9 +21,9 @@ import type { Stage } from '@/types/record';
 
 /** Seal builder, seal check and seal lists (FR-REV-03, 04, 06). */
 
-/** New seals are `makrai.seal/2` (findings release design §6.8); a stored `/1` seal still verifies (`checkSealRows`). */
+/** New seals are `makrai.seal/2`; a stored `/1` seal still verifies (`checkSealRows`). */
 const FORMAT = FORMAT_V2;
-/** K0a's unique index on (orgId, stageReviewId, sealNumber): a concurrent seal of the same review took the number (SRS 5.3 item 3). */
+/** The unique index on (orgId, stageReviewId, sealNumber): a concurrent seal of the same review took the number (SRS 5.3 item 3). */
 const SEAL_NUMBER_INDEX = 'seals_orgId_stageReviewId_sealNumber_key';
 
 const SEAL_VIEW_SELECT = {
@@ -37,7 +37,7 @@ export type SealViewRow = {
   sealedAt: Date; manifest: Uint8Array; contentVersion: { semver: string };
 };
 
-/** `SealView` of seal rows, `bytesMatch` checked against the stored bytes on every read (NFR-INT-05, gap G015). */
+/** `SealView` of seal rows, `bytesMatch` checked against the stored bytes on every read (NFR-INT-05). */
 export async function sealViews(tx: TenantTx, rows: SealViewRow[]): Promise<SealView[]> {
   const refs = await userRefs(tx, rows.map((r) => r.sealedById));
   return rows.map((r) => {
@@ -55,7 +55,7 @@ export async function sealViews(tx: TenantTx, rows: SealViewRow[]): Promise<Seal
  * Builds and stores the seal of a stage review (FR-REV-03; SRS 5.3 items 3, 5, 9; 5.4), inside `idempotentWrite`'s
  * one REPEATABLE READ transaction: every read below sees one snapshot (NFR-INT-10). Nothing in the manifest comes
  * from the client: the rows are the server's, the sealer and role the session's, the time the database's
- * (`transaction_timestamp()`, the value K0a's trigger writes into `sealedAt`, contract Data model Seal, G012).
+ * (`transaction_timestamp()`, the value the `seals_db_time` trigger writes into `sealedAt`).
  */
 async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { projectId: string; reviewId: string; requestId: string }, digest: string): Promise<SealView> {
   await assertProjectWritable(tx, a.projectId);
@@ -66,7 +66,7 @@ async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { proje
   const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
   const running = await resolveRunningContentVersion(tx);
   const rows = await readStageRows(tx, a.projectId, stage);
-  // Tombstones of the same snapshot: a field erased before sealing is sealed with its tombstone digest (ruling b).
+  // Tombstones of the same snapshot: a field erased before sealing is sealed with its tombstone digest.
   const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, ctx.orgId)).map((x) => x.r);
   const [{ n }] = await tx.$queryRaw<{ n: number }[]>`
     SELECT (coalesce(max("sealNumber"), 0) + 1)::int AS n FROM seals WHERE "orgId" = ${ctx.orgId} AND "stageReviewId" = ${review.id}`;
@@ -136,10 +136,10 @@ function logSealCheckFailed(sealId: string, kind: SealCheckFailedKind, level: 'w
 
 /**
  * Checks a stored seal (FR-REV-06; the check of "Check this seal", UX-19). In one REPEATABLE READ snapshot and a UTC
- * session it reads the seal and every query of the contract's `SEAL_SOURCE_SQL` with this organisation as `$1` (the
- * same queries OPS-HOST's restore test runs); the transaction then commits, and `checkSealRows` runs on what it read,
- * so no connection is held through the work (CR-2). `checkSealRows` compares the bytes with the row they came from
- * (RE-3) and reads a tombstone it cannot use as standing for nothing, so each seal is checked on its own. A result
+ * session it reads the seal and every query of `SEAL_SOURCE_SQL` with this organisation as `$1` (the
+ * same queries the restore test runs); the transaction then commits, and `checkSealRows` runs on what it read,
+ * so no connection is held through the work. `checkSealRows` compares the bytes with the row they came from
+ * and reads a tombstone it cannot use as standing for nothing, so each seal is checked on its own. A result
  * other than valid logs one `SEAL_CHECK_FAILED`; so does a check that cannot finish, which is then thrown on.
  */
 export async function checkSeal(ctx: OrgContext, sealId: string): Promise<SealCheckResult> {
@@ -170,7 +170,10 @@ export async function checkSeal(ctx: OrgContext, sealId: string): Promise<SealCh
   return result;
 }
 
-/** Route 14's scope: the seal belongs to the review and the review to the project, else 404 (obligation A3). */
+/**
+ * The scope of `GET /api/v1/orgs/[slug]/projects/[id]/reviews/[reviewId]/seals/[sealId]/check`: the seal belongs to the
+ * review and the review to the project, else 404.
+ */
 export async function assertSealOfReview(ctx: OrgContext, projectId: string, reviewId: string, sealId: string): Promise<void> {
   const found = await withOrg(ctx, (tx) => tx.seal.findFirst({
     where: { id: sealId, stageReviewId: reviewId, stageReview: { projectId } }, select: { id: true },
@@ -178,7 +181,7 @@ export async function assertSealOfReview(ctx: OrgContext, projectId: string, rev
   if (found === null) throw new NotFoundError();
 }
 
-/** A review's seals, newest first (W-7 note 2), each with `bytesMatch` checked on this read (NFR-INT-05, gap G015). */
+/** A review's seals, newest first (W-7 note 2), each with `bytesMatch` checked on this read (NFR-INT-05). */
 export async function listSeals(ctx: OrgContext, reviewId: string): Promise<SealView[]> {
   return withOrg(ctx, async (tx) => sealViews(tx, await tx.seal.findMany({
     where: { stageReviewId: reviewId }, orderBy: { sealNumber: 'desc' }, select: SEAL_VIEW_SELECT,
@@ -187,7 +190,7 @@ export async function listSeals(ctx: OrgContext, reviewId: string): Promise<Seal
 
 /**
  * The latest seal of each review (the one `listSeals` gives first, the highest `sealNumber`), as stored, keyed by review
- * id; a review with no seal has no entry. Two statements whatever the number of reviews or seals (NFR-PERF-04, FIX-12):
+ * id; a review with no seal has no entry. Two statements whatever the number of reviews or seals (NFR-PERF-04):
  * the latest seal ids, then those rows, so no other seal's bytes are read. Inside the caller's transaction, so row-level
  * security scopes it to the organisation.
  */
@@ -195,7 +198,7 @@ export async function latestSealRows(tx: TenantTx, reviewIds: readonly string[])
   const ids = [...new Set(reviewIds)];
   if (ids.length === 0) return new Map();
   // The organisation as withOrg set it, read with a check that throws when none is set, so a transaction without one
-  // is an error, never "no review has a seal" (C4 SFH-5).
+  // is an error, never "no review has a seal".
   const orgId = await currentOrg(tx);
   const latest = await tx.$queryRaw<{ id: string }[]>`
     SELECT DISTINCT ON ("stageReviewId") "id" FROM "seals"
@@ -207,13 +210,13 @@ export async function latestSealRows(tx: TenantTx, reviewIds: readonly string[])
 }
 
 /**
- * For each row id, the seals whose manifest names it (FR-REV-05; contract `sealsIncludingRows`). One query finds
+ * For each row id, the seals whose manifest names it (FR-REV-05). One query finds
  * the seals of this organisation (row-level security) whose stored bytes contain one of the ids; a seal is kept for
  * an id only when `manifestIds` of its parsed manifest holds that id, so an id that appears inside another id or a
- * digest is not counted (obligation A11). A seal whose stored bytes do not vouch for it (`trustedManifest`: a
+ * digest is not counted. A seal whose stored bytes do not vouch for it (`trustedManifest`: a
  * fingerprint that no longer matches, bytes copied from another seal, bytes that are no manifest) is left out, since
  * what it names cannot be shown as sealed (NFR-INT-05). It is logged once per process, so a page that looks it up on
- * every view does not log it every time, and it never makes the lookup throw (CR-3).
+ * every view does not log it every time, and it never makes the lookup throw.
  *
  * `rowIds`: decision version, finding, mitigation version or accepted risk ids.
  */
@@ -233,7 +236,7 @@ export async function sealsIncludingRows(ctx: OrgContext, rowIds: readonly strin
     ORDER BY r."stage", r."numberInStage", s."sealNumber"`);
   for (const s of seals) {
     // The same gate as the check (trustedManifest): a damaged seal, or one holding another seal's bytes, or bytes that
-    // are no manifest, vouches for nothing. It is left out, never thrown, and logged once per process (RE-4).
+    // are no manifest, vouches for nothing. It is left out, never thrown, and logged once per process.
     const gate = trustedManifest({ sealId: s.id, manifestBytes: s.manifest, fingerprint: s.fingerprint });
     if (gate.kind !== 'trusted') {
       if (!loggedUntrusted.has(s.id)) {

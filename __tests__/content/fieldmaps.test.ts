@@ -10,15 +10,12 @@ import { claimMatches, isClaim } from '@/lib/claims/pattern';
 const PROJECT_FIELDS = ['fundingSource', 'datasetDescription', 'datasetSize', 'datasetType', 'country',
   'processesPersonalData', 'institution', 'department', 'aiSystemType', 'deploymentSector'] as const; // SRS 10.3.2, 10.3.3
 
-/**
- * The only labels the shared claims pattern may flag, each by field id and exact text. MP-02 is SRS 10.3.4 (line
- * 4422) word for word, and its "in progress" is the mitigation status word, not the progress of a stage.
- */
-// MP-02's entry left with its label: C#378 rewords it to "Number of findings and mitigations", which holds no claim word.
+/** The only labels the shared claims pattern may flag, each by field id and exact text. */
+// MP-02's entry left with its label: it is now "Number of findings and mitigations", which holds no claim word.
 const CLAIM_LABELS_ALLOWED: Array<{ documentType: DocumentType; fieldId: string; label: string; reason: string }> = [];
 
 /**
- * Labels that differ from SRS 10.3 by a ruling. `baseline` entries are the seven notes the CW-11 re-check stripped
+ * Labels that differ from SRS 10.3. `baseline` entries are the seven notes the re-check stripped
  * (commit 307f6d8e, docs/content/fieldmaps/recheck-cw11.md): the 0.5.0 baseline already holds them. `final`
  * entries change a label after the baseline, which keeps the old one; the re-point test applies them with the
  * re-points, so it names every label by which the final maps differ from the baseline.
@@ -31,10 +28,9 @@ const RULED_LABELS: Array<{ documentType: DocumentType; fieldId: string; in: 'ba
   { documentType: 'model_card', fieldId: 'MC-20', in: 'baseline', label: "Fairness metrics with the team's own threshold" },
   { documentType: 'model_card', fieldId: 'MC-33', in: 'baseline', label: 'Environmental note: compute and energy' },
   { documentType: 'mitigation_plan', fieldId: 'MP-01', in: 'baseline', label: 'Stage, stage review name and the review\'s "Prepared for" note' },
-  // SRS 7.5.3 (line 2472): forms of "fail" never appear in documents; AL-7 covers question texts only (C4 RE-1, owner copy queued).
+  // SRS 7.5.3: forms of "fail" never appear in documents; AL-7 covers question texts only.
   { documentType: 'model_card', fieldId: 'MC-26', in: 'final', from: 'Known limitations and failure modes',
     label: 'Known limitations and conditions where the model should not be relied on' },
-  // The copy audit's RULED TEXT (C#371, C#372, C#374, C#375, C#377 to C#382; DC-07 by the lead's brief, X-1).
   { documentType: 'data_card', fieldId: 'DC-07', in: 'final', from: 'Is this a sample or complete collection? How was sampling done?',
     label: 'Is this a sample or complete collection? How was the sample chosen?' },
   { documentType: 'data_card', fieldId: 'DC-23', in: 'final', from: 'Could the dataset composition negatively affect future uses? Which bias checks were run, and their results',
@@ -57,7 +53,7 @@ const RULED_LABELS: Array<{ documentType: DocumentType; fieldId: string; in: 'ba
 ];
 
 /**
- * sha256 of the 0.5.0 baseline files as the CW-11 re-check (docs/content/fieldmaps/recheck-cw11.md) and commit
+ * sha256 of the 0.5.0 baseline files as the re-check (docs/content/fieldmaps/recheck-cw11.md) and commit
  * 307f6d8e left them. The re-point test trusts the baseline, so an edit to it must show up as a change here.
  */
 const BASELINE_SHA256: Record<DocumentType, string> = {
@@ -66,7 +62,7 @@ const BASELINE_SHA256: Record<DocumentType, string> = {
   mitigation_plan: '119ef834a2eb3050627d47cd389a7d8095ed274fcad20a48a9bf2e612cae5451',
 };
 
-// The nine source forms of the contract's `FieldSource` and the values each may hold (SRS 10.3.1).
+// The nine source forms of `FieldSource` and the values each may hold (SRS 10.3.1).
 const KINDS = ['record', 'record_option', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping'];
 const PARTS = ['status', 'reason', 'options', 'evidence', 'scope'];
 const STAGES = ['pre-processing', 'in-processing', 'post-processing', 'review'];
@@ -82,7 +78,7 @@ const FIXTURE_BANK = '__tests__/fixtures/content/0.0.1-fixture/questionBank.json
 const FIXTURE_AREAS = '__tests__/fixtures/content/0.0.1-fixture/assessmentAreas.json';
 const RELEASE_BANK = 'data/content/5.0.0/questionBank.json';
 const REPOINTS = 'docs/content/fieldmaps/repoints-5.0.0.json';
-// C-TXT's approved proposal; on this branch once unit/c-txt merges (it merges after unit/c-map).
+// The approved proposal.
 const PROPOSAL = 'docs/content/question-set-5.0.0/proposal.json';
 
 type RecordSource = Extract<FieldSource, { kind: 'record' }>;
@@ -103,7 +99,7 @@ const joinRecordSources = (sources: FieldSource[]): FieldSource[] => {
 };
 
 /**
- * The CW-11b rule: a re-point to a question replaces `questionId: from` by `to` (parts and option kept), then
+ * The re-point rule: a re-point to a question replaces `questionId: from` by `to` (parts and option kept), then
  * joins two record sources of one question into one; `typed_only` removes the sources naming `from` and appends
  * a typed source unless one remains.
  */
@@ -123,7 +119,7 @@ const applyRepoints = (map: FieldMap, repoints: FieldRepoint[]): FieldMap => {
   return out;
 };
 
-/** Applies the `final` label rulings of one document type; each must find its old label in the baseline. */
+/** Applies the `final` label changes of one document type; each must find its old label in the baseline. */
 const applyLabelRulings = (map: FieldMap, t: DocumentType): FieldMap => {
   const out = structuredClone(map);
   for (const r of RULED_LABELS.filter((x) => x.documentType === t && x.in === 'final')) {
@@ -235,7 +231,7 @@ describe('CW-11 field maps: structure', () => {
     for (const t of DOCUMENT_TYPES) {
       const map = readMap(t);
       keysOf(map, ['documentType', 'homeStage', 'templateVersion', 'fields'], [], t);
-      expect(map.templateVersion, `${t} templateVersion`).toBe('5.0.0'); // ASSUMPTION of the CW-11 brief: the SRS fixes no value
+      expect(map.templateVersion, `${t} templateVersion`).toBe('5.0.0'); // Assumed: the SRS fixes no value
       for (const f of map.fields) {
         const at = `${t} ${f.fieldId}`;
         keysOf(f, ['fieldId', 'label', 'section', 'sources', 'typedAddition'], [], at);
@@ -426,7 +422,7 @@ describe('CW-11b field maps: the approved re-point list', () => {
   });
 
   it.skipIf(!existsSync(join(process.cwd(), PROPOSAL)))('CW-11b: the re-point list equals the repoints of the approved proposal', () => {
-    // Runs once unit/c-txt has merged; until then the copy was checked against bf3cb90d by hand.
+    // Runs only when the proposal file exists; before that the copy was checked against bf3cb90d by hand.
     expect(repoints).toEqual((JSON.parse(read(PROPOSAL)) as { repoints: FieldRepoint[] }).repoints);
   });
 

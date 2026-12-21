@@ -75,7 +75,7 @@
   font-weight: var(--font-weight-regular);
 }
 
-/* The overdue phrase: the clock, the word Overdue and the date (spec 7.1: red on an overdue date and the word only,
+/* The overdue phrase: the clock, the word Overdue and the date (red on an overdue date and the word only,
    never a name or a title); the same role as the project page's .followup-overdue. */
 .still-open__overdue {
   display: inline-flex;

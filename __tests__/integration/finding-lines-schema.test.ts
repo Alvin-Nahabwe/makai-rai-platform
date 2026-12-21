@@ -4,7 +4,7 @@ import { Client } from 'pg';
 import { resetDb } from '../helpers/db';
 
 /**
- * Design §6.1 (`Claude outputs/2026-11-29-findings-release-design.md`): an area finding is a `findings` row with
+ * An area finding is a `findings` row with
  * source 'area' (riskArea set; questionId, decisionVersionId, title and description NULL, `findings_area_check`), and
  * each question on it is a row of the append-only tenant table `finding_lines`. The BEFORE INSERT trigger
  * `finding_lines_check_refs()` refuses a line whose area finding is not an area finding of the line's project and
@@ -129,8 +129,8 @@ describe('area findings in findings (design §6.1)', () => {
 });
 
 /**
- * Every refusal of finding_lines_check_refs() carries that constraint name, a SQLSTATE and its own message (review
- * sfh L3): a not-found parent is 23503, a parent of the wrong shape 23514.
+ * Every refusal of finding_lines_check_refs() carries that constraint name, a SQLSTATE and its own message:
+ * a not-found parent is 23503, a parent of the wrong shape 23514.
  */
 const refusal = (code: '23503' | '23514', message: RegExp) =>
   expect.objectContaining({ code, constraint: 'finding_lines_check_refs', message: expect.stringMatching(message) });
@@ -252,7 +252,7 @@ describe('finding_lines integrity (finding_lines_check_refs)', () => {
   });
 
   /**
-   * Review Important 1 (race.cjs): a parent that is not yet committed when the trigger reads, and committed by the
+   * A parent that is not yet committed when the trigger reads, and committed by the
    * end-of-statement foreign-key check, must not pass the trigger's checks. Session 1 holds an uncommitted shortfall
    * finding (or a decision version of another question). Session 3 holds an uncommitted valid line with id I, so
    * session 2's insert of line I on session 1's parent passes its BEFORE trigger and then waits on the primary key.

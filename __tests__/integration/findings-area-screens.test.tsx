@@ -26,7 +26,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 /**
- * S-14 and S-15 with area findings, built to design §7's sketches (component markup from the
+ * S-14 and S-15 with area findings (component markup from the
  * real loaders, on 0.0.3-fixture). 0.0.3-fixture: Q-PP-04 (good practice), Q-PP-05 (must-have) and Q-PP-06 (good practice) have
  * primary area PP-03; Q-PP-01 (must-have) and Q-PP-02 (good practice, noControlCovers) PP-01; Q-PP-10 PP-02; Q-PP-17 is a
  * must-have checklist of PP-02. An earlier finding is a shortfall row raised under 0.0.1-fixture.
@@ -119,7 +119,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     const controls = runningContent().areas.get('PP-03')!.controls?.length ?? 0;
     expect(controls).toBeGreaterThan(0);
     expect(decode(pp03)).toContain(A.ways(controls));
-    // The question text is never repeated back as the finding's name (feedback line 5).
+    // The question text is never repeated back as the finding's name.
     expect(pp03).not.toContain(`>${q('Q-PP-04').text}<`);
   });
 
@@ -134,7 +134,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     expect(must).toBeGreaterThan(-1);
     expect(good).toBeGreaterThan(must);
     expect(team).toBeGreaterThan(good);
-    // A team finding names its area after its title (sketch: "Consent wording unclear (Data governance)").
+    // A team finding names its area after its title (as in "Consent wording unclear (Data governance)").
     expect(html.slice(team)).toContain(`(<bdi>${areaName('PP-05')}</bdi>)`);
   });
 
@@ -184,7 +184,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     const done = block(html, 'aria-labelledby="g-done"');
     expect(done).toContain(areaName('PP-03'));
     expect(done).toContain(FINDINGS_COPY.closeByDecision.ariaLabel(areaName('PP-03')));
-    // The close names the line set it saw (route 11's body for an area finding).
+    // The close names the line set it saw (the close-by-decision route's body for an area finding).
     expect(done).toContain(`data-close-lines="1"`);
     expect(done).toContain(`data-finding-id="${area.id}"`);
     expect(block(await list('reviewer'), 'aria-labelledby="g-done"')).not.toContain(FINDINGS_COPY.closeByDecision.ariaLabel(areaName('PP-03')));

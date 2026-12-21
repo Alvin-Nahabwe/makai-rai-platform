@@ -1,7 +1,7 @@
 /**
- * The words of the MAK-AI administrator's four pages (plan 1A Task 19, part 19a; copy audit D rows AD1 to AD33): the
- * titles, the refusal line, Accounts, the Organisations list and the organisation page's own lines. Server pages only
- * import it; the forms' words are `lib/admin/forms/copy.ts`.
+ * The words of the MAK-AI administrator's four pages: the titles, the refusal line, Accounts, the Organisations
+ * list and the organisation page's own lines. Server pages only import it; the forms' words are
+ * `lib/admin/forms/copy.ts`.
  */
 export const ADMIN_COPY = Object.freeze({
   titles: Object.freeze({
@@ -37,7 +37,7 @@ export const ADMIN_COPY = Object.freeze({
       `${name} is the only active Owner of ${orgs}. If you deactivate this account, ${orgs} will have no active Owner. Enter the reference of the organisation's written request first.`,
     referenceLabel: "Reference of the organisation's written request",
     showMore: 'Show more' as const,
-    /** Route 47's refusal codes (app/api/admin/users/[id]/role/route.ts), each with the sentence S-25 shows. */
+    /** The refusal codes of app/api/admin/users/[id]/role/route.ts, each with the sentence S-25 shows. */
     refusals: Object.freeze({
       self: 'You cannot deactivate your own account.',
       request_reference_required: 'Enter the reference of the written request from the organisation (for example the letter number or email date). You need it to deactivate the only active Owner.',
@@ -63,7 +63,7 @@ export const ADMIN_COPY = Object.freeze({
   /** S-24 detail: the lines under the organisation's name. */
   organisation: Object.freeze({
     summary: (date: string, members: number): string => `Created ${date} · ${members} ${members === 1 ? 'member' : 'members'}`,
-    /** Its own label under the summary line (R1 S2), as "No active Owner" is (S1). */
+    /** Its own label under the summary line, as "No active Owner" is. */
     archived: 'Archived',
     legalName: (value: string): string => `Legal name: ${value}`,
   }),

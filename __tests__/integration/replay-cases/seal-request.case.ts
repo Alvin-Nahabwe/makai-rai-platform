@@ -6,7 +6,7 @@ import { testDb } from '../../helpers/db';
 import { addProject } from '../../helpers/recordFixture';
 
 /**
- * Design G2: an assessor asks for a seal of a stage with no review, which opens one (201); the replay answers the same
+ * An assessor asks for a seal of a stage with no review, which opens one (201); the replay answers the same
  * review (200). The changed request is the same id for another stage, which answers 409 `request_id_reused` (its digest
  * differs); `rows()` counts the project's reviews.
  */

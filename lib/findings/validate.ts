@@ -9,7 +9,7 @@ import type {
 } from '@/types/api';
 
 /**
- * The shape and length check of the five finding request bodies (contract Routes rows 6 to 11). Routes run it on
+ * The shape and length check of the five finding request bodies. Routes run it on
  * what `readJsonBody` read and digest what it returns; the services run it again on what they are given, so a
  * direct call is refused the same way. The rules that need the database (the owner, the evidence, the state, the
  * base version, the due date against the current one) are the services'. Each parser returns a new object of
@@ -17,27 +17,27 @@ import type {
  * digest nor a row (FR-ORG-09, FR-DEC-09). Every text is returned trimmed and in NFC, the form its length was checked in. Every faulty field is named in one `ValidationFailed`, in body order.
  */
 
-/** FR-DEC-01's limit, read for every finding text (owner question B14; W-6 "96 / 4,000 characters", SRS line 2030). */
+/** FR-DEC-01's limit, read for every finding text (W-6 "96 / 4,000 characters"). */
 export const TEXT_MAX = 4000;
 /** FR-FND-03: the change note is 1 to 1,000 characters. */
 export const CHANGE_NOTE_MAX = 1000;
 /** The most evidence items one mitigation version attaches: a bound before the service queries the ids (as decisions, lib/decision/parse.ts). */
 const EVIDENCE_MAX = 100;
 
-/** Code points of the trimmed text after Unicode NFC (FR-REV-01's rule, SRS line 969): an emoji counts once. */
+/** Code points of the trimmed text after Unicode NFC (FR-REV-01's rule): an emoji counts once. */
 export function textLength(s: string): number {
   return Array.from(s.trim().normalize('NFC')).length;
 }
 
 /**
- * The field texts (7.4.2 S-15 row, SRS line 2384, and the brief's request texts). Every text a form may show is
+ * The field texts (7.4.2 S-15 row, and the request texts). Every text a form may show is
  * `FINDINGS_COPY.fields`' own string, the copy the forms' checks and `fieldText`'s allow-list read too; the texts that
  * name a request field (`body`, `requestId`, `baseVersionNumber`, `mode`, `eventCode`, `notText`) are for a developer and
  * a form shows its fixed sentence in their place.
  */
 const F = FINDINGS_COPY.fields;
 export const FINDING_MESSAGES = Object.freeze({
-  // E12, E14 (E-API-17, E-API-19): the words every route gives a body that is not a JSON object and a request id that is
+  // The words every route gives a body that is not a JSON object and a request id that is
   // not a UUID. A form never shows them (`fieldText` shows its fixed sentence), so a person meets them only through a broken page.
   body: HTTP_COPY.unreadable,
   requestId: HTTP_COPY.outOfDate,
@@ -227,7 +227,7 @@ export function parseFindingEvent(body: unknown): FindingEventRequest {
   const c = collector();
   c.check(isRequestId(b.requestId), 'requestId', FINDING_MESSAGES.requestId);
   c.add(textError(b.reason, 'reason', FINDING_MESSAGES.eventReason, TEXT_MAX));
-  // Owner question B15: the SRS names an event code (line 1214) and defines no set, so v1 takes none.
+  // The SRS names an event code and defines no set, so v1 takes none.
   c.check(b.eventCode === null, 'eventCode', FINDING_MESSAGES.eventCode);
   if (c.errors.length > 0) throw new ValidationFailed(c.errors);
   return { requestId: b.requestId as string, reason: clean(b.reason as string), eventCode: null };
@@ -236,7 +236,7 @@ export function parseFindingEvent(body: unknown): FindingEventRequest {
 /** The most lines one area finding's close names, tied to content by `checkAreaLineCap` (lib/content/findingFields.ts). */
 export { AREA_LINES_MAX } from '@/lib/content/findingFields';
 
-/** An area finding's line set (design §6.5): 1 to `AREA_LINES_MAX` items, each exactly a question id and a decision version id, no question twice. */
+/** An area finding's line set: 1 to `AREA_LINES_MAX` items, each exactly a question id and a decision version id, no question twice. */
 function areaLines(v: unknown): AreaLineRef[] | null {
   if (!Array.isArray(v) || v.length === 0 || v.length > AREA_LINES_MAX) return null;
   const out: AreaLineRef[] = [];
@@ -250,7 +250,7 @@ function areaLines(v: unknown): AreaLineRef[] | null {
 }
 
 /**
- * Route 11's body is exactly one of two shapes: `{ requestId, decisionVersionId }` for a shortfall (earlier) finding, or
+ * The close-by-decision route's body is exactly one of two shapes: `{ requestId, decisionVersionId }` for a shortfall (earlier) finding, or
  * `{ requestId, lines }` for an area finding. A body carrying `lines` at all is read as
  * the second shape, so one naming both is refused on `lines`; which shape a finding takes is the service's check.
  */

@@ -8,11 +8,11 @@ import { runJourney } from '../../scripts/synthetic-journey.mjs';
 /**
  * FR-OPS-01, NFR-AVL-03: the hourly synthetic sign-in, then read, save, read-back and replay of one decision.
  *
- * `runJourney` signs in the way a browser does, reads the current decision of a fixed question (route 48),
- * saves the next version of it (route 1), reads it back and replays the save. These tests run it against a
+ * `runJourney` signs in the way a browser does, reads the current decision of a fixed question
+ * (GET /api/v1/orgs/<org>/projects/<id>/questions/<question>/decision), saves the next version of it
+ * (POST /api/v1/orgs/<org>/projects/<id>/decisions), reads it back and replays the save. These tests run it against a
  * stand-in for NextAuth and the two decision routes. The stand-in enforces the contract the real endpoints
- * enforce, as read from @auth/core 0.41.3 (lib/index.js, lib/actions/callback/index.js, lib/actions/callback/oauth/csrf-token.js)
- * and from the contract (routes 1 and 48):
+ * enforce, as read from @auth/core 0.41.3 (lib/index.js, lib/actions/callback/index.js, lib/actions/callback/oauth/csrf-token.js):
  *
  *   - GET  /api/auth/csrf answers {csrfToken} and sets a csrf cookie holding `token|hash`;
  *   - POST /api/auth/callback/credentials needs that cookie AND the same token in the form

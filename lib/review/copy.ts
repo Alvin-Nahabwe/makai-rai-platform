@@ -1,19 +1,19 @@
 
 /**
  * The words of stage reviews and seals: the open form, the review, the seal page, the seal check, and the review
- * components other pages mount (plan 1A Task 18, part 18b; audit C, as ruled in Task 18's answers Q1, Q3, Q6, Q9).
+ * components other pages mount.
  * Imported by the client components of these screens, so it holds these screens' words and nothing else.
  */
 export const REVIEW_COPY = Object.freeze({
   titles: Object.freeze({
     openReview: 'Open a stage review',
-    /** The seal page's heading and title: the review's name (C#20). The seal number is no longer part of it. */
+    /** The seal page's heading and title: the review's name. The seal number is no longer part of it. */
     seal: (reviewName: string, _sealNumber?: number): string => `Seal "${reviewName}"`,
   }),
 
   /** The stage as the pages write it (the content's names). */
   stageNames: Object.freeze({ 'pre-processing': 'Pre-processing', 'in-processing': 'In-processing', 'post-processing': 'Post-processing' }),
-  /** A member's role as a sentence writes it (capitalised, CONSOLIDATED 3 rule 12). */
+  /** A member's role as a sentence writes it (capitalised). */
   roleWords: Object.freeze({ owner: 'Owner', admin: 'Admin', assessor: 'Assessor', reviewer: 'Reviewer', viewer: 'Viewer' }),
   /** The answer to the personal data question. */
   gateWords: Object.freeze({ yes: 'Yes', no: 'No', not_sure: 'Not sure' }),
@@ -29,7 +29,7 @@ export const REVIEW_COPY = Object.freeze({
     submit: 'Open a stage review',
     sending: 'Opening...',
     slow: 'Still opening. The connection is slow.',
-    /** The field texts the server sends (route 12 and lib/data/reviews.ts). */
+    /** The field texts the server sends (`POST /api/v1/orgs/[slug]/projects/[id]/reviews` and lib/data/reviews.ts). */
     stageInvalid: 'Choose a stage.',
     noteInvalid: 'This note cannot be saved. Check it and try again.',
     noteTooLong: 'The note can have at most 120 characters.',
@@ -48,9 +48,9 @@ export const REVIEW_COPY = Object.freeze({
 
   state: Object.freeze({
     notSealed: 'Not sealed yet.',
-    /** A seal whose stored copy no longer holds together (Q3 (b)): the state line and the line under that seal. */
+    /** A seal whose stored copy no longer holds together: the state line and the line under that seal. */
     damaged: 'Something in this seal has changed since it was sealed. Contact MAK-AI through Help and contact.',
-    /** The first sentence of `damaged`, for the project page's one-line review (owner's ruling of 15 Nov 2026, 21:32). */
+    /** The first sentence of `damaged`, for the project page's one-line review. */
     damagedShort: 'Something in this seal has changed since it was sealed.',
     changed: (sealNumber: number, count: number): string => `Changed since seal ${sealNumber} (${count}).`,
     sealed: (sealNumber: number, day: string): string => `Sealed as seal ${sealNumber} on ${day}.`,
@@ -58,7 +58,7 @@ export const REVIEW_COPY = Object.freeze({
   }),
 
   review: Object.freeze({
-    /** S5 (C 7): the review's facts as a description list, one term each; an erased note reads `mounted.noteErased`. */
+    /** The review's facts as a description list, one term each; an erased note reads `mounted.noteErased`. */
     facts: Object.freeze({ stage: 'Stage', preparedFor: 'Prepared for', openedBy: 'Opened by', on: 'on' }),
     statusHeading: 'Status',
     /** After "Not sealed yet." while the review has no seal: who may seal it (lib/authz/policy.ts, `review:seal`). */
@@ -83,9 +83,9 @@ export const REVIEW_COPY = Object.freeze({
     byStatus: (done: number, partly: number, notYet: number, notApplicable: number): string =>
       `Decisions by status: Done ${done}\u00a0· Partly ${partly}\u00a0· Not yet ${notYet}\u00a0· Not applicable ${notApplicable}`,
     byReason: (parts: string): string => `Not applicable and Not yet by reason: ${parts}`,
-    /** S7 (C 182): the decisions by status as a table, each status beside its definition. */
+    /** The decisions by status as a table, each status beside its definition. */
     statusTable: Object.freeze({ caption: 'Decisions by status', status: 'Status', count: 'Decisions' }),
-    /** S7 (C 183): Not applicable and Not yet by reason as a small table. */
+    /** Not applicable and Not yet by reason as a small table. */
     reasonTable: Object.freeze({ caption: 'Not applicable and Not yet by reason', reason: 'Reason', count: 'Decisions' }),
     gateAnswer: (answer: string): string => `Answer to the personal data question: ${answer}`,
     doneNoEvidence: (n: number): string => `Done, no evidence attached: ${n}`,
@@ -142,8 +142,8 @@ export const REVIEW_COPY = Object.freeze({
   }),
 
   /**
-   * The seal step under a stage page's heading (design G2 and §8; SRS FR-DOC-09 clause 10). `ask`, `waiting`, `seal` and
-   * `openAndSeal` are the design's words, verbatim. The refusals that name no button are the open form's (`open`).
+   * The seal step under a stage page's heading (SRS FR-DOC-09 clause 10). `ask`, `waiting`, `seal` and
+   * `openAndSeal` are the step's own words. The refusals that name no button are the open form's (`open`).
    */
   sealStep: Object.freeze({
     ask: 'Ask a reviewer to seal this stage',
@@ -160,7 +160,7 @@ export const REVIEW_COPY = Object.freeze({
     whatMeans: (term: string): string => `What does "${term}" mean?`,
   }),
 
-  /** The components other pages mount (names and props frozen, ruling T18-c). */
+  /** The components other pages mount (names and props frozen). */
   mounted: Object.freeze({
     sealMarker: (sealNumber: number, reviewName: string): string => `In seal ${sealNumber} of ${reviewName}`,
     sealNote: (sealNumber: number): string =>

@@ -27,17 +27,18 @@ function focusList(): void {
     return;
   }
   // The region shows its focus ring while focus is there because of this move, even after a mouse press, when
-  // :focus-visible would not match (design review 16; ProjectsTable.css). The mark goes when focus leaves.
+  // :focus-visible would not match (ProjectsTable.css). The mark goes when focus leaves.
   region.setAttribute('data-focus-moved', '');
   region.addEventListener('blur', () => region.removeAttribute('data-focus-moved'), { once: true });
   region.focus();
 }
 
 /**
- * Unarchive on S-32 (FR-PRJ-03, UX-27): POST route 22 with a request id that a Retry repeats. One `role="status"` region
- * is in the page from the first render and is filled, so a screen reader announces the slow, lost and refused lines. A 204,
- * or 409 (another person unarchived it first), refreshes the page; a 401 goes to sign in; a 403 or 404 keeps its line and
- * disables the button without a refresh (the refresh would remove the row's control and the line); a server error offers Retry.
+ * Unarchive on S-32 (FR-PRJ-03, UX-27): POST `/api/v1/orgs/<slug>/projects/<id>/unarchive` with a request id that a Retry
+ * repeats. One `role="status"` region is in the page from the first render and is filled, so a screen reader announces the
+ * slow, lost and refused lines. A 204, or 409 (another person unarchived it first), refreshes the page; a 401 goes to sign
+ * in; a 403 or 404 keeps its line and disables the button without a refresh (the refresh would remove the row's control and
+ * the line); a server error offers Retry.
  *
  * Focus (SC 2.4.3): the pressed button stays, focusable and `aria-busy`, while its own request is in flight
  * (never `disabled` during its send), and Retry stays, busy, while its own request is in flight. When the answer
@@ -45,20 +46,19 @@ function focusList(): void {
  * that disables the button. The button is native, in the kit's classes: it needs `aria-label`, which the kit's Button
  * cannot carry; while its request is in flight it shows the kit's own spinner, the markup the kit's Button writes when busy.
  *
- * A success, or a 409 that refreshes, makes this row an active one: the refreshed page lists the project among the
- * active rows, above the archived ones (rule C8), and this control (and whatever in it had focus) is gone. So just before
- * the refresh, while the pressed button or Retry still exists, focus moves to the list itself (`focusList`), which
- * outlives the refresh and holds the project where it now appears (ruling L5-13, carried to the one list of plan 1B
- * Task 12). The list's status line (ProjectsListAnnouncer, above the table) then says what happened, "<name> is active
- * again. Your team can change it.", once the refreshed list no longer shows the project archived: this
- * control's own line goes with it, but the list's line outlives the refresh.
+ * A success, or a 409 that refreshes, makes this row an active one: the refreshed page lists the project among the active
+ * rows, above the archived ones, and this control (and whatever in it had focus) is gone. So just before the refresh,
+ * while the pressed button or Retry still exists, focus moves to the list itself (`focusList`), which outlives the
+ * refresh and holds the project where it now appears. The list's status line (ProjectsListAnnouncer, above the table)
+ * then says what happened, "<name> is active again. Your team can change it.", once the refreshed list no longer shows
+ * the project archived: this control's own line goes with it, but the list's line outlives the refresh.
  */
 export function UnarchiveProjectButton(p: { orgSlug: string; projectId: string; projectName?: string }): ReactElement {
   const router = useRouter();
   const announce = useProjectsListAnnounce();
   /**
-   * Asks the list's status line to say `sentence` once the refreshed list no longer shows this project archived
-   * (re-review N1); outside a Projects list there is no line, which on S-32 is a mistake.
+   * Asks the list's status line to say `sentence` once the refreshed list no longer shows this project archived;
+   * outside a Projects list there is no line, which on S-32 is a mistake.
    */
   function say(sentence: string): void {
     if (announce === null) console.error('UnarchiveProjectButton: no Projects list status line to write in');

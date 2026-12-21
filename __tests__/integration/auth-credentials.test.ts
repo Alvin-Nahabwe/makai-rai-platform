@@ -19,7 +19,7 @@ function authorizeCredentials(credentials: Parameters<typeof authorizeWithReques
 
 // The real logger, wrapped so the test can also see what it was HANDED. The logger redacts
 // whatever it is given, so output alone cannot tell "the call site names no email" from "the
-// call site names one and the redactor caught it". Only the first is the plan.
+// call site names one and the redactor caught it". Only the first is wanted.
 vi.mock('../../lib/security-logger', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/security-logger')>();
   return { ...actual, logSecurityEvent: vi.fn(actual.logSecurityEvent) };
@@ -28,9 +28,9 @@ vi.mock('../../lib/security-logger', async (importOriginal) => {
 /**
  * The sign-in path, driven for real against the identity lane: real bcrypt, real rows.
  *
- * RL 2.3 / 7.12 (P1, P2): a failed or successful sign-in used to write the account's email
+ * A failed or successful sign-in used to write the account's email
  * into the security log. It now writes `userId`, which is enough to follow one account
- * through a brute force (P2: `userId` and `attempts` stay) and is not personal data.
+ * through a brute force (`userId` and `attempts` stay) and is not personal data.
  *
  * `authorizeCredentials` is the body of the Credentials provider's `authorize`, moved out
  * of `lib/auth.ts` so it can be called here without NextAuth or a cookie jar. The counting
@@ -72,7 +72,7 @@ function skipRefusalFloor(): void {
 const output = (): string[] => METHODS.flatMap((m) => spies[m].mock.calls.map((c) => c.map(String).join(' ')));
 const events = (): Record<string, unknown>[] => output().map((l) => JSON.parse(l) as Record<string, unknown>);
 
-/** An organisation's owner (K0a's buildOrg) with EMAIL and PASSWORD. */
+/** An organisation's owner (buildOrg) with EMAIL and PASSWORD. */
 async function makeUser(): Promise<string> {
   const fx = await buildOrg();
   const userId = fx.members.owner.userId;

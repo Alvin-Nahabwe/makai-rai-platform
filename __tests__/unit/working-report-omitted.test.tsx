@@ -14,7 +14,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 const { StageEnd } = await import('@/components/question/StageEnd');
 
 /**
- * Fix wave item 10 (silent-failure audit I3): the line that says how many recorded answers a draft leaves out (their question is no
+ * The line that says how many recorded answers a draft leaves out (their question is no
  * longer in the framework) was printed on page 1 only. A part downloaded alone, and the stage end screen, now say it too: a mitigation
  * plan and the end screen count their own stage's, a card the project's. Nothing is printed when nothing is left out.
  */

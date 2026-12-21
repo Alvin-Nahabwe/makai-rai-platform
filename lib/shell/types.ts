@@ -3,7 +3,7 @@ import type { Stage } from '@/types/record';
 
 /**
  * The shell's data. Types only, so a client component can import them. What reaches the client
- * is exactly this: an organisation is its slug and its name, never another column of its row (security obligation T2), and
+ * is exactly this: an organisation is its slug and its name, never another column of its row, and
  * the account's platform role field is not here at all.
  */
 
@@ -20,8 +20,8 @@ export type ShellData = {
   /** Sorted by name, then slug. */
   orgs: readonly ShellOrg[];
   /**
-   * The organisation `/` would send the person to (S4), for the rail's links outside an organisation: a slug that is in
-   * `orgs`, never anything else of the user or organisation row (T2). Null for the administrator, for a person in no
+   * The organisation `/` would send the person to for the rail's links outside an organisation: a slug that is in
+   * `orgs`, never anything else of the user or organisation row. Null for the administrator, for a person in no
    * organisation, and for a person in several with no usable last-active hint.
    */
   homeSlug: string | null;
@@ -44,7 +44,7 @@ export type RailItem = {
 export type ShellProjectStage = { stage: Stage; questions: number; noDecision: number };
 
 /**
- * The project in context (S5): its id, its name and the per-stage numbers, and nothing else of its row. Read on the server
+ * The project in context: its id, its name and the per-stage numbers, and nothing else of its row. Read on the server
  * by lib/shell/project.ts, past the project page's own gates.
  */
 export type ShellProject = { id: string; name: string; stages: readonly ShellProjectStage[] };

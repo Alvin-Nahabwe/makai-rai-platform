@@ -7,9 +7,9 @@ export type NewerLegalTextNoticeProps = { userId: string };
 
 /**
  * The non-blocking offer of a newer legal text (M-39, SRS 7.1.2; FR-ACC-04), first inside `main` on every signed-in page.
- * An async server component that ACC-a fills by calling its own `offeredAcceptances(userId)`, so the shell calls no ACC-a
- * service. A slot of the shell (contract "Screens and slots"): UI renders it, ACC-a fills it. Null when nothing is
- * offered; otherwise one notice per offered text (the client half, NewerLegalTextOffers, keeps Not now).
+ * An async server component that calls `offeredAcceptances(userId)` itself, so the shell calls no acceptance service.
+ * A slot of the shell. Null when nothing is offered; otherwise one notice per offered text (the client half,
+ * NewerLegalTextOffers, keeps Not now).
  */
 export async function NewerLegalTextNotice({ userId }: NewerLegalTextNoticeProps): Promise<ReactElement | null> {
   const offered = await offeredAcceptances(userId);

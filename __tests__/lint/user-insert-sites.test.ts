@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 
 /**
- * NFR-SEC-05 (SRS line 2925): "exactly one code path inserts into `users` outside the seed script",
+ * NFR-SEC-05: "exactly one code path inserts into `users` outside the seed script",
  * enumerated over the tracked files of app, lib and components (the seed is prisma/seed.ts, outside
  * them). And SRS 9.5 step 6: no code writes consent_records."ipAddress" again; the database trigger
  * consent_records_null_ip (migration *_v060_consent_ip_null) is the second line.
@@ -37,11 +37,11 @@ describe('account creation and acceptance rows have one write path each', () => 
   });
 
   it('FR-ACC-03 NFR-SEC-05: no code under app, lib or components names ipAddress', () => {
-    expect(grepFiles(['app', 'lib', 'components'], /ipAddress/).map((h) => h.file)).toEqual([]);   // the database trigger of Task 3b is the second line
+    expect(grepFiles(['app', 'lib', 'components'], /ipAddress/).map((h) => h.file)).toEqual([]);   // the database trigger is the second line
   });
 
   it('NFR-SEC-05 (lint self-test): the patterns find what they look for', () => {
-    // SE-3: Prisma 7's createManyAndReturn is an insert too.
+    // Prisma 7's createManyAndReturn is an insert too.
     for (const call of ['tx.user.create({', 'db.user.createMany({', 'tx.user.createManyAndReturn({', 'db.user.upsert({', 'INSERT INTO "users" (id)']) {
       expect(USER_INSERT.test(call), call).toBe(true);
     }

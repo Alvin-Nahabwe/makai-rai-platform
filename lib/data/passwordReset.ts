@@ -12,16 +12,16 @@ import { publicOrigin } from '../publicOrigin';
 import { logSecurityEvent } from '../security-logger';
 
 /**
- * Password reset by email (FR-ACC-06, SRS line 503; NFR-SEC-05 for reset tokens) and the password-changed notice E-02
+ * Password reset by email (FR-ACC-06; NFR-SEC-05 for reset tokens) and the password-changed notice E-02
  * (FR-ACC-09), on the identity lane.
  *
  * A reset token is 32 random bytes, sent once as 64 hex characters after `#token=` in E-03's link, stored only as its
  * SHA-256 (the invitation helper, lib/data/invitationToken.ts), valid RESET_TTL_MS, used by one conditional update, and
- * voided by a newer request, a completed reset, a password change (app/api/users/me/password) or a deactivation (K0a's
+ * voided by a newer request, a completed reset, a password change (app/api/users/me/password) or a deactivation (the
  * definer `admin_set_account_active`). No reset email goes to an unknown, deactivated, deleted or platform-administrator
  * account (the operator resets that one), nor past RESET_PER_ACCOUNT_PER_HOUR for an account or
- * RESET_PER_PLATFORM_PER_HOUR across the platform; route 33 gives the same answer either way, at once, and runs
- * `requestPasswordReset` after the response. Nothing here logs the token, its hash or an address.
+ * RESET_PER_PLATFORM_PER_HOUR across the platform; `POST /api/password-reset` gives the same answer either way, at
+ * once, and runs `requestPasswordReset` after the response. Nothing here logs the token, its hash or an address.
  */
 export const RESET_TTL_MS = 30 * 60 * 1000;
 export const RESET_PER_ACCOUNT_PER_HOUR = 3;
@@ -55,7 +55,8 @@ export async function voidResetTokens(userId: string, now: Date): Promise<void> 
 }
 
 /**
- * The work behind route 33, run after its answer. Finds the account by address (any letter case, spaces trimmed), and for
+ * The work behind `POST /api/password-reset`, run after its answer. Finds the account by address (any letter case,
+ * spaces trimmed), and for
  * an account that may reset within both limits voids its earlier tokens, stores the new token's hash and sends E-03.
  * Logs PASSWORD_RESET_REQUESTED with the account's id when one exists, else with none.
  */
@@ -99,7 +100,8 @@ export async function requestPasswordReset(email: string, now: Date): Promise<vo
 }
 
 /**
- * Route 34's work: sets a new password from an unused, unvoided, unexpired token. The password is checked first, so a 422
+ * The work of `POST /api/password-reset/complete`: sets a new password from an unused, unvoided, unexpired token. The
+ * password is checked first, so a 422
  * consumes nothing, and hashed (cost 12) before any write. The writes run in the order that leaves no half state a person
  * relies on: the account's other links are voided and its known devices' counts cleared; then the token is used by one
  * conditional update (the guarantee that a link works once); last, one update of the account sets the hash, raises

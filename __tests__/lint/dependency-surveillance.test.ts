@@ -3,8 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Dependency surveillance, and a test secret that is not a literal (RL 7.10,
- * GAP1C-09).
+ * Dependency surveillance, and a test secret that is not a literal.
  *
  * Three separate ways for a vulnerable dependency to go unnoticed, and one
  * secret that should never have been a constant:
@@ -30,7 +29,7 @@ import { join } from 'node:path';
  * The files are read with regular expressions, as `ci-env-completeness.test.ts`
  * does. When this was written `js-yaml` was only a transitive dependency, so
  * importing it could have made this guard fail for a reason unrelated to what it
- * guards; it is a direct devDependency since Task 18, but this reader still works. Every parse below is asserted non-empty, so a parser that stops
+ * guards; it is now a direct devDependency, but this reader still works. Every parse below is asserted non-empty, so a parser that stops
  * finding things fails loudly instead of making each assertion vacuous.
  *
  * COMMENTS ARE NOT CONFIGURATION. The workflow explains itself at length, and

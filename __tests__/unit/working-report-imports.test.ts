@@ -4,8 +4,8 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The working report on screen never renders a PDF (design §5: the on-screen report must not load the renderer, so a workshop of
- * readers opening the page at once costs no PDF work; controller's ruling, conflict 3 (a); ruling: no direct or transitive render import).
+ * The working report on screen never renders a PDF (the on-screen report must not load the renderer, so a workshop of
+ * readers opening the page at once costs no PDF work: no direct or transitive render import).
  * So the report page, its view and lib/data/workingReport.ts import none of `@react-pdf`, anything under `lib/documents/render` or
  * `@/lib/data/workingReportPdf`, and neither does any module they reach.
  *

@@ -48,7 +48,7 @@ function revealCurrent(list: HTMLElement): void {
 }
 
 /**
- * Tabs as navigation (plan 1A Task 5, decision B9; modern-web-guidance `tabs` and `navbar`): each tab is an address, so
+ * Tabs as navigation: each tab is an address, so
  * this is a labelled <nav> of links that stay in the tab order, never an ARIA tab list. The current one says
  * aria-current="page" and carries a 3 px underline (a shape, not a colour alone). The tabs keep one row that scrolls
  * inside itself; an effect brings the current tab into view when the page opens, when its fonts arrive and when the tabs

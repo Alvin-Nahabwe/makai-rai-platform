@@ -49,13 +49,13 @@ function latestBy(rows: readonly Row[], group: (r: Row) => string, key: string):
 }
 
 /**
- * What a `makrai.seal/2` seal of the stage names (SRS 5.4; 5.3 items 2 and 11; findings release design §6.8), from the
+ * What a `makrai.seal/2` seal of the stage names (SRS 5.4; 5.3 items 2 and 11), from the
  * stage's rows and the content current at sealing. It reads ids, `questionId`, `versionNumber`, `status`, `scopeAnswer`,
  * `findingId`, `mitigationId`, `findingSeq`, the link columns and a line's `areaFindingId` and `decisionVersionId`, never
  * free text.
  *
  * - questions: the content's questions of the stage, sorted; one whose gate's current scope answer makes
- *   `questionApplies` false is derived from that gate version (SRS line 1287);
+ *   `questionApplies` false is derived from that gate version;
  * - a question's version: its highest `versionNumber` (a withdrawal is a current version);
  * - findings: every finding of the stage, with every event, the highest version of each mitigation and the
  *   accepted risk with the highest `findingSeq`;

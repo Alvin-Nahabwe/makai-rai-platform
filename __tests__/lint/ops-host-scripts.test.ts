@@ -230,7 +230,7 @@ describe('the shared library', () => {
   it('is the only way the new scripts read the server .env', () => {
     // The operator's own jobs source it (load_env): it is the operator's file. Root's jobs read
     // only named keys from it as text (read_env), so nothing in a file the operator account can
-    // write ever runs as root (T22-3).
+    // write ever runs as root.
     const root = [SHIP, RECONCILE, PREFIX_EXPORT, 'makrai-email-scan.sh', SYNTHETIC, USAGE_REPORT];
     for (const f of [OFFSITE, RESTORE, ...root]) {
       const lines = code(f);
@@ -263,7 +263,7 @@ describe('the shared library', () => {
   });
 
   it("runs auditlog.mjs only from root's installed copy, never from the operator's checkout", () => {
-    // T22-3. /srv/makrai/app is the operator's; a root job that runs code from it runs the
+    // /srv/makrai/app is the operator's; a root job that runs code from it runs the
     // operator's code. The staged install puts auditlog.mjs and integrity-hash.mjs in
     // /usr/local/lib/makrai, root-owned, and that is what is mounted.
     for (const f of [SHIP, RECONCILE]) {
@@ -346,7 +346,7 @@ describe('the off-site copy', () => {
   });
 
   it('reaches the audit-log sub-account on port 23, with its own key, and only a pinned host key', () => {
-    // R22-4. Root's own key, never the operator's, and StrictHostKeyChecking=yes against
+    // Root's own key, never the operator's, and StrictHostKeyChecking=yes against
     // root's known_hosts, where the runbook pins the sub-account's host key once.
     const lib = text(LIB);
     expect(lib).toContain(
@@ -1246,7 +1246,7 @@ describe('the restore test', () => {
 });
 
 /*
- * SSH logins: the operator key, then a TOTP code (ADR-0010; OD I.5).
+ * SSH logins: the operator key, then a TOTP code (ADR-0010).
  *
  * `50-makrai-sshd.conf` is installed as /etc/ssh/sshd_config.d/50-makrai-sshd.conf and
  * `pam.d-sshd` as /etc/pam.d/sshd. As everywhere in this file, the tests read the
@@ -1374,7 +1374,7 @@ describe('ssh: the operator key, then a TOTP code', () => {
   });
 
   it('sshd logs at VERBOSE, so the audit sees which key each login used', () => {
-    // R22-1. At the default INFO, OpenSSH 9.6 logs a two-factor login as one line,
+    // At the default INFO, OpenSSH 9.6 logs a two-factor login as one line,
     // `Accepted keyboard-interactive/pam for root ...`, which names no key: the partial
     // publickey success that carries the fingerprint is logged at VERBOSE (auth.c,
     // auth_log). Without it the nightly reconcile cannot tell the operator key from any other.
@@ -1396,7 +1396,7 @@ describe('ssh: the operator key, then a TOTP code', () => {
 
   it('no NOPASSWD rule is tracked', () => {
     // GUARD ONLY. Nothing in the repository holds a sudo rule today, so this can
-    // fail only if one is added; it is not evidence about the host. The proof for M0-10
+    // fail only if one is added; it is not evidence about the host. The proof
     // is the live check after the old key is removed: `sudo -l -U <operator>` lists no
     // NOPASSWD entry. Tracked and new files both count, as in runbook-paths.test.ts.
     const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { encoding: 'utf8' })
@@ -1470,7 +1470,7 @@ describe('ssh: the operator key, then a TOTP code', () => {
   it("the runbook keeps the operator key's public file out of ~/.ssh", () => {
     // GNOME Keyring's SSH agent, the Ubuntu desktop default, lists every ~/.ssh/*.pub key.
     // A passphrase typed into the pop-up it shows on first use leaves the key decrypted in
-    // the agent for the rest of the login session, against OD I.5 (C). A runbook command
+    // the agent for the rest of the login session. A runbook command
     // may move the file out of ~/.ssh, and must never use it there.
     const inSsh = /(~|\$HOME|\/home\/[^\s/]+)\/\.ssh\/makrai_operator\.pub\b/;
     const movedOut = /\bmv\s+(~|\$HOME)\/\.ssh\/makrai_operator\.pub\s+\S/;
@@ -1610,8 +1610,8 @@ describe('ssh: the operator key, then a TOTP code', () => {
   });
 
   it('12.2 states the whole access baseline, in order, and how the agent delivers it', () => {
-    // The window-close check. P-APPROVE and the step that writes the recorded baseline use
-    // this same text, in this same delivery: the window is opened with -N, so the agent has no
+    // The window-close check. The step that writes the recorded baseline uses this same
+    // text, in this same delivery: the window is opened with -N, so the agent has no
     // shell there, only one command per $SSH call, and the lines go to `bash -s` on stdin,
     // byte for byte. The secret file's content changes at every login (DISALLOW_REUSE), so
     // only its mode and owner are recorded, never a hash of it.
@@ -1799,7 +1799,7 @@ describe('makrai-synthetic.sh: what it may do', () => {
     expect(lines.filter((l) => /\bdocker run\b/.test(l))).toEqual([SYNTH_DOCKER_RUN]);
     expect(lines).toContain('readonly NAME=makrai-synthetic');
     expect(lines).toContain('readonly WEB_CONTAINER=docker-nextjs-1');
-    // The default is root's own directory, never the operator's checkout (T22-3).
+    // The default is root's own directory, never the operator's checkout.
     expect(lines).toContain('readonly OPS=${MAKRAI_OPS_DIR:-/usr/local/lib/makrai}');
     expect(text(SYNTHETIC)).not.toContain('/srv/makrai/app/');
   });
@@ -2584,7 +2584,7 @@ describe('the README and the runbook for the hourly synthetic journey (Task 20b)
     for (const key of SYNTH_KEYS) expect(needs, `${key} is not named`).toContain(`\`${key}\``);
     expect(needs).toContain('`BASE_URL` is not a key');
     expect(needs).toContain('letters and digits only');
-    // The floor is 8 (ruling T20b-4), not 24: the pre-check and this sentence say the same number.
+    // The floor is 8, not 24: the pre-check and this sentence say the same number.
     expect(needs).toContain('and at least 8 of them');
     expect(needs).not.toContain('at least 24');
     expect(README, 'the pre-check once required 24').not.toContain('{24,}');

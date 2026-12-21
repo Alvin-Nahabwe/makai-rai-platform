@@ -10,7 +10,7 @@ import type { EvidenceItemView, FindingClosedConflict, MitigationVersionView } f
  * The client half of S-14's and S-15's forms (SRS 7.4.2 S-14 and S-15 rows, 7.4.3, 7.4.4, 7.5.7): the mirror of the
  * server's 422s, the texts a saved or refused write shows, and the draft key. Plain TypeScript with no React and no
  * server import, so client components and unit tests import it. A rule here only saves a round trip; every rule is
- * checked again by the route (the field texts are FND-a's, `lib/findings/validate.ts`, and route 5's).
+ * checked again by the route (the field texts are those of `lib/findings/validate.ts` and of the route that raises a finding).
  */
 
 // ─── What a write answered ───────────────────────────────────────────────────────────────────────
@@ -19,11 +19,11 @@ import type { EvidenceItemView, FindingClosedConflict, MitigationVersionView } f
 export const KEPT_ON_DEVICE = FINDINGS_COPY.failures.keptInBrowser;
 export const KEPT_IN_FORM = FINDINGS_COPY.failures.keptInForm;
 
-/** The one sentence a field shows when the server's text for it is not one of ours (FND-a RE-2): never a raw API string. */
+/** The one sentence a field shows when the server's text for it is not one of ours: never a raw API string. */
 export const GENERIC_FIELD_TEXT = FINDINGS_COPY.genericField;
 
 /**
- * The field texts a form may show, which are the server's own (7.4.2 S-14 and S-15 rows; `lib/findings/validate.ts`; route 5):
+ * The field texts a form may show, which are the server's own (7.4.2 S-14 and S-15 rows; `lib/findings/validate.ts`; the route that raises a finding):
  * every text of `FINDINGS_COPY.fields`, the one group the server's messages and the forms' own checks read.
  */
 export const FIELD_TEXTS: ReadonlySet<string> = new Set(Object.values(FINDINGS_COPY.fields));
@@ -49,7 +49,7 @@ export interface WriteFailure {
 }
 
 /**
- * What a form with nothing typed (route 11's close button) shows for a failure (task-8-review Minor 3): a plain 422's field
+ * What a form with nothing typed (the close-by-decision button) shows for a failure: a plain 422's field
  * sentences, which say why and what to do (`closingLines`, `closeShapeArea`, `closeShapeShortfall`), in place of the count line
  * that says typed words are kept, and for a per-question close overtaken by a newer decision `failures.decisionStale`; every other
  * failure's own text.
@@ -134,7 +134,7 @@ export const TEXT_MAX = 4000;
 
 export interface RaiseFormValue { title: string; description: string; stage: string; riskArea: string }
 
-/** The client mirror of route 5's 422s for the fields a person types (7.4.2 S-14 row: "Write a title." "Choose a stage."). */
+/** The client mirror of the 422s of the route that raises a finding, for the fields a person types (7.4.2 S-14 row: "Write a title." "Choose a stage."). */
 export function raiseFormErrors(v: RaiseFormValue): FieldError[] {
   const errors: FieldError[] = [];
   const title = charCount(v.title);
@@ -147,7 +147,7 @@ export function raiseFormErrors(v: RaiseFormValue): FieldError[] {
   return errors;
 }
 
-/** A reopen's or a withdrawal's reason: 1 to 4,000 characters (routes 9 and 10). */
+/** A reopen's or a withdrawal's reason: 1 to 4,000 characters (the `reopen` and `withdrawal` routes). */
 export function reasonErrors(reason: string): FieldError[] {
   const n = charCount(reason);
   if (n === 0) return [{ field: 'reason', message: FINDINGS_COPY.fields.eventReason }];
@@ -194,7 +194,7 @@ export function dueDateOf(due: { day: string; month: string; year: string }): Ca
 }
 
 /**
- * The client mirror of FND-a's 422s for a mitigation (UX-16; texts of 7.4.2's S-15 row), in the order the server checks them.
+ * The client mirror of the server's 422s for a mitigation (UX-16; texts of 7.4.2's S-15 row), in the order the server checks them.
  * `base` is the version being updated, or null for a new mitigation. A file still uploading is not an error here:
  * `saveGate` holds the save for it (UX-30).
  */
@@ -275,7 +275,7 @@ export function restoreMitigationDraft(store: DraftStore, key: DraftKey, now: Da
 }
 
 /**
- * UX-26: every change is written, except while a conflict is pending (SFH-1). The form's `base` is the current version then,
+ * UX-26: every change is written, except while a conflict is pending. The form's `base` is the current version then,
  * and writing it would replace the base the draft was started from, so the conflict would not show on the next visit and the
  * stale draft could be saved over the newer version without being reviewed.
  */
@@ -302,7 +302,7 @@ export function mitigationSavedText(v: Pick<MitigationVersionView, 'versionNumbe
 }
 
 /**
- * Route 6's or 7's body (without `requestId`): the closure note only for Done with no artefact, the cancel reason only for Cancelled
+ * The body of a request that creates or updates a mitigation (without `requestId`): the closure note only for Done with no artefact, the cancel reason only for Cancelled
  * (the server refuses either on another status), and, for an update, the version it starts from and its change note.
  */
 export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVersionView | null): Record<string, unknown> {
@@ -320,7 +320,7 @@ export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVe
 
 // ─── The accepted-risk form (S-15, W-6; FR-FND-05, UX-17) ───────────────────────────────────────
 
-/** The client mirror of FND-a's 422s for an acceptance, in the server's order; a keep-accepted also needs its note. */
+/** The client mirror of the server's 422s for an acceptance, in the server's order; a keep-accepted also needs its note. */
 export function acceptRiskFormErrors(v: {
   acceptedBy: Decider | null; reason: string; lookAgain?: { day: string; month: string; year: string }; note?: string; requireNote?: boolean;
 }): FieldError[] {
@@ -338,14 +338,14 @@ export function acceptRiskFormErrors(v: {
 }
 
 /**
- * The accepter as the finding's label will name them: the person or the role alone (A3), exactly as `acceptedByName`
+ * The accepter as the finding's label will name them: the person or the role alone, exactly as `acceptedByName`
  * (lib/findings/labels.ts) prints it on the page. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
  */
 function whoText(choice: Decider, names: ReadonlyMap<string, string>): string {
   return choice.kind === 'member' ? names.get(choice.userId) ?? FINDINGS_COPY.acceptRisk.aMember : OUTSIDE_ROLE_LABELS[choice.role];
 }
 
-/** 7.4.2 S-15 row, with C#411's label: "Closed by an accepted risk (<who>)." */
+/** 7.4.2 S-15 row: "Closed by an accepted risk (<who>)." */
 export function acceptedSavedText(choice: Decider, names: ReadonlyMap<string, string>): string {
   return FINDINGS_COPY.acceptRisk.saved(whoText(choice, names));
 }
@@ -359,13 +359,16 @@ export function acceptedLabelSentence(choice: Decider | null, names: ReadonlyMap
 
 /**
  * The sentence over an error summary: how many problems, and where the person's words are (`KEPT_ON_DEVICE` only when a
- * draft is kept). An acceptance's summary names "this form" (C#154).
+ * draft is kept). An acceptance's summary names "this form".
  */
 export function formSummary(what: 'mitigation' | 'finding' | 'acceptance', n: number, kept: string): string {
   return FINDINGS_COPY.summary(what === 'acceptance' ? 'form' : what, n, kept);
 }
 
-/** Route 5's body (without `requestId`): the texts trimmed and in NFC as the server digests them, so an edit of whitespace alone keeps the request id (UX-27). */
+/**
+ * The body of the request that raises a finding (without `requestId`): the texts trimmed and in NFC as the server
+ * digests them, so an edit of whitespace alone keeps the request id (UX-27).
+ */
 export function raiseRequestBody(v: RaiseFormValue, link: { stage: string; questionId: string; versionId: string | null } | null): Record<string, unknown> {
   const linked = link !== null && link.stage === v.stage;
   return {
@@ -379,14 +382,14 @@ export function activeUpload(status: MitigationStatus, upload: { uploading: stri
   return status === 'done' ? upload : { uploading: [], failed: [] };
 }
 
-/** The accepter as the label names them: a member's name, or the role alone (A3). A view wraps this in <bdi>. */
+/** The accepter as the label names them: a member's name, or the role alone. A view wraps this in <bdi>. */
 export function acceptedWho(choice: Decider, names: ReadonlyMap<string, string>): string {
   return whoText(choice, names);
 }
 
 /**
  * UX-26: the form's own draft write. Skips (returns `null`) when the form has not restored yet, has no edits, has no store, or has
- * a conflict pending (SFH-1: the draft keeps the base it was started from until one of the three actions of 7.4.4 is chosen).
+ * a conflict pending (the draft keeps the base it was started from until one of the three actions of 7.4.4 is chosen).
  * Otherwise writes the draft with `base`'s number and answers whether the browser kept it.
  */
 export function writeMitigationDraft(store: DraftStore | null, key: DraftKey, s: {
@@ -401,7 +404,7 @@ export function writeMitigationDraft(store: DraftStore | null, key: DraftKey, s:
 }
 
 /**
- * The mitigation form's control list (design §7 Mitigation form; rulings T4-R2, T4-R7; Task 7): the finding's list, plus the form's
+ * The mitigation form's control list: the finding's list, plus the form's
  * chosen control when it is outside that list, labelled as no longer offered (named when running content still holds it, else
  * by its id alone). The chosen control is the form's own value, so a stored version's and a restored draft's are both shown as
  * what an unchanged save sends, and choosing "none" stays a real change. The server refuses a new one outside the list.
@@ -415,10 +418,10 @@ export function controlOptions(
 }
 
 /**
- * Whether the control picker is drawn (Task 13 sfh review M7): once a form has drawn it, it stays for the life of the form. An add
+ * Whether the control picker is drawn: once a form has drawn it, it stays for the life of the form. An add
  * form whose chosen control the finding stopped offering lists only that control; choosing none would otherwise unmount the select
  * under focus, dropping focus to the page and leaving an error summary's link with no field. A form that never had a control to
- * pick draws none (ruling T9-R3: the team writes its own mitigation).
+ * pick draws none (the team writes its own mitigation).
  */
 export function controlPickerKept(shown: boolean, choices: number): boolean {
   return shown || choices > 0;
@@ -428,7 +431,7 @@ export function controlPickerKept(shown: boolean, choices: number): boolean {
 export type AddFormNotice = { kind: 'applied' | 'dropped'; control: string };
 
 /**
- * The add form's control after a draft on this device was restored (findings release Task 7, fix round 1: sfh H1, react M2).
+ * The add form's control after a draft on this device was restored.
  * "Use this control" wins over the draft's control and is said (`applied`), so the form never shows another control than the
  * one the person just chose. Without it, a draft's control the finding no longer offers becomes no control and is said
  * (`dropped`): the add form offers only the finding's list, and the server refuses another. Update forms keep `controlOptions`.

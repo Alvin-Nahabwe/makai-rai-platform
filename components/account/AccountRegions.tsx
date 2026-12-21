@@ -28,12 +28,12 @@ export interface AccountRegionsProps {
 }
 
 /**
- * S-21's regions in W-12's order (SRS lines 2253-2283), from what the page has read, so it renders without the loaders.
+ * S-21's regions in W-12's order, from what the page has read, so it renders without the loaders.
  * The page's own regions are each a labelled section: "Name and email" (read only: no route changes a name,
- * owner question B22, so neither "Save name" nor "Name saved." appears), "Password" and "Signed-in devices". The slots follow,
- * each owning its own region and texts and rendered with its contract props, never edited here (contract "Screens and
- * slots"): `MyAcceptances` (ACC-a, the read-only record), `ReminderEmailsSetting` (FUP), `PersonalExportAndDeletion`
- * (EXP: "My data" and "Delete my account", M-38 from `lastActiveOwnerOf`) and `DraftsOnThisDevice` (DEC-b).
+ * so neither "Save name" nor "Name saved." appears), "Password" and "Signed-in devices". The slots follow,
+ * each owning its own region and texts and rendered with its props, never edited here: `MyAcceptances` (the read-only
+ * record), `ReminderEmailsSetting`, `PersonalExportAndDeletion` ("My data" and "Delete my account", M-38 from
+ * `lastActiveOwnerOf`) and `DraftsOnThisDevice`.
  */
 /** The id of the mitigation's definition, which the reminder checkbox names. */
 const MITIGATION_DEFINITION_ID = 'account-mitigation-definition';
@@ -58,8 +58,8 @@ export function AccountRegions({ identity, reminderEmails, lastActiveOwnerOf }: 
         <div><SignOutEverywhere userId={identity.userId} /></div>
       </section>
       <MyAcceptances userId={identity.userId} />
-      {/* The reminder label holds the page's first "mitigation" (spec 6): the word is marked and its definition follows the
-          label, named by the checkbox. Built here, so the client setting does not import the vocabulary (X-2). */}
+      {/* The reminder label holds the page's first "mitigation": the word is marked and its definition follows the
+          label, named by the checkbox. Built here, so the client setting does not import the vocabulary. */}
       <ReminderEmailsSetting
         enabled={reminderEmails} label={markTerms(REMINDER_SETTING_COPY.label, [TERM_MITIGATION])}
         hint={{ id: MITIGATION_DEFINITION_ID, node: <Definition of={TERM_MITIGATION} id={MITIGATION_DEFINITION_ID} /> }}

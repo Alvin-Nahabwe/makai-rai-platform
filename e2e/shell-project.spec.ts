@@ -10,7 +10,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Stage 1 "Route", lane 3 task 1, in a browser: the rail's logo and project block, the narrow top bar's
+ * In a browser: the rail's logo and project block, the narrow top bar's
  * project context, and the footer's two logos.
  *  - The block is in the first HTML of a project page and a question page, with "You are here" on the stage in the
  *    address, and it is GONE after a client-side navigation to Home and to Projects (the `@project` slot's mirror pages;
@@ -94,7 +94,7 @@ test('R4: the rail\'s brand is the MAK-AI logo with the platform\'s name, one li
 
 test('R4 S1: a project page and a question page carry the block in their first HTML, with "You are here" only on the stage in the address', async ({ browser }) => {
   const page = await signedIn(browser, fx.members.viewer, { viewport: { width: 1280, height: 800 } });
-  // The server's HTML, before any script: the block is there (S1).
+  // The server's HTML, before any script: the block is there.
   const html = await (await page.context().request.get(questionPath())).text();
   expect(html).toContain('class="shell-project"');
   expect(html).toContain('You are here · ');
@@ -230,7 +230,8 @@ test('one gutter round the page (fix round 2): each signed-in page\'s content st
       expect(at!.main, `${path} at ${width}: main's padding is the gutter`).toEqual([gutter, gutter]);
       expect(at!.root, `${path} at ${width}: the page root adds none`).toEqual([0, 0]);
       // The question page's frame lays its top strip into the shell's padding on purpose: components/question/workspace.css
-      // takes 16 px back from 1160 px (line 41) and below 1024 px (line 174), so its box starts at or above one gutter down.
+      // takes the shell's whole top padding (2rem) back from 1160 px (`.question-top:first-child`) and 16 px below 1024 px
+      // (`.question-top:first-child + .position-strip`), so its box starts at or above one gutter down.
       // Its one gutter is the shell's: it must add no second top gutter (a margin, or a positive offset on its first child).
       if (at!.frame) expect(at!.top, `${path} at ${width}: the frame adds no second top gutter`).toBeLessThanOrEqual(gutter);
       else expect(at!.top, `${path} at ${width}: content starts one gutter down`).toBe(gutter);
@@ -262,7 +263,7 @@ test('the shell leaves the question page\'s Save row as it is: fixed to the foot
   await page.goto(questionPath());
   const bar = page.locator('.decision-save-bar');
   await expect(bar).toBeVisible();
-  // FocusOnArrival's focus can land after the scrolls below and scroll the heading back into view (as in D23 below).
+  // FocusOnArrival's focus can land after the scrolls below and scroll the heading back into view (as in the cases below).
   await expect(page.locator('#question-heading')).toBeFocused();
   const foot = () => bar.evaluate((el) => Math.round(el.getBoundingClientRect().bottom - window.innerHeight));
   expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
@@ -289,7 +290,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
     // FocusOnArrival focuses the heading by script once the page's effects run, which can be after the rail is hydrated: a
     // focus after the prepend below scrolls the heading, now 2400 px down, into view, and the probe ends 550 px above the foot.
     await expect(page.locator('#question-heading')).toBeFocused();
-    // A fixture of this spec's own, the rule lane 2's pinned Save row uses from 1024 px (DecisionForm.css on its branch):
+    // A fixture of this spec's own, the rule the pinned Save row uses from 1024 px (DecisionForm.css):
     // sticky, its end inset taking back the scroller's 32 px end padding. It ends a block as long as a long form, put first in
     // main itself (the form starts near the top, as the decision form does), so only the shell's boxes stand between it and
     // the scroller.
@@ -346,7 +347,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       expect(band.right).toBe(width);
       expect([rail.top, rail.bottom], `${path}: the rail is whole beside it`).toEqual([0, height]);
       expect(await page.evaluate(() => window.scrollY), 'the document itself has not scrolled').toBe(0);
-      // D24: the band's content starts at the page's gutter, where main's content starts.
+      // The band's content starts at the page's gutter, where main's content starts.
       const inner = await rectOf(page, '.shell-footer__inner');
       expect(inner.left, `${path}: the band's content on the gutter`).toBe(rail.right + 32);
     }
@@ -374,12 +375,12 @@ for (const [width, height] of [[1366, 768], [1280, 800], [1440, 900], [1280, 560
       // A short window makes the upper part overflow, so the cue's checks below always run somewhere.
       if (height < 600) expect(overflowing, `${path} at ${width}x${height}: the upper part overflows`).toBe(true);
       const cue = (which: '::before' | '::after') => scroller.evaluate((el, w) => Number(getComputedStyle(el, w).opacity), which);
-      // M4: before any scroll, nothing is above, so no top cue, whether or not the part overflows.
+      // Before any scroll, nothing is above, so no top cue, whether or not the part overflows.
       expect(await cue('::before'), `${path}: nothing above, no top cue`).toBeLessThan(0.5);
       if (overflowing) {
         await expect.poll(() => cue('::after'), `${path}: more below, so the bottom cue shows`).toBeGreaterThan(0.5);
-        // I3: the bottom cue sits on the scroller's real edge: its end inset takes back the scroller's 8 px end padding, which a
-        // sticky box's inset resolves inside (the round-4 shots and the report's Chromium probe show the edge itself).
+        // The bottom cue sits on the scroller's real edge: its end inset takes back the scroller's 8 px end padding, which a
+        // sticky box's inset resolves inside.
         const edge = await scroller.evaluate((el) => [getComputedStyle(el, '::after').insetBlockEnd, getComputedStyle(el).paddingBlockEnd]);
         expect(edge, `${path}: the cue's end inset takes back the scroller's end padding`).toEqual(['-8px', '8px']);
         await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
@@ -446,7 +447,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       for (const b of [out, t]) expect(Math.min(b.width, b.height), 'a 44 px target').toBeGreaterThanOrEqual(44);
       await expect(block(page)).not.toContainText('You can work on the stages in any order.');
     }
-    // The 70-character name wraps to several lines: measured and recorded for the lead, not held to the first view.
+    // The 70-character name wraps to several lines: measured and recorded, not held to the first view.
     for (const path of [projectPath(), questionPath()]) {
       await page.goto(path);
       await hydrated(page);

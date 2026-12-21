@@ -30,8 +30,8 @@ import type { DeclaredDate } from '../types/record';
 const Q = 'Q-PP-01';
 const MINE = 'Mine';
 /**
- * A former member's name as the Decided by list shows it: under the group "Former members" the name stands bare (owner, 27 Nov 2026,
- * "Drop it inside the group"), while every other place keeps "<name> (former member)" (DECISION_FORM_COPY.formerMember).
+ * A former member's name as the Decided by list shows it: under the group "Former members" the name stands bare,
+ * while every other place keeps "<name> (former member)" (DECISION_FORM_COPY.formerMember).
  */
 const inList = (label: string): string => (label === WHO_WHEN_COPY.formerMember ? DECISION_FORM_COPY.formerUnnamed : label.replace(/ \(former member\)$/, ''));
 /** "Saved as version N", the words of the corner (DECISION_FORM_COPY.card.savedAs) and of the phone's saved block (UI_COPY.saved.title). */
@@ -330,7 +330,7 @@ test('"Save my version" succeeds while the conflict\'s reload is still held, wit
   let refresh!: Awaited<ReturnType<typeof routeRefresh>>;
   await conflictOverSaved(page, baseURL!, async (projectId) => { refresh = await routeRefresh(page, questionPath(projectId, Q), 'hold'); });
   await expect.poll(() => refresh.count()).toBeGreaterThan(0);
-  // The save is held so that the person types while it is out: the reply then keeps them on the question (CR-1).
+  // The save is held so that the person types while it is out: the reply then keeps them on the question.
   let releaseSave!: () => void;
   const saveHeld = new Promise<void>((r) => { releaseSave = r; });
   await page.route('**/decisions', async (route) => {
@@ -602,7 +602,7 @@ async function formStates(page: Page, s: { note: number | false; open: boolean; 
 async function drawnFromNewer(page: Page, variant: Variant, n: Newer): Promise<void> {
   if (variant === 'withdrawn') {
     await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
-    // No answer and no text in the form drawn afresh: no reason box (owner, 27 Nov 2026; react M-8: the form's "has held text" resets).
+    // No answer and no text in the form drawn afresh: no reason box (the form's "has held text" resets).
     await expect(reasonBox(page)).toHaveCount(0);
     await expect(page.locator('[data-region="evidence-block"]').getByText(MY_LINK)).toHaveCount(0);
     return;
@@ -750,7 +750,7 @@ for (const storage of [true, false]) for (const variant of ['saved', 'first'] as
     await discardMyVersion(page);
     await drawnFromNewer(page, variant, n);
     await cardSilent(page, variant);
-    // The date is the one thing the form asks for (D-425): today, then Save, with every reload still held.
+    // The date is the one thing the form asks for: today, then Save, with every reload still held.
     await page.getByRole('button', { name: 'Today', exact: true }).click();
     const sent = await recordSaves(page, false);
     const reply = page.waitForResponse((r) => isSavePost(r.request().method(), r.url()));
@@ -791,7 +791,7 @@ test('a save that stays on the question, its reload held: the form states the ve
   await expect(visible(page, DECISION_FORM_COPY.lastDecidedOn(OLD_DATE))).toHaveCount(1);
   await reasonBox(page).fill(MINE);
   const refresh = await routeRefresh(page, questionPath(projectId, Q), 'hold');
-  // The save is held so that the person types while it is out: its reply then keeps them on the question (CR-1).
+  // The save is held so that the person types while it is out: its reply then keeps them on the question.
   let releaseSave!: () => void;
   const saveHeld = new Promise<void>((r) => { releaseSave = r; });
   await page.route('**/decisions', async (route) => {
@@ -822,8 +822,7 @@ test('a save that stays on the question, its reload held: the form states the ve
  * Data older than the newest version the form knows. In a browser that keeps no drafts the conflict sends no reload, so the page still
  * holds version 1 when "Save my version" is answered. That answer is made up here from the conflict's version, as a replay naming
  * version 3 ("This was already saved ... (version 3)"), and the server never stores it: the reload the save then asks for is answered
- * from version 2, older than the version the reply named. (What was tried to get such data without making a reply up, and why the
- * router does not deliver it, is in the task's report; no claim is made here that it happens in use.)
+ * from version 2, older than the version the reply named. (No claim is made here that it happens in use.)
  */
 test('data older than the version a save\'s reply named reaches the page: the form and the card do not go back to it, and the next Save names the saved version', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1075,7 +1074,7 @@ test.describe('a decider who has left the organisation decided the person\'s own
     await discardMyVersion(page);
     await expect.poll(() => n.refresh.count()).toBeGreaterThan(0);
     await drawnFromNewer(page, 'saved', n);
-    // The owner's DEP-LIST (27 Nov 2026): everyone who decided an earlier version stays offered, whatever the page's history.
+    // Everyone who decided an earlier version stays offered, whatever the page's history.
     await expect(decidedBy(page).locator('option', { hasText: NAME })).toHaveCount(1);
     await expect(decidedBy(page).locator('option:checked', { hasText: NAME })).toHaveCount(0);
     n.refresh.release();
@@ -1087,7 +1086,7 @@ test.describe('a decider who has left the organisation decided the person\'s own
 });
 
 /**
- * A decider who has left the organisation, named by the page itself (the owner's "Names from the server"). Nothing about
+ * A decider who has left the organisation, named by the page itself. Nothing about
  * the decider's name is kept in this browser: a draft holds an account id. So after a page load that restores a draft (a browser
  * reload while the conflict view is open, or the page loaded afresh after its refresh was refused), and after a third version replaces
  * the one that named them, the form can name the person only from what the page sends: the names of the members who decided a version
@@ -1095,8 +1094,8 @@ test.describe('a decider who has left the organisation decided the person\'s own
  * option and what a Save posts, and they must agree.
  *
  * Every person who leaves here leaves for real: invited by the owner, registered through the invitation, then removed by the owner
- * through the members route, or their account deleted by themselves through route 39 (the account deletion), which writes the name
- * "Deleted user" in place of theirs (FR-EXP-03). A person who left without deciding any version of the question has no name the page
+ * through the members route, or their account deleted by themselves through the account deletion (`DELETE /api/users/me`),
+ * which writes the name "Deleted user" in place of theirs (FR-EXP-03). A person who left without deciding any version of the question has no name the page
  * can send: the form calls them "a former member" (WHO_WHEN_COPY.formerMember), and a Save still posts the person the form holds.
  */
 test.describe('a decider who has left, named by the page', () => {
@@ -1209,7 +1208,7 @@ test.describe('a decider who has left, named by the page', () => {
   }
 
   /**
-   * The owner's "No name stored on the device": the draft this browser keeps for the question names the decider by account id only.
+   * The draft this browser keeps for the question names the decider by account id only.
    * Read from localStorage once the draft holds that id; the person's name appears nowhere in it.
    */
   async function storedDraftHoldsNoName(page: Page, userId: string, name: string): Promise<void> {
@@ -1255,7 +1254,7 @@ test.describe('a decider who has left, named by the page', () => {
     expect((await post(baseURL!, 'admin', at, { ...answer, baseVersionNumber: null, status: 'done', reason: 'Version 1', decidedBy: { kind: 'member', userId: gone }, declaredDate: '2026-10-12' })).status).toBe(201);
     await page.reload(); await waitForQuestionPage(page);
     await fillValid(page, { reason: MINE });
-    // The tab holds the earlier name (the page's version 1). Then the person deletes their account through route 39.
+    // The tab holds the earlier name (the page's version 1). Then the person deletes their account (`DELETE /api/users/me`).
     await expect(decidedBy(page).locator('option', { hasText: inList(DECISION_FORM_COPY.formerMember(who.name)) })).toHaveCount(1);
     const theirs = await browser.newContext({ baseURL });
     try {
@@ -1307,8 +1306,8 @@ test.describe('a decider who has left, named by the page', () => {
     const columns = page.locator('[data-region="conflict"] .conflict-view__columns > div');
     const named = (column: ReturnType<Page['locator']>, label: string) => column.locator('dd').filter({ hasText: new RegExp(`^${escapeRe(label)}, `) });
     for (const column of [columns.nth(0), columns.nth(1)]) await expect(named(column, DECISION_FORM_COPY.formerMember(who.name))).toHaveCount(1);
-    // The person deletes their account through route 39; then the page's own reload of its data lands, naming them as the server
-    // holds them now.
+    // The person deletes their account through `DELETE /api/users/me`; then the page's own reload of its data lands, naming
+    // them as the server holds them now.
     const theirs = await browser.newContext({ baseURL });
     try {
       const own = await theirs.newPage();
@@ -1333,7 +1332,10 @@ test.describe('a decider who has left, named by the page', () => {
     await savePosts(page, 2, gone);
   });
 
-  /** The person deletes their own account through route 39, signed in as themselves; returns the name the server then holds. */
+  /**
+   * The person deletes their own account through `DELETE /api/users/me`, signed in as themselves; returns the name the server
+   * then holds.
+   */
   async function deletesOwnAccount(browser: Browser, baseURL: string, who: { email: string }, userId: string): Promise<string> {
     const theirs = await browser.newContext({ baseURL });
     try {
@@ -1387,7 +1389,7 @@ test.describe('a decider who has left, named by the page', () => {
   });
 
   /**
-   * The re-reviewer's path 1, from the screen: a conflict, "Edit my version", someone else saves version 3 while the page's reload is
+   * From the screen: a conflict, "Edit my version", someone else saves version 3 while the page's reload is
    * slow; the reload lands with version 3 while the answer's base stays 2; the decider of version 3 deletes their account; the
    * person's Save posts on base 2 and meets version 3, the version the page already holds. The view, the field and the card line
    * under the view name them as the reply does.
@@ -1573,7 +1575,7 @@ test.describe('a decider who has left, named by the page', () => {
     const gone = await joinedMember(baseURL!, who);
     const n = await conflictWithNewer(page, baseURL!, 'saved', false, gone);
     n.refresh.release();
-    // The person deletes their own account through route 39, signed in as themselves.
+    // The person deletes their own account through `DELETE /api/users/me`, signed in as themselves.
     const theirs = await browser.newContext({ baseURL });
     try {
       const own = await theirs.newPage();
@@ -1601,7 +1603,7 @@ test.describe('a decider who has left, named by the page', () => {
    * refresh is held from before they delete their account: the member list the tab holds still carries the earlier name, and the
    * only thing that names them anew is a save's reply. Every place that names them then reads the reply's name. The held member
    * list still counts them a member, so the form's own places give the name alone, while a version's places follow the mark the
-   * server sent with that version; which of the two a deleted account should carry is the owner's wording question, not pinned
+   * server sent with that version; which of the two a deleted account should carry is a wording question, not pinned
    * as a rule here.
    */
   const fieldOptions = (page: Page) => decidedBy(page).locator('option')

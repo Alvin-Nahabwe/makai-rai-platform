@@ -1,5 +1,5 @@
 /**
- * The words of the not-found card and of the two pages that show it (S-31; audit A 13 to 17). They live apart from
+ * The words of the not-found card and of the two pages that show it (S-31). They live apart from
  * `lib/errors/copy.ts`, which `app/error.tsx` (a client file) puts on every page: only server components read this module
  * (`components/layout/NotFoundCard.tsx`, `app/not-found.tsx`, `app/(authenticated)/not-found.tsx`), so no browser loads it.
  */

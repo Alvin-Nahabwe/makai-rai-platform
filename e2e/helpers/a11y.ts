@@ -28,7 +28,7 @@ export async function expectNoSeriousA11yViolations(page: Page, state: string): 
   const { violations: found, unsettled } = await page.evaluate(async ({ tags, limit }): Promise<{ violations: AxeResults['violations']; unsettled: string[] }> => {
     // A control that has just changed state is half way between two colours for a moment, and axe would read the blend: a
     // submit button that hydration has just enabled passes through about 1.2:1 on its way from the disabled colours to the
-    // primary ones (measured on S-01, plan 1A Task 16). So the check waits for the CSS transitions that are running, at
+    // primary ones (measured on S-01). So the check waits for the CSS transitions that are running, at
     // most two seconds, and then reads the page as a person sees it at rest. When the limit wins, the transitions still
     // running are named (as settleHover does), and the check goes on.
     const running = document.getAnimations().filter((a): a is CSSTransition => a instanceof CSSTransition);

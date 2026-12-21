@@ -43,9 +43,9 @@ vi.mock('@/lib/data/identity', () => ({
 }));
 
 /**
- * UX-43 (SRS 7.6.1, line 2645; WCAG 2.2.1): two minutes before the session cookie's expiry
- * the page warns and offers "Stay signed in". Preventive obligations U-S1, U-S2, U-S7 and U-S9
- * of the unit brief are proved here; the browser half is in e2e/idle-warning.spec.ts and
+ * UX-43 (SRS 7.6.1; WCAG 2.2.1): two minutes before the session cookie's expiry
+ * the page warns and offers "Stay signed in". The cases that need no browser are
+ * proved here; the browser half is in e2e/idle-warning.spec.ts and
  * e2e/shell-checks.spec.ts.
  */
 
@@ -339,10 +339,10 @@ describe('IdleWarning', () => {
 
   it('UX-43: the component keeps no page state to purge: no draft is removed, nothing is navigated, and its one storage is the signed-out hint', () => {
     const src = stripComments(readFileSync('components/layout/IdleWarning.tsx', 'utf8'));
-    // SignOutWithDraftsGuard stays the only purge path; the 'ended' state leaves the page as it is. Plan 1B Task 4 (C12)
-    // adds one storage: the signed-out hint in this tab's sessionStorage, written and removed only through lib/auth/idle.ts.
+    // SignOutWithDraftsGuard stays the only purge path; the 'ended' state leaves the page as it is. The one storage is
+    // the signed-out hint in this tab's sessionStorage, written and removed only through lib/auth/idle.ts.
     expect(src).not.toMatch(/localStorage|indexedDB|location\.(assign|replace|href\s*=)|router\.(push|replace|refresh)|useRouter|location\.reload|signOut\(/);
-    expect(src).not.toMatch(/sessionStorage/);   // reached only through lib/auth/idle.ts's tabStorage (code review B-1)
+    expect(src).not.toMatch(/sessionStorage/);   // reached only through lib/auth/idle.ts's tabStorage
     expect(src).not.toMatch(/\.(setItem|removeItem|getItem|clear)\(/);
     const idle = stripComments(readFileSync('lib/auth/idle.ts', 'utf8'));
     expect(idle.match(/\.(setItem|removeItem)\(SIGNED_OUT_HINT_KEY/g)).toHaveLength(2);

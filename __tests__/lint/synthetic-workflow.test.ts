@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 
 /**
- * Task 20b (RL 2.3): .github/workflows/synthetic.yml is a manual, off-host smoke test of the sign-in, save and
+ * .github/workflows/synthetic.yml is a manual, off-host smoke test of the sign-in, save and
  * read-back journey against production (scripts/synthetic-journey.mjs). The hourly run is not here: it is
  * ops/host/makrai-synthetic.sh, run from root's crontab on the host, with its own dead-man check. This workflow
  * answers one question during an incident, "is it the host or the world?", and never pings anything.

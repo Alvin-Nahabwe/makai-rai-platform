@@ -18,9 +18,9 @@ import {
 
 /**
  * S-21's "My data" (FR-EXP-02, W-12 note 4) and "Delete my account" (FR-EXP-03, UX-29, W-12 note 5).
- * The export is a plain link to route 38. Deletion opens an inline confirmation with the current password
+ * The export is a plain link to GET /api/users/me/export. Deletion opens an inline confirmation with the current password
  * and the typed phrase, both pasteable and open to password managers, and sends DELETE /api/users/me
- * (route 39) as JSON. For a last owner with an active account the first button is replaced by M-38
+ * as JSON. For a last owner with an active account the first button is replaced by M-38
  * naming each such organisation. Focus moves to the password on open, to a field the server refused, and
  * back to the first button on Cancel (UX-42).
  */
@@ -39,7 +39,7 @@ export type DeletionOutcome =
   | { kind: 'not_deleted'; message: string };
 
 /**
- * What S-21 shows for route 39's answer (Routes row 39): 204, 422 on a field, 409 with its code, 429 with how long to
+ * What S-21 shows for the answer of DELETE /api/users/me: 204, 422 on a field, 409 with its code, 429 with how long to
  * wait, a 5xx or a 401 as not known (the deletion commits organisation by organisation, so part of it may be done, and
  * a deletion that went through ends the session), and any other refusal as nothing deleted.
  */

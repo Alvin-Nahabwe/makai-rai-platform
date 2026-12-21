@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * The session warning says the rule the code applies (R10, defect 6), and the signed-out notice says why
- * the session ended (C12), with the hint S-01 reads (T2.1). The clock itself is __tests__/unit/idle.test.ts's.
+ * The session warning says the rule the code applies, and the signed-out notice says why
+ * the session ended, with the hint S-01 reads. The clock itself is __tests__/unit/idle.test.ts's.
  */
 const { default: IdleWarning, IdleEndedNotice } = await import('@/components/layout/IdleWarning');
 const { IDLE_TEXTS } = await import('@/lib/auth/session/copy');
@@ -44,7 +44,7 @@ describe('C12: the signed-out hint', () => {
     expect(s.writes).toBe(1);
     expect([...s.map.keys()]).toEqual([SIGNED_OUT_HINT_KEY]);
     expect(JSON.parse(s.map.get(SIGNED_OUT_HINT_KEY)!)).toEqual({ reason: 'absolute', at: 1_700_000_000_000 });
-    expect(SIGNED_OUT_HINT_KEY.startsWith('makrai.draft')).toBe(false); // never a draft key (RF-3)
+    expect(SIGNED_OUT_HINT_KEY.startsWith('makrai.draft')).toBe(false); // never a draft key
   });
 
   it('a throwing or absent storage changes nothing else and throws nothing', () => {
@@ -72,7 +72,7 @@ describe('the words (R10, L5-10)', () => {
     const all = Object.values(IDLE_TEXTS).join(' ');
     expect(all).not.toMatch(/nothing has happened|inactiv/i);
     expect(IDLE_TEXTS.warningBody).toMatch(/12 hours after you sign in, or after you last chose Stay signed in/);
-    // I-4 (amends L5-10): the dialog makes the page inert, so the person stays signed in first, then saves.
+    // The dialog makes the page inert, so the person stays signed in first, then saves.
     expect(IDLE_TEXTS.warningBody).toMatch(/Choose Stay signed in, then save your work\.$/);
     expect(IDLE_TEXTS.warningBody).not.toMatch(/Save your work now/);
     expect(all).not.toMatch(/[–—]/);
@@ -102,7 +102,7 @@ describe('the warning and the notice', () => {
     expect(h).toMatch(/^<div[^>]*role="alert"/);
     expect(h).toContain(AUTH_COPY.endedAbsolute);
     expect(h).toContain(IDLE_TEXTS.endedKept);
-    // I-7: Sign in again is a link drawn as the kit's primary button (44 px), under the text at every width.
+    // Sign in again is a link drawn as the kit's primary button (44 px), under the text at every width.
     expect(h).toMatch(new RegExp(`<a class="ui-button ui-button--primary" href="/login\\?x"[^>]*>${IDLE_TEXTS.signInAgain}</a>`));
     expect(h).not.toContain('ui-banner__action');
     expect(h.indexOf(IDLE_TEXTS.endedKept)).toBeLessThan(h.indexOf(IDLE_TEXTS.signInAgain));
@@ -123,7 +123,7 @@ describe('the warning and the notice', () => {
     expect(src.match(/writeSignedOutHint\(/g)).toHaveLength(1);
     expect(src).toMatch(/if \(reason !== null\) writeSignedOutHint\(tabStorage\(\), reason, Date\.now\(\)\)/);
     expect(src.match(/clearSignedOutHint\(tabStorage\(\)\)/g)).toHaveLength(2);
-    // B-1: one tabStorage, beside the hint's key in lib/auth/idle.ts.
+    // One tabStorage, beside the hint's key in lib/auth/idle.ts.
     expect(src).toMatch(/import \{[^}]*\btabStorage\b[^}]*\} from '@\/lib\/auth\/idle'/);
     expect(src).not.toMatch(/function tabStorage/);
     const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

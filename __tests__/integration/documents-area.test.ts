@@ -30,8 +30,8 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
- * Sealed documents and the working report with area findings (findings release design §6.8, §7 "Working report"; AC 7; reviews
- * M-7 and I-6). 0.0.3-fixture uses area findings (primary areas: Q-PP-03 PP-04 must-have; Q-PP-04 PP-03 good practice; Q-PP-05
+ * Sealed documents and the working report with area findings.
+ * 0.0.3-fixture uses area findings (primary areas: Q-PP-03 PP-04 must-have; Q-PP-04 PP-03 good practice; Q-PP-05
  * PP-03 must-have; Q-PP-07 PP-01 must-have; Q-PP-11 PP-03 must-have; Q-IP-02 IP-01; Q-IP-03 IP-04). The earlier finding on
  * Q-PP-11 is made by saving under 0.0.1-fixture and switching to 0.0.3-fixture.
  */
@@ -205,7 +205,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
       requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Entered in error', projectId: p, questionId: 'Q-PP-06',
     }, D);
     await decide('pre-processing', 'Q-PP-13', 'partly');
-    // Q-PP-14 is withdrawn and then left out by the gate: it reads withdrawn in the document as on screens (sfh L1, T6-R1).
+    // Q-PP-14 is withdrawn and then left out by the gate: it reads withdrawn in the document as on screens.
     await decide('pre-processing', 'Q-PP-14', 'partly');
     await withdrawDecision(ctxFor(fx, 'owner'), actor('owner'), {
       requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Entered in error', projectId: p, questionId: 'Q-PP-14',
@@ -215,7 +215,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
     expect(plan).toContain(`- ${gap('Q-PP-06')} Question Q-PP-06: Withdrawn. Good practice.`);
-    expect(plan).toContain(`- ${gap('Q-PP-13')} Question Q-PP-13: ${GATE_DERIVED_NA}. Must-have.`); // T8-R2: in place only because of the gate
+    expect(plan).toContain(`- ${gap('Q-PP-13')} Question Q-PP-13: ${GATE_DERIVED_NA}. Must-have.`); // in place only because of the gate
     expect(plan).toContain(`- ${gap('Q-PP-05')} Question Q-PP-05: Not yet. Must-have.`);
     expect(plan).toContain(`- ${gap('Q-PP-14')} Question Q-PP-14: Withdrawn. Good practice.`);
     const pp06 = await areaOf('PP-06');
@@ -432,7 +432,7 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     expect(group?.controls).toEqual([]);
   });
 
-  // Task 13 re-review m2, on 0.0.3-fixture content (scoped check r6-2): the summary the builder makes for an area, drawn as the
+  // On 0.0.3-fixture content: the summary the builder makes for an area, drawn as the
   // PDF's page 1, lists the area's controls once, after its items, and links the notebook of each control that has one.
   it('working report PDF: an area\'s controls are drawn once after its items, with a link to each released notebook', async () => {
     await decide('pre-processing', 'Q-PP-04', 'partly');
@@ -446,7 +446,7 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     const pdf = (await renderWorkingReportPdf([summaryPage({ ...summary, nextSteps: [group] }, { organisationName: 'Org', projectName: 'Project' })], 'Working report')).pdf;
     const printed = pdfPageRuns(pdf).flat().join(' ').replace(/\s+/g, ' ');
     for (const c of group.controls) expect(printed.split(`${c.name} (${c.id})`).length - 1, c.id).toBe(1);
-    // The owner, 2 Dec 2026 ("Match both"): the drawn list opens with its own heading, once, before its first control.
+    // The drawn list opens with its own heading, once, before its first control.
     expect(printed.split(FINDINGS_COPY.finding.ways).length - 1).toBe(1);
     expect(printed.indexOf(FINDINGS_COPY.finding.ways)).toBeLessThan(printed.indexOf(`${group.controls[0].name} (${group.controls[0].id})`));
     expect(printed.indexOf(FINDINGS_COPY.finding.ways)).toBeGreaterThan(printed.indexOf(group.items[group.items.length - 1].title.replace(/\s+/g, ' ')));

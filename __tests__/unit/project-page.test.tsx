@@ -19,10 +19,10 @@ import type { ProjectRoutes, StageRoute } from '@/lib/project/routes';
 import type { ContinueTarget } from '@/lib/home/types';
 
 /**
- * S-10 rebuilt to the Route sketch: each stage is
- * a vertical line whose sections are stops, in this order: the stage's name, Still open in this stage, Recorded so far,
- * Reviews, and a last stop with the next question and "All questions in this stage". The page's one primary action sits on
- * the line of the stage the person last saved in; the quiet "This project" row is at the foot with Archive last.
+ * S-10: each stage is a vertical line whose sections are stops, in this order: the stage's name, Still open in this
+ * stage, Recorded so far, Reviews, and a last stop with the next question and "All questions in this stage". The
+ * page's one primary action sits on the line of the stage the person last saved in;
+ * the quiet "This project" row is at the foot with Archive last.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ slug: 'o' }) }));
 
@@ -276,7 +276,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       expect(html, term.id).not.toMatch(new RegExp(`class="ui-definition" data-definition="${term.id}"`));
       expect(html, term.id).toContain(`data-definition="${term.id}">${term.definition?.replace(/'/g, '&#x27;')}</span>`);
       expect(html, term.id).toContain(`aria-label="${P.whatMeans(term.term).replace(/"/g, '&quot;')}"`);
-      // The tip follows its term in the same block (a toggletip beside the exact definition counts, owner 11:00).
+      // The tip follows its term in the same block (a toggletip beside the exact definition counts).
       expect(html.indexOf('<span class="ui-term-tip">', html.indexOf(`data-term="${term.id}"`)), term.id).toBeGreaterThan(-1);
     }
     for (const term of [TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3]) expect(html).toMatch(new RegExp(`<p class="ui-definition" data-definition="${term.id}">`));
@@ -322,7 +322,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       expect(text(head), s).toContain('15 of 24');
       expect(head, s).toMatch(/<progress [^>]*max="24"[^>]*value="15"|<progress [^>]*value="15"[^>]*max="24"/);
       expect(head, s).toContain('aria-valuetext="15 of 24 questions recorded"');
-      // M4: one announcement. The visible words name the bar (aria-labelledby), so the sentence is not repeated in an aria-label.
+      // One announcement. The visible words name the bar (aria-labelledby), so the sentence is not repeated in an aria-label.
       expect(head, s).not.toContain('aria-label="15 of 24');
       const words = /<p class="stage-line__progress-words" id="([^"]+)">15 of 24 questions recorded<\/p>/.exec(head);
       expect(words, `${s}: the visible words carry an id`).not.toBeNull();
@@ -471,7 +471,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const newer: StageReviewView = { ...REVIEW, id: 'r2', numberInStage: 2, name: 'Team check-in, November', latestSeal: { ...SEAL, id: 's2', reviewId: 'r2' }, changedSinceLatestSeal: true,
       changed: { sealNumber: 1, changedQuestions: ['Q-PP-03'], changedFindings: [] } };
     const pre = stop(lines(render({ reviews: { 'pre-processing': [sealed, newer] } }))['pre-processing'], 'reviews');
-    // Owner 15 Nov 21:32 (C): one line per review, "Review n · sealed <date> · k changed since", the count linking to the review.
+    // One line per review, "Review n · sealed <date> · k changed since", the count linking to the review.
     expect(text(pre)).toContain(`${P.reviewNumber(1)} · ${P.sealed} 11 Nov 2026 · ${P.changedSince(2)}`);
     expect(text(pre)).toContain(`${P.reviewNumber(2)} · ${P.sealed} 11 Nov 2026 · ${P.changedSince(1)}`);
     expect(text(pre)).toContain(`${REVIEW_COPY.review.facts.preparedFor}: Ethics committee`);
@@ -532,7 +532,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
   });
 
   it('UX-31 S5-1: the archived banner\'s words "Projects page" link to the organisation\'s projects, for every role; the sentence is the owner\'s ruling of 15 Nov 18:28', () => {
-    // The split is pinned: the parts joined are the sentence as the owner ruled it, 15 Nov 2026 18:28 ("Projects page", not "All projects page").
+    // The split is pinned: the parts joined are the sentence ("Projects page", not "All projects page").
     expect(P.archivedBannerParts.before + P.archivedBannerParts.link + P.archivedBannerParts.after)
       .toBe('This project is archived. Nothing in it can be changed. An Owner or Admin can unarchive it on the Projects page.');
     expect(P.archivedBanner).toBe(P.archivedBannerParts.before + P.archivedBannerParts.link + P.archivedBannerParts.after);
@@ -558,7 +558,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const row = owner.slice(owner.indexOf('<nav class="project-actions"'));
     expect(row).toMatch(new RegExp(`^<nav class="project-actions" aria-labelledby="project-actions-heading"><h2 id="project-actions-heading">${P.thisProject}</h2>`));
     const order = [`>${P.findings}</a>`, `>${P.overview.downloadRecords}</a>`, `>${P.editProjectDetails}</a>`, 'Archive project'].map((w) => row.indexOf(w));
-    // Each link of the row has its sketch icon; Edit project details has the pencil.
+    // Each link of the row has its icon; Edit project details has the pencil.
     expect(row).toMatch(new RegExp(`href="/orgs/o/projects/p1/edit"><svg class="ui-icon"[^>]*><path d="M21\\.174 6\\.812[^"]*"></path><path d="m15 5 4 4"></path></svg>${P.editProjectDetails}</a>`));
     expect(order.every((i) => i > -1), order.join(',')).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -568,7 +568,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     // Archive sits after the list, in a slot of its own pushed to the far end, never beside the primary (which is on a line).
     expect(row).toMatch(/<\/ul><div class="project-actions__archive"><div class="archive-control"/);
     expect(owner).not.toMatch(/Reviews and documents|Findings for this project/);
-    // Each action carries its icon, hidden from assistive technology; Edit has none (the kit has no pencil).
+    // Each action carries its icon, hidden from assistive technology.
     expect(row.match(/<svg class="ui-icon"[^>]*aria-hidden="true"/g)?.length).toBeGreaterThanOrEqual(3);
     const viewer = render({ role: 'viewer' });
     const vrow = viewer.slice(viewer.indexOf('<nav class="project-actions"'));

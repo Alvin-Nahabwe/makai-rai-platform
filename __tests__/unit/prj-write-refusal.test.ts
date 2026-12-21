@@ -5,7 +5,7 @@ import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { PROJECT_FIELD_MESSAGES } from '@/lib/projects/copy';
 
 /**
- * PRJ F8 and SPEC-2: what each of the three project writers (the form, Archive, Unarchive) does with a refusal, as pure
+ * What each of the three project writers (the form, Archive, Unarchive) does with a refusal, as pure
  * decisions the components follow, so each branch is tested without a browser (the repository has no DOM test library).
  */
 describe('Archive and Unarchive: what a refusal means (F8, C4 re-review 1)', () => {
@@ -15,12 +15,12 @@ describe('Archive and Unarchive: what a refusal means (F8, C4 re-review 1)', () 
 
   it('UX-27 F8: a 403 stops with its line and does not refresh, because the refresh unmounts the control and the line with it', () => {
     expect(refusalOf(403)).toEqual({ kind: 'stop', line: PROJECT_WRITE_COPY.forbidden });
-    expect(FORBIDDEN_LINE).toBe('You can no longer change this project. Ask an Owner or Admin if you need to.');   // the ruled text (B#370), pinned once
+    expect(FORBIDDEN_LINE).toBe('You can no longer change this project. Ask an Owner or Admin if you need to.');   // pinned once
   });
 
   it('UX-27 F8: a 404 stops with its line and does not refresh', () => {
     expect(refusalOf(404)).toEqual({ kind: 'stop', line: PROJECT_WRITE_COPY.gone });
-    expect(GONE_LINE).toBe('This project no longer exists.');   // the ruled text (B#371), pinned once
+    expect(GONE_LINE).toBe('This project no longer exists.');   // pinned once
   });
 
   it('UX-27: another state (409) refreshes with no line; a server error or a limit offers Retry', () => {

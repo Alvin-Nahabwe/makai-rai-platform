@@ -7,7 +7,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { entryHash } from '../../ops/host/integrity-hash.mjs';
 
 /**
- * The three Task 22 host scripts (RL 7.12, 7.13), run with every outside tool replaced by a
+ * The three host scripts, run with every outside tool replaced by a
  * stand-in that records how it was called:
  *
  *   makrai-auditlog-ship.sh       hourly: journal -> gzip -> spool -> Storage Box, then prune
@@ -19,7 +19,7 @@ import { entryHash } from '../../ops/host/integrity-hash.mjs';
  * run ... node /ops/auditlog.mjs` is stood in for by the local node running the real
  * ops/host/auditlog.mjs, so the reconcile's verdict is the real one. The Storage Box is a
  * directory. What these tests cannot show is that the real journal, rsync, Storage Box and
- * psql answer as the stand-ins do: step 4 of Task 22, on the server, does that.
+ * psql answer as the stand-ins do: that is checked on the server.
  *
  * Every value is synthetic: 203.0.113.0/24 and 192.0.2.0/24 addresses, example.test mail, a
  * fingerprint of one repeated letter, and a ping URL that is not one.
@@ -280,7 +280,7 @@ const clearRec = (s: Sandbox) => {
 
 /**
  * The README's command for clearing a delete hold (part C), exactly as the owner pastes it, with
- * only /var/lib/makrai moved into the sandbox (S3-4, T22-R3a).
+ * only /var/lib/makrai moved into the sandbox.
  */
 function readmeClear(s: Sandbox) {
   const readme = readFileSync(path.join(HOST, 'README.md'), 'utf8');
@@ -373,7 +373,7 @@ describe('makrai-auditlog-ship.sh', () => {
   /** The names on the box that were not there before, in order. */
   const newNames = (s: Sandbox, before: string[]) => readdirSync(s.remote).filter((f) => !before.includes(f)).sort();
   const DAY_S = 86_400;
-  /** The hold line a name moved ahead of the clock by over an hour writes (S5-1). */
+  /** The hold line a name moved ahead of the clock by over an hour writes. */
   const JUMP_BACK_LINE = /^reason=the clock jumped back: this run's name was moved ahead of the clock by \d+ s at=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\n$/;
 
   it('exports the audit sources since 26 h ago on the first run, ships the file, empties the spool and pings', () => {
@@ -385,15 +385,15 @@ describe('makrai-auditlog-ship.sh', () => {
       // Two exports since v0.6.0: the audit sources, then the web container's SEAL_CREATED lines.
       expect(r.journalctl).toHaveLength(2);
       const argv = r.journalctl[0];
-      // Each source as its own argv element, OR-ed with "+", exactly as the brief lists them.
+      // Each source as its own argv element, OR-ed with "+".
       const terms = argv.slice(argv.indexOf('export') + 1);
       expect(terms).toEqual([
         '_COMM=sshd', '+', '_COMM=sshd-session', '+', '_COMM=sudo', '+', '_COMM=sudoedit', '+', '_COMM=su', '+',
-        // By executable too: _COMM is whatever name the caller ran the binary under (L-F1).
-        // polkit's agent helper logs every polkit authentication failure (L3-1).
+        // By executable too: _COMM is whatever name the caller ran the binary under.
+        // polkit's agent helper logs every polkit authentication failure.
         '_EXE=/usr/bin/sudo', '+', '_EXE=/usr/bin/su', '+', '_EXE=/usr/bin/pkexec', '+',
         '_EXE=/usr/lib/polkit-1/polkit-agent-helper-1', '+',
-        // And by content: every authpriv line, whatever process journald credits it to (L4-1).
+        // And by content: every authpriv line, whatever process journald credits it to.
         'SYSLOG_FACILITY=10', '+', '_COMM=login', '+',
         '_COMM=passwd', '+', '_COMM=chpasswd', '+', 'SYSLOG_IDENTIFIER=makrai-break-glass',
       ]);
@@ -431,7 +431,7 @@ describe('makrai-auditlog-ship.sh', () => {
     });
   });
 
-  // Review of the systemd 259 fix: the first-run path's failures, each leaving no cursor and nothing shipped.
+  // The first-run path's failures, each leaving no cursor and nothing shipped.
   const leftovers = (s: { state: string }) =>
     readdirSync(s.state).filter((f) => f.includes('cursor') || f.includes('.part') || f.includes('.raw') || f.endsWith('.err'));
 
@@ -485,7 +485,7 @@ describe('makrai-auditlog-ship.sh', () => {
     });
   });
 
-  // v0.6.0 (unit OPS-HOST, NFR-INT-08): the SEAL_CREATED lines of the web container go off the host too.
+  // v0.6.0 (NFR-INT-08): the SEAL_CREATED lines of the web container go off the host too.
   const SEAL_TAG = 'CONTAINER_TAG=makrai/docker-nextjs-1';
   const SEAL_LINE = (at: string) => ({
     __CURSOR: 's=seal;i=1',
@@ -497,7 +497,7 @@ describe('makrai-auditlog-ship.sh', () => {
     // The shape logSecurityEvent writes (lib/security-logger.ts:77-84): timestamp, level, event, then the context.
     MESSAGE: '{"timestamp":"2026-10-15T00:31:00.000Z","level":"info","event":"SEAL_CREATED","details":{"sealId":"s1","sealNumber":1}}',
   });
-  // v0.6.0 CR-3 / F3: the pattern the ship passes, pinned here; PCRE and JavaScript read this one alike.
+  // v0.6.0: the pattern the ship passes, pinned here; PCRE and JavaScript read this one alike.
   const SEAL_GREP = '--grep=^\\{"timestamp":"[0-9TZ:.-]+","level":"info","event":"SEAL_CREATED",';
   const SEAL_UNIT = '_SYSTEMD_UNIT=docker.service';
 
@@ -746,7 +746,7 @@ describe('makrai-auditlog-ship.sh', () => {
   it('deletes from the box only the files expiredNames() names, by exact name, in the web image offline', () => {
     withSandbox((s) => {
       // An expired hourly file, then the box's ordinary cadence up to now (no gap of more
-      // than 3 days: S3-1), and an old pre-fix file, which the gap check never reads.
+      // than 3 days), and an old pre-fix file, which the gap check never reads.
       const old = dayName(91);
       const oldPrefix = 'pre-fix-2020-01-01.json.gz';
       const recent = shippedName(new Date(Date.now() - 3_600_000));
@@ -795,7 +795,7 @@ describe('makrai-auditlog-ship.sh', () => {
   it('deletes nothing when an expired file is dated within days of the newest one shipped before: the clock jumped forward', () => {
     withSandbox((s) => {
       for (const f of ['auditlog-2020-01-01T000500Z.journal.gz', 'auditlog-2020-01-02T230500Z.journal.gz']) writeFileSync(path.join(s.remote, f), 'x');
-      // A clearing recorded after this run's own file excuses every gap (T22-R3a), so the gap
+      // A clearing recorded after this run's own file excuses every gap, so the gap
       // check cannot see the jump: this check still refuses, as the last line.
       writeFileSync(HOLD_CLEARED(s), `${isoSecond(new Date(Date.now() + 3_600_000))}\n`);
       const r = run(s, SHIP);
@@ -833,7 +833,7 @@ describe('makrai-auditlog-ship.sh', () => {
 
       // The owner checks the clock and clears the hold with the README's command, which also
       // removes the last-run time (a held run never moves it) and records the clearing, so the
-      // gap the jump left no longer holds (T22-R3a): deletion resumes.
+      // gap the jump left no longer holds: deletion resumes.
       const cleared = readmeClear(s);
       expect(cleared.status, cleared.stderr).toBe(0);
       clearRec(s);
@@ -908,7 +908,7 @@ describe('makrai-auditlog-ship.sh', () => {
 
   // A forward jump of more than 93 days moves every real name out of the last 93 days. Each gap
   // is measured by its LATER end, with the newest name before the window as the lower end, so the
-  // jump is still a gap (S3-1). The real files run from 209 to 120 "days ago".
+  // jump is still a gap. The real files run from 209 to 120 "days ago".
   it.each([
     ['the listing', { STUB_RSYNC_FAIL: 'list' }],
     ['expiredNames()', { MJS: '/nonexistent/auditlog.mjs' }],
@@ -1041,7 +1041,7 @@ describe('makrai-auditlog-ship.sh', () => {
     });
   });
 
-  // Names never go backwards (S4-1): each hour's file is named at max(now, the last name shipped
+  // Names never go backwards: each hour's file is named at max(now, the last name shipped
   // + 1 s), so a clock that stepped back cannot name a file into the past, where retention, which
   // works by name, would delete it early, and the reconcile would never fetch it.
   it('names the file of a run 200 days back just after the previous one, so the clear that follows does not free it (S4-1)', () => {
@@ -1161,7 +1161,7 @@ describe('makrai-auditlog-ship.sh', () => {
     });
   });
 
-  // S5-1: a clock that stepped back across a run has no last-run time to give it away after the
+  // A clock that stepped back across a run has no last-run time to give it away after the
   // owner's clear, and a hold with another reason already standing kept only its first reason. The
   // reconcile fetches the jumped file but reads each line by its own time, so a login stamped with
   // the wrong clock is never checked: the owner's review is the control, and the hold is what sends
@@ -1406,7 +1406,7 @@ describe('what the ship exports is named where it is described (S3-3, L3-1)', ()
       expect(readme, `the README names ${exe}`).toContain(exe);
     }
     expect(header).toContain('pkexec');
-    // By content too (L4-1): the authpriv facility, named in both places.
+    // By content too: the authpriv facility, named in both places.
     expect(ship).toContain('+ SYSLOG_FACILITY=10');
     expect(header).toContain('SYSLOG_FACILITY=10');
     expect(readme).toContain('SYSLOG_FACILITY=10');
@@ -1535,7 +1535,7 @@ describe('makrai-auditlog-reconcile.sh', () => {
       expect(last).toContain('operatorSessions=1 rootPasswordChanges=0 rowsWithoutShipped=0 preVerboseLogins=0 backdatedRows=0 futureRows=0 futureNamedFiles=0');
       expect(r.curl).toContain(`url = "${RECONCILE_PING}"\n`);
       expect(r.curl).not.toContain('/fail');
-      // The nightly mail carries the two counts the owner reviews (F-30), and no other data.
+      // The nightly mail carries the two counts the owner reviews, and no other data.
       expect(r.curl).toContain('audit reconcile passed: operatorSessions=1 rootPasswordChanges=0');
       expect(r.curl).not.toContain('203.0.113');
       expect(r.curl).not.toContain(FP);
@@ -1548,7 +1548,7 @@ describe('makrai-auditlog-reconcile.sh', () => {
 
   it('NFR-INT-08: a SEAL_CREATED entry in a shipped file counts as a record and changes no other reconcile count', () => {
     // A seal is a record (SRS records retention lists seals with decisions and findings), so the entry raises
-    // records= by one. Every other count of the window is the same with and without it (ruling on OPS-HOST-1).
+    // records= by one. Every other count of the window is the same with and without it.
     const sealEntry = {
       __CURSOR: 's=seal;i=1',
       __REALTIME_TIMESTAMP: usAt(iso(ago(1.9))),
@@ -1584,7 +1584,7 @@ describe('makrai-auditlog-reconcile.sh', () => {
       expect(fetch).toContain('--exclude=*');
       // psql reads the rows with the to_char rendering the hash covers, as ONE contiguous seq
       // range: from the row after the stored seq, or from the first row dated from the tolerance
-      // before the window's start to the newest file's time, whichever is lower (L3-2); the row
+      // before the window's start to the newest file's time, whichever is lower; the row
       // just before the first of them; the stored seq's row; and max(seq).
       expect(r.psqlStdin).toContain(`to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
       expect(r.psqlStdin).toContain('detail::text');
@@ -1790,7 +1790,7 @@ describe('makrai-auditlog-reconcile.sh', () => {
 
   it('reads the switch and the verbose marker as absent when their files are', () => {
     withSandbox((s) => {
-      // A keyboard-interactive-only login: before install A, that is how a two-factor login looked.
+      // A keyboard-interactive-only login: before sshd logged at VERBOSE, that is how a two-factor login looked.
       const extra = [{ __CURSOR: 'c8', __REALTIME_TIMESTAMP: usAt(iso(ago(1.7))), _PID: '5400', _COMM: 'sshd', SYSLOG_IDENTIFIER: 'sshd', MESSAGE: 'Accepted keyboard-interactive/pam for root from 203.0.113.70 port 40100 ssh2' }];
       const { env } = arrange(s, { extra, verbose: false });
       const r = run(s, RECONCILE, [], { env });

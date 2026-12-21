@@ -6,11 +6,11 @@ import type { ResourcesFile } from '../types/content';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 
 /**
- * Task 9 of units/C-TPL.md. Every template that data/resources.json lists as passed (FR-SUG-06) is opened as the server
- * serves it. The served bytes must equal the entry's sha256 (T3: served bytes equal reviewed bytes), and axe-core reports
+ * Every template that data/resources.json lists as passed (FR-SUG-06) is opened as the server
+ * serves it. The served bytes must equal the entry's sha256 (served bytes equal reviewed bytes), and axe-core reports
  * no serious or critical violation at a desktop and a phone width (NFR-A11Y-01). A failed entry is held back, not served,
  * so it is not visited. The file list is read from the resources file, so a template added there is checked without
- * editing this spec; each path is checked against the contract pattern before it is visited.
+ * editing this spec; each path is checked against the `FILE` pattern before it is visited.
  */
 const FILE = /^\/templates\/[A-Za-z0-9._-]+\.html$/;
 const passed = (JSON.parse(readFileSync(join(process.cwd(), 'data', 'resources.json'), 'utf8')) as ResourcesFile).templates.filter(

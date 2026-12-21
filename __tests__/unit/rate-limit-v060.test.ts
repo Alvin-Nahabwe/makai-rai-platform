@@ -123,7 +123,7 @@ describe('v0.6.0 rate-limit keys', () => {
     // ... except the per-account session-read keys.
     expect(Object.keys(RATE_LIMITS).filter((k) => k.includes('/api/auth')).sort()).toEqual(['GET:/api/auth/session$', 'POST:/api/auth/session$']);
     expect(limitOf('POST', '/api/v1/orgs')).toEqual({ window: HOUR, max: 5, keyBy: 'userId' });
-    // RM removes this key with the assessment routes.
+    // This key is removed with the assessment routes.
     if ('POST:/api/v1/orgs/*/assessments/*/evidence' in RATE_LIMITS) {
       expect(limitOf('POST', '/api/v1/orgs/a/assessments/x/evidence')).toEqual({ window: 60_000, max: 10, keyBy: 'userId' });
     }
@@ -159,7 +159,7 @@ describe('the proxy 429 at the end of a window', () => {
   });
 });
 
-// route 20 (contract Routes row 20, Rate-limit keys; owner question B4): only the key 'GET:/api/v1/orgs/*/export', only a navigation
+// Only the key 'GET:/api/v1/orgs/*/export', only a navigation
 const ORG = 'acme-health';
 const PID = '3f2b8c1e-5a47-4d0b-9e61-7c2d4a9b0f13';
 const NAV = { 'sec-fetch-mode': 'navigate' };

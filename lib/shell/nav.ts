@@ -6,19 +6,19 @@ import { STAGES, type Stage } from '@/types/record';
 /**
  * The rail's items and the role under the person's name, as pure functions of the address and
  * the person's own data: no React, no data access, no storage. Every address is a fixed application path or is built from one
- * slug through orgHref (lib/org-nav.ts) (security obligation T5). That slug is railOrgSlug's: the address's own slug, or else
- * (S4) one of the person's own organisations, matched by slug against ShellData.orgs (their active memberships): the last
+ * slug through orgHref (lib/org-nav.ts). That slug is railOrgSlug's: the address's own slug, or else
+ * one of the person's own organisations, matched by slug against ShellData.orgs (their active memberships): the last
  * one seen in an address while the shell stayed mounted, or the server's homeSlug. Nothing else is a source of a slug, and
  * every organisation address still passes requireOrgContext at the /orgs/[slug] layout: a link grants nothing.
  */
 
-/** Whether a slug is one of the person's own organisations: an array match, never a property lookup (`__proto__`, T3). */
+/** Whether a slug is one of the person's own organisations: an array match, never a property lookup (`__proto__`). */
 function isOwn(slug: string | null, orgs: readonly ShellOrg[]): slug is string {
   return slug !== null && orgs.some((o) => o.slug === slug);
 }
 
 /**
- * S4 rule 2: the last of the person's own organisations seen in an address. An address in one of them replaces what was
+ * The last of the person's own organisations seen in an address. An address in one of them replaces what was
  * remembered; any other address (Help, My account, Guidance, an organisation the person is not in) keeps it.
  */
 export function rememberOrgSlug(previous: string | null, pathname: string, orgs: readonly ShellOrg[]): string | null {
@@ -27,10 +27,10 @@ export function rememberOrgSlug(previous: string | null, pathname: string, orgs:
 }
 
 /**
- * The organisation the rail links to (S4), in this order: the address's slug (as before; the /orgs/[slug] layout decides
+ * The organisation the rail links to, in this order: the address's slug (as before; the /orgs/[slug] layout decides
  * whether the person may be there); else the last of their own organisations seen while the shell stayed mounted; else the
  * server's homeSlug (the organisation `/` would send them to); else none, and the organisation links stay `/` (the
- * chooser). The last two are used only when they are among the person's own organisations (T1).
+ * chooser). The last two are used only when they are among the person's own organisations.
  */
 export function railOrgSlug(
   pathname: string,
@@ -45,14 +45,14 @@ export function railOrgSlug(
 }
 
 /**
- * Where the last project a person opened in an organisation is kept. Read and written only by lib/client/lastProject.ts
- * (plan 1A Task 12, L2-64), which this module re-exports the key from and otherwise leaves alone: it stays storage-free.
+ * Where the last project a person opened in an organisation is kept. Read and written only by lib/client/lastProject.ts,
+ * which this module re-exports the key from and otherwise leaves alone: it stays storage-free.
  */
 export { LAST_PROJECT_PREFIX, LAST_PROJECT_KEY } from '@/lib/client/lastProject';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Whether a value is a string shaped like a UUID: the one test the Findings link and the Projects page share (L2-65). */
+/** Whether a value is a string shaped like a UUID: the one test the Findings link and the Projects page share. */
 export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);
 }
@@ -71,11 +71,11 @@ export function findingsHref(orgSlug: string, lastProjectId: string | null): str
 type Draft = Omit<RailItem, 'label' | 'current'>;
 
 /**
- * The rail's items, in order. The MAK-AI administrator has Organisations and Accounts (S-23, S-25, SRS line 1514) and no
+ * The rail's items, in order. The MAK-AI administrator has Organisations and Accounts (S-23, S-25) and no
  * organisation item (FR-ORG-03); a person in an organisation has Home, Projects, Findings and Guidance, then Members and
  * Organisation details; an account in no organisation has only Guidance (SRS 7.1.1). My account comes last for everyone.
  * Help follows Guidance for a person in an organisation and for an account in none; the
- * administrator's rail has none (answer iv). At most one item is current.
+ * administrator's rail has none. At most one item is current.
  */
 export function railItems(input: {
   pathname: string;

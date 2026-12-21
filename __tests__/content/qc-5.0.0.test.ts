@@ -1,11 +1,11 @@
 /**
- * Content tests of the 5.0.0 texts that CNT's validateContentVersion does not check.
- * QC-01's lengths and sentence limits, QC-02's coverage and the basic QC-06 rule are CNT's (lib/content/validate.ts).
- * No test here asserts a question count: counts are read from the content (call R-62).
+ * Content tests of the 5.0.0 texts that validateContentVersion does not check.
+ * QC-01's lengths and sentence limits, QC-02's coverage and the basic QC-06 rule are checked there
+ * (lib/content/validate.ts). No test here asserts a question count: counts are read from the content.
  *
- * This file reads the real bundle (contract "Content bundle", the fixture rule: only CNT and C-TXT call loadContent
- * on it). "New text" is every expected practice, "why this is asked", reason prompt and evidence example, and every
- * stem, help text and example that differs from v0.5.0 (`data/questionBank.json`, the d13be0c bank).
+ * This file reads the real bundle, not the fixture one the test setup points the other tests at. "New text" is every
+ * expected practice, "why this is asked", reason prompt and evidence example, and every stem, help text and example that
+ * differs from v0.5.0 (`data/questionBank.json`, the d13be0c bank).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -23,8 +23,7 @@ import { sentences, words } from './helpers/text';
 vi.unmock('@/lib/content/root');
 
 const c = loadContent('5.0.0');
-// The framework's own area and control names, exempt where they appear verbatim (coordinator ruling, 5 Nov 2026,
-// on the owner's sitting 2 answer T4 "allow"); read from the 5.0.0 file at test time.
+// The framework's own area and control names, exempt where they appear verbatim; read from the 5.0.0 file at test time.
 const names = readFrameworkNames('data/content/5.0.0/assessmentAreas.json');
 const claimsIn = (text: string) => claimsOutsideNames(text, names);
 const questions = [...c.questions.values()];
@@ -60,9 +59,9 @@ function allQuestionStrings(q: LoadedQuestion): Array<{ field: string; text: str
   return out;
 }
 
-// SRS 10.1.5 (lines 3986-3999), transcribed: code, the status its prefix names, label, use it when, the reason must say.
+// SRS 10.1.5, transcribed: code, the status its prefix names, label, use it when, the reason must say.
 // Inline code marks of the SRS (backticks) are dropped; the words are the SRS's, except na_answered_elsewhere's
-// "use it when", which drops "(10.1.9)" (owner, sitting 2, 5 Nov 2026 13:29 EAT, T2: "Accept as proposed").
+// "use it when", which drops "(10.1.9)".
 const SRS_REASON_CODES: ReasonCodeEntry[] = [
   {"code": "na_no_personal_data", "status": "not_applicable", "label": "No personal data is involved", "useWhen": "The project holds no information that could identify a person. Set by the platform on Q-PP-13 and Q-PP-14 when the gate is \"no\".", "reasonMustSay": "How you know: which data you checked."},
   {"code": "na_no_people_affected", "status": "not_applicable", "label": "The system makes no decisions or predictions about people", "useWhen": "Its outputs are about things (crops, roads, weather) and no person is judged by them.", "reasonMustSay": "Who uses the outputs, and why no person is affected. Use carefully: a crop model's errors still fall on farmers."},
@@ -80,15 +79,14 @@ const SRS_REASON_CODES: ReasonCodeEntry[] = [
   {"code": "ny_other", "status": "not_yet", "label": "Other", "useWhen": "None of the above.", "reasonMustSay": "Why the practice is not yet in place."}
 ] as ReasonCodeEntry[];
 
-// SRS 10.3.9 (lines 4499-4501), verbatim, except mitigation_plan, reworded with the CW-02 checker's text (owner,
-// sitting 2, 5 Nov 2026 13:29 EAT, T1: "Accept as proposed"): no "ratings", and no sentence over 30 words.
+// SRS 10.3.9, verbatim, except mitigation_plan, reworded: no "ratings", and no sentence over 30 words.
 const SRS_DOCUMENT_HELP = {
   data_card: 'Teams use this as the description of the data in a data transfer agreement, or as dataset documentation for a conference or repository. Check what your requester asks for.',
   model_card: "Teams paste this into a model card on a repository such as Hugging Face, or use it to answer a venue's checklist. It informs, but does not replace, a regulator's technical file.",
   mitigation_plan: 'Teams use this where a protocol, a data protection impact assessment or a funder asks for the risks and the measures against them. A plan from a later seal can go with an annual renewal or an amendment. The platform does not estimate likelihood or impact: if your template asks for them, add them outside the platform.',
 };
 
-// SRS 10.1.6 (line 4015), the gate's expected practice, verbatim.
+// SRS 10.1.6, the gate's expected practice, verbatim.
 const GATE_PRACTICE = 'The team checked every field and file it will hold, including free text, images and audio, for anything that could identify a person directly or in combination with other data, and recorded the answer.';
 
 describe('content 5.0.0 texts', () => {
@@ -110,7 +108,7 @@ describe('content 5.0.0 texts', () => {
   });
 
   it('QC-03 FR-PUB-01: no question string holds a claim outside the allow-list, read as the lint reads it (AL-7 stems by id, exact path entries)', () => {
-    // The lint's rule (C4 F6): an { id } entry exempts only that question's text; a { path, text } entry exempts only
+    // The lint's rule: an { id } entry exempts only that question's text; a { path, text } entry exempts only
     // the string at that path with exactly that text (for example Q-PO-11's three options). Nothing else is skipped.
     const allowlist = JSON.parse(readFileSync('__tests__/lint/claim-allowlist.json', 'utf8')) as Array<{ id?: string; path?: string; text?: string }>;
     const allowedStems = new Set(allowlist.flatMap((e) => (typeof e.id === 'string' ? [e.id] : [])));
@@ -187,7 +185,7 @@ describe('content 5.0.0 texts', () => {
   it('QC-03 NFR-SEC-11: no text holds markup: questions, module titles and descriptions, reason codes and document help lines', () => {
     const markup = (t: string) => /[<>]|javascript:/i.test(t);
     const marked = questions.flatMap((q) => allQuestionStrings(q).filter((s) => markup(s.text)).map((s) => `${q.id}.${s.field}`));
-    // C4 SEC-2: the other user-facing hashed texts.
+    // The other user-facing hashed texts.
     const bankRaw = JSON.parse(readFileSync('data/content/5.0.0/questionBank.json', 'utf8')) as { stages: Record<string, { modules: Array<Record<string, unknown>> }> };
     const modules = Object.values(bankRaw.stages).flatMap((st) => st.modules);
     expect(modules.length).toBeGreaterThan(0);
@@ -231,7 +229,7 @@ describe('content 5.0.0 texts', () => {
   });
 
   it('QC-06 FR-CNT-06: kept follow-up help texts do not assume an earlier shortfall', () => {
-    // OD-08 (owner, 5 Nov 2026): all six follow-ups were merged, so 5.0.0 holds none and the rule below checks nothing.
+    // All six follow-ups were merged, so 5.0.0 holds none and the rule below checks nothing.
     // The first assertion makes that a stated fact rather than an accident.
     const followUps = questions.filter((q) => /-EXTRA-/.test(q.id));
     expect(followUps.map((q) => q.id)).toEqual([]);
@@ -245,7 +243,7 @@ describe('content 5.0.0 texts', () => {
   });
 
   it('QC-08 W8: no sentence of new text is longer than 30 words, except the gate text SRS 10.1.6 fixes verbatim', () => {
-    // The gate's expected practice is SRS line 4015 word for word (QC-01 above), one sentence of 34 words.
+    // The gate's expected practice is SRS 10.1.6 word for word (QC-01 above), one sentence of 34 words.
     const long = newTexts().filter((t) => t.text !== GATE_PRACTICE).flatMap((t) => sentences(t.text).filter((s) => words(s) > 30).map((s) => `${t.where} (${words(s)} words): ${s}`));
     expect(long).toEqual([]);
   });

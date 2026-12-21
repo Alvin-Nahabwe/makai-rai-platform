@@ -18,8 +18,7 @@ import { toResponse } from '@/lib/http/toResponse';
  * Extracted as its own pure, exported function (rather than left inline in
  * GET below) specifically so it is unit-testable against an input a real
  * `row.filename` can never actually contain: a lone (unpaired) UTF-16
- * surrogate makes `encodeURIComponent` throw a `URIError` (silent-failure-
- * hunter finding, task-7-report.md), but Postgres's UTF8 encoding cannot
+ * surrogate makes `encodeURIComponent` throw a `URIError`, but Postgres's UTF8 encoding cannot
  * represent an unpaired surrogate at all, and Node's own string-to-UTF8
  * boundary silently substitutes U+FFFD for one before a write ever reaches
  * the database (verified live) -- so a value that would trigger the throw
@@ -45,12 +44,12 @@ export function buildContentDisposition(filename: string): string {
 }
 
 /**
- * Contract route row 4: serves one stored file back, only as a checked attachment (FR-EVD-02, NFR-SEC-10). The
+ * Serves one stored file back, only as a checked attachment (FR-EVD-02, NFR-SEC-10). The
  * path that serves attacker-influenced bytes: the type is fixed (`application/octet-stream`), never the stored one;
- * the name goes into the header only through `buildContentDisposition`, with bidi controls stripped (E14); the
+ * the name goes into the header only through `buildContentDisposition`, with bidi controls stripped; the
  * service checks the SHA-256 on every download and refuses with 500 `integrity_failure` before a byte is served
- * (NFR-INT-06), answers 410 once the operator erased the bytes, and 404 alike for a missing, foreign or link item
- * (SEC-03). Every refusal is an error that `toResponse` maps, so each carries its code (and a reference from 500 up).
+ * (NFR-INT-06), answers 410 once the operator erased the bytes, and 404 alike for a missing, foreign or link item.
+ * Every refusal is an error that `toResponse` maps, so each carries its code (and a reference from 500 up).
  */
 export async function GET(
   _req: NextRequest,

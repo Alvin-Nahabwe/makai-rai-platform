@@ -2,12 +2,12 @@ import type { LoadedContent } from '@/types/content';
 import { STAGES, type Stage } from '@/types/record';
 
 /**
- * Which assessment stages apply to a project at its development stage (G7). The table is content's
- * (`LoadedContent.stageApplicability`); content with no table leaves G7 dormant, and then every stage applies.
+ * Which assessment stages apply to a project at its development stage. The table is content's
+ * (`LoadedContent.stageApplicability`); with content that has no table, every stage applies.
  * Pure: no I/O, no clock.
  */
 /**
- * A project's stored development stage that the content's table does not hold (findings release Task 7, fix round 1, sfh M3):
+ * A project's stored development stage that the content's table does not hold:
  * a content or data fault, named, with the project when the caller gives it, so a support reference leads to the row.
  */
 export class UnknownDevelopmentStageError extends Error {

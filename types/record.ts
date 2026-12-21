@@ -20,24 +20,24 @@ export const OUTSIDE_ROLES: readonly OutsideRole[] = [
   'institutional_dpo', 'funder', 'other',
 ];
 export type DeclaredPrecision = 'day' | 'month' | 'year';
-/** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'; the precision is the length (W-3 note 7, SRS line 1909). */
+/** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'; the precision is the length (W-3 note 7). */
 export type DeclaredDate = string;
 /** 'YYYY-MM-DD'. */
 export type CalendarDate = string;
-/** 'YYYY-MM-DDTHH:MM:SS.sssZ' (SRS line 1276). */
+/** 'YYYY-MM-DDTHH:MM:SS.sssZ'. */
 export type UtcInstant = string;
 export type Decider = { kind: 'member'; userId: string } | { kind: 'outside_role'; role: OutsideRole };
 export type ReasonCode = `na_${string}` | `ny_${string}`;
 
 export type EvidenceKind = 'file' | 'link';
-/** 'area': an area finding (findings release design §6.1), its questions in finding_lines. */
+/** 'area': an area finding, its questions in finding_lines. */
 export type FindingSource = 'shortfall' | 'team' | 'area';
 export type FindingState = 'open' | 'closed_mitigation' | 'closed_accepted_risk' | 'withdrawn';
 export type FindingEventKind = 'reopened' | 'withdrawn';
 export type MitigationStatus = 'planned' | 'in_progress' | 'done' | 'cancelled';
 export type MitigationKind = 'action' | 'decision_changed' | 'decision_withdrawn';
 export type DocumentType = 'data_card' | 'model_card' | 'mitigation_plan';
-/** S-18 order, FR-DOC-01 (SRS line 1019). */
+/** S-18 order, FR-DOC-01. */
 export const DOCUMENT_TYPES: readonly DocumentType[] = ['data_card', 'model_card', 'mitigation_plan'];
 export type ReminderKind = 'due' | 'overdue';
 export type ReminderOutcome = 'claimed' | 'sent' | 'failed' | 'opted_out';

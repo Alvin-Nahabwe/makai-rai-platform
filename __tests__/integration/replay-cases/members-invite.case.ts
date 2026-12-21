@@ -4,7 +4,7 @@ import type { InviteMemberResponse } from '../../../types/api';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 25: the owner invites a reviewer; rows() counts the organisation's member invitations. */
+/** The owner invites a reviewer; rows() counts the organisation's member invitations. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/members/route.ts',
   method: 'POST',

@@ -4,7 +4,7 @@ import ts from 'typescript';
 import type { Identity } from '@/lib/auth/identity';
 
 /**
- * Plan 1A Task 11 (ruling L2-50; security obligations T1, T2, T3): what the signed-in layout reads for the shell. One read of
+ * What the signed-in layout reads for the shell. One read of
  * the person's own memberships, one role label per organisation and one for the platform, and only the slug and name of each
  * organisation reach the client. The account's platform role field never does.
  */
@@ -177,7 +177,7 @@ describe('loadShellData', () => {
       expect(shell.homeSlug).toBe('b');
       expect(findUniqueMock).toHaveBeenCalledTimes(1);
       expect(findUniqueMock).toHaveBeenCalledWith({ where: { id: 'user-1' }, select: { lastActiveOrgId: true } });
-      // T2: nothing of the user row reaches the browser but the slug, which is one already in orgs.
+      // Nothing of the user row reaches the browser but the slug, which is one already in orgs.
       expect(JSON.stringify(shell)).not.toContain('org-id-b');
       expect(shell.orgs.map((o) => o.slug)).toContain(shell.homeSlug);
     });

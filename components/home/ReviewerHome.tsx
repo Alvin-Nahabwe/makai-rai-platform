@@ -47,10 +47,10 @@ function Reviews({ base, heading, none, reviews, changed, uses, section }: {
 }
 
 /**
- * A Reviewer's Home: the mitigations assigned to them when there are any (their own work; lane lead, fix
- * round 1), reviews not yet sealed, sealed reviews with changes since, and the findings they raised. Each review is the
- * newest of its stage (the loader). No next step and no recording link (T9.5). Each review list keeps its heading and
- * says when it is empty. Every defined term carries its definition at its first use (`uses`).
+ * A Reviewer's Home: the mitigations assigned to them when there are any (their own work), reviews not yet sealed, sealed
+ * reviews with changes since, and the findings they raised. Each review is the newest of its stage (the loader). No next
+ * step and no recording link. Each review list keeps its heading and says when it is empty. Every defined term carries
+ * its definition at its first use (`uses`).
  */
 export function ReviewerHome({ data, uses }: { data: Extract<HomeData, { variant: 'reviewer' }>; uses: FirstUses }): ReactElement {
   const { base } = data;

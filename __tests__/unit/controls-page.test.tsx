@@ -12,10 +12,10 @@ import { TERM_CONTROL, TERM_MITIGATION, TERM_MODEL_CARD, TERM_RISK_AREA } from '
 
 /** React's escaping of a text child, for the copy's apostrophes and ampersands. */
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/'/g, '&#x27;');
-/** The page's h1: "Controls", the first use of the term on the page (B5). */
+/** The page's h1: "Controls", the first use of the term on the page. */
 const H1 = `<h1><span data-term="${TERM_CONTROL.id}">${GUIDANCE_COPY.titles.controls}</span></h1>`;
 
-// The page calls the gate first (security review 0.7.0, L-1); here it lets every render through.
+// The page calls the gate first; here it lets every render through.
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: vi.fn(async () => ({ userId: 'u-1' })) }));
 vi.mock('@/lib/content/resources', async () => {
   const { RES } = await import('../helpers/suggestionsFixture');
@@ -37,12 +37,12 @@ describe('S-27, the controls page', () => {
     const html = renderToStaticMarkup(await ControlsPage());
     expect(html.match(new RegExp(`data-term="${TERM_MODEL_CARD.id}"`, 'g'))).toHaveLength(1);
     expect(html.match(new RegExp(`data-definition="${TERM_MODEL_CARD.id}"`, 'g'))).toHaveLength(1);
-    // Outside the control names (which the crawl skips, ruling X-1 (3); C-17's is "Model Documentation (Model Card)"), the
+    // Outside the control names (which the crawl skips; C-17's is "Model Documentation (Model Card)"), the
     // marked use is the page's first.
     const text = html.replace(/<h3 class="ctl-card__title">[^<]*<\/h3>/g, '');
     const first = text.search(/model cards?(?![\p{L}\p{N}])/iu);
     expect(text.slice(first - 40, first)).toContain(`<span data-term="${TERM_MODEL_CARD.id}">`);
-    // FX4 (DF I5): the line after the description names its subject before the definition.
+    // The line after the description names its subject before the definition.
     expect(html).toMatch(new RegExp(`<p class="term-line"><span data-term="${TERM_MODEL_CARD.id}">Model card</span>\\. <span class="ui-definition" data-definition="${TERM_MODEL_CARD.id}">[^<]*</span></p><p class="ctl-card__desc">[^<]*model cards?`, 'i'));
   });
 
@@ -74,13 +74,13 @@ describe('S-27, the controls page', () => {
     expect(html).not.toContain('<button');
   });
 
-  // CONSOLIDATED section 4 (D AB45-AB47, EX19): About's "Free toolkits" section is this page's introduction now.
-  // B5: the page opens with the control's Definition under the h1, then the line, each defined term beside its definition.
+  // About's "Free toolkits" section is this page's introduction now.
+  // The page opens with the control's Definition under the h1, then the line, each defined term beside its definition.
   it("UX-13 UX-03: S-27 opens with the line that took over the About page's free toolkits section", async () => {
     const html = renderToStaticMarkup(await ControlsPage());
     const [before, term, after] = GUIDANCE_COPY.controls.introLine;
-    // The h1 is the first use of "control" and its Definition is the next element (spec 6); the line's one defined term,
-    // "mitigation", has its Definition on its own line, the next element (FX4, DF I4: no definition runs on in a sentence).
+    // The h1 is the first use of "control" and its Definition is the next element; the line's one defined term,
+    // "mitigation", has its Definition on its own line, the next element (no definition runs on in a sentence).
     expect(html).toContain(
       `${H1}<p class="ui-definition" data-definition="${TERM_CONTROL.id}">${esc(TERM_CONTROL.definition)}</p>`
       + `<p class="controls-page__intro">${before}<span data-term="${TERM_MITIGATION.id}">${term}</span>${after}</p>`

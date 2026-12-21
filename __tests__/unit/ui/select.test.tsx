@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Select } from '@/components/ui/Select';
 
-/** Select (decision B11: a styled closed control, base-select where supported). */
+/** Select (ADR-0022 decision B11: a styled closed control, base-select where supported). */
 
 /** Select's markup at c1c933b6 for `base` below (no aria-describedby prop): rendered from that commit's file, 15 Nov 2026. */
 const SELECT_AT_070 = "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"s\">Main reason</label><div class=\"ui-field__hint\" id=\"s-hint\">h</div><div class=\"ui-select__wrap\"><select class=\"ui-select\" id=\"s\" name=\"s\" aria-invalid=\"false\" aria-describedby=\"s-hint\"><option value=\"a\">A</option></select><span class=\"ui-select__icon\"><svg class=\"ui-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m6 9 6 6 6-6\"></path></svg></span></div></div>";

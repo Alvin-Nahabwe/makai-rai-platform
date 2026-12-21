@@ -7,7 +7,7 @@ import { toResponse } from '@/lib/http/toResponse';
 import { STAGES, type Stage } from '@/types/record';
 
 /**
- * Contract route 48 (FR-OPS-01; NFR-SEC-02): GET the current version of one question in one stage, as
+ * GET the current version of one question in one stage (FR-OPS-01; NFR-SEC-02), as
  * `{ current: DecisionVersionView | null }`. The synthetic journey reads a fixed decision with it before and
  * after its save; the screens read the same data through the service.
  *

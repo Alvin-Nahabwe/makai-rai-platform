@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createLimiter, LimiterRefusedError, RequestAbortedError, type LimiterTimers } from '@/lib/concurrency/limiter';
 
 /**
- * Task 16 fix (path to outputs; design §5, the workshop): the working report's draft read and render run behind a limiter, so a burst
+ * The working report's draft read and render run behind a limiter, so a burst
  * of downloads never holds more than a few database connections or render threads, and a request waiting for its turn holds nothing:
  * its work has not started. Deterministic: every task is a promise the case settles by hand, no timer decides anything.
  */
@@ -71,7 +71,7 @@ describe('createLimiter', () => {
 });
 
 /**
- * Task 16 fix, round 2 (controller's ruling on review M1, the reviewer's values): a download waits at most 25 s for a permit, at most
+ * A download waits at most 25 s for a permit, at most
  * 40 wait at once, and one whose client has gone is dropped. Every timer here is the case's own (`fakeTimers`), fired by hand.
  */
 type FakeTimer = { id: number; fn: () => void; ms: number };

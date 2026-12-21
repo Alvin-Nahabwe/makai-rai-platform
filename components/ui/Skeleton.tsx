@@ -10,7 +10,7 @@ export type SkeletonProps = {
 
 /**
  * A static placeholder while content loads: nothing moves, no shimmer, because nothing
- * on a page load moves (spec 7.5). The drawn lines are hidden from assistive technology; the label is the one thing read.
+ * on a page load moves. The drawn lines are hidden from assistive technology; the label is the one thing read.
  *
  * The visually hidden `role="status"` line says what is loading to assistive technology that reads it. It is inserted
  * already holding its text, which is often not announced, and no screen reader has confirmed that it is: do not rely

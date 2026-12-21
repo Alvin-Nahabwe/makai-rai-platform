@@ -13,7 +13,7 @@ import { expectNoPersonalData, expectNoThirdPartyRequests, recordRequests } from
 import { expectTargetsAtLeast24px } from './helpers/targetSize';
 
 /**
- * Self-test of the browser helpers (units/H0.md Task H5). Every case builds its own page with
+ * Self-test of the browser helpers. Every case builds its own page with
  * `page.setContent`: the real screens still carry the 7.6.3 defects that UI fixes, so a
  * zero-violation run on them would be red today. No address here names a loopback host with a
  * port, because `__tests__/lint/e2e-no-literal-port.test.ts` forbids that in any e2e file; the
@@ -93,7 +93,7 @@ test('NFR-A11Y-04 (harness): a target hidden by a clipping box is not compared w
 });
 
 test('NFR-A11Y-02 (harness): a focused field under a fixed bar fails the focus check', async ({ page }) => {
-  // The indicator is a `:focus` rule: one that is there whether or not the field has focus shows nothing (SF-11).
+  // The indicator is a `:focus` rule: one that is there whether or not the field has focus shows nothing.
   const covered = (rule: string) => `<html lang="en"><head><style>
     body{margin:0;height:400px}
     input{position:fixed;left:10px;bottom:20px;width:200px;height:30px}
@@ -273,6 +273,6 @@ test('NFR-PERF-01 (harness): the Poor profile is slower again than Constrained',
 });
 
 test('NFR-MNT-03 (harness): the fixture sign-in test sets its own 120 second timeout', () => {
-  // R11-34: the 20 sign-ins took 26.5 s at a machine load of 8.3 and timed out once at 8.5 under the default 30 s.
+  // The 20 sign-ins took 26.5 s at a machine load of 8.3 and timed out once at 8.5 under the default 30 s.
   expect(readFileSync('e2e/fixtures/auth.setup.ts', 'utf8')).toMatch(/setup\.setTimeout\(120_000\)/);
 });

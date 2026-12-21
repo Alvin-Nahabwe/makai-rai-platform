@@ -1,4 +1,4 @@
-/* A status mark (spec 7.2): a shape and its words, both in ink. Status is never colour-coded, so no rule here or
+/* A status mark: a shape and its words, both in ink. Status is never colour-coded, so no rule here or
    elsewhere sets a .ui-mark colour other than --color-mark (__tests__/unit/ui/status-mark.test.tsx). In forced colours
    the shape follows currentColor, which the browser sets to the system text colour, so it stays visible. */
 .ui-mark {
@@ -17,7 +17,7 @@
   color: var(--color-ink);
 }
 
-/* Done (owner's ruling R8, 15 Nov 2026, over spec D4): the sketch's filled green check. The disc is the saved green, which
+/* Done: a filled green check. The disc is the saved green, which
    holds 3:1 or more on the surface and the ground in both themes; the check is the surface colour on it. In forced colours
    the disc is the system text colour and the check the canvas, so the shape stays. */
 .ui-mark__done-disc {

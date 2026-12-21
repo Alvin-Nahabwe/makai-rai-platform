@@ -19,10 +19,10 @@ export function gateRouteOf(props: Pick<GateFrameShared, 'route' | 'routeSlot'>)
 }
 
 /**
- * The column's brand. The owner's ruling (I-3, 15 Nov): the MAK-AI logo with the platform's name under it, as the rail
- * draws it (lane 3's components/layout/logos.ts, the white variant, drawn only on navy). No link here: the frame links only
- * to Help (T1.3). The logo is decorative beside the visible name, so its alt is empty. `name` is the signed-in frame's;
- * public pages have the light header's name instead, so the column does not say it twice.
+ * The column's brand: the MAK-AI logo with the platform's name under it, as the rail draws it
+ * (components/layout/logos.ts, the white variant, drawn only on navy). No link here: the frame links only to Help. The
+ * logo is decorative beside the visible name, so its alt is empty. `name` is the signed-in frame's; public pages have the
+ * light header's name instead, so the column does not say it twice.
  */
 export function GateBrand({ name }: { name?: ReactNode }): ReactElement {
   return (
@@ -37,7 +37,7 @@ export function GateBrand({ name }: { name?: ReactNode }): ReactElement {
 
 /**
  * The gate frame's public variant (GateFrame variant="public"), in a module of its own so that a public page can draw it
- * without the signed-in frame (the owner's ruling of 15 Nov 15:35, the lean frame): this module brings only the public
+ * without the signed-in frame: this module brings only the public
  * sheet, ./gate.css, and no client code. GateFrame draws its public variant with it, so the two cannot drift; S-04 imports
  * it directly and so loads neither the signed-in sheet nor the sign-out's code.
  *

@@ -12,9 +12,8 @@ import * as a100 from '../fixtures/old-drafts/draft-a100eb63';
 import { openDraftStore as openOldStore } from '../fixtures/old-drafts/drafts-store-v0.11.0';
 
 /**
- * Answer cost, Task 3 (design 2026-11-22 section 2 item 1 and section 8 "Browser drafts and the defaults"): the answer
- * form opens with "Decided by" and "Decided on" filled in, and a browser draft keeps who and when only when the person
- * changed them in it.
+ * The answer form opens with "Decided by" and "Decided on" filled in, and a browser draft keeps who and when only
+ * when the person changed them in it.
  */
 const T = { day: '22', month: '11', year: '2026' };
 const VIEWER = 'u-me';
@@ -72,8 +71,8 @@ describe('answer cost 3: the answer form opens with who and when filled in', () 
 });
 
 /**
- * D-425 (DEFERRED_REGISTER; owner, 23 Nov 2026, "Open, date empty"): on a change whose kept decider is not the viewer,
- * "Decided on" opens empty, as in v0.9.0, so one press of Save cannot record that person deciding today.
+ * On a change whose kept decider is not the viewer, "Decided on" opens empty, as in v0.9.0, so one press of Save
+ * cannot record that person deciding today.
  */
 describe('D-425: a change of someone else\'s decision opens with the date empty', () => {
   const byViewer = { ...PANEL, current: { ...BY_MEMBER, decidedBy: { kind: 'member', user: { userId: VIEWER, name: 'Amina N.', formerMember: false } } as never } };
@@ -243,7 +242,7 @@ describe('answer cost 3: patchDraft records that the person changed who or when'
 });
 
 /**
- * Design 2026-11-22 section 8, "A defaulted date in a draft from an earlier day becomes today", over whole stored records: the new
+ * A defaulted date in a draft from an earlier day becomes today, over whole stored records: the new
  * build's writes go through `stampDraft`, its restore is told whether the record it read carries that stamp, and the old builds
  * read and write through their own code (fixtures above). Old builds rebuild the outer record from scratch on every write, with
  * exactly the five fields below (components/decision/DecisionForm.tsx `keep({...})` calls at v0.9.0 and v0.11.0), so the stamp

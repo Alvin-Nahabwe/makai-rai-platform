@@ -14,8 +14,7 @@ import { TERM_FINDING, TERM_MITIGATION, TERM_SEAL, TERM_STAGE_REVIEW } from '@/l
 import { webLink } from '@/lib/evidence/format';
 
 /**
- * The read-only question page (plan 1C Task 7, decision C12; the Route rebuild's lane 1 Task 3, to
- * directions/surfaces/viewer-reading.png): a person who may not record (a Reviewer, a Viewer, any role in an archived
+ * The read-only question page: a person who may not record (a Reviewer, a Viewer, any role in an archived
  * project) reads "What the team decided" as one white card, then what is still open on the question directly under it;
  * the reader's aside (the sealed copy, the one line that says why there is no form, the way on to the next question)
  * opens the guidance column. ReadingDecision, OpenWorkList, ReadingAside and QuestionFindingLink are the REAL ones here;
@@ -36,7 +35,7 @@ vi.mock('@/lib/auth/context', () => ({ requireOrgContextFor: (...a: unknown[]) =
 vi.mock('@/lib/question/panel', () => ({ loadQuestionPanel: (...a: unknown[]) => loadQuestionPanel(...a) }));
 vi.mock('@/lib/question/openWork', () => ({ loadQuestionOpenWork: (...a: unknown[]) => loadQuestionOpenWork(...a) }));
 // The route column's stage list is not this file's subject: its load answers the fixture stage with nothing
-// recorded (the page refuses a null one, lane 1 Task 1).
+// recorded (the page refuses a null one).
 vi.mock('@/lib/question/stagePage', async () => {
   const { stageFixture } = await import('../helpers/stageFixture');
   return { loadStagePage: async () => stageFixture() };
@@ -122,7 +121,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
       // The evidence is a part of the card, not a landmark of its own: a div with its heading.
       expect(c).toContain('<div class="reading-evidence"><h3>Evidence</h3>');
       expect(c).not.toMatch(/<section[^>]*aria-labelledby="s12-evidence"/);
-      // Who decided, bold under the quotation; who entered it, quietly, with the received time (principle 4: both pairs).
+      // Who decided, bold under the quotation; who entered it, quietly, with the received time (both pairs).
       expect(c).toMatch(/<figcaption class="reading-decision__decided">Decided by Joseph Mugisha<span aria-hidden="true"> · <\/span>18 Feb 2026<\/figcaption>/);
       expect(c).toContain('Entered by: Joseph K.');
     }
@@ -146,8 +145,8 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     const m = main(html);
     expect(m).toContain('<section data-region="current-decision" aria-labelledby="s12-current-decision" class="reading-decision"><div class="reading-decision__head"><h2 id="s12-current-decision">What the team decided</h2>');
     expect(m).toContain('<section data-region="open-work" aria-labelledby="s12-open-work" class="still-open"><h2 id="s12-open-work">Still open on this question: 2 findings</h2>');
-    // The main column holds the question, the card, what is still open (spec 9.3: directly under the decision; design fix
-    // S4-N2) and a Reviewer's raise link after it, in that order and nothing else:
+    // The main column holds the question, the card, what is still open (directly under the decision) and a Reviewer's
+    // raise link after it, in that order and nothing else:
     // the seal note (a sentence about saving) and the foot's way on are the writer's; the reader's way on is in the aside.
     // A Viewer gets no finding link.
     expect(regions(m)).toEqual(['question', 'current-decision', 'open-work', 'finding-link']);
@@ -202,8 +201,8 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     const c = card(await render(VIEWER));
     expect(c).toMatch(/<a class="reading-evidence__link" href="https:\/\/example.org\/a" rel="noopener noreferrer"><bdi>Audit report<\/bdi> <span class="reading-evidence__host">\(example.org, opens another site\)<\/span><svg class="ui-icon"/);
     expect(textOf(c)).not.toContain('https://example.org/a');
-    // A link the person gave no name is named by its address once, and still shows its host (silent-failure review of
-    // 4e544208, finding 2: a look-alike or user:password@ address fools the eye without it).
+    // A link the person gave no name is named by its address once, and still shows its host (a look-alike or
+    // user:password@ address fools the eye without it).
     const bare = card(await render({ ...VIEWER, current: { ...CURRENT, evidence: [{ ...LINK, label: null }] } }));
     expect(textOf(bare).split('https://example.org/a')).toHaveLength(2);
     expect(textOf(bare)).not.toContain('(https://');
@@ -301,11 +300,11 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(rule('.reading-evidence__link')).not.toMatch(/display:\s*inline-flex/);
     expect(css).not.toContain('--font-size-legal');
     expect(readFileSync('components/question/OpenWorkList.css', 'utf8')).not.toContain('--font-size-legal');
-    // Design review 3 S4-N8: a definition line is small print wherever it sits. `.reading-aside p` (body size) would win
+    // A definition line is small print wherever it sits. `.reading-aside p` (body size) would win
     // over a bare `.reading-def` in the sealed copy, so the definition's rule matches it in specificity and comes later.
     expect(rule('p.reading-def')).toMatch(/font-size:\s*var\(--font-size-small\)/);
     expect(css.indexOf('p.reading-def {')).toBeGreaterThan(css.indexOf('.reading-aside p {'));
-    // Design review 2: no 15 px step either; every size is on the ramp (body 16, small 14), through its token.
+    // No 15 px step either; every size is on the ramp (body 16, small 14), through its token.
     for (const sheet of [css, readFileSync('components/question/OpenWorkList.css', 'utf8')]) {
       expect(sheet).not.toMatch(/0\.9375rem|15px/);
       for (const m of sheet.matchAll(/font-size:\s*([^;]+);/g)) expect(m[1]).toMatch(/^var\(--font-size-(body|small|h2|h3)\)$/);
@@ -326,7 +325,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(c).toContain('data-mark-kind="no_decision"');
     expect(c).toContain('>History: 3 versions</a>');
     // A seal can hold the withdrawal (lib/seal/manifest.ts puts the current version in the seal whatever its status): the
-    // card keeps its seal marker and the aside its sealed copy (silent-failure review of c46d69f4, finding 1).
+    // card keeps its seal marker and the aside its sealed copy.
     expect(c).toContain('In seal 1 of Pre-processing review 1');
     expect(aside(await render({ ...VIEWER, current: withdrawn, historyCount: 3 }))).toContain('Seal 1 of Pre-processing review 1 keeps version 3 of this decision.');
     // The version the seal keeps is the withdrawal, version 3: the card names it on its version line, as the history page
@@ -392,7 +391,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     const decision = html.match(/<section data-region="current-decision"[\s\S]*?<\/section>/)![0];
     expect(decision).toContain('data-mark-kind="done"');
     const svg = /<svg[^>]*>([\s\S]*?)<\/svg>/.exec(decision)![1];
-    // The kit's shape for done (status-mark.test.tsx's EXPECTED_SHAPES; owner's ruling R8, 15 Nov 2026): the disc and the
+    // The kit's shape for done (status-mark.test.tsx's EXPECTED_SHAPES): the disc and the
     // check, each painted by its own class in StatusMark.css, no colour in the markup.
     const shapes = [...svg.matchAll(/<(\w+)\b/g)].map((m) => m[1]);
     expect(shapes).toEqual(['circle', 'path']);

@@ -5,7 +5,7 @@ import { testDb } from '../../helpers/db';
 import { addProject } from '../../helpers/recordFixture';
 
 /**
- * Contract route row 22: the owner unarchives a project; the case starts with both projects archived and rows()
+ * The owner unarchives a project; the case starts with both projects archived and rows()
  * counts the archived ones, which falls by exactly one.
  */
 export const replayCase: ReplayCase = {

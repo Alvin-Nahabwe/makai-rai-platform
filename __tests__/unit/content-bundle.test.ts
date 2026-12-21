@@ -6,14 +6,14 @@ import { validateContentVersion } from '@/lib/content/validate';
 import { proposalStatus, withApprovedCopy } from '../content/helpers/draft-proposal';
 
 /**
- * The structure of the versioned content directory (SRS 10.1.1, ADR-C9; contract "Content bundle").
+ * The structure of the versioned content directory (SRS 10.1.1, ADR-C9).
  *
  * Every version index.json lists goes through the content check, `validateContentVersion`, without the completeness
- * rules (the companion texts and sign-offs are C-TXT's, and `content-release.test.ts` enforces them once any sign-off
+ * rules (`content-release.test.ts` enforces the companion texts and sign-offs once any sign-off
  * exists). The check builds each version with the loader's own parser over plain file reads of the committed files,
  * never the fixture bundle, and holds it to the backbone, the mapping and the ids of the 4.0.0 baseline at data/, or
- * of the approved question-set proposal once C-TXT commits one. Counts and ids are read from the content (call
- * R-62), never written here. The https and QC-05 cases read the files as JSON themselves, a second root beside the
+ * of the approved question-set proposal once one is committed. Counts and ids are read from the content,
+ * never written here. The https and QC-05 cases read the files as JSON themselves, a second root beside the
  * checker's.
  */
 const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
@@ -69,7 +69,7 @@ describe('content check: a mapping key and a resource type the pages would drop 
   const FIXTURE = '__tests__/fixtures/content/0.0.1-fixture';
   const roots: string[] = [];
   afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-  /** A copy of H0's fixture bundle with one file edited, checked as the release check checks a version. */
+  /** A copy of the fixture bundle with one file edited, checked as the release check checks a version. */
   function problemsAfter(file: 'questionBank.json' | 'assessmentAreas.json', edit: (j: Json) => void): string[] {
     const root = mkdtempSync(join(tmpdir(), 'content-key-')); roots.push(root);
     const dir = join(root, '0.0.1-fixture');   // the directory name is the version

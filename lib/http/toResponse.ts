@@ -75,7 +75,7 @@ function unavailableCause(e: unknown): string | undefined {
  * throw, every `AppError` (lib/http/errors.ts) and an unreachable database
  * to their HTTP status and `code` — and nothing else: an error that is none
  * of these is NOT this function's to interpret, so it is never laundered into
- * a 4xx (AGENTS.md §2: investigate a failure, don't paper over it with a broad
+ * a 4xx (investigate a failure, don't paper over it with a broad
  * catch). It is a bug, and it answers 500 `internal_error` with a support
  * reference. The bug stays visible in the same single REQUEST_FAILED line,
  * which carries the error's class name, code and code locations, never its
@@ -99,7 +99,7 @@ function unavailableCause(e: unknown): string | undefined {
 export function toResponse(e: unknown): NextResponse {
   if (e instanceof AppError) {
     // `error` and `code` come after `extra` so a caller's `extra` can never replace them. `reference` comes last for
-    // the same reason (round 9c): the value in the body is the one in the log line, whatever a caller passed.
+    // the same reason: the value in the body is the one in the log line, whatever a caller passed.
     if (e.status >= 500) {
       const reference = stampReference(e);
       // `logCause`: a fixed word a subclass may carry for the log line only (logRequestFailure keeps it only where it allows it).

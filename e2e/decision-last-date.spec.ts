@@ -4,9 +4,8 @@ import { actAsSeat, backToQuestion, expectMovedOn, fillValid, openQuestionIn, op
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 
 /**
- * I5, as the owner ruled it on 15 Nov 2026, 19:30 ("Empty, show last date"): after a save, the card for the next version names
- * the current version's date at its precision beside the date boxes, in the group's description. On 22 Nov 2026 the owner's
- * "Prefill today" replaced the empty boxes: they now open at the device's today, behind Change. The line stays, and Today is still offered.
+ * After a save, the card for the next version names the current version's date at its precision beside the date boxes, in the
+ * group's description. The date boxes open at the device's today, behind Change. The line stays, and Today is still offered.
  */
 const Q = 'Q-PP-01';
 const F = DECISION_FORM_COPY;

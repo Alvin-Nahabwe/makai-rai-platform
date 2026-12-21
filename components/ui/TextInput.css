@@ -1,6 +1,6 @@
 /* A form field: label, the hint above the control, the control, then the error. Shared by every control
-   of the kit. Errors are ink and bold with the triangle-alert icon, and the control's border becomes 2 px ink (decision
-   B5); red is the overdue date's alone. */
+   of the kit. Errors are ink and bold with the triangle-alert icon, and the control's border becomes 2 px ink
+   (ADR-0022 decision B5); red is the overdue date's alone. */
 .ui-field {
   display: grid;
   gap: var(--space-2);

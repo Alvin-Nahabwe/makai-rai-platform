@@ -1,6 +1,6 @@
 /**
  * The display words of the derived project fields, in one module so the issued document and the project form
- * cannot differ (owner default B37, FR-DOC-02). Constants only and no imports, so a client component can import
+ * cannot differ (FR-DOC-02). Constants only and no imports, so a client component can import
  * it. The dataset size keys are the `DatasetSize` enum's values, in the enum's order (prisma/schema.prisma:58-64).
  */
 export const DATASET_SIZE_WORDS: Readonly<Record<'small_lt1k' | 'medium_1k_100k' | 'large_100k_1m' | 'very_large_gt1m' | 'unknown', string>> = {

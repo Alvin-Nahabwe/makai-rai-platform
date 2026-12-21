@@ -6,7 +6,7 @@ import { formatDay, formatTime } from '@/lib/format/dates';
 import { reviewStateLine } from './reviewText';
 
 /**
- * Times in the device's zone (7.5.8, G-11; C4 CR-3). A server page can format only in the server's zone, so these
+ * Times in the device's zone (7.5.8). A server page can format only in the server's zone, so these
  * render the server's text first, which hydration matches exactly, and the browser's own text once hydrated
  * (useSyncExternalStore: the server snapshot during hydration, then the client's).
  */

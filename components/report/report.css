@@ -1,5 +1,5 @@
 /*
- * The working report on screen (components/report/WorkingReportView.tsx; path to outputs, design G1). Every value is a token of
+ * The working report on screen (components/report/WorkingReportView.tsx). Every value is a token of
  * app/globals.css, so both themes follow. A reading page: one column at the reading measure's width, headings in the project page's
  * steps, no card around a section and no colour that stands for a status.
  */
@@ -10,7 +10,7 @@
 }
 
 /*
- * The draft line (anti-goal 1). On screen it sticks to the top of the scroll area, so it is in the viewport wherever the report is
+ * The draft line. On screen it sticks to the top of the scroll area, so it is in the viewport wherever the report is
  * scrolled to; the frame that scrolls is an ancestor with no sticky box of its own. The border and the words carry it, not a colour.
  */
 .report-draft {
@@ -27,7 +27,7 @@
 }
 
 /*
- * SC 2.4.11 Focus Not Obscured (modern-web-guidance state-aware-sticky-headers: scroll padding on the scrollport, at least the
+ * SC 2.4.11 Focus Not Obscured (scroll padding on the scrollport, at least the
  * sticky box's height). Without it a control inside the window but under the line counts as on screen, and a focus move leaves
  * it there. The padding is the line's measured height (ReportDraftLine sets --report-draft-h; 5rem, more than either width's
  * line, before it has measured) and room for the focus ring. The box that scrolls: the document below 1024 px, the page frame
@@ -179,7 +179,7 @@
   padding-inline-start: var(--space-5);
 }
 
-/* Task 13 re-review m4 and the owner's "Stronger treatment" (2 Dec 2026; pilot feedback line 5): an area's controls belong to the
+/* An area's controls belong to the
    area, not to its last item. The list after the items is a block of its own: indented, on the lighter surface, under its own
    heading, so it does not read as a further item. */
 .report-group__controls {
@@ -257,7 +257,7 @@
 }
 
 /*
- * A printout (anti-goal 1). The draft line is fixed, which the browser repeats at the top of the content area of every printed page.
+ * A printout. The draft line is fixed, which the browser repeats at the top of the content area of every printed page.
  * A fixed box takes no room, though, and the text of every page starts where it sits; so the frame is a table again in print and its
  * header group is an empty spacer as tall as the line. A table's header group is repeated on every page it runs over, so the text of
  * each page starts below the line. (A table-header-group on a div is not repeated, so the frame is a real table.)

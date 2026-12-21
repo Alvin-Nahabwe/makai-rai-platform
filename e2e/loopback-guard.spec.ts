@@ -2,8 +2,8 @@ import { NonLoopbackRequestError, takeRefusals } from './helpers/loopbackGuard';
 import { expect, test } from './helpers/loopbackOnly';
 
 /**
- * FIX-2: the guard of helpers/loopbackOnly.ts in a real browser. route.fetch() and page.request are the two Node-side
- * calls V session 1's lost-reply case could have used; both must refuse a host off this machine before connecting.
+ * The guard of helpers/loopbackOnly.ts in a real browser. route.fetch() and page.request are the two Node-side
+ * calls; both must refuse a host off this machine before connecting.
  * Nothing here leaves the machine: the page's one request is intercepted by the route and fulfilled in the browser
  * (it never reaches the port), and guard.invalid (RFC 6761) never resolves. Each test takes the refusals it caused,
  * which loopbackOnly.ts would otherwise turn into a failure.

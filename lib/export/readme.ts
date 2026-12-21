@@ -1,13 +1,13 @@
 /**
- * README.txt of every download of records (SRS 6.3, line 1414): what each file is, the format id, how to
+ * README.txt of every download of records (SRS 6.3): what each file is, the format id, how to
  * check a seal, and why link evidence is not in the ZIP file. Fixed text: no name, title or other
- * value a team wrote goes into it (NFR-PRIV-03), so it is the same in every download. Its words are the
- * copy audit's (C 401, C 402, C 408; G-d3's title), each checked against what lib/data/export.ts writes:
+ * value a team wrote goes into it (NFR-PRIV-03), so it is the same in every download. Its words are each
+ * checked against what lib/data/export.ts writes:
  * finding events are only `reopened` or `withdrawn`, and document events only `withdrawn`, with a reason
  * (migration 20261030000300_v060_03_tenant); `evidence/` and `documents/` hold only files whose bytes are
  * still stored; erased values are null and each erasure has a row under `tombstones`; a decision's reason is also null when
- * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0), and has no such row. C 401's last
- * sentence ("MAK-AI can send the format description on request") is left out: no code can show it true. The answerLabel
+ * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0), and has no such row. The sentence
+ * "MAK-AI can send the format description on request" is left out: no code can show it true. The answerLabel
  * sentences match `lib/export/answerLabel.ts`: null for a withdrawal and for the gate, whose status is null.
  */
 export const README_TEXT = `MAK-AI RAI Platform: downloaded records

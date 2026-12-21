@@ -9,7 +9,7 @@ import { adminRevokeInvitation } from '@/lib/data/definer';
 import { firstOwnerInvitationOf } from '@/lib/data/admin';
 
 /**
- * Contract route row 46, S-24 (FR-ORG-02): revoke a pending first-owner invitation through
+ * S-24 (FR-ORG-02): revoke a pending first-owner invitation through
  * `admin_revoke_invitation` and its `owner_invitation_revoked` row; 204, no body read. A revoked, accepted or
  * expired one answers 409 `invitation_not_pending`; an invitation that is not a first-owner invitation of the path
  * organisation answers 404.

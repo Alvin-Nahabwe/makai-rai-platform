@@ -18,7 +18,7 @@ import '@/components/ui/selectStyles';
 import '@/components/ui/textAreaStyles';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import { STAGE_TERMS } from '@/lib/vocabulary/maps';
-// The form's layout (.review-form): the open page loads no other file that imports it, so a direct visit had none (FX4).
+// The form's layout (.review-form): the open page loads no other file that imports it, so a direct visit had none.
 import './review.css';
 
 const MAX = 120;
@@ -52,7 +52,7 @@ export function OpenReviewForm(props: OpenReviewFormProps): ReactElement {
   const [status, setStatus] = useState('');
   const [alert, setAlert] = useState('');
   const [busy, setBusy] = useState(false);
-  // The request id survives a reload in this tab, so opening again after a lost reply replays it (hunter H1 ruling).
+  // The request id survives a reload in this tab, so opening again after a lost reply replays it.
   const retry = useRef<RetryState | null>(null);
   const retryKey = openRetryKey(props.userId, props.projectId);
   const noteRef = useRef<HTMLInputElement>(null);
@@ -80,7 +80,7 @@ export function OpenReviewForm(props: OpenReviewFormProps): ReactElement {
       clearRetry(sessionRetryStorage(), retryKey);
     }
     if (out.kind === 'saved' && isReviewBody(out.body)) {
-      // Still busy while the next page loads, so the button cannot open a second review (S-17 hunt H4).
+      // Still busy while the next page loads, so the button cannot open a second review.
       router.push(`/orgs/${encodeURIComponent(props.orgSlug)}/projects/${encodeURIComponent(props.projectId)}/reviews/${encodeURIComponent(out.body.id)}`);
       return;
     }
@@ -93,7 +93,7 @@ export function OpenReviewForm(props: OpenReviewFormProps): ReactElement {
     const b: ApiErrorBody = out.body;
     const f = b.fields?.find((x) => x.field === 'preparedFor' || x.field === 'stage');
     if (out.status === 422 && f !== undefined && f.field === 'stage' && props.fixedStage !== null) {
-      setAlert(f.message);   // the stage is fixed, so there is no select to mark (S-17 hunt H7)
+      setAlert(f.message);   // the stage is fixed, so there is no select to mark
     } else if (out.status === 422 && f !== undefined) {
       setFieldError({ field: f.field as 'preparedFor' | 'stage', message: f.message });
       (f.field === 'stage' ? stageRef : noteRef).current?.focus();
@@ -112,7 +112,7 @@ export function OpenReviewForm(props: OpenReviewFormProps): ReactElement {
   const noteInvalid = fieldError?.field === 'preparedFor' || count > MAX;
   return (
     <form method="post" onSubmit={(e) => { void submit(e); }} noValidate className="review-form">
-      {/* The name holds the page's first use of the stage's name: its meaning follows it, and changes with the stage (D1). */}
+      {/* The name holds the page's first use of the stage's name: its meaning follows it, and changes with the stage. */}
       <p>{C.nameLabel} <strong>{markTerms(stageReviewName(stage, props.nextNumbers[stage]), [STAGE_TERMS[stage]])}</strong></p>
       <Definition of={STAGE_TERMS[stage]} as="p" />
       {props.fixedStage === null ? (

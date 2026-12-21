@@ -14,7 +14,7 @@ import { OverdueWord, StageDefinition, StageName, TermList } from '@/components/
 
 const C = PROJECT_COPY.stage;
 /**
- * The kinds of a tally in the kit's order (spec 7.2's table), "no decision" last, as the sketch lists them. A record over
+ * The kinds of a tally in the kit's order, "no decision" last. A record over
  * every kind, so a kind added to the kit fails to compile here rather than vanishing from the tally.
  */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, number>> = {
@@ -26,7 +26,7 @@ type Heading = 'h2' | 'h3';
 const below = (h: Heading): 'h3' | 'h4' => (h === 'h2' ? 'h3' : 'h4');
 
 /**
- * The stage's line mark, as the sketch draws it beside each stage's name: a short navy line, with the action-orange stop
+ * The stage's line mark, beside each stage's name: a short navy line, with the action-orange stop
  * on the stage that holds the reader's next step. Drawing only (aria-hidden): the plate's "Next:" line says it in words.
  */
 function LineMark({ here }: { here: boolean }): ReactElement {
@@ -38,14 +38,14 @@ function LineMark({ here }: { here: boolean }): ReactElement {
   );
 }
 
-/** One tally item's words with its count in bold ink, as the sketch sets it ("**9** done"). The words are the kit's. */
+/** One tally item's words with its count in bold ink ("**9** done"). The words are the kit's. */
 function TallyWords({ words }: { words: string }): ReactElement {
   const count = /^\d+/.exec(words);
   if (count === null) throw new Error(`Home: a tally item has no count: ${words}`);
   return <span><b className="home-tally__count">{count[0]}</b>{words.slice(count[0].length)}</span>;
 }
 
-/** The tally as the sketch lists it: one item per kind that occurs, the kit's mark beside its count in words. */
+/** The tally: one item per kind that occurs, the kit's mark beside its count in words. */
 function Tally({ stage }: { stage: StageOpen }): ReactElement {
   const t = stage.tally;
   const kinds = TALLY_ORDER.filter((k) => (t[k] ?? 0) > 0);
@@ -89,8 +89,8 @@ function NextLink({ orgSlug, projectId, stage, questionId, words }: { orgSlug: s
 }
 
 /**
- * One stage as a plate (sketch home.png; spec 9.1 (5), principle 2): the line mark, the stage's name (a link to its
- * questions) with its question count, its definition (D1), then what is still open (open findings as a link to them, and
+ * One stage as a plate: the line mark, the stage's name (a link to its
+ * questions) with its question count, its definition, then what is still open (open findings as a link to them, and
  * the overdue mitigations, "Overdue" red), then the tally in words with a mark per kind, then the "Next:" line for a person
  * who records. No count of zero is shown: a stage with nothing open has no open line.
  */
@@ -110,7 +110,7 @@ function StagePlate({ orgSlug, projectId, stage, next, recording, heading }: {
         </Heading>
         <span className="home-stage__count">{plural(stage.stops.length, C.question, C.questions)}</span>
       </div>
-      {/* Every plate defines its stage, all three alike (lane lead's ruling, fix round 2). */}
+      {/* Every plate defines its stage, all three alike. */}
       <StageDefinition stage={stage.stage} />
       {open ? (
         <p className="home-stage__open">
@@ -129,7 +129,7 @@ function StagePlate({ orgSlug, projectId, stage, next, recording, heading }: {
 }
 
 /**
- * A project's three stages (spec 9.1 (5)): its name as a heading linked to the project page, the lead line, then the three
+ * A project's three stages: its name as a heading linked to the project page, the lead line, then the three
  * plates in stage order. `recording` is false for a Viewer: no "Next:" line and no "you are here" stop.
  */
 export function StagesOverview({ orgSlug, projectId, projectName, stages, next, recording, heading, uses }: {
@@ -138,7 +138,7 @@ export function StagesOverview({ orgSlug, projectId, projectName, stages, next, 
 }): ReactElement {
   const Heading = heading;
   return (
-    // `project-card`: the plate is Home's card for one project (it replaced ProjectCard in the Home rebuild); its links vary
+    // `project-card`: the plate is Home's card for one project; its links vary
     // with the data, so e2e/role-matrix.spec.ts's control census exempts it as it does every project card.
     <section className="home-section home-project project-card">
       <Heading className="home-project__name">

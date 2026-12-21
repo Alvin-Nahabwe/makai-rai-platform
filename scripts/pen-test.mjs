@@ -163,11 +163,12 @@ async function testAccountLockout() {
 
 async function testSQLInjection() {
   // The one account-creation route left (an invitation's), with a token that names nothing.
-  // WHAT THIS PROVES (C4 CR-7): only that the payload meets the unusable-invitation 410. Route 31
-  // looks the token up before it parses the body, so no input handling runs here. A probe that
-  // reaches a parser needs a signed-in session (route 30, POST /api/acceptances, parses first),
-  // and this script has none since v0.6.0 removed the open sign-up (FR-ACC-01); the parsers are
-  // covered by the route tests (__tests__/integration/acceptances-route.test.ts, invitation-register.test.ts).
+  // WHAT THIS PROVES: only that the payload meets the unusable-invitation 410. The register route
+  // (/api/v1/invitations/[token]/register) looks the token up before it parses the body, so no input
+  // handling runs here. A probe that reaches a parser needs a signed-in session (POST /api/acceptances
+  // parses first), and this script has none since v0.6.0 removed the open sign-up (FR-ACC-01); the
+  // parsers are covered by the route tests (__tests__/integration/acceptances-route.test.ts,
+  // invitation-register.test.ts).
   const res = await fetch(`${BASE_URL}/api/v1/invitations/${'f'.repeat(64)}/register`, {
     method: 'POST',
     headers: JSON_HEADERS,
@@ -191,7 +192,7 @@ async function testSQLInjection() {
 // ---------------------------------------------------------------------------
 
 async function testXSS() {
-  // As for the injection probe above: on an unknown token this proves only the 410 (route 31 looks the token up first).
+  // As for the injection probe above: on an unknown token this proves only the 410 (the register route looks the token up first).
   const xssPayload = '<script>alert("xss")</script>';
 
   const res = await fetch(`${BASE_URL}/api/v1/invitations/${'f'.repeat(64)}/register`, {
@@ -281,24 +282,16 @@ async function testMethodCheck() {
 }
 
 // ---------------------------------------------------------------------------
-// Evidence upload attack surface. This phase added the first
-// byte-accepting endpoint in the product (POST .../assessments/[id]/evidence)
-// — everything above this line is unauthenticated. These three cases need a
-// REAL session, so this section also adds the plumbing to get one.
+// Evidence upload attack surface: the cases below POST bytes to .../assessments/[id]/evidence, a
+// path no route under app/api serves any more. Everything above this line is unauthenticated.
+// These three cases need a REAL session, so this section also adds the plumbing to get one; since
+// v0.6.0 that setup gets no account (registerAndLogin returns null), so the three cases skip.
 //
 // SETUP RUNS BEFORE TEST 1, not after Test 7 where these functions are
-// defined (see the Main section at the bottom). Registration is IP-keyed,
-// max 5 per 15 min (lib/rate-limit.ts), and Test 1 below deliberately fires
-// 10 registration requests to exhaust that exact budget; the general
-// '/api/auth' budget (max 15 per 15 min, also IP-keyed) covers the LOGIN
-// endpoint too and Test 2 deliberately fires 20 requests at it. Every request
-// in this script shares one IP (this machine, against localhost), so running
-// this setup after either would find both budgets already spent — exactly
-// the condition testAccountLockout's own "if registration is rate-limited
-// from previous tests, skip" comment already documents happening to IT.
-// Running setup FIRST spends 2 of the 5 registration and 2 of the 15 auth
-// requests, leaving Test 1 and Test 2 both still well over what they need
-// to trip their own limits.
+// defined (see the Main section at the bottom). That order dates from when
+// registration and sign-in were limited per address and the first two tests
+// spent those budgets. Neither limit exists now: /api/auth/register answers
+// 404 and sign-in has no address key (lib/rate-limit.ts).
 //
 // `redirect: 'manual'` on the credentials POST is load-bearing, not
 // stylistic: `fetch`'s DEFAULT behaviour follows the 302 NextAuth returns on
@@ -460,7 +453,7 @@ async function testWrongMagicBytes() {
   if (!evidenceFixtures?.ok) return 'skip';
   const { jar, slug, assessmentId } = evidenceFixtures.a;
   // Declares image/png; the actual bytes are HTML with an inline script —
-  // the exact "declared type lies about content" shape O-7 exists to catch.
+  // the exact "declared type lies about content" shape the magic-bytes check exists to catch.
   const wrongMagic = Buffer.from('<html><script>alert(1)</script></html>');
   const res = await fetch(`${BASE_URL}/api/v1/orgs/${slug}/assessments/${assessmentId}/evidence`, {
     method: 'POST',

@@ -20,12 +20,11 @@ import { hmrSingleton, requireDatabaseUrl } from './connection';
  * `include: { memberships: … }` would land, and they turn a refusal into an error
  * that names the call site.
  *
- * ── What enforces what, stated exactly, because this comment has been wrong
- *    twice and each time a reviewer trusted it ──
+ * ── What enforces what, stated exactly ──
  *
  *   1. The `NonTenantClient` type (compile time) — a mapped type over the two
  *      allowed models and the operations actually exposed. Fails CLOSED on
- *      models Plan 1b adds and on operations nobody sanctioned. **Erased at
+ *      any further model and on operations nobody sanctioned. **Erased at
  *      runtime**, so on its own it stops nothing on an `any`-typed path.
  *   2. `createIdentityClient`'s returned object (runtime) — the surface is BUILT
  *      from `EXPOSED_OPERATIONS`, so nothing outside it exists to reach. This is
@@ -35,19 +34,19 @@ import { hmrSingleton, requireDatabaseUrl } from './connection';
  *      allowed delegates, over the entire argument tree.
  *   4. **Mutation rejection (runtime) — no longer `Object.freeze` directly.**
  *      `createIdentityClient` still returns `Object.freeze({...})` below, and
- *      that freeze still genuinely runs — but since Plan 1c Task 6 fix round 2
- *      (D-156), the exported `identityDb` is a lazy `Proxy` wrapping the
- *      `hmrSingleton`-cached result of this function, not that frozen object
- *      directly (`lib/data/connection.ts#hmrSingleton`, needed so
+ *      that freeze still genuinely runs — but the exported `identityDb` is a
+ *      lazy `Proxy` wrapping the `hmrSingleton`-cached result of this
+ *      function, not that frozen object directly
+ *      (`lib/data/connection.ts#hmrSingleton`, needed so
  *      construction — and `requireDatabaseUrl`'s check — defers to first
  *      real use instead of running at module-import time, which broke
  *      `next build`). **A reader who runs `Object.isFrozen(identityDb)` will
  *      get `false`, was `true` before, and that is not a regression that
  *      slipped in unnoticed:** it is inherent to any Proxy over a lazily-
  *      constructed target (freezing the placeholder before `create()` runs
- *      would defeat the laziness), it was a deliberate, reasoned trade
- *      (task-6-report.md fix round 3), and the BEHAVIOURAL guarantee is
- *      unchanged — every fundamental mutating operation (`set`,
+ *      would defeat the laziness), it was a deliberate, reasoned trade,
+ *      and the BEHAVIOURAL guarantee is unchanged — every fundamental
+ *      mutating operation (`set`,
  *      `deleteProperty`, `defineProperty`) still throws, now via explicit
  *      Proxy traps in `hmrSingleton` delegating to this still-frozen
  *      object, rather than via `Object.freeze` being directly observable
@@ -80,8 +79,7 @@ import { hmrSingleton, requireDatabaseUrl } from './connection';
  * so this is not a hand-maintained list: adding a relation to `User` or
  * `ConsentRecord` in schema.prisma makes this object fail to compile until
  * someone classifies it. That is deliberate — the previous version asked
- * reviewers to remember, and AGENTS.md §0 is explicit that a rule with no
- * observable trigger does not fire.
+ * reviewers to remember, and a rule with no observable trigger does not fire.
  *
  * `_count` and the identity relations are 'identity' rather than 'tenant'
  * because the walk recurses *through* them: `_count.select.projects` is caught
@@ -161,8 +159,8 @@ function assertNoTenantRelation(node: unknown, path = 'args'): void {
  *
  * This is an ALLOWLIST used by CONSTRUCTION, not by interception, and that
  * distinction is the whole point. The previous attempt wrapped the client in a
- * Proxy that denied unknown property names — and an adversarial review walked
- * straight past it via `identityDb.user.$parent`, an own property of Prisma's
+ * Proxy that denied unknown property names — and it could be walked
+ * straight past via `identityDb.user.$parent`, an own property of Prisma's
  * delegate pointing back at the unproxied client, from which
  * `.project.findMany()`, `.$queryRawUnsafe(…)` and a cross-org `membership.create`
  * all worked. Symbol keys skipped the trap entirely too, because it tested
@@ -200,7 +198,7 @@ const EXPOSED_OPERATIONS = [
 
 type ExposedOperation = (typeof EXPOSED_OPERATIONS)[number];
 /**
- * v0.6.0 adds the two identity-lane tables ACC-b reads and writes (SRS 9.5 step 2):
+ * v0.6.0 adds the two identity-lane tables (SRS 9.5 step 2):
  * `password_reset_tokens` (FR-ACC-06) and `known_devices` (FR-ACC-05). Both hold rows
  * of one account only; the role's grants bound what reaches them (makrai_identity:
  * SELECT, INSERT and UPDATE ("usedAt", "voidedAt") on the tokens; SELECT, INSERT,
@@ -251,8 +249,8 @@ const base = hmrSingleton('identityBaseClient', createBaseClient);
 
 function createIdentityClient(): NonTenantClient {
   // $extends is used only to inspect arguments; it never touches connection
-  // state, so the Task-0 spike's NO-GO (which concerned set_config landing on a
-  // different pooled connection) does not apply.
+  // state, so the problem of set_config landing on a
+  // different pooled connection does not apply.
   const guardArgs = {
     $allOperations({
       args,
@@ -330,7 +328,7 @@ export const identityDb: NonTenantClient = hmrSingleton('identityDb', createIden
  * connection, then merges client-side.
  *
  * **Name only, deliberately**. The
- * pre-port code this task replaced selected `createdBy: { select: { name:
+ * pre-port code selected `createdBy: { select: { name:
  * true } }` — name only, never email. An earlier version of this function
  * returned `{ name, email }` unconditionally, which meant every one of its
  * six call sites started returning every referenced user's EMAIL in JSON —
@@ -358,9 +356,9 @@ export async function lookupUserNames(
 }
 
 /**
- * The name written to an account when it is deleted. Held at "Deleted user" (plan 1A Task 20 row F8 held, review B2 I2):
- * the approved legal texts promise that name (data/legal/privacy/2.md lines 233, 240 and 243; data/legal/terms/2.md line
- * 189), so it changes only with them, by the owner's decision. Not in a copy module: the vocabulary lint retires the
+ * The name written to an account when it is deleted. Held at "Deleted user": the approved legal
+ * texts promise that name (data/legal/privacy/2.md lines 233, 240 and 243; data/legal/terms/2.md line
+ * 189), so it changes only with them. Not in a copy module: the vocabulary lint retires the
  * phrase there, and this is stored data the legal texts name, not a screen's words.
  */
 export const DELETED_USER_NAME = 'Deleted user';
@@ -369,7 +367,7 @@ export const DELETED_USER_NAME = 'Deleted user';
  * Deactivate-and-scrub the caller's OWN account (`DELETE /api/users/me`).
  *
  * The account's `ConsentRecord` rows are KEPT, linked to the scrubbed account
- * (FR-EXP-04, SRS line 1091): from v0.6.0 they are append-only (the refusal
+ * (FR-EXP-04): from v0.6.0 they are append-only (the refusal
  * triggers of migration 20261030000600_v060_06_freeze) and `makrai_identity`
  * holds no DELETE on them, and they carry no IP address (that migration
  * clears it on every row). They record which text version the account

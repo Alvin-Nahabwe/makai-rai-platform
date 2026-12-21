@@ -18,9 +18,9 @@ const welcomeOf = async (searchParams: Search): Promise<string | null> => ((awai
 /**
  * The gates and the loader, once per request: the page and its title both read through this (React `cache()`), so the
  * title names the organisation only after the same `project:read` check the page passes. Gates first: the identity from
- * the session, then this organisation's context for `project:read`, then Home's data for that person (T9.2: the id is
- * the session's, never a query value). No error is caught: a failed read is the error page, never an empty Home (T9.7).
- * "Today" for overdue stays `eatDate(new Date())` (D5).
+ * the session, then this organisation's context for `project:read`, then Home's data for that person (the id is
+ * the session's, never a query value). No error is caught: a failed read is the error page, never an empty Home.
+ * "Today" for overdue stays `eatDate(new Date())`.
  */
 const load = cache(async (slug: string, welcome: string | null) => {
   const identity = await requireIdentity();

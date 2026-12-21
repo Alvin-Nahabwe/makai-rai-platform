@@ -11,7 +11,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Home's "Your next step" in a browser (plan 1B Task 10, slice 3 cut; spec 9.1): an Assessor who saved a decision sees the
+ * Home's "Your next step" in a browser: an Assessor who saved a decision sees the
  * section, "Continue recording" opens the question it names and "Choose another question" that stage's questions; a
  * Viewer sees no next step; no serious axe violation and no sideways scroll at 1280, 375 and 320 px in both themes, with
  * a 70-character project name. The organisation is this spec's own (record fixture builder); each case signs in on the
@@ -65,7 +65,7 @@ test('spec 9.1: an assessor who saved sees the next step above Assigned to you; 
   await expect(card).toBeVisible();
   await expect(card).toContainText(LONG_NAME);
   await expect(card).toContainText('In-processing');
-  // The section comes first, before Assigned to you (sketch home.png).
+  // The section comes first, before Assigned to you.
   const [cardTop, activeTop] = await Promise.all([
     card.evaluate((el) => el.getBoundingClientRect().top),
     page.getByRole('heading', { name: HOME_COPY.assignedHeading }).evaluate((el) => el.getBoundingClientRect().top),
@@ -76,7 +76,7 @@ test('spec 9.1: an assessor who saved sees the next step above Assigned to you; 
   expect(code).not.toBe('Q-IP-02');   // the next question with no decision, not the saved one
   await card.getByRole('link', { name: HOME_COPY.continueRecording }).click();
   await page.waitForURL(`**/stages/in-processing/questions/${code}`);
-  // The question page's heading is the question in words; its code is the line under it (the frame of slice 1).
+  // The question page's heading is the question in words; its code is the line under it.
   await expect(page.locator('.question-frame__code')).toContainText(code);
 });
 

@@ -3,9 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 /**
- * O-6 (2026-08-19 practices/maturity split plan, Task 9).
- *
- * The defect this whole branch fixes was two numbers being added together:
+ * The defect this test guards against was two numbers being added together:
  * `calculateAreaScores` summed a weighted likert average (per-question
  * weights 0.05-0.2) and a role-weighted checklist count (per-OPTION weights
  * 1.0/0.6/0.3) into one denominator. One ticked box outweighed five to
@@ -21,7 +19,7 @@ import { readFileSync } from 'node:fs';
  * that survives that blind spot is one that reads the code, not the
  * author's intent.
  *
- * WHAT THIS DOES AND DOES NOT ESTABLISH (AGENTS.md §2, the D-191 check).
+ * WHAT THIS DOES AND DOES NOT ESTABLISH.
  * The PROPERTY is "the assessed-maturity percentage and the
  * practices-in-place count are never combined into one number". What this
  * test CAUSES is: every tracked line under components/, lib/ and app/ that
@@ -40,31 +38,28 @@ import { readFileSync } from 'node:fs';
  *     (`combine(score.maturity, score.practices.inPlace)`).
  * These are stated limits, not claimed coverage.
  *
- * SCOPE: components/, lib/, app/ only -- the same three roots the brief
- * specifies, generated from `git ls-files` so a new source file is in
- * scope the moment it is tracked (AGENTS.md §3, "generate a list rather
- * than writing it"). `__tests__/` is deliberately NOT scanned: test code
+ * SCOPE: components/, lib/, app/ only -- generated from `git ls-files` so a
+ * new source file is in scope the moment it is tracked. `__tests__/` is
+ * deliberately NOT scanned: test code
  * legitimately constructs both readings side by side to assert they stay
- * independent (see e.g. the fixtures Task 8's PDF/report tests build), and
+ * independent (see e.g. the fixtures the PDF/report tests build), and
  * scanning it would force exactly the kind of exception list this test is
  * trying to avoid needing in the FIRST place. Excluding the whole
  * directory tree by never globbing it is a boundary decision, not an
  * exception carved out of a broader scan.
  *
  * WHY COMMENTS ARE STRIPPED BEFORE SCANNING. The first version of this
- * test scanned raw source text (per the brief) and found 7 "offenders" on
+ * test scanned raw source text and found 7 "offenders" on
  * first run, e.g. `components/report/PrincipleScorecard.tsx:20`:
  *   * `pct` (maturity) and `practices` (checklist coverage) are the two
  * and `lib/engine/AssessmentEngine.js:52`:
  *   * each return an EvidenceScore (maturity + practices) instead of a
- * Every one was a JSDoc or inline comment written BY this plan's own
- * tasks to explain that the two readings are independent -- exactly the
+ * Every one was a JSDoc or inline comment written to explain that the two
+ * readings are independent -- exactly the
  * documentation this guard should want to exist. A regex cannot tell "this
  * line's prose mentions both concepts, one of the +/- surrounding words or
  * the / in a doc-comment path reference" from "this line computes a
- * blend". Per AGENTS.md §3 ("tighten the rule rather than adding an
- * exception list -- an exception list is where the next real violation
- * hides"), the fix is to narrow WHAT is scanned (code, not prose) rather
+ * blend". The fix is to narrow WHAT is scanned (code, not prose) rather
  * than to allowlist these specific files/lines, which would have hidden a
  * real future violation in any of them.
  *
@@ -80,8 +75,7 @@ import { readFileSync } from 'node:fs';
  * `const blended = (score.maturity + score.practices.inPlace) / 2;` to
  * `components/report/useFindingsData.ts` after the existing `const pct =
  * score.maturity;` line, re-ran, and confirmed the failure names that
- * exact file and line; removed it and confirmed a clean pass. Both raw
- * outputs are recorded in this task's report, not reproduced here.
+ * exact file and line; removed it and confirmed a clean pass.
  */
 
 /** Tracked files only -- generated from git, not a hand-maintained glob

@@ -19,7 +19,7 @@ import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../h
  * 5.2.1 in production (`fv_5_2_1`) keeps its 5.2.1 label, raises no "good practice changed" marker (5.3.0 lists 5.2.1 in
  * `practiceSameAs`), keeps 5.2.1's words in its history, and the page names the question's primary area for the consequence
  * sentence; and a Partly save under 5.3.0 opens an area finding on the question's primary area, with no shortfall finding
- * (ruling PR-1: 5.3.0 uses area findings, 5.2.1 does not). It reads the real content bundle (data/content), not the fixture one,
+ * (5.3.0 uses area findings, 5.2.1 does not). It reads the real content bundle (data/content), not the fixture one,
  * because the switch under test is the real `running` in data/content/index.json.
  */
 vi.unmock('@/lib/content/root');

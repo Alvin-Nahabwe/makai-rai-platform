@@ -16,17 +16,17 @@ import { useHydrated } from '@/lib/client/useHydrated';
 import { formatDay } from '@/lib/format/dates';
 import type { InvitationView, InviteMemberResponse } from '@/types/api';
 import './AdminForms.css';
-// The kit's styles entries for the native elements below that wear kit classes (rulings X-6, X-7).
+// The kit's styles entries for the native elements below that wear kit classes.
 import '@/components/ui/formStyles';
 
 const I = ADMIN_FORMS_COPY.invitation;
 
-/** The sentence after a resend went through: 201 is a new invitation, 200 a replay of one already resent (C4 CR-1). */
+/** The sentence after a resend went through: 201 is a new invitation, 200 a replay of one already resent. */
 export function resendWords(out: Extract<SendOutcome<InviteMemberResponse | undefined>, { kind: 'saved' }>): string {
   if (out.body === undefined) return `${I.resentPrefix} ${EMAIL_FAILED}`;
   return resentWords(out.body, out.status);
 }
-/** The sentence after "Send invitation" went through: sent, or the email-failed sentence true of the screen (answer Q21). */
+/** The sentence after "Send invitation" went through: sent, or the email-failed sentence true of the screen. */
 export function issuedWords(r: InviteMemberResponse | undefined): string {
   return r && r.emailSent ? I.sent(r.invitation.email) : `${I.createdPrefix} ${r ? emailFailedWords(r.acceptUrl) : EMAIL_FAILED}`;
 }
@@ -73,13 +73,13 @@ export function IssueInvitationFormView({ emailRef, ...p }: IssueInvitationFormV
  * "Send a new owner invitation" only when the organisation has no active Owner and none pending, with the reference of
  * the organisation's written request. The status region is mounted from the first render and the email-failure
  * sentence goes there, so it is announced; the link box is keyed by the invitation and told the sentence is shown
- * elsewhere (MEM's CopyLinkFallback).
+ * elsewhere (CopyLinkFallback).
  *
- * Focus (rulings X-4 and L5-14): it is never dropped to the page body. The cancel confirmation opens on its "Keep
+ * Focus: it is never dropped to the page body. The cancel confirmation opens on its "Keep
  * invitation" button (it has no field) and "Keep invitation" gives focus back to "Cancel invitation"; the send form
  * opens on its email field and its Cancel gives focus back to "Send a new owner invitation". A pressed button stays,
- * busy, while its own request is in flight, and every other control that would start a write is disabled meanwhile
- * (ruling L5-25); when the answer arrives focus goes to the status line.
+ * busy, while its own request is in flight, and every other control that would start a write is disabled meanwhile;
+ * when the answer arrives focus goes to the status line.
  */
 export function OwnerInvitationBox({ orgId, hasActiveOwner, invitations, archived = false, write }: {
   orgId: string; hasActiveOwner: boolean; invitations: InvitationView[]; archived?: boolean; write?: Write;
@@ -92,7 +92,7 @@ export function OwnerInvitationBox({ orgId, hasActiveOwner, invitations, archive
   const [pressed, setPressed] = useState<'resend' | 'cancel' | 'send' | null>(null);
   const busy = pressed !== null;
   const [issued, setIssued] = useState<InviteMemberResponse | null>(null);
-  // A replayed resend (200) keeps no link and may have had its email sent: it opens no link box (C4 CR-1).
+  // A replayed resend (200) keeps no link and may have had its email sent: it opens no link box.
   const [issuedReplayed, setIssuedReplayed] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [resendShowLink, setResendShowLink] = useState(false);
@@ -120,12 +120,12 @@ export function OwnerInvitationBox({ orgId, hasActiveOwner, invitations, archive
     if (focused instanceof HTMLElement && boxRef.current?.contains(focused)) focused.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [invitations]);
 
-  // X-4: the confirmation has no field, so focus goes to its first button, "Keep invitation".
+  // The confirmation has no field, so focus goes to its first button, "Keep invitation".
   useEffect(() => {
     if (confirmRevoke) confirmRef.current?.querySelector<HTMLButtonElement>('.ui-confirm__actions button')?.focus();
   }, [confirmRevoke]);
 
-  // L5-14: the send form opens on its email field.
+  // The send form opens on its email field.
   useEffect(() => {
     if (issuing) emailField.current?.focus();
   }, [issuing]);
@@ -189,7 +189,7 @@ export function OwnerInvitationBox({ orgId, hasActiveOwner, invitations, archive
 
   async function revoke(inv: InvitationView): Promise<void> {
     // `issued` is cleared only once the revoke went through: a failed one keeps the box on the invitation it was
-    // tracking, so it does not offer a new one beside a pending one (C4 CR-2).
+    // tracking, so it does not offer a new one beside a pending one.
     if (await act('cancel', `${base}/${encodeURIComponent(inv.id)}/revoke`, null, () => I.cancelled(inv.email))) {
       setIssued(null);
       setConfirmRevoke(false);

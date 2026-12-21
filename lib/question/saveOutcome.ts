@@ -6,13 +6,13 @@ import type { FieldError } from '@/types/record';
 
 /**
  * The save status line of S-12 (7.4.1, 7.4.3, UX-25): what one outcome of `sendWrite` says, in the exact
- * messages M-01 to M-12 (SRS 7.5.7, lines 2548-2559; their words are DECISION_OUTCOME_COPY's), how it is announced (progress and success politely,
+ * messages M-01 to M-12 (SRS 7.5.7; their words are DECISION_OUTCOME_COPY's), how it is announced (progress and success politely,
  * every failure assertively) and what the person can do next. Plain TypeScript, so the form imports it.
  */
 
 /**
  * M-01 to M-12 (SRS 7.5.7); GATE: a save refused until the person accepts new terms or changes their password; DISCARDED: not an
- * SRS message, the line announced after "Discard my version" (owner, 27 Nov 2026, P80).
+ * SRS message, the line announced after "Discard my version".
  */
 export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE' | 'DISCARDED';
 export interface SaveStatus {
@@ -42,14 +42,17 @@ export function savingStatus(slow: boolean): SaveStatus {
     : { id: 'M-01', text: M['M-01'], live: 'polite', next: 'none' };
 }
 
-/** A decision version view as route 1 answers it: the fields the status line reads. */
+/**
+ * A decision version view as `POST /api/v1/orgs/[slug]/projects/[id]/decisions` answers it: the fields the status
+ * line reads.
+ */
 function isVersionView(v: unknown): v is DecisionVersionView {
   const c = v as Partial<DecisionVersionView> | null | undefined;
   return typeof c === 'object' && c !== null && typeof c.versionNumber === 'number' && typeof c.receivedAt === 'string'
     && typeof c.enteredBy === 'object' && c.enteredBy !== null && typeof c.enteredBy.userId === 'string';
 }
 
-/** The current version a 409 `base_version_moved` carries (contract "Error codes"), or null when the body has none. */
+/** The current version a 409 `base_version_moved` carries, or null when the body has none. */
 export function conflictCurrent(o: SendOutcome<DecisionVersionView>): DecisionVersionView | null {
   if (o.kind !== 'rejected' || o.status !== 409 || o.body.code !== 'base_version_moved') return null;
   return isVersionView(o.body.current) ? o.body.current : null;
@@ -58,7 +61,7 @@ export function conflictCurrent(o: SendOutcome<DecisionVersionView>): DecisionVe
 /**
  * The message for one outcome. A 2xx is M-03 (201, a new version) or M-04 (200, the request id was seen
  * before: FR-DEC-07). A rejection is mapped by status and code; any status the table does not name, a 429
- * included (7.5.7 has no rate-limit text for decisions: owner question B1), and a conflict whose body lacks
+ * included (7.5.7 has no rate-limit text for decisions), and a conflict whose body lacks
  * the current version, is M-07, which keeps the draft and offers Retry: nothing on that path says "saved". So is a
  * 2xx whose body is not a decision version.
  */
@@ -87,7 +90,7 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
 }
 
 /**
- * The outcomes the contract's Error codes table answers by leaving the status line (00-contract.md, Error codes):
+ * The outcomes handled by leaving the status line:
  * 403 `acceptances_required` goes to S-05 and 403 `must_change_password` to S-29, each with the question as its
  * `callbackUrl`; a 404 (the project or the organisation is no longer this person's) refreshes the page so its own
  * not-found renders, with no Retry. Null for every other outcome, which `statusForOutcome` shows. The caller keeps the
@@ -103,10 +106,9 @@ export function navigationForOutcome(o: SendOutcome<DecisionVersionView>, questi
 }
 
 /**
- * A 403 gate when this browser cannot keep the answer (ruling on CR-2): the form stays, the answer stays in its field,
+ * A 403 gate when this browser cannot keep the answer: the form stays, the answer stays in its field,
  * and the line says what to do first with a link there, instead of navigating away from the only copy. It also says
- * that following the link leaves that copy behind, so the person copies the answer first. The texts are owner copy,
- * queued for the owner's review.
+ * that following the link leaves that copy behind, so the person copies the answer first.
  */
 export function gateStatus(nav: { kind: 'go'; href: string }): SaveStatus {
   const terms = nav.href.startsWith('/acceptances');
@@ -123,15 +125,16 @@ export function conflictText(current: DecisionVersionView, viewerId: string, tim
   const at = timeText(current.receivedAt);
   return current.enteredBy.userId === viewerId
     ? DECISION_OUTCOME_COPY.conflict.own(at)
-    // Ruling P76: a named former member reads "<name> (former member)" here as elsewhere; "Deleted user" stays bare.
+    // A named former member reads "<name> (former member)" here as elsewhere; "Deleted user" stays bare.
     : DECISION_OUTCOME_COPY.conflict.other(current.enteredBy.formerMember ? formerMemberName(current.enteredBy.name) : current.enteredBy.name, at);
 }
 
 /**
  * The withdrawal's lines (7.4.2 S-13 row: "Withdrawing..." then "Withdrawn. The question has no current decision.";
- * failures follow the 7.4.1 pattern). `maybeArrived` is the owner's line for every outcome where the withdrawal may have
- * been recorded (no reply, a lost reply, a 2xx that is not a version): route 2 replays a repeated request id (FR-DEC-07),
- * so Retry cannot withdraw twice. The words are DECISION_OUTCOME_COPY.withdraw's.
+ * failures follow the 7.4.1 pattern). `maybeArrived` is the line for every outcome where the withdrawal may have
+ * been recorded (no reply, a lost reply, a 2xx that is not a version):
+ * `POST /api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal` replays a repeated request id
+ * (FR-DEC-07), so Retry cannot withdraw twice. The words are DECISION_OUTCOME_COPY.withdraw's.
  */
 export const WITHDRAW_TEXT = DECISION_OUTCOME_COPY.withdraw;
 
@@ -140,7 +143,8 @@ export type WithdrawResult =
   | { kind: 'failed'; text: string; retry: boolean; action?: { label: string; href: string } };
 
 /**
- * What one outcome of route 2 means for the withdrawal control (FR-DEC-08). A 403 that is the identity gate
+ * What one outcome of `POST /api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal` means for the
+ * withdrawal control (FR-DEC-08). A 403 that is the identity gate
  * (`acceptances_required`, `must_change_password`, the codes the save path branches on) says what to do first, with the
  * save path's own link for that case (`navigationForOutcome`, back to `here`); a 403 about the role keeps its line.
  */

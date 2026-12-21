@@ -14,12 +14,12 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Review Focus RF-3 (FR-DEC-06, FR-ACC-07, UX-26): a draft typed in one browser survives **Sign out everywhere** pressed in
- * a second browser. The refused save shows M-08 (SRS line 2555), **Sign in again** returns to the same question, and the
+ * FR-DEC-06, FR-ACC-07, UX-26: a draft typed in one browser survives **Sign out everywhere** pressed in
+ * a second browser. The refused save shows M-08, **Sign in again** returns to the same question, and the
  * typed reason is there after sign-in.
  *
  * The account is a fresh fixture organisation's assessor, not the shared fixture seat of e2e/helpers/session.ts:
- * Sign out everywhere raises the account's sessionEpoch (route 36), which ends every saved storage state of that account,
+ * Sign out everywhere raises the account's sessionEpoch, which ends every saved storage state of that account,
  * so using the shared seat would sign it out of every spec that runs after this one. The sign-in is session.ts's
  * signInWith, with this account's own password.
  */
@@ -45,7 +45,7 @@ test('FR-DEC-06 FR-ACC-07 UX-26: a draft survives sign out everywhere from a sec
   const fx = await buildOrg({ label: 'rf3' });
   const assessor = fx.members.assessor;
 
-  // Browser A: sign in, make a project over route 23, open S-12 of Q-PP-01 and type the answer.
+  // Browser A: sign in, make a project over POST /api/v1/orgs/<slug>/projects, open S-12 of Q-PP-01 and type the answer.
   const a = await contextFor(browser, '10.47.1.1');
   await a.goto('/login');
   await signInWith(a, assessor.email, assessor.password);

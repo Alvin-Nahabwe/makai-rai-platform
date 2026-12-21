@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
  * The owner's waivers of release-check cases (the cases that run only with RELEASE_CANDIDATE=1).
  *
  * A waiver is the owner's decision to ship with a release check failing, recorded where the check reads it: the case
- * id, the owner's verbatim words, the date, the files the waiver covers, and the register row that tracks the debt.
+ * id, the owner's verbatim words, the date, the files the waiver covers, and the `register_row` id that tracks the debt.
  * Only the cases in WAIVABLE_CASES consult the file; every other release case is unchanged and cannot be waived here.
  * A case passes on a waiver only when its entry is complete and was written for the release being checked (`release`
  * equals package.json's version), so a waiver of 0.6.0 stops waiving in 0.7.0 and its case fails again until the owner
@@ -16,8 +16,8 @@ import { readFileSync } from 'node:fs';
 export const RELEASE_WAIVERS_FILE = 'docs/releases/release-waivers.json';
 
 /**
- * The release cases a waiver may cover: the owner's decisions of 6 Nov 2026 on A4 and UX-03, and of 8 Nov 2026 to defer
- * the screen-reader walk (NFR-A11Y-07).
+ * The release cases a waiver may cover: the legal placeholder (FR-ACC-02), the pending help contact (UX-03) and the
+ * deferred screen-reader walk (NFR-A11Y-07).
  */
 export const WAIVABLE_CASES = ['FR-ACC-02 legal-placeholder', 'UX-03 help-contact-pending', 'NFR-A11Y-07 screen-reader-walk'] as const;
 export type WaivableCase = (typeof WAIVABLE_CASES)[number];
@@ -28,11 +28,11 @@ export type ReleaseWaiver = {
   covers: string[];
   /** The owner's words, verbatim. */
   owner_words: string;
-  /** YYYY-MM-DD, the day the owner decided. */
+  /** YYYY-MM-DD, the day of the decision. */
   date: string;
   /** The register row (D-<n>) that tracks what was shipped unfinished. */
   register_row: string;
-  /** The release (package.json's version) the owner decided this for: an entry of another release waives nothing. */
+  /** The release (package.json's version) this waiver was decided for: an entry of another release waives nothing. */
   release: string;
 };
 

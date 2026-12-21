@@ -14,10 +14,10 @@ import { newOwnerInvitationView, organisationArchivedForAdmin, organisationNameF
 import { invitationAcceptUrl } from '@/lib/publicOrigin';
 
 /**
- * Contract route row 44, S-24 (FR-ORG-02): a new first-owner invitation for an organisation with no active owner
- * and no pending first-owner invitation, with the reference of the controller's written request. The definer
+ * S-24 (FR-ORG-02): a new first-owner invitation for an organisation with no active owner
+ * and no pending first-owner invitation, with the reference of the organisation's written request. The definer
  * refuses with 409 `active_owner_exists` or `pending_owner_invitation_exists`, and writes `owner_invitation_issued`
- * with the reference. E-01 and the link as route 41.
+ * with the reference. E-01 and the link as for creating an organisation.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orgId: string }> }) {
   try {
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
     if (identity.platformRole !== 'admin') throw new AppError(403, 'not_platform_admin', ADMIN_ROUTE_COPY.notPlatformAdmin);
     const { orgId } = await params;
     const body = parseIssueOwnerInvitation(await readJsonBody(req));
-    // An archived organisation gives its invitee S-31 on every page: no first owner is invited into it (C4 ORG-SF-5).
+    // An archived organisation gives its invitee S-31 on every page: no first owner is invited into it.
     if (await organisationArchivedForAdmin(orgId)) throw new AppError(409, 'organisation_archived', ADMIN_ROUTE_COPY.organisationArchived);
     const orgName = await organisationNameForAdmin(orgId);
     const rawToken = randomBytes(32).toString('hex');

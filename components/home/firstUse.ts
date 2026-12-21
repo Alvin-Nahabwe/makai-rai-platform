@@ -2,7 +2,7 @@ import type { Stage } from '@/types/record';
 import type { ChangeKind, HomeData } from '@/lib/home/types';
 
 /**
- * The terms Home defines in named term lists at their first use (spec 6; lane lead's ruling of fix round 2): "finding",
+ * The terms Home defines in named term lists at their first use: "finding",
  * "mitigation" and "seal", plus the three stage names on a Reviewer's Home, which has no stage plates. Every stage plate
  * carries its own stage's definition, so stage names need no walk where there are plates.
  */
@@ -15,9 +15,9 @@ const STAGE_TERMS: readonly Stage[] = ['pre-processing', 'in-processing', 'post-
 export type RecorderSection = 'next' | 'assigned' | 'since' | 'lead' | 'stages';
 
 /**
- * The recorder's two columns, in document order (= reading order). With a next step, the sketch's composition: the next
+ * The recorder's two columns, in document order (= reading order). With a next step: the next
  * step, "Assigned to you" and "Since…" on the left; the lead lists and the stages on the right. Without one (an Owner or
- * Admin who has not recorded, spec 9.1), the stages and the lead lists take the left, main column so the stages start in
+ * Admin who has not recorded), the stages and the lead lists take the left, main column so the stages start in
  * the first view and their "Next:" links are the way in; "Assigned to you" and "Since…" move to the right.
  */
 export function recorderColumns(data: Extract<HomeData, { variant: 'recorder' }>): [RecorderSection[], RecorderSection[]] {
@@ -26,7 +26,7 @@ export function recorderColumns(data: Extract<HomeData, { variant: 'recorder' }>
 
 /**
  * Where each term is first used, as the name of the section whose term list defines it (`terms:<section>` keys). A section
- * counts only when it shows an item that uses the term (no term list over an empty list, design review #13).
+ * counts only when it shows an item that uses the term (no term list over an empty list).
  */
 export class FirstUses {
   private readonly at = new Map<UseTerm, string>();

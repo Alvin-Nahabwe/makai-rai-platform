@@ -1,10 +1,9 @@
 /**
  * The owner's sign-off records of content 5.0.0 (FR-CNT-02). The hash match itself is
- * CNT's check (`__tests__/unit/content-signoffs.test.ts`, `__tests__/unit/content-release.test.ts`); this file checks
- * what that one does not: every record has an approver and a time inside the sittings.
+ * checked in `__tests__/unit/content-signoffs.test.ts` and `__tests__/unit/content-release.test.ts`; this file checks
+ * what those do not: every record has an approver and a time inside the sittings.
  *
- * The window is the controller's ruling of 5 Nov 2026, which replaces the brief's 30 Oct to 1 Nov window after the
- * sittings moved: Thu 5 Nov 12:00 EAT to Sat 7 Nov 00:00 EAT (2026-11-05T09:00:00Z to 2026-11-06T21:00:00Z).
+ * The window is Thu 5 Nov 12:00 EAT to Sat 7 Nov 00:00 EAT (2026-11-05T09:00:00Z to 2026-11-06T21:00:00Z).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';

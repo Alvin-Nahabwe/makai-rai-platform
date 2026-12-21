@@ -5,20 +5,20 @@ import { APPEND_ONLY_TABLES } from '../../lib/data/appendOnly';
 import { resetDb } from '../helpers/db';
 
 /**
- * NFR-INT-01 (SRS lines 3073-3077): UPDATE, DELETE and TRUNCATE are refused on every
+ * NFR-INT-01: UPDATE, DELETE and TRUNCATE are refused on every
  * append-only table for makrai_app, makrai_identity and the owner role makrai, also under
  * session_replication_role = replica, except inside the operator procedures. The tables
  * come from one registry in the schema code (`APPEND_ONLY_TABLES`), which is diffed both
- * against the contract's list (the second root) and against the triggers pg_trigger lists.
+ * against this file's list (the second root) and against the triggers pg_trigger lists.
  */
 
-/** 00-contract.md, Data model, "APPEND_ONLY_TABLES" (owner answer A1 adds request_receipts). */
+/** The append-only tables, listed here as the second root (request_receipts included). */
 const CONTRACT_APPEND_ONLY = [
   'organization_agreements', 'platform_events', 'organisation_events', 'decision_versions', 'decision_evidence',
   'mitigation_evidence', 'findings', 'finding_events', 'mitigation_versions', 'accepted_risks', 'stage_reviews', 'seals',
   'issued_documents', 'issued_document_seals', 'issued_document_sources', 'document_events', 'reminder_log', 'tombstones',
   'request_receipts', 'evidence', 'evidence_blobs', 'consent_records', 'integrity_log',
-  // Findings release design §3 and §6.1 (`Claude outputs/2026-11-29-findings-release-design.md`): a new tenant table.
+  // A new tenant table.
   'finding_lines',
 ];
 
@@ -107,7 +107,7 @@ async function runAs(role: string, table: string, stmt: 'UPDATE' | 'DELETE' | 'T
 
 describe('append-only tables (NFR-INT-01)', () => {
   it('NFR-INT-01: APPEND_ONLY_TABLES is the contract list and equals the tables whose refusal triggers pg_trigger lists', async () => {
-    expect([...APPEND_ONLY_TABLES].sort()).toEqual([...CONTRACT_APPEND_ONLY].sort());   // second root: the contract's list
+    expect([...APPEND_ONLY_TABLES].sort()).toEqual([...CONTRACT_APPEND_ONLY].sort());   // second root: this file's list
     expect(await refusalTriggerTables()).toEqual([...APPEND_ONLY_TABLES].sort());
   });
 

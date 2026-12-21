@@ -10,7 +10,7 @@ vi.mock('@/lib/auth/identity', async (importOriginal) =>
   (await import('../helpers/authSession')).queuedIdentity(await importOriginal<typeof import('@/lib/auth/identity')>()));
 
 /**
- * Design G2 and SRS FR-DOC-09 clause 10: the seal request. An Assessor, who may open a review but not seal one, asks for
+ * SRS FR-DOC-09 clause 10: the seal request. An Assessor, who may open a review but not seal one, asks for
  * a seal; the request is idempotent per stage (it returns the stage's open review, or opens one as FR-REV-01 does), and
  * concurrent requests for one stage open at most one review, serialised by a per-stage advisory lock.
  */

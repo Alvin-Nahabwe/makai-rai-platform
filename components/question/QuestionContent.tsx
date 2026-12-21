@@ -8,7 +8,7 @@ import './QuestionContent.css';
 
 export type QuestionContentProps = {
   question: LoadedQuestion;
-  /** n in "Ways teams address this (n)": SUG's `suggestionCount`. At 0 there is no control. */
+  /** n in "Ways teams address this (n)": `suggestionCount`. At 0 there is no control. */
   suggestionCount: number;
   /** The question's risk areas (lib/content/riskAreas.ts `riskAreasOf`), in order; none for the personal data question. */
   riskAreas: ReadonlyArray<{ id: string; name: string; href: string }>;
@@ -21,11 +21,11 @@ const HEADING_ID = 's12-guidance';
 const C = QUESTION_COPY.content;
 
 /**
- * The guidance of the question page (UX-08, FR-CNT-02; sketch assigned.html `aside`): "What good looks like", "Why this is
- * asked" with, directly under it, the question's risk areas as linked labels (owner 17.5, plan 1C Task 4: each the area's
+ * The guidance of the question page (UX-08, FR-CNT-02): "What good looks like", "Why this is
+ * asked" with, directly under it, the question's risk areas as linked labels (each the area's
  * name in words, its code after it in small type, to its card on the framework page), then "Ways teams address this (n)"
  * as ONE `<details>`, folded by default, whose summary is the link-styled control with the book icon and whose content is
- * the list, opening in place (spec 9.3). It is the page's `<aside>`, named by its first heading.
+ * the list, opening in place. It is the page's `<aside>`, named by its first heading.
  *
  * A server component (UX-36): all of it is in the page's HTML before any script runs, and every content text is a React
  * child, so it is escaped as text. The question's text is the page's `h1` and its id and topic the code line under it, so

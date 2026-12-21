@@ -17,8 +17,8 @@ import { firstUseProblems } from '../helpers/firstUseHtml';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }) }));
 
 /**
- * Lane 6, B4: first-use definitions on the findings list (S-14), every query variant (spec 6; definitions-howto.md):
- * "Findings" in the heading, mitigation under it (as the findings sketch does), each stage's meaning under its group
+ * First-use definitions on the findings list (S-14), every query variant:
+ * "Findings" in the heading, mitigation under it, each stage's meaning under its group
  * heading, and risk area beside the raise form's field.
  */
 
@@ -116,7 +116,7 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, ...over,
 });
 const findingPage = (d: FindingPageData) => renderToStaticMarkup(<FindingPageView data={d} />);
-/** The title the team typed: the browser spec skips a node that is wholly team text (ruling X-1 (3)). */
+/** The title the team typed: the browser spec skips a node that is wholly team text. */
 const TEAM = ['Labels are inconsistent'];
 
 describe('S-15 first-use definitions', () => {
@@ -153,7 +153,7 @@ describe('S-15 first-use definitions', () => {
     expect(firstUseProblems(out, [...TEAM, 'Committee minutes'])).toEqual([]);
   });
 
-  // B4 I2: the gate cause sentences. A gate's version stores a scope answer and no status (decision_versions_answer_check),
+  // The gate cause sentences. A gate's version stores a scope answer and no status (decision_versions_answer_check),
   // so `status` is null for gate_no and the box defines no status.
   const gateShortfall = { source: 'shortfall' as const, questionId: 'Q-PP-09', decisionVersionId: 'v1' };
   const gateClosing = { reason: 'gate_no' as const, decisionVersionId: 'g1', questionId: 'Q-PP-GATE-SENSITIVE', versionNumber: 1, statusWord: '', status: null };
@@ -174,8 +174,8 @@ describe('S-15 first-use definitions', () => {
     expect(out).toContain(FINDINGS_COPY.finding.closeGateCause);
     expect(out).toContain(`data-definition="${PDQ.id}"`);
     expect(out).toContain(`data-definition="${TERM_DOES_NOT_APPLY.id}"`);
-    // Left for the lead (FX2 report): the blocked line's "Mark the mitigation Done" is a mitigation status, read as the
-    // decision status Done (X-1 (1), as B4 review M2); it is not a gate term.
+    // The blocked line's "Mark the mitigation Done" is a mitigation status, read as the
+    // decision status Done; it is not a gate term.
     expect(firstUseProblems(out, TEAM)).toEqual([{ id: 'done', text: FINDINGS_COPY.finding.closeBlocked }]);
   });
 

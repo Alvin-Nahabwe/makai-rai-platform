@@ -8,12 +8,12 @@ import { escapeRe } from '../helpers/escapeRe';
 import { ACCEPTANCES_COPY } from '@/lib/legal/acceptances/copy';
 
 /**
- * S-05's form (UX-22, FR-ACC-03, M-25; W-11 notes 2 and 3, SRS lines 2229-2250).
+ * S-05's form (UX-22, FR-ACC-03, M-25; W-11 notes 2 and 3).
  *
  * vitest runs in the `node` environment and @testing-library/react, user-event and jsdom are not
- * installed (an install is a download, G-23; the approach of reviews/fix-r12.md R12-15): this file
- * reads the markup from react-dom/server and the pure rules the form applies on submit. What a
- * click and a focus move do is driven in a browser by e2e/acceptances.spec.ts.
+ * installed (an install is a download): this file reads the markup from react-dom/server and the
+ * pure rules the form applies on submit. What a click and a focus move do is driven in a browser by
+ * e2e/acceptances.spec.ts.
  */
 
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -25,7 +25,7 @@ const { ACCEPT_LABEL, AcceptancesForm, AcceptancesFormView, untickedKinds, accep
 const TEXTS: LegalTextVersion[] = STUB_LEGAL_TEXTS.slice();
 const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 type ViewProps = Parameters<typeof AcceptancesFormView>[0];
-// Mode `required` needs the signed-in account's id (SFH-10), so the default carries one.
+// Mode `required` needs the signed-in account's id, so the default carries one.
 const view = (over: Partial<ViewProps> = {}) => html(
   <AcceptancesFormView {...({ texts: TEXTS, mode: 'required', userId: 'u-1', submitLabel: 'Accept and continue', ticked: new Set(), errors: [],
     onToggle: vi.fn(), onSubmit: vi.fn(), ...over } as ViewProps)} />);
@@ -39,7 +39,7 @@ describe('S-05 acceptances form (UX-22, FR-ACC-03)', () => {
   });
 
   it('7.4.2 S-04 / S-05: a refusal shows what it is; only a server fault or a lost connection says the server had a problem', () => {
-    // CR-5 / SFH-9: a 429 waits retryAfterSeconds, a flagged account goes to S-29, a worded 4xx shows its words.
+    // A 429 waits retryAfterSeconds, a flagged account goes to S-29, a worded 4xx shows its words.
     expect(failureOutcome(429, { error: 'Too many requests. Please try again later.', code: 'rate_limited', retryAfterSeconds: 120 }))
       .toEqual({ kind: 'message', text: ACCEPTANCES_COPY.rateLimited(2) });
     expect(failureOutcome(429, { error: 'Too many requests. Please try again later.', code: 'rate_limited', retryAfterSeconds: 30 }))

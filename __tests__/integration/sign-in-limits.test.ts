@@ -4,9 +4,9 @@ import { buildOrg, type FixtureMember } from '../helpers/recordFixture';
 
 /**
  * The sign-in check (FR-ACC-05, NFR-SEC-06), driven for real against the identity lane: real bcrypt (cost 12, the
- * fixture's), real rows. Obligations B1 (an atomic count before the comparison), B2 (the count restarts after a lock
- * expires; a known device has its own count) and B4 (every refusal costs one comparison, so timing does not tell which
- * emails have accounts).
+ * fixture's), real rows. What it pins: an atomic count before the comparison; the count restarts after a lock
+ * expires; a known device has its own count; and every refusal costs one comparison, so timing does not tell which
+ * emails have accounts.
  *
  * `cookies()` from next/headers needs a Next request scope, so it is replaced by a recorder: the test reads the
  * known-device cookie the sign-in set from there and sends it back in the next request's Cookie header, as a browser does.
@@ -81,7 +81,7 @@ describe('sign-in limits per account (FR-ACC-05, NFR-SEC-06)', () => {
     expect(u.failedLoginAttempts).toBe(20);
     expect(u.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
     expect(vi.mocked(recordSignInFailure)).toHaveBeenCalledWith({ userId: a.userId, locked: true });
-    // B1: a burst gets at most LOCK_THRESHOLD real guesses; the rest are compared against the dummy hash.
+    // A burst gets at most LOCK_THRESHOLD real guesses; the rest are compared against the dummy hash.
     expect(await realComparisons(a)).toBeLessThanOrEqual(LOCK_THRESHOLD);
     expect(vi.mocked(bcrypt.compare)).toHaveBeenCalledTimes(20);
   }, 60_000);
@@ -234,7 +234,7 @@ describe('sign-in limits per account (FR-ACC-05, NFR-SEC-06)', () => {
 });
 
 /**
- * The refusal floor (controller ruling on B4): a known account's wrong password does a few more database round trips than
+ * The refusal floor: a known account's wrong password does a few more database round trips than
  * an unknown email, so every refusal resolves no earlier than SIGN_IN_FLOOR_MS after the call began. The clock and the
  * sleep are the module's `signInDeps`, faked here, so the case is exact rather than a wall-clock tolerance.
  */

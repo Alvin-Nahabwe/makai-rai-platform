@@ -8,26 +8,25 @@ import { isDatabaseUnavailable } from './pgErrors';
 import { withOrg, type OrgContext, type TenantTx } from './tenant';
 
 /**
- * Retry-safe writes (SRS 5.3 item 4, line 1261; 9.5 rule 5; NFR-INT-02; FR-DEC-07), exactly as
- * 00-contract.md's Services row for `idempotentWrite` fixes them (rounds 9 and 9b).
+ * Retry-safe writes (SRS 5.3 item 4; 9.5 rule 5; NFR-INT-02; FR-DEC-07).
  *
  * A request carries a request id, unique per organisation, and the digest of its path ids and
  * body. A repeat by the same account with the same digest answers the first result and creates
  * nothing; any other repeat answers 409 `request_id_reused` with no row data, so a reused id
- * never shows one account's row to another (obligation S8).
+ * never shows one account's row to another.
  *
  * Normal mode keys on the record table's own (orgId, requestId) unique index: select, then
- * insert, never ON CONFLICT (R5 section B.7; `__tests__/lint/no-on-conflict-append-only.test.ts`).
- * Receipt mode (owner answer A1) keys on `request_receipts` for the routes whose effect is not
+ * insert, never ON CONFLICT (`__tests__/lint/no-on-conflict-append-only.test.ts`).
+ * Receipt mode keys on `request_receipts` for the routes whose effect is not
  * a row of one of these tables.
  */
 
-/** The eleven tables that carry the request columns (00-contract.md, Data model, "Request columns"). */
+/** The eleven tables that carry the request columns. */
 export type IdempotentTable =
   | 'decision_versions' | 'evidence' | 'findings' | 'finding_events' | 'mitigation_versions' | 'accepted_risks'
   | 'stage_reviews' | 'seals' | 'issued_documents' | 'document_events' | 'request_receipts';
 
-/** The response fields a receipt may keep for a replay: booleans and numbers only (round 9b), never a token, URL, address or free text. */
+/** The response fields a receipt may keep for a replay: booleans and numbers only, never a token, URL, address or free text. */
 export type ReceiptResult = Record<string, boolean | number | null>;
 
 type RecordTable = Exclude<IdempotentTable, 'request_receipts'>;
@@ -46,7 +45,7 @@ const ENTERED_BY: Readonly<Record<RecordTable, string>> = Object.freeze({
   document_events: 'byId',
 });
 
-/** Lowercase hex SHA-256 of `canonicalJson(body)`; routes pass `{ path, body }` (contract, Services intro). Throws TypeError on a float. */
+/** Lowercase hex SHA-256 of `canonicalJson(body)`; routes pass `{ path, body }`. Throws TypeError on a float. */
 export function requestDigest(body: unknown): string {
   return createHash('sha256').update(canonicalJson(body), 'utf8').digest('hex');
 }
@@ -60,8 +59,8 @@ export function isRequestId(v: unknown): v is string {
 
 /**
  * The RFC 4122 version-5 UUID with namespace `requestId` and name `scope` (UTF-8), lowercase:
- * the request id of a further row one request creates in the same table (contract, "Request
- * columns"), deterministic, so a replay derives the same ids (executed claim E-15).
+ * the request id of a further row one request creates in the same table, deterministic, so a
+ * replay derives the same ids.
  */
 export function derivedRequestId(requestId: string, scope: string): string {
   if (!isRequestId(requestId)) throw new TypeError('derivedRequestId: requestId is not a UUID');
@@ -89,7 +88,7 @@ type ReceiptArgs<T> = {
 
 function requireRequestId(requestId: unknown): void {
   if (!isRequestId(requestId)) {
-    // E-API-19, as lib/http/requestIdBody.ts words it (that module imports this one, so the text is read from the copy module).
+    // As lib/http/requestIdBody.ts words it (that module imports this one, so the text is read from the copy module).
     throw new ValidationFailed([{ field: 'requestId', message: HTTP_COPY.outOfDate }]);
   }
 }
@@ -110,8 +109,8 @@ export async function idempotentWrite<T>(ctx: OrgContext, a: NormalArgs<T> | Rec
  * that the write stamped this request's id, actor and digest on its row (otherwise every retry
  * of an append-only write would add another row; a TypeError, which rolls the write back).
  *
- * If the attempt fails, its transaction is rolled back (it is unusable after an error, executed
- * claim E-4) and a new transaction looks again, with the same three outcomes; finding no row,
+ * If the attempt fails, its transaction is rolled back (it is unusable after an error) and a
+ * new transaction looks again, with the same three outcomes; finding no row,
  * the attempt's own error is rethrown unchanged for the caller to map (a real conflict, such as
  * a base version that moved). 5.3 item 4 names the unique violation, the usual way a concurrent
  * copy fails; the look-again also covers a copy whose own state check fails because the first
@@ -158,7 +157,7 @@ async function recordWrite<T>(ctx: OrgContext, a: NormalArgs<T>): Promise<WriteO
 }
 
 /**
- * Receipt mode (owner answer A1; contract rounds 9 and 9b): one transaction, always at READ
+ * Receipt mode: one transaction, always at READ
  * COMMITTED (under REPEATABLE READ the snapshot would be taken before the lock wait, so a later
  * copy could not see the first copy's receipt), serialised per (organisation, request id) by a
  * transaction-scoped advisory lock. Found with the same actor, route and digest: replay; any of

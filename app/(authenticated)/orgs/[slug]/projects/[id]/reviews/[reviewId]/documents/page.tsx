@@ -67,7 +67,7 @@ export default async function DocumentsPage({ params }: PageProps) {
   const canWithdraw = can(ctx.role, 'document:withdraw') && !archived;
   const usable = seals.filter((s) => s.bytesMatch);
 
-  // The documents with a generator. The mitigation plan is offered once DOC-b registers its renderer (RENDERERS has no entry for it before).
+  // The documents with a generator.
   const offered = DOCUMENT_TYPES.filter((t) => RENDERERS[t] !== null);
   let formProps: GenerateDocumentFormProps | null = null;
   // A seal that fails its check cannot be a source (NFR-INT-05): the form's place holds that line, and the issued list and its downloads stay.
@@ -94,7 +94,7 @@ export default async function DocumentsPage({ params }: PageProps) {
     }
   }
   const form = formProps === null ? null : <GenerateDocumentForm {...formProps} />;
-  // The other stages the form's never-sealed notes name, defined under the heading before those notes use them (spec 6, D1).
+  // The other stages the form's never-sealed notes name, defined under the heading before those notes use them.
   const named = new Set(formProps?.documents.flatMap((d) => d.neverSealedStages) ?? []);
   const otherStages = STAGES.filter((st) => st !== review.stage && named.has(st));
 

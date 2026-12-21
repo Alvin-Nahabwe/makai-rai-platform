@@ -26,9 +26,9 @@ export function FindingPlate({ base, finding }: { base: HomeBase; finding: Findi
 }
 
 /**
- * One overdue mitigation as a compact row (design review #7): its words as the link to its finding on one line, then
+ * One overdue mitigation as a compact row: its words as the link to its finding on one line, then
  * "Assigned to <name>" in ink (or "Assigned to you" for the reader's own) and "Overdue: was due <date>" with the word and
- * the date red (spec 7.1, 9.1), and its project when there are several.
+ * the date red, and its project when there are several.
  */
 function OverdueRow({ base, item }: { base: HomeBase; item: FollowUpItem }): ReactElement {
   const project = projectNameIfMany(base, item.projectId);
@@ -61,7 +61,7 @@ function FindingRow({ base, finding }: { base: HomeBase; finding: FindingView })
 /**
  * The link under a list cut at LEAD_CAP rows (nothing when the list is not cut). With one active project it names the
  * whole list's count and opens the project's Findings page, which groups both kinds; with several it says what the rail's
- * Findings entry does, choose a project (code review M2: a count across projects would promise a list that page lacks).
+ * Findings entry does, choose a project (a count across projects would promise a list that page lacks).
  */
 function WholeList({ base, total, words }: { base: HomeBase; total: number; words: (n: number) => string }): ReactElement | null {
   if (total <= LEAD_CAP) return null;
@@ -71,10 +71,10 @@ function WholeList({ base, total, words }: { base: HomeBase; total: number; word
 }
 
 /**
- * An Owner's or Admin's addition (spec 9.1), above the stages: the overdue mitigations, each with who it is assigned to in
+ * An Owner's or Admin's addition, above the stages: the overdue mitigations, each with who it is assigned to in
  * ink and its due date (the word "Overdue" and the date red), and the findings with no mitigation yet. Each list is
- * compact rows, its first LEAD_CAP, then one link to the whole list (lane lead, fix rounds 1 and 2). A list with nothing
- * in it is not shown: no heading stands over nothing (principle 2).
+ * compact rows, its first LEAD_CAP, then one link to the whole list. A list with nothing
+ * in it is not shown: no heading stands over nothing.
  */
 export function TeamLeadAdditions({ base, lead, uses }: { base: HomeBase; lead: TeamLead; uses: FirstUses }): ReactElement | null {
   if (lead.overdue.length === 0 && lead.withoutMitigation.length === 0) return null;

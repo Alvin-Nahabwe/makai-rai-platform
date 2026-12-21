@@ -19,9 +19,9 @@ import { ORG_COPY } from '@/lib/org/copy';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1B Task 8: S-07, the organisation chooser, in the gate frame. A list of item plates, one per
+ * S-07, the organisation chooser, in the gate frame. A list of item plates, one per
  * organisation the person is an active member of, each linking to that organisation's Home and saying the person's role
- * there; none, the kit's empty state. T8.1 to T8.4 hold: the administrator is sent on first, the list is the person's own
+ * there; none, the kit's empty state. Four rules hold: the administrator is sent on first, the list is the person's own
  * memberships, the role comes from orgRoleLabel, and the last-organisation hint is resolveOrgDispatch's.
  */
 

@@ -19,7 +19,7 @@ import { runningContent } from '../../lib/content/loader';
 import { useFixtureContent } from '../helpers/content';
 
 /**
- * Spec 7.5 with R10-2: each of the 20 signed-in pages whose browser-tab title names an organisation or a project
+ * Each of the 20 signed-in pages whose browser-tab title names an organisation or a project
  * reads that name only after the page's own gates. Called as Next calls `generateMetadata`, with a mocked session: a member
  * of another organisation and an unknown organisation get Next's own 404 (so the not-found page's title shows, never no
  * title), a member with the right gets the full title, and a refusal by the page's own gate gets no name.

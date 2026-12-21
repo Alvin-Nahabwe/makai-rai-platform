@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { Dialog, type DialogProps } from '@/components/ui/Dialog';
 
 /**
- * Dialog, the native <dialog> opened with showModal() (modern-web-guidance `dialog`): no role, no
+ * Dialog, the native <dialog> opened with showModal(): no role, no
  * aria-modal, no focus trap; Escape is the browser's, and onClose comes from the native cancel and close events.
  *
  * The behaviour cases call the component as a function with React's hooks replaced by a minimal harness (refs kept by

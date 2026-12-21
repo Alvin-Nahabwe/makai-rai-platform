@@ -60,11 +60,11 @@ function Item({ item }: { item: RailItem }) {
 
 /**
  * The rail: the one navigation landmark, holding the brand (the MAK-AI logo and the
- * platform's name under it, one link to Home, as the locked sketch draws it), the organisation switcher (not for the platform
- * administrator, L2-61), the items, the project block when a project is in context (the `@project` slot, owner ruling R4,
+ * platform's name under it, one link to Home), the organisation switcher (not for the platform
+ * administrator), the items, the project block when a project is in context (the `@project` slot,
  * between the main items and the lower group), then the lower group (Members and Organisation) and a foot, both staying put
  * while the part above scrolls: the foot holds the person and their role, My account, and one row of
- * Sign out, "Report a problem" (an icon button, only when there is an address to write to, D-014) and the theme switch, so a
+ * Sign out, "Report a problem" (an icon button, only when there is an address to write to) and the theme switch, so a
  * person moving by landmarks reaches all of them. Navy in both themes, with the current item a filled orange shape and white text; no text on it
  * is in the action orange (the project block's "You are here" takes the on-shell accent token, see shell.css).
  *
@@ -75,9 +75,9 @@ function Item({ item }: { item: RailItem }) {
  * Findings carries the last project this person opened in this organisation: read from
  * lib/client/lastProject.ts through useSyncExternalStore, so the server and hydration renders give the plain address and the
  * stored one arrives after hydration and again whenever RememberProject writes. Sign out goes through SignOutWithDraftsGuard
- * with the person's own id (M-41, NFR-PRIV-06) and first clears this person's last-project keys (L2-66, S4).
+ * with the person's own id (M-41, NFR-PRIV-06) and first clears this person's last-project keys.
  *
- * The organisation items link to railOrgSlug's organisation (finding S4 of the workshop walk): on Help, My account and
+ * The organisation items link to railOrgSlug's organisation: on Help, My account and
  * Guidance, whose addresses carry no slug, that is the last of the person's own organisations seen in an address while this
  * rail stayed mounted (the signed-in layout outlives a client navigation, so its ShellData can be older than a switch), or
  * else the server's homeSlug. It is remembered in state, updated during render when the address names one of the person's
@@ -141,14 +141,14 @@ export default function Rail({ shell, project, reportEmail, onReportProblem }: {
           {project ? <ShellPlace name="rail">{project}</ShellPlace> : null}
         </div>
       </div>
-      {/* Members and Organisation (final review I1): outside the scrolling part and above the foot, so a project block
+      {/* Members and Organisation: outside the scrolling part and above the foot, so a project block
           that fills the upper part cannot push them out of view. From 1024 px they stay put with the foot. */}
       {lower.length > 0 ? (
         <ul className="shell-rail__lower">
           {lower.map((item) => <Item key={item.key} item={item} />)}
         </ul>
       ) : null}
-      {/* The pinned foot (design review D4): the person and their role, My account, Sign out and the theme switch. */}
+      {/* The pinned foot: the person and their role, My account, Sign out and the theme switch. */}
       <div className="shell-rail__foot">
         <ul className="shell-rail__account">
           <li className="shell-rail__person">

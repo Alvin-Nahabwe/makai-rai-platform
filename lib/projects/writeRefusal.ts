@@ -11,7 +11,7 @@ export const ARCHIVED_FORM_LINE = PROJECT_WRITE_COPY.archivedForm;
 export const TRY_AGAIN_LINE = PROJECT_WRITE_COPY.tryAgain;
 
 /**
- * What Archive and Unarchive do with an API refusal (F8):
+ * What Archive and Unarchive do with an API refusal:
  *  - `signin`: the session ended (401), go to sign in;
  *  - `stop`: the role was lowered (403) or the project is gone (404). The same request would be refused again, so the
  *    request id is dropped, the line stays in the control's own status region and the control is disabled. The page is NOT
@@ -42,8 +42,8 @@ export type FormRefusal =
   | { kind: 'fields'; fields: FieldError[]; summary: string; openDetails: boolean };
 
 /**
- * What the project form does with a refusal (SRS 7.5.5: each message beside its field and in a summary, as DEC-b's and FND-b's
- * forms word it; F8 for 401, 403, 404). A field inside the additional details opens that section, so the message can be seen.
+ * What the project form does with a refusal (SRS 7.5.5: each message beside its field and in a summary; a 401, 403 or 404 is
+ * handled as for Archive and Unarchive). A field inside the additional details opens that section, so the message can be seen.
  */
 export function formRefusalOf(status: number, body: { code: string; fields?: FieldError[] }): FormRefusal {
   if (body.fields !== undefined && body.fields.length > 0) {

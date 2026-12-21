@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 26 DELETE (another member): the owner removes the viewer; rows() counts the organisation's memberships. */
+/** DELETE (another member): the owner removes the viewer; rows() counts the organisation's memberships. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/members/[userId]/route.ts',
   method: 'DELETE',

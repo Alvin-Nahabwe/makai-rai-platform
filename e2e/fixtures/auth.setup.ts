@@ -12,7 +12,7 @@ import { getOrCreatePlatformAdmin } from './platformAdmin';
  * playwright.config.ts), a dependency of the main "chromium" project — so
  * it executes exactly once per `npm run test:e2e` run, before any spec.
  *
- * WHY THIS SHAPE (brief constraint 2): the next task's exhaustive live
+ * WHY THIS SHAPE: the exhaustive live
  * matrix needs to act as each of 20 users. Doing that by logging in fresh
  * inside every spec — 20 logins x N specs — would make that matrix
  * unusably slow. Playwright's documented pattern for this is a "setup"
@@ -38,29 +38,15 @@ import { getOrCreatePlatformAdmin } from './platformAdmin';
  * so the saved `storageState` is a session the application actually issues,
  * not a hand-crafted cookie.
  *
- * PER-USER SYNTHETIC IP (root-caused, not guessed — see the Task 10 report's
- * systematic-debugging section): `proxy.ts` rate-limits
- * `POST /api/auth/callback/credentials` to 15 attempts per 15 minutes,
- * keyed by `x-forwarded-for` (falling back to `x-real-ip`, then
- * `127.0.0.1`) — confirmed live with 8 successive logins from one IP
- * returning 302, the 9th onward 429. Every Playwright context here
- * otherwise shares one loopback connection to `next dev`, so login #16 of
- * 20 would 429 and `signIn()` would throw client-side (reproduced: the
- * 16th login — org b's assessor seat 1 — hung on "Signing in..." until the
- * 30s test timeout, browser console: `TypeError: Failed to construct
- * 'URL': Invalid URL`). A REAL deployment of 20 users does not collapse
- * onto one address the way one Playwright process does, so each context
- * below is given its own `x-forwarded-for` — the exact header `proxy.ts`
- * already trusts for this purpose (its own doc calls the limiter
- * "NAT-aware: designed for shared-IP classroom deployments"). This does not
- * defeat the control against its actual target (many rapid attempts from
- * ONE real client); it corrects an artifact of the local test topology.
- * `docs/DEFERRED_REGISTER.md` D-124 records the separate, real finding this
- * surfaced: 16+ genuine users behind one *actual* shared IP (a classroom
- * NAT with no per-client forwarding) would hit this same 429 today.
+ * PER-USER SYNTHETIC IP: each context below is given its own
+ * `x-forwarded-for`, the header `proxy.ts` reads as the client address.
+ * Sign-in is not limited by that address: `proxy.ts` skips its limiter
+ * for every `/api/auth/` path but the session reads, and sign-in is
+ * limited per account (lib/auth/credentials.ts) and by the process-wide
+ * admission (lib/auth/signInAdmission.ts).
  *
- * MANIFEST/PATH HELPERS LIVE IN `./manifest.ts`, NOT HERE (`simplify`
- * altitude finding): this file calls Playwright's `test`/`setup` at module
+ * MANIFEST/PATH HELPERS LIVE IN `./manifest.ts`, NOT HERE: this file calls
+ * Playwright's `test`/`setup` at module
  * scope, so a future spec importing `storageStatePathFor` or
  * `FixtureManifest` FROM HERE would also execute that top-level `setup(...)`
  * registration as an import side effect. `./manifest.ts` has no such call,
@@ -75,15 +61,14 @@ setup('build the 20-user fixture and authenticate every seat', async ({ browser 
   const buildStarted = Date.now();
   const fixture = await buildTwoOrgFixture();
   const buildMs = Date.now() - buildStarted;
-  // Measured, not estimated (brief constraint 3) — printed so `npm run
+  // Measured, not estimated — printed so `npm run
   // test:e2e`'s own output carries the number without a second script.
   console.log(`[fixture] buildTwoOrgFixture() took ${buildMs}ms for ${fixture.users.length} users`);
 
   const manifestUsers: FixtureManifestUser[] = [];
 
   for (const [i, user] of fixture.users.entries()) {
-    // Distinct per seat — see the module doc above for why this is needed
-    // and why it is not a security-control bypass.
+    // Distinct per seat (PER-USER SYNTHETIC IP in the module doc above).
     const syntheticIp = `10.42.0.${i + 1}`;
     const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': syntheticIp } });
     const page = await context.newPage();

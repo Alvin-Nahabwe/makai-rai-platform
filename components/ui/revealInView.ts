@@ -1,5 +1,5 @@
 /**
- * InlineConfirm's reveal (D-386, SC 2.4.11 Focus Not Obscured). Its one job: bring a box wholly into view by the shortest
+ * InlineConfirm's reveal (SC 2.4.11 Focus Not Obscured). Its one job: bring a box wholly into view by the shortest
  * scroll, at once. It moves no focus and decides nothing about when to run; InlineConfirm does that.
  *
  * Nearest edge, both ways, so a box already in view does not move and a box cut by an edge moves only by what is cut; this is

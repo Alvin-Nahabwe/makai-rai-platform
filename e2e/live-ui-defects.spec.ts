@@ -14,8 +14,8 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * v0.6.1 U12 rows (a), (b), (d) and (e): four defects that were broken for people on v0.6.0, each checked at the
- * width and theme where it failed. Row (c) (the members and accounts tables) has its own diagnosis.
+ * Four defects people met on v0.6.0, (a), (b), (d) and (e) in the test titles, each checked at the width and theme where
+ * it failed. (c), the members and accounts tables, has its own diagnosis.
  */
 
 /** WCAG 2 contrast of one element's `color` or background colour against another element's background (alpha is composited). */

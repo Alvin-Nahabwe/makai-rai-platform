@@ -6,14 +6,15 @@ import { UI_COPY } from '@/lib/ui/copy';
 export type GateStop = { label: string; state: 'done' | 'current' | 'upcoming' };
 
 /**
- * The route of this door's stops, drawn as the route column draws a stage (spec 5 principle 7, 7.2): a labelled list, a
+ * The route of this door's stops, drawn as the route column draws a stage: a labelled list, a
  * line joining white marks, the current stop enlarged with "You are here" above its name. Marks are borders drawn by CSS
  * and hidden; a done stop carries the visually hidden "(done)", never a tick. Below 1024 px CSS shows the lines after it
  * instead: where the person is and, when the route lists one, the next stop. Never a count: gate 2 runs
  * before gate 3, so no page knows how many steps a person still has.
  *
- * Its own module, with no hook and no server import, so a page whose step changes in the browser (D16 on S-01, a used
- * reset link on S-03) draws it from its client code through GateFrame's `routeSlot`, without the frame's sign-out.
+ * Its own module, with no hook and no server import, so a page whose step changes in the browser (the question about
+ * another account's text on S-01, a used reset link on S-03) draws it from its client code through GateFrame's
+ * `routeSlot`, without the frame's sign-out.
  */
 export function GateRoute({ route }: { route: readonly GateStop[] }): ReactElement {
   const current = route.filter((s) => s.state === 'current');

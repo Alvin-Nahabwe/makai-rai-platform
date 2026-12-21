@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 26 PATCH: the owner changes the assessor to reviewer; rows() counts the organisation's member_role_changed rows. */
+/** PATCH: the owner changes the assessor to reviewer; rows() counts the organisation's member_role_changed rows. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/members/[userId]/route.ts',
   method: 'PATCH',

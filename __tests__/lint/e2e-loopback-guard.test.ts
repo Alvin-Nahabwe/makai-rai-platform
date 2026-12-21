@@ -11,7 +11,7 @@ import {
 } from '../../e2e/helpers/loopbackGuard';
 
 /**
- * No request from Playwright's Node side may leave the machine (FIX-2, V session 1's incident). An image config maps
+ * No request from Playwright's Node side may leave the machine. An image config maps
  * makrai.org to the local nginx with Chromium's `--host-resolver-rules`, and only the browser honours that rule:
  * `route.fetch()`, `page.request`, the `request` fixture and any `request.newContext()` resolve makrai.org through DNS,
  * to the public site. All four reach the network through one method, `APIRequestContext._innerFetch`
@@ -115,7 +115,7 @@ type ImageConfig = { file: string; testDir: string; matchers: RegExp[]; matchAll
  * A config runs against an image when its browser reaches a public name: a baseURL off loopback (any quoting, and a
  * template counts as off loopback because it cannot be read), or a resolver rule. Its `matchAll` says it can run any
  * spec of its testDir: a project whose `testMatch` is not a regex literal (a string, a glob, an array) or that has none,
- * with none at the config's top level either. Such a config fails closed to every spec, not to none (SFH-5).
+ * with none at the config's top level either. Such a config fails closed to every spec, not to none.
  */
 export function parseImageConfig(file: string, text: string): ImageConfig | null {
   const baseUrls = [...text.matchAll(/baseURL:\s*(['"`])((?:(?!\1).)*)\1/g)].map((m) => m[2]);

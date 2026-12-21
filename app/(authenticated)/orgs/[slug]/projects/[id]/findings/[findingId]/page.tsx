@@ -41,19 +41,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /**
  * S-15, one finding of a project (FR-FND-01, 03 to 07; SRS 7.4.2 S-15 row). The gate is `record:read`, every role's, so this refuses
  * only a person who is not a member (404, ADR-0001). A finding of another project or organisation reads as not found (NFR-SEC-02):
- * `findingDetail` asks for the route's own project. A role that cannot act gets the page with the action absent or its M-26 line
- * (owner question B21). `params` is a Promise (node_modules/next/dist/docs/app/api-reference/file-conventions/page.md).
+ * `findingDetail` asks for the route's own project. A role that cannot act gets the page with the action absent or its M-26 line.
+ * `params` is a Promise (node_modules/next/dist/docs/app/api-reference/file-conventions/page.md).
  */
 export default async function FindingPage({ params, searchParams }: { params: Params; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { slug, id, findingId } = await params;
   const data = await load(slug, id, findingId);
-  // The add form's opener in the address (design §7 S-15; fix round 1): "Use this control" and S-14's "Add a mitigation". A
-  // request the page will not honour comes back refused with its reason, and the view says so (sfh C1).
+  // The add form's opener in the address: "Use this control" and S-14's "Add a mitigation". A
+  // request the page will not honour comes back refused with its reason, and the view says so.
   const sp = (await searchParams) ?? {};
   const request = formRequestOf({ control: sp.control, add: sp.add },
     {
       controls: data.controls, canMitigate: data.canMitigate, open: data.detail.state === 'open',
-      // Ruling T9-R3 and the owner's answers of 2 Dec 2026: a finding whose lines leave no control to offer says why.
+      // A finding whose lines leave no control to offer says why.
       coverage: data.controlCoverage,
     });
   return (

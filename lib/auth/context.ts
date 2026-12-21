@@ -5,7 +5,7 @@ import { requireIdentityForApi, type Identity } from './identity';
 
 /**
  * `requireOrgContext` is not *a* security control in this system — it IS the
- * authorization decision (see the task brief / ADR-0001). It proves, from the
+ * authorization decision (see ADR-0001). It proves, from the
  * database, on every call:
  *
  *   1. a valid session names a userId               — requireIdentityForApi()
@@ -36,7 +36,7 @@ import { requireIdentityForApi, type Identity } from './identity';
  *
  * BOTH lookups below run unconditionally, even when `orgBySlug` returns
  * `null`. This is not an optimisation left on the table — it is the fix for
- * D-101's second, still-open residual: if the "unknown slug" branch skipped
+ * a response-time difference between the two 404s: if the "unknown slug" branch skipped
  * the membership lookup, it would do measurably less database work than the
  * "not a member" branch, and the two 404s — indistinguishable in status code
  * and message — would still be distinguishable by response time, which
@@ -70,7 +70,7 @@ export async function requireOrgContextFor(
 }
 
 /**
- * The production entry point named in the interface contract. Resolves the
+ * The production entry point. Resolves the
  * caller's userId from the authenticated session via `requireIdentityForApi`
  * (lib/auth/identity.ts) — which itself re-checks `isActive` and
  * `sessionEpoch` against the database, never trusting the token alone — then
@@ -88,7 +88,7 @@ export async function requireOrgContext(slug: string, action: Action): Promise<O
  * `requireOrgContext`'s sibling for the common case where a route ALSO
  * needs the caller's `userId` for something beyond authorization — stamping
  * `createdById`/`userId`/`invitedById` on a write, or looping over the
- * caller's own memberships. Extracted (Task 7 simplify pass) after the same
+ * caller's own memberships. Extracted because the same
  * two-line pairing — `const identity = await requireIdentityForApi(); const
  * ctx = await requireOrgContextFor(identity.userId, slug, action);` —
  * appeared at every mutating org-scoped route. This does not hide the
@@ -107,12 +107,12 @@ export async function requireOrgContextWithIdentity(
 }
 
 /**
- * Task 11. Every `OrgContext` `userId` currently holds an ACTIVE
+ * Every `OrgContext` `userId` currently holds an ACTIVE
  * membership for — the one caller that needs to read the same user's own
  * data across every org they belong to, rather than one org named by a URL
  * slug (`app/api/users/me/export/route.ts`): a user's own uploaded evidence
- * is tenant data, but it is also this specific user's own authored record
- * (O-12's own reasoning), so the export route must reach it without a
+ * is tenant data, but it is also this specific user's own authored record,
+ * so the export route must reach it without a
  * request-supplied slug to scope by.
  *
  * Reuses `createOrgContext` from INSIDE this file — the one place ESLint's

@@ -8,7 +8,7 @@ import { useFixtureContent } from '../helpers/content';
 import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * The rail's project block loader (lane 3 task 1; owner ruling R4; obligations S1 to S5): lib/shell/project.ts. It passes
+ * The rail's project block loader: lib/shell/project.ts. It passes
  * the project page's gates (requireIdentity, then requireOrgContextFor with 'project:read', then a tenant-scoped read of
  * this organisation's project by id), so a foreign, unknown or malformed id, a slug the person is not a member of, and a
  * person held at a sign-in gate get no block, and its counts are stageView's own.

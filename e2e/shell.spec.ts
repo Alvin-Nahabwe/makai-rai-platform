@@ -13,9 +13,9 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * The shell every page sits in (units UI, SRS 7.1.1 and 7.6): S-31, the offline
+ * The shell every page sits in (SRS 7.1.1 and 7.6): S-31, the offline
  * banner and the two helper self-tests, then the skip link, the footer and the
- * landmarks on nine pages (Task U1).
+ * landmarks on nine pages.
  *
  * Seats come from the fixture manifest `auth.setup.ts` writes. It is read
  * inside a test, never at module scope, so listing the tests does not need it.
@@ -162,7 +162,7 @@ async function checkShell(page: import('@playwright/test').Page, url: string): P
   expect(await page.evaluate(() => !!document.activeElement?.closest('main')), `${url}: focus moves into main`).toBe(true);
 
   const credit = readCreditLine();
-  // One footer, the frame's last box after the page (fix round 4, D23: on a signed-in page it ends the content column).
+  // One footer, the frame's last box after the page (on a signed-in page it ends the content column).
   await expect(page.getByRole('contentinfo'), url).toHaveCount(1);
   const footer = page.locator('.page-frame > footer:last-child');
   await expect(footer, url).toContainText(credit.text);

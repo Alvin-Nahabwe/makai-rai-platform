@@ -19,14 +19,14 @@ export interface DecisionDraft {
   reason: string; decidedBy: Decider | null; date: DateParts; evidenceIds: string[]; notUploaded: string[]; href: string;
   /**
    * Whether the person changed "Decided by" or "Decided on" in this draft. Only then does a restore trust the stored
-   * decider and date; otherwise it applies the defaults (design 2026-11-22 section 8). A draft saved by v0.9.0 has no
+   * decider and date; otherwise it applies the defaults. A draft saved by v0.9.0 has no
    * such field: it counts as changed when its date was typed (any part of it is not empty), and as unchanged otherwise
    * (`restoreDraft`).
    */
   whoWhenChanged: boolean;
   /**
    * Whether the date is the person's own, so a restore keeps it, rather than the default of the day the draft was written,
-   * which a restore on a later day replaces with that day's (design 2026-11-22 section 8). Set by a change to "Decided on"
+   * which a restore on a later day replaces with that day's. Set by a change to "Decided on"
    * (`patchDraft`); a change to "Decided by" alone leaves it.
    */
   dateChanged: boolean;
@@ -70,12 +70,12 @@ export function keptDeciderIsOther(data: Pick<QuestionPanelData, 'current' | 'vi
 }
 
 /**
- * FR-DEC-01: a new version opens from the current version's fields. Who and when open filled in (the owner's rulings of
- * 19 and 22 Nov 2026, design 2026-11-22 section 2 item 1): "Decided by" is the viewer on a first answer and after a
- * withdrawal, and the current version's decider on a change (the viewer if that version names none); "Decided on" is
- * `today`, the device's date as three boxes, or empty when `today` is null (the server render, which does not know the
- * reader's day). On a change of a decision someone else made (`keptDeciderIsOther`) the date opens empty, as in v0.9.0,
- * so one press of Save cannot record that person deciding today (D-425; owner, 23 Nov 2026, "Open, date empty").
+ * FR-DEC-01: a new version opens from the current version's fields. Who and when open filled in: "Decided by" is the
+ * viewer on a first answer and after a withdrawal, and the current version's decider on a change (the viewer if that
+ * version names none); "Decided on" is `today`, the device's date as three boxes, or empty when `today` is null (the
+ * server render, which does not know the reader's day). On a change of a decision someone else made
+ * (`keptDeciderIsOther`) the date opens empty, as in v0.9.0, so one press of Save cannot record that person deciding
+ * today.
  * `whoWhenChanged` and `dateChanged` start false: the person has not yet touched either.
  */
 export function draftFromCurrent(data: QuestionPanelData, today: DateParts | null): DecisionDraft {
@@ -111,9 +111,10 @@ export function dateParts(d: DeclaredDate): DateParts {
 }
 
 /**
- * The field errors the browser finds before sending (M-11, 7.4.1 "Validation errors"), with DEC-a's shared rules,
- * so the browser and the server refuse the same input with the same text. The latest date allowed is the
- * device's today in UTC+14 (FR-DEC-02). A date the three fields cannot form is reported once, on its field.
+ * The field errors the browser finds before sending (M-11, 7.4.1 "Validation errors"), with the shared
+ * `validateDecisionFields` rules, so the browser and the server refuse the same input with the same text. The latest
+ * date allowed is the device's today in UTC+14 (FR-DEC-02). A date the three fields cannot form is reported once, on
+ * its field.
  */
 export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date): FieldError[] {
   const parsed = declaredDateFromParts(d.date);
@@ -128,9 +129,9 @@ export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date
 }
 
 /**
- * Route 1's body for this draft, without the request id (contract route row 1): only the fields the question's
- * type takes, the base the person is saving over, and the declared date the three fields form. Call it only on
- * a draft `draftErrors` passed: a date the fields cannot form is sent as '' and the server refuses it.
+ * The body of `POST /api/v1/orgs/[slug]/projects/[id]/decisions` for this draft, without the request id: only the
+ * fields the question's type takes, the base the person is saving over, and the declared date the three fields form.
+ * Call it only on a draft `draftErrors` passed: a date the fields cannot form is sent as '' and the server refuses it.
  */
 export function toSaveBody(
   d: DecisionDraft, data: Pick<QuestionPanelData, 'stage'> & { question: Pick<LoadedQuestion, 'id' | 'type'> }, base: number | null,
@@ -148,9 +149,10 @@ export function toSaveBody(
 }
 
 /**
- * FR-DEC-08 (SRS line 779): owners and admins withdraw any current decision; an assessor only one they entered; nobody
- * a withdrawal, and nobody in an archived project. Advice for the page: route 2 applies the same rule on the version it
- * reads in its own transaction (DEC-a obligation D3).
+ * FR-DEC-08: owners and admins withdraw any current decision; an assessor only one they entered; nobody
+ * a withdrawal, and nobody in an archived project. Advice for the page:
+ * `POST /api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal` applies the same rule on the version it
+ * reads in its own transaction.
  */
 export function canWithdrawVersion(role: OrgRole, viewerId: string, current: DecisionVersionView | null, projectArchived: boolean): boolean {
   if (projectArchived || current === null || current.status === 'withdrawn' || !can(role, 'decision:withdraw')) return false;
@@ -221,7 +223,7 @@ function keepsStoredDate(found: StoredDecisionDraft, stamped: boolean, changed: 
  * The draft a stored value restores to on open, or null when it is not a draft (`isDraftValue`). Everything the person
  * typed comes back, and `href` is this page's. The decider comes back only when the draft says the person changed who or
  * when (`whoWhenChanged`); the date only when it is the person's own (`keepsStoredDate`). Otherwise they take today's
- * defaults, so a decider or a date from an older day is never trusted unseen (design 2026-11-22 section 4 and section 8).
+ * defaults, so a decider or a date from an older day is never trusted unseen.
  *
  * A draft with no `whoWhenChanged` was saved by v0.9.0, where the date always opened empty: a date in it was typed by the
  * person, so it is kept with its decider (the default one when the draft has none), and the draft counts as changed.
@@ -261,7 +263,7 @@ export function keptEvidenceLine(n: number): string {
 }
 
 /**
- * Whether this device holds the answer when a 403 gate reply arrives, so the form may navigate away (CR-2). Decided
+ * Whether this device holds the answer when a 403 gate reply arrives, so the form may navigate away. Decided
  * then, not at the press: a write refused while the save was out removes the older draft under the key (DraftStore
  * write), so the press-time result is no evidence. Writes the answer the field holds now, then reads it back; false
  * when there is no store, the write is refused, or the read does not return that answer.

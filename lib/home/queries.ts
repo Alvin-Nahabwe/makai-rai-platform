@@ -6,13 +6,13 @@ import type { ChangeGroup, SavedRef } from '@/lib/home/types';
 
 /**
  * Home's reads, server only. Each runs inside `withOrg`, so forced row-level security scopes every table
- * it touches to the organisation (T9.1); values reach SQL only through Prisma's tagged template (T9.6). No error is
- * caught: a failed read is an error, never "nothing to show" (T9.7).
+ * it touches to the organisation; values reach SQL only through Prisma's tagged template. No error is
+ * caught: a failed read is an error, never "nothing to show".
  */
 
 /**
- * The person's newest saved entry in an active project of the organisation (rule C2): any version they entered, a
- * withdrawal included, newest received first, then the highest version number. Archived projects never supply it (T9.4).
+ * The person's newest saved entry in an active project of the organisation: any version they entered, a
+ * withdrawal included, newest received first, then the highest version number. Archived projects never supply it.
  * `null` when they have saved nothing in an active project here.
  */
 export async function lastSavedBy(ctx: OrgContext, userId: string): Promise<SavedRef | null> {
@@ -73,14 +73,14 @@ export function lastSavedInSql(projectId: string, userId: string): Prisma.Sql {
 }
 
 /**
- * The organisation's saved changes after `since` (spec 9.1's "Since your last saved change" and the Viewer's last 14 days):
+ * The organisation's saved changes after `since` ("Since your last saved change" and the Viewer's last 14 days):
  * decision versions entered (a withdrawal included), team and earlier findings raised, area findings added to (every line, its
- * first included, by the person who entered the line's decision version: no person raises an area finding, rulings T5-R1,
- * T5-R2) and seals made, grouped by day, person, kind,
- * project and stage, newest first, at most `limitGroups` groups, with `more` when there are others. `excludeUserId` leaves
- * that person's own changes out (the reader's); `null` leaves nobody out. Archived projects never supply a change (T9.4).
- * Names come from `userRefs` inside the same transaction, for the ids of this organisation's rows only (T9.3), so a
- * former member carries the mark. An id with no account row is an error: accounts are scrubbed, never deleted (FR-EXP-03).
+ * first included, by the person who entered the line's decision version: no person raises an area finding) and seals made,
+ * grouped by day, person, kind, project and stage, newest first, at most `limitGroups` groups, with `more` when there are
+ * others. `excludeUserId` leaves that person's own changes out (the reader's); `null` leaves nobody out. Archived projects
+ * never supply a change. Names come from `userRefs` inside the same transaction, for the ids of this organisation's rows
+ * only, so a former member carries the mark. An id with no account row is an error: accounts are scrubbed, never deleted
+ * (FR-EXP-03).
  */
 export async function changesSince(
   ctx: OrgContext, opts: { since: Date; excludeUserId: string | null; limitGroups: number },
@@ -103,10 +103,10 @@ export async function changesSince(
 type ChangeRow = Omit<ChangeGroup, 'who' | 'latestAt'> & { who: string; latestAt: Date };
 
 /**
- * `changesSince`'s one statement, a tagged template so every value is a bound parameter (T9.6); exported only so the
+ * `changesSince`'s one statement, a tagged template so every value is a bound parameter; exported only so the
  * query-plan probe can EXPLAIN the very statement that runs. Run inside `withOrg`: row-level security on every table it
  * reads is the organisation filter. A change's day is its date in East Africa Time, UTC+3 with no daylight saving, the
- * zone `eatDate` gives "today" in (D5). One row past the cap is read, so `more` needs no second count.
+ * zone `eatDate` gives "today" in. One row past the cap is read, so `more` needs no second count.
  */
 export function changesSinceSql(opts: { since: Date; excludeUserId: string | null; limitGroups: number }): Prisma.Sql {
   const since = opts.since.toISOString();

@@ -9,9 +9,9 @@ import { pageTitle } from '../../lib/ui/title';
 import { escapeRe } from '../helpers/escapeRe';
 
 /**
- * NFR-OBS-05 and NFR-AVL-04 (unit H0). When a page fails on the server, the person sees what did not happen,
- * what is safe and what to do (SRS 7.5.7, line 2544), and a support reference they can read out; they never see
- * the error's text (H-S5), which for a server-side failure can name the database host and port. Next 16 hands
+ * NFR-OBS-05 and NFR-AVL-04. When a page fails on the server, the person sees what did not happen,
+ * what is safe and what to do (SRS 7.5.7), and a support reference they can read out; they never see
+ * the error's text, which for a server-side failure can name the database host and port. Next 16 hands
  * `app/error.tsx` the props `error` and `retry`; `error.digest` matches the server's own log line for the render.
  */
 
@@ -57,7 +57,7 @@ it('NFR-OBS-05: Try again calls retry, once, and nothing else on the page is a c
 });
 
 it('NFR-OBS-05: an error with no digest, or a value that is not an Error, gets the words of a failure in the browser, no reference and no error text', () => {
-  // Owner default B41: the server-error words would be untrue for a failure that happened in the browser.
+  // The server-error words would be untrue for a failure that happened in the browser.
   for (const error of [failure(), 'a string was thrown', null, undefined, { message: SECRET, digest: 42 }, failure('has spaces and <b>markup</b>'), failure('x'.repeat(200))]) {
     const html = renderToStaticMarkup(<ErrorPage error={error} retry={() => {}} />);
     expect(html, String(error)).toContain(`<h1>${ERRORS_COPY.error.heading}</h1>`);

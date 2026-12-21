@@ -5,7 +5,7 @@ import { testDb } from '../../helpers/db';
 import { addFinding, addMitigationVersion, addProject } from '../../helpers/recordFixture';
 
 /**
- * Contract route row 8: the owner accepts the risk of an open team finding that has one planned mitigation, which the
+ * The owner accepts the risk of an open team finding that has one planned mitigation, which the
  * acceptance cancels; rows() counts the finding's accepted risks (the cancelled version is a further row of another table).
  */
 export const replayCase: ReplayCase = {

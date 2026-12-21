@@ -9,8 +9,8 @@
  * imported by client components and must not pull the data layer into their bundle.
  */
 export const STORED_CANCEL_REASONS = Object.freeze({
-  /** Written by acceptances before LD-25 (F7). */
+  /** Written by acceptances before the `riskAccepted` wording. */
   riskAcceptedBeforeLd25: 'risk accepted',
-  /** Written by acceptances from LD-25 on (lane 6, B4 F7). */
+  /** Written by acceptances from this wording on. */
   riskAccepted: 'The risk was accepted, so this work was cancelled.',
 } as const);

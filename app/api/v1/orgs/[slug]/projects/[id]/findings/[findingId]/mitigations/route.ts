@@ -8,7 +8,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 6: add a mitigation to an open finding (FR-FND-03, FR-FND-04). Same-origin check, then the gate (no
+ * Add a mitigation to an open finding (FR-FND-03, FR-FND-04). Same-origin check, then the gate (no
  * session 401, not a member 404, a role without `mitigation:write` 403), then the body's shape, then the digest of the
  * path ids and the parsed body (so a request id reused against another finding answers 409 `request_id_reused`), then
  * the service. 201 with version 1; 200 with the same body when the request id was seen before (FR-DEC-07).

@@ -10,8 +10,8 @@ test.afterEach(closeOpenedContexts);
 /**
  * Sign-in through the real /login form. Accounts are created only from an invitation (FR-ACC-01;
  * e2e/acceptances.spec.ts drives that), so this signs in one of the fixture seats that
- * e2e/fixtures/auth.setup.ts built with K0a's buildTwoOrgFixture, whose acceptances let it past the
- * gate, from its own client address so the per-address sign-in limit is its own.
+ * e2e/fixtures/auth.setup.ts built with buildTwoOrgFixture, whose acceptances let it past the
+ * gate, from its own client address; sign-in is not limited by that address (proxy.ts).
  */
 const manifest: FixtureManifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
 

@@ -5,7 +5,7 @@ name: Synthetic journey
 # https://makrai.org as a synthetic account, saves a decision and reads it back
 # (scripts/synthetic-journey.mjs), from a GitHub runner, which is not the
 # host. The same journey runs every hour from the host (ops/host/makrai-synthetic.sh,
-# in root's crontab; ops/host/README.md, "Hourly synthetic journey (Task 20b)"). If
+# in root's crontab; ops/host/README.md, "Hourly synthetic journey"). If
 # the host's journey is failing, a run here that passes points at the host and its
 # network; one that fails as well points at the site, or at the world between.
 #

@@ -1,5 +1,5 @@
-/* S-09, the project form. .form-container, .form-section-toggle and .form-details moved from app/globals.css (plan 1A
-   Task 17), each legacy alias written as the role it resolved to, so computed values do not change. */
+/* S-09, the project form. Each legacy alias in .form-container, .form-section-toggle and .form-details is written as the
+   role it resolved to, so computed values do not change. */
 .form-container {
   background: var(--color-surface);
   border-radius: var(--radius-surface);

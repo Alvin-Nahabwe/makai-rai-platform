@@ -19,7 +19,7 @@ export type CheckboxProps = {
 };
 
 /**
- * One checkbox and its label (plan 1A Task 4; modern-web-guidance checkbox): the native input drawn with
+ * One checkbox and its label: the native input drawn with
  * `appearance: none` in currentColor, so forced colours keep it, in a row 44 px high. The tick is a control state, not a
  * status mark.
  */

@@ -16,8 +16,8 @@ import {
  *   (2) the running content bundle's rendered fields (`data/content/<running>/`), signed and unsigned;
  *   (3) `data/fieldmaps/*.json` `label` and `section`;
  *   (4) `lib/email/templates.ts`, `lib/email/templates/*.ts` literals and `ops/host/break-glass-notice.txt`;
- *   (5) `public/templates/*.html` text nodes (report-only until stage 3);
- *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only until stage 3).
+ *   (5) `public/templates/*.html` text nodes (report-only);
+ *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only).
  * A `review` item is never linted: a reader checks it. The patterns are read from `data/vocabulary.json`, where each
  * retired item carries its own rule, so the lint and the vocabulary cannot disagree.
  * A third-party product name (`properNames`: exact resource titles of the running content) is masked, span by span,

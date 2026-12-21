@@ -1,5 +1,5 @@
 /**
- * The session-read guard for NextAuth's `GET` and `POST /api/auth/session` (NFR-SEC-07; obligation B21).
+ * The session-read guard for NextAuth's `GET` and `POST /api/auth/session` (NFR-SEC-07).
  *
  * next-auth answers that endpoint, by either method, with 200, the user, `id` and `sessionEpoch`, and re-signs the cookie
  * with a fresh expiry, for any token that decodes: `sessionCallback` (lib/auth/callbacks.ts) makes no database check

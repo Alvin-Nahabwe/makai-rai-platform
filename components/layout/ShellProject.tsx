@@ -23,13 +23,13 @@ const NAME_ID = 'shell-project-name';
 const projectHref = (orgSlug: string, id: string) => `/orgs/${orgSlug}/projects/${id}`;
 /** A stage's All questions page (S-11): the stage page itself, `…/stages/<stage>`; there is no `…/questions` list page. */
 const stageHref = (orgSlug: string, id: string, stage: Stage) => `${projectHref(orgSlug, id)}/stages/${stage}`;
-/** The working report (path to outputs, G1): a project-level page, open to every role that can read the project. */
+/** The working report: a project-level page, open to every role that can read the project. */
 const reportHref = (orgSlug: string, id: string) => `${projectHref(orgSlug, id)}/report`;
 
 /**
- * A stage's line mark, as the locked sketch draws it (assigned.html, `.lines`): a short rule, brighter for a started stage,
- * with the action-orange disc on it for the stage in the address. It is drawn, not a status mark (no fill stands for an
- * amount, spec 5 principle 7), and hidden from assistive technology: the line of words beside it says the same.
+ * A stage's line mark: a short rule, brighter for a started stage, with the action-orange disc on it for the stage in the
+ * address. It is drawn, not a status mark (no fill stands for an amount), and hidden from assistive technology: the line
+ * of words beside it says the same.
  */
 function LineMark({ current }: { current: boolean }) {
   return (
@@ -41,12 +41,12 @@ function LineMark({ current }: { current: boolean }) {
 }
 
 /**
- * The rail's project block (owner ruling R4; the Working report link under the stages, path to outputs G1; sketch `1-the-route.png`, left column under the navigation): the project's name
- * linking to its page, then the three stages in order (the sentence about the stages stays on the project page: the lead's
- * rail-fit ruling, so the three lines fit a laptop's first view), each linking to its
- * All questions page with one line of state (lib/shell/project/copy.ts). The stage in the address is `aria-current=
- * "location"`: it is where the open page sits in the project, while the stages themselves are no sequence of steps (they
- * are worked in any order), and "page" stays the rail item's (Projects). The list is named by the project's name.
+ * The rail's project block (the Working report link under the stages): the project's name linking to its page, then the
+ * three stages in order (the sentence about the stages stays on the project page, so the three lines fit a laptop's first
+ * view), each linking to its All questions page with one line of state (lib/shell/project/copy.ts). The stage in the
+ * address is `aria-current="location"`: it is where the open page sits in the project, while the stages themselves are
+ * no sequence of steps (they are worked in any order), and "page" stays the rail item's (Projects). The list is named by
+ * the project's name.
  */
 export function RailProjectBlock({ project, orgSlug, currentStage, onReport = false }: Props) {
   return (
@@ -82,10 +82,9 @@ export function RailProjectBlock({ project, orgSlug, currentStage, onReport = fa
 }
 
 /**
- * The narrow top bar's project context (sketch `workspace-phone-saved.png`): the stage on the first line and the project's
- * name, smaller, under it; just the name on a project-level page. With a stage in the address, "All questions" links to
- * that stage's list. The whole name is in the markup and CSS cuts it with an ellipsis (shell.css), so its accessible name
- * is the full name.
+ * The narrow top bar's project context: the stage on the first line and the project's name, smaller, under it; just the
+ * name on a project-level page. With a stage in the address, "All questions" links to that stage's list. The whole name
+ * is in the markup and CSS cuts it with an ellipsis (shell.css), so its accessible name is the full name.
  */
 export function BarProjectContext({ project, orgSlug, currentStage }: Props) {
   return (

@@ -18,7 +18,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Version 2 of the three accepted texts reaches an account that accepted version 1 (FR-ACC-04, FR-ACC-03 threat A5,
+ * Version 2 of the three accepted texts reaches an account that accepted version 1 (FR-ACC-04, FR-ACC-03,
  * FR-ACC-02). Each account is made per test with buildOrg; 'version-1' gives it the rows a person who signed up
  * under the first texts holds. Each context signs in from its own client address, as acceptances.spec.ts does.
  */
@@ -75,7 +75,7 @@ test.describe('version 2 of the terms, the privacy notice and the consent to sto
     await page.goto('/');
     await expect(page).toHaveURL(/\/acceptances$/);
 
-    // Each box is for the version now current, and its link opens that version's page. Since plan 1B Task 7 a version-1
+    // Each box is for the version now current, and its link opens that version's page. A version-1
     // account is told the terms changed, and each text's link sits in what changed, before its box.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(LEGAL_COPY.changes.heading);
     await expect(page.getByRole('checkbox')).toHaveCount(3);
@@ -153,7 +153,7 @@ test.describe('version 2 of the terms, the privacy notice and the consent to sto
 
     for (const kind of ACCEPTED_KINDS) await page.getByLabel(ACCEPT_LABEL[kind], { exact: true }).check();
     await page.getByRole('button', { name: 'Accept and continue' }).click();
-    // S-05 sends the account home (RecordAcceptances.tsx:38) and does not read callbackUrl; the person opens the question again.
+    // S-05 sends the account home (RecordAcceptances.tsx:41) and does not read callbackUrl; the person opens the question again.
     await page.waitForURL((url) => url.pathname !== '/acceptances');
     await page.goto(question);
     await waitForQuestionPage(page);
@@ -167,7 +167,7 @@ test.describe('version 2 of the terms, the privacy notice and the consent to sto
     const raw = await invitationFor(fx, email);
     const versionOne = ACCEPTED_KINDS.map((kind) => ({ kind, version: '1' }));
 
-    // Route 31 by hand: the three version-1 pairs, as a page rendered before publication would post them.
+    // POST /api/v1/invitations/<token>/register by hand: the three version-1 pairs, as a page rendered before publication would post them.
     const direct = await (await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': nextClientIp() } })).request.post(
       `${baseURL}/api/v1/invitations/${raw}/register`, { data: { name: 'Stale Page', password: 'Stale-page-ok-1', acceptances: versionOne } });
     expect(direct.status()).toBe(409);

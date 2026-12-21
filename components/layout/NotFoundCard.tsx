@@ -6,7 +6,7 @@ import { SHELL_COPY } from '@/lib/shell/copy';
 /**
  * The card both S-31 pages show (SRS 7.1.5; UX-05; M-27): "Page not found", the one sentence that serves a missing page, a
  * missing record and a person who is not a member of the organisation in the address, and one way on: the home page for a
- * signed-in person, Sign in for anyone else (plan 1B Task 14, Interfaces). `signedIn` is the caller's: app/not-found.tsx
+ * signed-in person, Sign in for anyone else. `signedIn` is the caller's: app/not-found.tsx
  * reads it on the server, app/(authenticated)/not-found.tsx is inside the signed-in layout. Nothing else reaches it and it
  * reads nothing from the request, so it can never tell a non-member that an organisation exists. It renders no main landmark,
  * no id and no dialog: app/not-found.tsx puts it in the gate frame inside its own main, and app/(authenticated)/not-found.tsx

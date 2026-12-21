@@ -8,19 +8,19 @@ import { QUESTION_COPY } from '../lib/question/copy';
 import { TERM_FINDING } from '../lib/vocabulary/terms';
 
 /**
- * The question page's frame to the Route sketch: the top strip from 1160px (breadcrumb, the stage's
+ * The question page's frame: the top strip from 1160px (breadcrumb, the stage's
  * tally, the follow-up counts with their definitions), the position strip under it, the guidance aside (risk areas, the
- * folded list), print, the frame's states, and the 1280 by 800 gate (spec 9.3 item 7, joint with lane 2): the decision
+ * folded list), print, the frame's states, and the 1280 by 800 gate: the decision
  * slot must start at or above 230px with a long real question in the heading. The save bar is pinned to the window's bottom
  * wherever the slot starts, so "Save decision" is in view at 800 either way; the gate measures how much of the card shows
- * above the pinned save bar in the first view. Screenshots go to this test's output folder (fetched with `remote.sh --fetch`). The
+ * above the pinned save bar in the first view. Screenshots go to this test's output folder. The
  * slot holds the decision card alone, `[data-region="answer-form"]`, so the slot's top is the card's top; a reader gets no
  * card.
  */
 const Q = 'Q-PP-01';
 type Bank = { stages: Record<string, { modules: Array<{ questions: Array<{ id: string; text: string }> }> }> };
 /**
- * A fixed heading written here (plan Task 5 Step D; owner, 27 Nov 2026, "Fixed heading, 27 words"): 27 words and 179 characters, the
+ * A fixed heading written here: 27 words and 179 characters, the
  * length of Q-PP-24 in content 5.0.0 and 5.1.0, the longest any question has reached. Fixed, so a content release does not move the
  * gate; the server runs on the fixture bundle, so the gate puts this text in the h1.
  */
@@ -46,7 +46,7 @@ const shot = async (page: Page, _info: TestInfo, name: string, fullPage = false)
   await page.screenshot({ path: `test-results/route-T1/${name}.png`, fullPage, animations: 'disabled' });
 };
 
-/** The Owner archives the project (route 21). */
+/** The Owner archives the project (POST /api/v1/orgs/<slug>/projects/<id>/archive). */
 async function archive(baseURL: string, projectId: string): Promise<void> {
   const owner = await seatRequest(baseURL, 'owner');
   try {
@@ -55,7 +55,7 @@ async function archive(baseURL: string, projectId: string): Promise<void> {
   } finally { await owner.dispose(); }
 }
 
-/** The Owner opens a stage review of pre-processing and seals it (REV-b's routes), so the current versions are in seal 1. */
+/** The Owner opens a stage review of pre-processing and seals it, so the current versions are in seal 1. */
 async function seal(baseURL: string, projectId: string): Promise<void> {
   const owner = await seatRequest(baseURL, 'owner');
   try {
@@ -108,7 +108,7 @@ async function decide(baseURL: string, projectId: string, questionId: string, st
 }
 
 /**
- * The full tally the sketch draws, at two digits: the project gets one real
+ * The full tally, at two digits: the project gets one real
  * decision of every kind (done, partly, not yet, not applicable, the personal data question at No, so two do not apply),
  * which raises real open findings; then, because the fixture stage has 24 questions, the counts are set in the page to
  * the two-digit numbers (9 done, 16 partly, 12 not yet, 1 not applicable, 2 do not apply, 1 answered, 13 no decision,
@@ -189,7 +189,7 @@ test('fix rounds 1-2 (I1, N1, owners 11:00 and 12:28): the full tally with every
     results[`${w}x${h}`] = await fullTally(page, baseURL!, info, `${w}x${h}`);
     await shot(page, info, `full-tally-${w}x${h}`);
   }
-  // N1: project names of 60 and 200 characters (the limit) at 1280: the breadcrumb stays one line, cut with an ellipsis,
+  // Project names of 60 and 200 characters (the limit) at 1280: the breadcrumb stays one line, cut with an ellipsis,
   // so the slot is where it is with the fixture's short name.
   for (const length of [60, 200]) {
     const name = `Antenatal Risk Triage Model ${'for the fourteen centres of the region '.repeat(6)}`.slice(0, length - 6).trimEnd().padEnd(length - 6, 's')
@@ -207,7 +207,7 @@ test('fix rounds 1-2 (I1, N1, owners 11:00 and 12:28): the full tally with every
     expect(results[`1280x800-name${length}`].slotTop, `slot with a ${length}-character name`).toBe(results['1280x800'].slotTop);
     await shot(page, info, `full-tally-1280x800-name${length}`);
   }
-  // The owner's ruling of 12:28 (option a): one row from 1440; below it at most two rows, breaking only between items.
+  // One row from 1440; below it at most two rows, breaking only between items.
   expect(results['1280x800'].tips, 'every (i): two counts, five status words, the personal data question').toBe(8);
   expect(results['1440x900'].tallyRows, 'one row at 1440').toBe(1);
   for (const key of ['1280x800', '1160x800']) {
@@ -215,7 +215,7 @@ test('fix rounds 1-2 (I1, N1, owners 11:00 and 12:28): the full tally with every
     expect(results[key].splitItems, `${key}: no item broken across rows`).toBe(0);
   }
   expect(results['1280x800'].followTop, 'the follow-up counts are on the breadcrumb\'s row').toBeLessThanOrEqual(results['1280x800'].crumbsRowTop + 4);
-  // Recorded for lane 2 (the card is sized from it): about 250px at 1280x800 with the full tally on two rows.
+  // Recorded because the card is sized from it: about 250px at 1280x800 with the full tally on two rows.
   expect(results['1280x800'].slotTop, `the decision slot starts at ${results['1280x800'].slotTop}px at 1280x800`).toBeLessThanOrEqual(260);
 });
 
@@ -354,7 +354,7 @@ test('guidance: the risk areas sit under Why this is asked as links to their car
   await expect(page.locator('.suggested-controls__group')).toHaveCount(await ways.locator('.suggested-controls__group').count());
 });
 
-// Quarantined by the owner's decision of 20 Nov 2026 (question box: "Quarantine, design later (Recommended)"): the print
+// Quarantined: the print
 // rules hide classes the decision card no longer renders, and hiding the form would drop the decision from the printout.
 // Print a writer's saved decision as text, then lift this fixme. v0.8.0 shipped it failing (v0.8.0.md:108).
 test.fixme('print: the strips, the route column and the form controls are hidden; the question and the guidance stay', async ({ page, baseURL }) => {

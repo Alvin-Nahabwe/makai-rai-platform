@@ -11,7 +11,7 @@ import type { AcceptedKind, LegalTextVersion } from '@/types/legal';
 const identity = vi.hoisted(() => ({ userId: 'user-1' }));
 const acceptances = vi.hoisted(() => ({ changes: vi.fn() }));
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: async () => identity }));
-// Since plan 1B Task 7 the page reads acceptanceChanges (the texts not current, with the version accepted before).
+// The page reads acceptanceChanges (the texts not current, with the version accepted before).
 vi.mock('@/lib/data/acceptances', () => ({ acceptanceChanges: acceptances.changes }));
 vi.mock('next/navigation', () => ({ redirect: (to: string) => { throw new Error(`REDIRECT ${to}`); } }));
 

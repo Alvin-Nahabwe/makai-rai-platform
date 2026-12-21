@@ -1,7 +1,6 @@
 /**
- * Appends one owner sign-off record to `data/content/<version>/signoffs.json` (FR-CNT-02, SRS line 693; X2 in the
- * brief). A record is written only from the owner's answer as the controller relays it; the commit that adds it quotes
- * that answer and its time.
+ * Appends one owner sign-off record to `data/content/<version>/signoffs.json` (FR-CNT-02). A record is written only
+ * from the owner's answer; the commit that adds it quotes that answer and its time.
  *
  *   npx tsx scripts/content/sign-off.ts --version <semver> --batch <batch> --approver <text> --at <ISO instant with zone>
  *   npx tsx scripts/content/sign-off.ts --version <semver> --batch question-set:<stage> --from-proposal <proposal> --approver <text> --at <ISO>
@@ -12,12 +11,12 @@
  * lib/content/root.ts): the seam moves where content is read but not where the record is written, so a record could
  * be hashed from fixture content and land in a real `signoffs.json`.
  * The record's `sha256` and `items` are `signOffHash` and `signOffItems` of `signOffPayload(loadContent(version), batch)`
- * (lib/content/signoffs.ts, CNT), the same bytes the content check recomputes. With `--from-proposal`, the stage's
+ * (lib/content/signoffs.ts), the same bytes the content check recomputes. With `--from-proposal`, the stage's
  * payload is first built from the proposal's approved stems in the bank's content order; any id or stem that differs
- * from the bank stops the command, and so does a hash that differs from CNT's. A record already present for the same
+ * from the bank stops the command, and so does a hash that differs from the content check's. A record already present for the same
  * batch, approver, time and hash is not written twice.
  *
- * What a question-set record covers (D-426, owner 25 Nov 2026: "Close it in the redo"; ruling P90). A `question-set:<stage>`
+ * What a question-set record covers. A `question-set:<stage>`
  * batch is signed only with `--from-proposal` (the plain path refuses it). The proposal cross-check covers ids and stems, and
  * from content 5.2.1 each question's `practiceSameAs`: the payload takes it from the proposal's action for the question (none
  * when the action carries none), a proposal that carries the field on no action is refused, and the command stops when the bank
@@ -56,7 +55,7 @@ function checkSigner(s: Signer): void {
   if (!ZONED.test(s.at) || Number.isNaN(calendarTime(withSeconds))) throw new Error(`sign-off: at ${JSON.stringify(s.at)} is not an ISO instant with a zone`);
 }
 
-/** The record of `batch` over the loaded content: the payload CNT recomputes, hashed and listed. */
+/** The record of `batch` over the loaded content: the payload the content check recomputes, hashed and listed. */
 function recordOf(c: LoadedContent, batch: SignOffBatch, s: Signer): SignOffRecord {
   checkSigner(s);
   if (!SIGN_OFF_BATCHES.includes(batch) && !CONDITIONAL_SIGN_OFF_BATCHES.includes(batch)) throw new Error(`sign-off: unknown batch ${JSON.stringify(batch)}`);
@@ -94,8 +93,8 @@ function approvedStems(p: QuestionSetProposal): Map<string, string> {
 
 /**
  * The `question-set:<stage>` record from the approved proposal: the stage's ids in the bank's content order, each with the stem
- * the proposal approves; refused when a bank stem differs, and unless that payload equals CNT's payload over the bank, byte for byte.
- * `practiceSameAs` by version (ruling P90, `practiceSameAsFor`): from 5.2.1 it is the proposal's (an action without the field
+ * the proposal approves; refused when a bank stem differs, and unless that payload equals the content check's payload over the bank, byte for byte.
+ * `practiceSameAs` by version (`practiceSameAsFor`): from 5.2.1 it is the proposal's (an action without the field
  * approves none) and a differing bank value is refused; before 5.2.1 it is the bank's, as these versions were signed.
  */
 export function buildQuestionSetRecord(c: LoadedContent, proposal: QuestionSetProposal, stage: Stage, s: Signer): SignOffRecord {
@@ -112,7 +111,7 @@ export function buildQuestionSetRecord(c: LoadedContent, proposal: QuestionSetPr
     if (sameAs !== null && !samePracticeSameAs(q.practiceSameAs, approved)) {
       throw new Error(`sign-off: ${q.id}'s practiceSameAs in the bank is not the one the proposal approves (bank ${JSON.stringify(q.practiceSameAs ?? null)}, proposal ${JSON.stringify(approved ?? null)})`);
     }
-    // As CNT's payload: the key is present only when the question has a value, so 5.0.0 and 5.1.0 hash as before.
+    // As the content check's payload: the key is present only when the question has a value, so 5.0.0 and 5.1.0 hash as before.
     return { id: q.id, text: stem, ...(approved !== undefined && { practiceSameAs: [...approved] }) };
   });
   const prefix = { 'pre-processing': 'Q-PP-', 'in-processing': 'Q-IP-', 'post-processing': 'Q-PO-' }[stage];
@@ -120,7 +119,7 @@ export function buildQuestionSetRecord(c: LoadedContent, proposal: QuestionSetPr
   const missing = [...stems.keys()].filter((id) => id.startsWith(prefix) && !banked.has(id));
   if (missing.length > 0) throw new Error(`sign-off: the proposal approves ${missing.join(', ')} for ${stage}, but the bank lacks them`);
   const batch = `question-set:${stage}` as const;
-  const fromProposal = signOffHash({ batch, questions });   // the contract's payload and hash (C4 SIM-2)
+  const fromProposal = signOffHash({ batch, questions });
   const record = recordOf(c, batch, s);
   if (record.sha256 !== fromProposal) throw new Error(`sign-off: the proposal's ${batch} payload hashes to ${fromProposal}, CNT's to ${record.sha256}; no record written`);
   return record;
@@ -146,7 +145,7 @@ function main(argv: string[]): void {
   }
   const version = opts.get('--version');
   const batch = opts.get('--batch');
-  // Ruling P92: no default approver. A signed record names the person whose approval it holds, as typed for this run.
+  // No default approver. A signed record names the person whose approval it holds, as typed for this run.
   const approver = opts.get('--approver');
   const at = opts.get('--at');
   if (version === undefined || batch === undefined || at === undefined) {

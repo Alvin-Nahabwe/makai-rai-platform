@@ -6,8 +6,8 @@ import type { DeclaredDate, UtcInstant } from '@/types/record';
 import './SavedMark.css';
 
 /**
- * The shape of "Saved" (critique P1 4): a record page with its corner folded and two lines on it, drawn in strokes. It has
- * no disc and no check, so it is not Done's filled green check (R8) and is not read as an answer. It is not a status mark
+ * The shape of "Saved": a record page with its corner folded and two lines on it, drawn in strokes. It has
+ * no disc and no check, so it is not Done's filled green check and is not read as an answer. It is not a status mark
  * (no `ui-mark__shape`), so the no-score checks leave it to the saved rules; SavedMark.css paints it, in forced colours
  * as the system text colour. Hidden: the words beside it say what it means.
  */
@@ -32,7 +32,7 @@ export type SavedMarkProps = {
    */
   live?: boolean;
   /**
-   * Additive (T3 item 9): the saved time as the caller writes it, in place of LocalTime's (a caller that shows another zone
+   * Additive: the saved time as the caller writes it, in place of LocalTime's (a caller that shows another zone
    * near the mark passes a time that names its zone). Absent, the mark is exactly as before.
    */
   savedTime?: ReactNode;
@@ -46,7 +46,7 @@ export type SavedMarkProps = {
 };
 
 /**
- * The saved mark (spec 7.3): after a save, the saved shape, "Saved as version n", the decided and saved dates labelled
+ * The saved mark: after a save, the saved shape, "Saved as version n", the decided and saved dates labelled
  * apart, and the line saying the decision is on the platform with the earlier version in the history. It is always
  * mounted and empty while nothing is saved, so a polite live region exists before its words arrive and announces them.
  * It is not a client component: it has no state or handler, and LocalTime inside it is its own client boundary.
@@ -55,7 +55,7 @@ export function SavedMark({ saved, historyHref, live = true, savedTime, historyL
   const region = live ? ({ role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' } as const) : {};
   const copy = UI_COPY.saved;
   return (
-    // data-decision-version (additive, lane 6's copy rule X-1 via the coordinator): the version the mark speaks of, while it shows one.
+    // data-decision-version (additive): the version the mark speaks of, while it shows one.
     <div className="ui-saved" data-decision-version={saved === null ? undefined : saved.version} {...region}>
       {saved === null ? null : (
         <>

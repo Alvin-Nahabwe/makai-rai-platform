@@ -30,7 +30,7 @@ const BANNED_MODULE = /['"`](node:)?(child_process|vm|worker_threads)['"`]/g;
 
 /**
  * Any naming of a runner module counts, not only `import` and `require` syntax: `process.getBuiltinModule('node:vm')`,
- * an alias of it, or `createRequire(...)('child_process')` reach the same module (C4 pool re-review I1).
+ * an alias of it, or `createRequire(...)('child_process')` reach the same module.
  */
 const RUNNERS = new RegExp(
   `${BANNED_MODULE.source}|\\bFunction\\s*\\(|\\beval\\s*\\(|jupyter|nbconvert|papermill|pyodide|python-shell`,
@@ -39,23 +39,23 @@ const RUNNERS = new RegExp(
 const CODE_FILE = /\.(ts|tsx|js|jsx|mjs|mts|cjs)$/;
 
 /**
- * The one worker the platform starts (FR-ACC-05, coordinator ruling bcrypt_pool): `lib/auth/passwordHash.ts` runs
+ * The one worker the platform starts (FR-ACC-05): `lib/auth/passwordHash.ts` runs
  * bcryptjs on worker threads so password checks do not hold the event loop. It starts only its own fixed file,
  * `lib/auth/passwordHashWorker.js`, which compares or hashes a password and nothing else. These two files are exempt from
  * the worker_threads ban and from nothing more, and the case below checks that they stay that narrow.
  */
 const PASSWORD_HASH_POOL = [join('lib', 'auth', 'passwordHash.ts'), join('lib', 'auth', 'passwordHashWorker.js')];
 /**
- * The second (Task 16 fix; owner decision 20 Nov 2026, "Limiter + worker thread"): `lib/documents/render/pdfWorkerPool.ts`
+ * The second: `lib/documents/render/pdfWorkerPool.ts`
  * renders the working report's PDF on worker threads so a render does not hold the event loop. It starts only its own fixed file,
  * `lib/documents/render/pdfWorker.mjs`, which draws a document the main thread composed from react-pdf's primitives and nothing
  * else. Exempt from the worker_threads ban and from nothing more; the case below checks that they stay that narrow.
  */
 const PDF_RENDER_POOL = [join('lib', 'documents', 'render', 'pdfWorkerPool.ts'), join('lib', 'documents', 'render', 'pdfWorker.mjs')];
 const WORKER_POOLS = [...PASSWORD_HASH_POOL, ...PDF_RENDER_POOL];
-/** A require( or import( whose argument is not a string literal: a module name computed at run time (final review m-B). */
+/** A require( or import( whose argument is not a string literal: a module name computed at run time. */
 const DYNAMIC_LOADER = /\b(require|import)\(\s*[^'"`\s)]/;
-/** The loaders that take a name outside import syntax; each use is allowed only where it is listed below (final review m-B). */
+/** The loaders that take a name outside import syntax; each use is allowed only where it is listed below. */
 const OTHER_LOADERS = /\bgetBuiltinModule\b|\bcreateRequire\b|\bprocess\.(binding|_linkedBinding|dlopen)\b/;
 
 const RUNNERS_BUT_WORKERS = new RegExp(RUNNERS.source.replace(/\|worker_threads/g, ''));

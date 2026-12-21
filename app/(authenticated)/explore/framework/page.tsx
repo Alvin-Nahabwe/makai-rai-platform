@@ -17,14 +17,14 @@ import './FrameworkMapPage.css';
 export const metadata = { title: pageTitle(GUIDANCE_COPY.titles.framework) };
 
 /**
- * S-26, the framework for reference (FR-CNT-01; contract Screens row S-26). A server component: every stage, topic,
+ * S-26, the framework for reference (FR-CNT-01). A server component: every stage, topic,
  * risk area and control of the running content is in the page's HTML before any script runs, and nothing waits for a
- * click (UX-36). Counts are read from the content (call R-62), and every text is a React child, so content is escaped.
+ * click (UX-36). Counts are read from the content, and every text is a React child, so content is escaped.
  * The area cards keep their `area-card-<id>` anchors, which S-27 links to.
  *
  * Each defined term is first used beside its definition: "risk area" and "control" in the lead, each
- * stage name in its heading (D1), and "model card" in the first content text that says it. Area and control names are
- * not uses (ruling X-1 (3)).
+ * stage name in its heading, and "model card" in the first content text that says it. Area and control names are
+ * not uses.
  */
 
 interface ModuleRow { id: string; title: string; questions: number }
@@ -42,7 +42,7 @@ function modulesOf(c: LoadedContent, stage: Stage): ModuleRow[] {
 
 const F = GUIDANCE_COPY.framework;
 
-/** Each stage's vocabulary entry: its heading is the stage name's first use on the page (D1). */
+/** Each stage's vocabulary entry: its heading is the stage name's first use on the page. */
 const STAGE_TERMS: Readonly<Record<Stage, DefinedEntry>> = { 'pre-processing': TERM_STAGE_1, 'in-processing': TERM_STAGE_2, 'post-processing': TERM_STAGE_3 };
 
 /** Where a term is in a text, as the first-use rule reads it (lib/vocabulary/firstUse.ts): whole words, an optional plural `s`. */
@@ -62,7 +62,7 @@ function WithTerm({ text, entry }: { text: string; entry: DefinedEntry }) {
 /**
  * "model card" first appears on this page inside the content's own words (an area's description or examples); the page
  * marks it in the first one, in page order. Only this term: the content uses everyday words (such as "not yet") that are
- * defined terms in another sense, which a general search would mark wrongly (ruling X-1 (1)).
+ * defined terms in another sense, which a general search would mark wrongly.
  */
 type ModelCardUse = { areaId: string; field: 'description' | 'context' } | null;
 
@@ -119,7 +119,7 @@ function AreaCard({ area, c, defineModelCard = null }: { area: ContentArea; c: L
 }
 
 export default async function FrameworkPage() {
-  // explore/layout.tsx gates a navigation into /explore, not one between its two pages (security review 0.7.0, L-1).
+  // explore/layout.tsx gates a navigation into /explore, not one between its two pages.
   await requireIdentity();
   const c = runningContent();
   const stages = STAGES.map((stage) => ({
@@ -137,7 +137,7 @@ export default async function FrameworkPage() {
         title={F.heading}
         lead={(
           <>
-            {/* Each definition on its own line, the element after its sentence (FX4, DF I4). */}
+            {/* Each definition on its own line, the element after its sentence. */}
             <p>{F.lead(STAGES.length, moduleCount)} {F.areasLine[0]}<Term of={TERM_RISK_AREA}>{F.areasLine[1]}</Term>{F.areasLine[2]}</p>
             <Definition of={TERM_RISK_AREA} as="p" />
             <p>{F.controlsLine[0]}<Term of={TERM_CONTROL}>{F.controlsLine[1]}</Term>{F.controlsLine[2]}</p>
@@ -147,9 +147,9 @@ export default async function FrameworkPage() {
         )}
       />
 
-      {/* What this framework does and does not cover (findings 13 and 14 of the 2026-08-18 content audit). It lives
+      {/* What this framework does and does not cover. It lives
           on the page, not in the content files: those are hashed into the content version, so a paragraph there
-          would need a new version to change. The words are copy audit D's EX4 to EX8 (lib/guidance/copy.ts). */}
+          would need a new version to change. The words are in lib/guidance/copy.ts. */}
       <section className="framework-scope" id="framework-scope">
         <details>
           <summary>

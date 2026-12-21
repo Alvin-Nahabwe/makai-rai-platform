@@ -17,10 +17,10 @@ import {
 
 /**
  * Page 1 of the working report, "Where this project stands". A pure function of a draft
- * record and the running content: no I/O but the release resources file, no clock. It builds the summary; Task 8 renders it.
+ * record and the running content: no I/O but the release resources file, no clock. It builds the summary.
  *
  * The source is open findings, not answers, so page 1 and the draft mitigation plans list the same open items. Controls are
- * suggested only when the running content's mapping is approved (anti-goal 3), and each item lists only its heading area's controls.
+ * suggested only when the running content's mapping is approved, and each item lists only its heading area's controls.
  */
 
 export type ReportControl = { id: string; name: string; notebookHref: string | null };
@@ -35,16 +35,15 @@ export type OpenItem = {
   /** Without area findings, the controls of the item's heading area its question reaches; with them, none: its group lists them once. */
   controls: ReportControl[];
   /**
-   * Design §5 and the owner's answers of 2 Dec 2026 ("Say it in documents too"; "Treat them the same"): the item is a line, or an
-   * earlier finding, whose practice no control covers, so it says "No control covers this practice yet." in place of controls.
+   * The item is a line, or an earlier finding, whose practice no control covers, so it says "No control covers this practice yet."
+   * in place of controls.
    */
   noControlCovers: boolean;
 };
 /**
- * `tier`: with content that uses area findings, the area's tier over the questions its items list (design §6.5); otherwise null.
- * `controls`: with content that uses area findings, the area's controls, listed once under its name as S-14 and S-15 show them
- * (the owner, 2 Dec 2026, "Once per area"), and only while one of its items shows them (`controlCoverage`, ruling T9-R3); empty
- * otherwise, the items then carrying their own.
+ * `tier`: with content that uses area findings, the area's tier over the questions its items list; otherwise null.
+ * `controls`: with content that uses area findings, the area's controls, listed once under its name as S-14 and S-15 show them,
+ * and only while one of its items shows them (`controlCoverage`); empty otherwise, the items then carrying their own.
  */
 export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; controls: ReportControl[]; items: OpenItem[] };
 export type WorkingReportSummary = {
@@ -52,7 +51,7 @@ export type WorkingReportSummary = {
   controlsShown: boolean;
   /** Current answers left out because the running content no longer holds their question; page 1 says so when this is above 0. */
   omittedAnswers: number;
-  /** Per stage (fix wave item 10): the end screen says its own stage's. */
+  /** Per stage: the end screen says its own stage's. */
   omittedByStage: Readonly<Record<Stage, number>>;
   nextSteps: AreaGroup[];
   riskAccepted: Array<{ findingId: string; title: string; reason: string; areaName: string | null }>;
@@ -60,17 +59,16 @@ export type WorkingReportSummary = {
   /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. */
   inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string }>;
   /**
-   * `answer` and `questionWhenAnswered` as an "Already in place" item's (owner, 29 Nov 2026, "Make them match"); `why` is the
+   * `answer` and `questionWhenAnswered` as an "Already in place" item's; `why` is the
    * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own, so `answer`
-   * is null and it is never marked: it prints its reason line only, as the sealed documents do (owner, 29 Nov 2026, "Drop
-   * 'Answer:' on those").
+   * is null and it is never marked: it prints its reason line only, as the sealed documents do.
    */
   doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string | null; why: string }>;
 };
 
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
 
-/** The question's heading area and the other areas it still touches (calls 6; conflict 19a). A checklist counts its unticked options' areas first. */
+/** The question's heading area and the other areas it still touches. A checklist counts its unticked options' areas first. */
 function whereOfQuestion(content: LoadedContent, questionId: string, ticked: readonly string[]): { heading: string | null; others: string[] } {
   const all = questionAreaIds(content, questionId);
   const q = content.questions.get(questionId);
@@ -105,7 +103,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     organisationName: r.organisationName, today: r.today, erasures: r.erasures,
   });
   /**
-   * The question as the answer was saved under it (design §7.2, owner 25 Nov 2026 "Follow the design"): the decision's own
+   * The question as the answer was saved under it: the decision's own
    * content holds its stem and its label, as the mitigation-plan page of the same report prints them. Every decision's own
    * content is in the record (`lib/data/documents.ts` loads one per content version a row names); a missing one is a fault,
    * named here as `resolve.ts`'s `extract` names it, never covered by the running words.
@@ -125,7 +123,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   // `covers`: the item shows its area's controls (`controlCoverage`), so its group lists them.
   type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string]; covers: boolean };
   const open: Placed[] = [];
-  // Design §7 "Working report": with content that uses area findings, items sit under their area (an area finding's short lines, its
+  // With content that uses area findings, items sit under their area (an area finding's short lines, its
   // earlier findings by their question's primary area), read as gap sentences, and areas go must-have first.
   const areas = usesAreaFindings(content);
   const groupQuestions = new Map<string, Set<string>>();
@@ -155,14 +153,14 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             accepted.push({ order, row: { findingId: f.id, title, reason: textOf(snapOf(st), 'accepted_risks', risk.id, 'reason', risk.reason), areaName: areaWords(f.riskArea) } });
             continue;
           }
-          // Each short line is a next step, read as its gap sentence (design §7); an area finding with none left short is one item
+          // Each short line is a next step, read as its gap sentence; an area finding with none left short is one item
           // under its area's name, so an open finding is never dropped from the list. The area's tier is over every line of it, short
-          // or not (design §6.5, T5-R5; review task Minor 4).
+          // or not.
           const own = stage.lines.filter((l) => l.areaFindingId === f.id);
           for (const l of own) countQuestion(f.riskArea, l.questionId);
           const short = own.filter((l) => l.status === 'short');
-          // Ruling T9-R3 (design §5): a line no control covers is not shown the area's controls; its item says so instead (the
-          // owner, 2 Dec 2026). A line's coverage is that of the line alone; an item for a finding with no short line left shows none.
+          // A line no control covers is not shown the area's controls; its item says so instead.
+          // A line's coverage is that of the line alone; an item for a finding with no short line left shows none.
           const coverageOf = (l: { questionId: string; status: 'short' | 'in_place' | 'withdrawn' }) => controlCoverage(f, content, [{
             status: l.status, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true, removed: !content.questions.has(l.questionId),
           }]);
@@ -170,7 +168,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             const decision = stage.decisions.get(l.questionId);
             const saved = decision === undefined ? undefined : ownQuestion(decision);
             const status = decision?.row.status ?? null;
-            // The gap sentence; content without one shows the line's question instead, never the area's name again (review sfh M4).
+            // The gap sentence; content without one shows the line's question instead, never the area's name again.
             const lineTitle = content.questions.get(l.questionId)?.gapSentence ?? content.questions.get(l.questionId)?.text ?? saved?.text;
             if (lineTitle === undefined) throw new FindingIntegrityError(`workingReport: line ${l.id} of ${l.questionId}: no content words it`);
             const coverage = coverageOf(l);
@@ -198,8 +196,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const decision = f.questionId === null ? undefined : stage.decisions.get(f.questionId);
       const known = f.questionId !== null && content.questions.has(f.questionId);
       const ticked = decision?.row.optionsInPlace ?? [];
-      // With area findings an earlier finding sits under its question's primary area (design §6.6); before, under its heading area.
-      // The one placement rule MP-03, MP-04 and the cards use (`earlierFindingArea`; reviews sfh M3, ts M2).
+      // With area findings an earlier finding sits under its question's primary area; before, under its heading area.
+      // The one placement rule MP-03, MP-04 and the cards use (`earlierFindingArea`).
       const placedArea = earlierFindingArea(f, areas ? content : null);
       const placed = areas && f.source === 'shortfall' && f.questionId !== null ? (placedArea === null ? { kind: 'question_removed' as const } : { kind: 'area' as const, areaId: placedArea }) : null;
       const q = placed !== null ? { heading: placed.kind === 'area' ? placed.areaId : null, others: [] }
@@ -208,7 +206,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const alsoAreaIds = f.riskArea !== null ? [] : q.others;
       if (placed !== null) countQuestion(areaId, f.questionId);
       const saved = decision === undefined ? undefined : ownQuestion(decision);
-      // With area findings an earlier finding reads as its question's gap sentence, in place of the question text (design §7).
+      // With area findings an earlier finding reads as its question's gap sentence, in place of the question text.
       const gapSentence = placed !== null && f.questionId !== null ? content.questions.get(f.questionId)?.gapSentence : undefined;
       const words = gapSentence !== undefined ? null : questionTextOf(f, saved);
       const title = gapSentence !== undefined ? earlierFindingTitle(gapSentence) : findingTitle(f, stage, snapOf(st));
@@ -221,7 +219,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
         accepted.push({ order, row: { findingId: f.id, title, reason, areaName: areaId === null ? null : areaWords(areaId) } });
         continue;
       }
-      // An earlier finding is one line of its question (the owner, 2 Dec 2026, "Treat them the same"); a team finding shows its controls.
+      // An earlier finding is one line of its question; a team finding shows its controls.
       const coverage = controlCoverage(f, content, []);
       let controls: ReportControl[] = [];
       // Without area findings an item lists its own heading area's controls; with them its group lists the area's once (below).
@@ -235,8 +233,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const answerStatus = decision?.row.status ?? null;
       // The label of the version the answer was saved under (the shared word when that version gives the question none).
       const answer = saved === undefined || answerStatus === null || answerStatus === 'withdrawn' ? null : answerLabel(saved, answerStatus);
-      // The owner's "Label the old line" (27 Nov 2026): the line names the wording as the one the answer was given under, only when
-      // today's wording differs.
+      // The line names the wording as the one the answer was given under, only when today's wording differs.
       const today = f.questionId === null ? undefined : content.questions.get(f.questionId)?.text;
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
@@ -265,8 +262,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     g.items.push(item);
     if (covers && areaId !== null) covering.add(areaId);
   }
-  // With area findings, an area's controls are listed once, on its group (the owner, 2 Dec 2026, "Once per area"), while one of
-  // its items shows them.
+  // With area findings, an area's controls are listed once, on its group, while one of its items shows them.
   if (areas) for (const g of groups.values()) if (g.areaId !== null && covering.has(g.areaId)) g.controls = controlsOf(g.areaId);
   const areaOrder = [...content.areas.keys()];
   const rank = (g: AreaGroup): number => (g.areaId === null ? Number.MAX_SAFE_INTEGER : areaOrder.includes(g.areaId) ? areaOrder.indexOf(g.areaId) : areaOrder.length);
@@ -274,7 +270,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     const questions = g.areaId === null ? undefined : groupQuestions.get(g.areaId);
     g.tier = areas && questions !== undefined && questions.size > 0 ? areaTier([...questions], content) : null;
   }
-  // Must-have before good practice before no tier (design §7 "Order"), only with area findings; then more items first, then area order.
+  // Must-have before good practice before no tier, only with area findings; then more items first, then area order.
   const tierPlace = (g: AreaGroup) => (g.tier === 'must-have' ? 0 : g.tier === 'good-practice' ? 1 : 2);
   const nextSteps = [...groups.values()].sort((a, b) => {
     if ((a.areaId === null) !== (b.areaId === null)) return a.areaId === null ? 1 : -1;
@@ -337,7 +333,7 @@ export type ReportPageRef = { kind: 'summary' } | { kind: 'document'; documentTy
 const CARD_STAGE = { data_card: 'pre-processing', model_card: 'in-processing' } as const satisfies Partial<Record<DocumentType, Stage>>;
 
 /**
- * The order of the report, defined here once (conflict 14): page 1, the data card, the model card, then a mitigation plan for each stage with
+ * The order of the report, defined here once: page 1, the data card, the model card, then a mitigation plan for each stage with
  * answers, in stage order. A single part is that part alone. This function does not check that a plan's stage has answers: the download
  * (lib/data/workingReportPdf.ts) answers 404 for a plan asked for by name whose stage has none, before it gets here.
  */

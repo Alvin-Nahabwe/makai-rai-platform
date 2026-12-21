@@ -14,8 +14,7 @@ const html = Buffer.from('<html><script>alert(1)</script>');
  * the size guard exists -- no signature starts with 0x00 -- so it proves
  * nothing about the guard a size test is meant to pin. These fixtures carry
  * a genuine PDF prefix, so the size guard is the ONLY thing that can decide
- * them either way. See task-5-report.md, fix round 1, for how the original
- * zero-filled fixture was found to be vacuous.
+ * them either way.
  */
 const pdfAtLimit   = Buffer.concat([pdf, Buffer.alloc(MAX_BYTES - pdf.length)]);      // length === MAX_BYTES
 const pdfOverLimit = Buffer.concat([pdf, Buffer.alloc(MAX_BYTES - pdf.length + 1)]);  // length === MAX_BYTES + 1

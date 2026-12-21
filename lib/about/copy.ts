@@ -1,8 +1,8 @@
 import { TERM_FINDING, TERM_MITIGATION, TERM_SEAL, TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 
 /**
- * The words of About, S-28 (copy audit D, AB3 to AB52, as ruled for plan 1A Task 19 part 19d; first-use definitions,
- * lane 6 B5). Server only: it reads the vocabulary, so no client file may import it.
+ * The words of About, S-28 (first-use definitions). Server only: it reads the vocabulary, so no client file may
+ * import it.
  *
  * Not here, on purpose: the eight principle titles and the risk area names (content-tied, kept in the page), the
  * credit line (`data/credit.json`, read by `lib/credit.ts`) and the link to Help's "What sealing means".
@@ -19,7 +19,7 @@ export const ABOUT_COPY = Object.freeze({
     heading: 'What the platform does',
     intro: 'Your team records a decision on each question about one AI system. The questions come in three stages:',
     /**
-     * The ruled paragraph (Q17) in two parts around the four terms it introduces (B5): each term is first used in its own
+     * The paragraph in two parts around the four terms it introduces: each term is first used in its own
      * line beside its definition, then `followUp` says how they fit. "Sealing fixes the record so it cannot change." is
      * dropped: the record can still change after a seal, and the seal's definition says what does not.
      */
@@ -34,14 +34,13 @@ export const ABOUT_COPY = Object.freeze({
       "The platform does not approve, audit or certify AI systems. Its documents are your team's own record, not an approval.",
     whoCanSee: Object.freeze({
       heading: 'Who can see your records',
-      /** The owner's words (14 November 2026, Q18), unchanged. */
       text: 'Every member of your organisation can read its records. Other organisations cannot. The MAK-AI administrator has no access to your records in the platform. The people at MAK-AI who run the server can reach the database for technical work.',
     }),
   }),
   principles: Object.freeze({
     heading: 'Eight responsible AI principles',
     lead: 'Each question in the platform belongs to one of these eight principles. Read a principle to see why its questions are asked.',
-    /** B5: the first use of "risk area" on About, in three parts around the `Term`; the page adds its `Definition`. */
+    /** The first use of "risk area" on About, in three parts around the `Term`; the page adds its `Definition`. */
     areasLine: Object.freeze(['Each principle lists its ', 'risk areas', '.'] as const),
     asks: 'What the platform asks about',
     areas: 'Risk areas',

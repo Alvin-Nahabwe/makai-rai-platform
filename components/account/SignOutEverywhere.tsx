@@ -13,12 +13,12 @@ const NOT_DONE = SIGN_OUT_EVERYWHERE_COPY.notDone;
 export type SignOutEverywhereState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'done' } | { kind: 'error'; message: string };
 
 /**
- * Ends every session of the account (route 36, which raises its `sessionEpoch`), then signs this browser out as well
- * (FR-ACC-07). A 401 means only that this session had ended (its own 7-day limit, say) while the other sessions may live,
- * so it is not reported as done: this browser is signed out without leaving the page, and the page says to sign in again
- * and repeat (C4 ruling F1, owner copy). Any other failure leaves the other sessions open and says so, and signs nothing
- * out. Before each sign-out it makes, `purge` clears this account's drafts from this device (NFR-PRIV-06): the other
- * sessions end, and this browser's reason text must not outlive its session.
+ * Ends every session of the account (`DELETE /api/users/me/sessions`, which raises its `sessionEpoch`), then signs this
+ * browser out as well (FR-ACC-07). A 401 means only that this session had ended (its own 7-day limit, say) while the
+ * other sessions may live, so it is not reported as done: this browser is signed out without leaving the page, and the
+ * page says to sign in again and repeat. Any other failure leaves the other sessions open and says so, and signs
+ * nothing out. Before each sign-out it makes, `purge` clears this account's drafts from this device (NFR-PRIV-06): the
+ * other sessions end, and this browser's reason text must not outlive its session.
  */
 const NOT_EVERYWHERE = SIGN_OUT_EVERYWHERE_COPY.signedOutHere;
 

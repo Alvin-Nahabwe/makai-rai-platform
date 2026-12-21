@@ -15,7 +15,7 @@ import { TERM_FINGERPRINT, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_SEAL
 import { firstUseProblems } from '../helpers/firstUseHtml';
 
 /**
- * Lane 6, B4: first-use definitions on the stage review screens (spec 6; definitions-howto.md). Each page's heading
+ * First-use definitions on the stage review screens. Each page's heading
  * holds the first use of the terms in its words; their definitions sit in the list right under it, and the heading
  * names them with aria-describedby.
  */
@@ -155,7 +155,7 @@ describe('S-17 the seal step (S7: C 182, C 183)', () => {
     const gate = { ...PREVIEW, scopeAnswer: { answer: 'yes' } } as SealPreview;
     const out = renderToStaticMarkup(<SealPreviewBody parts={previewParts(gate, 1, LABELS)} contentLine={null} noDecision={[]} />);
     const T = TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION;
-    expect(out).toContain(`<li>Answer to <span data-term="${T.id}">the personal data question</span>: ${REVIEW_COPY.gateWords.yes}<p class="ui-definition" data-definition="${T.id}">${T.definition}</p></li>`);   // FX3 (RR-B M1): its own line, not run on after the answer
+    expect(out).toContain(`<li>Answer to <span data-term="${T.id}">the personal data question</span>: ${REVIEW_COPY.gateWords.yes}<p class="ui-definition" data-definition="${T.id}">${T.definition}</p></li>`);   // its own line, not run on after the answer
     expect(firstUseProblems(top() + out)).toEqual([]);
     // With no gate answer the line is not there, and nothing is defined for it.
     expect(body()).not.toContain(`data-definition="${T.id}"`);

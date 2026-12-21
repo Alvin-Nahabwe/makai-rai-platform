@@ -3,7 +3,7 @@ import { requireAuthSecret } from './secret';
 import { usesSecureCookies } from './secureCookie';
 
 /**
- * The known-device cookie (FR-ACC-05, calls R-2 and R-49). A browser that signed in to an account gets this cookie, and
+ * The known-device cookie (FR-ACC-05). A browser that signed in to an account gets this cookie, and
  * while it holds it the account's sign-in failures from that browser are counted on its own `known_devices` row, so
  * failures from other browsers never lock it out.
  *

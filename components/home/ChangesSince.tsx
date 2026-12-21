@@ -32,9 +32,9 @@ function sentenceOf(g: ChangeGroup): ReactNode {
 }
 
 /**
- * A dated list of changes (spec 9.1 (4) for a person who records, "what the team recorded in the last 14 days" for a
- * Viewer), as the sketch draws it: the day in a narrow column, the sentence beside it, a rule under each row. The day is
- * the change's calendar day as the loader grouped it (D5), so it is written as a date, not through LocalTime. When the
+ * A dated list of changes (for a person who records, the changes since their last saved change; "what the team recorded
+ * in the last 14 days" for a Viewer): the day in a narrow column, the sentence beside it, a rule under each row. The day is
+ * the change's calendar day as the loader grouped it, so it is written as a date, not through LocalTime. When the
  * list is the page's first use of "finding" or "seal", their named definitions sit under the heading (stage names are
  * defined on the stage plates). With more groups than shown, one line says so.
  */

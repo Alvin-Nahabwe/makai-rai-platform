@@ -11,7 +11,7 @@ export type DraftsOnThisDeviceProps = { userId: string };
 
 type Listed = { key: string; href: string | null; label: string; keptUntil: CalendarDate };
 
-/** A draft's own address, kept only when it is one of this application's question or finding pages (B10: never a stored `javascript:`). */
+/** A draft's own address, kept only when it is one of this application's question or finding pages (never a stored `javascript:`). */
 export function safeDraftHref(v: unknown): string | null {
   const href = typeof v === 'object' && v !== null ? (v as { href?: unknown }).href : undefined;
   return typeof href === 'string' && /^\/orgs\/[^/?#\s]+\/projects\/[^/?#\s]+\/[A-Za-z0-9/_-]+$/.test(href) ? href : null;
@@ -20,7 +20,7 @@ export function safeDraftHref(v: unknown): string | null {
 /**
  * S-21's "Unsaved changes in this browser" (UX-26, NFR-PRIV-06): how many unsaved changes this account has kept in this
  * browser, each with its link and "kept until <date>", and a Delete that removes them all. Read from storage after mount; with no
- * storage it says there are none it can keep. A slot of S-21: ACC-b renders it.
+ * storage it says there are none it can keep. A slot of S-21.
  */
 export function DraftsOnThisDevice({ userId }: DraftsOnThisDeviceProps): ReactElement {
   const [store, setStore] = useState<DraftStore | null>(null);

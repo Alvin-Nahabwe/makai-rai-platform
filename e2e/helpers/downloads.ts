@@ -11,7 +11,7 @@ import { expect, type Page } from '@playwright/test';
  * What the text must hold: a size ("84 KB", "2.4 MB", SRS 7.5.8) and a kind.
  * The kind is a short upper-case name ("PDF", "ZIP", "JSON"), "<word> document"
  * ("Word document"), "web page", ".ipynb" or ".txt" (W-3 and W-3b print them).
- * The usual form is "label (kind, size)", the text K0b's DownloadLink renders;
+ * The usual form is "label (kind, size)", the text DownloadLink renders;
  * a file whose name already carries its kind may print only the size, as W-3b
  * does for "Download requirements.txt (1 KB)".
  */

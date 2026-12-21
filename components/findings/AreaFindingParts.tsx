@@ -7,16 +7,16 @@ import { findingStateLabel } from '@/lib/findings/labels';
 import type { FindingPageData, LineItem } from '@/lib/findings/pageData';
 
 /**
- * S-15's parts for an area finding (design §7 sketch; Task 7), split from FindingPageView so that file keeps its size (design
- * §10): the close box when every line is in place, the lines (gap sentence, answer, tier, the question's link, a checklist's
- * unticked options, the "no control covers" note), the area's controls with "Use this control", and the area's earlier
- * findings. Server-rendered; the close button is the one client island.
+ * S-15's parts for an area finding, split from FindingPageView so that file keeps its size: the close box when every line
+ * is in place, the lines (gap sentence, answer, tier, the question's link, a checklist's unticked options, the "no control
+ * covers" note), the area's controls with "Use this control", and the area's earlier findings. Server-rendered; the close
+ * button is the one client island.
  */
 
 const A = FINDINGS_COPY.areas;
 const S = FINDINGS_COPY.separator;
 
-/** Design §6.5: every line in place or withdrawn, no open work, no open earlier finding, and the person may close. */
+/** Every line in place or withdrawn, no open work, no open earlier finding, and the person may close. */
 export function AreaCloseBox({ d }: { d: FindingPageData }): ReactElement | null {
   if (d.closeArea === null) return null;
   return (
@@ -28,7 +28,7 @@ export function AreaCloseBox({ d }: { d: FindingPageData }): ReactElement | null
 }
 
 /**
- * A line's words (fix round 1, sfh M1): its gap sentence; for a live question with none (content without gap sentences), its
+ * A line's words: its gap sentence; for a live question with none (content without gap sentences), its
  * question text; "removed" only for a question running content no longer holds.
  */
 export const lineWords = (l: Pick<LineItem, 'removed' | 'gapSentence' | 'questionText' | 'questionId'>): string =>

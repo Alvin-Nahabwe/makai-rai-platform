@@ -8,7 +8,7 @@ import { toResponse } from '@/lib/http/toResponse';
 import type { PreferencesRequest } from '@/types/api';
 
 /**
- * Contract route row 37 (FR-FUP-06): PATCH `{ reminderEmails: boolean }` sets the signed-in
+ * FR-FUP-06: PATCH `{ reminderEmails: boolean }` sets the signed-in
  * account's own setting and answers 204. It writes `reminderEmails` of `identity.userId` and
  * nothing else; any other key, or a value that is not a boolean, answers 422 `validation` and
  * writes nothing. A person who has not yet accepted the current texts may still turn reminders

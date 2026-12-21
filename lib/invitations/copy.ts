@@ -2,17 +2,18 @@
  * The words the invitation page's client half shows. This module imports nothing: the public
  * invitation page loads it in the browser, and a copy module ships whole, so it holds `INVITATION_COPY`
  * only. The page's own server-rendered words and M-23 are `INVITATION_PAGE_COPY` in `lib/org/copy.ts`; the copy-link
- * box of the members screens is `lib/invitations/link/copy.ts`; route 32's answer is in `lib/http/api/copy.ts`.
+ * box of the members screens is `lib/invitations/link/copy.ts`; the answer of `POST /api/v1/invitations/[token]` is in
+ * `lib/http/api/copy.ts`.
  */
 
 /** What the invitation page's client half shows: the three branches of S-04. */
 export const INVITATION_COPY = Object.freeze({
   accountCreated: 'Your account was created. Sign in to continue.',
   signIn: 'Sign in',
-  /** Route 31's 409 `account_exists` (audit A 270); the screen puts the sign-in link after it. */
+  /** `POST /api/v1/invitations/[token]/register`'s 409 `account_exists`; the screen puts the sign-in link after it. */
   accountExists: 'You already have an account with this email. Sign in to accept the invitation.',
   nameRequired: 'Enter your name.',
-  /** Route 31 refuses a name that reads as a link (FR-MEM-01, obligation M9; audit A 273). */
+  /** `POST /api/v1/invitations/[token]/register` refuses a name that reads as a link (FR-MEM-01). */
   nameHasWebAddress: 'A name cannot contain a web address.',
   wrongAccount: (viewerEmail: string, invitedEmail: string): string =>
     `You are signed in as ${viewerEmail}, but this invitation is for ${invitedEmail}. Sign out, then open the link again.`,

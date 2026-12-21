@@ -1,26 +1,25 @@
 /*
- * The question page's frame (app/(authenticated)/.../questions/[questionId]/page.tsx; lane 1 Task 1), built to the Route
- * sketch (assigned.html, workspace-phone-saved.html) and the owner's layout ruling of 14 November 2026:
+ * The question page's frame (app/(authenticated)/.../questions/[questionId]/page.tsx):
  *   - under 1160px (72.5rem): the position strip, then one column in DOM order: the question, the seal note, the decision
  *     slot, the guidance and the finding link, then the route column;
- *   - 1160px to 1439px: the top strip across, then the route column on the left (the sketch's 312px) and, on the right,
+ *   - 1160px to 1439px: the top strip across, then the route column on the left (312px) and, on the right,
  *     the question, the decision slot and the guidance below the decision;
- *   - from 1440px (90rem): three columns as the sketch, route | main | guidance (312 / 512 / 240, gap 32).
+ *   - from 1440px (90rem): three columns, route | main | guidance (312 / 512 / 240, gap 32).
  * The DOM order is the reading order at every width: areas place the columns, nothing is reordered. Role tokens and
  * spaces only, so both themes hold.
  *
- * The arithmetic of the two breakpoints, as before: from 1024px the window holds the rail (248px), the main area's padding
+ * The arithmetic of the two breakpoints: from 1024px the window holds the rail (248px), the main area's padding
  * (2 x 2rem, components/layout/shell.css) and, where scroll bars take space, its scroll bar (15px in Chromium on Linux,
  * 17px on Windows). At 1160px that leaves 1160 - 248 - 64 - 17 = 831px: a 16rem route column, the 2rem gap and a main
- * column of 33.9rem. From 1440px the columns are the sketch's 312, 512 and 240px (design fix S1a-2): 1440 - 248 - 64 =
+ * column of 33.9rem. From 1440px the columns are 312, 512 and 240px: 1440 - 248 - 64 =
  * 1128px holds 312 + 32 + 512 + 32 + 240 exactly; where a scroll bar takes 15 or 17px, the main column gives them up
  * (each track is minmax(0, its width)), so nothing scrolls sideways. Wider windows keep those widths. The page no longer
- * adds the old `.page-content` padding on top of the shell's (the sketch's work area is padded once, 0 32px).
+ * adds the old `.page-content` padding on top of the shell's (the work area is padded once, 0 32px).
  *
- * The two strips cancel the shell's padding of the main area (shell.css: 1rem, 2rem from 1024px) to reach its edges, as
- * the sketch draws them; the values below follow shell.css and change with it.
+ * The two strips cancel the shell's padding of the main area (shell.css: 1rem, 2rem from 1024px) to reach its edges; the
+ * values below follow shell.css and change with it.
  *
- * Weights: the sketch's 800 is not a weight the layout loads (Overpass is loaded 400 to 700, __tests__/lint/fonts.test.ts),
+ * Weights: 800 is not a weight the layout loads (Overpass is loaded 400 to 700, __tests__/lint/fonts.test.ts),
  * so the heavy texts use the bold token, which is what a browser draws for 800 from that file anyway.
  */
 
@@ -29,12 +28,12 @@
   overflow-wrap: break-word;
 }
 
-/* ── The top strip, from 1160px (sketch `.top`, `.crumbs`, `.tally`, `.open`) ── */
+/* ── The top strip, from 1160px ── */
 .question-top {
   display: none;
 }
 
-/* The sketch's strip starts at the top of the work area, as the position strip does below 72.5rem: the shell's whole top
+/* The strip starts at the top of the work area, as the position strip does below 72.5rem: the shell's whole top
    padding (2rem here) is taken back, unless the archived banner comes first. */
 @media (width >= 72.5rem) {
   .question-top:first-child {
@@ -42,9 +41,9 @@
   }
 
   /*
-   * Two rows: the breadcrumb with the follow-up counts at its right end, then the tally across. The
-   * sketch puts the counts on the tally's row; with every kind at two digits that row needs about 1,100px, more than the
-   * 953px a 1280 window leaves, and a wrapped row would push the decision past the 230px gate. DOM order is visual order.
+   * Two rows: the breadcrumb with the follow-up counts at its right end, then the tally across. The counts are not on
+   * the tally's row: with every kind at two digits that row does not fit a 1280 window, and a wrapped row would push
+   * the decision past the 230px gate. DOM order is visual order.
    */
   .question-top {
     display: grid;
@@ -96,7 +95,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  /* 12px between kinds (the sketch's 16 less 4). The owner's ruling of 12:28 (option a): when the full tally does not fit
+  /* 12px between kinds. When the full tally does not fit
      (below 1440px) it wraps to a second row, only BETWEEN items: each item, its count, words and (i), never breaks. */
   gap: var(--space-1) var(--space-3);
   margin: 0;
@@ -148,14 +147,14 @@
   text-underline-offset: 3px;
 }
 
-/* Spec 7.1 over the sketch (design fix S1a-5): the overdue count is an ink link; red only on the clock and the word
+/* The overdue count is an ink link; red only on the clock and the word
    "overdue". */
 .question-top__overdue .ui-icon,
 .question-top__overdue-word {
   color: var(--color-overdue);
 }
 
-/* ── The position strip, under 1160px (phone sketch `.strip`) ── */
+/* ── The position strip, under 1160px ── */
 .position-strip {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
@@ -234,7 +233,7 @@ a.position-strip__step:hover {
   background: var(--color-mark);
 }
 
-/* No length of line on a side with no neighbour (design fix S1b-1): the first question has none before, the last none after. */
+/* No length of line on a side with no neighbour: the first question has none before, the last none after. */
 .position-strip__here--first::before,
 .position-strip__here--last::after {
   visibility: hidden;
@@ -247,8 +246,8 @@ a.position-strip__step:hover {
 .position-strip__ring {
   display: inline-flex;
   padding: 2px;
-  /* The orange text role, not the fill: at least 3:1 against the strip's surface in both themes (design fix S1b-N5;
-     --color-action is 2.77:1 on the dark surface). */
+  /* The orange text role, not the fill: at least 3:1 against the strip's surface in both themes
+     (--color-action is 2.77:1 on the dark surface). */
   border: 3px solid var(--color-action-text);
   border-radius: 50%;
   background: var(--color-surface);
@@ -306,7 +305,7 @@ a.position-strip__step:hover {
   min-width: 0;
 }
 
-/* The stage's questions (components/question/RouteColumn.tsx, lane 1 Task 2's content): last in the DOM at every width. */
+/* The stage's questions (components/question/RouteColumn.tsx): last in the DOM at every width. */
 .question-workspace__route {
   grid-area: route;
   min-width: 0;
@@ -362,7 +361,7 @@ a.position-strip__step:hover {
   margin-block-start: var(--space-6);
 }
 
-/* ── The question in words (R7: one ramp step below the sketch's 30px, so "Save decision" stays in the first view) ── */
+/* ── The question in words (one ramp step below 30px, so "Save decision" stays in the first view) ── */
 .question-frame__title {
   margin: 0;
   color: var(--color-heading);
@@ -375,7 +374,7 @@ a.position-strip__step:hover {
 }
 
 /*
- * No ring on a script focus at load (Shell gap 3): FocusOnArrival focuses the heading on every arrival, and Chrome draws
+ * No ring on a script focus at load: FocusOnArrival focuses the heading on every arrival, and Chrome draws
  * :focus-visible for a script focus when nothing had focus before. HeadingFocusCue marks the heading when it takes focus
  * after keyboard use (the skip link, Enter on a link), and only then is the ring drawn, as the global rule draws it.
  */
@@ -388,7 +387,7 @@ a.position-strip__step:hover {
   outline-offset: var(--focus-offset);
 }
 
-/* The line under the code line of a question the personal data answer switched off (spec 9.7: a state to notice). */
+/* The line under the code line of a question the personal data answer switched off (a state to notice). */
 .question-frame__does-not-apply {
   display: flex;
   align-items: center;
@@ -411,9 +410,8 @@ a.position-strip__step:hover {
 }
 
 /*
- * The way on at the foot of the decision slot's stub (workshop walk S9): "Next question: {its words}" (or the sentence
- * that this is the stage's last question), then All questions. Lane 2's card replaces it at the merge. Each link a
- * target of at least 24 by 24 CSS px (SC 2.5.8).
+ * The way on (components/question/WayOn.tsx): "Next question: {its words}" (or the sentence that this is the stage's
+ * last question), then All questions. Each link a target of at least 24 by 24 CSS px (SC 2.5.8).
  */
 .question-foot {
   display: flex;

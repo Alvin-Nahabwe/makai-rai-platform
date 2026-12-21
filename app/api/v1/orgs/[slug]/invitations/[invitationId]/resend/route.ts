@@ -9,7 +9,7 @@ import { toResponse } from '@/lib/http/toResponse';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Contract route row 28: resend a pending member invitation (FR-MEM-02). The old row becomes `revoked` and a new
+ * Resend a pending member invitation (FR-MEM-02). The old row becomes `revoked` and a new
  * one is created in one receipt-mode transaction; E-01 is sent here after the commit, only when it was not a
  * replay. 201 with the new invitation (the link only with `showLink`); 200 on a replay, with no link and
  * `emailSent: false`. A first-owner invitation, another organisation's and a missing one answer 404.

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { testDb } from '../helpers/db';
 
 /**
- * G-17 (unit H0). `useFixtureContent` publishes `framework_versions` rows, which `resetDb()` keeps, and
+ * `useFixtureContent` publishes `framework_versions` rows, which `resetDb()` keeps, and
  * `framework-registry.test.ts` fails on a row no migration inserted. The helper therefore removes the rows it
  * published when its test file ends. Only a second vitest process can see the database after a file's
  * `afterAll`, so this test runs `fixture-content-cleanup-child.test.ts` that way.

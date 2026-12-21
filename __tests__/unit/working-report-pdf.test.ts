@@ -21,8 +21,8 @@ import { contentWith } from '../helpers/contentWith';
 import { TAKEN, decisionOf, findingOf, fullRecord, recordOf } from '../helpers/draftRecord';
 
 /**
- * Task 8 (path to outputs): the draft working report as a PDF. Design G1, §4 anti-goal 1 (a draft must survive a printout or a
- * screenshot of ONE page without being mistakable for sealed), §7. The running content of the unit tests is the 0.0.1 fixture.
+ * The draft working report as a PDF: a draft must survive a printout or a
+ * screenshot of ONE page without being mistakable for sealed. The running content of the unit tests is the 0.0.1 fixture.
  */
 
 const running = loadContent('0.0.1-fixture');
@@ -103,7 +103,7 @@ describe('the whole report', () => {
     const { pdf, plainText } = await renderWorkingReportPdf(all.pages, all.title);
     // The statement names what the document is not, as document-render.test.ts strips it before the same check. The framework's own wording is
     // source text printed verbatim: the reviewed area and control names (as mitigation-plan.test.ts exempts them) and the question stems
-    // the owner allowed in claim-allowlist.json; any claim outside them counts.
+    // allowed in claim-allowlist.json; any claim outside them counts.
     const allowed = JSON.parse(readFileSync('__tests__/lint/claim-allowlist.json', 'utf8')) as unknown[];
     const source = [...REVIEWED_CLAIM_NAMES, ...allowListedQuestionTexts(allowed, '__tests__/fixtures/content')].sort((a, b) => b.length - a.length);
     const outside = (t: string) => claimMatches(source.reduce((rest, w) => rest.split(w).join(' '), t));

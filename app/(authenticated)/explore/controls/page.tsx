@@ -27,7 +27,7 @@ const TYPES = [
 ] as const;
 
 export default async function ControlsPage() {
-  // explore/layout.tsx gates a navigation into /explore, not one between its two pages (security review 0.7.0, L-1).
+  // explore/layout.tsx gates a navigation into /explore, not one between its two pages.
   await requireIdentity();
   const c = runningContent();
   const resources = loadResources();
@@ -47,7 +47,7 @@ export default async function ControlsPage() {
       <header className="controls-page__header">
         <h1><Term of={TERM_CONTROL}>{GUIDANCE_COPY.titles.controls}</Term></h1>
         <Definition of={TERM_CONTROL} as="p" />
-        {/* Each definition on its own line, the element after its sentence (FX4, DF I4). */}
+        {/* Each definition on its own line, the element after its sentence. */}
         <p className="controls-page__intro">{C.introLine[0]}<Term of={TERM_MITIGATION}>{C.introLine[1]}</Term>{C.introLine[2]}</p>
         <Definition of={TERM_MITIGATION} as="p" />
         <p className="controls-page__intro">{C.areasLine[0]}<Term of={TERM_RISK_AREA}>{C.areasLine[1]}</Term>{C.areasLine[2]}</p>

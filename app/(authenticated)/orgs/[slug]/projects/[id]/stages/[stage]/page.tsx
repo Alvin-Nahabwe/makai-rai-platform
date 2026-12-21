@@ -61,9 +61,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * S-11, the stage workspace (W-2). Every member reads it (`record:read`); a role that cannot record sees the same page,
- * with status 200 (owner question B21). `?show=<filter>` picks a filter: the server renders that filter's rows, so the
+ * with status 200. `?show=<filter>` picks a filter: the server renders that filter's rows, so the
  * filters work without scripts (W-2 note 2), and `?show=drafts` renders every row for the client to narrow from this
- * device's drafts (contract "S-11 address", gap G023). Filter addresses hold only the filter key (NFR-PRIV-04).
+ * device's drafts. Filter addresses hold only the filter key (NFR-PRIV-04).
  */
 export default async function StagePage({
   params, searchParams,
@@ -94,7 +94,7 @@ function overdueWords(words: string): ReactNode {
 /** The markup of S-11, exported so a test renders it from real data without the request. */
 export function StageWorkspace({ data, show, shown }: { data: StagePageData; show: StageFilter; shown: string | null }) {
   const base = `/orgs/${data.orgSlug}/projects/${data.projectId}`;
-  // The counts and options, and the RE-4 rule for the changed filter: lib/question/route.ts, shared with the question page's column.
+  // The counts and options, and the rule for the changed filter: lib/question/route.ts, shared with the question page's column.
   const { counts, filters, sealNumber } = stageFilterSet(data.rows, data.changed);
   const page = pageOf(data.rows, shown, LIST_PAGE_SIZE);
   const { openFindings, overdueMitigations } = data.followUp;
@@ -104,16 +104,16 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
       <ArchivedBanner archived={data.projectArchived} />
       <Breadcrumb items={[{ label: data.projectName, href: base }, { label: STAGE_TITLE[data.stage] }]} />
       <h1><Term of={stageTerm(data.stage)}>{STAGE_TITLE[data.stage]}</Term></h1>
-      {/* D1: the stage's name with its plain meaning. Then W-2's subtitle: the stage's topics, in module order. */}
+      {/* The stage's name with its plain meaning. Then W-2's subtitle: the stage's topics, in module order. */}
       <StageMeaning stage={data.stage} />
       <p className="stage-route__topics">{QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle))}</p>
-      {/* Design G2: the seal step for the viewer's role, under the heading (lib/review/sealStep.ts decides what it shows). */}
+      {/* The seal step for the viewer's role, under the heading (lib/review/sealStep.ts decides what it shows). */}
       <SealStep orgSlug={data.orgSlug} projectId={data.projectId} stage={data.stage} state={data.sealStep} />
-      {/* Spec 7.2: the whole stage's tally in words, each kind beside its mark (every question, not the page the list shows). */}
+      {/* The whole stage's tally in words, each kind beside its mark (every question, not the page the list shows). */}
       <StageTally rows={data.rows} marks={data.marks} />
-      {/* Design G3: the stage's end screen, reachable again from here (the controller's call). */}
+      {/* The stage's end screen, reachable again from here. */}
       <p className="stage-route__end"><ListLink href={stageEndHref(`${base}/stages/${data.stage}`)}>{QUESTION_COPY.end.link}</ListLink></p>
-      {/* The follow-up counts as links, each only above zero (plan 1C Task 3): the findings list and the stage's follow-up. */}
+      {/* The follow-up counts as links, each only above zero: the findings list and the stage's follow-up. */}
       {openFindings > 0 || overdueMitigations > 0 ? (
         <p className="stage-route__followup">
           {openFindings > 0 ? <ListLink href={`${base}/findings`}>{`${openFindings} ${openFindings === 1 ? F.openFinding : F.openFindings}`}</ListLink> : null}

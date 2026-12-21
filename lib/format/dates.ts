@@ -1,9 +1,9 @@
 import type { CalendarDate, DeclaredDate, UtcInstant } from '@/types/record';
 
 /**
- * Dates and times as 7.5.8 writes them (SRS lines 2585-2593): a day is "2 Nov 2026", a time is "10:42 EAT".
+ * Dates and times as 7.5.8 writes them: a day is "2 Nov 2026", a time is "10:42 EAT".
  * The month names are this fixed list and never `Intl`'s, which prints "Sept" for September in en-GB on
- * Node 22.22.3 (contract executed claim E-20). Pure functions of their input and, where no zone is named,
+ * Node 22.22.3. Pure functions of their input and, where no zone is named,
  * of the running process's zone: a client component passes none and so gets the device's (7.5.8).
  */
 
@@ -45,7 +45,7 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions, timeZone
   return f;
 }
 
-/** `YYYY-MM-DDTHH:MM:SS.sssZ`, the only form of a `UtcInstant` (SRS line 1276); `Date` also reads "2026-11", which is no instant. */
+/** `YYYY-MM-DDTHH:MM:SS.sssZ`, the only form of a `UtcInstant`; `Date` also reads "2026-11", which is no instant. */
 const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 function instantOf(value: Date | UtcInstant, original: string): Date {
@@ -75,7 +75,7 @@ export function formatDay(d: Date | CalendarDate | UtcInstant, timeZone?: string
 }
 
 /**
- * A day and a 24-hour clock time with no zone name: "11 Nov 2026, 11:23" (voice rule 10). The instant is written as it
+ * A day and a 24-hour clock time with no zone name: "11 Nov 2026, 11:23". The instant is written as it
  * is in `timeZone` (default: the process's). A server caller must pass a zone, since the process's zone is the host's and
  * not the reader's. A caller that shows UTC says so beside it (components/ui/LocalTime.tsx).
  */

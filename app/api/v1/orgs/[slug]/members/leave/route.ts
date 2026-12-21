@@ -8,7 +8,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Contract route row 27: a member leaves the organisation (FR-MEM-05). Every role holds `member:leave`. 204 the
+ * A member leaves the organisation (FR-MEM-05). Every role holds `member:leave`. 204 the
  * first time; the last active owner is refused with 409 `last_active_owner`. Once the member has left, the gate
  * answers their replay with 404 before any receipt is read, which repeats no effect.
  */

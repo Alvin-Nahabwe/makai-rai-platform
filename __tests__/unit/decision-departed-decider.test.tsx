@@ -113,7 +113,7 @@ describe('the deciders the form can name who are on no member list', () => {
 describe('what the Decided by field and the who and when line are given', () => {
   it('the person\'s own decider stays the chosen option, labelled a former member, over a newer version decided by someone else', () => {
     const options = deciderOptions(markup(panelWithNewest(PAGE, V2), MINE, true, GONE));
-    // Inside the "Former members" group the name stands bare (owner, 27 Nov 2026); elsewhere it keeps "(former member)".
+    // Inside the "Former members" group the name stands bare; elsewhere it keeps "(former member)".
     expect(options.filter(([, , selected]) => selected)).toEqual([[`member:${GONE.userId}`, GONE.name, true]]);
     expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toHaveLength(1);
   });
@@ -125,7 +125,7 @@ describe('what the Decided by field and the who and when line are given', () => 
 });
 
 /**
- * The owner's "Names from the server": after a page load that restores a draft, no version the form knows may
+ * After a page load that restores a draft, no version the form knows may
  * name the decider the answer holds. The page sends the names of the members who decided an earlier version of the question and have since
  * left (`formerDeciders`); the form names the decider it holds from them, and calls one nothing names "a former member". The page's
  * names add no other option: only the decider the answer holds is named from them.
@@ -176,7 +176,7 @@ describe('the decider the answer holds, named from the page', () => {
    */
   it('the latest name the server sent wins over the name the opened version carried and over an older page\'s', () => {
     const deleted = [{ userId: GONE.userId, name: 'Deleted user' }];
-    // The security review's sequence: the opened version named them "Grace A."; a later version named them "Deleted user"; now a
+    // The sequence: the opened version named them "Grace A."; a later version named them "Deleted user"; now a
     // version by someone else is current and the page has no name for them.
     expect(departedDeciders({ ...PAGE, current: V2 }, GONE, holds(GONE.userId), deleted)).toEqual(deleted);
     expect(departedLabel(departedDeciders({ ...PAGE, current: V2 }, GONE, holds(GONE.userId), deleted)[0])).toBe(F.formerMember('Deleted user'));
@@ -196,7 +196,7 @@ describe('the decider the answer holds, named from the page', () => {
   });
 
   /**
-   * Ruling P61: for each account, the name shown is the one the server sent last, by arrival, from the page data or a save's reply.
+   * For each account, the name shown is the one the server sent last, by arrival, from the page data or a save's reply.
    * `hear` is what the form records (DecisionForm `heard`); `withLatestNames` names the conflict view's saved column by it.
    */
   describe('what the form hears, by arrival', () => {
@@ -245,7 +245,7 @@ describe('the decider the answer holds, named from the page', () => {
 
     /**
      * The newer version's author (who entered it) is named the same way: the conflict sentence "<name> saved a newer version at …",
-     * its status message and the card line's "Entered by" read the name heard last (fix round 3, place 1).
+     * its status message and the card line's "Entered by" read the name heard last.
      */
     const ENTERER = { userId: 'u-enterer', name: 'Ama E.', formerMember: false };
     const enteredBy = (version: DecisionVersionView, versionNumber: number, name: string): DecisionVersionView => (
@@ -276,7 +276,7 @@ describe('the decider the answer holds, named from the page', () => {
   it('a departed decider the form has held stays listed after the answer moves to someone else, named as before', () => {
     expect(departedDeciders(AFTER, null, { kind: 'outside_role', role: 'supervisor' }, [], [GONE.userId])).toEqual([ON_PAGE]);
     expect(departedDeciders({ ...PAGE, current: V2 }, null, holds(JOSEPH.userId), [], ['u-chosen-then-left'])).toEqual([{ userId: 'u-chosen-then-left', name: null }]);
-    // Held ids of people who are listed members, or the viewer, add nothing (a page with no earlier deciders, so DEP-LIST adds none).
+    // Held ids of people who are listed members, or the viewer, add nothing (a page with no earlier deciders, so the earlier-deciders rule adds none).
     expect(departedDeciders({ ...PAGE, current: V2 }, null, null, [], [JOSEPH.userId, ME.userId])).toEqual([]);
   });
 
@@ -299,7 +299,7 @@ describe('the decider the answer holds, named from the page', () => {
 
   it('the field\'s chosen option names them, labelled a former member, with nothing else from the page', () => {
     const options = deciderOptions(markup(AFTER, MINE, true, null));
-    // Inside the "Former members" group the name stands bare (owner, 27 Nov 2026); elsewhere it keeps "(former member)".
+    // Inside the "Former members" group the name stands bare; elsewhere it keeps "(former member)".
     expect(options.filter(([, , selected]) => selected)).toEqual([[`member:${GONE.userId}`, GONE.name, true]]);
     expect(options.filter(([value]) => value === `member:${GONE.userId}`)).toHaveLength(1);
   });
@@ -307,7 +307,7 @@ describe('the decider the answer holds, named from the page', () => {
   it('with no name anywhere, the field\'s chosen option and the who and when line say "a former member"', () => {
     const left = { ...MINE, decidedBy: holds('u-chosen-then-left') };
     const options = deciderOptions(markup({ ...PAGE, current: V2 }, left, true, null));
-    // In the list everyone who has left sits under "Former members"; one nothing names is "A former member" (owner, 27 Nov 2026).
+    // In the list everyone who has left sits under "Former members"; one nothing names is "A former member".
     expect(options.filter(([, , selected]) => selected)).toEqual([['member:u-chosen-then-left', F.formerUnnamed, true]]);
     const text = decode(textOf(markup({ ...PAGE, current: WITHDRAWN }, left, false, null)));
     expect(text).toContain(`Decided by ${WHO_WHEN_COPY.formerMember}, 26 Nov 2026`);

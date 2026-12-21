@@ -24,7 +24,7 @@ import { useFixtureContent } from '../helpers/content';
 import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Task 5 of the findings release (design §6.6, §6.7, §6.9, §7 S-14): every reader of a finding's kind and every count.
+ * Every reader of a finding's kind and every count (S-14).
  *
  * 0.0.3-fixture uses area findings: Q-PP-04 (good practice), Q-PP-05 (must-have) and Q-PP-06 (good practice) have primary area
  * PP-03 "Historical & Societal Bias"; Q-PP-01 (must-have) and Q-PP-02 (good practice) PP-01; Q-PP-09 (must-have) PP-02. An earlier
@@ -66,7 +66,7 @@ async function earlier(...questionIds: string[]) {
 }
 const areaFinding = () => testDb.finding.findFirstOrThrow({ where: { projectId: project.id, source: 'area', riskArea: 'PP-03' } });
 
-/** AC 1's project: one PP-03 area finding with three lines, one team finding and earlier findings on Q-PP-01 and Q-PP-09. */
+/** A project: one PP-03 area finding with three lines, one team finding and earlier findings on Q-PP-01 and Q-PP-09. */
 async function acProject() {
   const [e1, e2] = await earlier('Q-PP-01', 'Q-PP-09');
   await decide('Q-PP-04', 'partly');
@@ -193,7 +193,7 @@ describe('S-14 placement (design §6.4, §6.6, §7)', () => {
     const page = await loadFindingsPage(ctxFor(fx, 'owner'), identityOf('owner'), { projectId: project.id, stage: null, raise: null });
     expect(page.stages[0].noMitigation.map((i) => i.id)).toEqual([team.id, shortfall.id]);
     expect(page.areaHeadings).toEqual([]);
-    // No live lines are read under earlier content (review Minor 2): the earlier finding counts no short line.
+    // No live lines are read under earlier content: the earlier finding counts no short line.
     expect(page.stages[0].noMitigation.find((i) => i.id === shortfall.id)?.shortLines).toBe(0);
   });
 });
@@ -264,7 +264,7 @@ describe('Home (rulings T5-R1, T5-R2)', () => {
     await decide('Q-PP-06', 'partly', 'owner');
     const { groups } = await changesSince(ctxFor(fx, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
     const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who.userId, g.count]);
-    // No person raises an area finding (T5-R2): its first line is a question added to it, by its saver; never "raised a finding".
+    // No person raises an area finding: its first line is a question added to it, by its saver; never "raised a finding".
     expect(of('finding')).toEqual([]);
     // Two lines on one area finding by one person count one finding added to.
     expect(of('added_to_finding').sort()).toEqual([[fx.members.assessor.userId, 1], [fx.members.owner.userId, 1]].sort());

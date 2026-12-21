@@ -50,7 +50,7 @@ export function adrGrants(role: LaneRole): Record<string, string[]> {
 
 /**
  * Table name -> column name -> sorted privileges, for every column-level grant ADR-0009's
- * "### Column grants" table records for `role` (v0.6.0; contract executed claim E-10: the
+ * "### Column grants" table records for `role` (v0.6.0; the
  * table parser above refuses `UPDATE (status)` as a privilege, so column grants have their
  * own table, rows `| \`<role>\` | \`<table>\` | \`<column>\` | <privileges> |`). Strict in the
  * same way as `adrGrants`: a missing heading, an unparseable row, an unknown privilege or a
@@ -95,7 +95,7 @@ export type FunctionOwnerRole = 'makrai_definer' | 'makrai_operator_fn';
 /**
  * Table name -> column name (or `*` for a table-level grant) -> sorted privileges, for every grant
  * ADR-0009's "### Function-owner grants" table records for one of the two NOLOGIN roles that own
- * the SECURITY DEFINER functions (C4 item 7, CON-1). Rows are
+ * the SECURITY DEFINER functions. Rows are
  * `| \`<role>\` | \`<table>\` | \`<column>\` or * | <privileges> |`. Strict as above: a missing
  * heading, an unparseable row, an unknown privilege, a duplicate or an empty table throws.
  */

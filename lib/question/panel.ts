@@ -16,7 +16,7 @@ import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { notApplicablePrints, type NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 
 /**
- * A question as S-12 carries it: without its gap sentence (design §3 budgets, AC 13). The panel passes whole question objects
+ * A question as S-12 carries it: without its gap sentence. The panel passes whole question objects
  * to the client decision form, so the gap sentence (findings pages only) is stripped here, explicitly, and never reaches the
  * question page's payload.
  */
@@ -34,19 +34,19 @@ export interface QuestionPanelData {
   members: Array<{ userId: string; name: string }>; viewer: { userId: string; name: string; role: OrgRole };
   canWrite: boolean; canRaiseFinding: boolean; lastOwnSaveDate: DeclaredDate | null;
   /**
-   * The question's open finding, the one S-12 links to (design §7 "Question page"): the open area finding holding its line
-   * (`closable` never set: whether an area link says it can be closed now is not settled, Task 5 report), else its open earlier
-   * finding (`closable` as before, R4).
+   * The question's open finding, the one S-12 links to: the open area finding holding its line
+   * (`closable` never set: whether an area link says it can be closed now is not settled), else its open earlier
+   * finding (`closable` as before).
    */
   openFinding: { findingId: string; closable?: true } | null; gateAnswer: ScopeAnswer | null; contentSemver: string;
   /**
-   * The decision form's consequence data (design §6.9, §7 Copy): `area` when the question has a line in an open area finding, with
-   * that finding's area name (its own `riskArea`, T3-R3); `earlier` when its open earlier finding stands for it (the 15 November
-   * sentences); `none` otherwise, with the area a Partly or Not yet save would add it to (its primary area in running content),
-   * absent while running content does not use area findings. Never the gap sentence (Task 7's budget).
+   * The decision form's consequence data: `area` when the question has a line in an open area finding, with
+   * that finding's area name (its own `riskArea`); `earlier` when its open earlier finding stands for it; `none`
+   * otherwise, with the area a Partly or Not yet save would add it to (its primary area in running content), absent
+   * while running content does not use area findings. Never the gap sentence.
    */
   consequence: { kind: 'area' | 'earlier' | 'none'; areaName?: string };
-  orgId: string;                            // the draft key's organisation (UX-26; gap G041)
+  orgId: string;                            // the draft key's organisation (UX-26)
   /**
    * The members who decided an earlier version of this question and have since left the organisation, by account id and the
    * name the server holds now ("Deleted user" for a deleted account, FR-EXP-03); absent when there are none. A name for an
@@ -56,7 +56,7 @@ export interface QuestionPanelData {
   formerDeciders?: Array<{ userId: string; name: string }>;
   /**
    * Where this question's Not applicable reason prints besides the working report and the mitigation plan, by the document code's
-   * rule over the field maps (lib/documents/notApplicablePrints.ts; Step A). Absent: the form shows no print line.
+   * rule over the field maps (lib/documents/notApplicablePrints.ts). Absent: the form shows no print line.
    */
   notApplicablePrints?: NotApplicablePrints;
 }
@@ -70,12 +70,12 @@ export interface QuestionPanelData {
  * content version the current decision was answered against, unless there is no decision or the current
  * version is a withdrawal, when it is the running wording; `position.index` and `position.total` run over every
  * question of the stage in the stage's order, switched off by the gate or not, so no two questions share a place and
- * the total is the number All questions lists (workshop walk S3); `position.previousId` and `position.nextId` are the
+ * the total is the number All questions lists; `position.previousId` and `position.nextId` are the
  * nearest neighbours among the stage's questions that apply under the gate's current scope answer (a gate with no
- * answer shows them all: owner question B13), the question itself always included, so Previous and Next skip a
+ * answer shows them all), the question itself always included, so Previous and Next skip a
  * switched-off question (FR-CNT-04) and a switched-off question's own page leads to its applying neighbours;
  * `members` are the organisation's members other than the viewer;
- * `formerDeciders` come from the question's own history before the current version (owner's "Names from the server"); the
+ * `formerDeciders` come from the question's own history before the current version; the
  * current version's decider is on the page as its own;
  * `lastOwnSaveDate` is the declared date of the viewer's newest non-withdrawal version in this project;
  * `canWrite` and `canRaiseFinding` are the role's grant in a project that is not archived.
@@ -105,7 +105,7 @@ export async function loadQuestionPanel(
     return { project, memberships, lastOwn, gate, names };
   });
 
-  // The link, its closability and the consequence data come from one transaction, so they cannot disagree (Task 5 review ts M3).
+  // The link, its closability and the consequence data come from one transaction, so they cannot disagree.
   const [history, link] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
     withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> => {
@@ -113,13 +113,13 @@ export async function loadQuestionPanel(
       if (found === null) return null;
       if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
       const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
-      // T8-R3: the owner's F12 sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
+      // The consequence sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
       return { kind: 'area', findingId: found.findingId, areaName: name.name };
     }),
   ]);
   const openFinding: QuestionPanelData['openFinding'] = link === null ? null
     : link.kind === 'earlier' && link.closable ? { findingId: link.findingId, closable: true } : { findingId: link.findingId };
-  // A primary area content lacks is refused, never read as "no area" (sfh M5).
+  // A primary area content lacks is refused, never read as "no area".
   const primary = primaryAreaName(p.questionId, running);
   const consequence: QuestionPanelData['consequence'] = link?.kind === 'area' ? { kind: 'area', areaName: link.areaName }
     : link?.kind === 'earlier' ? { kind: 'earlier' } : primary === undefined ? { kind: 'none' } : { kind: 'none', areaName: primary };
@@ -149,7 +149,7 @@ export async function loadQuestionPanel(
     canWrite: can(ctx.role, 'decision:write') && !archived,
     canRaiseFinding: can(ctx.role, 'finding:raise') && !archived,
     lastOwnSaveDate: read.lastOwn === null ? null : declaredDateOf(read.lastOwn.declaredOn, read.lastOwn.declaredPrecision as DeclaredPrecision | null),
-    // Fix 2 (lead's ruling): nobody can close a finding in an archived project, so S-12 does not say it can now be closed.
+    // Nobody can close a finding in an archived project, so S-12 does not say it can now be closed.
     openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId }, consequence,
     gateAnswer, contentSemver: running.semver, orgId: ctx.orgId,
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),

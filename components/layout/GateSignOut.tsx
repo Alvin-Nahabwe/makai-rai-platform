@@ -30,7 +30,7 @@ export function DraftsWarning({ count, accountReachable, busy, onDelete, onCance
       <p id="sign-out-drafts-text">{DRAFTS_COPY.signOut.warning(count)}</p>
       <div className="form-actions">
         {accountReachable ? (
-          // A plain link, as the guard's: S-21 is another unit's page, and this is not a navigation to prefetch.
+          // A plain link to S-21, as the guard's: this is not a navigation to prefetch.
           <a className="ui-button ui-button--secondary" href="/account#drafts-on-this-device" onClick={onCancel}>{DRAFTS_COPY.signOut.goToThem}</a>
         ) : null}
         {/* Busy, not disabled: the press keeps its focus while the drafts are removed and the sign-out runs (kit Button). */}
@@ -48,7 +48,7 @@ export function DraftsWarning({ count, accountReachable, busy, onDelete, onCance
  * account's sign-in on this browser does, `purgeOtherAccounts`).
  *
  * Once hydrated, a press is caught. When this device holds drafts of this account, M-41 shows first, as the rail's Sign out
- * shows it (lead's ruling L5-20), and only **Delete them and sign out** goes on; with none, the sign-out runs at once. The
+ * shows it, and only **Delete them and sign out** goes on; with none, the sign-out runs at once. The
  * sign-out itself is S-05's press (lib/client/signOutPress.ts: signOutClearingDrafts to S-01, and on a failure the alert
  * region under the button says the person is still signed in, and nothing navigates). The drafts are counted by their keys
  * alone (lib/client/draftKeys.ts), so the draft store is not in this page's first visit. The button wears the rail's Sign out

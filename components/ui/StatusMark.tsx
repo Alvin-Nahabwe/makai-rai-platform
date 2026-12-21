@@ -19,14 +19,14 @@ const RING = { cx: 12, cy: 12, r: 8 } as const;
 const SLASH = <line x1={6.3} y1={17.7} x2={17.7} y2={6.3} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />;
 
 /**
- * The shape of each kind (plan 1A, StatusMark): viewBox 24, the colour from CSS alone. Every kind is drawn in currentColor
- * but done, which is the sketch's filled green check (owner's ruling R8, 15 Nov 2026, over spec D4): a disc and a check,
+ * The shape of each kind: viewBox 24, the colour from CSS alone. Every kind is drawn in currentColor
+ * but done, which is a filled green check: a disc and a check,
  * each painted by its own class in StatusMark.css, so the green holds wherever the mark is drawn.
  */
 const SHAPES: Readonly<Record<StatusMarkKind, ReactElement>> = {
   done: <><circle className="ui-mark__done-disc" cx={12} cy={12} r={9} /><path className="ui-mark__done-check" d="M8 12.5l2.7 2.7L16 9.8" fill="none" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /></>,
   partly: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></>,
-  // A ring with a short stroke from the centre to the top (owner, 27 Nov 2026, "Redraw the Not yet mark"): never a plain ring,
+  // A ring with a short stroke from the centre to the top: never a plain ring,
   // which an unchosen card's empty radio ring would look like.
   not_yet: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} /><line x1={12} y1={12} x2={12} y2={6.5} stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" /></>,
   not_applicable: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} />{SLASH}</>,
@@ -51,7 +51,7 @@ export function statusMarkWords(kind: StatusMarkKind, options: { noEvidence?: bo
 
 /**
  * The shape alone, hidden from assistive technology: for a caller that writes the words itself (RouteRow, RadioCards, the
- * stage column's tally). `data-shape-kind` names the kind it was drawn for, so a check can hold R8's green to Done's shape
+ * stage column's tally). `data-shape-kind` names the kind it was drawn for, so a check can hold the green to Done's shape
  * alone even where no element around it carries `data-mark-kind` (e2e/helpers/noScore.ts).
  */
 export function MarkShape({ kind, size = 16 }: { kind: StatusMarkKind; size?: 16 | 20 | 24 }): ReactElement {
@@ -62,7 +62,7 @@ export function MarkShape({ kind, size = 16 }: { kind: StatusMarkKind; size?: 16
   );
 }
 
-/** A status as a shape and its words (spec 7.2): ink for every status but done, the filled green check (R8). */
+/** A status as a shape and its words: ink for every status but done, the filled green check. */
 export function StatusMark({ kind, size = 16, words = 'visible', noEvidence = false, scopeAnswer, label }: StatusMarkProps): ReactElement {
   return (
     <span className={`ui-mark ui-mark--${kind}`} data-mark-kind={kind}>

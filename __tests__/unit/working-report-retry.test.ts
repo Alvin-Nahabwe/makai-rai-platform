@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Task 9: `readWorkingReport` reads in one REPEATABLE READ `withOrg` with a 15 s limit, and runs
+ * `readWorkingReport` reads in one REPEATABLE READ `withOrg` with a 15 s limit, and runs
  * it again once, only on a serialisation failure (SQLSTATE 40001). A read-only snapshot cannot be made to fail that way against the
  * real database, so `withOrg` is replaced here; everything it would call inside the transaction is never reached.
  */
@@ -61,7 +61,7 @@ describe('readWorkingReport: one snapshot, one retry', () => {
 });
 
 /**
- * Fix wave item 15 (silent-failure audit M4): a second serialisation failure, or a transaction that could not start or ran out of time
+ * A second serialisation failure, or a transaction that could not start or ran out of time
  * (Prisma P2028) under a burst, is contention, not a bug. The download answers it as it answers a full queue: 503 `report_busy`,
  * which the route sends with Retry-After, never the generic 500.
  */
@@ -93,7 +93,7 @@ describe('workingReportPdf: contention in the read answers report_busy', () => {
 });
 
 /**
- * Fix round 1 (fix wave review I1): three conditions answer 503 `report_busy`, and the one log line toResponse writes must still say
+ * Three conditions answer 503 `report_busy`, and the one log line toResponse writes must still say
  * which: `queue` (the limiter shed it), `serialization` (a second 40001) or `tx_timeout` (Prisma P2028). A fixed word only: no message
  * and no stack of the underlying error reaches the line.
  */

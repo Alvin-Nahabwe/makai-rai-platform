@@ -47,7 +47,7 @@ export interface EvidenceBlockViewProps {
   onRemoveUpload?: (key: string) => void;
   registerAddFileButton?: (el: HTMLButtonElement | null) => void;
   registerFileInput?: (el: HTMLInputElement | null) => void;
-  /** The decision card only (spec 9.3 item 5): the question's own examples of what to attach, as a list after the legend. */
+  /** The decision card only: the question's own examples of what to attach, as a list after the legend. */
   examples?: readonly string[];
   /** The decision card only: its one-line layout, "None yet." with nothing attached, and the closed "Accepted files". */
   decisionCard?: boolean;
@@ -61,7 +61,7 @@ export interface EvidenceBlockViewProps {
   saveWithout?: { label: string; onPress: () => void } | null;
 }
 
-/** A line with the file name in `<bdi>` (E14). */
+/** A line with the file name in `<bdi>`. */
 function NamedText({ line }: { line: NamedLine }): ReactElement {
   return <>{line.before}{line.name === '' ? null : <bdi>{line.name}</bdi>}{line.after}</>;
 }
@@ -76,7 +76,7 @@ const NAMED_BUTTON = 'ui-button ui-button--secondary ui-button--compact';
 /**
  * The evidence block of a decision form, hookless so a unit test can render it. A fieldset nested in the form, so every
  * button is `type="button"`. Progress is text, and an uploading file also has a native `<progress>` inside
- * `[data-upload-progress]`, named "Uploading {file}" (plan 1C C5; the no-score checks allow it there only, and no live
+ * `[data-upload-progress]`, named "Uploading {file}" (the no-score checks allow it there only, and no live
  * region: the line's text is not announced as it changes, interstitial progress is not). `disabled` is its only gate: it
  * renders items and no control (UX-31). Whether a person may add evidence is the server's answer, not this component's.
  */
@@ -112,7 +112,7 @@ export function EvidenceBlockView(p: EvidenceBlockViewProps): ReactElement {
     if (e.key === 'Enter') { e.preventDefault(); p.onAddLink?.(); }
   };
 
-  // The decision card (lead's ruling D4, 15 Nov 2026): one line, the legend, "None yet." (or the items under it) and the two
+  // The decision card: one line, the legend, "None yet." (or the items under it) and the two
   // add buttons; the link form under them; the question's own examples, visible; the private-data line; the accepted types
   // and the stored sentence in a closed "Accepted files". "None yet." is false while the form holds evidence the block
   // cannot name (keptCount, the kept-evidence box under the block), so it is not said then.
@@ -165,7 +165,7 @@ export function EvidenceBlockView(p: EvidenceBlockViewProps): ReactElement {
                       <progress value={Math.min(u.loaded, u.size)} max={Math.max(u.size, 1)} aria-label={EVIDENCE_COPY.uploadingNamed(name)} />
                     </span>
                   ) : null}
-                  {/* The space sits outside the note, so the note's own text is the ruled sentence alone (NFR-PERF-06). */}
+                  {/* The space sits outside the note, so the note's own text is the sentence alone (NFR-PERF-06). */}
                   {note === null ? null : <>{' '}<span className="evidence-block__note">{note}</span></>}
                 </span>
                 {p.disabled ? null : (
@@ -186,7 +186,7 @@ export function EvidenceBlockView(p: EvidenceBlockViewProps): ReactElement {
           })}
         </ul>
       ) : null}
-      {/* C5: one "Save without" for the block, after the files still uploading, while no Save waits. */}
+      {/* One "Save without" for the block, after the files still uploading, while no Save waits. */}
       {!p.disabled && p.saveWithout != null && p.uploads.some((u) => u.state === 'uploading') ? (
         <div className="evidence-block__save-without">
           <Button variant="secondary" size="compact" onClick={p.saveWithout.onPress}>{p.saveWithout.label}</Button>

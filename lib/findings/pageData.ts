@@ -26,7 +26,7 @@ import type { AcceptedRiskView, AreaLineRef, FindingDetailView, FindingView, Mit
 
 /**
  * What S-14 and S-15 show, loaded once for the page (SRS 7.4.2 S-14 and S-15 rows, W-5, W-6). Each loader is one read path:
- * the project's name and `archivedAt` through `withOrg`, then FND-a's services, with `today = eatDate(new Date())`. A finding
+ * the project's name and `archivedAt` through `withOrg`, then the findings services, with `today = eatDate(new Date())`. A finding
  * of another project, a project of another organisation and a non-member all read as `NotFoundError` (NFR-SEC-02); this
  * module decides nothing about who may act beyond the `can` flags the views read, and every write is re-checked by its route.
  */
@@ -41,20 +41,20 @@ export interface RaiseFormData {
 }
 
 /**
- * One line on S-14 or S-15 (design §6.5, §7): an area finding's question with its gap sentence and tier in running content (null
+ * One line on S-14 or S-15: an area finding's question with its gap sentence and tier in running content (null
  * for a question running content no longer holds, `removed`, shown under "Question removed"), the question's current answer and
  * the line's live status.
  */
 export interface LineItem {
   questionId: string; gapSentence: string | null; tier: FindingTier | null; removed: boolean;
-  /** The question's text in running content, shown when a live question has no gap sentence (fix round 1, sfh M1); null when removed. */
+  /** The question's text in running content, shown when a live question has no gap sentence; null when removed. */
   questionText: string | null;
   answer: StoredDecisionStatus | null; status: LineState['status'];
-  /** The current answer in the question's own words in running content (Task 7: S-14 and S-15 print it); null with no answer. */
+  /** The current answer in the question's own words in running content (S-14 and S-15 print it); null with no answer. */
   answerWord: string | null;
-  /** No control covers this practice, so its line says so instead of offering the area's controls (G4). */
+  /** No control covers this practice, so its line says so instead of offering the area's controls. */
   noControlCovers: boolean;
-  /** Design §7 S-15, Review Focus 2: a checklist line's options its current answer leaves unticked; null for any other line, and on S-14. */
+  /** A checklist line's options its current answer leaves unticked; null for any other line, and on S-14. */
   unticked: string[] | null;
 }
 
@@ -63,45 +63,44 @@ export interface FindingListItem {
   id: string; stage: Stage; title: string; sourceLabel: string; stateLabel: string; state: FindingState;
   /** The status `sourceLabel` names ("From a decision: Partly"), so the page can define it; null when it names none. */
   sourceStatus: StoredDecisionStatus | null;
-  /** Set for the "close it" groups: why, and the decision version that closes it (route 11's body), or for an area finding its line set. */
+  /** Set for the "close it" groups: why, and the decision version that closes it (the close-by-decision request's body), or for an area finding its line set. */
   decisionVersionId: string | null; closeReason: 'decision_done' | 'decision_withdrawn' | 'gate_no' | 'area_in_place' | null;
   closeLines: AreaLineRef[] | null;
   openMitigations: number; overdueMitigations: number; raisedAt: string;
   /** No mitigation at all, as S-14's "no mitigation yet" subgroup reads it (`FindingView.hasNoMitigation`). */
   hasNoMitigation: boolean;
-  /** Design §6.1: an area finding, an earlier (shortfall) finding, or a team finding. */
+  /** An area finding, an earlier (shortfall) finding, or a team finding. */
   kind: 'area' | 'earlier' | 'team';
   /**
-   * Where it shows (design §6.6): an area finding its own area (named from an older content version when `retired`); an earlier
+   * Where it shows: an area finding its own area (named from an older content version when `retired`); an earlier
    * finding the area of its question's primary area in running content; a team finding its risk area (`name` null when no
    * content names it). Null for a team finding with no area, for an earlier finding whose question was removed
    * (`questionRemoved`), and for any earlier finding while running content does not use area findings.
    */
   area: { id: string; name: string | null; retired: boolean } | null;
   questionRemoved: boolean;
-  /** Design §6.5: an area finding's tier over its lines (a question counted once, T3-R3), an earlier finding's question's; null otherwise. */
+  /** An area finding's tier over its lines (a question counted once), an earlier finding's question's; null otherwise. */
   tier: FindingTier | null;
   /** An area finding's lines, in the order they were added; empty for the others. */
   lines: LineItem[];
   /** How many lines are short now (an earlier finding: 1 while open and its question short). */
   shortLines: number;
   /**
-   * Whether it shows its area's controls, and why not (`controlCoverage`: ruling T9-R3; the owner, 2 Dec 2026): an area finding by
+   * Whether it shows its area's controls, and why not (`controlCoverage`): an area finding by
    * its lines, an earlier finding as the one line of its question, a team finding always.
    */
   coverage: ControlCoverage;
-  /** Design §7 S-14: a closed earlier finding shows under its area as history, folded by default. */
+  /** S-14: a closed earlier finding shows under its area as history, folded by default. */
   folded: boolean;
   /**
-   * Design §7 S-14 sketch ("Earlier finding: No written data governance policy yet"): an earlier finding's question's gap sentence
-   * in running content, which S-14 prints in place of the question repeated back (feedback line 5); null for the others, and
-   * while running content does not use area findings.
+   * An earlier finding's question's gap sentence in running content, which S-14 prints in place of the question repeated back;
+   * null for the others, and while running content does not use area findings.
    */
   gapSentence: string | null;
 }
 
 /**
- * An area heading of S-14 (design §6.4, §7): name, tier and controls, and the findings listed under it (area findings and earlier
+ * An area heading of S-14: name, tier and controls, and the findings listed under it (area findings and earlier
  * findings, never team findings) in the order the groups list them. `areaId` null is the "Question removed" heading. Area-level
  * actions only where an open area finding exists (`areaFindingId`); an area holding only earlier findings has none.
  */
@@ -118,20 +117,20 @@ export interface StageGroupData {
 export interface FindingsPageData {
   orgSlug: string; orgId: string; projectId: string; projectName: string; archived: boolean;
   userId: string; stageFilter: Stage | null; canRaise: boolean; canClose: boolean;
-  /** Task 7 (area-level buttons): the role may add a mitigation (`mitigation:write`) or accept a risk (`risk:accept`), in a project not archived. */
+  /** Area-level buttons: the role may add a mitigation (`mitigation:write`) or accept a risk (`risk:accept`), in a project not archived. */
   canMitigate: boolean; canAccept: boolean;
-  /** Design §7 S-14: running content uses area findings, so findings show under area headings; false keeps the page as it was. */
+  /** S-14: running content uses area findings, so findings show under area headings; false keeps the page as it was. */
   usesAreas: boolean;
-  /** Design §7 S-14 (G7): the stages this project does not reach that still hold a finding the page lists, in stage order. */
+  /** S-14: the stages this project does not reach that still hold a finding the page lists, in stage order. */
   notApplying: Stage[];
   /** The `shown` query value (UX-40): how many items of each list the person asked for, or null for the first page. */
   shown: string | null;
   /** True when the project has no finding at all (not when the filter hides them). */
   empty: boolean;
-  /** R3: "Ready to close" in three groups, in this order: the decision changed, the decision withdrawn, the question no longer applies (`gate_no`). */
+  /** "Ready to close" in three groups, in this order: the decision changed, the decision withdrawn, the question no longer applies (`gate_no`). */
   decisionDone: FindingListItem[]; decisionWithdrawn: FindingListItem[]; gateNo: FindingListItem[]; stages: StageGroupData[];
   lookAgain: FindingListItem[]; closed: FindingListItem[]; withdrawn: FindingListItem[];
-  /** Design §7 S-14: the area headings per stage, in stage order, then area order in running content; "Question removed" last. */
+  /** S-14: the area headings per stage, in stage order, then area order in running content; "Question removed" last. */
   areaHeadings: AreaHeading[];
   raise: RaiseFormData | null;
 }
@@ -156,7 +155,7 @@ async function versionsOf(tx: TenantTx, ids: readonly (string | null)[]): Promis
 
 /**
  * The question in the content version the decision was answered against, whose own words name the answer on the findings
- * pages: the same content the page's question text comes from, so one page never mixes voices (D4's rule). Undefined with
+ * pages: the same content the page's question text comes from, so one page never mixes voices. Undefined with
  * no version or no such question; the caller then prints the shared word.
  */
 function ownQuestionOf(questionId: string | null, version: VersionInfo | undefined): LoadedQuestion | undefined {
@@ -172,7 +171,7 @@ function questionTextOf(questionId: string, version: VersionInfo | undefined): s
 /**
  * A finding's name on S-14 and S-15: a team finding its title ("Untitled finding" when erased); a shortfall finding the question's
  * text in the content version it was raised against (it stores no title, 5.1), else the question id; an area finding its area's
- * name (design §6.6).
+ * name.
  */
 function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area'>, version: VersionInfo | undefined): string {
   switch (f.source) {
@@ -187,7 +186,7 @@ function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' |
   }
 }
 
-/** Where a finding shows and sorts (design §6.5, §6.6, §7 S-14), from its view, its live lines and running content. */
+/** Where a finding shows and sorts, from its view, its live lines and running content. */
 type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded' | 'gapSentence' | 'coverage'> & { areaOrder: number };
 
 function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent, lookAgain = false): Placement {
@@ -210,7 +209,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
           answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, q), noControlCovers: q?.noControlCovers === true, unticked: null,
         };
       });
-      // A question counted once (T3-R3); a removed question carries no tier (T3-R2); content without area findings has no tiers.
+      // A question counted once; a removed question carries no tier; content without area findings has no tiers.
       const held = [...new Set(lines.filter((l) => !l.removed).map((l) => l.questionId))];
       return {
         kind: 'area', area: { id: f.riskArea, name: summary.name, retired: summary.retired }, questionRemoved: false,
@@ -233,7 +232,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
       return {
         kind: 'earlier', area, questionRemoved: removed, tier: areas && !removed ? running.questions.get(f.questionId)?.tier ?? null : null, lines: [],
         shortLines: f.state === 'open' && states.some((l) => l.status === 'short') ? 1 : 0,
-        // Closed history folds; an acceptance due to be looked at again asks for action, so it does not (review Minor 9).
+        // Closed history folds; an acceptance due to be looked at again asks for action, so it does not.
         folded: !lookAgain && (f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk'), areaOrder: areaOrder(area?.id ?? null),
         gapSentence: areas && !removed ? running.questions.get(f.questionId)?.gapSentence ?? null : null,
         coverage: controlCoverage(f, running, []),
@@ -251,7 +250,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
 
 /**
  * Whose live lines S-14 and S-15 read: every area finding, and an earlier finding while open and only under content that uses
- * area findings (its one short line orders S-14 then; review Minor 2: no statement added on earlier content).
+ * area findings (its one short line orders S-14 then; no statement added on earlier content).
  */
 const needsLines = (f: Pick<FindingView, 'source' | 'state'>, running: LoadedContent): boolean =>
   f.source === 'area' || (f.source === 'shortfall' && f.state === 'open' && usesAreaFindings(running));
@@ -276,7 +275,7 @@ function itemOf(
 }
 
 /**
- * S-14's area headings (design §6.4, §7): one per (stage, area) holding an area or earlier finding of `listed` (in that order),
+ * S-14's area headings: one per (stage, area) holding an area or earlier finding of `listed` (in that order),
  * and one "Question removed" per stage for earlier findings whose question running content no longer holds. Team findings and,
  * while running content does not use area findings, unplaced earlier findings are under none.
  */
@@ -292,7 +291,7 @@ function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: Readonly
     if (h === undefined) {
       h = {
         stage: i.stage, areaId, name: areaId === null ? FINDINGS_COPY.finding.questionRemoved : (i.area?.name as string), retired: i.area?.retired ?? false,
-        // A retired area offers no controls (design §6.6); a control content lacks is refused, never shown by its id (sfh M4).
+        // A retired area offers no controls; a control content lacks is refused, never shown by its id.
         tier: null, controls: areaId === null ? [] : areaControls(areaId, running),
         findingIds: [], areaFindingId: null, areaActions: false,
         order: areaId === null ? keys.length + 1 : keys.includes(areaId) ? keys.indexOf(areaId) : keys.length,
@@ -306,8 +305,8 @@ function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: Readonly
     const q = questionOf.get(i.id);
     if (i.kind === 'earlier' && !i.questionRemoved && q != null) h.questions.add(q);
   }
-  // The heading's tier over every question it lists, each once (design §6.5; T3-R3, T5-R5). Order (design §7 sketch, review
-  // Minor 3): stage, then must-have before good practice before no tier, then area order; "Question removed" last in its stage.
+  // The heading's tier over every question it lists, each once. Order: stage, then must-have before good practice before
+  // no tier, then area order; "Question removed" last in its stage.
   const tierPlace = (t: FindingTier | null) => (t === 'must-have' ? 0 : t === 'good-practice' ? 1 : 2);
   return [...headings.values()].map(({ questions, ...h }) => ({
     ...h, tier: areas && h.areaId !== null && questions.size > 0 ? areaTier([...questions], running) : null, areaActions: h.areaFindingId !== null,
@@ -315,7 +314,7 @@ function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: Readonly
     || tierPlace(x.tier) - tierPlace(y.tier) || x.order - y.order).map(({ order: _order, ...h }) => h);
 }
 
-/** The decision versions closing records name, as rule A reads them (R3), inside the caller's `withOrg`. */
+/** The decision versions closing records name, as `closureOf` reads them, inside the caller's `withOrg`. */
 async function closureDecisions(tx: TenantTx, ids: readonly (string | null)[]): Promise<Map<string, ClosureDecision>> {
   const wanted = [...new Set(ids.filter((i): i is string => i !== null))];
   if (wanted.length === 0) return new Map();
@@ -324,7 +323,7 @@ async function closureDecisions(tx: TenantTx, ids: readonly (string | null)[]): 
 }
 
 /**
- * R2 on S-14: the findings of `closed` (state `closed_mitigation`) that their "Close finding" record closed, by `closureOf`,
+ * S-14: the findings of `closed` (state `closed_mitigation`) that their "Close finding" record closed, by `closureOf`,
  * in one tenant-scoped read of their mitigation versions and reopens. The row shows the label only.
  */
 async function closedByRecords(ctx: OrgContext, closed: readonly FindingView[]): Promise<Set<string>> {
@@ -427,8 +426,8 @@ export async function loadFindingsPage(
     acceptedRisksToLookAgain(ctx, a.projectId, today),
   ]);
   const inScope = <T extends { stage: Stage }>(xs: readonly T[]) => (a.stage === null ? [...xs] : xs.filter((x) => x.stage === a.stage));
-  // B2: a finding with a mitigation Planned or In progress is blocked, so it is not offered for closing; it stays in its
-  // stage's group. An area finding is offered only with no open work already (design §6.5, `findingsToCloseByDecision`).
+  // A finding with a mitigation Planned or In progress is blocked, so it is not offered for closing; it stays in its
+  // stage's group. An area finding is offered only with no open work already (`findingsToCloseByDecision`).
   const toClose = inScope(toCloseAll).filter((f) => f.openMitigations === 0);
   const lookAgain = inScope(lookAgainAll);
   // Every finding a group can list, once: the three reads are separate, so a finding raised between them is still placed.
@@ -439,7 +438,7 @@ export async function loadFindingsPage(
   const lookAgainIds = new Set(lookAgain.map((f) => f.id));
   const placement = new Map(listed.map((f) => [f.id, placementOf(f, states.get(f.id) ?? [], running, lookAgainIds.has(f.id))]));
   const rank = new Map<string, FindingRank>([...placement].map(([id, p]) => [id, { team: p.kind === 'team', tier: p.tier, shortLines: p.shortLines, areaOrder: p.areaOrder }]));
-  // Design §7's order applies to content that uses area findings; under earlier content S-14 keeps UX-15's oldest-first order.
+  // The `rank` order applies to content that uses area findings; under earlier content S-14 keeps UX-15's oldest-first order.
   const groups = groupFindings({ findings: all, toClose, lookAgain, ...(usesAreaFindings(running) ? { rank } : {}) });
 
   const closing = new Map(toClose.map((f): [string, ClosingInfo] => [f.id, f.reason === 'area_in_place'
@@ -449,7 +448,7 @@ export async function loadFindingsPage(
   const versions = await withOrg(ctx, (tx) => versionsOf(tx, all.map((f) => f.decisionVersionId)));
   // The accepter is in the finding's current accepted risk, not in its list view: one read for all the findings closed by one.
   const accepted = await currentAcceptedRisks(ctx, all.filter((f) => f.state === 'closed_accepted_risk').map((f) => f.id));
-  // R2: the label "Closed" for a finding its "Close finding" record closed, read as `currentAcceptedRisks` reads the accepter.
+  // The label "Closed" for a finding its "Close finding" record closed, read as `currentAcceptedRisks` reads the accepter.
   const byRecord = await closedByRecords(ctx, all.filter((f) => f.state === 'closed_mitigation'));
   const item = (f: FindingView) => itemOf(f, versions.get(raisedFrom.get(f.id) ?? ''), accepted.get(f.id) ?? null, closing.get(f.id), byRecord.has(f.id),
     placement.get(f.id) as Placement);
@@ -463,7 +462,7 @@ export async function loadFindingsPage(
   }).filter((g) => g.count > 0);
 
   const canRaise = can(ctx.role, 'finding:raise') && !project.archived;
-  // G7 (design §7 S-14): findings never read applicability (recon §10); the page only says why a stage that does not apply holds some.
+  // Findings never read applicability; the page only says why a stage that does not apply holds some.
   const applies = stagesThatApply(running, project.developmentStage, a.projectId);
   // Only findings that came from answers: a team finding is not "from answers given before".
   const notApplying = STAGES.filter((st) => !applies.has(st) && listed.some((f) => f.stage === st && f.source !== 'team'));
@@ -491,7 +490,7 @@ export interface MitigationOnPage {
   current: MitigationVersionView; versions: number; history: MitigationVersionView[]; overdue: boolean;
 }
 
-/** R2: a closing record, kept out of the cards; in the history it reads "Finding closed by" when it closed the finding. */
+/** A closing record, kept out of the cards; in the history it reads "Finding closed by" when it closed the finding. */
 export interface ClosingRecordOnPage { current: MitigationVersionView; closedFinding: boolean }
 
 export interface FindingPageData {
@@ -499,22 +498,22 @@ export interface FindingPageData {
   viewer: { userId: string; name: string };
   detail: FindingDetailView;
   title: string; sourceLabel: string; stateLabel: string;
-  /** A team finding about a question: that question's text (C#69), in the content version the named decision was answered against, else the running content. */
+  /** A team finding about a question: that question's text, in the content version the named decision was answered against, else the running content. */
   questionText: string | null;
   /** Shortfall: the decision it was raised from. Team: the version it names, if any. */
   version: { versionNumber: number; status: StoredDecisionStatus | null; statusWord: string } | null;
   contentSemver: string;
-  /** The mitigation cards: every mitigation but the closing records (R2; ruling C keeps a two-version one here). */
+  /** The mitigation cards: every mitigation but the closing records (a two-version one is kept here). */
   mitigations: MitigationOnPage[];
   closingRecords: ClosingRecordOnPage[];
   /**
-   * R2 R3: set when the finding is closed and its "Close finding" record counts (the label "Closed"). `closedBy` (who and
-   * when) only when that record itself closed the finding; the cause, when rule A can read one.
+   * Set when the finding is closed and its "Close finding" record counts (the label "Closed"). `closedBy` (who and
+   * when) only when that record itself closed the finding; the cause, when `closureOf` can read one.
    */
   closure: Closure | null;
-  /** R4: S-12 of the finding's question when the running content has it, else null. */
+  /** S-12 of the finding's question when the running content has it, else null. */
   questionHref: string | null;
-  /** The ids of this finding's mitigations whose owner cannot act (FUP's `ownerCannotAct`; `[]` until FUP merges). */
+  /** The ids of this finding's mitigations whose owner cannot act (`ownerCannotAct`). */
   ownerCannotAct: string[];
   owners: UserRef[];
   members: UserRef[];
@@ -527,36 +526,36 @@ export interface FindingPageData {
   closeByDecision: {
     reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string;
     questionId: string; versionNumber: number; statusWord: string;
-    /** M-3: the shared word `statusWord` counts as, where the question's own label lacks it (lib/findings/labels.ts countsAsWord). */
+    /** The shared word `statusWord` counts as, where the question's own label lacks it (lib/findings/labels.ts countsAsWord). */
     countsAs?: string | null;
-    /** The status `statusWord` names, so the page can define it (spec 6). */
+    /** The status `statusWord` names, so the page can define it. */
     status: StoredDecisionStatus | null;
   } | null;
   /**
-   * B2: the close box shows, with no button, the sentence that the finding stays open while a mitigation is
+   * The close box shows, with no button, the sentence that the finding stays open while a mitigation is
    * Planned or In progress. True when the finding is blocked (`closeBlocked`) and the person could close it today.
    */
   closeBlocked: boolean;
   canMitigate: boolean; canAccept: boolean; canReopen: boolean; canWithdraw: boolean;
-  /** Design §6.1: an area finding, an earlier (shortfall) finding, or a team finding. */
+  /** An area finding, an earlier (shortfall) finding, or a team finding. */
   kind: FindingListItem['kind'];
-  /** Design §6.5, §6.6, §7 S-15: as on S-14, where it shows, its tier and an area finding's lines. */
+  /** As on S-14, where it shows, its tier and an area finding's lines. */
   area: FindingListItem['area']; tier: FindingTier | null; lines: LineItem[];
   /** As on S-14 (`FindingListItem.coverage`): S-15's controls section, its form's control list and its `?control=` refusal all read it. */
   controlCoverage: ControlCoverage;
-  /** Design §6.5: an area finding's close box: the line set route 11 is sent, when it can be closed by decision now and the person may. */
+  /** An area finding's close box: the line set the close-by-decision route is sent, when it can be closed by decision now and the person may. */
   closeArea: { lines: AreaLineRef[] } | null;
   /** An earlier finding's gap sentence in running content, its S-15 heading (as S-14's link reads); null otherwise. */
   gapSentence: string | null;
-  /** Design §7 S-15: an area finding's earlier findings (placed in its area and stage by running content), each linking to its own page. */
+  /** An area finding's earlier findings (placed in its area and stage by running content), each linking to its own page. */
   areaEarlier: Array<{ findingId: string; title: string; state: FindingState; gapSentence: string | null }>;
 }
 
 /**
- * S-15's earlier findings of an area finding's area (design §6.6, §7): the stage's shortfall findings placed in the area by
+ * S-15's earlier findings of an area finding's area: the stage's shortfall findings placed in the area by
  * running content. Only shortfall records are read (not `listFindings`), so a fault in another area or team finding of the
- * stage never breaks this page (sfh M4 isolation; Task 5 review sfh M1); a shortfall row with no question is an integrity fault,
- * refused rather than left off the list (sfh M2; `findings_shortfall_check` forbids it).
+ * stage never breaks this page; a shortfall row with no question is an integrity fault,
+ * refused rather than left off the list (`findings_shortfall_check` forbids it).
  */
 async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running: LoadedContent): Promise<FindingPageData['areaEarlier']> {
   if (detail.source !== 'area' || !usesAreaFindings(running)) return [];
@@ -579,8 +578,8 @@ async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running
 }
 
 /**
- * B2: an open finding is blocked when a current mitigation is planned or in progress and either a decision
- * closure is available or it already holds a closing record above R (a non-`action` mitigation with exactly one version,
+ * An open finding is blocked when a current mitigation is planned or in progress and either a decision
+ * closure is available or it already holds a closing record (a non-`action` mitigation with exactly one version,
  * whose `findingSeq` is above the latest reopen). Closing it would write a record and leave the finding open.
  */
 function closeBlocked(detail: FindingDetailView, closureAvailable: boolean): boolean {
@@ -591,7 +590,7 @@ function closeBlocked(detail: FindingDetailView, closureAvailable: boolean): boo
 }
 
 /**
- * Review Focus 2 (design §7 S-15): each checklist line with the options its question's current answer leaves unticked, in the
+ * Each checklist line with the options its question's current answer leaves unticked, in the
  * content's option order; other lines as they are. One read of the current versions' ticks; a current version the read does
  * not return is an integrity fault, refused rather than shown as "nothing ticked".
  */
@@ -599,7 +598,7 @@ async function withUnticked(
   ctx: OrgContext, finding: { id: string; projectId: string }, lines: readonly LineItem[], states: readonly LineState[], running: LoadedContent,
 ): Promise<LineItem[]> {
   const versionOf = new Map(states.map((l) => [l.questionId, l.currentVersionId]));
-  // Only a short line asks for ticks (fix round 1, sfh M2): a withdrawn, gate-no or removed line has none to list.
+  // Only a short line asks for ticks: a withdrawn, gate-no or removed line has none to list.
   const asks = (l: LineItem) => l.status === 'short' && !l.removed && running.questions.get(l.questionId)?.type === 'checklist';
   const checklist = lines.filter(asks);
   if (checklist.length === 0) return [...lines];
@@ -619,7 +618,7 @@ async function withUnticked(
   });
 }
 
-/** The decision version a finding would close on, with its question in the content version it was answered against (D4). */
+/** The decision version a finding would close on, with its question in the content version it was answered against. */
 async function closingVersionOf(tx: TenantTx, id: string) {
   const v = await tx.decisionVersion.findUnique({ where: { id }, select: { questionId: true, versionNumber: true, status: true, contentVersionId: true } });
   if (v === null) return null;
@@ -637,10 +636,10 @@ export async function loadFindingPage(
     Promise.all(detail.mitigations.map((m) => mitigationHistory(ctx, a.projectId, m.mitigationId))),
     mitigationOwnerCandidates(ctx),
     ownerCannotAct(ctx, a.projectId),
-    // sfh M4: only the viewed finding's closure is read, so another finding's fault never breaks this page.
+    // Only the viewed finding's closure is read, so another finding's fault never breaks this page.
     decisionClosureOf(ctx, a.projectId, a.findingId),
   ]);
-  // A shortfall (earlier) finding closes on one decision version; an area finding on its line set (design §6.5).
+  // A shortfall (earlier) finding closes on one decision version; an area finding on its line set.
   const closing = toClose !== null && isShortfallClosure(toClose) ? toClose : undefined;
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
@@ -672,7 +671,7 @@ export async function loadFindingPage(
   const pages = detail.mitigations.map((m, i) => ({ m, history: histories[i] }));
   const othersThan = (mitigationId: string) => pages.filter((o) => o.m.mitigationId !== mitigationId).map((o) => o.history);
   const closedBy = closureOf({ state: detail.state, source: detail.source, questionId: detail.questionId, reopenedAt: reopenedAt(detail.events), mitigations: detail.mitigations, decisions });
-  // Fix 1 (lead's ruling): "Closed by {name} on {date}." only when that record itself closed the finding; else the cause alone.
+  // "Closed by {name} on {date}." only when that record itself closed the finding; else the cause alone.
   const closure: Closure | null = closedBy === null ? null : {
     closedBy: recordClosedFinding(closedBy.record.current.findingSeq, othersThan(closedBy.record.mitigationId))
       ? { by: closedBy.record.current.enteredBy.name, at: closedBy.record.current.receivedAt } : null,
@@ -701,7 +700,7 @@ export async function loadFindingPage(
     ownerCannotAct: detail.mitigations.filter((m) => cannot.has(m.mitigationId)).map((m) => m.mitigationId),
     owners, members, controls: controlChoice(detail, content, lines),
     controlNames: [...content.controls.values()].map((c) => ({ id: c.id, name: c.name })),
-    // An area finding's area by its own name (named from an older content version when retired, design §6.6).
+    // An area finding's area by its own name (named from an older content version when retired).
     riskAreaName: detail.source === 'area' ? areaFindingTitle(detail) : detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,
     closeBlocked: mayClose && closeBlocked(detail, closing !== undefined || areaClosing !== undefined),
     ...placed, lines, areaEarlier, controlCoverage: coverage,

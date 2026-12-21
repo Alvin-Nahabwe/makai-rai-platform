@@ -24,7 +24,7 @@ export type StageQuestionListProps = {
   orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string;
   rows: StageRow[]; show: StageFilter; counts: Record<StageFilter, number>;
   filters: Array<{ key: StageFilter; label: string }>; total: number;
-  /** The seal the "changed since seal N" markers name (REV-b's changedSinceSeal), or null with no seal. */
+  /** The seal the "changed since seal N" markers name (`changedSinceSeal`), or null with no seal. */
   sealNumber: number | null;
   /** Each row's status mark (lib/question/stagePage.ts), by question id. */
   marks: Record<string, StatusMarkKind>;
@@ -36,7 +36,7 @@ export type StageQuestionListProps = {
   currentQuestionId?: string;
   /** The next question that applies (lib/question/route.ts, nextApplyingId): its row says "Next question". */
   nextQuestionId?: string | null;
-  /** By question id, the defined terms whose first use on the page is that question (fix round 4; shaped on the server). */
+  /** By question id, the defined terms whose first use on the page is that question (shaped on the server). */
   termTips?: Readonly<Record<string, readonly DefinedEntry[]>>;
 };
 
@@ -44,14 +44,13 @@ type DeviceDraft = { keptUntil: CalendarDate; pressed: boolean; value: DecisionD
 
 
 /**
- * S-11's filter group and question list (W-2 notes 2 to 5; UX-26; 7.4.1 "Offline or slow"), drawn as the route's line
- * (owner's answer R1, 15 November 2026; lane 1 Task 2 changed the markup only). The server renders the rows
- * of the chosen filter, so the page works without scripts; here the filter changes without a page load, and this
- * account's drafts in this browser are read from storage to mark their rows ("not saved yet", "kept in this browser
- * until <date>"), to fill the "Not saved in this browser" filter and, for drafts whose Save was pressed, to offer "Save all n now",
- * which re-sends each draft with its own stored request id (UX-27) and shows each result. Filter addresses carry only
- * the filter key (NFR-PRIV-04). Each question is a row of components/question/RouteLine.tsx, its status in words beside
- * its mark, never colour alone (UX-06, spec 7.2); on the page each filter is a native radio styled as a chip
+ * S-11's filter group and question list (W-2 notes 2 to 5; UX-26; 7.4.1 "Offline or slow"), drawn as the route's line. The
+ * server renders the rows of the chosen filter, so the page works without scripts; here the filter changes without a page
+ * load, and this account's drafts in this browser are read from storage to mark their rows ("not saved yet", "kept in this
+ * browser until <date>"), to fill the "Not saved in this browser" filter and, for drafts whose Save was pressed, to offer
+ * "Save all n now", which re-sends each draft with its own stored request id (UX-27) and shows each result. Filter
+ * addresses carry only the filter key (NFR-PRIV-04). Each question is a row of components/question/RouteLine.tsx, its
+ * status in words beside its mark, never colour alone (UX-06); on the page each filter is a native radio styled as a chip
  * (components/question/stage-route.css), in the column a small select (components/question/route-column.css).
  */
 export function StageQuestionList(p: StageQuestionListProps): ReactElement {
@@ -70,7 +69,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       if (s !== null) {
         s.purgeExpired(now);
         for (const d of s.list(p.viewerId, now, { orgId: p.orgId, projectId: p.projectId })) {
-          // A value without the draft's shape is not offered for Retry all: it could not be sent as it stands (F7).
+          // A value without the draft's shape is not offered for Retry all: it could not be sent as it stands.
           if (d.key.target.kind !== 'question' || !isDraftValue(d.draft.value)) continue;
           found.set(d.key.target.questionId, {
             keptUntil: d.keptUntil, pressed: d.draft.savePressedAt !== null, value: d.draft.value as DecisionDraft,
@@ -81,14 +80,14 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       setStore(s);
       setDrafts(found);
     };
-    // localStorage exists only in the browser, after hydration: read on mount, and again when this page removes a draft (OOS-3:
-    // "Discard my version" deletes it, so the row no longer says it is kept in this browser). A typed draft is not re-read (CV-RAIL).
+    // localStorage exists only in the browser, after hydration: read on mount, and again when this page removes a draft
+    // ("Discard my version" deletes it, so the row no longer says it is kept in this browser). A typed draft is not re-read.
     read();
     window.addEventListener(DRAFT_REMOVED_EVENT, read);
     return () => window.removeEventListener(DRAFT_REMOVED_EVENT, read);
   }, [p.viewerId, p.orgId, p.projectId]);
 
-  // The device lists this account's drafts for the whole project; S-11 counts this stage's only (F1).
+  // The device lists this account's drafts for the whole project; S-11 counts this stage's only.
   const draftIds = stageDraftIds([...(drafts?.keys() ?? [])], p.rows);
   // Until storage is read, the drafts filter shows every row, as the server rendered it.
   const visible = p.rows.filter((r) => (show === 'drafts' && drafts === null) || rowMatches(r, show, draftIds));
@@ -121,7 +120,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       setResults(new Map(next));
     }
     } finally {
-      // Whatever happens to one send, the button comes back (F7).
+      // Whatever happens to one send, the button comes back.
       setRetrying(false);
     }
     router.refresh();
@@ -130,17 +129,17 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
   const activeLabel = p.filters.find((f) => f.key === show)?.label ?? L.filters.all;
   // Display only: storage has been read (drafts is set) and this browser keeps no draft store, so no count is shown.
   const noStorage = drafts !== null && store === null;
-  // Display only: a filter's count, or none on "Not saved in this browser" until storage is read or where there is none (part 1's rule).
+  // Display only: a filter's count, or none on "Not saved in this browser" until storage is read or where there is none.
   const countOf = (f: StageFilter): string => (f === 'drafts' && (drafts === null || noStorage) ? '' : String(counts[f]));
 
   // One question as the line shows it (markup only). In the column, the open question is "You are here" and the next one
-  // that applies says so; only the open question names its version, as the sketch draws it.
+  // that applies says so; only the open question names its version.
   const column = p.variant === 'column';
   const itemOf = (r: StageRow): RouteLineItem => {
     const d = drafts?.get(r.questionId);
     const mark = p.marks[r.questionId];
     const here = column && r.questionId === p.currentQuestionId;
-    // The meta line after the code and the status words (spec 8): each part only when it holds. The decided-on date and
+    // The meta line after the code and the status words: each part only when it holds. The decided-on date and
     // "n of m in place" are the page's wider rows only.
     const state = [
       !column && r.declaredDate !== null ? formatDeclaredDate(r.declaredDate) : null,

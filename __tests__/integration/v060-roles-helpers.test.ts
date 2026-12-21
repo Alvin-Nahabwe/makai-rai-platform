@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from 'pg';
 
 /**
- * SRS 9.5 step 1 (line 3685): the operator and definer roles (NOLOGIN, names from SRS
- * line 3681), the append-only refusal trigger function and the database-time trigger
- * function; no extension (00-contract.md, Data model "Salts"; finding F02).
+ * SRS 9.5 step 1: the operator and definer roles (NOLOGIN, names from the SRS),
+ * the append-only refusal trigger function and the database-time trigger
+ * function; no extension.
  */
 
-/** The contract's salt expression (Data model, "Salts"), core functions only. */
+/** The salt expression, core functions only. */
 const SALT_SQL = 'substring(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || substring(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || substring(uuid_send(gen_random_uuid()) FROM 1 FOR 4)';
 
 let su: Client;

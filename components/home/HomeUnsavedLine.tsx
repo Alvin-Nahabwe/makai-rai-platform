@@ -7,7 +7,7 @@ import { HOME_UNSAVED_COPY } from '@/lib/home/unsaved/copy';
 /**
  * The sentence for this account's unsaved changes in this organisation, or null when there is nothing to say: no store
  * (storage absent or blocked; `openDraftStore` returns null and catches nothing more here) or no live draft. Never "0"
- * (defect 23: a blocked store must not read as "nothing unsaved"; it says nothing at all).
+ * (a blocked store must not read as "nothing unsaved"; it says nothing at all).
  */
 export function unsavedSentence(store: DraftStore | null, userId: string, orgId: string, now: Date): string | null {
   if (store === null) return null;
@@ -16,7 +16,7 @@ export function unsavedSentence(store: DraftStore | null, userId: string, orgId:
 }
 
 /**
- * Home's unsaved-changes line (spec 9.7 line 459; plan 1B Task 10): how many items this account has unsaved changes on in
+ * Home's unsaved-changes line: how many items this account has unsaved changes on in
  * this browser, for this organisation. Read once after mount, as the account page's drafts list reads it (the server and
  * the hydration pass render nothing, so the two agree; opening the store probes storage with a write, so it is not done
  * on every render). Storage is read through the draft store, which catches each storage call itself. Renders nothing

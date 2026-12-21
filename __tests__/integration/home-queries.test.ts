@@ -8,7 +8,7 @@ import { withTriggersDisabled } from '../helpers/triggers';
 import { addDecision, addFinding, addProject, addSealRow, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Plan 1B Task 9 (slice 3): `lastSavedBy`, the person's newest saved entry in an active project of the organisation.
+ * `lastSavedBy`, the person's newest saved entry in an active project of the organisation.
  * Records come from the record fixture builder; the query runs as the app role, under row-level security.
  */
 let fx: OrgFixture;
@@ -78,7 +78,7 @@ describe('lastSavedBy', () => {
   });
 });
 
-/** Plan 1C C11 (cut), case at plan line 368: `lastSavedIn`, the lastSavedBy rule for one project. */
+/** `lastSavedIn`, the lastSavedBy rule for one project. */
 describe('lastSavedIn', () => {
   it('returns the newest version the viewer entered in this project, a withdrawal included', async () => {
     const p = await addProject(fx);
@@ -123,7 +123,7 @@ describe('lastSavedIn', () => {
 });
 
 /**
- * Plan 1B Task 9 (the rest): `changesSince`, the saved changes of the organisation after a time, grouped by day, person,
+ * `changesSince`, the saved changes of the organisation after a time, grouped by day, person,
  * kind, project and stage, newest first, capped with `more`. A change's time is the database's, so a case that needs
  * changes on given days moves each row's time column with its refusal trigger off (test set-up only, as `makrai`).
  */

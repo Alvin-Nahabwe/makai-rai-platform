@@ -13,7 +13,7 @@ import { REVIEW_COPY } from '../../lib/review/copy';
 /**
  * S-16 (the stage review), S-17 (the seal page) and the open form, rendered as each role against a real database: the way
  * back to the project, no heading with nothing under it, the sentence saying who seals, and each issued document as a
- * link to its PDF (workshop walk finding S5).
+ * link to its PDF.
  */
 vi.setConfig({ testTimeout: 60_000 });
 vi.mock('next/navigation', async (orig) => ({ ...(await orig<typeof import('next/navigation')>()), useRouter: () => ({ refresh() {} }) }));

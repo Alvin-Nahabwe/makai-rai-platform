@@ -5,7 +5,7 @@ import { redactPathForLog } from './redact-path';
 export { EMAIL_SHAPE_SOURCE };
 
 /**
- * No email address in any server log line (RL 2.3, 7.12; P1).
+ * No email address in any server log line (7.12).
  *
  * The audit trail (`logSecurityEvent`) no longer names an address, but an address can still
  * arrive from somewhere that is not ours to edit: a provider's error string ("You can only
@@ -118,7 +118,7 @@ const WRAPPED = Symbol.for('makrai.consoleRedaction');
  *
  * Direct writes to `process.stdout` / `process.stderr` are not covered, by design: neither
  * Next's server nor our own code makes any (`__tests__/lint/no-email-in-log-calls.test.ts`
- * holds that for our code; the report for this change records it for Next's).
+ * holds that for our code).
  */
 export function installConsoleRedaction(
   target: Pick<Console, 'log' | 'info' | 'warn' | 'error'> = console,

@@ -8,12 +8,12 @@ import { EVIDENCE_COPY } from '../lib/evidence/copy';
 import { FIELD_COPY } from '../lib/ui/field/copy';
 
 /**
- * The decision card's Save row on wide screens (the owner's Option A, ruled 15 Nov 2026 11:45) and the save control's
- * states that a browser shows (T3b): above 768 px the row (Save, the way on, the save status) pins to the screen's foot
+ * The decision card's Save row on wide screens and the save control's
+ * states that a browser shows: above 768 px the row (Save, the way on, the save status) pins to the screen's foot
  * while its place in the card is below the fold, and returns to its place at the card's end; nothing that takes focus is
  * ever under it (SC 2.4.11); there is one Save in the accessibility tree. While a Save waits for an upload or is out, the
- * way on is text, not a link (review B-I1); an uploading file shows a native progress element and "Save without" (C5);
- * after a lost save the one control reads Retry, and after an edit "Save decision" again (C4).
+ * way on is text, not a link; an uploading file shows a native progress element and "Save without";
+ * after a lost save the one control reads Retry, and after an edit "Save decision" again.
  */
 const Q = 'Q-PP-01';
 const F = DECISION_FORM_COPY;
@@ -115,7 +115,7 @@ test('Option A SC 2.4.11: at 1280 by 800 every control from the status choices t
     if (p.what.startsWith('summary')) { await page.keyboard.press('Enter'); if (await expectFocusClear(page)) pinnedChecks++; }
     await page.keyboard.press('Tab');
   }
-  // The path went through every kind the brief names, and the row was pinned for most of it.
+  // The path went through every kind listed below, and the row was pinned for most of it.
   for (const want of ['textarea#decision-reason', 'select#decision-decided-by', EVIDENCE_COPY.addFile, EVIDENCE_COPY.addLinkToggle, '-link-url', '-link-label', EVIDENCE_COPY.addLink, EVIDENCE_COPY.acceptedFiles]) {
     expect(seen.some((s) => s.includes(want)), `focus reached ${want} (seen: ${seen.join(' | ')})`).toBe(true);
   }
@@ -128,17 +128,17 @@ for (const [w, h] of [[1280, 800], [1440, 900]] as const) {
     await actAsSeat(page, 'admin'); await openQuestionIn(page, Q);
     const row = page.locator('.decision-save-bar');
     const before = await row.evaluate((el) => el.getBoundingClientRect().height);
-    // The reason box appears once an answer is chosen (owner, 27 Nov 2026, "Show the box after a choice").
+    // The reason box appears once an answer is chosen.
     await page.getByRole('radio', { name: 'Done', exact: true }).check();
     const reason = page.getByLabel(`${F.fields.reason} ${REASON_OPTIONAL}`, { exact: true });
     await reason.focus();
     await page.keyboard.type('Typed and not saved');
-    // C7: the live span holds the whole sentence (its accessible text), and the unsaved line is showing.
+    // The live span holds the whole sentence (its accessible text), and the unsaved line is showing.
     await expect(page.locator('.save-status [aria-live="polite"]')).toHaveText(F.unsaved);
     await expect(reason).toBeFocused();
     expect((await bar(page)).pinned, 'the row is pinned while the person types').toBe(true);
     const grown = await row.evaluate((el) => el.getBoundingClientRect().height);
-    // While pinned the row shows the line's first sentence only: one line more than before, not three (design N1).
+    // While pinned the row shows the line's first sentence only: one line more than before, not three.
     expect(grown, `pinned row ${before} px before the edit, ${grown} px with the unsaved line`).toBeLessThanOrEqual(before + 32);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const place = await reason.evaluate((el) => ({ bottom: el.getBoundingClientRect().bottom, barTop: document.querySelector('.decision-save-bar')!.getBoundingClientRect().top }));
@@ -244,7 +244,7 @@ for (const [w, h] of [[1280, 800], [1440, 900], [1160, 800]] as const) {
       });
       const line = `${w}x${h} ${which}: Save top ${Math.round(box.y)} bottom ${Math.round(box.y + box.height)}; row's own place top ${Math.round(natural)}`;
       test.info().annotations.push({ type: 'first-view', description: line });
-      // The numbers for the report: a line each in the run's output folder (git-ignored).
+      // The numbers: a line each in the run's output folder (git-ignored).
       appendFileSync(test.info().outputPath('first-view.txt'), `${line}\n`);
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(h);
@@ -264,7 +264,7 @@ test('B-I1 C5: while a Save waits for an upload the way on is text, not a link; 
   const next = page.locator('.decision-save-bar .decision-next');
   await expect(next).toHaveAttribute('href', /questions\//);
   await page.locator('input[type="file"]').setInputFiles({ name: 'costing-sheet.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nheld upload\n') });
-  // C5: a native progress element inside [data-upload-progress], named for the file, and one "Save without" beside it.
+  // A native progress element inside [data-upload-progress], named for the file, and one "Save without" beside it.
   await expect(page.locator('[data-upload-progress] > progress')).toHaveAttribute('aria-label', 'Uploading costing-sheet.pdf');
   await expect(page.getByRole('button', { name: F.saveWithout(1) })).toHaveCount(1);
   await page.locator('.decision-save-bar').getByRole('button', { name: F.save, exact: true }).click();
@@ -319,7 +319,7 @@ for (const [w, h] of [[1280, 720], [1280, 800]] as const) {
 }
 
 /**
- * Reviews A M-1 and B M-r4-3 (T3c items 2 and 3): when a way off the page that has focus becomes text because a Save goes
+ * When a way off the page that has focus becomes text because a Save goes
  * out (here the automatic retry when the browser is back online, NFR-REL-05, which no press of Save starts), focus goes to
  * the save bar, never to the page body; and the card's foot links are text while that Save is out. The admin seat makes
  * its own projects (openQuestionIn), so these cases do not spend the owner's project creations the other specs share.

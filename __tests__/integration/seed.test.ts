@@ -9,7 +9,7 @@ import { EMAIL_SHAPE_SOURCE } from '../../lib/redact';
 import { main as seedMain } from '../../prisma/seed';
 
 /**
- * T7d: `prisma/seed.ts`
+ * `prisma/seed.ts`
  * printed "Admin user already exists ✅" and returned as soon as
  * `ADMIN_EMAIL` matched an existing row — WITHOUT checking or setting
  * `role: 'admin'`. If that row got there by registering through the UI
@@ -72,10 +72,9 @@ describe('prisma/seed.ts main() — platform admin bootstrap', () => {
 });
 
 /**
- * Human-partner decision (2026-08-05): stop shipping a working default
- * admin credential. Drives the real `main()` (not a re-implementation of
- * `resolveAdminPassword`) so these tests exercise exactly what an operator
- * running `npx prisma db seed` would hit.
+ * No working default admin credential is shipped. Drives the real `main()`
+ * (not a re-implementation of `resolveAdminPassword`) so these tests exercise
+ * exactly what an operator running `npx prisma db seed` would hit.
  */
 describe('prisma/seed.ts main() — admin password resolution', () => {
   beforeEach(resetDb);
@@ -101,7 +100,7 @@ describe('prisma/seed.ts main() — admin password resolution', () => {
   );
 
   it('refuses to run when ADMIN_PASSWORD is unset, names the variable, and creates no user', async () => {
-    // RL 2.3 / 7.12: the seed used to generate a password and print it, and the migrator's
+    // The seed used to generate a password and print it, and the migrator's
     // output goes to the host journal. A generated secret in a log is a secret in a log.
     const email = 'seed-test-unset@fixture.test';
     process.env.ADMIN_EMAIL = email;
@@ -127,7 +126,7 @@ describe('prisma/seed.ts main() — admin password resolution', () => {
 });
 
 /**
- * RL 2.3 / 7.12 (P1): the migrator container logs to the host journal, and `prisma/seed.ts`
+ * The migrator container logs to the host journal, and `prisma/seed.ts`
  * printed `ADMIN_EMAIL` on every run (created, promoted and no-op alike) and, when
  * `ADMIN_PASSWORD` was unset, a generated password. The seed's output now has neither.
  */

@@ -14,12 +14,12 @@ import { isRequestId } from './idempotency';
 import { MAX_LEGAL_NAME, MAX_ORG_NAME, MAX_REQUEST_REFERENCE } from '../admin/limits';
 
 /**
- * The MAK-AI administrator's reads for S-23, S-24 and S-25 (FR-ORG-03, 05, 06, 07; 00-contract.md,
- * Typed stubs, `lib/data/admin.ts`). They run on the identity lane through `identityLaneClient`, whose
- * `makrai_identity` grants reach `organizations`, `memberships`, `invitations`, `organization_agreements`
- * and `users` and refuse every record table (ADR-0009), so nothing here can read a project, a decision or
- * a count of records. `__tests__/lint/admin-import-boundary.test.ts` holds the same line in the import
- * graph: no administrator module reaches a record module.
+ * The MAK-AI administrator's reads for S-23, S-24 and S-25 (FR-ORG-03, 05, 06, 07). They run on the
+ * identity lane through `identityLaneClient`, whose `makrai_identity` grants reach `organizations`,
+ * `memberships`, `invitations`, `organization_agreements` and `users` and refuse every record table
+ * (ADR-0009), so nothing here can read a project, a decision or a count of records.
+ * `__tests__/lint/admin-import-boundary.test.ts` holds the same line in the import graph: no
+ * administrator module reaches a record module.
  *
  * Every write the administrator makes goes through the definer functions (`lib/data/definer.ts`); this
  * module only reads.
@@ -109,10 +109,10 @@ export async function organisationForAdmin(orgId: string): Promise<{
 }
 
 /**
- * FR-ACC-10 on S-24 (gap G005): the accepted first-owner invitations whose link was shown and whose
+ * FR-ACC-10 on S-24: the accepted first-owner invitations whose link was shown and whose
  * accepting account was created at or after the link was shown, so the account came from the copied
  * link. The accepting account is the one with the invitation's email: acceptance refuses any other
- * (`accept_invitation`, contract Services, K0a). An account with that address created after the
+ * (`accept_invitation`). An account with that address created after the
  * acceptance (the address freed by an account deletion and used again) did not accept it, so the
  * account must also be created at or before `acceptedAt`.
  */
@@ -173,7 +173,8 @@ export async function accountsForAdmin(): Promise<AdminAccountRow[]> {
 }
 
 /**
- * Whether the account holds any membership (route 47: the membership lock, NFR-SEC-04 (d), refuses the
+ * Whether the account holds any membership (`POST /api/admin/users/[id]/role`: the membership lock, NFR-SEC-04 (d),
+ * refuses the
  * platform role to a member, so the route names that reason instead of the single-administrator one).
  */
 export async function accountHasMembership(userId: string): Promise<boolean> {
@@ -182,9 +183,9 @@ export async function accountHasMembership(userId: string): Promise<boolean> {
   return (await identityLaneClient.membership.count({ where: { userId } })) > 0;
 }
 
-// ── Routes 41 to 46: request bodies and the views they answer with ─────────────────────────────────────────────────
+// ── The organisation routes under /api/admin/organisations: request bodies and the views they answer with ──────────
 
-/** The longest organisation name (as the removed signed-in route, app/api/v1/orgs/route.ts:41) and request reference. */
+/** The longest organisation name (as the removed signed-in route) and request reference. */
 export { MAX_ORG_NAME, MAX_REQUEST_REFERENCE };
 
 const asObject = (raw: unknown): Record<string, unknown> =>
@@ -218,7 +219,7 @@ function showLinkField(o: Record<string, unknown>, errors: FieldError[]): boolea
   return o.showLink === true;
 }
 
-/** Route 41's body. An `agreement` key, which the removed form used to send, is ignored. */
+/** The body of `POST /api/admin/organisations`. An `agreement` key, which the removed form used to send, is ignored. */
 export function parseCreateOrganisation(raw: unknown): CreateOrganisationRequest {
   const o = asObject(raw);
   const errors: FieldError[] = [];
@@ -233,8 +234,8 @@ export function parseCreateOrganisation(raw: unknown): CreateOrganisationRequest
 }
 
 /**
- * Route 42's body: exactly one of `name` and `legalName` (an allow-list of two keys; any other key is ignored, and
- * both or neither is refused).
+ * The body of `PATCH /api/admin/organisations/[orgId]`: exactly one of `name` and `legalName` (an allow-list of
+ * two keys; any other key is ignored, and both or neither is refused).
  */
 export function parseCorrectOrganisation(raw: unknown): CorrectOrganisationRequest {
   const o = asObject(raw);
@@ -249,7 +250,7 @@ export function parseCorrectOrganisation(raw: unknown): CorrectOrganisationReque
   return request;
 }
 
-/** Route 44's body. */
+/** The body of `POST /api/admin/organisations/[orgId]/owner-invitations`. */
 export function parseIssueOwnerInvitation(raw: unknown): IssueOwnerInvitationRequest {
   const o = asObject(raw);
   const errors: FieldError[] = [];
@@ -261,10 +262,11 @@ export function parseIssueOwnerInvitation(raw: unknown): IssueOwnerInvitationReq
 }
 
 /**
- * Routes 45 and 46: the first-owner invitation `invitationId` of organisation `orgId`, with what a resend needs before
- * it writes (the address and the organisation's name). A path id answers 404 for an unknown id, another
+ * For the resend and revoke routes under `/api/admin/organisations/[orgId]/owner-invitations/[invitationId]`: the
+ * first-owner invitation `invitationId` of organisation `orgId`, with what a resend needs before it writes (the
+ * address and the organisation's name). A path id answers 404 for an unknown id, another
  * organisation's invitation and a member invitation alike (they are not the administrator's to resend or revoke), so
- * the answer tells nothing about which (AUTHZ ruling: path ids answer 404).
+ * the answer tells nothing about which.
  */
 export async function firstOwnerInvitationOf(orgId: string, invitationId: string): Promise<{ email: string; orgName: string }> {
   if (typeof orgId !== 'string' || orgId.length === 0 || typeof invitationId !== 'string' || invitationId.length === 0) throw new NotFoundError();
@@ -276,8 +278,9 @@ export async function firstOwnerInvitationOf(orgId: string, invitationId: string
 }
 
 /**
- * Whether an organisation is archived (FR-ORG-04): routes 44 and 45 refuse to invite a first owner into one, whose
- * every page would give the invitee S-31 (C4 ORG-SF-5). An unknown organisation is not found.
+ * Whether an organisation is archived (FR-ORG-04): `POST .../owner-invitations` and `POST .../[invitationId]/resend`
+ * (under `/api/admin/organisations/[orgId]`) refuse to invite a first owner into one, whose every page would give
+ * the invitee S-31. An unknown organisation is not found.
  */
 export async function organisationArchivedForAdmin(orgId: string): Promise<boolean> {
   if (typeof orgId !== 'string' || orgId.length === 0) throw new NotFoundError();
@@ -286,14 +289,17 @@ export async function organisationArchivedForAdmin(orgId: string): Promise<boole
   return org.deletedAt !== null;
 }
 
-/** An organisation's slug, read on the identity lane: route 41's answer to a replay. */
+/** An organisation's slug, read on the identity lane: the answer of `POST /api/admin/organisations` to a replay. */
 export async function organisationSlugForAdmin(orgId: string): Promise<string> {
   const org = await identityLaneClient.organization.findUnique({ where: { id: orgId }, select: { slug: true } });
   if (org === null) throw new NotFoundError();
   return org.slug;
 }
 
-/** Route 44: the organisation's name for E-01, read before anything is written; 404 for an unknown organisation. */
+/**
+ * For `POST /api/admin/organisations/[orgId]/owner-invitations`: the organisation's name for E-01, read before anything
+ * is written; 404 for an unknown organisation.
+ */
 export async function organisationNameForAdmin(orgId: string): Promise<string> {
   if (typeof orgId !== 'string' || orgId.length === 0) throw new NotFoundError();
   const org = await identityLaneClient.organization.findUnique({ where: { id: orgId }, select: { name: true } });
@@ -301,7 +307,10 @@ export async function organisationNameForAdmin(orgId: string): Promise<string> {
   return org.name;
 }
 
-/** Route 42: the organisation's legal name (null when none is recorded), read before anything is written; 404 for an unknown organisation. */
+/**
+ * For `PATCH /api/admin/organisations/[orgId]`: the organisation's legal name (null when none is recorded), read before
+ * anything is written; 404 for an unknown organisation.
+ */
 export async function organisationLegalNameForAdmin(orgId: string): Promise<string | null> {
   if (typeof orgId !== 'string' || orgId.length === 0) throw new NotFoundError();
   const org = await identityLaneClient.organization.findUnique({ where: { id: orgId }, select: { legalName: true } });
@@ -310,8 +319,9 @@ export async function organisationLegalNameForAdmin(orgId: string): Promise<stri
 }
 
 /**
- * A first-owner invitation of an organisation as S-24 shows it, read by id on the identity lane: route 45's answer to
- * a replay, which carries the invitation the first call made (never its link).
+ * A first-owner invitation of an organisation as S-24 shows it, read by id on the identity lane: the answer of
+ * `POST /api/admin/organisations/[orgId]/owner-invitations/[invitationId]/resend` to a replay, which carries the
+ * invitation the first call made (never its link).
  */
 export async function ownerInvitationViewOf(orgId: string, invitationId: string): Promise<InvitationView> {
   const i = await identityLaneClient.invitation.findFirst({ where: { id: invitationId, orgId, kind: 'first_owner' } });

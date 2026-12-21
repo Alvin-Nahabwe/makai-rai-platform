@@ -17,12 +17,12 @@ export interface CopyLinkFallbackProps {
   onResendWithLink?: () => void;
   /** The screen announces the email-failure sentence in its own persistent status region, so the box does not print it. */
   noticeShownElsewhere?: boolean;
-  /** The box itself, for a screen that brings it into view after the answer that showed it (Members, finding S6). */
+  /** The box itself, for a screen that brings it into view after the answer that showed it (Members). */
   ref?: Ref<HTMLDivElement>;
 }
 
 /**
- * UX-23 (SRS lines 2343-2344): the accept link in a read-only field (so it can be selected when the clipboard
+ * UX-23: the accept link in a read-only field (so it can be selected when the clipboard
  * is unavailable), a Copy button, and the two sentences. The box's status region mounts empty and carries only the
  * copy result: a live region inserted together with its text is often not announced (4.1.3). A copy result belongs to
  * one link: it is remembered with the link it was made for, so a later invitation never shows an earlier "copied".

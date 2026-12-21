@@ -14,7 +14,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * The shell pages (Task U1) checked with the harness helpers: axe in both themes at 1280 and 360, target size at 360,
+ * The shell pages checked with the harness helpers: axe in both themes at 1280 and 360, target size at 360,
  * reflow at 320 by 640 (UX-32, UX-34, UX-35), no image but the logo and hidden icons (UX-41), a visible focus outline on a
  * form field (UX-33), and no request from the idle warning while it waits (UX-43, NFR-PERF-05).
  *
@@ -76,7 +76,7 @@ const LOGO_PLACES: ReadonlyArray<ShownImage> = [
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: '', place: 'rail-brand' },
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: 'MAK-AI RAI Platform', place: 'bar-brand' },
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: 'MAK-AI', place: 'footer' },
-  // Lane 5's gate frame (components/layout/GateFrame.tsx, `.gate__brand`; the not-found page draws the same brand in `[data-gate-look]`, app/not-found.tsx): the same logo, decorative beside the name.
+  // The gate frame (components/layout/GateFrame.tsx, `.gate__brand`; the not-found page draws the same brand in `[data-gate-look]`, app/not-found.tsx): the same logo, decorative beside the name.
   { src: '/logo-makai-white-154.webp', srcset: MAKAI_SET, alt: '', place: 'gate-brand' },
   { src: '/logo-dswb-white-125.webp', srcset: '/logo-dswb-white-125.webp 1x, /logo-dswb-white-250.webp 2x', alt: 'Data Science Without Borders', place: 'footer' },
   { src: '/logo-makai-252.png', srcset: '/logo-makai-252.png 1x, /logo-makai-504.png 2x', alt: 'MAK-AI', place: 'sign-in' },
@@ -110,14 +110,11 @@ async function onEveryShellPage(
 }
 
 /**
- * INTERIM, owned elsewhere (units/UI.md "Stop and report" item 2): colour-contrast findings inside the bodies of pages another unit
- * builds, which the shell cannot fix. The allowance is tight: every failing node of the named rule must sit inside the owner's own
+ * INTERIM: colour-contrast findings inside the bodies of pages the shell does not build, which the shell cannot fix.
+ * The allowance is tight: every failing node of the named rule must sit inside the owner's own
  * container (found with `closest`, so a node in the sidebar, header or footer never matches), and any
  * other rule fails. An entry also fails when its finding is gone, and the allowance is off at the release candidate
  * (RELEASE_CANDIDATE=1), where the full axe check applies.
- *   - the organisation dashboard and projects list, owner PRJ (the project cards): stat labels fail in the light theme. The cards
- *     exist only when the organisation has projects, which earlier specs of a full run create, so the finding is required only
- *     in light and only when a card is on the page.
  */
 type KnownFinding = { owner: string; path: RegExp; rule: string; container: string; cardSelector: string; requiredIn: 'light' | 'both' };
 const KNOWN_FINDINGS: KnownFinding[] = [
@@ -261,7 +258,7 @@ test.describe('shell pages, checked with the harness helpers', () => {
       const own = `/orgs/${slug}/dashboard`;
       const urls = requests.urls();
       const ownIndex = urls.findIndex((u) => u.endsWith(own));
-      // The logo files (route task 1: the rail's, and the footer's, which load lazily) are the page's images, not requests of
+      // The logo files (the rail's, and the footer's, which load lazily) are the page's images, not requests of
       // the warning.
       const left = urls.filter((u, i) => i !== ownIndex && !u.includes('/_next/') && !prefetches.has(u) && !/\/favicon[^/]*\.png$/.test(u)
         && !/\/logo-(makai|dswb)-white-\d+\.webp$/.test(u));

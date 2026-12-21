@@ -6,13 +6,13 @@ import { GONE_NAME_COPY } from '../http/copy';
 import { lookupUserNames } from './identity';
 import { withOrg, type OrgContext, type TenantTx } from './tenant';
 
-/** The membership changes whose row names the member concerned (contract, Data model, `Membership`). */
+/** The membership changes whose row names the member concerned. */
 const NEEDS_TARGET: ReadonlySet<OrgEventAction> = new Set(['member_role_changed', 'member_removed', 'member_left']);
 
 /**
  * FR-ORG-09: one organisation_events row, in the caller's transaction, for a membership change
- * on the app lane (MEM; EXP's account deletion as `member_left`). One raw INSERT that omits
- * `orgId`: the column default takes the transaction's organisation, and
+ * on the app lane (lib/data/members.ts; account deletion in lib/data/export.ts as `member_left`).
+ * One raw INSERT that omits `orgId`: the column default takes the transaction's organisation, and
  * org_isolation still checks it. The insert trigger refuses administrator and join rows on the
  * app lane, and a member row without its target; the TypeError here names that mistake before
  * any SQL.
@@ -31,7 +31,7 @@ export async function recordOrgEvent(tx: TenantTx, row: {
       ${row.targetInvitationId ?? null}, ${row.reason ?? null}, ${row.requestReference ?? null}, ${row.previousValue ?? null})`;
 }
 
-/** The roles S-30 shows the rows to (FR-ORG-09, SRS line 577: "shall show owners and admins"). */
+/** The roles S-30 shows the rows to (FR-ORG-09: "shall show owners and admins"). */
 const MAY_READ_EVENTS: ReadonlySet<OrgRole> = new Set(['owner', 'admin']);
 const MAX_PAGE = 100;
 const GONE_ACCOUNT = GONE_NAME_COPY.deletedAccount;

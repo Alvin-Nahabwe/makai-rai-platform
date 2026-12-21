@@ -20,7 +20,7 @@ import { load as loadYaml } from 'js-yaml';
  * Workflows follow the same rule: one `secrets.HC_*_PING_URL` per scheduled workflow, none shared
  * (see "scheduled workflows" below). The two meet in one more rule: no check is used both by a
  * cron-run script and by a workflow, because then either sender keeps it green for the other.
- * Task 20b moved the hourly synthetic journey from synthetic.yml to root's crontab, where it has
+ * The hourly synthetic journey was moved from synthetic.yml to root's crontab, where it has
  * its own check, `HC_SYNTHETIC_PING_URL`; synthetic.yml is manual-only now and pings nothing.
  *
  * The crontabs call their scripts by absolute path (`/usr/local/bin/...`), which
@@ -146,8 +146,8 @@ describe('cron-run scripts', () => {
   });
 
   it("schedules root's jobs from crontab.root: the hourly ship and synthetic journey, the nightly reconcile and the email scan", () => {
-    // Task 22 (RL 7.13). Root runs the first, third and fourth because they read the whole journal and
-    // /etc/makrai. Task 20b: root runs the synthetic journey because GitHub's `schedule` is hours late or
+    // Root runs the first, third and fourth because they read the whole journal and
+    // /etc/makrai. Root runs the synthetic journey because GitHub's `schedule` is hours late or
     // dropped, and the published commitment is hourly ("syntheticJourneyInterval": "PT1H").
     expect(crontabs, 'no ops/host/crontab.root').toContain('crontab.root');
     const root = cronLines(readFileSync(path.join(HOST_DIR, 'crontab.root'), 'utf8'));
@@ -165,7 +165,7 @@ describe('cron-run scripts', () => {
   });
 
   it("schedules the operator's jobs from crontab.operator: the nightly backup chain, the backup check and the hourly reminders", () => {
-    // OPS-HOST (NFR-OBS-02): the reminder job runs at 20 past, off the synthetic journey's 7 past and the
+    // NFR-OBS-02: the reminder job runs at 20 past, off the synthetic journey's 7 past and the
     // ship's 5 past, and its own check (HC_REMINDER_PING_URL) is the only one the wrapper pings.
     const operator = cronLines(readFileSync(path.join(HOST_DIR, 'crontab.operator'), 'utf8'));
     expect(operator.map((l) => `${l.schedule} ${path.basename(l.command)}`)).toEqual([
@@ -180,8 +180,8 @@ describe('cron-run scripts', () => {
   });
 
   it("calls every script by absolute path, because cron's own PATH has no /usr/local/sbin", () => {
-    // F-23. cron runs jobs with PATH=/usr/bin:/bin, so a bare `makrai-email-scan.sh` is
-    // "command not found", which cron reports only by mail, which nobody reads (F-15).
+    // cron runs jobs with PATH=/usr/bin:/bin, so a bare `makrai-email-scan.sh` is
+    // "command not found", which cron reports only by mail, which nobody reads.
     const relative: string[] = [];
     for (const crontab of crontabs) {
       for (const l of cronLines(readFileSync(path.join(HOST_DIR, crontab), 'utf8'))) {
@@ -192,9 +192,9 @@ describe('cron-run scripts', () => {
   });
 
   it('keeps each root job\'s output in a log of its own in /var/log/makrai, since cron mail is not read', () => {
-    // F-15: root's mail delivery is unverified, so a counts line that went to cron's mail
+    // Root's mail delivery is unverified, so a counts line that went to cron's mail
     // would be lost. Each job appends both streams to its own log; the reconcile's and the
-    // email scan's end in their counts line, which Task 25 reads with tail -n1, and the synthetic
+    // email scan's end in their counts line, which is read with tail -n1, and the synthetic
     // journey's ends in its `result=` line.
     const text = readFileSync(path.join(HOST_DIR, 'crontab.root'), 'utf8');
     expect(text.split('\n')).toContain('MAILTO=""');
@@ -235,8 +235,8 @@ describe('scheduled workflows', () => {
 
   it('no two workflows share a check', () => {
     const owners = workflowChecks();
-    // Not vacuous: the scan found the checks that exist today. The synthetic journey's is not among them: since
-    // Task 20b it is the host's, and synthetic.yml pings nothing.
+    // Not vacuous: the scan found the checks that exist today. The synthetic journey's is not among them: it is
+    // the host's, and synthetic.yml pings nothing.
     expect([...owners.keys()], 'the checks the workflows ping').toEqual(
       expect.arrayContaining(['HC_CI_AUDIT_PING_URL', 'HC_IMAGESCAN_PING_URL']),
     );
@@ -292,7 +292,7 @@ describe('scheduled workflows', () => {
   });
 
   it('no check is used both by a cron-run script and by a workflow (Task 20b)', () => {
-    // Task 20b moved the hourly synthetic journey off GitHub because GitHub's schedule is late or dropped. A check
+    // The hourly synthetic journey was moved off GitHub because GitHub's schedule is late or dropped. A check
     // with a sender on each side is the failure the move must not leave behind: the workflow's ping would keep the
     // check green while the host's job was dead, or the host's would while the schedule was dead.
     const fromScripts = new Map<string, string[]>();

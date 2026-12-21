@@ -7,9 +7,9 @@ import { shText } from '../helpers/spawnText';
 import { API_COPY } from '@/lib/http/api/copy';
 
 /**
- * FR-OPS-02, NFR-SEC-13, NFR-SEC-14 (SRS line 1149): route 40 runs the reminder job for a caller that holds
+ * FR-OPS-02, NFR-SEC-13, NFR-SEC-14: POST /api/internal/reminders runs the reminder job for a caller that holds
  * REMINDER_JOB_TOKEN and for nobody else. No database: the job is replaced, because what is proved here is
- * who may start it, not what it does (FUP's tests).
+ * who may start it, not what it does.
  */
 
 vi.mock('@/lib/reminders/job', () => ({
@@ -57,7 +57,7 @@ describe('route 40, POST /api/internal/reminders', () => {
   it('FR-OPS-02: a well-formed header answers 401 while the setting is malformed (the setting is checked, not only the header)', async () => {
     // The header is valid. These settings also differ from the token, so the digest comparison refuses them too: this case
     // pins the answer, it does not prove the form check on its own (a digest that matched would imply a 64-hex setting).
-    // The form check is contract row 40's rule; the case below whose first refusal is a malformed setting is the one that sees it act.
+    // The form check is the route's rule; the case below whose first refusal is a malformed setting is the one that sees it act.
     for (const setting of [TOKEN + '\n', ' ' + TOKEN, `"${TOKEN}"`, TOKEN + 'a']) {
       process.env.REMINDER_JOB_TOKEN = setting;
       expect({ setting, status: (await callRoute('Bearer ' + TOKEN)).status }).toEqual({ setting, status: 401 });
@@ -161,7 +161,7 @@ describe('route 40, POST /api/internal/reminders', () => {
   });
 
   it('NFR-SEC-13 FR-OPS-02: the internal route is the only production caller of runReminders', () => {
-    // OPS's own pin: reminder-surface.test.ts allows the route, this case requires it.
+    // reminder-surface.test.ts allows the route, this case requires it.
     const hits = shText(`git grep -l --untracked -F -e runReminders -- app lib components proxy.ts || true`).split('\n').filter(Boolean);
     expect(hits.filter((f) => f !== 'lib/reminders/job.ts')).toEqual(['app/api/internal/reminders/route.ts']);
   });

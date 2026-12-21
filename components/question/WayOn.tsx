@@ -7,10 +7,8 @@ import type { Neighbour } from '@/components/question/neighbour';
 const Q = QUESTION_COPY;
 
 /**
- * The way on at the foot of the main column (workshop walk S9): "Next question: {its words}", or on the stage's last
- * question the sentence that says so, then All questions. A paragraph, so the page keeps its navigation landmarks to the
- * strips. The reading view shows it after the seal note; the decision slot's stub shows it for a person who may record
- * until lane 2's card, which holds its own way on, merges.
+ * The way on: "Next question: {its words}", or on the stage's last question the sentence that says so, then All
+ * questions. A paragraph, so the page keeps its navigation landmarks to the strips.
  */
 export function WayOn({ next, stageHref }: { next: Pick<Neighbour, 'href' | 'text'> | null; stageHref: string }): ReactElement {
   return (

@@ -79,7 +79,7 @@ export function controlsForQuestion(
   let firstIds = all;
   let restIds: string[] = [];
   if (q.type === 'checklist') {
-    // Only the question's own options count: a ticked string that is not an option is ignored (G7).
+    // Only the question's own options count: a ticked string that is not an option is ignored.
     const ticked = new Set(tickedOptions.filter((t) => options.includes(t)));
     firstIds = unique(options.filter((o) => !ticked.has(o)).flatMap(areasOfOption));
     restIds = all.filter((a) => !firstIds.includes(a));

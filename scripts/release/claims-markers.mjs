@@ -4,7 +4,7 @@
 //
 // Writes docs/releases/claims-markers.md: every `data-claims-allowed` JSX attribute in the .ts and .tsx files under
 // app/, components/ and lib/, one row each, with its file:line, its reason and the id of the allow-list entry it wraps
-// (an AL row of SRS 7.5.3, or FR-RM-01 for the About page's model-score sentences, SRS line 451). Markers are found
+// (an AL row of SRS 7.5.3, or FR-RM-01 for the About page's model-score sentences). Markers are found
 // with the TypeScript parser, so a comment never counts and a value split over lines, spaced around `=`, single-quoted
 // or written as a JSX expression is read like any other; a value that is not a string literal is an error, not a guess.
 // The output is sorted by file then line and holds no date and no absolute path.

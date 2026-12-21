@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates the per-screen table of the interface redesign (plan 1A, "The per-screen table (generated)").
+ * Generates the per-screen table of the interface redesign.
  *
  *   node scripts/redesign/screen-stages.mjs <app-dir> <rules.json> > screen-stages.md
  *

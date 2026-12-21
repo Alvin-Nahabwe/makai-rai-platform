@@ -1,5 +1,5 @@
 /**
- * Home's unsaved-changes line (plan 1B Task 10, spec 9.7 line 459), in a module of its own because the line is a client
+ * Home's unsaved-changes line, in a module of its own because the line is a client
  * component and lib/home/copy.ts is server only. HOME_COPY re-exports it, so the words live here alone.
  */
 export const HOME_UNSAVED_COPY = Object.freeze({

@@ -1,8 +1,8 @@
-/* A stage's tally in words (components/question/StageTally.tsx), on the stage page (S-11) and the stage's end screen (design G3).
+/* A stage's tally in words (components/question/StageTally.tsx), on the stage page (S-11) and the stage's end screen.
    The class names stay the stage page's (stage-route__*). The rules live here, imported by StageTally alone, so stage-route.css
    keeps the importers it shares with route-line.css and the question page (S-12) still loads the two as one CSS chunk. */
 
-/* The tally: the count, then each kind with its mark (spec 7.2), as the sketch's top strip draws it. The mark's colour is
+/* The tally: the count, then each kind with its mark. The mark's colour is
    the marks' own (--color-mark), so each part is a status in words beside its shape. */
 .stage-route__tally {
   display: flex;
@@ -28,7 +28,7 @@
   list-style: none;
 }
 
-/* An item's words wrap where they must (reflow at 320 px, fix round 3, S3-N1); what must not part is kept together: the
+/* An item's words wrap where they must (reflow at 320 px); what must not part is kept together: the
    mark with its count (and, by a no-break space, the first word), and the last word with its (i). */
 .stage-route__tally-part {
   min-inline-size: 0;

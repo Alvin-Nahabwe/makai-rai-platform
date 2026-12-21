@@ -11,7 +11,7 @@ import './reading.css';
 const Q = QUESTION_COPY;
 const R = QUESTION_COPY.reading;
 
-/** The next question as the frame passes it to the decision card (lane 2's DecisionCard seam): the same shape here. */
+/** The next question as the frame passes it to the decision card (the DecisionCard seam): the same shape here. */
 export type NextQuestion = { questionId: string; text: string; href: string; number: number; total: number };
 
 export type ReadingAsideProps = {
@@ -27,10 +27,9 @@ export type ReadingAsideProps = {
 };
 
 /**
- * The eye beside the role note (directions/surfaces/viewer-reading.png). The kit has no eye among its 28 icons
- * (components/ui/types.ts IconName), and components/ui is not this lane's to change, so it is drawn here from the kit's own
- * family: Lucide's "eye" (ISC, components/ui/LICENSE-lucide.txt), stroked in currentColor at the kit's weight, hidden from
- * assistive technology like every kit icon.
+ * The eye beside the role note. The kit has no eye among its icons (components/ui/types.ts IconName), so it is drawn
+ * here from the kit's own family: Lucide's "eye" (ISC, components/ui/LICENSE-lucide.txt), stroked in currentColor at
+ * the kit's weight, hidden from assistive technology like every kit icon.
  */
 function EyeMark(): ReactElement {
   return (
@@ -53,7 +52,7 @@ function highestPerReview(seals: SealRef[]): SealRef[] {
 }
 
 /**
- * The reader's aside (plan 1C Task 7; directions/surfaces/viewer-reading.png), placed by the frame at the top of the
+ * The reader's aside, placed by the frame at the top of the
  * guidance column, above "What good looks like": "In a sealed copy" with one sentence per review naming the seal and the
  * version it keeps and, in small text, the vocabulary's definitions of a stage review and a seal (only when the version
  * is in a seal); the role note in a small bordered box with the eye (none in an archived project, whose banner says it);

@@ -8,8 +8,8 @@ import { useFixtureContent as publishFixtureContent } from '../../helpers/conten
 import { addDecision, addProject, addStageReview } from '../../helpers/recordFixture';
 
 /**
- * Contract route row 13: the reviewer seals a review of a stage with one decision. `SealRequest` has only
- * `requestId`, and any other key answers 422 (obligation A1), so no body change can give 409: the changed request
+ * The reviewer seals a review of a stage with one decision. `SealRequest` has only
+ * `requestId`, and any other key answers 422, so no body change can give 409: the changed request
  * is the same id against another review of the project (`changedParams`), and `rows()` counts both reviews' seals.
  */
 export const replayCase: ReplayCase = {
@@ -27,7 +27,7 @@ export const replayCase: ReplayCase = {
       params: { slug: fx.org.slug, id: p.id, reviewId: r.id },
       body: () => ({ requestId }),
       changedBody: () => ({ requestId }),                                         // SealRequest has no other key
-      changedParams: () => ({ slug: fx.org.slug, id: p.id, reviewId: r2.id }),    // the 409 case by path (contract ReplayCase row)
+      changedParams: () => ({ slug: fx.org.slug, id: p.id, reviewId: r2.id }),    // the 409 case by path
       rows: () => testDb.seal.count({ where: { stageReviewId: { in: [r.id, r2.id] } } }),
       resourceId: (json) => (json as SealView).id,
     };

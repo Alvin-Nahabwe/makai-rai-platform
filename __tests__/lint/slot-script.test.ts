@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
 /**
- * NFR-MNT-03 (unit H0). `scripts/test-db/slot.sh up <K>` and `down <K>` create and remove one builder's Postgres
- * (contract "Per-builder database and ports"). A builder runs them on its own slot number only. These cases read
+ * NFR-MNT-03. `scripts/test-db/slot.sh up <K>` and `down <K>` create and remove one builder's Postgres.
+ * A builder runs them on its own slot number only. These cases read
  * the script, and run it against a stand-in `docker` and `npx` that record what they were asked, so no case
  * touches a real container, volume or database.
  */
@@ -178,7 +178,7 @@ it('NFR-MNT-03 (harness): slot.sh down asks the docker daemon first, so "absent"
 });
 
 it('NFR-MNT-03 (harness): slot.sh up accepts a worktree with no env file yet, and refuses only an env file that names another slot', () => {
-  // 00-master.md E2 writes the env file after the database exists, so `up` is the first command a new worktree runs.
+  // The env file is written after the database exists, so `up` is the first command a new worktree runs.
   const noFile = sandbox({ K: 5, env: 'absent' }).run(['up', '5']);
   expect(noFile.status, noFile.out).toBe(0);
   expect(noFile.calls.some((c) => c.startsWith('docker run'))).toBe(true);

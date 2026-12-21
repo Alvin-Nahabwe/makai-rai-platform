@@ -6,7 +6,7 @@ import { addProject } from '../../helpers/recordFixture';
 
 const NEW_NAME = 'Replay case project, edited';
 
-/** Contract route row 24 PATCH: the owner renames a project; rows() counts the organisation's projects with the new name. */
+/** PATCH: the owner renames a project; rows() counts the organisation's projects with the new name. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/route.ts',
   method: 'PATCH',

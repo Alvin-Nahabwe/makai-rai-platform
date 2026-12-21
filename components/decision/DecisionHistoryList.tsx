@@ -21,7 +21,7 @@ export type HistoryEntry = {
   /**
    * The question's wording in that version's content version (FR-CNT-07), or null when that version no longer lists it.
    * `answerLabels` are that version's own words for the answers (null before content 5.2.0): each entry names its answer in
-   * the voice of the question printed beside it (D4).
+   * the voice of the question printed beside it.
    */
   wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null } | null;
   seals: SealRef[];
@@ -31,9 +31,9 @@ export type HistoryEntry = {
  * S-13's list (FR-DEC-04, FR-DEC-08, FR-CNT-07; 7.5.6, 7.5.8): every version newest first, each with its status (or
  * "Withdrawn: <code>"), reason or the erased line, who decided with the declared date at its precision, who entered
  * it with the received time in East Africa time, its zone named (a `<time>` carrying the exact instant), the question as worded in that version, its
- * evidence (EVD's slot) and its seals (REV-b's slot). A server component: every record text is a React child, so it
+ * evidence and its seals. A server component: every record text is a React child, so it
  * is shown as text and never as markup (NFR-SEC-11). Each entry carries `data-version-number`, and its version line
- * `data-decision-version` (lane 6's copy rule X-1, through the coordinator).
+ * `data-decision-version`.
  */
 export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false }: {
   orgSlug: string; entries: HistoryEntry[];
@@ -41,7 +41,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
   isScopeQuestion?: boolean;
 }): ReactElement {
   const H = QUESTION_COPY.history;
-  // Lane 6's SealMarker `defineTerms`: the page's first seal marker defines "seal" beside its first use.
+  // SealMarker `defineTerms`: the page's first seal marker defines "seal" beside its first use.
   const firstSealed = entries.findIndex((e) => e.seals.length > 0);
   return (
     <ol className="decision-history" style={{ listStyle: 'none', padding: 0 }}>
@@ -51,7 +51,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
           <SealMarker seals={seals} defineTerms={i === firstSealed} />
           <dl>
             <dt>{H.status}</dt>
-            {/* A withdrawn version keeps its words and no mark; any other shows the kit's mark with its words (spec 7.2). */}
+            {/* A withdrawn version keeps its words and no mark; any other shows the kit's mark with its words. */}
             <dd>{v.status === 'withdrawn'
               ? <span className="status-label">{H.withdrawn(v.withdrawalCode === null ? '' : WITHDRAWAL_CODE_LABELS[v.withdrawalCode])}</span>
               : <StatusMark kind={markKindOf({ status: v.status, scopeAnswer: v.scopeAnswer, gated: false, isScopeQuestion })} scopeAnswer={v.scopeAnswer ?? undefined}

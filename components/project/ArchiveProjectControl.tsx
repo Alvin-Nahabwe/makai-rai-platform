@@ -15,8 +15,8 @@ const C = PROJECT_WRITE_COPY.archive;
 
 /**
  * The Archive control of S-10 (FR-PRJ-03, UX-29, UX-27; SRS 7.4.2 row S-10), last in the page's quiet "This project" row
- * and drawn quiet (spec 7.5: never the primary colour, never beside the primary button). The button opens an inline confirmation
- * that names the project and what archiving does; confirming sends route 21 with a request id that a Retry repeats
+ * and drawn quiet (never the primary colour, never beside the primary button). The button opens an inline confirmation
+ * that names the project and what archiving does; confirming sends the archive request with a request id that a Retry repeats
  * (a request that had arrived is answered again, not refused). One `role="status"` line says what became of it, and
  * it stays across the `router.refresh()` that follows: this component keeps its place in the tree, so it also stays
  * mounted once the project is archived, with its button gone.
@@ -24,9 +24,9 @@ const C = PROJECT_WRITE_COPY.archive;
  * Focus (SC 2.4.3): it is never dropped to the page body, and a pressed control is
  * never removed or disabled while its own request is in flight. The confirmation opens on its Cancel button (it has no
  * field) and stays open, its confirm button busy, until the answer arrives; Retry stays, busy, while its own request is
- * in flight. When the answer arrives focus goes to Retry after a lost connection or a server error, and otherwise to
- * this control's container, which holds the status line. Cancel does nothing while the request is in flight (ruling
- * L5-15): the archive cannot be stopped once sent, so the confirmation stays open, busy, until the answer arrives.
+ * in flight. When the answer arrives focus goes to Retry after a lost connection or a server error, and otherwise to this
+ * control's container, which holds the status line. Cancel does nothing while the request is in flight: the archive
+ * cannot be stopped once sent, so the confirmation stays open, busy, until the answer arrives.
  */
 export function ArchiveProjectControl(p: { orgSlug: string; projectId: string; projectName: string; archived: boolean }): ReactElement | null {
   const router = useRouter();
@@ -43,7 +43,7 @@ export function ArchiveProjectControl(p: { orgSlug: string; projectId: string; p
   const [canRetry, setCanRetry] = useState(false);
   const [stopped, setStopped] = useState(false);   // the role was lowered or the project is gone: the control stays, disabled, with its line
 
-  // UX-42, X-4: the confirmation has no field, so focus goes to its Cancel button, the first of its actions. This reaches
+  // UX-42: the confirmation has no field, so focus goes to its Cancel button, the first of its actions. This reaches
   // into the kit's markup by class and order; the order (Cancel first, inside __actions) is pinned by the kit's unit case
   // "Cancel comes before the confirm button in the markup, inside __actions" (__tests__/unit/ui/inline-confirm.test.tsx).
   useEffect(() => {

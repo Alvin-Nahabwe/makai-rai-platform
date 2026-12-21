@@ -11,13 +11,13 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Plan 1A Task 12 in a browser: the rail's Findings link follows the last project opened (P2, L2-64), sign-out clears it
- * (L2-66, S4), the Projects page under ?for=findings (L2-65, S1 to S3), and Help, `/help`, for a signed-out visitor, a
- * member, the MAK-AI administrator and a person who still owes a step (L2-67 to L2-70, S5, S7).
+ * In a browser: the rail's Findings link follows the last project opened, sign-out clears it, the Projects page under
+ * ?for=findings, and Help, `/help`, for a signed-out visitor, a member, the MAK-AI administrator and a person who still
+ * owes a step.
  *
  * Every test makes its own organisation and accounts with buildOrg; no shared seat is changed. The platform has one
  * administrator (NFR-SEC-19), so the administrator's case reads the fixture's administrator seat as it is. Each context
- * signs in from its own client address, as e2e/acceptances.spec.ts does, so the per-address sign-in limit is not shared.
+ * signs in from its own client address, as e2e/acceptances.spec.ts does; sign-in is not limited by that address (proxy.ts).
  */
 
 const CHOOSE = 'Choose a project to see its findings.';
@@ -189,7 +189,7 @@ test.describe('Findings from the rail (P2, L2-64 to L2-66)', () => {
     await page.waitForURL((u) => u.pathname === `/orgs/${fx.org.slug}/projects` && u.searchParams.get('for') === 'findings');
     const main = page.getByRole('main');
     await expect(main.getByText(CHOOSE, { exact: true })).toBeVisible();
-    // F6 (b): clear space between the line and the list under it (plan 1B Task 12: one list, no Active heading).
+    // Clear space between the line and the list under it (one list, no Active heading).
     const below = await page.evaluate((text) => {
       const line = [...document.querySelectorAll('main p')].find((p) => p.textContent === text)!;
       return document.getElementById('projects-list')!.getBoundingClientRect().top - line.getBoundingClientRect().bottom;
@@ -248,14 +248,14 @@ test.describe('Help, /help (L2-67 to L2-71)', () => {
     await expect(page.locator('.shell-rail')).toHaveCount(0);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('main').locator('h2')).toHaveText(['Words used on the platform', 'What sealing means', 'Terms and privacy', 'Contact']);
-    // F6 (a): the About link stands apart from Contact by a section's space (48 px), not a paragraph's.
+    // The About link stands apart from Contact by a section's space (48 px), not a paragraph's.
     const aboutGap = await page.evaluate(() => {
       const about = document.querySelector('.help__about')!.getBoundingClientRect().top;
       const contact = document.getElementById('contact')!.parentElement!.getBoundingClientRect().bottom;
       return about - contact;
     });
     expect(aboutGap).toBeGreaterThanOrEqual(48);
-    // F6 (b) is on Projects; F6's computed type: the ramp and the body text as globals.css gives them.
+    // The computed type: the ramp and the body text as globals.css gives them.
     const type = await page.evaluate(() => Object.fromEntries(['.help h1', '.help h2', '.help h3', '.help__list dt', '.help__list dd'].map((s) => {
       const cs = getComputedStyle(document.querySelector(s)!);
       return [s, `${cs.fontSize}/${cs.fontWeight}`];
@@ -283,7 +283,7 @@ test.describe('Help, /help (L2-67 to L2-71)', () => {
         const col = await page.locator('.help').boundingBox();
         expect(col !== null && col.x >= 0 && col.x + col.width <= w).toBe(true);
         if (w === 320) {
-          // F6: a 40-character address, set in the page in place of today's, still causes no horizontal scroll.
+          // A 40-character address, set in the page in place of today's, still causes no horizontal scroll.
           await page.locator('a.help__address').evaluate((a) => { a.textContent = 'a-much-longer-help-address@makrai.org.ug'; });
           expect(await page.locator('a.help__address').innerText()).toHaveLength(40);
           await expectNoHorizontalScroll(page);

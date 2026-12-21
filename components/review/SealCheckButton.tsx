@@ -11,10 +11,10 @@ import './review.css';
 export type SealCheckButtonProps = { orgSlug: string; projectId: string; reviewId: string; sealId: string };
 
 /**
- * M-29's sentence for a check result, in the vocabulary's own words (Task 18 Q3 (b)). `n` is the erased field count
- * (owner question B11 default); clock warnings stay in the route's JSON and are not shown (owner question B10 default).
+ * M-29's sentence for a check result, in the vocabulary's own words. `n` is the erased field count;
+ * clock warnings stay in the route's JSON and are not shown.
  * The path of the first difference is not in the sentence: `sealCheckDetail` gives it, for the "Technical details"
- * disclosure (Task 18 Q3 (i)).
+ * disclosure.
  */
 export function sealCheckMessage(r: SealCheckResult): string {
   const c = REVIEW_COPY.check;
@@ -31,7 +31,7 @@ export function sealCheckDetail(r: SealCheckResult): string | null {
   return REVIEW_COPY.check.firstDifference(r.kind === 'mismatch' ? r.firstDifference : 'fingerprint');
 }
 
-/** Route 14 (contract Routes): a read, so it carries no request id (UX-27). Every segment is encoded. */
+/** The seal check's path: a read, so it carries no request id (UX-27). Every segment is encoded. */
 export function sealCheckPath(p: SealCheckButtonProps): string {
   const e = encodeURIComponent;
   return `/api/v1/orgs/${e(p.orgSlug)}/projects/${e(p.projectId)}/reviews/${e(p.reviewId)}/seals/${e(p.sealId)}/check`;
@@ -54,8 +54,8 @@ function isResult(b: unknown): b is SealCheckResult {
 }
 
 /**
- * The status line for a reply of route 14: M-29 for a result; on 429 the wait the limit gives (K0b's seal-check
- * limit, contract "Rate-limit keys"); otherwise, or for a reply that is not a result, that the check did not run,
+ * The status line for a reply of the seal check: M-29 for a result; on 429 the wait the seal-check
+ * limit gives; otherwise, or for a reply that is not a result, that the check did not run,
  * which is never shown as a match.
  */
 export function checkResponseMessage(status: number, body: unknown): string {
@@ -67,13 +67,13 @@ export function checkResponseMessage(status: number, body: unknown): string {
   return REVIEW_COPY.check.didNotRun;
 }
 
-/** The technical detail of a reply of route 14: the first difference of a mismatch result, else null. */
+/** The technical detail of a reply of the seal check: the first difference of a mismatch result, else null. */
 export function checkResponseDetail(status: number, body: unknown): string | null {
   return status === 200 && isResult(body) ? sealCheckDetail(body) : null;
 }
 
 /**
- * "Check this seal" on S-16 (UX-19; every member, call U11): the kit's button that GETs route 14 and puts M-29's
+ * "Check this seal" on S-16 (UX-19): the kit's button that GETs `sealCheckPath` and puts M-29's
  * sentence into the polite status region beside it (WCAG 4.1.3), with the first difference of a mismatch in a
  * "Technical details" disclosure inside that region. Focus stays on the button: while a check runs it shows the
  * kit's busy state rather than `disabled`, which would drop focus, and a second press is ignored. The region is

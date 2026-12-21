@@ -10,7 +10,7 @@ import { termPattern } from '../lib/vocabulary/firstUse';
 import { TERM_SEAL } from '../lib/vocabulary/terms';
 
 /**
- * Design G2 and SRS FR-DOC-09 clause 10: the seal step on the stage page (S-11), for the fixture organisation's seats of
+ * SRS FR-DOC-09 clause 10: the seal step on the stage page (S-11), for the fixture organisation's seats of
  * e2e/fixtures/manifest.ts. Each test makes its own project through the owner's API, so what it sees does not depend on
  * what other specs wrote.
  */
@@ -45,7 +45,7 @@ const stagePage = (projectId: string) => `/orgs/${org.slug}/projects/${projectId
 const step = (page: Page) => page.locator('.seal-step');
 
 /**
- * Fix round 1 (Important 2), the vocabulary rule (lib/vocabulary/firstUse.ts; e2e/vocabulary-first-use.spec.ts): the stage
+ * The vocabulary rule (lib/vocabulary/firstUse.ts; e2e/vocabulary-first-use.spec.ts): the stage
  * page's first visible whole-word use of "seal" in `main` outside `nav` is the seal step's, marked as the term, with the
  * vocabulary's own sentence in a toggletip in the same line.
  */

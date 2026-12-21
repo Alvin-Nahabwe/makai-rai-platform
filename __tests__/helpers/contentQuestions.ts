@@ -1,8 +1,8 @@
 /**
- * How the claims checks read the questions of a content bundle: one reader for PUB's lint
+ * How the claims checks read the questions of a content bundle: one reader for the claims lint
  * (`__tests__/lint/no-product-claims.test.ts`) and the rendered-page crawl (`e2e/claims-crawl.spec.ts`), so both
- * resolve an allow-list `{ id, reason }` entry (AL-7) against the same bundle the same way (coordinator ruling,
- * 5 Nov 2026, on the crawl's stage-page entries). Imports are relative, so Playwright loads it as it loads the pattern.
+ * resolve an allow-list `{ id, reason }` entry (AL-7) against the same bundle the same way. Imports are relative, so
+ * Playwright loads it as it loads the pattern.
  */
 import fs from 'node:fs';
 import path from 'node:path';

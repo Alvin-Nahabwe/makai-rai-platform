@@ -5,7 +5,7 @@ import { formatDay } from '../../format/dates';
 import type { CalendarDate } from '../../../types/record';
 
 /**
- * E-04 (FR-FUP-03, SRS 7.5.9 line 2603): a mitigation assigned to the reader is due. SRS 6.1 and
+ * E-04 (FR-FUP-03, SRS 7.5.9): a mitigation assigned to the reader is due. SRS 6.1 and
  * NFR-PRIV-02: only the organisation name, one date and one link; no record text, project name or
  * count. Pure: no I/O; `lib/reminders/job.ts` sends it through lib/email/send.ts.
  */

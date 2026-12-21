@@ -9,10 +9,10 @@ import { usePathname } from 'next/navigation';
  * for every question, so the address, not a mount, is what changes.
  *
  * On a fresh load of the question (not a reload, not back or forward, no #fragment), the page starts at its top, so the
- * focus does not scroll: a person who scrolled before this effect ran is not pulled back (the D23 race). Every other
+ * focus does not scroll: a person who scrolled before this effect ran is not pulled back. Every other
  * arrival scrolls as focus does by default, so the heading is on screen when it takes focus: Next, Previous or a link
  * (the page frame lives in the root layout and keeps its scroll), and a reload or back/forward, where the browser has
- * restored an old scroll position (the owner's choice, 22 Nov 2026: "Scroll heading into view").
+ * restored an old scroll position.
  * e2e/focus-on-arrival.spec.ts pins both. The latch is the module's, not the component's, so it holds whether or not a
  * new question remounts this component, and it stays false through React Strict Mode's second run of the effect.
  */

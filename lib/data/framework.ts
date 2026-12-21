@@ -13,7 +13,7 @@ import type { ContentRef } from '@/types/api';
 
 /**
  * The published `framework_versions` row whose semver and hash both equal the running content's, else
- * `AppError(503, 'content_not_published')` (K-2, SRS line 273). Content edited after its registry migration
+ * `AppError(503, 'content_not_published')` (K-2). Content edited after its registry migration
  * hashes differently and finds no match, so every save stops until the new version is published; a row that
  * is deprecated no longer opens the gate either. The message is the code alone, because a response carries it.
  *

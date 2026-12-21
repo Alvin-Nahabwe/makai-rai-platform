@@ -3,7 +3,7 @@
  * One-time conversion of the 4.0.0 content files into the starting files of content 5.0.0.
  *
  * Kept in the repository for review only: no test re-runs it, because the content workstream
- * (C-TXT, C-RES, C-TPL, C-NB) edits its output afterwards. It refuses to run when any output
+ * edits its output afterwards. It refuses to run when any output
  * file already exists, so running it again cannot overwrite those edits.
  *
  * Run from anywhere: `node scripts/content/convert-4-0-0.mjs`. No dependency.
@@ -20,15 +20,15 @@
  *                                          (FR-CNT-06); condition.value 'yes' on Q-PP-13 and
  *                                          Q-PP-14; no options on the gate Q-PP-GATE-SENSITIVE
  *                                          (FR-CNT-04); empty expectedPractice, whyAsked,
- *                                          reasonPrompt and evidenceExamples for C-TXT to fill
+ *                                          reasonPrompt and evidenceExamples to be filled in later
  *   data/content/5.0.0/assessmentAreas.json  data/assessmentAreas.json with meta.version '5.0.0'
  *                                          and no notebook or template field on any control
  *                                          (FR-CNT-05: availability is release data, recorded in
  *                                          data/resources.json once a file passes its review; the
  *                                          4.0.0 paths are not carried over)
  *   data/content/5.0.0/projectConfig.json  the bytes of data/projectConfig.json, unchanged
- *   data/content/5.0.0/reasonCodes.json    the 14 rows of SRS 10.1.5 (lines 3986-3999)
- *   data/content/5.0.0/documentHelp.json   the three help lines of SRS 10.3.9 (lines 4499-4501)
+ *   data/content/5.0.0/reasonCodes.json    the 14 rows of SRS 10.1.5
+ *   data/content/5.0.0/documentHelp.json   the three help lines of SRS 10.3.9
  *   data/content/5.0.0/signoffs.json       { records: [] }
  *   data/resources.json                    { templates: [], notebooks: [] }
  *
@@ -46,7 +46,7 @@ const GATE = 'Q-PP-GATE-SENSITIVE';
 const GATE_DEPENDENT = ['Q-PP-13', 'Q-PP-14'];
 const UNCONDITIONED = 'Q-IP-06';
 
-/** SRS 10.1.5, lines 3986-3999, in table order. The SRS marks the question ids as code; the marks are dropped here. */
+/** SRS 10.1.5, in table order. The SRS marks the question ids as code; the marks are dropped here. */
 const REASON_CODES = [
   { code: 'na_no_personal_data', label: 'No personal data is involved', useWhen: 'The project holds no information that could identify a person. Set by the platform on Q-PP-13 and Q-PP-14 when the gate is "no".', reasonMustSay: 'How you know: which data you checked.' },
   { code: 'na_no_people_affected', label: 'The system makes no decisions or predictions about people', useWhen: 'Its outputs are about things (crops, roads, weather) and no person is judged by them.', reasonMustSay: "Who uses the outputs, and why no person is affected. Use carefully: a crop model's errors still fall on farmers." },
@@ -70,7 +70,7 @@ const REASON_CODES = [
   reasonMustSay,
 }));
 
-/** SRS 10.3.9, lines 4499-4501; the table quotes each text, the quotes are not part of it. */
+/** SRS 10.3.9; the table quotes each text, the quotes are not part of it. */
 const DOCUMENT_HELP = {
   data_card: 'Teams use this as the description of the data in a data transfer agreement, or as dataset documentation for a conference or repository. Check what your requester asks for.',
   model_card: "Teams paste this into a model card on a repository such as Hugging Face, or use it to answer a venue's checklist. It informs, but does not replace, a regulator's technical file.",

@@ -12,7 +12,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * NFR-PERF-02 NFR-PRIV-06, ruling T16-Q11: the invitation page's M-24 Sign out, the acceptances form's "sign out" and
+ * NFR-PERF-02 NFR-PRIV-06: the invitation page's M-24 Sign out, the acceptances form's "sign out" and
  * the sign-in after an account is created load their code only when pressed. These cases hold or fail that late load
  * and read what a person meets: the busy state, one sign-out request, the failure line, a retry with no reload, and the
  * created-account sentence when the sign-in library cannot load.

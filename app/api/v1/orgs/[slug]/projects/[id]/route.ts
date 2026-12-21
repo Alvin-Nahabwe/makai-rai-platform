@@ -53,7 +53,7 @@ export async function PATCH(
     // `requestId` is not a project field: it is taken out before the key check, which refuses unknown keys.
     const { requestId, name, description, ...metadataFields } = raw;
 
-    // IMPORTANT-2: the same validation POST uses (lib/validate.ts), applied only when the
+    // The same validation POST uses (lib/validate.ts), applied only when the
     // field is actually present in the body; PATCH still permits omitting `name` or `description`. Every refusal is a
     // 422 `validation` naming the form's own field.
     let nameValue: string | undefined;
@@ -75,9 +75,9 @@ export async function PATCH(
     if (metadataResult.error) throw new ValidationFailed([{ field: metadataResult.error.field, message: metadataResult.error.message }]);
     const valueProblem = validateProjectMetadataValues(metadataResult.value);
     if (valueProblem) throw new ValidationFailed([valueProblem]);
-    assertRequestId(raw);   // before the digest, which throws on a number (F4)
+    assertRequestId(raw);   // before the digest, which throws on a number
 
-    // Owner answer A1: the edit runs once per request id; a replay re-reads the project and writes nothing.
+    // The edit runs once per request id; a replay re-reads the project and writes nothing.
     // A project in another organisation is not visible under RLS: assertProjectWritable answers it 404.
     const columns = metadataColumnValues(metadataResult.value);
     const digest = requestDigest({ path: { id }, body: raw });
@@ -117,7 +117,7 @@ export async function DELETE(
     assertSameOrigin(req);
     const { identity, ctx } = await requireOrgContextWithIdentity(slug, 'project:delete');
     const body = parseRequestIdBody(await readJsonBody(req));
-    // Owner answer A1: a project that holds a record is refused (409, which rolls the receipt back with it); a replay
+    // A project that holds a record is refused (409, which rolls the receipt back with it); a replay
     // of a finished delete finds its receipt first and answers 200 again.
     const digest = requestDigest({ path: { id }, body });
     await idempotentWrite(ctx, {

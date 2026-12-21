@@ -8,7 +8,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 2: withdraw a question's current decision as a new version (FR-DEC-08). Same-origin
+ * Withdraw a question's current decision as a new version (FR-DEC-08). Same-origin
  * check, then the gate (no session 401, not a member 404, a role without `decision:withdraw` 403), then the
  * body's shape, then the digest of the path ids `{ id, questionId }` and the parsed body, then the service,
  * which also applies the object rule (an assessor withdraws only a version they entered: 403). 201 with the

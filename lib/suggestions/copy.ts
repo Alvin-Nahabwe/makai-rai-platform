@@ -3,13 +3,13 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 
 /**
  * The words of the suggestions: the question page's "Ways teams address this" slot, the finding page's, and the control
- * card they and the Guidance page's controls list share (copy audit B rows 279 to 298, CONSOLIDATED sections 2 and 3, plan
- * 1A Task 17). SERVER ONLY: SuggestedControls, FindingSuggestions and ControlCard are server components (ControlCard reads
- * the served files' sizes from disk), and no 'use client' file imports this module.
+ * card they and the Guidance page's controls list share. SERVER ONLY: SuggestedControls, FindingSuggestions and
+ * ControlCard are server components (ControlCard reads the served files' sizes from disk), and no 'use client' file
+ * imports this module.
  */
 export const SUGGESTIONS_COPY = Object.freeze({
   intro: 'These are ideas. You can use any of them, none of them, or your own approach.',
-  /** The closed group of the controls of the question's other areas, with their number (CONSOLIDATED 2 `control`). */
+  /** The closed group of the controls of the question's other areas, with their number. */
   more: (n: number): string => `More ways to address this (${n})`,
   showDetails: 'Show details',
   card: Object.freeze({
@@ -22,7 +22,7 @@ export const SUGGESTIONS_COPY = Object.freeze({
     downloadNotebook: 'Download notebook',
     downloadRequirements: 'Download the list of software it needs (requirements.txt)',
     runsOn: 'Run it on your own computer or in a notebook service.',
-    /** E-OUT-2 and F4 (design §7 Copy): the product owner checked, alone; the label says so and never implies experts. */
+    /** The product owner checked, alone; the label says so and never implies experts. */
     reviewed: (_reviewer: string, date: string): string => `Checked by the product owner on ${date}.`,
     freeResources: 'Free resources',
     resourceTypeWords: Object.freeze({ framework: 'Framework', tool: 'Tool', paper: 'Paper', guidance: 'Guidance' }) as Readonly<Record<string, string>>,

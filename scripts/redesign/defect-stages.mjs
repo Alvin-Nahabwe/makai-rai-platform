@@ -4,8 +4,8 @@
  *
  *   node scripts/redesign/defect-stages.mjs <CONSOLIDATED.md> <screen-stages.md> <app-dir> <assignments.json> > defect-stages.md
  *
- * The stage comes from the checked-in assignment file (stage 0's Appendix A assigns by the defect's kind, which
- * an import walk cannot see; plan 1A line 923 says Appendix A governs). The import walk is kept as an
+ * The stage comes from the checked-in assignment file (it assigns by the defect's kind, which
+ * an import walk cannot see). The import walk is kept as an
  * information column: for each backticked path in the "Where" cell, a route file takes its route's restructure
  * stage, and any other source file the earliest stage among the route files that import it, transitively
  * (ts.preProcessFile). A difference between the walk and the assignment is information, not a failure.

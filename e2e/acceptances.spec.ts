@@ -30,9 +30,9 @@ test.afterEach(closeOpenedContexts);
  * move, a request that is not sent) is driven here against the real server, and the database is
  * read back with the owner role (counts only).
  *
- * Accounts are made per test with K0a's buildOrg; in this process fixtureLegalTexts() reads the
+ * Accounts are made per test with buildOrg; in this process fixtureLegalTexts() reads the
  * real registry, so a default buildOrg account passes the real gate. Each context signs in from
- * its own client address, as auth.setup.ts does, so the per-address sign-in limit is not shared.
+ * its own client address, as auth.setup.ts does; sign-in is not limited by that address (proxy.ts).
  */
 
 let ipSeq = 0;
@@ -112,7 +112,7 @@ test.describe('S-04 and S-05 in a browser', () => {
 
     await page.goto(`/invitations/${raw}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(INVITATION_PAGE_COPY.heading(fx.org.name));
-    // Since plan 1B Task 6 the invited line and the end date are separate sentences, with the role's meaning between them.
+    // The invited line and the end date are separate sentences, with the role's meaning between them.
     await expect(page.getByText(new RegExp(`^${escapeRe(fx.members.owner.name)} ${escapeRe(INVITATION_PAGE_COPY.invitedAs(roleWithArticle('assessor')))}\\.$`))).toBeVisible();
     await expect(page.getByText(/^This invitation ends on \d{1,2} [A-Z][a-z]{2} \d{4}\.$/)).toBeVisible();
     await expect(page.getByLabel(/^Email/)).toHaveValue(email);
@@ -141,7 +141,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     await page.getByLabel(ACCEPT_LABEL.privacy, { exact: true }).check();
     await recordFocusArrivals(page);
     await page.getByRole('button', { name: INVITATION_COPY.createAccount }).click();
-    // Focus lands on the unticked box with its error already drawn (R1-1): invalid, and the error in its description.
+    // Focus lands on the unticked box with its error already drawn: invalid, and the error in its description.
     const thirdBox = page.getByLabel(ACCEPT_LABEL['cross-border-consent'], { exact: true });
     await expect(thirdBox).toBeFocused();
     await expect(thirdBox).toHaveAttribute('aria-invalid', 'true');
@@ -190,12 +190,12 @@ test.describe('S-04 and S-05 in a browser', () => {
     await page.goto('/acceptances');
     await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toHaveCount(0);
     expect(await page.getByRole('banner').getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/help']);
-    // C4 CR-1 / SE-1: a click in the rail is a client-side navigation, which does not re-render the
+    // A click in the rail is a client-side navigation, which does not re-render the
     // shared (authenticated) layout; each destination must still send the account back to S-05. The rail is walked from
     // S-21, the page of the shell gate 3 lets this account reach.
     const nav = page.getByRole('navigation', { name: 'Main', exact: true });
     // Every link of the shell's rail, by href (several org items fall back to / outside an organisation). A public page
-    // (PUB's /about, Help, a legal text) is open to anyone, and gate 3 lets S-21 through (My account: export and
+    // (/about, Help, a legal text) is open to anyone, and gate 3 lets S-21 through (My account: export and
     // deletion, FR-ACC-04), so a click on one of those lands there. Asserting "back on S-05" for them passed only while
     // the assertion ran before the router had shown the page, and failed when the page won (seen on a production build).
     await page.goto('/account');
@@ -233,7 +233,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     const summary = page.locator('.ui-error-summary');
     await expect(summary).toContainText(acceptanceError('privacy'));
     await expect(summary).toContainText(acceptanceError('cross-border-consent'));
-    // Focus lands on the first unticked box with its error already drawn (R1-1): invalid, and the error in its description.
+    // Focus lands on the first unticked box with its error already drawn: invalid, and the error in its description.
     const firstUnticked = page.getByLabel(ACCEPT_LABEL.privacy, { exact: true });
     await expect(firstUnticked).toBeFocused();
     await expect(firstUnticked).toHaveAttribute('aria-invalid', 'true');
@@ -259,7 +259,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     const page = await newPage(browser);
     await signIn(page, fx.members.assessor);
     const nav = page.getByRole('navigation', { name: 'Main', exact: true });
-    // S-05 is in the gate frame: no rail, and its banner links only to Help (T1.3); nothing names the organisation.
+    // S-05 is in the gate frame: no rail, and its banner links only to Help; nothing names the organisation.
     await page.goto('/acceptances');
     await expect(nav).toHaveCount(0);
     expect(await page.getByRole('banner').getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/help']);
@@ -334,7 +334,7 @@ test.describe('S-04 and S-05 in a browser', () => {
       await page.goto('/change-password');
       await signOut.click();
       await expect(warning.getByRole('link', { name: DRAFTS_COPY.signOut.goToThem })).toHaveAttribute('href', '/account#drafts-on-this-device');
-      // Review R1-1: a press that fails before anything is removed (the sign-out module cannot load) leaves the drafts and
+      // A press that fails before anything is removed (the sign-out module cannot load) leaves the drafts and
       // says so; once the module can load, the next press warns again rather than doing nothing.
       await page.route('**/_next/static/chunks/**', (r) => r.abort('connectionfailed'));
       await warning.getByRole('button', { name: DRAFTS_COPY.signOut.deleteAndSignOut }).click();
@@ -374,7 +374,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     const page = await newPage(browser);
     await signIn(page, fx.members.assessor);
     await expect(page).toHaveURL(/\/acceptances$/);
-    // Review R2-1: on a wide screen every gate page's heading is the 30 px step, the 30rem card of /change-password too.
+    // On a wide screen every gate page's heading is the 30 px step, the 30rem card of /change-password too.
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator('.gate__card h1')).toHaveCSS('font-size', '30px');
     await page.goto('/change-password');
@@ -465,7 +465,7 @@ test.describe('S-04 and S-05 in a browser', () => {
     expect(statuses).toEqual([201]);
     expect(await userCount(email)).toBe(1);
 
-    // Try again: the link is used now, so route 31 answers 410 and the screen shows M-23.
+    // Try again: the link is used now, so the register route (`/api/v1/invitations/<token>/register`) answers 410 and the screen shows M-23.
     await page.getByRole('button', { name: ACCEPTANCES_COPY.tryAgain }).click();
     await expect(page.getByRole('alert').filter({ hasText: INVITATION_PAGE_COPY.unusable })).toHaveText(INVITATION_PAGE_COPY.unusable);
     expect(statuses).toEqual([201, 410]);
@@ -503,7 +503,7 @@ test.describe('S-04 and S-05 in a browser', () => {
   });
 
   test('FR-ACC-03 (7.4.2 S-04): signed in without the acceptances, Try again after a lost send repeats the acceptances, then joins', async ({ browser }) => {
-    // C4 CR-4: Try again repeats the last action (route 30's body), not the join (route 32).
+    // Try again repeats the last action (the body sent to /api/acceptances), not the join (/api/v1/invitations/<token>).
     const host = await buildOrg({ label: 'retryhost' });
     const invitee = (await buildOrg({ label: 'retryinv', acceptances: 'pre-v1' })).members.viewer;
     const raw = await invitationFor(host, invitee.email, 'viewer');
@@ -537,13 +537,13 @@ test.describe('S-04 and S-05 in a browser', () => {
   });
 
   test('FR-RES-01 FR-PUB-01: S-04\'s second step and S-05 offer no research control and show no product claim', async ({ browser }) => {
-    // C4 SFH-3: the two pages whose job is consent boxes; the crawl of no-research-consent.spec.ts also renders S-05.
+    // The two pages whose job is consent boxes; the crawl of no-research-consent.spec.ts also renders S-05.
     const noResearchControl = async (page: Page, where: string) => {
       await expect(page.getByRole('checkbox').first(), where).toBeVisible();
       for (const role of ['checkbox', 'radio', 'switch'] as const) {
         await expect(page.getByRole(role, { name: /research/i }), `${where}: ${role}`).toHaveCount(0);
       }
-      // PUB's word list (lib/claims/pattern.ts) over the words shown: the claims crawl has no seat that reaches S-05.
+      // The word list (lib/claims/pattern.ts) over the words shown: the claims crawl has no seat that reaches S-05.
       expect(claimMatches(await page.locator('body').innerText()).map((m) => m.text), `${where}: claims`).toEqual([]);
     };
     const fx = await buildOrg({ label: 'resnone', acceptances: 'pre-v1' });

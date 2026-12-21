@@ -12,7 +12,7 @@ const PASSWORD_CHANGED = 'Password changed. Please sign in with your new passwor
 const SOMETHING_WENT_WRONG = 'Something went wrong on our side. Try again.';
 const PASSWORD_HINT = (min: number): string => `At least ${min} characters.`;
 /**
- * The admission's 429 (spec 9.7: the wait in words, beside the action), in whole minutes rounded up. It counts every
+ * The admission's 429 (the wait in words, beside the action), in whole minutes rounded up. It counts every
  * sign-in from a browser it does not know, across the platform (lib/auth/signInAdmission.ts, never per person or
  * address), so the words say that many people are signing in, not that this person tried too often. A
  * locked account answers M-20 instead.
@@ -34,51 +34,51 @@ export const AUTH_COPY = Object.freeze({
   /**
    * S-02 and S-03's route stops in the gate frame: ask for the link, set the new password, then GATE_COPY's
    * Sign in. Kept here, not in GATE_COPY: lib/shell/copy.ts is in every public page's first visit through PublicHeader,
-   * S-04's included, whose weight may not grow (lead's weight rule); these two pages load this module already.
+   * S-04's included, whose weight may not grow; these two pages load this module already.
    */
   recoveryStops: Object.freeze({
     askForLink: 'Ask for a link',
     setNewPassword: 'Set a new password',
   }),
-  /** S-01's route while D16 asks: Sign in is done, and the question is the current stop. */
+  /** S-01's route while the unsaved-text question is asked: Sign in is done, and the question is the current stop. */
   loginStops: Object.freeze({
     unsavedText: 'Unsaved text in this browser',
   }),
   logoAlt: 'MAK-AI',
   loading: 'Loading...',
-  /** The heading of the forgot-password page: the action, not the problem (audit A 138). */
+  /** The heading of the forgot-password page: the action, not the problem. */
   resetHeading: 'Reset your password',
   backToSignIn: 'Back to sign in',
   /** S-03's heading when its link is used, expired or unknown, with M-22 under it. */
   linkUnusableHeading: 'This link cannot be used',
   showPassword: SHOW_PASSWORD,
-  /** S-01's footer (A page verdict, S-01): accounts come only from an invitation; "Owner" is the role's name (§2). */
+  /** S-01's footer: accounts come only from an invitation; "Owner" is the role's name. */
   noAccount: 'No account? You need an invitation. Ask an Owner of your organisation to invite you.',
-  /** S-01 after the idle sign-out (C12), read from the hint IdleWarning leaves (lib/auth/idle.ts): the notice's sentence. */
+  /** S-01 after the idle sign-out, read from the hint IdleWarning leaves (lib/auth/idle.ts): the notice's sentence. */
   signedOutIdle: IDLE_TEXTS.endedIdle,
-  /** S-01 after the 7-day limit (C12): the in-page notice's sentence, one sentence per fact. */
+  /** S-01 after the 7-day limit: the in-page notice's sentence, one sentence per fact. */
   signedOutAbsolute: IDLE_TEXTS.endedAbsolute,
   /** Under either signed-out line. */
   signedOutKept: 'Sign in again to carry on. Unsaved decisions and mitigations you typed in this browser come back when you open them again.',
   tooManyAttempts: TOO_MANY_SIGN_INS,
-  /** S-02's lead (audit A 138). */
+  /** S-02's lead. */
   forgotLead: 'Enter the email you use to sign in. We will send you a link to set a new password.',
   /**
-   * D16 (option A; owner's answer to OD-1, 11 Nov 2026): after a sign-in, text another account left in this browser.
-   * Nothing here names the other person, says how much there is or where it was typed (T5.2).
+   * After a sign-in, text another account left in this browser.
+   * Nothing here names the other person, says how much there is or where it was typed.
    */
   otherTextTitle: 'This browser has unsaved text from another account',
   otherTextBody: 'Someone who used this browser before you left unsaved text here. You cannot see it.',
-  /** D16 when the session read failed twice, so whose text it is cannot be checked. */
+  /** The same question when the session read failed twice, so whose text it is cannot be checked. */
   unknownTextTitle: 'This browser has unsaved text',
   unknownTextBody: 'We could not check whose it is, so it will be removed when you continue. It may be yours.',
   removeAndContinue: 'Remove it and continue',
   signOutAndLeave: 'Sign out and leave it',
   consequenceRemove: 'The text is removed from this browser. This cannot be undone.',
   consequenceLeave: 'The text stays in this browser for its owner, for up to 7 days after it was typed.',
-  /** S-29's first line when gate 2 sent the person here (A page verdict, S-29). */
+  /** S-29's first line when gate 2 sent the person here. */
   forcedLead: 'You need to choose a new password before you continue.',
-  /** The line under the change-password heading (audit A 61). */
+  /** The line under the change-password heading. */
   changeLead: 'When you change your password, you are signed out on every device, including this one. Then sign in with your new password.',
 });
 

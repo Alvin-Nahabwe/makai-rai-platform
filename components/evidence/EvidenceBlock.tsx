@@ -41,7 +41,7 @@ export type EvidenceBlockProps = {
   decisionCard?: boolean;
   /** The decision card only: evidence the form holds that the block cannot name (EvidenceBlockView). */
   keptCount?: number;
-  /** The decision form only: "Save without" beside the uploading files while no Save waits (plan 1C C5; EvidenceBlockView). */
+  /** The decision form only: "Save without" beside the uploading files while no Save waits (EvidenceBlockView). */
   saveWithout?: { label: string; onPress: () => void } | null;
   /**
    * The platform's public origin, read on the server (VersionEvidenceList `platformOrigin`): a link to its host is not

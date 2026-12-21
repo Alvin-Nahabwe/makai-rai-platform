@@ -24,7 +24,7 @@ export function rewordedQuestionIds(
   load: (semver: string) => LoadedContent = loadContent,
 ): string[] {
   const ids: string[] = [];
-  // One read per content version, not per decision (loadContent re-reads the index each call; SI-5).
+  // One read per content version, not per decision (loadContent re-reads the index each call).
   const loaded = new Map<string, LoadedContent>();
   const once = (semver: string): LoadedContent => {
     let c = loaded.get(semver);

@@ -1,7 +1,7 @@
 import { STAGES, type Stage } from '@/types/record';
 import type { AreaLineRef, FindingView } from '@/types/api';
 
-/** A finding to close by a decision: a shortfall (earlier) finding with the version that closes it, or an area finding with its line set (design §6.5). */
+/** A finding to close by a decision: a shortfall (earlier) finding with the version that closes it, or an area finding with its line set. */
 type ToClose =
   | (FindingView & { reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string })
   | (FindingView & { reason: 'area_in_place'; findingId: string; lines: readonly AreaLineRef[] });
@@ -9,13 +9,13 @@ type Closing = FindingView & ({ decisionVersionId: string } | { findingId: strin
 type StageGroup = { noMitigation: FindingView[]; overdue: FindingView[]; other: FindingView[] };
 
 /**
- * Where a finding sorts inside its group on S-14 (findings release design §7 S-14): team findings close each list; then
+ * Where a finding sorts inside its group on S-14: team findings close each list; then
  * must-have before good practice (a finding with no tier after both); then more short lines first; then the area's place in
  * running content.
  */
 export interface FindingRank { team: boolean; tier: 'must-have' | 'good-practice' | null; shortLines: number; areaOrder: number }
 
-/** S-14's groups, in UX-15's order (SRS line 2322). */
+/** S-14's groups, in UX-15's order. */
 export interface FindingGroups {
   decisionDone: Closing[];
   decisionWithdrawn: Closing[];
@@ -33,7 +33,7 @@ const oldestFirst = (x: FindingView, y: FindingView) => x.raisedAt.localeCompare
  * mitigations, then the rest), then "Accepted risks to look at again", then closed, then withdrawn. Each finding is in
  * exactly one group: a finding to close by a decision is in its toClose group only, a finding on the look-again list in
  * that group only, and a withdrawn finding never in an open or closed group (FR-FND-07). Within a group the oldest
- * raised comes first; given `rank` (design §7 S-14), `FindingRank`'s order comes before that, and every finding must have one.
+ * raised comes first; given `rank`, `FindingRank`'s order comes before that, and every finding must have one.
  * An area finding to close lands under "Decision now done" with its line set. Pure: the inputs are `listFindings`,
  * `findingsToCloseByDecision` and `acceptedRisksToLookAgain`.
  */

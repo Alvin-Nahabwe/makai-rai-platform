@@ -14,7 +14,7 @@ import { expectNoHorizontalScroll } from './helpers/reflow';
 /**
  * J-11 on S-18 (FR-DOC-06, FR-DOC-07; UX-29, M-36; NFR-A11Y-02, NFR-A11Y-05): copy a document's text and withdraw it with the keyboard
  * alone. The fixture organisation of e2e/fixtures/manifest.ts; the data card is issued through the real route as the admin seat
- * (DOC-a's flow is `documents.spec.ts`), and the owner seat withdraws it on the screen.
+ * (the document flow is `documents.spec.ts`), and the owner seat withdraws it on the screen.
  */
 const REASON = 'Sent to the wrong committee.';
 
@@ -254,7 +254,7 @@ test('FR-DOC-07 NFR-SEC-11: when the clipboard refuses, Copy as text shows the t
 });
 
 test('FR-DOC-01 (MP-04): an issued mitigation plan lists, for a finding raised from a decision, the controls of its question\'s risk areas', async ({ baseURL }) => {
-  // Workshop walk 2, N3: such a finding has no risk area of its own, and MP-04 printed "None". Issued as the owner seat, so the admin
+  // Such a finding has no risk area of its own, and MP-04 printed "None". Issued as the owner seat, so the admin
   // seat's issue budget above is untouched.
   test.setTimeout(120_000);
   const base = `/api/v1/orgs/${org.slug}/projects`;

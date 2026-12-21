@@ -10,13 +10,13 @@ import { signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/
 import { validateContentVersion } from '@/lib/content/validate';
 import { buildRegistryMigration } from '../../scripts/content/registry-release';
 
-// It reads the real bundle (contract "Content bundle"): the running version, its sign-offs and its migration.
+// It reads the real bundle: the running version, its sign-offs and its migration.
 vi.unmock('@/lib/content/root');
 
 /**
- * The one command that writes a content version's registry migration (NFR-MNT-07, SRS line 3344) and CI's check
+ * The one command that writes a content version's registry migration (NFR-MNT-07) and CI's check
  * that every committed content migration is what the command writes today. The command and the function run on
- * temporary repositories holding a copy of H0's fixture bundle, the 4.0.0 baseline and the real migrations; only
+ * temporary repositories holding a copy of the fixture bundle, the 4.0.0 baseline and the real migrations; only
  * the last three cases read the real content.
  */
 
@@ -71,7 +71,7 @@ function tempRepo(semver: string, o: { signed: boolean; at?: string }): string {
 /**
  * The deprecation list a fixture generation in `root` must carry: 3.0.0, 3.0.1 and 4.0.0 (the three hand-written registry
  * migrations), then the semver each content migration the repository holds registers, in folder order. Read from the
- * copied migrations, so it holds before and after C-TXT commits content 5.0.0's migration.
+ * copied migrations, so it holds before and after content 5.0.0's migration is committed.
  */
 function expectedDeprecations(root: string): string {
   const content = readdirSync(join(root, 'prisma', 'migrations')).filter((d) => CONTENT_DIR.test(d)).sort()
@@ -85,7 +85,7 @@ function sign(dir: string, at: string): void {
     return { batch, approver: 'Owner', at, sha256: signOffHash(p), items: signOffItems(p) };
   }) });
 }
-/** The command as C-TXT runs it, its output colourless (NO_COLOR, no FORCE_COLOR) and stripped of escapes before it is matched. */
+/** The command, its output colourless (NO_COLOR, no FORCE_COLOR) and stripped of escapes before it is matched. */
 function command(args: string[]): { status: number | null; out: string } {
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1' };
   delete env.FORCE_COLOR;
@@ -104,9 +104,9 @@ describe('the content registry migration command', () => {
     expect(a.dir).toBe('prisma/migrations/29991231000000_content_0_0_1_fixture');
     expect(a.sql).toContain("VALUES ('fv_0_0_1_fixture', '0.0.1-fixture', ");
     expect(a.sql).toContain("'2026-10-31T20:30:00.000Z', 'published');");   // publishedAt: the latest sign-off time
-    // The list follows the copied migrations: whatever content migrations the repository holds (C-TXT's 5.0.0 once it
+    // The list follows the copied migrations: whatever content migrations the repository holds (the 5.0.0 one once it
     // is committed) are read above, and a later one is added here under a name the repository can never hold (9.9.9,
-    // stamped just before the fixture's), so the case passes before and after C-TXT's commit.
+    // stamped just before the fixture's), so the case passes before and after that commit.
     const withLater = tempRepo('0.0.1-fixture', { signed: true });
     mkdirSync(join(withLater, 'prisma/migrations/29991230000000_content_9_9_9'));
     writeFileSync(join(withLater, 'prisma/migrations/29991230000000_content_9_9_9/migration.sql'),
@@ -122,7 +122,7 @@ describe('the content registry migration command', () => {
     const before = readdirSync(join(root, 'prisma/migrations')).sort();
     const r = command(['0.0.1-fixture', '20200101000000', '--root', root]);
     expect(r.status).toBe(1); expect(r.out).toMatch(/signoff|sign-off/i); expect(r.out).toMatch(/stamp/);
-    // Nothing written: the copied migrations (C-TXT's among them once committed) are as they were, and no folder of
+    // Nothing written: the copied migrations (the 5.0.0 one among them once committed) are as they were, and no folder of
     // the version given exists.
     expect(readdirSync(join(root, 'prisma/migrations')).sort()).toEqual(before);
     expect(before.some((d) => d.endsWith('_content_0_0_1_fixture'))).toBe(false);
@@ -152,7 +152,7 @@ describe('the content registry migration command', () => {
     const root = tempRepo('0.0.1-fixture', { signed: true });
     const own = buildRegistryMigration(root, '0.0.1-fixture', '29991231000000');
     mkdirSync(join(root, own.dir)); writeFileSync(join(root, own.dir, 'migration.sql'), own.sql);
-    // another unit's migration with a later stamp, and a later content version registered after this one
+    // another migration with a later stamp, and a later content version registered after this one
     mkdirSync(join(root, 'prisma/migrations/29991231000100_org_step')); writeFileSync(join(root, 'prisma/migrations/29991231000100_org_step/migration.sql'), 'SELECT 1;\n');
     mkdirSync(join(root, 'prisma/migrations/29991231000200_content_9_9_9'));
     writeFileSync(join(root, 'prisma/migrations/29991231000200_content_9_9_9/migration.sql'),

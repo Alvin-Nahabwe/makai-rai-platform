@@ -76,7 +76,7 @@ export function StatusLine({ children, ref }: { children?: ReactNode; ref?: Ref<
   return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1} className={ref === undefined ? undefined : 'finding-status-focusable'}>{has ? children : null}</div>;
 }
 
-/** The summary a failed Save shows and takes focus (WCAG 3.3.1; the forms guide: "Block and route focus"): one link per field. */
+/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field. */
 export function ErrorSummary({ summary, errors, focusKey, prefix = '' }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string }): ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (errors.length > 0) ref.current?.focus(); }, [focusKey]);   // eslint-disable-line react-hooks/exhaustive-deps -- only a new Save press moves focus
@@ -90,7 +90,7 @@ export function ErrorSummary({ summary, errors, focusKey, prefix = '' }: { summa
 }
 
 /**
- * A labelled control with its help and error linked by `aria-describedby` (the forms guide), drawn with the kit's field
+ * A labelled control with its help and error linked by `aria-describedby`, drawn with the kit's field
  * parts (`div.ui-field`, `FieldLabel`, `FieldHint`, `FieldError`). It stays for the controls the kit's own fields cannot
  * carry with the same ids: the help's id is `<id>-help` (the kit's is `<id>-hint`), and the control is the caller's,
  * which wears the kit's class (`ui-input`, `ui-textarea`, `ui-select`).
@@ -194,7 +194,7 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
     if (focusStatus > 0) statusLine.current?.focus();
   }, [focusStatus]);
   // The refresh after the outcome commits the finding's new state, and with it content drawn above the line (after a reopen, the
-  // open finding's accept form). The line keeps focus but can end up off screen (Task 13 review I-1, WCAG 2.4.3), so once the new
+  // open finding's accept form). The line keeps focus but can end up off screen (WCAG 2.4.3), so once the new
   // state has rendered, a focused line is brought back into view; the nearest edge, so a line already in view does not move.
   useEffect(() => {
     if (statusLine.current !== null && document.activeElement === statusLine.current) statusLine.current.scrollIntoView({ block: 'nearest' });
@@ -206,16 +206,16 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
   const withdraw = useFindingWrite(`${base}/withdrawal`, KEPT_IN_FORM, C.withdrawAction);
   const reopen = useFindingWrite(`${base}/reopen`, KEPT_IN_FORM, C.reopenSubmit);
   const w = open === 'reopen' ? reopen : withdraw;
-  // The accept form reports its saved line here, so it survives the refresh that remounts the form behind its trigger (CR-1).
+  // The accept form reports its saved line here, so it survives the refresh that remounts the form behind its trigger.
   const accept = isValidElement(p.acceptForm)
     ? cloneElement(p.acceptForm as ReactElement<{ onAccepted?: (t: ReactNode) => void }>, { onAccepted: (t: ReactNode) => { setMessage(t); setFocusStatus((n) => n + 1); } })
     : p.acceptForm;
 
-  // Opening the confirmation or the reopen form puts focus on its first field, the reason (X-4); Cancel puts it back on what opened it.
+  // Opening the confirmation or the reopen form puts focus on its first field, the reason; Cancel puts it back on what opened it.
   useEffect(() => {
     if (open !== null) reasonBox.current?.focus();
   }, [open]);
-  // A refused submit moves focus to the summary's title, as the forms guide asks ("Block and route focus").
+  // A refused submit moves focus to the summary's title.
   useEffect(() => {
     if (attempt > 0 && errors.length > 0) summaryTitle.current?.focus();
   }, [attempt]);   // eslint-disable-line react-hooks/exhaustive-deps -- only a new submit moves focus

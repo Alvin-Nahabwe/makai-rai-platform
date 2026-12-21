@@ -16,7 +16,7 @@ import {
  *
  * A row COUNTS for kind k when it is granted, not voided, of `CONSENT_TYPE_FOR[k]`, and its
  * (version, textHash) equals a version of `legalTextHistory(k)`. So a pre-v1 row (version '1.0',
- * no hash) never counts: the words it accepted cannot be shown (SRS call 4, line 5711).
+ * no hash) never counts: the words it accepted cannot be shown.
  *
  * A kind is CURRENT when a counting row is of the current version. Otherwise it is MISSING when no
  * row counts, or when any version newer than the newest counted one is `acceptance: required`
@@ -82,7 +82,7 @@ export type AcceptanceChange = { kind: AcceptedKind; current: LegalTextVersion; 
 /**
  * What S-05 shows: each text that is not current for the account, in `ACCEPTED_KINDS` order, with its current
  * version, the newest version a counting row of the account's is of (null when none counts: a first acceptance, or pre-v1
- * rows), and its state by the rules above. Only the caller's own rows are read (`rowsOf`, `accountId`; T7.1).
+ * rows), and its state by the rules above. Only the caller's own rows are read (`rowsOf`, `accountId`).
  */
 export async function acceptanceChanges(userId: string): Promise<AcceptanceChange[]> {
   const rows = await rowsOf(userId);
@@ -103,8 +103,8 @@ export async function offeredAcceptances(userId: string): Promise<LegalTextVersi
 
 /**
  * The rows that record acceptance of the current version of each kind: version and hash from the
- * registry at write time, never from a caller, and no client address (SRS 9.5 step 6, line 3690).
- * Pure, so route 31 inserts them inside its own transaction.
+ * registry at write time, never from a caller, and no client address (SRS 9.5 step 6).
+ * Pure, so `registerFromInvitation` (lib/data/preauth.ts) inserts them inside its own transaction.
  */
 export function acceptanceRows(userId: string, kinds: readonly AcceptedKind[]): Prisma.ConsentRecordCreateManyInput[] {
   return kinds.map((kind) => {
@@ -114,7 +114,7 @@ export function acceptanceRows(userId: string, kinds: readonly AcceptedKind[]): 
 }
 
 /**
- * Threat A5 (FR-ACC-03): an acceptance counts only for the text the person was shown. When a posted
+ * An acceptance counts only for the text the person was shown (FR-ACC-03). When a posted
  * version is not the current one (a newer text was published after S-04 or S-05 rendered), this
  * throws 409 `legal_text_changed` with M-39's sentence for each such kind and `missing` naming
  * them, so the page reloads with the new text; nothing is written.

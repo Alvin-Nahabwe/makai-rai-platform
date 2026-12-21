@@ -18,12 +18,11 @@ import { InvitationRoute } from './InvitationRoute';
 export const metadata: Metadata = { title: pageTitle(ORG_COPY.titles.invitation) };
 
 /**
- * Public preview + acceptance entry point for an invitation link
- * (Task 8 brief property 5 / D-098). Deliberately NOT gated by
- * `requireIdentity()` — that redirects an anonymous visitor to `/login`
- * before they can see what org or role the link even names, which is the
- * wrong UX for a link whose whole point is to be followed by someone who
- * may not have an account yet.
+ * Public preview + acceptance entry point for an invitation link.
+ * Deliberately NOT gated by `requireIdentity()` — that redirects an
+ * anonymous visitor to `/login` before they can see what org or role the
+ * link even names, which is the wrong UX for a link whose whole point is to
+ * be followed by someone who may not have an account yet.
  *
  * `invitationByToken` fails closed (returns `null` for an expired, used,
  * revoked, replaced or unknown token, and for an archived organisation,
@@ -33,21 +32,18 @@ export const metadata: Metadata = { title: pageTitle(ORG_COPY.titles.invitation)
  * the client's three branches by who is signed in.
  *
  * Uses `tryResolveIdentity()` (lib/auth/identity.ts), not a direct `auth()`
- * import — fixed at the final Plan 1b review (CRITICAL-1): this page used
- * to import `auth` from `@/lib/auth` directly, which is exactly the raw
- * session ADR-0002 says application code must never touch. The ESLint ban
- * on that import had been silently defeated by a config collision (see
- * eslint.config.mjs), so nothing caught it. `tryResolveIdentity` keeps the
- * same soft-identity behaviour (an invalid/expired/revoked session is
+ * import: `auth` from `@/lib/auth` is exactly the raw session ADR-0002 says
+ * application code must never touch. `tryResolveIdentity` keeps the same
+ * soft-identity behaviour (an invalid/expired/revoked session is
  * "anonymous" here, not an error) without this page ever seeing the token.
  *
- * In the gate frame's public variant since plan 1B Task 6: the card says who invited the person, as
+ * In the gate frame's public variant: the card says who invited the person, as
  * what, what that role means (the vocabulary's sentence, plain text) and until when; the frame's route is this door's
  * steps. Signed out: Your details, Accept the terms, Join, following the new-account form's step (InvitationRoute in the
- * frame's routeSlot, ruling L5-28). The frame is GatePublicFrame and the card AuthCardBase, so the first visit carries
+ * frame's routeSlot). The frame is GatePublicFrame and the card AuthCardBase, so the first visit carries
  * neither the signed-in frame's sheet and code nor components/auth/auth.css, and the route is drawn on the server (the
- * lean frame, owner, 15 Nov 15:35). Signed in as the invited email: Join alone when it is the one
- * step left, or Accept the terms then Join while one of the person's own acceptances is missing (route 32 asks for it
+ * lean frame). Signed in as the invited email: Join alone when it is the one
+ * step left, or Accept the terms then Join while one of the person's own acceptances is missing (`/api/v1/invitations/[token]` asks for it
  * first). Signed in as someone else (M-24) and an unusable link: none.
  */
 const JOIN_ROUTE: readonly GateStop[] = [{ label: INVITATION_COPY.stops.join, state: 'current' }];

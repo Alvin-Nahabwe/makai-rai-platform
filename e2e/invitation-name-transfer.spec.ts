@@ -11,7 +11,7 @@ import { prefetchSplit } from './helpers/prefetchSplit';
 test.afterEach(closeOpenedContexts);
 
 /**
- * NFR-PERF-02 (SRS line 3195): every public page transfers at most 220 KB on a first visit, 220000 bytes. S-04, the
+ * NFR-PERF-02: every public page transfers at most 220 KB on a first visit, 220000 bytes. S-04, the
  * invitation page, shows the inviter's name in Overpass (app/(public)/invitations/[token]/page.tsx). Ugandan
  * and other African names are written with latin-ext letters such as U+014B (Luganda's eng); one such letter would
  * fetch the whole latin-ext file (46,080 B for Overpass; 60,048 B for the Source Sans 3 it replaced, which put the page at
@@ -21,10 +21,10 @@ test.afterEach(closeOpenedContexts);
  *
  * The count is every byte the browser received for the page itself from navigation to `networkidle` in a fresh context,
  * as e2e/first-visit-transfer.spec.ts counts it: CDP `Network.loadingFinished` `encodedDataLength` for a request that
- * finished. Responses for pages prefetched in the background are not part of it (NFR-PERF-02's clause, the owner's
- * decision of 27 Nov 2026, "Exclude prefetches, back to 300 KB (Recommended)"): a request the Next.js router sends with
- * its `next-router-prefetch` header is left out and reported beside the count (`prefetch_bytes_not_counted`), by the
- * split both specs share (e2e/helpers/prefetchSplit.ts); a redirect's own response is counted as that spec counts it.
+ * finished. Responses for pages prefetched in the background are not part of it (NFR-PERF-02's clause): a request the
+ * Next.js router sends with its `next-router-prefetch` header is left out and reported beside the count
+ * (`prefetch_bytes_not_counted`), by the split both specs share (e2e/helpers/prefetchSplit.ts); a redirect's own
+ * response is counted as that spec counts it.
  * A Link prefetch can also end aborted (`net::ERR_ABORTED`): on CI's Chrome Headless Shell every prefetch of S-04's
  * links did (run 41948739222), on a local Chrome none did. Such a request gets no
  * `loadingFinished`, so the bytes it did receive are counted from its `responseReceived` header bytes and
@@ -45,7 +45,7 @@ function isAbandonedPrefetch(url: string, headers: Record<string, string>, error
   return headers['next-router-prefetch'] !== undefined || new URL(url).searchParams.has('_rsc');
 }
 
-/** S-04's limit with an inviter name: owner's ruling of 15 Nov 2026 15:35 (box: "Raise the limit ~4 KB"): 224,000 B. */
+/** S-04's limit with an inviter name: 224,000 B. */
 const S04_BUDGET = 224_000;
 /**
  * The stylesheets S-04's first visit receives, exactly. The kit's sheets reach S-04 through styles entries
@@ -53,7 +53,7 @@ const S04_BUDGET = 224_000;
  * __tests__/lint/invitation-kit-sheets.test.ts read the source). That an entry's sheets are served as one file is
  * measured, not derived (components/ui/formStyles.ts), so the built page is checked here: the next/font sheet with
  * Icon.css, globals.css, Button.css with Dialog.css, the four form sheets in one file, and the gate frame's public sheet
- * (components/layout/gate.css, drawn by GatePublicFrame: owner's R6 and the 15 Nov 15:35 ruling). An exact figure, so a join
+ * (components/layout/gate.css, drawn by GatePublicFrame). An exact figure, so a join
  * that forms by chance is noticed as well as a split; and by content, so a split and a join at once are noticed too.
  */
 const S04_STYLESHEETS = 5;
@@ -90,7 +90,7 @@ for (const { language, inviter, letters, clientIp } of CASES) test(`NFR-PERF-02:
   const fx = await buildOrg({ label: `name-transfer-${language.toLowerCase()}` });
   await testDb.user.update({ where: { id: fx.members.owner.userId }, data: { name: inviter } });
 
-  // Sign the owner in on the form and create the invitation over route 25, the only place the raw token appears.
+  // Sign the owner in on the form and create the invitation over POST /api/v1/orgs/<slug>/members, the only place the raw token appears.
   const signIn = await browser.newContext({ baseURL, extraHTTPHeaders: { 'x-forwarded-for': clientIp } });
   let token: string;
   try {

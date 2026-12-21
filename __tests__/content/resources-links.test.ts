@@ -1,10 +1,7 @@
-// The resource links on the 28 controls of content 5.0.0 (CG-03 to CG-09, FR-PUB-03, OD-21).
+// The resource links on the 28 controls of content 5.0.0 (CG-03 to CG-09, FR-PUB-03).
 //
-// Content-unit test: it reads data/content/5.0.0/assessmentAreas.json with `fs` and never calls
-// `loadContent` on the real bundle. It names no question id, only control ids (00-contract.md,
-// "Content bundle", gap G088). It starts, deliberately, before that file can be edited: until the
-// 5.0.0 areas file exists every case below fails on ENOENT, and once it exists they fail on the
-// links that are still missing.
+// It reads data/content/5.0.0/assessmentAreas.json with `fs` and never calls
+// `loadContent` on the real bundle. It names no question id, only control ids.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -42,8 +39,8 @@ const parse = (u: string): URL | null => {
 };
 
 const TECHNICAL = ['C-03', 'C-04', 'C-05', 'C-10', 'C-13', 'C-14', 'C-15', 'C-16', 'C-18', 'C-21'];
-const NO_TEMPLATE_NO_NOTEBOOK = ['C-06', 'C-08', 'C-09', 'C-12', 'C-20', 'C-22', 'C-23', 'C-24', 'C-27']; // SRS line 4250
-/** The ten controls whose resource in 4.0.0 was the Playbook landing page (SRS line 4252). */
+const NO_TEMPLATE_NO_NOTEBOOK = ['C-06', 'C-08', 'C-09', 'C-12', 'C-20', 'C-22', 'C-23', 'C-24', 'C-27'];
+/** The ten controls whose resource in 4.0.0 was the Playbook landing page. */
 const PLAYBOOK_CONTROLS = ['C-01', 'C-02', 'C-07', 'C-08', 'C-09', 'C-22', 'C-23', 'C-24', 'C-26', 'C-28'];
 
 const isPlaybookLanding = (u: URL): boolean => {
@@ -56,7 +53,7 @@ const isPlaybookFunctionPage = (u: URL): boolean =>
   u.host === 'airc.nist.gov' && !isPlaybookLanding(u) && /^(govern|map|measure|manage)$/i.test(u.pathname.replace(/\/+$/, '').split('/').pop() ?? '');
 
 /**
- * Every host a control resource may point to (R2): the project's or publisher's own site. Adding a
+ * Every host a control resource may point to: the project's or publisher's own site. Adding a
  * host is a visible change to this list, and the review of the links reads each new entry.
  * A host that many projects share (github.com, pypi.org, doi.org, arxiv.org, huggingface.co) is
  * listed too, but a host check cannot tell one project's page on it from another's; the review
@@ -100,7 +97,6 @@ const OFFICIAL_HOSTS: Record<string, string> = {
   'docs.cloud.google.com': 'Google Cloud documentation: MLOps guide, retraining triggers (C-22)',
   'sre.google': 'Google Site Reliability Engineering: canarying releases (C-23)',
   'www.elementsofai.com': 'Elements of AI: free course by the University of Helsinki and MinnaLearn (C-27)',
-  // Added for owner answer A3 (OD-21 (a)).
   'www.equator-network.org': 'EQUATOR Network (OD-21)',
 };
 
@@ -124,7 +120,7 @@ describe('control resource links (CG-03 to CG-09, FR-PUB-03, OD-21)', () => {
       (u.host === 'github.com' && u.pathname.toLowerCase().startsWith('/trusted-ai/adversarial-robustness-toolbox'));
     expect(res('C-18').some((r) => isArt(new URL(r.url)))).toBe(true);
     // The project's repository, where its releases are: the readthedocs build is headed 1.17.0 and has no
-    // stable version, while SRS CG-03 (line 4261) records 1.20.1.
+    // stable version, while SRS CG-03 records 1.20.1.
     const art = res('C-18').filter((r) => isArt(new URL(r.url)));
     expect(art.map((r) => [r.url, r.title, r.type])).toEqual([
       ['https://github.com/Trusted-AI/adversarial-robustness-toolbox', 'Adversarial Robustness Toolbox (GitHub)', 'tool'],
@@ -251,7 +247,7 @@ describe('control resource links (CG-03 to CG-09, FR-PUB-03, OD-21)', () => {
   });
 
   it('CG-06 FR-PUB-01: resource titles make no claim and hold no dash', () => {
-    // The FR-PUB-01 phrase pattern (SRS line 1103), then the 7.5.1 character rules: no em or en dash,
+    // The FR-PUB-01 phrase pattern, then the 7.5.1 character rules: no em or en dash,
     // no curly quote, no emoji.
     const claim = /\bcomplian(ce|t)\b|\baudit(-ready| ready|ed)\b|aligned (to|with)\b|\bcertif(y|ied|ication)\b|\baccredit|\bscores?\b|cannot see your records/i;
     const characters = /[–—‘’“”]|\p{Extended_Pictographic}/u;

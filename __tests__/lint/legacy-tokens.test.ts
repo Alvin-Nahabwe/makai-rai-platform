@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Plan 1A, Task 1 added a block of legacy names to app/globals.css so screens not yet restyled kept resolving their old
- * variables; Task 21 deleted that block on 15 November 2026. Two properties keep it gone.
+ * A block of legacy names in app/globals.css once kept screens not yet restyled resolving their old
+ * variables; that block is deleted. Two properties keep it gone.
  *
  *  (a) Every `var(--x)` read in a tracked stylesheet or source file resolves to a name defined in globals.css, or to a
  *      name in EXTERNAL below, each with the file that defines it. The test fails when that file stops defining it.

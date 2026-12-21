@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import type { BrowserContext, Page, Route } from '@playwright/test';
 
 /**
- * Shell links (the sidebar, the footer, the public header) whose page another unit has not built yet, so the link answers 404
- * until that unit merges. The shell is built before them (SRS 7.1.1 lists the items), and each producer deletes its entry in the
+ * Shell links (the sidebar, the footer, the public header) whose page has not been built yet, so the link answers 404
+ * until the page merges. The shell is built before them (SRS 7.1.1 lists the items), and each producer deletes its entry in the
  * commit that adds its page: the check below fails, naming the entry, as soon as `pageFile` exists, so nothing here outlives the
  * page it stands for.
  *
@@ -19,7 +19,7 @@ import type { BrowserContext, Page, Route } from '@playwright/test';
 export type PendingLinkTarget = { pattern: RegExp; pageFile: string; producer: string };
 
 export const PENDING_LINK_TARGETS: PendingLinkTarget[] = [
-  // Linked from S-16 and S-17 (REV-b) before their pages exist (C4 RE-2): each producer deletes its entry when it adds the page.
+  // Linked from S-16 and S-17 before their pages exist: each producer deletes its entry when it adds the page.
 ];
 
 /** The entry for this URL pathname, or undefined. */

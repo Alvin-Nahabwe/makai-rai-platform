@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * The end of a stage (path to outputs, design G3): where saving the last question of a stage lands, and where the stage page and
+ * The end of a stage (path to outputs): where saving the last question of a stage lands, and where the stage page and
  * the last question link back to. It reads only (the stage page's read and the working report's), and holds no form: the one
  * control that writes is the seal step, for the roles that may use it.
  */

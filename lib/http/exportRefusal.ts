@@ -1,6 +1,6 @@
 /**
- * Where a refused export goes back to (contract Routes row 20, owner question B4): S-20's page of the same
- * scope, with the reason in the query. The proxy builds it for the hourly limit (`rate_limited`) and EXP's
+ * Where a refused export goes back to: S-20's page of the same
+ * scope, with the reason in the query. The proxy builds it for the hourly limit (`rate_limited`) and the export
  * handler for the platform-wide cap (`export_busy`), both through this one function so they cannot disagree.
  *
  * Pure, and the only place the shapes of a slug and a project id are written for this purpose. The slug and
@@ -8,9 +8,9 @@
  * unchecked; `null` means "do not redirect, keep the JSON 429".
  */
 
-/** The alphabet `deriveSlug` produces (lib/data/preauth.ts:462-474). */
+/** The alphabet `deriveSlug` produces (lib/data/preauth.ts). */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** Prisma's `uuid()` ids, lower case (prisma/schema.prisma:101). */
+/** Prisma's `uuid()` ids, lower case (prisma/schema.prisma). */
 const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function exportRefusalLocation(
@@ -24,7 +24,7 @@ export function exportRefusalLocation(
   return `/orgs/${slug}/projects/${projectId}/export?refused=${reason}`;
 }
 
-/** Why the working report page was given back a refused download (fix wave item 8; silent-failure audit I1). A closed set. */
+/** Why the working report page was given back a refused download. A closed set. */
 export type ReportRefusal = 'report_busy' | 'rate_limited' | 'part' | 'not_found' | 'internal_error';
 const REPORT_REFUSALS: ReadonlySet<string> = new Set<ReportRefusal>(['report_busy', 'rate_limited', 'part', 'not_found', 'internal_error']);
 /** A support reference as lib/http/supportReference.ts makes it: eight lowercase hexadecimal characters. */

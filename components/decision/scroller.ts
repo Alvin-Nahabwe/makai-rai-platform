@@ -1,7 +1,7 @@
 /**
- * The box that scrolls the decision card, found once for the save row (T10, 15 Nov 2026). The row is sticky against it
+ * The box that scrolls the decision card, found once for the save row. The row is sticky against it
  * on wide screens, its scroll padding keeps a focused field above the row (SC 2.4.11), and its visible edges are the
- * "screen" the row's geometry is read against. Which box that is depends on the layout: lane 3's `div.page-frame` from
+ * "screen" the row's geometry is read against. Which box that is depends on the layout: `div.page-frame` from
  * 1024 px (components/layout/shell.css), the document below. It is read from computed style, the nearest ancestor whose
  * block overflow lets it scroll (as a sticky box finds its scroll container), not from a class, so a layout that moves
  * the page's scroll to another box is still found. The document element itself is never taken from style: `html` has

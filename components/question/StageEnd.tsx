@@ -32,7 +32,7 @@ function marked(words: string, name: string, term: VocabularyEntry): ReactElemen
   const at = words.indexOf(name);
   if (at < 0) return null;
   // One element: inside a button (a flex box with a gap) loose text beside the term would be three flex items, the gap doubling the
-  // spaces round the term ("Open the  working report"; Task 5 plain fix).
+  // spaces round the term ("Open the  working report").
   return <span className="stage-end__label">{words.slice(0, at)}<Term of={term}>{name}</Term>{words.slice(at + name.length)}</span>;
 }
 
@@ -43,24 +43,24 @@ export type StageEndProps = {
   orgSlug: string; projectId: string; projectName: string; projectArchived?: boolean; stage: Stage; takenAt: UtcInstant;
   rows: readonly StageRow[]; marks: Readonly<Record<string, StatusMarkKind>>;
   summary: WorkingReportSummary;
-  /** The stages that apply to this project (G7). The next stage offered is the first that applies after this one. */
+  /** The stages that apply to this project. The next stage offered is the first that applies after this one. */
   applies: ReadonlySet<Stage>;
   /** Whether the viewer may record: "Start <next stage>" for them, "View <next stage>" at the same address for everyone else. */
   canWrite: boolean;
   /** Whether the running content holds the question in the stage; an item on one it does not hold is text, as its page would be not-found. */
   hasQuestion: (stage: Stage, questionId: string) => boolean;
   sealStep: SealStepState;
-  /** The "saved" line a clean Save leaves when it led here (answer cost, design 2 item 3): above the heading, and it takes focus. */
+  /** The "saved" line a clean Save leaves when it led here: above the heading, and it takes focus. */
   arrival?: ReactNode;
 };
 
 /**
- * The end of a stage (path to outputs, design G3; owner's choice B: at the end of a stage, the report leads). Saving the last
+ * The end of a stage, where the report leads. Saving the last
  * question of a stage lands here, and the stage page and the last question link back to it. It says where the project stands,
  * in this order: the draft line (so a screenshot never reads as sealed), the stage's tally in words, the first three of this
  * stage's open items under page 1's risk-area groups (with controls only when page 1 shows them), the primary action "Open the
  * working report", then the next stage and the seal step for the viewer's role. A role that cannot record sees "View" for the
- * next stage, so no control is offered that the role cannot use (anti-goal 4). It reads only; nothing here writes.
+ * next stage, so no control is offered that the role cannot use. It reads only; nothing here writes.
  */
 export function StageEnd(p: StageEndProps): ReactElement {
   const base = `/orgs/${p.orgSlug}/projects/${p.projectId}`;
@@ -71,7 +71,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
   // First uses on this screen, in reading order, each defined beside it: a risk area at the heading of the items that have none,
   // a control at the first "Suggested controls", the working report at the "more" line when there is one and else at the action.
   const firstControls = p.summary.controlsShown ? firstControlsAt(groups) : null;
-  // `ofArea`: the area's own list, after its items, in a block under its own heading (the owner, 2 Dec 2026, "Match both").
+  // `ofArea`: the area's own list, after its items, in a block under its own heading.
   const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => (
     <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
       {ofArea ? <h4 className="stage-end__ways">{FINDINGS_COPY.finding.ways}</h4> : null}
@@ -90,7 +90,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
       {p.arrival ?? null}
       <h1>{E.heading}</h1>
       <p className="stage-end__draft" data-report-draft>{draftLine(p.takenAt)}</p>
-      {/* This stage's recorded answers the draft leaves out (fix wave item 10), as page 1 says the project's. */}
+      {/* This stage's recorded answers the draft leaves out, as page 1 says the project's. */}
       {p.summary.omittedByStage[p.stage] > 0 ? <p>{WORKING_REPORT_PAGE.omitted(p.summary.omittedByStage[p.stage])}</p> : null}
 
       <section className="stage-end__stage" aria-labelledby="stage-end-stage">
@@ -110,7 +110,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
             <ul className="stage-end__items" role="list">
               {g.items.map((i) => (
                 <li key={i.itemId} className="stage-end__item" data-open-item>
-                  {/* An item with no question of its own (an area finding with no short line, design §7; a team finding about no
+                  {/* An item with no question of its own (an area finding with no short line; a team finding about no
                       question) links to its finding's page; one on a question running content holds, to the question. */}
                   {i.questionId === null
                     ? <ListLink href={`${base}/findings/${i.findingId}`}>{i.title}</ListLink>
@@ -122,7 +122,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
                 </li>
               ))}
             </ul>
-            {/* As page 1: with area findings, the area's controls once, after its items (the owner, 2 Dec 2026, "Once per area"). */}
+            {/* As page 1: with area findings, the area's controls once, after its items. */}
             {p.summary.controlsShown && g.controls.length > 0 ? controlList(groupKey(g), g.controls, true) : null}
           </div>
         ))}

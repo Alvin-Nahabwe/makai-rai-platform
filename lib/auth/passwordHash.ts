@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Worker } from 'node:worker_threads';
 
 /**
- * bcryptjs's `compare` and `hash`, run on worker threads (FR-ACC-05, coordinator ruling: option 1). bcryptjs is pure
+ * bcryptjs's `compare` and `hash`, run on worker threads (FR-ACC-05). bcryptjs is pure
  * JavaScript, so on the main thread one cost-12 comparison held the event loop for about 250 ms and four at once for about
  * a second, and every other request waited behind them (a health read's p95 was about 1 s during a sign-in burst). Here
  * the main thread only posts a message and waits.
@@ -81,7 +81,7 @@ export function createPasswordHashPool(o: { size: number; workerPath?: string; t
       if (slot.worker !== worker || !slot.job || m.id !== slot.jobId) return;
       const job = finish(slot)!;
       if (m.error !== undefined) job.reject(new Error(`password hash failed: ${m.error}`));
-      // A compare answers a boolean and a hash a string; anything else is refused, never read as a match (C4 m3).
+      // A compare answers a boolean and a hash a string; anything else is refused, never read as a match.
       else if (typeof m.value !== (job.op === 'compare' ? 'boolean' : 'string')) job.reject(new Error(`password hash worker answered the wrong type for ${job.op}`));
       else job.resolve(m.value as never);
       pump();
@@ -95,12 +95,12 @@ export function createPasswordHashPool(o: { size: number; workerPath?: string; t
   /**
    * Gives idle slots the queued jobs, those with a live worker first. A worker that cannot start (`new Worker` throws synchronously, e.g. EAGAIN when
    * the process is out of threads) rejects the job it was to take, and the next job is tried, so no job is left
-   * waiting for a wake-up that never comes and no sign-in holds its admission slot forever (C4 pool re-review m1).
+   * waiting for a wake-up that never comes and no sign-in holds its admission slot forever.
    */
   function pump(): void {
     while (!closed && queue.length > 0) {
-      // An idle slot with a live worker first, so a slot whose restart fails never turns a job away from a healthy one
-      // (final review m-A). Every turn either takes a job or returns, so this ends.
+      // An idle slot with a live worker first, so a slot whose restart fails never turns a job away from a healthy one.
+      // Every turn either takes a job or returns, so this ends.
       const slot = slots.find((s) => !s.job && s.worker) ?? slots.find((s) => !s.job);
       if (!slot) return;
       const job = queue.shift()!;

@@ -12,8 +12,8 @@ import { TERM_DONE, TERM_PARTLY, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TER
 import { tallyOfRows, tallyParts } from '@/lib/question/route';
 
 /**
- * All questions, the stage page, as the route's page variant (plan 1C Task 3; owner's answer R1, 15 November 2026; lane 1
- * Task 2), rendered from fixture data without a database: every question a row on one line (its mark, the question in
+ * All questions, the stage page, as the route's page variant, rendered from fixture data without a database: every
+ * question a row on one line (its mark, the question in
  * words, its code and its status in words), the topics quiet headings along the line, the stage's tally in words with
  * marks, and the "Show" filter keeping its native radios. vitest runs in `node` with no jsdom, so effects do not run here: what the
  * list does after reading storage is driven in a browser by e2e/recording-loop.spec.ts.
@@ -168,13 +168,13 @@ describe('All questions: the page\'s head', () => {
     const h = render(d);
     expect(h).toContain(`<p class="stage-route__count" data-stage-summary="">${ROWS.length} questions</p>`);
     // Each part's words, without the tips' own text (a tip's button and its popover sentence are not the tally's words).
-    // Each item's RAW text (fix round 4, N3: nothing stripped but tags, so a hidden word inside would show): the count, its
+    // Each item's RAW text (nothing stripped but tags, so a hidden word inside would show): the count, its
     // words and, where the item has an (i), the tip's definition sentence (the closed popover's text), in that order.
     const raw = [...h.matchAll(/<li class="stage-route__tally-part">([\s\S]*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' '));
     const defs: Record<string, string> = { done: TERM_DONE.definition, partly: TERM_PARTLY.definition, scope_answered: TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION.definition };
     const parts = tallyParts(tallyOfRows(ROWS, d.marks));
     expect(raw).toEqual(parts.map((p) => `${p.n} ${p.word}${defs[p.kind] ?? ''}${p.extra === null ? '' : ` ${p.extra}`}`));
-    // One source for the personal data question's words (M-A3): the list copy.
+    // One source for the personal data question's words: the list copy.
     expect(parts.map((p) => `${p.n} ${p.word}${p.extra === null ? '' : ` ${p.extra}`}`).join(', '))
       .toBe(tallyWords(tallyOfRows(ROWS, d.marks)).replace(/\b1 answered\b/, STAGE_LIST_COPY.line.personalDataAnswered(1)));
     // Each part's mark is the kit's shape alone at 16 px, beside its words; no hidden words.

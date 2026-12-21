@@ -5,7 +5,7 @@ import { ROOT } from './helpers/repo-files';
 import { ENTRY_NAME, isKitSheet, read, resolveOf, specifiers } from './helpers/kit-styles';
 
 /**
- * NFR-PERF-02 (SRS line 3195), lane ruling X-7 of follow-up C: the kit stylesheets S-04 (the invitation page) loads on
+ * NFR-PERF-02: the kit stylesheets S-04 (the invitation page) loads on
  * its first visit arrive through styles entries (components/ui/<part>Styles.ts, one importer per sheet:
  * __tests__/lint/kit-styles-entries.test.ts). In every build measured, sheets that arrive only through one module were
  * one built file (components/ui/formStyles.ts); that is observed, not derived, and the built page is checked by

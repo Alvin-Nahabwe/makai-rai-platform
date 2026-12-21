@@ -1,4 +1,4 @@
-// The length measure for per-question wording. The owner's rule of 25 November 2026 ("Never longer, read aloud"): no question
+// The length measure for per-question wording. The rule is "Never longer, read aloud": no question
 // is longer than its own 5.1.0 text. The medians are measured and shown at the sittings, not tested.
 //
 //   node scripts/content/question-words.mjs <versionDir> [--against <baseVersionDir>]
@@ -7,9 +7,9 @@
 // against the base version (default: the 5.1.0 directory beside <versionDir>; a question the base lacks prints `5.1.0=none`),
 // and `longer than 5.1.0: none` or the longer ids. It exits 1 when a question is longer. A question's words are
 // words(text) + words(expectedPractice) + words(whyAsked) + words(the longest answerPrompt, or the reasonPrompt for a
-// question that has no answerPrompts, which is the gate). Words are split on single spaces, as in audit B section 8
-// (jq `split(" ")`), whose figure for 5.1.0 is 121. The median is over the questions; an even count takes the mean of the
-// two middle values.
+// question that has no answerPrompts, which is the gate). Words are split on single spaces (jq `split(" ")`); counted
+// that way, the median for 5.1.0 is 121. The median is over the questions; an even count takes the mean of the two
+// middle values.
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';

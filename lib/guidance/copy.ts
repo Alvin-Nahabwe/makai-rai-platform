@@ -1,6 +1,6 @@
 /**
- * The words of Guidance: the framework page (S-26), the controls page (S-27) and the research sources list on S-26
- * (copy audit D, EX1 to EX24, as ruled for plan 1A Task 19). Server only: no client file may import it.
+ * The words of Guidance: the framework page (S-26), the controls page (S-27) and the research sources list on S-26.
+ * Server only: no client file may import it.
  */
 export const GUIDANCE_COPY = Object.freeze({
   titles: Object.freeze({ framework: 'Framework', controls: 'Controls' }),
@@ -8,7 +8,7 @@ export const GUIDANCE_COPY = Object.freeze({
     heading: 'The question framework',
     /**
      * The lead's first sentence, then its two lines on risk areas and controls, each in three parts around its one defined
-     * term (B5): the page marks the term with `Term` and follows the line with its `Definition`. The ruled sentence "Each
+     * term: the page marks the term with `Term` and follows the line with its `Definition`. The sentence "Each
      * question links to a risk area, and each risk area to controls that reduce the risk." is split in two for that.
      */
     lead: (stages: number, topics: number) => `The questions are grouped into ${stages} stages and ${topics} topics.`,
@@ -19,8 +19,8 @@ export const GUIDANCE_COPY = Object.freeze({
     scope: Object.freeze({
       summary: 'What this framework covers, and what it does not',
       /**
-       * EX5, in parts: the second and fourth are shown in bold. The ruled "rank them" is refused by the claims pattern
-       * (lib/claims/pattern.ts, `rank`), so this holds the page's earlier words "put them in order" until it is ruled.
+       * In parts: the second and fourth are shown in bold. The wording "rank them" is refused by the claims pattern
+       * (lib/claims/pattern.ts, `rank`), so this holds the page's earlier words "put them in order".
        */
       predictive: Object.freeze([
         'These questions are for ',
@@ -55,7 +55,7 @@ export const GUIDANCE_COPY = Object.freeze({
   }),
   controls: Object.freeze({
     /**
-     * B5: under the h1 (the first use of "control"), the page shows the control's `Definition`, then these two lines, each
+     * Under the h1 (the first use of "control"), the page shows the control's `Definition`, then these two lines, each
      * in three parts around its one defined term, which the page marks with `Term` and follows with its `Definition`. The
      * line was "When your team closes a finding with a mitigation, …": "finding" is left out so each line holds one term.
      */

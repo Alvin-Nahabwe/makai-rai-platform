@@ -3,8 +3,8 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * The open sign-up route, removed (FR-ACC-01, SRS line 473: "the response is 404 and no user row
- * is created"). An account is created only from an invitation (route 31). The file stays as a 404
+ * The open sign-up route, removed (FR-ACC-01: "the response is 404 and no user row
+ * is created"). An account is created only from an invitation (`/api/v1/invitations/[token]/register`). The file stays as a 404
  * because deleting it is not enough: the NextAuth catch-all `app/api/auth/[...nextauth]/route.ts`
  * then answers `/api/auth/register` itself, with 400 "Bad request." (measured with `next start`,
  * 2026-10-30). It reads no setting and writes nothing; a write method still refuses a cross-origin

@@ -14,9 +14,9 @@ import { UI_COPY } from '@/lib/ui/copy';
 import { decode, textOf } from '@/__tests__/helpers/markup';
 
 /**
- * The decision card on the question page (the Route rebuild, lane 2 task 1; owner's rulings R2, R3, R8, R9 of 15 November
- * 2026; spec 7.3 and 9.3): one card "Your decision" that holds the saved mark, who decided and entered, the history link,
- * the fields, the evidence, the sentence on what this save will do, Save beside the next question, and More actions.
+ * The decision card on the question page: one card "Your decision" that holds the saved mark, who decided and entered,
+ * the history link, the fields, the evidence, the sentence on what this save will do, Save beside the next question,
+ * and More actions.
  * Static markup: hooks run, effects do not, so this is the first markup a browser receives.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/x' }));
@@ -72,7 +72,7 @@ const changed = async (p: Partial<QuestionPanelData>, open = 0): Promise<string>
 const card = (p: Partial<QuestionPanelData> = {}, o: { next?: typeof NEXT | null; open?: number; all?: number } = {}) =>
   renderToStaticMarkup(<DecisionCard data={{ ...PANEL, ...((o.open ?? 0) > 0 ? { openFinding: { findingId: 'f1' } } : {}), ...p }} next={o.next === undefined ? NEXT : o.next} stageHref={STAGE} openFindingsOnQuestion={o.all ?? o.open ?? 0} />) ?? '';
 /**
- * The fields with Decided by and Decided on open, as the card shows them after Change (answer cost 4: the card's first markup
+ * The fields with Decided by and Decided on open, as the card shows them after Change (the card's first markup
  * shows one line and a Change button instead). The draft is the one the form opens as on the server, the device's date unknown.
  */
 const opened = (p: Partial<QuestionPanelData> = {}) => {
@@ -84,7 +84,7 @@ const words = (h: string) => textOf(h).replace(/\s+/g, ' ');
 const consequence = (h: string) => {
   const m = /<p[^>]*data-consequence[^>]*>([\s\S]*?)<\/p>/.exec(h);
   expect(m, 'the consequence line').not.toBeNull();
-  // the words alone: a term's (i) holds its button and its definition (T3c item 10b)
+  // the words alone: a term's (i) holds its button and its definition
   return words(m![1].replace(/<span class="ui-term-tip">[\s\S]*?<\/span><\/span><\/span>/g, ''));
 };
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -149,7 +149,7 @@ describe('the saved mark in the card\'s corner (spec 7.3)', () => {
     const foot = h.match(/<div class="decision-card__meta">[\s\S]*?<\/div><div class="decision-card__more">/)![0];
     expect(words(foot)).toContain(`${UI_COPY.saved.decidedOn} 12 Oct 2026 \u00b7 ${UI_COPY.saved.savedAt} 12 Oct 2026, 07:42 UTC`);
     expect(words(foot)).toContain(`${UI_COPY.saved.onPlatform} ${UI_COPY.saved.keptBefore(1)}${UI_COPY.saved.keptLink}.`);
-    // T3 item 9: the entered time is East Africa time, with its zone, as lane 1's reading card.
+    // The entered time is East Africa time, with its zone.
     expect(words(foot)).toContain('Decided by: Principal investigator (no platform account). Entered by: Joseph K. on 12 Oct 2026, 10:42 EAT.');
     expect(foot).toMatch(/<time dateTime="2026-10-12T07:42:00.000Z">/);
     expect(foot).toMatch(new RegExp(`<a [^>]*href="${esc(HISTORY)}"[^>]*>${esc(QUESTION_COPY.reading.history(2))}</a>`));
@@ -178,7 +178,7 @@ describe('the status choice (R3) and the done mark (R8)', () => {
     for (const o of STATUS_OPTIONS) {
       const radio = h.match(new RegExp(`<input[^>]*id="decision-status-${o.value}"[^>]*>`))?.[0] ?? '';
       expect(radio).toContain(`aria-describedby="decision-status-${o.value}-help"`);
-      // T3c item 10a (lane 6's first-use rule): the word is the status's term, and its sentence the status's definition
+      // The first-use rule: the word is the status's term, and its sentence the status's definition
       const term = { done: 'done', partly: 'partly', not_yet: 'not-yet', not_applicable: 'not-applicable' }[o.value];
       expect(h).toMatch(new RegExp(`<label class="ui-radio-card__label" for="decision-status-${o.value}">${esc(radio)}(?:<svg class="ui-mark__shape[^"]*"[^>]*aria-hidden="true"[\\s\\S]*?</svg>|<span class="ui-radio-card__ring"[^>]*aria-hidden="true"></span>)<span class="ui-radio-card__text"><span data-term="${term}">${esc(o.label)}</span></span></label>`));
       expect(h).toContain(`<p class="ui-radio-card__help" id="decision-status-${o.value}-help" data-definition="${term}">${o.help}</p>`);
@@ -197,7 +197,7 @@ describe('the status choice (R3) and the done mark (R8)', () => {
 
 describe('the reason, the main reason and Decided by', () => {
   it('ruling (a): the label is "Reason" and its hint is the question\'s own prompt, with the count', () => {
-    // Opened from a saved answer: the box is drawn once an answer is chosen (owner, 27 Nov 2026).
+    // Opened from a saved answer: the box is drawn once an answer is chosen.
     const h = card({ current: V2 });
     expect(h).toMatch(/<label[^>]*for="decision-reason"[^>]*>Reason/);
     expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-hint">${QUESTION.reasonPrompt}</div>`);
@@ -324,7 +324,7 @@ describe('Save beside the next question (R2, R9)', () => {
     // The id is encoded, so it can never end the query or start another.
     expect(hrefAfterSave(STAGE, 'Q a&b=1', clean)).toBe(`${STAGE}/next?after=Q%20a%26b%3D1`);
     expect(hrefAfterSave(undefined, 'Q-PP-04', clean)).toBeNull();
-    // "Saved without <file>... save again" (M-03 with a left-out file), text typed during the save (CR-1, UX-25), "already saved" (M-04).
+    // "Saved without <file>... save again" (M-03 with a left-out file), text typed during the save (UX-25), "already saved" (M-04).
     expect(hrefAfterSave(STAGE, 'Q-PP-04', { statusId: 'M-03', leftOut: ['a.pdf'], typedDuringSave: false })).toBeNull();
     expect(hrefAfterSave(STAGE, 'Q-PP-04', { statusId: 'M-03', leftOut: [], typedDuringSave: true })).toBeNull();
     expect(hrefAfterSave(STAGE, 'Q-PP-04', { statusId: 'M-04', leftOut: [], typedDuringSave: false })).toBeNull();
@@ -353,7 +353,7 @@ describe('Save beside the next question (R2, R9)', () => {
     const h = card({}, { next: null });
     expect(h).toContain(QUESTION_COPY.foot.last);
     expect(h).toMatch(new RegExp(`<a[^>]*href="${esc(STAGE)}"[^>]*>${QUESTION_COPY.nav.allQuestions}</a>`));
-    // Design G3: the last question's way on also reaches the stage's end screen.
+    // The last question's way on also reaches the stage's end screen.
     expect(h).toMatch(new RegExp(`<a[^>]*href="${esc(STAGE)}/end"[^>]*>${QUESTION_COPY.end.link}</a>`));
     expect(h).not.toContain('Next: ');
   });
@@ -407,7 +407,7 @@ describe('review round 1', () => {
   });
 
   it('D2 D3: the reason box is four rows; the date\'s hint sits under the row, one line, and every box names it', () => {
-    // Opened from a saved answer, so the reason box is drawn (owner, 27 Nov 2026: the box appears once an answer is chosen).
+    // Opened from a saved answer, so the reason box is drawn (the box appears once an answer is chosen).
     const h = opened({ current: { ...V2, declaredDate: null, declaredPrecision: null } });
     expect(h).toMatch(/<textarea[^>]*id="decision-reason"[^>]*rows="4"/);
     expect(h).toMatch(/<\/fieldset><\/div><p id="decision-date-hint" class="decision-fields__date-hint">/);
@@ -461,7 +461,7 @@ describe('T3a: the card\'s finish (owner\'s sentence, design must-fix and minors
       .flatMap((m) => [...m[2].matchAll(/text-align:\s*([^;}\s]+)/g)].map((a) => `${m[1].trim()} -> ${a[1]}`));
     expect(aligned.filter((a) => !a.endsWith('-> start'))).toEqual([]);
     expect(form).not.toMatch(/\.decision-next__position\s*\{\s*display:\s*none/);
-    // The owner's "'Next question', no cut" (25 Nov 2026): wide, the short label is not drawn; at the phone breakpoint the words are not
+    // Wide, the short label is not drawn; at the phone breakpoint the words are not
     // drawn and "Next question" is, with no one-line cut left on anything (it replaced the one-line ellipsis).
     const plain = form.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(/\.decision-next__short\s*\{([^}]*)\}/.exec(plain)?.[1] ?? '').toMatch(/display:\s*none/);
@@ -757,8 +757,8 @@ describe('T3c: the fix round on T3b, the owner\'s 14:30 rulings and the routed i
 
   it('item 10 (lane 6\'s first-use rule): the status cards, the line with no status, the owner\'s sentence and the seal marker define their terms', async () => {
     const { firstUseProblems } = await import('../helpers/firstUseHtml');
-    // Left, and reported: the evidence block's stored-file sentence ("fingerprint", T1's verbatim words) and the kit
-    // SavedMark's "Saved as version N" (components/ui), neither in this task's items.
+    // Excluded: the evidence block's stored-file sentence ("fingerprint") and the kit
+    // SavedMark's "Saved as version N" (components/ui).
     const left = new Set(['fingerprint', 'version-of-a-decision']);
     const seals = [{ sealId: 's1', sealNumber: 1, reviewName: 'Pre-processing review 1' }] as never;
     for (const h of [card({}), card({ current: V2, historyCount: 2, seals }), card({ current: { ...V2, status: 'done' }, historyCount: 2 }, { open: 1 })]) {
@@ -772,7 +772,7 @@ describe('T3c: the fix round on T3b, the owner\'s 14:30 rulings and the routed i
       expect(decode(none)).toContain(`aria-label="${F.whatMeans(word)}"`);
     }
     expect(none).toContain('<span data-term="finding">finding</span>');
-    // the card's first seal marker defines its terms (lane 6's defineTerms)
+    // the card's first seal marker defines its terms (defineTerms)
     expect(card({ current: V2, historyCount: 2, seals })).toMatch(/class="seal-markers"[\s\S]*data-definition="seal"/);
   });
 });

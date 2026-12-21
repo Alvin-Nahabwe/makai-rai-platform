@@ -18,8 +18,9 @@ import { HOSTILE_STRINGS } from '../../helpers/hostile';
 
 /**
  * Home, every variant, as static markup (the page's components are server components; LocalTime writes
- * the UTC day on the server render). One case per variant and per state the brief lists, the principle-7 checks, the
- * first-use definitions, and the unsaved-changes line's rule (its sentence is a pure function of the draft store).
+ * the UTC day on the server render). One case per variant and per state, the check that Home shows no %, no total
+ * across stages, no progress element and no colour class on a name, the first-use definitions, and the unsaved-changes
+ * line's rule (its sentence is a pure function of the draft store).
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ slug: 'org-a' }) }));
 
@@ -218,7 +219,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(t.indexOf(HOME_COPY.leadNoMitigationHeading)).toBeLessThan(t.indexOf(HOME_COPY.stagesLead));
     expect(t).toContain(HOME_COPY.assignedToName(JOSEPH.name));
     expect(t).toContain(`${PROJECT_COPY.followUp.overdue}${PROJECT_COPY.followUp.wasDue('30 Sep 2026')}`);
-    // Compact rows, not plates (design review #7); the reader's own overdue item says "Assigned to you".
+    // Compact rows, not plates; the reader's own overdue item says "Assigned to you".
     const lead = h.slice(h.indexOf(HOME_COPY.leadOverdueHeading), h.indexOf(HOME_COPY.stagesLead));
     expect(lead).not.toContain('class="home-plate"');
     expect((lead.match(/class="home-row"/g) ?? []).length).toBe(2);
@@ -262,7 +263,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
       expect(h).toMatch(new RegExp(`<dt[^>]*><span data-term="${term.id}">[^<]+</span></dt><dd[^>]*><span class="ui-definition" data-definition="${term.id}">`));
     }
     for (const term of [TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3]) expect(h).toContain(`data-definition="${term.id}"`);
-    expect(h).toContain(`data-definition="${TERM_SEAL.id}"`);   // beside the first seal in the changes, as the sketch shows it
+    expect(h).toContain(`data-definition="${TERM_SEAL.id}"`);   // beside the first seal in the changes
   });
 
   it('a hostile project name, question text, mitigation text and person name come out as text, isolated in <bdi>', () => {
@@ -352,7 +353,7 @@ describe('reviewer, viewer, first visit (spec 9.1, review M13, T9.5)', () => {
     const h = home({ ...REVIEWER, base: base({ role: 'reviewer', welcome: true }) });
     expect(headings(h).filter((x) => x.startsWith('h1'))).toEqual([`h1 ${welcomeLine('Makerere AI Lab', roleWithArticle('reviewer'))}`]);
     expect(textOf(h)).toContain(TERM_REVIEWER.definition);
-    expect(h).not.toContain(`data-definition="${TERM_REVIEWER.id}"`);   // C10: plain text, not the Definition component
+    expect(h).not.toContain(`data-definition="${TERM_REVIEWER.id}"`);   // plain text, not the Definition component
     expect(textOf(home(REVIEWER))).not.toContain(TERM_REVIEWER.definition);
   });
 
@@ -391,7 +392,7 @@ describe('fix round 1 (lane lead, 15 November)', () => {
     ]);
     expect(HOME_COPY.leadNoMitigationAll(82)).toBe('See all findings with no mitigation yet'); // FR-RM-04: no cross-stage total
     expect(HOME_COPY.leadOverdueAll(1)).toBe('See the overdue mitigation');
-    // Several projects: the link is the rail's Findings entry, in its own words (code review M2: no count it cannot show).
+    // Several projects: the link is the rail's Findings entry, in its own words (no count it cannot show).
     const many = base({ role: 'owner', projects: [{ id: P1, name: 'Antenatal Risk Triage Model' }, { id: 'p2', name: 'Maize' }] });
     const h = home({ ...RECORDER_WITH_LEAD, base: many, otherProjects: 1, lead: { overdue, withoutMitigation: findings, multiProject: true } });
     expect(linksNamed(h, [PROJECT_COPY.chooseForFindings])).toEqual([
@@ -422,7 +423,7 @@ describe('fix round 1 (lane lead, 15 November)', () => {
 });
 
 /**
- * Spec 6, as the lane lead ruled in fix round 2: a stage's defining use is its plate heading, so every plate carries its
+ * A stage's defining use is its plate heading, so every plate carries its
  * stage's definition in a named form, all three alike; the next-step card and the rows carry none. "finding",
  * "mitigation" and "seal" are defined in named term lists (dt + dd) under the heading of the first section that shows an
  * item using them; never over an empty list, never stacked in a row. A Reviewer (no plates) gets the three stage
@@ -471,7 +472,7 @@ describe('definitions (fix round 2 ruling)', () => {
     const assigned = home({ ...REVIEWER, assigned: [item()] } as HomeData);
     const top = assigned.slice(assigned.indexOf(HOME_COPY.assignedHeading), assigned.indexOf(HOME_COPY.reviewerUnsealed));
     expect(termLists(top)[0].map(([, id]) => id)).toEqual([TERM_MITIGATION.id, TERM_FINDING.id, ...STAGE_IDS]);
-    // No "Seal" list over the empty changed list (design review #13).
+    // No "Seal" list over the empty changed list.
     const none = home({ ...REVIEWER, changedSinceSeal: [] });
     expect(defs(none, TERM_SEAL.id)).toBe(0);
   });
@@ -521,7 +522,7 @@ describe('S-08\'s protected cases, on the rebuilt Home (plan 1B Task 10; ledger 
     const page = home({ ...RECORDER, assigned: [item({ overdue: true, dueDate: '2026-10-28' }), item({ mitigationId: 'm2', what: 'Re-run check', dueDate: '2026-11-20', status: 'in_progress' })] });
     const h = page.slice(page.indexOf(HOME_COPY.assignedHeading), page.indexOf('Since your last saved change'));   // the "Assigned to you" section
     expect(textOf(h)).toContain(`${PROJECT_COPY.followUp.overdue}${PROJECT_COPY.followUp.wasDue('28 Oct 2026')}`);
-    // Two red spans: the word, then the date; ": was due " between them is plain text (spec 7.1: red on an overdue date and the word).
+    // Two red spans, the word and then the date: only those two are red, and ": was due " between them is plain text.
     expect([...h.matchAll(/<span class="home-overdue">([\s\S]*?)<\/span>([^<]*)/g)].map((m) => [textOf(m[1]), m[2]])).toEqual([
       [PROJECT_COPY.followUp.overdue, ': was due '], ['28 Oct 2026', ''],
     ]);

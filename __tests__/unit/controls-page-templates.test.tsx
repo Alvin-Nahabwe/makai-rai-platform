@@ -4,7 +4,7 @@ import ControlsPage from '@/app/(authenticated)/explore/controls/page';
 import resources from '@/data/resources.json';
 import type { ResourcesFile } from '@/types/content';
 
-// The page calls the gate first (security review 0.7.0, L-1); here it lets every render through.
+// The page calls the gate first; here it lets every render through.
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: vi.fn(async () => ({ userId: 'u-1' })) }));
 
 /**

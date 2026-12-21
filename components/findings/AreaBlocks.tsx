@@ -8,12 +8,12 @@ import type { AreaHeading, FindingListItem, FindingsPageData, LineItem } from '@
 import '@/components/ui/buttonStyles';
 
 /**
- * S-14's area blocks (design §7 sketch, §6.4, §6.5; Task 7). Within one of the page's groups, its items under their area
- * headings: an area finding with its lines (gap sentence and answer), the area's earlier findings each with their own link, a
- * closed earlier finding folded as history, then the team findings under "Raised by the team". Each finding is shown once, in
- * its group; a heading can show in two groups when its findings sit in both. Area-level buttons only beside an open area
- * finding, for a role that may use them, in a project not archived (`canMitigate`, `canAccept`); an area holding only earlier
- * findings has none (§6.4). Server-rendered: only the close button is a client island.
+ * S-14's area blocks. Within one of the page's groups, its items under their area headings: an area finding with its lines
+ * (gap sentence and answer), the area's earlier findings each with their own link, a closed earlier finding folded as
+ * history, then the team findings under "Raised by the team". Each finding is shown once, in its group; a heading can show
+ * in two groups when its findings sit in both. Area-level buttons only beside an open area finding, for a role that may use
+ * them, in a project not archived (`canMitigate`, `canAccept`); an area holding only earlier findings has none.
+ * Server-rendered: only the close button is a client island.
  */
 
 const A = FINDINGS_COPY.areas;
@@ -51,7 +51,7 @@ function Line({ l }: { l: LineItem }): ReactElement {
 }
 
 /**
- * An area finding in its block: its lines, then the area's controls, then the buttons (the sketch's order). `single`: the block
+ * An area finding in its block: its lines, then the area's controls, then the buttons. `single`: the block
  * holds this one area finding, so its name and state stand on the heading line and this part repeats neither; with two (a
  * closed one and a new one in one group) each says its own state and links to its own page.
  */
@@ -96,10 +96,10 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   const name = <bdi>{h.retired ? FINDINGS_COPY.finding.areaRetired(h.name) : h.name}</bdi>;
   // The controls line: a link to the open area finding's controls where there is one in this block and S-15 shows them, else the
   // words alone. A finding shows them only while `controlCoverage` says so: an area finding while an open line is a practice some
-  // control covers, an earlier finding while its question is (ruling T9-R3, design §5; the owner, 2 Dec 2026).
+  // control covers, an earlier finding while its question is.
   const shows = (i: FindingListItem) => i.coverage === 'covered';
-  // Else to the first open earlier finding in this block that shows them (screen review M-6; the owner, 2 Dec 2026, "Yes, show
-  // them"): its S-15 lists its placed area's controls, so the words always lead to the controls they count.
+  // Else to the first open earlier finding in this block that shows them: its S-15 lists its placed area's controls, so the
+  // words always lead to the controls they count.
   const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId && shows(f))
     ? h.areaFindingId : earlier.find((i) => i.state === 'open' && shows(i))?.id ?? null;
   // Closed history alone needs no controls line: it is shown only where something in the block is still open and shows them.
@@ -109,8 +109,8 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
     </p>
   );
   return (
-    // Not a named region: a page lists many areas, and landmarks are for a few page-level regions (fix round 1, react M3;
-    // modern-web-guidance `accessibility`: "avoid labeling a <section>"). The heading carries the navigation.
+    // Not a named region: a page lists many areas, and landmarks are for a few page-level regions.
+    // The heading carries the navigation.
     <div className="finding-area" data-area={h.areaId ?? 'removed'}>
       <div className="finding-area__head">
         <Heading id={id} className="finding-area__name">{single === null ? name : <ListLink href={findingHref(d, single.id)}>{name}</ListLink>}</Heading>
@@ -130,7 +130,7 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   );
 }
 
-/** One group's items as area blocks, then "Raised by the team" (design §7: team findings close each stage's list). */
+/** One group's items as area blocks, then "Raised by the team" (team findings close each stage's list). */
 export function AreaBlocks({ d, items, level, groupId, row }: {
   d: FindingsPageData; items: readonly FindingListItem[]; level: 3 | 4; groupId: string;
   row: (f: FindingListItem) => ReactElement;

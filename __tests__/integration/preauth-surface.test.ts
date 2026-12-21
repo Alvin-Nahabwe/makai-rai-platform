@@ -19,7 +19,7 @@ describe('preauth exported surface', () => {
     // function, its membership, in one transaction outside any organisation's
     // context, which `withOrg` cannot serve. The pre-v1 bootstrap and
     // accept functions that wrote memberships and invitations directly are
-    // gone (contract "K0 split", revocation table), so ORG's migration can
+    // gone, so the migration can
     // revoke those grants from makrai_identity.
     // Organisation creation by a signed-in user is gone with its per-user cap
     // (FR-ORG-04): only the administrator's definer functions create one.
@@ -44,7 +44,7 @@ describe('invitationByToken fails closed', () => {
     const org = await testDb.organization.create({ data: { name: token, slug: token } });
     return testDb.invitation.create({
       data: {
-        // 'viewer', not the brief's 'member': OrgRole is
+        // 'viewer', not 'member': OrgRole is
         // owner|admin|assessor|reviewer|viewer and has no 'member' value.
         orgId: org.id, email: 'invitee@x.org', role: 'viewer',
         tokenHash: createHash('sha256').update(token).digest('hex'),

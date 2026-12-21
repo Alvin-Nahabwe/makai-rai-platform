@@ -14,35 +14,35 @@ export const ORG_COPY = Object.freeze({
     projects: 'Projects',
     newProject: 'New project',
     members: 'Members',
-    /** Also the page's heading (audit D OR54, OR55). */
+    /** Also the page's heading. */
     organisation: 'Organisation details',
     invitation: 'Invitation',
   }),
-  /** The organisation chooser, `/` (audit A 3 to 6). Server code only. */
+  /** The organisation chooser, `/`. Server code only. */
   chooser: Object.freeze({
     heading: 'Choose an organisation',
     listLabel: 'Your organisations',
     emptyHeading: 'Welcome',
     emptyBody: "You are not a member of any organisation yet. Ask the Owner of your team's organisation to invite you. You will get the invitation by email.",
-    /** The empty state's own title, over `emptyBody` (plan 1B Task 8: the kit's EmptyState, which takes a title). */
+    /** The empty state's own title, over `emptyBody` (the kit's EmptyState takes a title). */
     emptyTitle: 'No organisation yet',
-    /** Each organisation's line of state: `roleWithArticle` is "an Owner", "a Viewer" and so on (plan 1B Task 8). */
+    /** Each organisation's line of state: `roleWithArticle` is "an Owner", "a Viewer" and so on. */
     youAre: (roleWithArticle: string): string => `You are ${roleWithArticle}`,
   }),
-  /** S-22 Members, the page's own words (audit D OR3, OR4); the manager's are `MEMBERS_COPY` (lib/org/members/copy.ts). */
+  /** S-22 Members, the page's own words; the manager's are `MEMBERS_COPY` (lib/org/members/copy.ts). */
   members: Object.freeze({
     /** Shown only to a role that may invite (Owners and Admins). */
     lead: 'Owners and Admins: invite people, change roles and remove members here.',
     showMore: 'Show more',
   }),
-  /** S-30 Organisation details (audit D OR56 to OR58, OR86; the legal plan's legal-name line). */
+  /** S-30 Organisation details. */
   organisation: Object.freeze({
     legalName: (legalName: string | null): string => `Legal name: ${legalName ?? 'Not recorded'}`,
     /** The heading over the download link, shown only to a role that can download. */
     downloadHeading: 'Download records',
     download: "Download all of this organisation's records (every project)",
   }),
-  /** S-30's changes table, `components/org/OrganisationEventsList.tsx` (audit D OR66 to OR85; answers Q4, Q10 and Q23). */
+  /** S-30's changes table, `components/org/OrganisationEventsList.tsx`. */
   events: Object.freeze({
     heading: 'Changes to members and the organisation',
     none: 'No changes recorded yet.',
@@ -52,7 +52,7 @@ export const ORG_COPY = Object.freeze({
     }),
     /** The actor's role when it was the platform's administrator; a member's role is the vocabulary's word. */
     administrator: TERM_MAK_AI_ADMINISTRATOR.term,
-    /** Each action in plain words (SRS 7.5). The new role of a role change is defect 43, stage 3's. */
+    /** Each action in plain words (SRS 7.5). The new role of a role change is not named in these words. */
     actions: Object.freeze({
       organisation_created: 'Created the organisation',
       agreement_recorded: 'Recorded the organisation agreement',
@@ -73,22 +73,23 @@ export const ORG_COPY = Object.freeze({
   }),
 });
 
-/** "invited you to join as an Assessor": the part of the invited line that names the role (audit A 159). */
+/** "invited you to join as an Assessor": the part of the invited line that names the role. */
 const INVITED_AS = (roleWithArticle: string): string => `invited you to join as ${roleWithArticle}`;
 
 /**
- * The invitation page's own words (S-04's server half) and M-23, which the page, `lib/http/messages.ts` and routes 31
- * and 32 say. Server code only, like the rest of this module.
+ * The invitation page's own words (S-04's server half) and M-23, which the page, `lib/http/messages.ts`,
+ * `POST /api/v1/invitations/[token]` and `POST /api/v1/invitations/[token]/register` say. Server code only, like the
+ * rest of this module.
  */
 export const INVITATION_PAGE_COPY = Object.freeze({
   /** M-23 (SRS 7.5.7): one text for every unusable invitation (expired, used, revoked, replaced or unknown). */
   unusable: 'This invitation link does not work. It may have expired, been used, or been replaced by a newer one. Ask the person who invited you to send it again.',
-  /** The heading over M-23 (audit A 160). */
+  /** The heading over M-23. */
   unusableHeading: 'This invitation cannot be used',
   heading: (org: string): string => `You are invited to ${org}`,
-  /** `roleWithArticle` is "an Owner", "a Viewer" and so on, from `roleWithArticle` below (audit A 159). */
+  /** `roleWithArticle` is "an Owner", "a Viewer" and so on, from `roleWithArticle` below. */
   invitedAs: INVITED_AS,
-  /** "Amina N. invited you to join as an Assessor." (audit A 159); the role's meaning and the end date follow it. */
+  /** "Amina N. invited you to join as an Assessor."; the role's meaning and the end date follow it. */
   invitedBy: (inviter: string, roleWithArticle: string): string => `${inviter} ${INVITED_AS(roleWithArticle)}.`,
   endsOn: (date: string): string => `This invitation ends on ${date}.`,
 });
@@ -132,8 +133,8 @@ export function memberRoleWords(): MemberRoleWords {
 }
 
 /**
- * The welcome line on the dashboard after joining (audit A 100): `roleSentence` is `roleWithArticle(role)`, never a raw role
- * value. The sentence that says what the role can do is plan 1B's.
+ * The welcome line on the dashboard after joining: `roleSentence` is `roleWithArticle(role)`, never a raw role
+ * value. The sentence that says what the role can do is not part of it.
  */
 export function welcomeLine(organisationName: string, roleSentence: string): string {
   return `Welcome to ${organisationName}. You are ${roleSentence}.`;

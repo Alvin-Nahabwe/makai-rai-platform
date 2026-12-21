@@ -9,7 +9,7 @@ import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
 
 /**
- * S-11, the stage workspace (W-2; FR-DEC-06, FR-CNT-08, NFR-PERF-05, NFR-PRIV-04, UX-26; RM's FR-RM-04, UX-06 and
+ * S-11, the stage workspace (W-2; FR-DEC-06, FR-CNT-08, NFR-PERF-05, NFR-PRIV-04, UX-26; the FR-RM-04, UX-06 and
  * UX-07 helpers). Every project is new. Question ids are fixture ids.
  */
 type Stage = 'pre-processing' | 'in-processing' | 'post-processing';
@@ -37,7 +37,7 @@ test('FR-RM-04 UX-06 UX-07 (S-11, R12-16): each stage page prints its own questi
     expect(await page.locator('main [data-question-id] .ui-mark').count()).toBe(sentinels[stage][0]);   // one mark per row, so the helper below does not pass over zero marks
     expect(await page.locator('main').innerText()).toMatch(new RegExp(`\\b${sentinels[stage][0]}\\b`));
     await expectStatusMarksInk(page);
-    // RM's expectNoCrossStageTotal needs all three stages' sentinels on the page (e2e/helpers/noScore.ts:172-181), which
+    // expectNoCrossStageTotal needs all three stages' sentinels on the page (e2e/helpers/noScore.ts), which
     // fits S-10 and not a one-stage page; its other two properties are asserted here directly (UX-07).
     const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
     const sum = sentinels['pre-processing'][0] + sentinels['in-processing'][0] + sentinels['post-processing'][0];
@@ -50,7 +50,7 @@ test('UX-26 FR-DEC-06: a draft is marked on S-11 and listed by Drafts on this de
   const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
   await page.getByRole('radio', { name: 'Done', exact: true }).check();   // the reason box appears once an answer is chosen
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('A draft');
-  // The breadcrumb's stage link (lane 1 Task 1: from 1160px the breadcrumb leads to the stage page).
+  // The breadcrumb's stage link (from 1160px the breadcrumb leads to the stage page).
   await page.getByRole('navigation', { name: 'Breadcrumb', exact: true }).getByRole('link', { name: 'Pre-processing', exact: true }).click();
   await page.waitForURL(`**${stagePath(projectId, 'pre-processing')}`);
   const row = page.locator(`[data-question-id="${Q}"]`);
@@ -58,7 +58,7 @@ test('UX-26 FR-DEC-06: a draft is marked on S-11 and listed by Drafts on this de
   await page.getByRole('radio', { name: `${STAGE_LIST_COPY.filters.drafts} 1`, exact: true }).check();
   await expect(page.locator('[data-question-id]')).toHaveCount(1);
   expect(new URL(page.url()).search).toBe('?show=drafts');
-  // the address S-17 links to (contract "S-11 address") opens the same filter
+  // the address S-17 links to opens the same filter
   await page.goto(`${stagePath(projectId, 'pre-processing')}?show=drafts`);
   await expect(page.locator('[data-question-id]')).toHaveCount(1);
 });

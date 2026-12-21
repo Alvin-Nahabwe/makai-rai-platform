@@ -56,8 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  * S-16, the stage review (W-7; FR-REV-01, FR-REV-04, FR-REV-05). Every member reads it (`record:read`); the seal path
  * is shown only to `review:seal` roles of a live project, and "Create a document" only to `document:generate` roles.
  * A review of another organisation or project is not found (RLS, then the review-to-project check). Links are native
- * `a` elements: S-11, S-15 and S-18 belong to units that may not have built them yet, and a plain link is never
- * prefetched.
+ * `a` elements, and a plain link is never prefetched.
  */
 export default async function StageReviewPage({ params }: PageProps) {
   const { slug, id, reviewId } = await params;
@@ -66,17 +65,17 @@ export default async function StageReviewPage({ params }: PageProps) {
     listSeals(ctx, reviewId), listDocuments(ctx, { projectId: id, reviewId }),
     review.changed !== null && review.changed.changedFindings.length > 0 ? listFindings(ctx, id, review.stage) : Promise.resolve([]),
   ]);
-  // A changed question the running content no longer holds (C4 CR-2 ruling) is said so beside its id.
+  // A changed question the running content no longer holds is said so beside its id.
   const questionText = new Map(questionsInStage(runningContent(), review.stage).map((q) => [q.id, q.text]));
-  // A changed finding is named by its title, or by its question's words for a shortfall finding (C4 CR-5; C#3), or by its area for
-  // an area finding (design §6.9); a question the running content no longer holds is named by its id.
+  // A changed finding is named by its title, or by its question's words for a shortfall finding, or by its area for
+  // an area finding; a question the running content no longer holds is named by its id.
   const findingLabel = new Map(findings.map((f) => [f.id, reviewFindingLabel(f, questionText, REVIEW_COPY.review.finding)]));
   const r = REVIEW_COPY.review;
 
   const archived = project.archivedAt !== null;
   const base = `/orgs/${encodeURIComponent(slug)}/projects/${encodeURIComponent(id)}`;
   const canSeal = can(ctx.role, 'review:seal') && !archived;
-  // A heading is drawn only with something under it (workshop walk S5-2): Seals with a seal, Documents with a document or this link.
+  // A heading is drawn only with something under it: Seals with a seal, Documents with a document or this link.
   const canCreateDocument = can(ctx.role, 'document:generate') && !archived && seals.length > 0;
   const contentLine = contentChangedLine(review.latestSeal, runningContent().semver);
 

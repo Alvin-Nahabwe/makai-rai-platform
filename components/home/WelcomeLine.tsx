@@ -3,9 +3,9 @@ import type { ReactElement } from 'react';
 import { roleTerm, roleWithArticle, welcomeLine } from '@/lib/org/copy';
 
 /**
- * The top of Home after joining (`?welcome=1`, written by the invitation's acceptance; plan 1B Task 10): "Welcome to
+ * The top of Home after joining (`?welcome=1`, written by the invitation's acceptance): "Welcome to
  * <organisation>. You are <a/an> <Role>." as the page's h1, then what the role can do, the vocabulary's sentence for it as
- * plain text (C10: not the Definition component, since the role is told here, not used).
+ * plain text (not the Definition component, since the role is told here, not used).
  */
 export function WelcomeLine({ orgName, role }: { orgName: string; role: OrgRole }): ReactElement {
   return (

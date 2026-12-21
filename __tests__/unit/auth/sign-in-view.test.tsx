@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * S-01 Sign in in the gate frame (F17 autofill, C12 the signed-out line, 9.7 the wait in words), and the
- * signed-out hint's reader (T2.1). Markup through react-dom/server, as __tests__/unit/auth-pages.test.tsx reads it; what a
+ * S-01 Sign in in the gate frame (autofill, the signed-out line, the wait in words), and the
+ * signed-out hint's reader. Markup through react-dom/server, as __tests__/unit/auth-pages.test.tsx reads it; what a
  * click does in a browser is e2e/account.spec.ts's.
  */
 vi.mock('next/navigation', async (orig) => ({

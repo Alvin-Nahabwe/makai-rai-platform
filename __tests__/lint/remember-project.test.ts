@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Plan 1A Task 12 (L2-64, S9): every page under a project renders RememberProject, so the rail's Findings link follows the
+ * Every page under a project renders RememberProject, so the rail's Findings link follows the
  * project the person last opened, wherever in it they were. The directory is walked, so a new project page fails here
  * until it renders it too.
  */
@@ -55,7 +55,7 @@ describe('RememberProject on every project page', () => {
       const returns = [...body.matchAll(/^\s*(?:if \([^\n]*\) )?return (?:\(\n[\s\S]*?\n  \);|[^\n]*;)$/gm)].map((m) => m[0]);
       expect(returns.length, f).toBe((body.match(/\breturn\b/g) ?? []).length);
       for (const r of returns) {
-        if (r.includes('loaded.refused')) continue; // the refusal, rendered without reading the project (S9)
+        if (r.includes('loaded.refused')) continue; // the refusal, rendered without reading the project
         expect(/<RememberProject\b|\{remember\}/.test(r), `${f}: ${r.slice(0, 80)}`).toBe(true);
       }
       if (/\{remember\}/.test(body)) expect(body, f).toMatch(/const remember = <RememberProject\b/);

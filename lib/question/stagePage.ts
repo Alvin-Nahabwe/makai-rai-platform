@@ -17,14 +17,14 @@ import type { ChangedSinceSeal, DecisionVersionView } from '@/types/api';
 export interface StagePageData {
   orgSlug: string; orgId: string; projectId: string; projectName: string; projectArchived: boolean; stage: Stage; viewerId: string;
   rows: StageRow[]; nothingRecorded: boolean; changed: ChangedSinceSeal | null;
-  /** The newest stage review of this stage, whose seal `changed` compares against (REV-b's listStageReviews). */
+  /** The newest stage review of this stage, whose seal `changed` compares against (`listStageReviews`). */
   review: { id: string; name: string } | null;
   followUp: { openFindings: number; overdueMitigations: number };
-  /** Each row's status mark (spec 7.2, the kit's markKindOf), by question id: one per row. */
+  /** Each row's status mark (the kit's markKindOf), by question id: one per row. */
   marks: Record<string, StatusMarkKind>;
   /** The personal data question's current answer, so its row and its stop say "Answer: Yes"; null with none. */
   scopeAnswer: ScopeAnswer | null;
-  /** What the seal step under the heading shows the viewer's role (design G2; lib/review/sealStep.ts). */
+  /** What the seal step under the heading shows the viewer's role (lib/review/sealStep.ts). */
   sealStep: SealStepState;
 }
 
@@ -32,8 +32,7 @@ export interface StagePageData {
  * S-11's data (W-2; FR-PRJ-02, FR-CNT-04, FR-CNT-06, FR-CNT-08, FR-REV-05): the stage's questions in the running
  * content's module order with each one's current decision, open findings, the newest review's "changed since seal",
  * and the reworded marker. The project is read inside `withOrg`, so another organisation's project is not found
- * (NFR-SEC-02). Each read is its producer's service; until a producer merges its stub answers an empty value.
- * Moved verbatim from the stage page; `marks` and `scopeAnswer` are shaped from the reads above, no new one.
+ * (NFR-SEC-02). `marks` and `scopeAnswer` are shaped from the reads above, no new one.
  */
 export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId: string, stage: Stage): Promise<StagePageData | null> {
   const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } } } }));
@@ -54,7 +53,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   const changed = newest === null ? null : await changedSinceSeal(ctx, newest.id);
   const open = new Map<string, number>();
   // Each open finding flags the questions it holds: an earlier or team finding its question, an area
-  // finding every question on its lines (a question on lines of two open area findings, T3-R3, counts in both).
+  // finding every question on its lines (a question on lines of two open area findings counts in both).
   const bump = (questionId: string) => open.set(questionId, (open.get(questionId) ?? 0) + 1);
   for (const f of findings) {
     if (f.state !== 'open') continue;

@@ -8,7 +8,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 8: accept the risk of an open finding, or keep an accepted risk after looking at it again
+ * Accept the risk of an open finding, or keep an accepted risk after looking at it again
  * (FR-FND-05). Same-origin check, the gate (`risk:accept`: owners and admins), the body's shape, the digest of the path
  * ids and the parsed body, then the service: 201 with the accepted risk, 200 for a repeat of the request, 409
  * `finding_not_open` with who closed the finding and when (7.4.4).
