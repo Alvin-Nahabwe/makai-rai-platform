@@ -1,5 +1,5 @@
 /**
- * The words of the emails the platform sends to people (audit A 220 to 238, block 16d of the lane lead's additions).
+ * The words of the emails the platform sends to people.
  * Server code only: no client file may import this module. It imports nothing, so a template file passes in
  * what varies: the organisation, the role with its article (`roleWithArticle(role)` in `lib/org/copy.ts`), a date
  * written by `formatDay`. A raw role value is never written into an email.
@@ -10,7 +10,7 @@
  * (`signInAlert.ts` goes to the operator and has no words here.)
  */
 export const EMAIL_COPY = Object.freeze({
-  /** E-01, the invitation (A 220 to 222). `organisation` and `roleSentence` are bold in the HTML part. */
+  /** E-01, the invitation. `organisation` and `roleSentence` are bold in the HTML part. */
   invitation: Object.freeze({
     subject: (organisation: string): string => `You are invited to ${organisation} on the MAK-AI RAI Platform`,
     intro: (organisation: string, roleSentence: string): string =>
@@ -19,7 +19,7 @@ export const EMAIL_COPY = Object.freeze({
     closing: (date: string): string =>
       `The link works once. It stops working on ${date}. If you did not expect this email, you can ignore it.`,
   }),
-  /** E-06, an account was created from an invitation (A 223, 224). */
+  /** E-06, an account was created from an invitation. */
   accountCreated: Object.freeze({
     subject: 'An account was created for you on the MAK-AI RAI Platform',
     intro: (organisation: string, date: string): string =>
@@ -28,14 +28,14 @@ export const EMAIL_COPY = Object.freeze({
     /** Over the sign-in link, the email's last line. */
     later: 'To open the platform later:',
   }),
-  /** E-03, the reset link (A 225 keeps the subject, A 226). */
+  /** E-03, the reset link. */
   passwordReset: Object.freeze({
     subject: 'Reset your MAK-AI RAI Platform password',
     linkLead: 'To set a new password, open this link:',
     closing:
       'The link works once. It stops working after 30 minutes. If you did not ask for this, ignore this email. Your password will not change.',
   }),
-  /** E-02, the password was changed (A 227 keeps the subject, A 228). */
+  /** E-02, the password was changed. */
   passwordChanged: Object.freeze({
     subject: 'Your MAK-AI RAI Platform password was changed',
     intro: (date: string, time: string): string =>

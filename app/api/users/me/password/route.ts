@@ -11,7 +11,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 35: change the password (FR-ACC-08; S-21 and S-29). On success every session of the account ends,
+ * Change the password (FR-ACC-08; S-21 and S-29). On success every session of the account ends,
  * this one included (its `sessionEpoch` rises), earlier reset links are voided (FR-ACC-06), the lock is cleared, and E-02
  * goes after the answer (FR-ACC-09).
  *

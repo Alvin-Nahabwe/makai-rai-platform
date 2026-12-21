@@ -17,14 +17,14 @@ export type LoadSignOut = () => Promise<Pick<typeof import('@/lib/client/signOut
 /**
  * NFR-PERF-02: the sign-out module (and next-auth/react with it) is not in S-04's first visit; it is loaded here, at
  * the press. Written as import() inside the function so the bundler splits it into its own chunk. S-05 and S-29
- * have no shell since plan 1B Task 1, so there it keeps next-auth/react out of their first visit too.
+ * have no shell, so there it keeps next-auth/react out of their first visit too.
  */
 const loadSignOutClearingDrafts: LoadSignOut = () => import('@/lib/client/signOutClearingDrafts');
 
 /**
- * One sign-out press for the sign out controls of S-04, S-05 and the gate frame (rulings T16-Q11, T16-30): `show` hears `working`
+ * One sign-out press for the sign out controls of S-04, S-05 and the gate frame: `show` hears `working`
  * first (which empties the failure line, so a second identical failure is announced again), then `stillSignedIn` if the load
- * or the sign-out itself rejects (T16-31). A press while one is working starts nothing: one load, one sign-out request.
+ * or the sign-out itself rejects. A press while one is working starts nothing: one load, one sign-out request.
  * Success leaves the phase at `working`, because the browser is leaving the page. There is no fallback: a press that
  * fails never navigates, so the account's drafts are removed only by signOutClearingDrafts (NFR-PRIV-06).
  */
@@ -47,7 +47,7 @@ export function signOutPress(load: LoadSignOut, show: (phase: SignOutPhase) => v
   };
 }
 
-/** The failure line's words for a phase: the ruled sentence once a press has failed, else nothing (the region stays, empty). */
+/** The failure line's words for a phase: the sentence once a press has failed, else nothing (the region stays, empty). */
 export function signOutMessage(phase: SignOutPhase): string | null {
   return phase === 'stillSignedIn' ? ACCEPTANCES_COPY.stillSignedIn : null;
 }

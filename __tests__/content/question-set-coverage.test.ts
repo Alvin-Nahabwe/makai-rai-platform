@@ -1,10 +1,9 @@
 /**
  * Tests of the question-set coverage check and the table renderer
- * (SRS 10.1.0 step 2, CW-00; contract: the proposal format of types/content.ts).
+ * (SRS 10.1.0 step 2; contract: the proposal format of types/content.ts).
  *
  * Every bank here is synthetic (ids Q-T-nn, areas A1 to A3, controls C1 to C4),
- * never the real content, so no test depends on which real ids survive a revision
- * (SRS line 5200, call R-62).
+ * never the real content, so no test depends on which real ids survive a revision.
  */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -638,7 +637,7 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     // A merged or cut question leaves the set, so it has nothing to confirm: "-", as the label column prints a missing label.
     expect(pre).toMatch(/\| Q-T-03 \| checklist \| merge \| merged \| Merged into Q-T-01 \| - \|/);
     const lastLine = pre.trimEnd().split('\n').pop() as string;
-    // The owner's words (27 Nov 2026, "…and each one's list"), character for character.
+    // The last line's wording, character for character.
     expect(lastLine).toBe(
       'Batch hash (question-set:pre-processing, SHA-256 of the canonical JSON of its 2 approved stems and each one\'s "Practice same as" list): ' +
         `\`${questionSetBatchHash(makeBank(), withSameAs(), 'pre-processing', '5.2.1')}\``,
@@ -682,7 +681,7 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     expect(pre).toMatch(/\| Q-T-03 \| checklist \| merge \| merged \| Merged into Q-T-01 \|/);
     expect(tables['in-processing']).toMatch(/\| Q-T-05 \| practice \| cut \| cut \| Removed \|/);
 
-    // the stage's re-pointed fields, with labels from the maps and each field's sources after C-MAP's rule
+    // the stage's re-pointed fields, with labels from the maps and each field's sources after the re-point
     expect(pre).toMatch(/\| data_card \| DC-01 \| Purpose \| Q-T-02 \| typed only \| typed \|/);
     expect(pre).toMatch(/\| model_card \| MC-01 \| Known limits \| Q-T-03 \| Q-T-01 \| Q-T-01 option 'o1' \|/);
 
@@ -811,8 +810,7 @@ describe('runCli (CW-00 step 2: FAIL and LIST lines, exit 1 on any FAIL)', () =>
 });
 
 // ---------------------------------------------------------------------------
-// Findings of the silent-failure review of the first version: each input below
-// used to give `failures=[]` or exit 0 although the proposal was defective.
+// Each input below used to give `failures=[]` or exit 0 although the proposal was defective.
 // ---------------------------------------------------------------------------
 
 describe('a defective proposal never passes quietly (CW-00 step 2: "fails loudly")', () => {
@@ -940,7 +938,7 @@ describe('a defective proposal never passes quietly (CW-00 step 2: "fails loudly
     );
     expect(run2(proposal())).toEqual([]);
 
-    // a condition on an ordinary question is an unlock rule 5.0.0 removes (SRS line 3916): not a failure
+    // a condition on an ordinary question is an unlock rule 5.0.0 removes: not a failure
     const ordinary = makeBank();
     ordinary.stages['in-processing'].modules[0].questions[1].condition = { questionId: 'Q-T-04' };
     expect(run2(proposal({ actions: actions({ 'Q-T-04': cut('Q-T-04') }) }), ordinary)).not.toContainEqual(

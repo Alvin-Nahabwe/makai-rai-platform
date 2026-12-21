@@ -14,7 +14,7 @@
  * From the first stamp after 5.2.0's on, both are one statement (a data-modifying WITH), so the migration applies
  * completely or changes nothing. Prisma 7.10.1's `migrate deploy` sends a migration file one
  * statement at a time, in autocommit, with no transaction around them (Postgres's statement log,
- * v0.12.0 rehearsal, Task 12 Step 3, database review M-1): with two statements, a failed INSERT
+ * v0.12.0 rehearsal): with two statements, a failed INSERT
  * left the UPDATE committed and no version published. A BEGIN/COMMIT in the file is not used:
  * Prisma writes its failure record on the same connection, which a failed statement leaves in an
  * aborted transaction. Earlier stamps (5.0.0, 5.1.0 and 5.2.0, applied in production, which
@@ -53,7 +53,7 @@ export function registryId(semver: string): string {
   return `fv_${underscored(semver)}`;
 }
 
-/** The migration folder of a content version, relative to the repository root (contract Services row `lib/content/validate.ts`). */
+/** The migration folder of a content version, relative to the repository root. */
 export function contentMigrationDir(stamp: string, semver: string): string {
   return `prisma/migrations/${checked('stamp', stamp, STAMP_RE)}_content_${underscored(semver)}`;
 }

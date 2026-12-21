@@ -17,7 +17,7 @@ const OVERDUE_28_OCT = item('m-over', '2026-10-28', { overdue: true, status: 'in
 const CANNOT_20_NOV = item('m-cannot', '2026-11-20', { ownerCanAct: false });
 
 describe('reminder emails setting (S-21)', () => {
-  it('FR-FUP-06: turning reminders off says "Reminder emails turned off."', () => {   // 7.4.2 row S-21, SRS line 2389
+  it('FR-FUP-06: turning reminders off says "Reminder emails turned off."', () => {   // 7.4.2 row S-21
     expect(reminderSettingSaved(false)).toBe('Reminder emails turned off.');
     expect(reminderSettingSaved(true)).toBe('Reminder emails turned on.');
     expect(REMINDER_SETTING_COPY.turnedOff).toBe('Reminder emails turned off.');
@@ -94,10 +94,10 @@ describe('stage follow-up (S-10, S-11)', () => {
     expect(html).toContain(F.heading);
     expect(html.indexOf(`>${F.overdue}<`)).toBeLessThan(html.indexOf(F.due('12 Nov 2026')));
     expect(html.indexOf(F.due('12 Nov 2026'))).toBeLessThan(html.indexOf(F.due('20 Nov 2026')));
-    // spec 7.1 (plan 1A Task 15 carry): the word Overdue alone is red, outside any status label; the date follows as plain text.
+    // The word Overdue alone is red, outside any status label; the date follows as plain text.
     expect(html).toContain(`<span class="followup-overdue">${F.overdue}</span>${F.wasDue('28 Oct 2026')}`);
     expect(html.match(/class="followup-overdue"/g)).toHaveLength(1);
-    // the owner who cannot act: a sentence naming them, then what to do, both plain text (ruling L5-5 amended: a sentence is
+    // the owner who cannot act: a sentence naming them, then what to do, both plain text (a sentence is
     // not a status label)
     expect(html).toContain(`<span>${F.cannotAct('Ada Owner')} ${F.reassign}</span>`);
     expect(html).not.toMatch(new RegExp(`class="status-label"[^>]*>[^<]*${esc(F.cannotAct('Ada Owner'))}`));

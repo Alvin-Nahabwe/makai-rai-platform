@@ -4,7 +4,7 @@ import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 import { addFinding, addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 10: the owner withdraws an open team finding; rows() counts the finding's events. */
+/** The owner withdraws an open team finding; rows() counts the finding's events. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/withdrawal/route.ts',
   method: 'POST',

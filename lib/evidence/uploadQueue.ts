@@ -8,7 +8,7 @@ import type { EvidenceItemView } from '@/types/api';
 
 /**
  * The states of the files a person is adding (UX-30) and their lines, M-13 to M-19, in the words of lib/evidence/copy.ts.
- * Pure: no React, no server code. Every file name in a line is shown without bidi controls (E14).
+ * Pure: no React, no server code. Every file name in a line is shown without bidi controls.
  */
 
 export type UploadFailure =
@@ -30,7 +30,7 @@ const LARGE_FILE_BYTES = 2_000_000;
 
 /**
  * A line of text with the file's name apart from the words around it: the view puts the name in `<bdi>` so a name in a
- * right-to-left script cannot reorder its neighbours (E14). `text` is the three parts joined, as a person reads it.
+ * right-to-left script cannot reorder its neighbours. `text` is the three parts joined, as a person reads it.
  */
 export interface NamedLine { before: string; name: string; after: string; text: string }
 
@@ -55,7 +55,7 @@ export function statusLine(i: UploadItem): NamedLine & { retry: boolean } {
     case 'archived': return { ...plain(ARCHIVED_TEXT), retry: false };                                              // M-12
     case 'role_changed': return { ...plain(ROLE_CHANGED_TEXT), retry: false };                                      // M-09
     case 'signed_out': return { ...plain(SIGNED_OUT_TEXT), retry: false };                                          // M-08
-    case 'refused': return { ...named(words.notAcceptedBefore, name, words.notAcceptedAfter), retry: false };      // defect 14
+    case 'refused': return { ...named(words.notAcceptedBefore, name, words.notAcceptedAfter), retry: false };
     case 'cut_off':
     case null:
       return { ...plain(CONNECTION_LOST_TEXT), retry: true };                                                       // M-17
@@ -75,7 +75,7 @@ export function largeFileNote(size: number): string | null {
 
 /**
  * The names UX-30's Save-wait rule needs: files still uploading and files that failed, without bidi controls. A parent
- * that renders one wraps it in `<bdi>` (E14).
+ * that renders one wraps it in `<bdi>`.
  */
 export function uploadState(items: readonly UploadItem[]): { uploading: string[]; failed: string[] } {
   return {

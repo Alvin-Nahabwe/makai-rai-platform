@@ -10,7 +10,7 @@ import { ACCEPTANCES_COPY } from '@/lib/legal/acceptances/copy';
 import { LEGAL_COPY } from '@/lib/legal/copy';
 
 /**
- * Route 30, POST /api/acceptances (contract Routes row 30; FR-ACC-03, FR-ACC-04): records the
+ * POST /api/acceptances (FR-ACC-03, FR-ACC-04): records the
  * current version of each posted kind for the signed-in account, which is how an account the
  * gate blocks gets through. Under vitest the registry is the stub of __tests__/setup/legal.ts.
  */
@@ -41,7 +41,7 @@ describe('route 30, POST /api/acceptances', () => {
   it('FR-ACC-04: route 30 records the posted kinds for an account blocked by the gate, then the gate opens', async () => {
     const fx = await buildOrg({ acceptances: 'none' });
     sessionFor(fx.members.owner.userId);
-    const body: AcceptancesRequest = { acceptances: currentAcceptances() };   // the contract's request type (types/api.ts)
+    const body: AcceptancesRequest = { acceptances: currentAcceptances() };   // the request type (types/api.ts)
     const res = await postAcceptances(body, { origin: 'http://localhost' });
     expect(res.status).toBe(204);
     expect(await res.text()).toBe('');

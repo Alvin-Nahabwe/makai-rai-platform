@@ -7,9 +7,9 @@ import { TERM_MITIGATION } from '@/lib/vocabulary/terms';
 import { firstUseProblems } from '../helpers/firstUseHtml';
 
 /**
- * Lane 6, FX2: S-21's first use of "mitigation" is the reminder setting's label. The page (a server
+ * S-21's first use of "mitigation" is the reminder setting's label. The page (a server
  * component) marks the word with `Term` and hands the client setting the mitigation's `Definition`; the checkbox names
- * it with aria-describedby (spec 6; definitions-howto.md). The other slots are not under test, so they render nothing.
+ * it with aria-describedby. The other slots are not under test, so they render nothing.
  */
 vi.mock('@/components/legal/MyAcceptances', () => ({ MyAcceptances: () => null }));
 vi.mock('@/components/account/PersonalExportAndDeletion', () => ({ PersonalExportAndDeletion: () => null }));

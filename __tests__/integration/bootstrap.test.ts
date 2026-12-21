@@ -3,12 +3,11 @@ import { deriveSlug } from '../../lib/data/preauth';
 
 describe('deriveSlug', () => {
   // The accented cases are real institution names from the target market
-  // (AGENTS.md: primary adopter is African university teams, including
+  // (primary adopter is African university teams, including
   // Francophone institutions), not an abstract Unicode-property exercise —
   // this documents the product requirement, not just the code's behaviour.
-  // Expected values computed empirically (`node -e`, see fix-round-1 report
-  // in the SDD workspace), not hand-simulated: NFKD normalisation is easy to
-  // get wrong by inspection, which is exactly the error being fixed here.
+  // Expected values computed empirically (`node -e`), not hand-simulated:
+  // NFKD normalisation is easy to get wrong by inspection.
   it.each([
     ['Makerere AI Lab', 'makerere-ai-lab'],
     ['  Spaces   Everywhere  ', 'spaces-everywhere'],

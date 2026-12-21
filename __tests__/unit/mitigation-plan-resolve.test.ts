@@ -15,7 +15,7 @@ import { SOURCE_RESOLVERS, resolveFields, type DocumentSnapshot, type SealedDeci
 
 /**
  * Field resolution of the mitigation plan (FR-DOC-01, FR-DOC-02, FR-DOC-07; SRS 10.3.4). Snapshots are built by hand
- * with fixture ids only; the content is the H0 fixture bundle, which holds every id used here.
+ * with fixture ids only; the content is the fixture bundle, which holds every id used here.
  */
 
 const content = loadContent('0.0.1-fixture');
@@ -173,7 +173,7 @@ describe('the mitigation plan resolvers', () => {
   });
 
   it('FR-DOC-01 FR-SUG-01 (MP-04): a finding raised from a decision has no risk area of its own; it lists the controls of its question\'s risk areas, the set its question page suggests', () => {
-    // Walk 2 N3: the shortfall finding's risk areas are its question's (SRS 10.3.4 MP-04 "controls of the finding's risk areas"; SRS "Mapping").
+    // The shortfall finding's risk areas are its question's (SRS 10.3.4 MP-04 "controls of the finding's risk areas"; SRS "Mapping").
     const r = resolve({ findings: [{ source: 'shortfall', questionId: 'Q-PP-09', riskArea: null, title: null }] });
     const { first, rest } = controlsForQuestion(content, 'Q-PP-09', []);
     const ids = [...first, ...rest].flatMap((g) => g.controls.map((x) => x.control.id));
@@ -240,7 +240,7 @@ describe('the mitigation plan resolvers', () => {
   it('FR-DOC-02 D9 (R11-19, R12-17): the mitigation plan has no record or record_option source, so DOC-a\'s evidence-line rule has no extract to apply to; MP-07 and MP-08 print no Evidence line', () => {
     const kinds = mpMap.fields.flatMap((f) => f.sources.map((s) => s.kind));
     expect(kinds).not.toContain('record');
-    expect(kinds).not.toContain('record_option');   // the day C-MAP adds one, this fails and the field gets DOC-a's evidence line
+    expect(kinds).not.toContain('record_option');   // the day one is added, this fails and the field gets the evidence line
     const r = resolve({ none: ['Q-PP-03'], notApplicable: { 'Q-PP-18': ['na_no_personal_data', 'Whole register used.'] } });
     expect(text(r, 'MP-07')).not.toMatch(/Evidence:/);
     expect(text(r, 'MP-08')).not.toMatch(/Evidence:/);

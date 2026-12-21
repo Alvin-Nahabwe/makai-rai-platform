@@ -9,11 +9,11 @@ import { addDecision, addProject, buildOrg, type OrgFixture } from '../helpers/r
 import { sessionAs } from '../helpers/routeDriver';
 
 /**
- * Fix wave item 8 (silent-failure audit I1; final review M4): the download links on the working report are plain anchors, so a
+ * The download links on the working report are plain anchors, so a
  * refusal of a browser navigation answered as JSON replaced the page with raw text. A navigation (`Sec-Fetch-Mode: navigate`)
  * refused with 503 `report_busy`, a server fault (500), 422 `part` or 404 now goes back to the report page with the reason in the
  * query, as the team export does for `export_busy` (lib/http/exportRefusal.ts). Every 404 gets the one redirect, whatever its cause.
- * Anything that is not a navigation keeps the route's JSON. Fix wave item 13: HEAD takes no render lane.
+ * Anything that is not a navigation keeps the route's JSON. HEAD takes no render lane.
  */
 
 vi.setConfig({ testTimeout: 120_000 });

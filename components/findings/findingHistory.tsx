@@ -6,8 +6,8 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingPageData } from '@/lib/findings/pageData';
 
 /**
- * S-15's history (W-5's last region), split from FindingPageView.tsx so that file keeps its size. Unchanged
- * from there: one line per event, mitigation version, closing record and acceptance, in `findingSeq` order.
+ * S-15's history (W-5's last region), split from FindingPageView.tsx so that file keeps its size. It has one line
+ * per event, mitigation version, closing record and acceptance, in `findingSeq` order.
  */
 
 const M = FINDINGS_COPY.mitigation;
@@ -15,13 +15,13 @@ const M = FINDINGS_COPY.mitigation;
 /** One line of the history, oldest first (W-5's last region). `by` is null for a line that names its person in its text. */
 export interface HistoryEntry { seq: number; at: string; by: string | null; text: ReactElement | string }
 
-/** The history's first line, by the finding's kind (design §6.9; Task 5 review sfh H1): an area finding is never "raised by the team". */
+/** The history's first line, by the finding's kind: an area finding is never "raised by the team". */
 function firstLineOf(d: FindingPageData): string {
   const f = d.detail;
   switch (f.source) {
     case 'area': return M.openedBySave;
     case 'team': return M.raisedByTeam;
-    // A shortfall whose raising version did not load is still from a decision, never "raised by the team" (sfh H1's second case).
+    // A shortfall whose raising version did not load is still from a decision, never "raised by the team".
     case 'shortfall': return d.version !== null ? M.raisedFromDecision(d.version.statusWord) : `${FINDINGS_COPY.labels.fromDecision}.`;
     default: return unknownFindingSource(f.source, 'S-15 history');
   }
@@ -37,7 +37,7 @@ export function historyOf(d: FindingPageData): HistoryEntry[] {
         text: <>{h.versionNumber === 1 ? M.added : M.updated(h.versionNumber)}{M.assignedToClause} <bdi>{h.owner.name}</bdi>{M.dueClause(formatDay(h.dueDate))}</> });
     }
   }
-  // R2: a closing record's line says whether it closed the finding; never "Mitigation added".
+  // A closing record's line says whether it closed the finding; never "Mitigation added".
   for (const r of d.closingRecords) {
     const v = r.current;
     out.push(r.closedFinding

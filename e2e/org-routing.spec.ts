@@ -11,7 +11,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * The members are fixture seats (e2e/fixtures/auth.setup.ts, K0a's buildTwoOrgFixture) with their
+ * The members are fixture seats (e2e/fixtures/auth.setup.ts, buildTwoOrgFixture) with their
  * saved sessions: accounts come only from invitations (FR-ACC-01), so no spec registers its own.
  */
 const manifest: FixtureManifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
@@ -26,7 +26,7 @@ test.describe('Org URL routing', () => {
   /**
    * A member with no `lastActiveOrgId` lands on the org PICKER at `/`, not an automatic redirect;
    * `lib/org-dispatch.ts`'s unit tests cover the redirect-when-hinted branch. The fixture seats may
-   * carry the hint from earlier runs, so this signs in a fresh account (K0a's buildOrg, with the
+   * carry the hint from earlier runs, so this signs in a fresh account (buildOrg, with the
    * three acceptances) from its own client address.
    */
   test('/ shows the org picker for a first-time user, pointing at the right org dashboard', async ({ browser }) => {

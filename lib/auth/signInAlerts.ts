@@ -3,7 +3,7 @@ import { signInAlertEmail } from '../email/templates/signInAlert';
 import { logSecurityEvent } from '../security-logger';
 
 /**
- * The password-spraying alert (NFR-OBS-04, SRS line 3370). Ruling 10 removed the address-keyed sign-in limits, which were
+ * The password-spraying alert (NFR-OBS-04). The address-keyed sign-in limits were removed: they were
  * the coarse defence against one attacker trying a few passwords on many accounts; this alarm restores visibility without
  * locking out shared addresses. `lib/auth/credentials.ts` reports every refused sign-in for an existing account here;
  * failures for unknown emails name no account and are not counted.
@@ -15,7 +15,7 @@ import { logSecurityEvent } from '../security-logger';
  *   24 hours.
  * Each alert logs SIGN_IN_ALERT with its kind and count and mails ADMIN_EMAIL, where the host's own alerts already go
  * (ops/host/makrai-lib.sh), from EMAIL_FROM_ADDRESS. The mail carries counts and a time only: no account id, email or
- * name (obligation B16). A send that fails, or cannot be made, is logged at error and never thrown into the sign-in.
+ * name. A send that fails, or cannot be made, is logged at error and never thrown into the sign-in.
  */
 export const SPRAY_FAILURES = 50;
 export const SPRAY_ACCOUNTS = 10;

@@ -41,7 +41,7 @@ import {
   DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE,
 } from './copy';
 
-/** One decision version of a seal's manifest with the people, evidence and erasure marks of its row (contract G068, exact text). */
+/** One decision version of a seal's manifest with the people, evidence and erasure marks of its row. */
 export interface SealedDecision {
   row: DecisionVersionRow; content: ContentRef; enteredBy: UserRef; decidedBy: DeciderView | null;
   evidence: EvidenceItemView[]; reasonErased: ErasedMark | null;
@@ -59,7 +59,7 @@ export interface SealedLine {
   id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingSemver: string;
   status: 'short' | 'in_place' | 'withdrawn'; answer: string | null;
 }
-/** A stage as a seal holds it: the seal's own facts (G069). */
+/** A stage as a seal holds it: the seal's own facts. */
 export type StageSeal = SealRef & { kind: 'sealed'; fingerprint: string; sealedAt: UtcInstant; sealedBy: UserRef; sealedByRole: OrgRole; enteredByPeople: number };
 /** A review of a stage as a draft names it: never its seal, manifest or sealed answers (path to outputs, ADR 0023). */
 export interface DraftReviewRef { reviewId: string; reviewName: string }
@@ -86,8 +86,8 @@ export interface SnapshotStage {
 export type SealedStage = SnapshotStage & { seal: StageSeal };
 /**
  * Where a snapshot's rows come from: seals (an issued document), or the current answers at `takenAt` (a draft; ADR 0023).
- * `omittedAnswers` counts the current answers a draft left out because the running content no longer holds their question
- * (conflict 23): the working report's page 1 is to print a line for them, so nothing is dropped without a word.
+ * `omittedAnswers` counts the current answers a draft left out because the running content no longer holds their question:
+ * the working report's page 1 is to print a line for them, so nothing is dropped without a word.
  */
 export type SnapshotProvenance =
   | { kind: 'sealed' }
@@ -110,11 +110,11 @@ export interface DocumentSnapshot {
   contents: ReadonlyMap<string, LoadedContent>;         // by contentVersionId, every version a sealed decision was answered against
   project: { name: string; description: string | null; metadata: Readonly<Record<string, string | null>> };
   organisationName: string;
-  today: CalendarDate;                                  // eatDate(now) at the read (MP-02, MP-03 "overdue", DOC-b)
+  today: CalendarDate;                                  // eatDate(now) at the read (MP-02, MP-03 "overdue")
   /** The tombstones of the rows the snapshot holds: table -> row id -> erased field (digest name) -> the UTC date of its erasure. */
   erasures: Readonly<Record<'evidence' | 'findings' | 'mitigation_versions' | 'accepted_risks' | 'stage_reviews', ReadonlyMap<string, ReadonlyMap<string, CalendarDate>>>>;
 }
-/** The only snapshot the issue path takes (anti-goal 5: a draft is never issued). */
+/** The only snapshot the issue path takes (a draft is never issued). */
 export type SealedSnapshot = DocumentSnapshot & {
   provenance: { kind: 'sealed' }; chosen: SealedStage; stages: Readonly<Record<Stage, SealedStage | null>>;
 };
@@ -134,7 +134,7 @@ const part = (p: Partial<ResolvedPart> = {}): ResolvedPart => ({ text: null, pro
 
 export const STATUS_WORD: Readonly<Record<string, string>> = { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' };
 const SCOPE_WORD: Readonly<Record<ScopeAnswer, string>> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' };
-/** FR-DEC-01's outside roles (SRS line 737), first letter capitalised. */
+/** FR-DEC-01's outside roles, first letter capitalised. */
 export const ROLE_LABEL: Readonly<Record<OutsideRole, string>> = {
   principal_investigator: 'Principal investigator', supervisor: 'Supervisor', ethics_committee: 'Ethics committee',
   data_access_committee: 'Data-access committee', institutional_dpo: 'Institutional data-protection officer', funder: 'Funder', other: 'Other',
@@ -218,7 +218,7 @@ function isDraft(snap: DocumentSnapshot): boolean {
   }
 }
 
-/** The line under a project value: the issued document's PROJECT_MARK, or in a draft one that never calls it a sealed record (anti-goal 1). */
+/** The line under a project value: the issued document's PROJECT_MARK, or in a draft one that never calls it a sealed record. */
 function projectMark(snap: DocumentSnapshot): string {
   switch (snap.provenance.kind) {
     case 'sealed': return PROJECT_MARK;
@@ -231,7 +231,7 @@ const isGap = (t: string | null): boolean => t === NOT_RECORDED_AT_ISSUE || t ==
 
 /**
  * Every stage of a snapshot comes from where its provenance says: a draft never holds a seal (it would read a seal's rows, ADR 0023),
- * and a sealed snapshot never holds a draft stage (it would issue one, anti-goal 5). A snapshot that mixes them is a defect and throws.
+ * and a sealed snapshot never holds a draft stage (it would issue one). A snapshot that mixes them is a defect and throws.
  */
 function assertOneProvenance(snap: DocumentSnapshot): void {
   for (const s of [snap.chosen, ...STAGES.map((st) => snap.stages[st])]) {
@@ -308,7 +308,7 @@ export function notApplicableLine(d: SealedDecision, content: LoadedContent): st
 
 /**
  * The working report's reason line for a not applicable answer: "<the code's label>. Reason: '<reason>'". Page 1 prints the
- * answer's label on its own "Answer:" line (owner, 29 Nov 2026, "Make them match"), so this line leaves it out rather than say it
+ * answer's label on its own "Answer:" line, so this line leaves it out rather than say it
  * twice; the reason part reads as `notApplicableLine`'s.
  */
 export function notApplicableReasonLine(d: SealedDecision, content: LoadedContent): string {
@@ -334,7 +334,7 @@ function evidenceLine(d: SealedDecision, snap: DocumentSnapshot): string {
 /**
  * The lines and source rows of one decision. `parts` are the record parts to print; `option` restricts the options part to one
  * checklist option (a `record_option` source). The question stem comes first, and the evidence line always comes last, the list
- * or `NO_EVIDENCE` (D9, R11-19, R12-11): every evidence file printed is a source row (D13).
+ * or `NO_EVIDENCE` (D9): every evidence file printed is a source row.
  */
 function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<PartName>, option?: string): ResolvedPart {
   const content = snap.contents.get(d.row.contentVersionId);
@@ -378,7 +378,11 @@ function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<P
   return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id] });
 }
 
-/** D1, D3, D4 in that order, then the extract. */
+/**
+ * One record part, the first rule that applies: the stage's gap line (D3); for a gate-derived question, `See <that id>` in any
+ * field but the first that names it, else the gate-derived line; no text for a withdrawn or missing decision (D1); `See <that id>`
+ * in any field but the first (D4); otherwise the extract, whole in the first of several fields.
+ */
 function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: string | undefined, snap: DocumentSnapshot, entry: FieldMapEntry, seen: Map<string, string>): ResolvedPart {
   const sealed = snap.stages[runningQuestion(snap, questionId).stage];
   const gap = stageGap(snap, sealed);
@@ -414,7 +418,7 @@ function projectValue(snap: DocumentSnapshot, field: string): string | null {
   }
   if (field === 'datasetSize' && Object.hasOwn(DATASET_SIZE_WORDS, v)) return DATASET_SIZE_WORDS[v as keyof typeof DATASET_SIZE_WORDS];
   if (field === 'processesPersonalData' && Object.hasOwn(PERSONAL_DATA_WORDS, v)) return PERSONAL_DATA_WORDS[v as 'true' | 'false'];
-  // The AI system type is stored as the form's option value; print the option's words as the form shows them (walk S1).
+  // The AI system type is stored as the form's option value; print the option's words as the form shows them.
   if (field === 'aiSystemType') {
     const option = PROJECT_FORM_COPY.aiSystemTypes.find((o) => o.value === v);
     if (option !== undefined) return option.label;
@@ -456,7 +460,7 @@ const NONE = 'None';
 /**
  * A risk area as a document prints it: its name, then its code; the code alone when the content has no
  * name. The name comes from the running content, as it always has, except in the area layout, which reads its own content (the
- * seal's version, review M-7) first.
+ * seal's version) first.
  */
 function areaText(snap: DocumentSnapshot, id: string | null, layout: LoadedContent | null = null): string {
   if (id === null) return 'none';
@@ -467,8 +471,8 @@ function areaText(snap: DocumentSnapshot, id: string | null, layout: LoadedConte
 /**
  * The content a sealed stage was sealed on (its manifest names the version), or null when this deployment does not list it. Only a
  * `/1` seal may name a version that is not listed and still print (its layout predates area findings; the decision and finding
- * words fall back as `sealedQuestionWords` says): a `/2` seal's placement, tiers and area names come from its own version only
- * (review M-7), so an unlisted one is thrown on. A snapshot built by hand may name none (null).
+ * words fall back as `sealedQuestionWords` says): a `/2` seal's placement, tiers and area names come from its own version only,
+ * so an unlisted one is thrown on. A snapshot built by hand may name none (null).
  */
 function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
   const semver = (sealed.manifest as Partial<SealManifest>).content?.semver;
@@ -496,7 +500,7 @@ function layoutOf(sealed: SnapshotStage, snap: DocumentSnapshot): LoadedContent 
 }
 
 /**
- * An area finding's name, as `areaText` prints an area (design §6.6, §6.8): from the stage's own content (sealed: its seal's
+ * An area finding's name, as `areaText` prints an area: from the stage's own content (sealed: its seal's
  * version; draft: running), else from the content of one of its lines' raising versions, marked retired. An area finding with no
  * risk area, or an area no content names, is FindingIntegrityError: never printed by its id alone.
  */
@@ -514,7 +518,7 @@ function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSn
 
 /**
  * The content that words a line: the stage's layout content when it holds the question with a gap sentence,
- * else the content its raising version was saved under, as the seal names it (T6-R4; a seal made on content without area findings, or a question the layout no
+ * else the content its raising version was saved under, as the seal names it (a seal made on content without area findings, or a question the layout no
  * longer holds). A line neither words is FindingIntegrityError: an area finding never prints without its lines.
  */
 function lineWording(l: SealedLine, layout: LoadedContent | null): { gap: string; tier: FindingTier; order: number } {
@@ -522,21 +526,21 @@ function lineWording(l: SealedLine, layout: LoadedContent | null): { gap: string
     const q = c?.questions.get(l.questionId);
     return q?.gapSentence === undefined || q.tier === undefined ? undefined : { gap: q.gapSentence, tier: q.tier, order: q.order };
   };
-  // The raising version's content as the seal names it (T6-R4); a version this deployment does not list is the retention ruling's breach.
+  // The raising version's content as the seal names it; a version this deployment does not list is a retention breach.
   const w = from(layout) ?? from(loadContent(l.raisingSemver));
   if (w === undefined) throw new FindingIntegrityError(`documents: line ${l.id} of ${l.questionId}: no content can word it`);
   return w;
 }
 
 /**
- * The lines an area finding prints under it (design §6.8), in the wording content's question order (review task Minor 6): the
+ * The lines an area finding prints under it, in the wording content's question order: the
  * mitigation plan prints every line with its answer at sealing (or its status, where the answer has no label) and its tier; the cards
- * print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without an area layout (T6-R2).
+ * print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without an area layout.
  */
 function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot, all: boolean): string[] {
   const own = sealed.lines.filter((l) => l.areaFindingId === f.id).map((l) => ({ l, w: lineWording(l, layout) }))
     .sort((x, y) => x.w.order - y.w.order || x.l.questionId.localeCompare(y.l.questionId));
-  // T8-R2: a line in place only because the gate was answered No (no sealed answer, the seal records the question as derived)
+  // A line in place only because the gate was answered No (no sealed answer, the seal records the question as derived)
   // prints the gate's not-applicable words, as every other gate-derived item does.
   const statusWord = (l: SealedLine): string =>
     (l.status === 'in_place' && l.answer === null && sealed.derived.has(l.questionId) ? GATE_DERIVED_NA : LINE_STATUS_WORD[l.status]);
@@ -546,7 +550,7 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
 }
 
 /**
- * "Risk area:" of a finding (review sfh M1). An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
+ * "Risk area:" of a finding. An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
  * document: the seal's own content; an area it no longer holds is named from the newest listed content holding it, marked
  * retired; one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`, as before.
  */
@@ -555,8 +559,8 @@ function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage
   if (snap.provenance.kind === 'sealed' && sealed.manifest.format === 'makrai.seal/2' && area !== null) {
     const own = sealContentOf(sealed)?.areas.get(area);
     if (own !== undefined) return `Risk area: ${wordsThenCode(own.name, area)}`;
-    // Ruling T6-R5: an area the seal's content no longer holds (retired) is named from the newest listed content that holds it, marked
-    // retired, as design §6.6 names a retired area; only an area no listed content names is an integrity error.
+    // An area the seal's content no longer holds (retired) is named from the newest listed content that holds it, marked
+    // retired; only an area no listed content names is an integrity error.
     const then = listedContents().map((c) => c.areas.get(area)).find((x) => x !== undefined);
     if (then === undefined) throw new FindingIntegrityError(`documents: finding ${f.id}: no listed content names area ${area}`);
     return `Risk area: ${FINDINGS_COPY.finding.areaRetired(wordsThenCode(then.name, area))}`;
@@ -565,8 +569,8 @@ function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage
 }
 
 /**
- * The area an earlier (shortfall) finding is placed in, the one rule for MP-03, MP-04, the cards and the working report (reviews sfh
- * M3, ts M2): with an area layout, its question's primary area in that content (`placeEarlierFinding`), whatever area its row stores;
+ * The area an earlier (shortfall) finding is placed in, the one rule for MP-03, MP-04, the cards and the working report:
+ * with an area layout, its question's primary area in that content (`placeEarlierFinding`), whatever area its row stores;
  * null when that content no longer holds its question, or with no layout. Any other finding: null (it is placed by its own row).
  */
 export function earlierFindingArea(f: Pick<FindingView, 'source' | 'questionId'>, layout: LoadedContent | null): string | null {
@@ -576,7 +580,7 @@ export function earlierFindingArea(f: Pick<FindingView, 'source' | 'questionId'>
 }
 
 /**
- * Where a finding goes in the area layout (design §6.8, §7): an area finding under its own risk area; an earlier (shortfall) finding
+ * Where a finding goes in the area layout: an area finding under its own risk area; an earlier (shortfall) finding
  * under its question's primary area in the layout content (`placeEarlierFinding`), or "question removed" when that content does not
  * hold its question; a team finding after every area (it closes each stage's list).
  */
@@ -595,8 +599,8 @@ function placeOf(f: FindingView, layout: LoadedContent): Place {
 }
 
 /**
- * The findings of a stage in the area layout's order (design §6.8, §7 "Order"): area by area, must-have areas first (an area's tier
- * over every question its findings list: its area findings' lines and its earlier findings' questions, each once; T5-R5), then the
+ * The findings of a stage in the area layout's order: area by area, must-have areas first (an area's tier
+ * over every question its findings list: its area findings' lines and its earlier findings' questions, each once), then the
  * layout content's area order; inside an area, its area findings, then its earlier findings, each in the stage's order; then the
  * earlier findings whose question the content no longer holds; then the team findings.
  */
@@ -669,8 +673,8 @@ export function findingTitle(f: FindingView, sealed: SnapshotStage, snap: Docume
 }
 
 /**
- * The row a document prints a finding's title from, if any (D13: erasing it must reach the document): a shortfall or team finding
- * whose title is stored; none for an area finding (named by its area, design §6.8) or a shortfall finding named by its question.
+ * The row a document prints a finding's title from, if any (erasing it must reach the document): a shortfall or team finding
+ * whose title is stored; none for an area finding (named by its area) or a shortfall finding named by its question.
  */
 function titleSourceOf(f: FindingView): RowRef[] {
   switch (f.source) {
@@ -682,11 +686,11 @@ function titleSourceOf(f: FindingView): RowRef[] {
 
 /**
  * MP-02's first line. A finding the platform holds as closed by a mitigation is counted as "Closed by a mitigation" only when its
- * status line says so (a real one closed it); the others are counted as "Closed", an item added only when there is one (the lane
- * lead's reading 5 of the coordinator's ruling of 14 November 2026), so a document with none prints what it always printed.
+ * status line says so (a real one closed it); the others are counted as "Closed", an item added only when there is one,
+ * so a document with none prints what it always printed.
  */
 function findingCounts(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
-  // Design §6.7: a finding is an area finding, a team finding or an earlier finding, each counted once; lines are never counted.
+  // A finding is an area finding, a team finding or an earlier finding, each counted once; lines are never counted.
   const words = sealed.findings.map((sf) => {
     switch (sf.finding.source) {
       case 'area': case 'shortfall': case 'team': return findingStateWord(sf, snap);
@@ -709,7 +713,7 @@ function reopenedAt(sf: SealedFinding): number {
 
 /**
  * A closing record: the row `closeByDecision` writes when a decision closes a finding (kind decision_changed or decision_withdrawn,
- * version 1, done, no text and no tombstone on its text). It is not a mitigation (the coordinator's ruling of 14 November 2026):
+ * version 1, done, no text and no tombstone on its text). It is not a mitigation:
  * documents print it as a line under its finding, never as a mitigation, and do not count it. Any other row of a decision kind (a
  * later version, one not done, one with text, one whose text was erased) takes the ordinary mitigation path.
  */
@@ -779,7 +783,7 @@ function closingLines(sf: SealedFinding, snap: DocumentSnapshot): string[] {
 
 /**
  * Whether a finding is in one of a field's risk areas (DC-23, MC-23): an area or team finding by the area its row names; an earlier
- * finding, in the area layout, by the area it is placed in (ruling T6-R3, review ts M1: it is listed where the same document places
+ * finding, in the area layout, by the area it is placed in (it is listed where the same document places
  * it), else by its row's area, as before.
  */
 function inAreas(f: FindingView, areas: readonly string[] | undefined, layout: LoadedContent | null): boolean {
@@ -808,7 +812,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
   const layout = layoutOf(sealed, snap);
   const listed = sealed.findings.filter(({ finding: f }) => wanted(f.state) && inAreas(f, source.areas, layout));
   const items = layout === null ? listed : inAreaOrder(listed, sealed, layout);
-  // The mitigation plan prints every line of an area finding with its answer and tier; the cards its short lines only (design §6.8).
+  // The mitigation plan prints every line of an area finding with its answer and tier; the cards its short lines only.
   const allLines = snap.documentType === 'mitigation_plan';
   const sources: RowRef[] = [];
   const text = items.length === 0 ? NONE : items.map((sf, i) => {
@@ -823,7 +827,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
         const origin = f.source === 'team' || f.questionId === null ? 'Raised by the team' : questionSource(f.questionId, version);
         sources.push({ sourceTable: 'findings', sourceId: f.id, field: 'title' }, { sourceTable: 'findings', sourceId: f.id, field: 'description' });
         const shortfall = f.source === 'shortfall' && f.questionId !== null;
-        // In the area layout an earlier finding is printed under its question's primary area in the layout content (design §6.6, §6.8).
+        // In the area layout an earlier finding is printed under its question's primary area in the layout content.
         const area = earlierFindingArea(f, layout) ?? f.riskArea;
         head = [`Source: ${origin}`, riskAreaLine(f, area, sealed, snap, layout),
           ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`])];
@@ -840,7 +844,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
 
 const MITIGATION_STATUS_WORD: Readonly<Record<string, string>> = { planned: 'Planned', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' };
 
-/** The owner's sentence for a done mitigation that closed its finding because of a decision. */
+/** The sentence for a done mitigation that closed its finding because of a decision. */
 const CLOSED_BY_DECISION: Readonly<Record<string, string>> = {
   decision_changed: FINDINGS_COPY.mitigation.closedBecauseDecisionChanged,
   decision_withdrawn: FINDINGS_COPY.mitigation.closedBecauseDecisionWithdrawn,
@@ -848,7 +852,7 @@ const CLOSED_BY_DECISION: Readonly<Record<string, string>> = {
 
 /**
  * What a mitigation did, as a document prints it. A done mitigation of a decision kind that never had text and was never erased
- * (`closeByDecision` writes it so) prints the owner's sentence; every other row goes through `textOf`, so any other null
+ * (`closeByDecision` writes it so) prints its `CLOSED_BY_DECISION` sentence; every other row goes through `textOf`, so any other null
  * with no tombstone still throws.
  */
 function mitigationWhat(m: MitigationVersionView, snap: DocumentSnapshot): string {
@@ -871,7 +875,7 @@ function mitigationLines(m: MitigationVersionView, snap: DocumentSnapshot, sourc
 /** The current mitigation versions of the sealed stage, counted by status; those of withdrawn findings are not counted. */
 function mitigationCounts(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
   const counted = sealed.findings.filter(({ finding }) => finding.state !== 'withdrawn');
-  // A closing record is not a mitigation, so it is not counted (the coordinator's ruling of 14 November 2026).
+  // A closing record is not a mitigation, so it is not counted.
   const all = counted.flatMap(({ finding, mitigations }) => mitigations.filter((m) => !isClosingRecord(m, snap)).map((m) => ({ m, state: finding.state })));
   const n = (status: string) => all.filter(({ m }) => m.status === status).length;
   const overdue = all.filter(({ m, state }) => isOverdue({ status: m.status, dueDate: m.dueDate }, state, snap.today)).length;
@@ -885,17 +889,17 @@ function mitigationCounts(sealed: SnapshotStage, snap: DocumentSnapshot): Resolv
 function currentMitigations(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
   const layout = layoutOf(sealed, snap);
   const openNow = sealed.findings.filter(({ finding }) => finding.state === 'open');
-  // In the area layout, in the order MP-03's findings list prints them (design §6.8).
+  // In the area layout, in the order MP-03's findings list prints them.
   const open = layout === null ? openNow : inAreaOrder(openNow, sealed, layout);
   if (open.length === 0) return part({ stageKeys: [stageKey(sealed)] });
   const sources: RowRef[] = [];
   const text = open.map(({ finding, mitigations }, i) => {
     switch (finding.source) {
-      case 'area': break;   // named by its area: no title row (design §6.8)
+      case 'area': break;   // named by its area: no title row
       case 'shortfall': case 'team': sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' }); break;
       default: return unknownFindingSource(finding.source, 'currentMitigations');
     }
-    // A closing record prints nothing here; its row stays a source of the document, as it was when it printed (reading 7).
+    // A closing record prints nothing here; its row stays a source of the document, as it was when it printed.
     for (const m of mitigations) if (isClosingRecord(m, snap)) sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' });
     const blocks = mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, j) => {
       const status = word(MITIGATION_STATUS_WORD, m.status, 'mitigation status');
@@ -919,7 +923,7 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
   const listed = sealed.findings
     .filter(({ finding }) => !plan || finding.state === 'closed_mitigation')
     .flatMap(({ finding, mitigations }) => mitigations.filter((m) => m.status === 'done').map((m) => ({ finding, m })));
-  // A closing record prints under its finding, not here; its row stays a source of the document, as it was when it printed (reading 7).
+  // A closing record prints under its finding, not here; its row stays a source of the document, as it was when it printed.
   const sources: RowRef[] = listed.filter(({ m }) => isClosingRecord(m, snap)).map(({ m }) => ({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' }));
   const done = listed.filter(({ m }) => !isClosingRecord(m, snap));
   // The plan's findings list above already says None or holds the findings; an empty list under the same field prints nothing.
@@ -952,12 +956,12 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
     const who = r.acceptedBy.kind === 'member' ? r.acceptedBy.user.name : ROLE_LABEL[r.acceptedBy.role];
     let name: string;
     switch (finding.source) {
-      // An area finding is named by its area where a finding title is printed today (design §6.8); it has no title row.
+      // An area finding is named by its area where a finding title is printed today; it has no title row.
       case 'area': name = findingTitle(finding, sealed, snap); break;
       case 'shortfall': case 'team': {
         const labelled = finding.title === null && finding.source === 'shortfall' && finding.questionId !== null;
         name = labelled ? findingTitle(finding, sealed, snap) : textOf(snap, 'findings', finding.id, 'title', finding.title);
-        // The title is printed here whether or not MC-23 lists this finding, so erasing it must reach this document too (D13).
+        // The title is printed here whether or not MC-23 lists this finding, so erasing it must reach this document too.
         if (!labelled) sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
         break;
       }
@@ -979,7 +983,7 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
 
 // Meta -------------------------------------------------------------------------------------------------------
 
-/** The chosen stage first, then the other stages present in STAGES order (G069): the seals of an issued document. */
+/** The chosen stage first, then the other stages present in STAGES order: the seals of an issued document. */
 function sealsOf(snap: DocumentSnapshot): SnapshotStage[] {
   return [snap.chosen, ...STAGES.filter((s) => s !== snap.reviewStage).flatMap((s) => { const st = snap.stages[s]; return st === null ? [] : [st]; })];
 }
@@ -998,7 +1002,7 @@ function sealLine(seal: StageSeal): string {
   return `Seal ${seal.sealNumber} of ${seal.reviewName}: sealed ${at} by ${seal.sealedBy.name} (${word(REVIEW_COPY.roleWords, seal.sealedByRole, 'role')}); decisions entered by ${n} ${n === 1 ? 'person' : 'people'}. Fingerprint ${formatFingerprint(seal.fingerprint, 'full')}`;
 }
 
-/** The seals field: each seal the document used, or in a draft `NOT_SEALED` (MP-10, DC-33, MC-31) with no fingerprint or stage key (design §7). */
+/** The seals field: each seal the document used, or in a draft `NOT_SEALED` (MP-10, DC-33, MC-31) with no fingerprint or stage key. */
 function sealsPart(snap: DocumentSnapshot): ResolvedPart {
   switch (snap.provenance.kind) {
     case 'sealed': {
@@ -1024,7 +1028,7 @@ function resolveMeta(source: Extract<FieldSource, { kind: 'meta' }>, snap: Docum
 /**
  * MP-01: the stage, the review's name and its "Prepared for" note, which is omitted when empty (SRS 10.3.4). A note the operator erased
  * prints the SRS 7.5.6 erasure line in its place (the snapshot holds it as null with a tombstone on the review). A draft names the
- * stage's review and its state, never its seal: open and not sealed, the last one sealed, or none (ADR 0023; rulings 8, O2).
+ * stage's review and its state, never its seal: open and not sealed, the last one sealed, or none (ADR 0023).
  */
 function reviewLine(s: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
   const seal = s.seal;
@@ -1032,7 +1036,7 @@ function reviewLine(s: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
     case 'sealed': {
       const erasedOn = erasedAt(snap, 'stage_reviews', seal.reviewId, 'preparedFor');
       const note = s.preparedFor !== null && s.preparedFor.trim() !== '' ? s.preparedFor : erasedOn !== null ? docTextErasedLine(erasedOn) : null;
-      // The note is team text that an operator may erase, so its row is a source of this document (D13).
+      // The note is team text that an operator may erase, so its row is a source of this document.
       const sources: RowRef[] = note === null ? [] : [{ sourceTable: 'stage_reviews', sourceId: seal.reviewId, field: 'preparedFor' }];
       return part({ text: reviewLineText(FINDINGS_COPY.stages[s.stage], seal.reviewName, note), sources, stageKeys: [seal.sealId] });
     }
@@ -1085,7 +1089,7 @@ function notApplicableList(snap: DocumentSnapshot): ResolvedPart {
 
 /**
  * The content MP-04 reads its controls from, or null when it may suggest none. An issued plan reads the content its seal was made on,
- * as it always has. A draft reads the running content, and only once experts have approved its mapping (anti-goal 3; Task 3's switch).
+ * as it always has. A draft reads the running content, and only once experts have approved its mapping.
  */
 function controlsContent(snap: DocumentSnapshot): LoadedContent | null {
   switch (snap.provenance.kind) {
@@ -1101,11 +1105,11 @@ function controlsContent(snap: DocumentSnapshot): LoadedContent | null {
  * MP-04: the controls the framework suggests for the risk areas of each open finding, read from the content the seal was made on
  * (SRS 10.3.4), or in a draft from the running content once its mapping is approved. A finding with a risk area lists that area's controls. One without, but on a question (every finding raised from a
  * decision, FR-FND-01), lists its question's risk areas and the controls they reach: the set its question page suggests, every
- * control once (FR-SUG-01; workshop walk 2, N3). A finding with neither is not listed.
+ * control once (FR-SUG-01). A finding with neither is not listed.
  *
- * Ruling T9-R3 and the owner's answers of 2 Dec 2026 (`controlCoverage`, read in the content the controls come from): a finding
+ * Coverage (`controlCoverage`, read in the content the controls come from): a finding
  * whose open lines no control covers (an area finding whose open lines are all flagged `noControlCovers`, an earlier finding on a
- * flagged question) is listed with "No control covers this practice yet." in place of its controls ("Say it in documents too");
+ * flagged question) is listed with "No control covers this practice yet." in place of its controls;
  * an area finding with no open line left has nothing to suggest and is not listed.
  */
 function mappedControls(snap: DocumentSnapshot): ResolvedPart {
@@ -1118,7 +1122,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     if (finding.source !== 'area') return controlCoverage(finding, c, []);
     const own = s.lines.filter((l) => l.areaFindingId === finding.id);
     // A sealed `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its
-    // first line: in a seal, an area finding with none is a fault, never "no open line" (Task 13 sfh review M2). A `/1` seal holds
+    // first line: in a seal, an area finding with none is a fault, never "no open line". A `/1` seal holds
     // no line. A draft drops the lines of questions running content no longer holds (`readDraftRecord`), so there it is not one.
     if (own.length === 0 && snap.provenance.kind === 'sealed' && s.manifest.format === 'makrai.seal/2') {
       throw new FindingIntegrityError(`MP-04: area finding ${finding.id} has no line in the record`);
@@ -1135,13 +1139,13 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
       default: return unknownFindingSource(finding.source, 'mappedControls');
     }
   };
-  // In the area layout, in MP-03's order (review task Minor 5).
+  // In the area layout, in MP-03's order.
   const open = s.findings.filter(listed);
   const blocks = (layout === null ? open : inAreaOrder(open, s, layout)).map(({ finding }) => {
     if (finding.source !== 'area') sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
     const names = (groups: ControlGroup[]) => groups.flatMap((g) => g.controls.map((x) => `${x.control.id} ${x.control.name}`));
     const listOf = (xs: string[]) => (xs.length === 0 ? NONE : xs.join('; '));
-    // An earlier finding in the area layout lists the controls of the area it is placed in (design §7 "Mitigation form"; sfh M3).
+    // An earlier finding in the area layout lists the controls of the area it is placed in.
     const area = earlierFindingArea(finding, layout) ?? finding.riskArea;
     const controlsLine = (text: string) => (coverageOf(finding) === 'none_covered' ? FINDINGS_COPY.areas.noControlCovers : text);
     if (area !== null) {
@@ -1232,7 +1236,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
     const isPlace = (s: { kind: string }) => s.kind === 'record' || s.kind === 'record_option' || s.kind === 'project' || s.kind === 'typed';
     const isValue = (p: ResolvedPart) => p.text !== null && !isGap(p.text);
     const places = slots.filter((s) => isPlace(s.source));
-    // The owner's decision of 14 November 2026 (walk finding S1), for a field with several parts: beside a value, an empty typed or
+    // For a field with several parts: beside a value, an empty typed or
     // project part prints nothing and a question with no decision prints the sentence naming it; with no value in any place part,
     // the place parts print "Not recorded" once (or the never-sealed line once, in its stead). A single part is printed as it is.
     // In a draft, a field with a typed source and no value prints TYPED_AT_ISSUE once in their stead, the typed part alone or not.

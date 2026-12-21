@@ -2,7 +2,7 @@ import type { Identity } from '@/lib/auth/identity';
 import { membershipsForUser } from '@/lib/data/preauth';
 
 /**
- * The role a person is shown in the sidebar (UX-02, SRS lines 1523-1524): "owner" to "viewer", their role in the
+ * The role a person is shown in the sidebar (UX-02): "owner" to "viewer", their role in the
  * organisation named by the slug of the open page; "MAK-AI administrator" for the platform role; or null on a
  * page of no organisation, or of one the account is not an active member of (an unknown slug, a suspended
  * membership, an archived organisation). Never `User.role`, the platform role field, which defaults to

@@ -51,7 +51,8 @@ function sweepLastProjects(userId: string): void {
       localStorage.removeItem(k);
     } catch {
       // Storage that listed the key but refuses to remove it: the key stays on this device. Said once per key, in fixed
-      // words, as clearLastProjects says it, because a leftover key is what S4 exists to prevent.
+      // words, as clearLastProjects says it, because a leftover key keeps this person's id, the organisation's slug and a
+      // project id on this device.
       console.warn('A last-project key could not be removed at sign-out.');
     }
   }
@@ -91,8 +92,8 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 /**
  * The address next-auth's sign-out answered with, when that answer says the session ended: an object whose `url` is an
  * absolute address (Auth.js always answers one) with no `error` parameter and not under /api/auth/ (its own sign-out or
- * error pages). Anything else is null: a MissingCSRF answer is a 200 with `?error=MissingCSRF` (d1-sfh F3), and a
- * configuration fault or a bad request is a body with no url (d2-sfh-1 finding 1). Never the caller's callbackUrl.
+ * error pages). Anything else is null: a MissingCSRF answer is a 200 with `?error=MissingCSRF`, and a
+ * configuration fault or a bad request is a body with no url. Never the caller's callbackUrl.
  */
 function endedUrl(data: unknown): string | null {
   if (typeof data !== 'object' || data === null) return null;
@@ -113,12 +114,12 @@ function endedUrl(data: unknown): string | null {
 /**
  * A person-started sign-out that first removes this account's drafts from this device (NFR-PRIV-06), as the sidebar's
  * sign-out does. The draft store is imported inside the call, never at module load: imported statically it put about
- * 10 KB of source into the first visit of S-04 and S-05, over the owner's NFR-PERF-02 limit for those pages. It also removes
+ * 10 KB of source into the first visit of S-04 and S-05, over the NFR-PERF-02 limit for those pages. It also removes
  * this account's last-project keys, outside the drafts' try, so that does not depend on the
  * store's chunk loading.
  *
  * The sign-out is asked of next-auth without its redirect, and the browser leaves the page only when the answer says the
- * session ended (lead's ruling L5-11): otherwise this rejects with SignOutNotEnded or SignOutTimedOut (or the request's
+ * session ended: otherwise this rejects with SignOutNotEnded or SignOutTimedOut (or the request's
  * own error), navigates nowhere, and the caller's press says the person is still signed in. The drafts are already gone
  * by then, as M-41 said they would be.
  */
@@ -132,7 +133,7 @@ export async function signOutClearingDrafts(userId: string, callbackUrl: string)
     if (store === null) sweepAccountDrafts(userId);
     else store.purgeAccount(userId);
   } catch {
-    // The sign-out must not depend on a chunk load, nor wait on one that hangs (d2-sfh-2 finding 3). No later sign-in is
+    // The sign-out must not depend on a chunk load, nor wait on one that hangs. No later sign-in is
     // sure to remove these drafts (the same account keeps its own; the invitation page's sign-in purges nothing), so they
     // are removed here without the store.
     console.warn('Draft store unavailable at sign-out; drafts were removed directly.');

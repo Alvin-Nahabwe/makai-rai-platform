@@ -57,7 +57,7 @@ export async function submitIssue(a: {
   return { outcome, retry: state };
 }
 
-/** W-9 note 1 (owner question B3): choosing an older seal says which one the document will list. */
+/** W-9 note 1: choosing an older seal says which one the document will list. */
 export function olderSealLine(chosen: number, latest: number): string | null {
   return chosen < latest ? C.form.olderSeal(chosen, latest) : null;
 }
@@ -68,7 +68,7 @@ export function issuedMessage(d: { sha256: string; byteSize: number }): string {
 }
 
 /**
- * The issued state (M-35): the status with the fingerprint, its definition right after it (ruling X-5: shown once, and above the issued
+ * The issued state (M-35): the status with the fingerprint, its definition right after it (shown once, and above the issued
  * list, so it holds the page's first "fingerprint"), the download and the way to create another.
  */
 export function IssuedNotice({ orgSlug, projectId, reviewId, issued, statusRef }: {
@@ -115,7 +115,7 @@ export type GenerateFormDocument = {
   type: DocumentType; title: string; help: string; neverSealedStages: Stage[];
   typedFields: Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }>;
   draft: Record<string, string>;
-  /** Null while the document has no generator yet (the mitigation plan before DOC-b). */
+  /** Null while the document has no generator yet. */
   fromRecord: { fields: number; questions: number; notRecorded: number } | null;
 };
 export type GenerateDocumentFormProps = { orgSlug: string; projectId: string; reviewId: string; seals: GenerateFormSeal[]; documents: GenerateFormDocument[] };
@@ -270,7 +270,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
           <div key={d.type} className="documents-choice__option">
             <input type="radio" name="document-type" id={`doc-${d.type}`} value={d.type} checked={selected === d.type} onChange={() => setSelected(d.type)} aria-describedby={`define-${d.type} help-${d.type}`} />
             <label htmlFor={`doc-${d.type}`}><Term of={DOCUMENT_TERMS[d.type]}>{d.title}</Term></label>
-            {/* The document's name is first used here (spec 6): its definition, then the content's help, both describe the choice. */}
+            {/* The document's name is first used here: its definition, then the content's help, both describe the choice. */}
             <Definition of={DOCUMENT_TERMS[d.type]} as="p" id={`define-${d.type}`} />
             <p id={`help-${d.type}`}>{d.help}</p>
             {d.neverSealedStages.length > 0 ? (

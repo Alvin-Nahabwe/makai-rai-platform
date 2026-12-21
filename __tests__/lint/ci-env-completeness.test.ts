@@ -10,7 +10,7 @@ import { e2eBaseURL } from '../../e2e/helpers/port';
  * production container. This one exists because the gap re-opened in CI, twice,
  * from two unrelated changes:
  *
- *   1. Closing open registration (D9) added a gate on a new setting.
+ *   1. Closing open registration added a gate on a new setting.
  *      `/register` then rendered "Registration is by invitation" and no form,
  *      and 8 specs that drive that page went red.
  *   2. Fixing the dead invitation links added `lib/publicOrigin.ts`, which
@@ -20,9 +20,9 @@ import { e2eBaseURL } from '../../e2e/helpers/port';
  *      the variable nor the route.
  *
  * Both were invisible from either file alone, and neither surfaced as "you
- * forgot an environment variable". That is the shape AGENTS.md §3 describes:
- * an enforcement point and its trigger drifting apart. This is the mechanism
- * §0.4 asks for instead of remembering to keep two lists in step.
+ * forgot an environment variable". That is the shape of an enforcement point
+ * and its trigger drifting apart. This is the mechanism that replaces
+ * remembering to keep two lists in step.
  *
  * The requirement is READ FROM THE SOURCE MODULE on every run, not written
  * down here -- a hand-copied list would need editing at exactly the moment
@@ -35,7 +35,7 @@ import { e2eBaseURL } from '../../e2e/helpers/port';
  * Parsed directly rather than through a YAML library: when this was written
  * `js-yaml` was only a TRANSITIVE dependency (no `@types`, and nothing kept it
  * installed), so importing it could have made this guard fail for a reason
- * unrelated to what it guards. Since Task 18 it is a direct devDependency with a
+ * unrelated to what it guards. It is now a direct devDependency with a
  * local type shim, but this reader still works. The block is a flat `KEY: value` list, and `assertParsed` below
  * fails loudly if this ever stops finding it -- a silently-empty map would
  * make every assertion below vacuous.

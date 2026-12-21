@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One builder's Postgres for a v0.6.0 build slot (contract "Per-builder database and ports", 00-master.md E2).
+# One builder's Postgres for a v0.6.0 build slot.
 #
 #   scripts/test-db/slot.sh up <K>     K = 1..10: create container v060-pg-bK on 127.0.0.1:(5440+K), the
 #                                      makrai_test and makrai databases, their migrations and both login roles
@@ -8,11 +8,10 @@
 # Run it on your own slot number only. The worktree's env file (.env) names the slot's app port, 3100+K, in
 # NEXTAUTH_URL, so a typed number cannot touch another builder's database: both commands refuse (exit 2) an env
 # file that names another slot's port, and `down`, which removes data, also refuses a worktree whose env file is
-# absent or names no port. `up` accepts a worktree with no env file yet, because 00-master.md E2 writes it after
+# absent or names no port. `up` accepts a worktree with no env file yet, because it is written after
 # the database exists. `up` refuses (exit 1) when the container or its volume already exists, because an old data
 # directory would hand its old schema to the new database; `down` refuses (exit 1) when the docker daemon does not
-# answer, because "no container" would then be a guess. It writes no env file: the slot's variables are the
-# controller's.
+# answer, because "no container" would then be a guess. It writes no env file.
 #
 # The data lives on the named volume v060-pg-bK-data, never on tmpfs: `docker stop` empties a tmpfs data
 # directory, and e2e/db-outage.spec.ts stops and starts this container. Nothing is pulled

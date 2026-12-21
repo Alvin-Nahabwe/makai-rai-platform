@@ -15,11 +15,11 @@ test.afterEach(closeOpenedContexts);
 
 /**
  * The follow-up lines of S-10 and the reminder setting of S-21 in a browser (FR-FUP-01, FR-FUP-06,
- * NFR-A11Y-02, NFR-A11Y-05). The screens belong to PRJ (S-10) and ACC-b (S-21): FUP delivers their slot
- * components. A case skips only while its slot is not wired: S-10 while no file under app/ or components/
+ * NFR-A11Y-02, NFR-A11Y-05). The screens are S-10 and S-21; their slot components are under components/followup/.
+ * A case skips only while its slot is not wired: S-10 while no file under app/ or components/
  * (outside components/followup/) imports StageFollowUp, S-21 while none imports ReminderEmailsSetting. Never on
  * what the page shows, so once the page lands a broken slot fails the case; and under RELEASE_CANDIDATE=1 an
- * unwired slot fails the case instead of skipping it. Accounts are made per case with K0a's buildOrg, as e2e/acceptances.spec.ts does.
+ * unwired slot fails the case instead of skipping it. Accounts are made per case with buildOrg, as e2e/acceptances.spec.ts does.
  */
 
 let ipSeq = 0;
@@ -64,7 +64,7 @@ async function tabUntil(page: Page, name: RegExp, opts: { inside?: string; max?:
   throw new Error(`tabUntil: no focus stop matched ${name} in ${max} presses`);
 }
 
-/** S-10's overdue mitigation plates (Route R5: one kit plate per mitigation, its text a link to its finding). */
+/** S-10's overdue mitigation plates (one kit plate per mitigation, its text a link to its finding). */
 const FOLLOW_UP = '.stage-line__plate--overdue';
 
 /** True when a source file under `roots`, outside `components/followup/`, imports `components/followup/<component>`. */
@@ -130,7 +130,7 @@ for (const width of [1280, 360, 320]) for (const theme of ['light', 'dark'] as c
     await openProject(page, url);
     await expectNoSeriousA11yViolations(page, `S-10 follow-up ${width} ${theme}`);
     await expect(page.locator(FOLLOW_UP).getByText(new RegExp(`^${PROJECT_COPY.wasDue('\\d{1,2} [A-Z][a-z]{2} \\d{4}')}$`)).first()).toBeVisible();
-    // spec 7.1: the word Overdue (the first red element, on the stage's Overdue line) is drawn in the overdue role (red), the
+    // The word Overdue (the first red element, on the stage's Overdue line) is drawn in the overdue role (red), the
     // rest of its line, the count, in ink
     const [word, role, rest] = await page.locator('.followup-overdue').first().evaluate((el) => {
       const probe = document.createElement('span');

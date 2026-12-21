@@ -7,7 +7,7 @@ import { stubAcceptanceRows } from '../../__tests__/helpers/legalStub';
  * The e2e setup's one platform administrator. The database keeps a single account with
  * the platform role (NFR-SEC-19, trigger users_platform_admin_single), so the setup never makes a second one:
  *
- *  - with no administrator it builds one through K0a's builder, and refuses to go on when that account's password is
+ *  - with no administrator it builds one through the fixture builder, and refuses to go on when that account's password is
  *    not the one it was given (a change to the fixture constant must be loud);
  *  - with one (the slot's seeded account, or the one an earlier setup run made) it reuses it: the fixture's password
  *    (bcrypt cost 12, as the fixture builder's), active, no forced change, no lockout, and any of the stub acceptance

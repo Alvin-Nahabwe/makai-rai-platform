@@ -6,8 +6,8 @@ import { completePasswordReset, sendPasswordChangedNotice } from '@/lib/data/pas
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Contract route row 34: set a new password from a reset link (FR-ACC-06, S-03). Public. The token arrives in the body,
- * never in the path or query, so it reaches no request log (NFR-OBS-01, B9). 204 on success, ending every earlier
+ * Set a new password from a reset link (FR-ACC-06, S-03). Public. The token arrives in the body,
+ * never in the path or query, so it reaches no request log (NFR-OBS-01). 204 on success, ending every earlier
  * session of the account (its `sessionEpoch` rises); 410 `reset_link_unusable` with M-22 for a used, expired, voided or
  * unknown token; 422 for a new password under 12 characters, which consumes nothing. E-02 goes after the answer
  * (FR-ACC-09).

@@ -1,9 +1,8 @@
 /*
- * "Your decision" (owner's ruling R2; the locked sketch's form{}, .fh and .saved; lead's rulings D1 and D5): one white
- * card on the ground, a 1 px container border, the surface radius, 24 px padding and the kit's soft surface shadow. The
- * header holds the heading and, in its corner on one line, the saved shape and "Saved as version N · <date>". The rest of
- * the saved mark (its dates and its line on the platform), who decided and entered, and the history link sit quietly at
- * the card's foot, after the Save row and before More actions.
+ * "Your decision": one white card on the ground, a 1 px container border, the surface radius, 24 px padding and the
+ * kit's soft surface shadow. The header holds the heading and, in its corner on one line, the saved shape and "Saved as
+ * version N · <date>". The rest of the saved mark (its dates and its line on the platform), who decided and entered,
+ * and the history link sit quietly at the card's foot, after the Save row and before More actions.
  */
 .decision-card {
   box-sizing: border-box;
@@ -14,7 +13,7 @@
   box-shadow: var(--shadow-surface);
 }
 
-/* The sketch's .fh: the heading and the corner on one baseline, 16 px above the first field. */
+/* The heading and the corner on one baseline, 16 px above the first field. */
 .decision-card__head {
   display: flex;
   flex-wrap: wrap;
@@ -35,7 +34,7 @@
   color: var(--color-ink-muted);
 }
 
-/* The sketch's .saved: the check and the words in the saved green, small and bold. */
+/* The check and the words in the saved green, small and bold. */
 .decision-card__saved {
   display: flex;
   align-items: center;
@@ -50,7 +49,7 @@
   display: inline-flex;
 }
 
-/* The seal markers of the current version, first in the foot (T3 item 7): quiet, no list bullets. */
+/* The seal markers of the current version, first in the foot: quiet, no list bullets. */
 .decision-card__meta .seal-markers {
   margin: 0 0 var(--space-1);
   padding: 0;
@@ -62,7 +61,7 @@
   display: none;
 }
 
-/* Design finish review m1 (the sketch's .pri): Save is 48 px high with 24 px each side. */
+/* Save is 48 px high with 24 px each side. */
 .decision-card .decision-save-bar__row .ui-button--primary {
   min-height: 48px;
   padding-inline: var(--space-6);
@@ -83,7 +82,7 @@
   color: var(--color-link);
 }
 
-/* Reviews B M-r4-3 and A M-1: while a Save waits or is out, a foot link's words are text in the muted ink, as Next's are. */
+/* While a Save waits or is out, a foot link's words are text in the muted ink, as Next's are. */
 .decision-held-link {
   color: var(--color-ink-muted);
 }
@@ -94,7 +93,7 @@
 }
 
 /*
- * A phone (spec 7.3: "the most visible thing after the question"; workspace-phone-saved.png): the whole saved mark, first
+ * A phone (the saved mark is "the most visible thing after the question"): the whole saved mark, first
  * in the card, above the heading; the corner's one line and the foot's saved lines would repeat it, so they go. The card
  * keeps 16 px of padding so the fields keep their width.
  */
@@ -119,7 +118,7 @@
 
 /* A small phone (the page keeps 16 px each side at 768 px and below, app/globals.css): the card runs to the screen's edges,
    its side borders and corners dropped, so its 16 px padding stands where the page's was and the fields, the error summary
-   and an open withdrawal keep the whole width of the screen (SC 1.4.10 at 320 px; register D-398 item 1). */
+   and an open withdrawal keep the whole width of the screen (SC 1.4.10 at 320 px). */
 @media (max-width: 640px) {
   .decision-card {
     margin-inline: calc(-1 * var(--space-4));

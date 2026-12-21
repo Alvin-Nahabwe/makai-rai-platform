@@ -6,7 +6,7 @@ import { logSecurityEvent } from '@/lib/security-logger';
 import { runReminders } from '@/lib/reminders/job';
 
 /**
- * Contract route 40 (FR-OPS-02, NFR-SEC-13): POST runs the follow-up reminder job, for the host's hourly
+ * POST /api/internal/reminders (FR-OPS-02, NFR-SEC-13) runs the follow-up reminder job, for the host's hourly
  * wrapper calling from inside the web container. No session. nginx refuses the whole /api/internal/ prefix
  * from outside (docker/nginx/default.conf); this check is the second lock.
  *

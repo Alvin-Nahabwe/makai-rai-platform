@@ -6,7 +6,7 @@ import { join } from 'node:path';
 /**
  * Every third-party image the production stack runs is pinned by digest.
  *
- * Opened for RL 7.7 / M0-01. `docker-compose.prod.yml` named `postgres:16-alpine`
+ * `docker-compose.prod.yml` named `postgres:16-alpine`
  * and `nginx:alpine`, and `docker/Dockerfile` named `node:22-alpine` by way of an
  * `ARG`. Those are moving tags: `docker compose pull`, or an `up -d --build`
  * on a host that has since lost its cache, can change what runs without a line

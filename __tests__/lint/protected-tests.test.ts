@@ -15,11 +15,11 @@ import {
 import { loadsLensModule } from '../../scripts/redesign/protected-tests.mjs';
 
 /**
- * Spec 12: while the interface is reworded, a protected test (one that pins saving, drafts, conflicts, sealing,
+ * While the interface is reworded, a protected test (one that pins saving, drafts, conflicts, sealing,
  * export, authorisation or tenant isolation) may change only where a message literal became a copy constant.
  * `protected-tests.json` lists the files (scripts/redesign/protected-tests.mjs writes it); `test-replacements.json`
- * excuses a case that had to change for a reason spec 12 allows. Every comparison is against the tag in the
- * ledger's `base`, never against v0.6.0. Plan 1C imports `compareSources` for its frozen files.
+ * excuses a case that had to change for an allowed reason. Every comparison is against the tag in the
+ * ledger's `base`, never against v0.6.0.
  */
 
 type Ledger = { base: string; files: string[]; humanRead: string[]; mainMerges: string[] };
@@ -178,7 +178,7 @@ it('(harness) a protected file changed only by a listed main merge passes', () =
   expect(resolveBaseSource(FILE, 'stage-1-base', [], fake(true))).toBe('BASE SIDE');
 });
 
-// ---- harness: fix round 1 ----------------------------------------------------------------------------------------
+// ---- harness (continued) -----------------------------------------------------------------------------------------
 
 const MODULE = `${FILE}::(module)`;
 const grouped = (o: { k?: string; before?: string; d?: string; i?: string; extra?: string } = {}): string =>
@@ -276,7 +276,7 @@ it('(harness) a missing base tag fails with a message naming the tag and the ful
   expect(() => requireBaseTag('stage-1-base', () => 'abc123\n')).not.toThrow();
 });
 
-// ---- harness: fix round 2 ----------------------------------------------------------------------------------------
+// ---- harness (continued) -----------------------------------------------------------------------------------------
 
 it('(harness) code on the line of an added case is compared: the two probe lines fail; a case on its own lines passes', () => {
   const inside = grouped().replace("  it('saves'", "  it('new', () => {}); vi.mock('@/lib/data/decisions', () => ({}));\n  it('saves'");

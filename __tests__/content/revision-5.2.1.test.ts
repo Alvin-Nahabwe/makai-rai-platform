@@ -3,13 +3,13 @@
  * `docs/content/question-set-5.2.1/changes.json`, with `meta.version` 5.2.1, in the row format of 5.2.0's:
  * `{ row, id, file, field, from, to, decision, final }`. A field may be a path inside the holder (`answerLabels.done`); `from`
  * is the 5.1.0 value, or null where 5.1.0 has none; `to`/`final` null removes the field (the reason prompt of a question that
- * gets answer prompts). The owner signed all seven batches (`data/content/5.2.1/signoffs.json`, 28 Nov 2026: "Sign all seven
- * (Recommended)"); it ran until 5.3.0 was signed and switched on (1 Dec 2026).
+ * gets answer prompts). The owner signed all seven batches (`data/content/5.2.1/signoffs.json`, 28 Nov 2026); it ran
+ * until 5.3.0 was signed and switched on (1 Dec 2026).
  *
  * From 5.2.1 the approved proposal gives each question's `practiceSameAs`. The committed proposal says
  * 'approved' since the owner signed, so the content check reads it as committed.
  *
- * The three stages are drafted one at a time. A stage dispatch adds its stage to DRAFTED_STAGES; the checks that need wording
+ * The three stages are drafted one at a time. A drafted stage is listed in DRAFTED_STAGES; the checks that need wording
  * run for the listed stages, and the whole-version checks run once all three are listed.
  */
 import { readFileSync } from 'node:fs';
@@ -33,16 +33,16 @@ type FileName = (typeof FILES)[number];
 const KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
 const GATE = 'Q-PP-GATE-SENSITIVE';
 
-/** The stages whose 5.2.1 wording is drafted. Each stage dispatch adds its own. */
+/** The stages whose 5.2.1 wording is drafted. */
 const DRAFTED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post-processing'];
 
 /**
- * The owner's Partly label for every stage ("Partly, some of it in place", sitting of 25 Nov 2026), except where a question's
+ * The owner's Partly label for every stage ("Partly, some of it in place"), except where a question's
  * practice needs its own object to read alone; each departure is listed in that stage's sitting file under "For your decision".
  */
 const PARTLY = 'Partly, some of it in place';
 const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([
-  // Ruling P98: a "Which ...?" stem gets labels that answer which, starting from the owner's accepted 5.2.0 labels.
+  // A "Which ...?" stem gets labels that answer which, starting from the owner's accepted 5.2.0 labels.
   ['Q-PP-16', 'Some of the checks our data needs'],
   ['Q-PP-17', 'Some of the types that fit'],
   ['Q-IP-06', 'Some of the measures that fit'],
@@ -51,47 +51,45 @@ const PARTLY_DEPARTURES: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
- * The owner's Not applicable labels that do not follow the "No … applies" pattern. Ruling P97: Q-PO-01 carries the label the
- * owner kept at the 5.2.0 sitting ("Keep as drafted (Recommended)"), which keeps 5.1.0's "never ... outside the study".
+ * The owner's Not applicable labels that do not follow the "No … applies" pattern. Q-PO-01 carries the label the
+ * owner kept at the 5.2.0 sitting, which keeps 5.1.0's "never ... outside the study".
  */
 const NOT_APPLICABLE_DEPARTURES: ReadonlyMap<string, string> = new Map([
   ['Q-PO-01', 'It will never be used outside the study'],
 ]);
 
 /**
- * Proposal reasons rewritten because the reworded stem made 5.1.0's reason false (post-processing round-1 review: Q-PO-05
+ * Proposal reasons rewritten because the reworded stem made 5.1.0's reason false (Q-PO-05
  * described the old "harmful outputs" stem; Q-PO-22 justified keeping the old stem by its allow-list entry).
  */
 const REASONS_REWRITTEN: ReadonlySet<string> = new Set(['Q-PO-05', 'Q-PO-22']);
 
 /**
- * Ruling P98 (27 Nov 2026): the questions whose stem asks "Which ...?" answer which, not "Yes, we ...". Each stage's fix adds
+ * The questions whose stem asks "Which ...?" answer which, not "Yes, we ...". Each stage's fix adds
  * its own; their Done label does not start "Yes" and their Not yet label says none is done yet.
  */
 const ANSWERS_WHICH: ReadonlySet<string> = new Set(['Q-PP-16', 'Q-PP-17', 'Q-IP-06', 'Q-IP-13', 'Q-PO-11']);
 
 /**
- * The stages fixed after the round-1 review (ruling P101: one stage at a time). For these, the owner's answer "Ask, except
- * printed ones (Recommended)" (27 Nov 2026) holds: the Done prompt of a question whose text prints in no document asks where
- * the work is recorded; and ruling P100: no Not applicable prompt names another answer.
+ * The stages whose wording was fixed, one stage at a time. For these: the Done prompt of a question whose text prints in no
+ * document asks where the work is recorded; and no Not applicable prompt names another answer.
  */
 const FIXED_STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post-processing'];
 
 /**
  * Done prompts that cannot ask where the work is recorded and keep every 5.1.0 element within 200 code points; each is in its
- * stage's sitting file under "For your decision" with the options, never trimmed (owner's answer, 27 Nov 2026). Q-PO-06 left
- * the set in the post-processing round-2 fix: "Link the record." asks for it within its 5.1.0 length.
+ * stage's sitting file under "For your decision" with the options, never trimmed. Q-PO-06 is not in
+ * the set: "Link the record." asks for it within its 5.1.0 length.
  */
 const WHERE_FOR_DECISION: ReadonlySet<string> = new Set(['Q-IP-04']);
 
 /**
- * The owner's allowances past "never longer", each a question and the words it may exceed its own 5.1.0 text by. Each is the
- * owner's answer, 28 Nov 2026:
- * - Q-PO-06, post-processing item 15 part 2, "The where-ask, allow 1 word (Recommended)": 100 of 99.
- * - Q-PP-24, post-sitting return 1, "Allow your prompt (+2 words) (Recommended)": 132 of 130.
- * - Q-IP-14, post-sitting return 2, "Allow your stem (+1 word) (Recommended)": 94 of 93.
- * - Q-PO-11, post-sitting return 3, "Allow your stem (+1 word) (Recommended)": 120 of 119.
- * - Q-PO-15, post-sitting return 4, "Allow your stem (+5 words) (Recommended)": 131 of 126.
+ * The owner's allowances past "never longer", each a question and the words it may exceed its own 5.1.0 text by:
+ * - Q-PO-06: 100 of 99.
+ * - Q-PP-24: 132 of 130.
+ * - Q-IP-14: 94 of 93.
+ * - Q-PO-11: 120 of 119.
+ * - Q-PO-15: 131 of 126.
  */
 const LONGER_ALLOWED: ReadonlyMap<string, number> = new Map([['Q-PO-06', 1], ['Q-PP-24', 2], ['Q-IP-14', 1], ['Q-PO-11', 1], ['Q-PO-15', 5]]);
 
@@ -183,13 +181,13 @@ describe('content 5.2.1, the draft for the owner', () => {
     });
     const areas = (dir: string) => { const a = read(dir, 'assessmentAreas.json'); return { ...a, meta: { ...a.meta, version: undefined } }; };
     expect(areas(NEW)).toEqual(areas(OLD));
-    // The owner's answer, 28 Nov 2026: "Sign all seven (Recommended)" (09:53 EAT). Each hash is rechecked by the content check.
+    // All seven were signed on 28 Nov 2026 at 09:53 EAT. Each hash is rechecked by the content check.
     const records = (read(NEW, 'signoffs.json') as { records: Json[] }).records;
     expect(records.map((r) => r.batch)).toEqual([...STAGES, 'help-and-reason-codes', ...STAGES.map((s) => `question-set:${s}`)]);
     for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-11-28T09:53:00+03:00']);
   });
 
-  // Ruling T9-R5 (30 Nov 2026): the list begins with 5.0.0 to 5.2.1 in that order; a later version follows (5.3.0, which runs
+  // The list begins with 5.0.0 to 5.2.1 in that order; a later version follows (5.3.0, which runs
   // since 1 Dec 2026; revision-5.3.0.test.ts pins the whole list).
   it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.3.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
@@ -280,7 +278,7 @@ describe('content 5.2.1, the draft for the owner', () => {
         if (!feeds.has(q.id) && !WHERE_FOR_DECISION.has(q.id)) expect(q.answerPrompts.done, `${q.id} done asks where it is recorded`).toMatch(/\b(keep|kept|written down|recorded|attach|[Ll]ink)\b/);
         expect(q.answerPrompts.not_applicable, `${q.id} not_applicable names no other answer`).not.toMatch(/\b(Done|Partly|Not yet)\b/);
       }
-      // Ruling P99: a list that carries meaning keeps its items (the pilot asked for language bias).
+      // A list that carries meaning keeps its items (the pilot asked for language bias).
       for (const q of nonGate.filter((x) => x.id === 'Q-IP-04')) expect(q.expectedPractice, 'Q-IP-04 keeps its five groups').toContain('sex, age group, district, language, or rural and urban');
     });
 
@@ -313,7 +311,7 @@ describe('content 5.2.1, the draft for the owner', () => {
     const q = byId(NEW);
     expect(q.get('Q-IP-08').answerLabels.not_applicable).toBe('No test on other inputs applies');
     expect(q.get('Q-IP-22').answerLabels.done).toBe('Yes, we checked');
-    // "Add it to Done too (Recommended)": the consent caution is on Q-IP-04's Done prompt as well as its Partly and Not yet prompts.
+    // The consent caution is on Q-IP-04's Done prompt as well as its Partly and Not yet prompts.
     for (const k of ['done', 'partly', 'not_yet'] as const) {
       expect(q.get('Q-IP-04').answerPrompts[k], `Q-IP-04 ${k}`).toMatch(/without consent \(Q-PP-13\)/);
     }
@@ -330,8 +328,8 @@ describe('content 5.2.1, the draft for the owner', () => {
     expect(ip13.not_yet, 'Q-IP-13 not_yet').toMatch(/^Write that no additional method is used yet\b.*This prints in the model card\.$/);
     // Its Done label is "Every method our model needs": work still to do belongs to Partly.
     expect(ip13.done, 'Q-IP-13 done').not.toMatch(/still to do/);
-    // Not applicable prompts ask why, through the project's condition, not for the result the practice exists to find
-    // (round-2 review B I-3); the old result-claim prompts must not return.
+    // Not applicable prompts ask why, through the project's condition, not for the result the practice exists to find;
+    // the old result-claim prompts must not return.
     const resultClaims = [/only meet inputs like its training data/, /time does not change/, /holds no feature/, /no simpler method could/,
       /no group of people could fare/, /has no limits to write down/, /one test split is enough/];
     for (const id of ['Q-IP-04', 'Q-IP-08', 'Q-IP-13', 'Q-IP-16', 'Q-IP-17', 'Q-IP-20', 'Q-IP-24']) {
@@ -344,14 +342,15 @@ describe('content 5.2.1, the draft for the owner', () => {
   it.runIf(DRAFTED_STAGES.includes('post-processing'))("post-processing carries the owner's earlier decisions (5.2.0 sitting, 25 Nov 2026)", () => {
     const now = byId(NEW);
     const was = byId(OLD);
-    // "New stem (Recommended)" for Q-PO-22: its 5.1.0 stem ("Have you ensured compliance ...") is not kept.
+    // Q-PO-22: its 5.1.0 stem ("Have you ensured compliance ...") is not kept.
     expect(now.get('Q-PO-22').text).not.toBe(was.get('Q-PO-22').text);
-    // Its Not applicable label stands alone in the mitigation plan, which prints it without the stem (copy review row 1: "No such rule applies").
+    // Its Not applicable label stands alone in the mitigation plan, which prints it without the stem, so it is not
+    // 5.2.0's "No such rule applies".
     expect(now.get('Q-PO-22').answerLabels.not_applicable).not.toMatch(/\bsuch\b/);
-    // practiceSameAs (D9; the owner's 5.2.0 answer was "Keep D9 as is (Recommended)"): the three questions whose good practice
-    // changed in 5.1.0 do not list 5.0.0, so an answer saved under 5.0.0 still raises the marker on them.
+    // practiceSameAs: the three questions whose good practice changed in 5.1.0 do not list 5.0.0, so an answer
+    // saved under 5.0.0 still raises the marker on them.
     for (const id of ['Q-PO-07', 'Q-PO-15', 'Q-PO-22']) expect(now.get(id).practiceSameAs, id).toEqual(['5.1.0', '5.2.0']);
-    // Q-PO-01's Not applicable label: "Keep as drafted (Recommended)" kept this label.
+    // Q-PO-01's Not applicable label is kept as drafted.
     expect(now.get('Q-PO-01').answerLabels.not_applicable).toBe('It will never be used outside the study');
   });
 
@@ -383,14 +382,14 @@ describe('content 5.2.1, the draft for the owner', () => {
     // A prompt shows only once its answer is chosen, so the "not in use yet" condition must reach a team on the card itself:
     // the owner's 5.2.0 word "ever" in the Not applicable labels; Q-PO-01 carries "never".
     for (const id of ['Q-PO-02', 'Q-PO-17']) expect(q.get(id).answerLabels.not_applicable, `${id} not_applicable`).toMatch(/\bever applies$/);
-    // Q-PO-03: a fully automated system "acts" with no person, so the prompt no longer offers that reason (review B, I-1).
+    // Q-PO-03: a fully automated system "acts" with no person, so the prompt no longer offers that reason.
     expect(q.get('Q-PO-03').answerPrompts.not_applicable).not.toMatch(/no one acts/);
-    // Q-PO-06's Done prompt asks for the record and keeps who, role, how, languages and the check (review A, I-2).
+    // Q-PO-06's Done prompt asks for the record and keeps who, role, how, languages and the check.
     for (const part of ['who was trained', 'by role', 'how,', 'in which languages', 'how you checked', 'where it is recorded']) expect(q.get('Q-PO-06').answerPrompts.done).toContain(part);
   });
 
   /**
-   * The owner's decisions of 28 Nov 2026 (the three sittings and their cross-stage items): the exact texts, each from the
+   * The decisions of 28 Nov 2026 (the three sittings and their cross-stage items): the exact texts, each from the
    * owner's 5.2.0 text except Q-PO-06's and Q-PO-15's, which the sitting gave in quotation marks.
    */
   it("carries the owner's sitting decisions of 28 Nov 2026, text for text", () => {

@@ -15,7 +15,7 @@ import './AboutPage.css';
  * credits GIZ, and gives Help and contact. What a seal does and does not show
  * is on Help; this page links there.
  *
- * Each defined term (spec 6) is first used beside its definition: the stage names in the stage list, the four words of
+ * Each defined term is first used beside its definition: the stage names in the stage list, the four words of
  * what can follow a decision in their own list, and "risk areas" in the principles' lead.
  *
  * Section ids are linked from other pages and are part of the contract:
@@ -98,14 +98,14 @@ const PRINCIPLES: Array<{ slug: PrincipleSlug; title: string; areas: Array<[code
   },
 ];
 
-/** The stage names are the content's; the meaning beside each is the vocabulary's `Definition` (D1). */
+/** The stage names are the content's; the meaning beside each is the vocabulary's `Definition`. */
 const STAGES: ReadonlyArray<readonly [name: string, entry: DefinedEntry]> = [
   ['Pre-processing', TERM_STAGE_1],
   ['In-processing', TERM_STAGE_2],
   ['Post-processing', TERM_STAGE_3],
 ];
 
-/** One line of a term list: the term as its first use on the page, then its definition (spec 6; the Members role list). */
+/** One line of a term list: the term as its first use on the page, then its definition (the Members role list). */
 function TermLine({ entry, label }: { entry: DefinedEntry; label: string }) {
   return (
     <li>
@@ -171,7 +171,7 @@ export default function AboutPage() {
           aria-labelledby="principles-heading"
         >
           <h2 id="principles-heading">{principles.heading}</h2>
-          {/* The definition on its own line, the element after its sentence (FX4, DF I4). */}
+          {/* The definition on its own line, the element after its sentence. */}
           <p className="about-lead">
             {principles.lead} {principles.areasLine[0]}<Term of={TERM_RISK_AREA}>{principles.areasLine[1]}</Term>{principles.areasLine[2]}
           </p>

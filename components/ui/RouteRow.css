@@ -1,4 +1,4 @@
-/* The route row (spec 7.2, plan B8): one mark per question, joined by a 2 px line in the mark colour. Each stop draws the
+/* The route row: one mark per question, joined by a 2 px line in the mark colour. Each stop draws the
    line to its right inside its own box, so a row that wraps draws its line per wrapped line and never overflows. The
    line is a border, not a background, so forced colours keep it. No fill, no percentage, no total. */
 .ui-route-row {
@@ -34,7 +34,7 @@
   translate: 0 -50%;
 }
 
-/* A 28 px box around the 20 px shape: a target of at least 24 by 24 (spec 7.5) and room for the current ring. Only the
+/* A 28 px box around the 20 px shape: a target of at least 24 by 24 and room for the current ring. Only the
    current stop has a border: forced colours repaint every author border, a transparent resting ring included, so a
    reserved ring would show on all 22 stops (e2e/ui-kit.spec.ts, "in forced colours the current stop is still the only
    ringed one"). The box is border-box, so the ring does not change its size. */
@@ -66,10 +66,10 @@ a.ui-route-row__point:active {
   border: 2px solid var(--color-action-text);
 }
 
-/* The tally, keyed by the marks (the sketch's `.counts`): items wrap between each other, and a count never parts from its
-   word (design finish review K2); the (i) stays beside the word. Only the evidence caveat on done may take a second line,
+/* The tally, keyed by the marks: items wrap between each other, and a count never parts from its
+   word; the (i) stays beside the word. Only the evidence caveat on done may take a second line,
    under the words, when a 320 px line cannot hold the whole item (it is the one item long enough). The small size is the
-   ramp's nearest to the sketch's 13 px; each count's unit is at least the (i)'s 24 px tall, so items with and without it
+   ramp's nearest to 13 px; each count's unit is at least the (i)'s 24 px tall, so items with and without it
    keep one rhythm, and the line height stays unitless so enlarged text never overlaps. The
    shape takes the mark colour from its own rule: the item carries no mark class, so its (i) and the popover are not part
    of a mark (e2e/helpers/noScore.ts, expectStatusMarksInk). */
@@ -98,7 +98,7 @@ a.ui-route-row__point:active {
   color: var(--color-mark);
 }
 
-/* The count, its word and the (i), one unit that never wraps (M1); its 24 px is a minimum, not a fixed line (M4). */
+/* The count, its word and the (i), one unit that never wraps; its 24 px is a minimum, not a fixed line. */
 .ui-route-row__tally-count {
   display: inline-flex;
   align-items: center;

@@ -169,7 +169,7 @@ function parsePublished(bytes: Buffer): PublishedEntry[] {
 }
 
 /**
- * The published-hash check (FR-ACC-02, SRS 6.7; ACC-a Task 13): every entry names a version file that exists and
+ * The published-hash check (FR-ACC-02, SRS 6.7): every entry names a version file that exists and
  * whose SHA-256 is the entry's, no (kind, version) is listed twice, and every version file is listed. So a text
  * cannot be edited, removed or published without its hash, and the boot check (instrumentation.ts) turns the
  * refusal into a refused start.
@@ -253,8 +253,7 @@ function buildRegistry(reader: RegistryReader, everyKind: boolean): ReadonlyMap<
 /**
  * For tests only: the registry under `root`, where a kind with no directory is
  * absent. Its computed paths carry `turbopackIgnore` so the build never traces
- * through them; the module's own registry below never calls it (contract
- * "Static read paths", finding SEC-01).
+ * through them; the module's own registry below never calls it.
  */
 export function loadLegalRegistry(root: string): ReadonlyMap<LegalTextKind, readonly LegalTextVersion[]> {
   return buildRegistry(

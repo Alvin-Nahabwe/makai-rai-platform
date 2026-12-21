@@ -50,8 +50,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /**
  * S-17, the seal confirmation (W-7; FR-REV-02, FR-REV-03, UX-18). Every member may open the address (`record:read`):
- * a role without `review:seal` sees the 7.4.2 refusal line with status 200 and no form (owner question B21 default),
- * and route 13 refuses it too; an archived project shows the archived banner and no form (UX-31). For the others the
+ * a role without `review:seal` sees the 7.4.2 refusal line with status 200 and no form,
+ * and the seals route refuses it too; an archived project shows the archived banner and no form (UX-31). For the others the
  * page renders what the seal will hold (`sealPreview`, read as the person sealing) inside `SealConfirm`.
  */
 export default async function SealConfirmationPage({ params }: PageProps) {
@@ -60,13 +60,13 @@ export default async function SealConfirmationPage({ params }: PageProps) {
   const archived = project.archivedAt !== null;
   const sealNumber = nextSealNumber(review);
   const base = `/orgs/${encodeURIComponent(slug)}/projects/${encodeURIComponent(id)}`;
-  // The breadcrumb leads back to the project and the review, on the refusal view too (workshop walk S5-1).
+  // The breadcrumb leads back to the project and the review, on the refusal view too.
   const breadcrumb = [
     { label: project.name, href: base },
     { label: review.name, href: `${base}/reviews/${encodeURIComponent(review.id)}` },
     { label: REVIEW_COPY.titles.seal(review.name, sealNumber) },
   ];
-  // The heading holds the page's first "seal" and the stage's name; their definitions sit under it (spec 6), with the
+  // The heading holds the page's first "seal" and the stage's name; their definitions sit under it, with the
   // terms the page uses next: the form's (finding, mitigation), or the refusal's "stage review".
   const terms = sealPageTerms(review.stage);
   const heading = (more: DefinedEntry[]) => (

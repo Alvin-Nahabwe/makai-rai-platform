@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { openDraftStore } from '@/lib/client/drafts';
 import { mitigationDraftTarget } from '@/lib/findings/formRules';
 
-/* Split from MitigationForm.tsx so that file keeps its size. Unchanged but for "Use this control". */
+/* Split from MitigationForm.tsx so that file keeps its size. */
 
 /**
  * The button that opens the form ("Add a mitigation" or "Update this mitigation") and keeps the saved line after the form
  * closes. A draft in this browser opens the form at once, so nothing typed is lost. Used by `FindingPageView`.
- * The form replaces the button, so a press puts focus on the form's first field, the chosen status (ruling X-4: focus
+ * The form replaces the button, so a press puts focus on the form's first field, the chosen status (focus
  * is never left on the page body); Close, and a save, put it back on the button. A save can also remove
  * the button: Done closes the finding and Cancelled ends the card, and the refresh then renders no toggle. When the button
  * leaves the page while it holds focus (and not because it was pressed to open the form), focus goes to the element whose
@@ -48,7 +48,7 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   useEffect(() => {
     if (savedCount > 0) trigger.current?.focus();
   }, [savedCount]);
-  // Round 3 (R2-1): also on a new form for a later opener while the form is open (`formKey`), so focus moves into the new form
+  // Also on a new form for a later opener while the form is open (`formKey`), so focus moves into the new form
   // and `pressed` is reset; left set, it kept a later closing save from moving focus to the mitigations heading.
   useEffect(() => {
     if (!open || !pressed.current) return;
@@ -62,9 +62,9 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
       new Date(),
     );
     // After the first paint, so server and client markup agree; a draft on this device opens the form (UX-26), and so does an
-    // opener in the address ("Use this control", S-14's "Add a mitigation"; design §7 S-15), which also moves focus into the
-    // form, whether or not a draft was restored (fix round 1, sfh H1).
-    // A new opener (another "Use this control") mounts a fresh form, so its control is the one asked for (round 2: the toggle
+    // opener in the address ("Use this control", S-14's "Add a mitigation"; S-15), which also moves focus into the
+    // form, whether or not a draft was restored.
+    // A new opener (another "Use this control") mounts a fresh form, so its control is the one asked for (the toggle
     // keeps its place across a refresh, so its saved line stays).
     if (p.openOnArrival === true) queueMicrotask(() => { pressed.current = true; setFormKey((k) => k + 1); setOpen(true); });
     else if (draft) queueMicrotask(() => setOpen(true));

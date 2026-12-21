@@ -10,7 +10,7 @@ import { approvedPracticeSameAs, checkWordingFields, validateContentVersion } fr
 
 /**
  * Per-question wording (content 5.2.0): `answerLabels` and `answerPrompts` on every non-gate question, `reasonPrompt` on
- * the gate only (plan decision D1). Every case edits a temporary copy of the 0.0.2 fixture, so the committed fixture is untouched.
+ * the gate only. Every case edits a temporary copy of the 0.0.2 fixture, so the committed fixture is untouched.
  */
 
 const FIXTURES = join(process.cwd(), '__tests__', 'fixtures', 'content');
@@ -33,7 +33,7 @@ const PROMPTS = { done: 'Say what you did and where it is kept.', partly: 'Say w
 
 /**
  * A complete, signed copy of the fixture whose non-gate questions carry labels and prompts and no reasonPrompt; `edit` changes it before
- * signing. It is named `semver` (default 5.2.1, a version that words its answers per question, ruling P91), its files' `meta.version` too.
+ * signing. It is named `semver` (default 5.2.1, a version that words its answers per question), its files' `meta.version` too.
  */
 function wordedCopy(edit: (qs: Json[]) => void = () => undefined, semver = '5.2.1'): string {
   const dir = join(mkdtempSync(join(tmpdir(), 'cnt-wording-')), semver);
@@ -119,7 +119,7 @@ describe('wording fields', () => {
   });
 });
 
-/** practiceSameAs names only released versions earlier than the one under check (security review L-1, I-3). */
+/** practiceSameAs names only released versions earlier than the one under check. */
 describe('practiceSameAs', () => {
   const problemsFor = (practiceSameAs: unknown, semver = '5.2.0', listed: readonly string[] = ['5.0.0', '5.1.0', '5.2.0']): string[] => {
     const out: string[] = [];
@@ -193,8 +193,8 @@ describe('label edges (M-7)', () => {
 });
 
 /**
- * D-426 (owner, 25 Nov 2026: "Close it in the redo"; ruling P18): where the version's approved proposal carries
- * `practiceSameAs`, the bank's value for each question must be the proposal's; a proposal that carries none is checked as before.
+ * Where the version's approved proposal carries `practiceSameAs`, the bank's value for each question must be the
+ * proposal's; a proposal that carries none is checked as before.
  */
 describe('practiceSameAs against the approved proposal (D-426)', () => {
   const listed = ['5.0.0', '5.1.0', '5.2.0'];
@@ -283,7 +283,7 @@ describe('practiceSameAs against the approved proposal (D-426)', () => {
   });
 });
 
-/** Ruling P91: whether a version words its answers per question is decided by its version (from 5.2.0), not read from its data. */
+/** Whether a version words its answers per question is decided by its version (from 5.2.0), not read from its data. */
 describe('labels by version (P91)', () => {
   it('P91: a version from 5.2.0 whose questions carry no labels fails the content check', () => {
     const plain = wordedCopy((qs) => {

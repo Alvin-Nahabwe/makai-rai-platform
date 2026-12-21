@@ -17,10 +17,8 @@ import { ownProject, seedCrawlProject } from './helpers/crawlProject';
 test.afterEach(closeOpenedContexts);
 
 /**
- * FR-RM-01 (SRS line 451) and FR-RM-04: a crawl signed in as one seat of each role visits every page
+ * FR-RM-01 and FR-RM-04: a crawl signed in as one seat of each role visits every page
  * reachable by links from `/` and runs the shared no-score check (e2e/helpers/noScore.ts) on each.
- * It runs on the pages that exist when unit RM merges; V-prog and V repeat it on the release candidate,
- * with decisions in all three stages, findings and a sealed review in the fixture (SRS line 4985).
  *
  * It only navigates (GET). It never follows an `/api/` link or a sign-out link, and it stays on the
  * origin it started on, so a link cannot take a seat off the app or change state.
@@ -28,7 +26,7 @@ test.afterEach(closeOpenedContexts);
 
 const MAX_PAGES_PER_SEAT = 60;
 
-/** A link to a page unit RM deleted (the report, the compare page, the questionnaire) is a dangling link (FR-RM-03). */
+/** A link to a deleted page (the report, the compare page, the questionnaire) is a dangling link (FR-RM-03). */
 const REMOVED_PAGE = /\/orgs\/[^/]+\/(assessment\/[^/]+(\/report)?|projects\/[^/]+\/compare)\/?$/;
 
 /**
@@ -41,7 +39,7 @@ const NOT_FOLLOWED = /^\/api\/|sign-?out|log-?out|\.[a-z0-9]{2,5}$/i;
 /**
  * `mustReach` is what a crawl of this seat must have visited, so that a crawl which stopped early cannot
  * pass for having found nothing. An organisation seat lists its dashboard, its projects list and a project
- * page; a seat without a membership (the platform administrator, which ORG adds) lists its own pages.
+ * page; a seat without a membership (the platform administrator) lists its own pages.
  */
 type Seat = { label: string; storageStatePath: string; mustReach: Array<string | RegExp> };
 
@@ -78,7 +76,7 @@ function routePattern(pathAndSearch: string): string {
 
 /**
  * Goes to `url` and fails on a missing response or a status of 400 or more: a dead link is a finding. The exception is a link
- * to a shell target whose page another unit has not built yet (e2e/helpers/pendingLinks.ts): it must answer exactly 404, so a
+ * to a shell target whose page is not built yet (e2e/helpers/pendingLinks.ts): it must answer exactly 404, so a
  * page that was built, or any other answer, still fails, and the entry names itself in the message.
  */
 async function gotoOk(page: Page, url: string, who: string, pending: readonly PendingLinkTarget[] = PENDING_LINK_TARGETS): Promise<void> {
@@ -177,7 +175,7 @@ async function serveSelftestPages(page: Page): Promise<void> {
     const def = SELFTEST_PAGES[new URL(route.request().url()).pathname];
     if (def?.redirect) {
       // A fulfilled 302 is not followed through `page.route` (the target is not routed and reaches the real server, which answers 404 for
-      // this path: ASSUMPTION A-R1 was false), so the redirect is a client-side one: a 200 page that replaces its own location.
+      // this path), so the redirect is a client-side one: a 200 page that replaces its own location.
       await route.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.replace('${def.redirect}')</script>` });
       return;
     }

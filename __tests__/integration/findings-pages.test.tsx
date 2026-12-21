@@ -29,7 +29,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 // The fixture bundles hold no answerLabels; these flags let a test give the answer's own content version (loadContent) or the
-// running content (runningContent) its labels, to show the findings pages read the own version's (D4's rule).
+// running content (runningContent) its labels, to show the findings pages read the own version's.
 const wording = vi.hoisted(() => ({ own: false, running: false }));
 vi.mock('@/lib/content/loader', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/content/loader')>();
@@ -94,7 +94,7 @@ async function everyKind() {
   return { p, done, gone, none, late, plain, again, closed, withdrawn };
 }
 
-/** The walk's path (B2): a Not yet decision, its finding, a Planned mitigation, then the decision changed to Done. */
+/** The walk's path: a Not yet decision, its finding, a Planned mitigation, then the decision changed to Done. */
 async function blockedWalk(o: { mitigation?: boolean; status?: 'planned' | 'in_progress'; archived?: boolean; to?: 'done' | 'withdrawn' | 'gate' } = {}) {
   const p = await addProject(fx, o.archived === true ? { archived: true } : {});
   const stage = 'pre-processing' as const;
@@ -108,15 +108,15 @@ async function blockedWalk(o: { mitigation?: boolean; status?: 'planned' | 'in_p
   return { f, m, done };
 }
 
-/** "Close finding" pressed: the service route 11 calls, as an assessor. */
+/** "Close finding" pressed: the service the close-by-decision route calls, as an assessor. */
 const pressClose = (w: { f: { id: string; projectId: string }; done: { id: string } }) => closeByDecision(
   ctxFor(fx, 'assessor'), { userId: fx.members.assessor.userId, role: 'assessor' },
   { requestId: randomUUID(), decisionVersionId: w.done.id, projectId: w.f.projectId, findingId: w.f.id }, 'd'.repeat(64),
 );
 
 /**
- * The stuck state (B2): "Close finding" pressed while a mitigation was Planned. Route 11 refuses that close since route
- * decision R11 (409 `finding_has_open_work`, pinned in findings-close-by-decision.test.ts and findings-routes.test.ts),
+ * The stuck state: "Close finding" pressed while a mitigation was Planned. The close-by-decision route refuses that close
+ * (409 `finding_has_open_work`, pinned in findings-close-by-decision.test.ts and findings-routes.test.ts),
  * so the record releases up to 0.7.0 wrote is put in directly, as stored data can still hold it.
  */
 const closedWhileOpen = (w: { f: { id: string }; done: { id: string } }) => addPreR11ClosingRecord(fx, w.f.id, { decisionVersionId: w.done.id, dueDate: eatDate(new Date()) });
@@ -127,7 +127,7 @@ describe('S-14 the findings list (UX-15, UX-06, UX-07, FR-FND-07, FR-FND-08)', (
     const html = await renderList('reviewer', k.p.id);
     const L = FINDINGS_COPY.list;
     const order: Array<string | RegExp> = [L.decisionDone, L.decisionWithdrawn, /Pre-processing<\/span>: \d+ findings?/, L.noMitigation,
-      L.overdue, L.lookAgain, L.closed, L.withdrawn];   // the stage heading carries its count (R13-9)
+      L.overdue, L.lookAgain, L.closed, L.withdrawn];   // the stage heading carries its count
     const at = (h: string | RegExp) => html.search(typeof h === 'string' ? new RegExp(`>${h}<`) : new RegExp(`>${h.source}<`));
     expect(order.map(at).every((i) => i >= 0)).toBe(true);
     expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b));
@@ -149,7 +149,7 @@ describe('S-14 the findings list (UX-15, UX-06, UX-07, FR-FND-07, FR-FND-08)', (
     for (let i = 0; i < 2; i++) await addFinding(fx, q.id, { stage: 'pre-processing', source: 'team' });
     await addFinding(fx, q.id, { stage: 'in-processing', source: 'team' });
     const html = await renderList('reviewer', q.id);
-    // The heading marks the stage's name as a defined term (spec 6), so the name ends in its Term's closing tag.
+    // The heading marks the stage's name as a defined term, so the name ends in its Term's closing tag.
     const heading = (stage: string, n: number) => `>${stage}</span>${FINDINGS_COPY.labels.stageCountRest(n)}<`;
     expect(html).toContain(heading('Pre-processing', 2)); expect(html).toContain(heading('In-processing', 1));
     expect(html).not.toMatch(/\b3 findings?\b/);                                   // 2 + 1 appears on no element
@@ -185,7 +185,7 @@ describe('S-14 the findings list (UX-15, UX-06, UX-07, FR-FND-07, FR-FND-08)', (
   it('the findings pages print the label of the answer\'s own content version, the version their question text comes from (D4)', async () => {
     const k = await everyKind();
     const Y = FINDINGS_COPY.labels.fromDecisionWith('Not yet');
-    // The label with the shared word it counts as, where the label does not hold it (Task 5 M-3, owner 27 Nov 2026).
+    // The label with the shared word it counts as, where the label does not hold it.
     const L = FINDINGS_COPY.labels.fromDecisionWith('Not compared yet', 'Not yet');
     // Only the running content is labelled: an answer saved under an unlabelled version keeps the shared word.
     wording.running = true;
@@ -339,7 +339,7 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     const withArea = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team', by: 'reviewer', riskArea: 'IP-05' });
     const html = await renderFinding({ ...withArea, projectId: p.id });
     expect(html.split(FINDINGS_COPY.finding.ways).length - 1).toBe(1);
-    expect(html).toContain(`<h2 id="f-ways">${FINDINGS_COPY.finding.ways}</h2>`);   // CONSOLIDATED 2 ("control"): the heading names no risk area
+    expect(html).toContain(`<h2 id="f-ways">${FINDINGS_COPY.finding.ways}</h2>`);   // the heading names no risk area
     expect(html).not.toMatch(/controls? for this question/);
     expect(html).toContain('<summary>Show details</summary>');
     for (const riskArea of [null, 'XX-99']) {
@@ -378,7 +378,7 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     const ar = await addAcceptedRisk(fx, f.id, { acceptedBy: { kind: 'outside_role', role: 'ethics_committee' }, lookAgainOn: '2027-03-01' });
     expect(ar.id).toBeTruthy();
     const html = await renderFinding(f, 'viewer');
-    // A3: the header's label names the role alone; the history line keeps deciderLabel's record form (Task 17's words).
+    // The header's label names the role alone; the history line keeps deciderLabel's record form.
     expect(html).toContain(`${FINDINGS_COPY.finding.acceptedHeaderStart}<bdi>${OUTSIDE_ROLE_LABELS.ethics_committee}</bdi>) on `);
     expect(html).toContain(`${FINDINGS_COPY.mitigation.riskAcceptedBy} <bdi>${deciderLabel({ kind: 'outside_role', role: 'ethics_committee' }, '', 'record')}</bdi>`);
     expect(html).toMatch(/<\/bdi>\) on \d{1,2} \w{3} 20\d\d\. To be checked again on 1 Mar 2027\./);
@@ -485,7 +485,7 @@ describe('S-15 mitigations on the page (FR-FUP-05, FR-FND-03, UX-06, NFR-A11Y-05
     const { f, left } = await twoMitigations();
     const data = { ...(await pageData('owner', f.projectId, f.id)), ownerCannotAct: [left.mitigationId] };
     const html = renderToStaticMarkup(<FindingPageView data={data} />);
-    // H3: a sentence in plain ink in the mitigation's card, not a status and not tinted.
+    // A sentence in plain ink in the mitigation's card, not a status and not tinted.
     const line = `<p>${FINDINGS_COPY.mitigation.cannotAct}</p>`;
     const card = html.indexOf(`data-mitigation-id="${left.mitigationId}"`);
     expect(card).toBeGreaterThanOrEqual(0);
@@ -497,7 +497,7 @@ describe('S-15 mitigations on the page (FR-FUP-05, FR-FND-03, UX-06, NFR-A11Y-05
     const { f, left } = await twoMitigations();
     const data = { ...(await pageData('owner', f.projectId, f.id)), ownerCannotAct: [left.mitigationId] };
     const html = renderToStaticMarkup(<FindingPageView data={data} />);
-    // Spec 7.1: the overdue red is the word "Overdue" alone, in its own span, never inside a status label; nothing on the
+    // The overdue red is the word "Overdue" alone, in its own span, never inside a status label; nothing on the
     // page carries the warning tint; each state and status word is still a status-label.
     const overdue = [...html.matchAll(/<span class="finding-overdue">([^<]*)<\/span>/g)].map((m) => m[1]);
     expect(overdue).toEqual([FINDINGS_COPY.labels.overdue]);
@@ -520,14 +520,14 @@ describe('S-15 mitigations on the page (FR-FUP-05, FR-FND-03, UX-06, NFR-A11Y-05
     expect(html).toContain(FINDINGS_COPY.mitigation.historySummary(2));
   });
 
-  // F1 (the owner's decision, 14 Nov 2026): a mitigation a "close by decision" wrote has a null text that was never erased;
+  // A mitigation a "close by decision" wrote has a null text that was never erased;
   // the card shows the sentence for its kind in the text's place. Only those two kinds; an erased text and an action's
   // null text keep the empty line they had; an action's text is unchanged. The stored rows are not touched.
   const firstLineOf = async (kind: 'decision_changed' | 'decision_withdrawn' | 'action', what: 'null' | 'erased' | 'text') => {
     const p = await addProject(fx);
     const f = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team', by: 'owner' });
     const m = await addMitigationVersion(fx, f.id, { status: 'done', kind, owner: 'assessor', dueDate: '2026-12-01' });
-    // R2: a version-1 decision closure is a closing record and has no card; with a second version it is a card (ruling C).
+    // A version-1 decision closure is a closing record and has no card; with a second version it is a card.
     if (kind !== 'action') await addMitigationVersion(fx, f.id, { mitigationId: m.mitigationId, status: 'done', kind, owner: 'assessor', dueDate: '2026-12-01' });
     const data = await pageData('owner', p.id, f.id);
     const mit = data.mitigations[0];
@@ -617,7 +617,7 @@ describe('C4 fixes: names in bdi, the accept form after an acceptance, separator
     expect(await keyOf(open)).toEqual(['open:none']);
     const first = (await keyOf(closed))[0];
     expect(first).toMatch(/^closed_accepted_risk:[0-9a-f-]{36}$/);
-    // A keep-accepted save leaves the state as it is and adds an accepted risk: the key must change so the form remounts behind its trigger (I-1).
+    // A keep-accepted save leaves the state as it is and adds an accepted risk: the key must change so the form remounts behind its trigger.
     await addAcceptedRisk(fx, closed.id, { lookAgainOn: '2020-06-01' });
     const second = (await keyOf(closed))[0];
     expect(second).toMatch(/^closed_accepted_risk:/);
@@ -667,7 +667,7 @@ const reopen = (f: { id: string }) => addFindingEvent(fx, f.id, { kind: 'reopene
 describe('B2 review notes: the gate on the blocked box and what counts as a closing record (ruling R1, ruling C)', () => {
   it('B2: the composed close sentences read exactly as before, from one copy of each sentence', () => {
     const F = FINDINGS_COPY.finding;
-    // The status in ‘ ’ (owner, 27 Nov 2026, "Wrap them in ‘ ’"; Task 5).
+    // The status in ‘ ’.
     expect(F.closeChanged('Done')).toBe('The decision on this question is now ‘Done’. You can close this finding now.');
     expect(F.closeWithdrawn).toBe('The decision on this question was withdrawn. You can close this finding now.');
     expect(F.closeGate).toBe('Your team answered No to the personal data question, so this question does not apply. You can close this finding now.');
@@ -785,7 +785,7 @@ describe('R2 R3: a closing record is not a mitigation, and the cause is true (ru
     await addMitigationVersion(fx, c.f.id, { mitigationId: c.m!.mitigationId, status: 'cancelled', owner: 'assessor', by: 'owner', dueDate: '2099-01-01' });   // the owner cancels
     const cancelled = await renderFinding(c.f, 'viewer');
     expect(cancelled).toContain(`<bdi class="status-label">${FINDINGS_COPY.labels.closed}</bdi>`);
-    // Fix 1: the press did not close the finding, so no "Closed by" names its presser or day; the cause stands alone.
+    // The press did not close the finding, so no "Closed by" names its presser or day; the cause stands alone.
     expect(cancelled).not.toContain(`${F.closedBy} <bdi>`);
     expect(cancelled).toContain(`<p>${M.closedBecauseDecisionChanged}</p>`);
     expect(cancelled).toMatch(new RegExp(`</time> ${lit(M.pressedWhileOpen)} <bdi>${lit(name())}</bdi></li>`));

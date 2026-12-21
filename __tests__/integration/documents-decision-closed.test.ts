@@ -14,10 +14,10 @@ import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, 
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
- * Register row D-408, through the services the routes call: a finding closed by a decision (the real closeByDecision write,
+ * Through the services the routes call: a finding closed by a decision (the real closeByDecision write,
  * `what: null`, no tombstone) is sealed by the real seal path, and the mitigation plan and the model card of that seal preview
- * and issue, printing the record under its finding as who closed it, on which day, and the owner's sentence (a closing record
- * is not a mitigation: the coordinator's ruling of 14 November 2026, 21:45 EAT). Nothing stored or sealed is written to make
+ * and issue, printing the record under its finding as who closed it, on which day, and the cause sentence (a closing record
+ * is not a mitigation). Nothing stored or sealed is written to make
  * the document work: the seal still checks as valid and the row keeps its null text with no tombstone.
  */
 

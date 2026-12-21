@@ -7,14 +7,14 @@ export type AuthCardProps = {
 };
 
 /**
- * The content of a door page's card (plan 1B Task 2, lead's ruling L5-7): the page's one <h1>, its lead, the form, and the
+ * The content of a door page's card: the page's one <h1>, its lead, the form, and the
  * footer links, in that order. The gate frame (components/layout/GateFrame.tsx) already draws the card itself, its white
  * surface, border and width, so this is structure only, never a second box. No logo: the logo lives in the frame's
  * column, not in the card.
  *
  * The rules of its lead and of a form's status line are in the gate frame's public sheet (components/layout/gate.css),
  * which every page that draws it loads; the footer's are in ./auth.css. This module brings no stylesheet, so S-04, which
- * passes no footer, draws the card without auth.css (the lean frame, owner, 15 Nov 15:35); every other door page imports
+ * passes no footer, draws the card without auth.css (the lean frame); every other door page imports
  * it through ./AuthCard, which adds that sheet.
  */
 export function AuthCard({ title, lead, children, footer, titleRef }: AuthCardProps): ReactElement {

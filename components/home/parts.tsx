@@ -48,14 +48,14 @@ export const TERM_OF: Readonly<Record<UseTerm, DefinedEntry>> = {
   finding: TERM_FINDING, mitigation: TERM_MITIGATION, seal: TERM_SEAL,
 };
 
-/** A stage's name, marked as a use of its term (spec 6), kept whole on one line (it never breaks at its hyphen). */
+/** A stage's name, marked as a use of its term, kept whole on one line (it never breaks at its hyphen). */
 export function StageName({ stage }: { stage: Stage }): ReactElement {
   return <span className="home-stage-name"><Term of={TERM_OF[stage]}>{STAGE_NAME[stage]}</Term></span>;
 }
 
 /**
  * A stage's definition in its named form, "Pre-processing: The work before training…", as each stage plate carries it
- * (lane lead's ruling, fix round 2: a stage's defining use is its plate heading; all three plates alike).
+ * (a stage's defining use is its plate heading; all three plates alike).
  */
 export function StageDefinition({ stage }: { stage: Stage }): ReactElement {
   return (
@@ -65,7 +65,7 @@ export function StageDefinition({ stage }: { stage: Stage }): ReactElement {
 
 /**
  * A section heading that itself uses terms ("Findings you raised", "Overdue mitigations"): when its section is a term's
- * first use, the heading's words are marked with each such term and the named term list follows it (spec 6).
+ * first use, the heading's words are marked with each such term and the named term list follows it.
  */
 export function TermHeading({ uses, where, text, also = [] }: { uses: FirstUses; where: string; text: string; also?: readonly string[] }): ReactElement {
   const terms = uses.definedAt(where);
@@ -78,16 +78,15 @@ export function TermHeading({ uses, where, text, also = [] }: { uses: FirstUses;
   );
 }
 
-/** The words a term list writes for each term (the sketch's note under "Waiting on you", as a list). */
+/** The words a term list writes for each term. */
 const TERM_WORD: Readonly<Record<UseTerm, string>> = {
   'pre-processing': STAGE_NAME['pre-processing'], 'in-processing': STAGE_NAME['in-processing'], 'post-processing': STAGE_NAME['post-processing'],
   finding: 'Finding', mitigation: 'Mitigation', seal: 'Seal',
 };
 
 /**
- * The terms first used in a section, with their definitions, as a short list under its heading (the sketch defines
- * "mitigation" and "finding" under "Assigned to you"). Each term is a <dt> marked with `Term`, its definition the <dd>
- * right after it. Nothing when the section uses no term for the first time.
+ * The terms first used in a section, with their definitions, as a short list under its heading. Each term is a <dt>
+ * marked with `Term`, its definition the <dd> right after it. Nothing when the section uses no term for the first time.
  */
 export function TermList({ uses, where }: { uses: FirstUses; where: string | readonly string[] }): ReactElement | null {
   const terms = (typeof where === 'string' ? [where] : where).flatMap((w) => uses.definedAt(w));
@@ -129,7 +128,7 @@ export function projectNameIfMany(base: HomeBase, projectId: string): string | n
 export function findingLabel(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area'>): string {
   switch (f.source) {
     case 'team': return f.title ?? PROJECT_COPY.followUp.erased;
-    // Design §6.9: an area finding by its area's name, never "Untitled finding".
+    // An area finding by its area's name, never "Untitled finding".
     case 'area': return areaFindingTitle(f);
     case 'shortfall':
       if (f.questionId === null) throw new FindingIntegrityError(`Home: shortfall finding ${f.id} names no question`);
@@ -138,14 +137,14 @@ export function findingLabel(f: Pick<FindingView, 'id' | 'source' | 'title' | 'q
   }
 }
 
-/** The red word (spec 7.1: red only on an overdue date and the word "Overdue"), with the clock drawn in the same red. */
+/** The red word (red only on an overdue date and the word "Overdue"), with the clock drawn in the same red. */
 export function OverdueWord(): ReactElement {
   return <span className="home-overdue"><Icon name="clock" size={16} />{PROJECT_COPY.followUp.overdue}</span>;
 }
 
 /**
- * "Overdue: was due 30 Sep 2026" with the word and the date red and the words between them in ink (spec 7.1 and 9.1:
- * red on an overdue date and on the word "Overdue"; plan 1B Task 10's layout line).
+ * "Overdue: was due 30 Sep 2026" with the word and the date red and the words between them in ink (red on an overdue
+ * date and on the word "Overdue").
  */
 export function OverdueDue({ day }: { day: string }): ReactElement {
   return <><OverdueWord />{withSlot(PROJECT_COPY.followUp.wasDue(SLOT), <span className="home-overdue">{day}</span>)}</>;

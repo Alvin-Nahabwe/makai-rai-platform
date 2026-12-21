@@ -21,7 +21,7 @@ import { FIELD_COPY } from '../lib/ui/field/copy';
 
 /**
  * The shared in-place confirmation (components/ui/InlineConfirm.tsx) on each of the screens that use it (SC 2.4.11, SC 2.4.3,
- * NFR-A11Y-02, UX-29, UX-42; register D-386):
+ * NFR-A11Y-02, UX-29, UX-42):
  *   - a confirmation opened with the keyboard is wholly in view: inside the window, inside every clipping ancestor and inside
  *     the scroller's visible box less its scroll padding (a bar fixed over the window's edge reserves that padding); its two
  *     buttons are not covered; and the element the screen moves focus to has it and is wholly in view;
@@ -35,7 +35,7 @@ import { FIELD_COPY } from '../lib/ui/field/copy';
  * screen and window size names the geometry it is expected to get (`Geometry`), and `arrange` fails when it gets another,
  * so a page that grows or shrinks, or a scroller that changes, cannot quietly turn a case into one that proves nothing.
  *
- * Every record is the spec's own: one organisation from K0a's record fixture (buildOrg), its documents written as rows
+ * Every record is the spec's own: one organisation from the record fixture (buildOrg), its documents written as rows
  * (addIssuedDocument), so no document is issued through the route and its hourly limit is not spent; the owner and the
  * viewer sign in once through the login form. The first-owner invitation box (S-24) is the platform administrator's seat,
  * with an organisation it creates through the route per case.
@@ -124,7 +124,7 @@ async function findingPage(): Promise<{ url: string; findingId: string }> {
   return { url: `${projectPath(project.id)}/findings/${finding.id}`, findingId: finding.id };
 }
 
-/** An organisation the platform administrator creates through route 40, its first-owner invitation pending. */
+/** An organisation the platform administrator creates through POST /api/admin/organisations, its first-owner invitation pending. */
 async function ownerInvitationOrg(baseURL: string): Promise<{ orgId: string; email: string }> {
   const email = `confirm-owner-${randomUUID().slice(0, 8)}@fixture.test`;
   const api = await pwRequest.newContext({ baseURL, storageState: adminSeat().storageStatePath, extraHTTPHeaders: { origin: baseURL } });
@@ -177,7 +177,7 @@ type Opened = {
   focusInside: boolean;
   /**
    * The confirmation's cancel button, where it is not named "Cancel": the owner invitation's is "Keep invitation", and a
-   * name match on "Cancel" would find its confirm button, "Cancel invitation" (plan 1A Task 19, coordinator's answer Q7).
+   * name match on "Cancel" would find its confirm button, "Cancel invitation".
    */
   cancel?: Locator;
 };
@@ -200,9 +200,9 @@ async function load(page: Page, url: string): Promise<void> {
 
 const SCREENS: Screen[] = [
   {
-    // Narrow is 'grown-strip' since plan 1A Task 16 restyled this confirmation with the kit's fields (a label, "(required)" and
+    // Narrow is 'grown-strip' because this confirmation uses the kit's fields (a label, "(required)" and
     // the field on separate lines, twice): at 320 wide it is taller than a 568 px window can hold, so the window is grown
-    // (to 618 px on 14 Nov 2026) and the case then proves the repair as before.
+    // (to 618 px) and the case then proves the repair as before.
     name: 'account deletion (S-21)', who: 'viewer', expect: { wide: 'strip', narrow: 'grown-strip' },
     open: async (page) => {
       await load(page, '/account');
@@ -227,12 +227,12 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    // The question page now ends its main column with the way on ("Next question: ...", workshop walk S9), below More, so
+    // The question page now ends its main column with the way on ("Next question: ..."), below More, so
     // at 1280 the page scrolls far enough to cut the focus target with a strip showing: 'strip', where it was 'no-strip'
     // while More was the last thing in the column. NOT ESTABLISHED whether the wide case passes with the repair switched
     // off, so it has no `passesWithoutRepair` (the 'no-strip' reason, the browser's own focus scroll, no longer describes
     // it); settling it needs a run with InlineConfirm's reveal switched off (components/ui), and none has been made.
-    // Since the route column (lane 7 part 2, owner's decision of 14 November 2026) the guidance is also below the form at
+    // With the route column the guidance is also below the form at
     // 1280, which lengthens the page further; the expectation is the same.
     name: 'decision withdrawal on the question page, inside More (S-12)', who: 'owner', expect: { wide: 'strip', narrow: 'grown-strip' },
     open: async (page) => {
@@ -252,12 +252,12 @@ const SCREENS: Screen[] = [
   },
   {
     // NOT ESTABLISHED whether this case passes with the repair switched off, so it has no `passesWithoutRepair` (a field
-    // that says it does). Plan 1A Task 17 moved focus from a wrapper around the confirmation, which the browser scrolled
+    // that says it does). Focus moved from a wrapper around the confirmation, which the browser scrolled
     // wholly into view, to its Cancel button, which the browser's own focus scroll may bring in without the confirmation.
-    // Settling it needs a run with InlineConfirm's reveal switched off (components/ui, lane 1's); none has been made.
-    // Since Route R5 Archive is the last control of the page, in the "This project" row at its foot, so at
+    // Settling it needs a run with InlineConfirm's reveal switched off (components/ui); none has been made.
+    // Archive is the last control of the page, in the "This project" row at its foot, so at
     // 1280 its confirmation opened past the end of the page as it stood before opening: 'no-strip', where it was 'strip'
-    // while the control sat in the page header. Since the shell's fix round 4 the footer ends the same scroller
+    // while the control sat in the page header. The footer ends the same scroller
     // as main from 1024 px, so the page scrolls on past the control and cuts it with a strip again: 'strip'. The narrow page
     // is long enough to cut it with a strip.
     name: 'archive project (S-10)', who: 'owner', expect: { wide: 'strip', narrow: 'strip' },
@@ -267,7 +267,7 @@ const SCREENS: Screen[] = [
       const project = await addProject(fx, { name });
       await load(page, projectPath(project.id));
       const confirmation = page.getByRole('group', { name: `Archive ${name}?` });
-      // The confirmation has no field, so the screen focuses its Cancel button (ArchiveProjectControl.tsx; ruling X-4).
+      // The confirmation has no field, so the screen focuses its Cancel button (ArchiveProjectControl.tsx).
       return { trigger: page.getByRole('button', { name: 'Archive project' }).first(), confirmation, focus: confirmation.getByRole('button', { name: 'Cancel' }), focusInside: true };
     },
   },
@@ -281,7 +281,7 @@ const SCREENS: Screen[] = [
       await load(page, `/orgs/${fx.org.slug}/settings/members`);
       const name = fx.members.viewer.name;
       const confirmation = page.getByRole('group', { name });
-      // The confirmation has no field, so the screen focuses its first button, Cancel (MembersManager.tsx; ruling X-4).
+      // The confirmation has no field, so the screen focuses its first button, Cancel (MembersManager.tsx).
       return {
         trigger: page.getByRole('button', { name: MEMBERS_COPY.members.removeName(name) }), confirmation,
         focus: confirmation.getByRole('button', { name: 'Cancel', exact: true }), focusInside: true,
@@ -299,7 +299,7 @@ const SCREENS: Screen[] = [
       const { email } = await revealInvitation;
       await load(page, `/orgs/${fx.org.slug}/settings/members`);
       const confirmation = page.getByRole('group', { name: MEMBERS_COPY.invitations.confirmObject(email) });
-      // The confirmation has no field, so the screen focuses its first button, "Keep invitation" (MembersManager.tsx; ruling X-4).
+      // The confirmation has no field, so the screen focuses its first button, "Keep invitation" (MembersManager.tsx).
       return {
         trigger: page.getByRole('button', { name: MEMBERS_COPY.invitations.cancelTo(email) }), confirmation,
         focus: confirmation.getByRole('button', { name: MEMBERS_COPY.invitations.keep }), focusInside: true,
@@ -317,7 +317,7 @@ const SCREENS: Screen[] = [
       const { orgId, email } = await ownerInvitationOrg(baseURL);
       await load(page, `/admin/organisations/${orgId}`);
       const confirmation = page.getByRole('group', { name: ADMIN_FORMS_COPY.invitation.confirmObject(email) });
-      // The confirmation has no field, so the screen focuses its first button, "Keep invitation" (OwnerInvitationBox.tsx; ruling X-4).
+      // The confirmation has no field, so the screen focuses its first button, "Keep invitation" (OwnerInvitationBox.tsx).
       return {
         trigger: page.getByRole('button', { name: ADMIN_FORMS_COPY.invitation.cancelTrigger }).first(), confirmation,
         focus: confirmation.getByRole('button', { name: ADMIN_FORMS_COPY.invitation.keep }), focusInside: true,
@@ -665,7 +665,7 @@ test.describe('the confirm button while the request is sent', () => {
     const confirmation = page.getByRole('group', { name: 'Your account' });
     await confirmation.getByLabel(PERSONAL_DATA_COPY.passwordLabel).fill('not-the-password');
     await confirmation.getByLabel('Type DELETE MY ACCOUNT to confirm').fill('DELETE MY ACCOUNT');
-    // Answered here with the refusal of a wrong password, so the fixture's account is never deleted and route 39's hourly limit is not spent.
+    // Answered here with the refusal of a wrong password, so the fixture's account is never deleted and the hourly limit of DELETE /api/users/me is not spent.
     const held = await hold(page, /\/api\/users\/me$/, 'DELETE', (r) => r.fulfill({
       status: 422, contentType: 'application/json', body: JSON.stringify({ error: 'validation', fields: [{ field: 'password', message: 'The password is not right.' }] }),
     }));
@@ -686,7 +686,7 @@ test.describe('the confirm button while the request is sent', () => {
     await page.getByRole('button', { name: MEMBERS_COPY.invitations.cancelTo(invitation.email) }).click();
     const confirmation = page.getByRole('group', { name: MEMBERS_COPY.invitations.confirmObject(invitation.email) });
     const held = await hold(page, `/invitations/${invitation.id}/revoke`, 'POST', (r) => r.continue());
-    // Since plan 1A Task 19 the confirmation's confirm button is the kit's busy button while its own request is held:
+    // The confirmation's confirm button is the kit's busy button while its own request is held:
     // aria-busy, focused, not disabled, and a press that does nothing (the screen's in-flight guard stays behind it).
     await busyPress(page, confirmation.getByRole('button', { name: MEMBERS_COPY.invitations.confirmAction, exact: true }), held);
     await expect(page.getByText(MEMBERS_COPY.cancelled(invitation.email))).toBeVisible();
@@ -696,7 +696,7 @@ test.describe('the confirm button while the request is sent', () => {
 });
 
 test('SC 2.4.11 NFR-A11Y-02: a text field that takes focus inside an open confirmation while cut by the window\'s edge is brought wholly into view (documents, 1280 wide)', async ({ browser }) => {
-  // The on-focus reveal alone (InlineConfirm's onFocus; register D-386). A text field that takes focus inside an already open
+  // The on-focus reveal alone (InlineConfirm's onFocus). A text field that takes focus inside an already open
   // confirmation (its layout effect has run) while cut by the bottom edge with its first line still showing: the documents
   // page's reason, a textarea, blurred, cut, and focused again by a script, as a later script focus by a screen would be.
   // Chromium brings a focused text field's caret into view, not its box: with the whole first line showing it scrolls

@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * date, member count, owner invitation state and, as history, the earlier agreement records, read on the
  * identity lane by `organisationForAdmin`,
  * which reaches no record table (FR-ORG-03). An unknown id is S-31 (404). A non-administrator gets only the
- * refusal line (owner default B21).
+ * refusal line.
  */
 export default async function OrganisationPage({ params }: { params: Params }) {
   const loaded = await load((await params).id);
@@ -59,7 +59,7 @@ export default async function OrganisationPage({ params }: { params: Params }) {
   return (
     <div className="page-content">
       <PageHeader title={row.name} />
-      {/* Each state is its own label on its own line (R1 S1, S2), as in the Organisations list's cells. */}
+      {/* Each state is its own label on its own line, as in the Organisations list's cells. */}
       <p>
         {O.summary(formatDay(row.createdAt, 'Africa/Kampala'), row.memberCount)}
         {row.archived ? <span className="admin-flag">{O.archived}</span> : null}

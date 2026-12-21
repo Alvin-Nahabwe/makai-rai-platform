@@ -9,11 +9,11 @@ import { pageTitle } from '@/lib/ui/title';
 import { TERM_FINGERPRINT } from '@/lib/vocabulary/terms';
 
 /**
- * S-06, the public legal text pages (FR-ACC-02, SRS line 479; 7.1.5 line 1629). The registry is the actual
+ * S-06, the public legal text pages (FR-ACC-02; SRS 7.1.5). The registry is the actual
  * module, except that privacy is served from the fixture tree of `legal-registry.test.ts`
  * (`__tests__/fixtures/legal/privacy`: version 1 of 2 Nov 2026 and version 2 of 1 Dec 2026), so the pages
  * have a current version and a past one to show; one case swaps in a third version (`privacyHistory`, the
- * `vi.hoisted` pattern of contract E-6) and puts the two fixture versions back after it. The other three kinds
+ * `vi.hoisted` pattern) and puts the two fixture versions back after it. The other three kinds
  * are the shipped version-1 files. Hashes are computed here from the files' bytes, independently of the registry.
  */
 const privacyHistory = vi.hoisted(() => ({ versions: [] as LegalTextVersion[], fixture: [] as LegalTextVersion[] }));
@@ -98,7 +98,7 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
   it('FR-ACC-02: /legal/privacy shows the current version, its hash and the past versions', async () => {
     const html = await kindPage('privacy');
     expect(html).toContain('Version 2, published 1 Dec 2026');
-    // A 113: the link's words are "Link to version 2", and the sentence follows the link in the same paragraph.
+    // The link's words are "Link to version 2", and the sentence follows the link in the same paragraph.
     expect(html).toMatch(/<p[^>]*><a[^>]*href="\/legal\/privacy\/2"[^>]*>Link to version 2<\/a> This text will not change\.<\/p>/);
     expect(html).not.toContain('Permanent link');
     expect(html).toContain(groupsOfFour(PRIVACY_V2.sha256));
@@ -138,7 +138,7 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
   });
 
   it('FR-ACC-02: the retired organisation agreement says it is no longer used, on its kind page and its version page', async () => {
-    // The owner's sentence, word for word. It holds no link and no section number: terms version 1, current under this
+    // The sentence, word for word. It holds no link and no section number: terms version 1, current under this
     // change alone, has no section on organisations, so the note must be true before and after the new texts are published.
     const sentence = 'This agreement is no longer used. MAK-AI does not ask organisations to sign it.';
     expect(RETIRED_NOTE['organisation-agreement']).toBe(sentence);
@@ -230,7 +230,7 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
 
   it('FR-ACC-02: a kind with one version lists no past versions', async () => {
     // The retired organisation agreement is the one kind that still has a single version (version 1, as published).
-    // CONSOLIDATED section 4: an empty "Past versions" block ("None") is hidden, heading included.
+    // An empty "Past versions" block ("None") is hidden, heading included.
     const html = await kindPage('organisation-agreement');
     expect(html).not.toContain('Past versions');
     expect(html).not.toContain('<p>None</p>');
@@ -316,7 +316,7 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
     expect(html.indexOf(groupsOfFour('cd'.repeat(32)))).toBeGreaterThan(label);
     // In the article's footer, after the text block, so it is not heard as part of the text's last section.
     expect(html).toMatch(/<\/div><footer><dl[^>]*><dt[^>]*>File <span data-term="fingerprint">fingerprint<\/span>, for checking that this text has not changed<\/dt><dd[^>]*><p class="ui-definition" data-definition="fingerprint">[^<]*<\/p>[\s\S]*<\/dd><\/dl><\/footer><\/article>$/);
-    // First use of "fingerprint" (T16-11): the term and its definition, from the vocabulary.
+    // First use of "fingerprint": the term and its definition, from the vocabulary.
     expect(html).toContain(TERM_FINGERPRINT.definition);
     expect(html.indexOf('Version 3, published 5 Jan 2027')).toBeLessThan(html.indexOf('data-legal-text'));
   });

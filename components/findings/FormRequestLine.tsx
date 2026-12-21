@@ -8,7 +8,7 @@ import type { FormRefusal } from '@/lib/findings/formRequest';
 const A = FINDINGS_COPY.areas;
 
 /**
- * S-15's opener in the address, once acted on (findings release Task 7: fix round 1 sfh C1, fix round 2 N1). Always mounted in
+ * S-15's opener in the address, once acted on. Always mounted in
  * the mitigations section, so it keeps its place across the page's own refreshes:
  * - a refused opener is said in one status line, the control it named as text in <bdi> (it is whatever the address held), and
  *   the line takes focus on arrival, so a keyboard or screen-reader user hears why nothing opened. The line is kept from the
@@ -17,7 +17,7 @@ const A = FINDINGS_COPY.areas;
  *   the finding) or a reload has no opener to refuse: Next's router keeps its own copy of the address, which
  *   `router.refresh()` writes back. `history.replaceState` changes that copy only when passed a state without Next's marker
  *   (FocusAcceptOnArrival passes `null` for that reason); this line keeps `router.replace`. After a full page load at a hash,
- *   Next can add the old hash back on this replace (FocusAcceptOnArrival's note; ruling T13-R1, a register row).
+ *   Next can add the old hash back on this replace (FocusAcceptOnArrival's note).
  */
 export function FormRequestLine({ refusal, opener }: { refusal: { control: string | null; reason: FormRefusal } | null; opener: string | null }): ReactElement | null {
   const router = useRouter();

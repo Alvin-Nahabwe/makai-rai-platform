@@ -6,7 +6,7 @@ import './Icon.css';
 export type IconProps = { name: IconName; size?: 16 | 18 | 20 | 24 };
 
 /**
- * One icon of the kit (spec 7.5): inline SVG, stroked in currentColor at one weight, always beside a word, so it is
+ * One icon of the kit: inline SVG, stroked in currentColor at one weight, always beside a word, so it is
  * hidden from assistive technology and never focusable. The word, not the icon, names the thing.
  */
 export function Icon({ name, size = 20 }: IconProps): ReactElement {

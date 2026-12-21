@@ -8,17 +8,14 @@ export const testDb = new PrismaClient({
 
 /**
  * The CURRENTLY PUBLISHED `framework_versions` row, and every fixture's
- * default choice for `Assessment.frameworkVersionId`. Plan 1c Task 1 seeded
+ * default choice for `Assessment.frameworkVersionId`. The migration seeded
  * `fv_3_0_0`; the 2026-08-18 content corrections deprecated it and published
  * `fv_3_0_1` in its place, and the 2026-08-27 weight flatten deprecated that
- * and published `fv_4_0_0` -- which is exactly the one-line edit this constant
- * was extracted to make possible. Exported here — not repeated as a
+ * and published `fv_4_0_0`. Exported here — not repeated as a
  * literal at each of the 8+ call sites that need SOME valid id to satisfy
  * the FK (cross-tenant isolation, PATCH provenance, the permission matrix,
  * etc.) — so a future change to which version is seeded is a one-line edit
- * instead of a grep-and-replace across every integration test file
- * (simplify-pass finding, corroborated independently by two review angles:
- * reuse and simplification both flagged the un-deduplicated literal).
+ * instead of a grep-and-replace across every integration test file.
  *
  * `__tests__/integration/framework-registry.test.ts` deliberately does NOT
  * import this constant for its own "the migration seeded fv_3_0_0"
@@ -42,8 +39,7 @@ export const SEEDED_FRAMEWORK_VERSION_ID = 'fv_4_0_0';
  * `vitest run` then fails `assessments_frameworkVersionId_fkey` — invisible
  * running `framework-registry.test.ts` alone (it never calls `resetDb()`),
  * and only visible running the full suite, which is exactly why this class of
- * defect is dangerous (AGENTS.md §3: composing tests broke what an isolated
- * one did not exercise).
+ * defect is dangerous.
  *
  * `integrity_log` (ADR-0010) cannot be truncated at all: its trigger refuses
  * TRUNCATE for every role, and one refused table fails the whole statement.
@@ -51,15 +47,10 @@ export const SEEDED_FRAMEWORK_VERSION_ID = 'fv_4_0_0';
  * whole chain, so it does not assume an empty table.
  *
  * HONEST LIMIT: this is a hand-maintained three-item exclusion list, exactly
- * the shape AGENTS.md §3 warns "is a latent defect with a timestamp on it"
- * when a list must be complete. The decision to leave it hand-maintained
- * rather than generalise it, and why, is recorded in
- * docs/DEFERRED_REGISTER.md as D-148 — a
- * conscious deferral belongs in the register, not only in a comment
- * (AGENTS.md §6), so this comment states the fact and D-148 carries the
- * full reasoning and pick-up trigger.
+ * the shape that is a latent defect with a timestamp on it when a list must be
+ * complete. It is left hand-maintained rather than generalised.
  *
- * v0.6.0 (NFR-INT-01, obligation S15): every append-only table carries
+ * v0.6.0 (NFR-INT-01): every append-only table carries
  * refusal triggers on `record_refuse_change()` that refuse TRUNCATE for every
  * role, the owner included, and fire in replica mode. So the reset finds those
  * triggers in pg_catalog (on every truncated table, not from a hand list),

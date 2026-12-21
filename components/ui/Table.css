@@ -1,4 +1,4 @@
-/* Data table (plan 1A Task 5, decision B8; modern-web-guidance `responsive-table`, `sortable-table`). The wrapper is the
+/* Data table. The wrapper is the
    size container: under 640 px of its own width (not the window's) the rows become cards and each cell shows its column's
    label. The wrapper scrolls sideways when a wide table does not fit, and is focusable so a keyboard can scroll it.
    Numerals are tabular. Only colours change, over --duration-state; nothing moves. */
@@ -45,7 +45,7 @@
   text-align: end;
 }
 
-/* The header's button fills the cell and supplies its padding (sortable-table: drop the padding only on th:has(button)). */
+/* The header's button fills the cell and supplies its padding (the padding is dropped only on th:has(button)). */
 .ui-table th:has(> .ui-table__sort) {
   padding: 0;
 }

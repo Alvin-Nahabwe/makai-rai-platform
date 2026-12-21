@@ -7,7 +7,7 @@ import { useFixtureContent as publishFixtureContent } from '../../helpers/conten
 import { addDecision, addFinding, addProject } from '../../helpers/recordFixture';
 
 /**
- * Contract route row 11: the owner closes a shortfall finding raised by version 1 (not yet) of Q-PP-01 by version 2
+ * The owner closes a shortfall finding raised by version 1 (not yet) of Q-PP-01 by version 2
  * (done); rows() counts the finding's mitigation versions. The changed request names version 1, which does not qualify.
  */
 export const replayCase: ReplayCase = {

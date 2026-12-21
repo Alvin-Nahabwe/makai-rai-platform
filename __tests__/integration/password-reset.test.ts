@@ -7,9 +7,10 @@ import { buildOrg, buildPlatformAdmin, type FixtureMember } from '../helpers/rec
 import { captureLogs, scanLines } from '../helpers/logCapture';
 
 /**
- * Password reset by email (FR-ACC-06, NFR-SEC-05 for reset tokens; obligations B7 to B11 and B15), through the real route
- * handlers (contract rows 33 and 34) against the identity lane. `after()` from next/server is replaced by a queue that
- * `flush()` runs, as Next runs the callbacks once the response is sent; the mail transport is a recorder.
+ * Password reset by email (FR-ACC-06, NFR-SEC-05 for reset tokens), through the real handlers of
+ * POST /api/password-reset and POST /api/password-reset/complete, against the identity lane. `after()` from next/server
+ * is replaced by a queue that `flush()` runs, as Next runs the callbacks once the response is sent; the mail transport
+ * is a recorder.
  */
 const q = vi.hoisted(() => ({ pending: [] as Array<() => unknown> }));
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (cb: () => unknown) => { q.pending.push(cb); } }));

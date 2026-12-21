@@ -1,6 +1,6 @@
 /**
- * Pure decision core for `app/(gate)/page.tsx` (Task 6, constraint 6). See
- * __tests__/unit/org-dispatch.test.ts for the D-069 case this exists to
+ * Pure decision core for `app/(gate)/page.tsx`. See
+ * __tests__/unit/org-dispatch.test.ts for the case this exists to
  * cover: `users.lastActiveOrgId` is unconstrained, FK-less TEXT that can
  * name an org the caller was removed from, so it is never trusted alone —
  * only used to pick a redirect target when it also names one of the

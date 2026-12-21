@@ -5,7 +5,7 @@ import { resetRateLimitStore, RATE_LIMITS } from '../../lib/rate-limit';
 /**
  * The proxy trusts exactly ONE header for client identity.
  *
- * Stage 5 of the Cloudflare setup makes nginx restore the real client address
+ * The Cloudflare setup makes nginx restore the real client address
  * from `CF-Connecting-IP` and write it into `X-Forwarded-For`, OVERWRITING
  * whatever the client sent rather than appending to it. That is only safe
  * because the Hetzner Cloud Firewall now admits Cloudflare alone -- confirmed

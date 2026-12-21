@@ -24,7 +24,7 @@ import { callRoute, sessionAs } from '../helpers/routeDriver';
 import { addAcceptedRisk, addDecision, addFinding, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Task 4 of the findings release (design §6.4, §6.5, §7 "Mitigation form"; rulings PR-2, PR-7): the area finding's lifecycle.
+ * The area finding's lifecycle.
  *
  * 0.0.3-fixture uses area findings: Q-PP-04, Q-PP-05 and Q-PP-06 have primary area PP-03 (controls C-03, C-04, C-06); Q-PP-13
  * (PP-06) carries a condition on Q-PP-GATE-SENSITIVE. An earlier finding is made by saving under 0.0.1-fixture and switching
@@ -44,7 +44,7 @@ beforeEach(async () => {
 
 const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
 
-/** One save through DEC-a's real path (so lines are raised as in production), its base the question's current version. */
+/** One save through the real saveDecision (so lines are raised as in production), its base the question's current version. */
 async function decide(projectId: string, questionId: string, status: 'partly' | 'not_yet' | 'done') {
   const base = await testDb.decisionVersion.count({ where: { projectId, questionId } });
   const b: SaveDecisionRequest = {
@@ -218,7 +218,7 @@ describe('close by decision on an area finding (design §6.5, route 11, PR-7)', 
     expect((await closeArea(p.id, area.id, lines)).value).toMatchObject({ kind: 'decision_changed', closureDecisionVersionId: null });
   });
 
-  // Task 14 security review L-2: an update keeps the mitigation's kind, so an edited decision closure (version 2 or later) must
+  // An update keeps the mitigation's kind, so an edited decision closure (version 2 or later) must
   // not read as an area close-by-decision; only the closure's own version 1 does.
   it('L-2: after an edited decision closure closes a reopened area finding, the next reopen offers it at once', async () => {
     const p = await addProject(fx);
@@ -285,7 +285,7 @@ describe('close by decision on an area finding (design §6.5, route 11, PR-7)', 
 describe('causeOf and closureOf for an area closure (review I-6)', () => {
   it('causeOf gives an area closure the label closed by decision', () => {
     expect(causeOf('decision_changed', undefined, null, 'area')).toBe('closed_by_decision');
-    // A team finding or a legacy record with no version keeps no cause (rule A: never a guessed cause).
+    // A team finding or a legacy record with no version keeps no cause (never a guessed cause).
     expect(causeOf('decision_changed', undefined, null, 'team')).toBeNull();
     expect(causeOf('decision_changed', undefined, 'Q-PP-01', 'shortfall')).toBeNull();
     expect(causeOf('action', undefined, null, 'area')).toBeNull();
@@ -503,7 +503,7 @@ describe('the mitigation form\'s control choice on an area finding (design §7, 
     expect((await update('C-01')).value).toMatchObject({ followsControl: 'C-01', status: 'in_progress', versionNumber: 2 });
   });
 
-  // T9-R3, the owner's answer of 1 Dec 2026 ("Hide them in the form too"): while no open line is a practice some control covers,
+  // While no open line is a practice some control covers,
   // the server accepts none of the area's controls, as the page offers none. 0.0.3-fixture: Q-PP-02 carries noControlCovers,
   // Q-PP-07 does not; both have primary area PP-01 (C-01, C-02, C-20).
   it('T9-R3: refuses each of the area\'s controls while every open line is flagged noControlCovers, and accepts them once a covered line is open', async () => {
@@ -512,7 +512,7 @@ describe('the mitigation form\'s control choice on an area finding (design §7, 
     const area = await areaFinding(p.id, 'PP-01');
     const before = await allRows();
     for (const c of ['C-01', 'C-02', 'C-20']) {
-      // The owner, 2 Dec 2026 ("match the server"): the server's refusal says why, in the words the page's refusal uses.
+      // The server's refusal says why, in the words the page's refusal uses.
       await expect(addMit(p.id, area.id, 'planned', c)).rejects.toMatchObject({
         status: 422, extra: { fields: [{ field: 'followsControl', message: FINDINGS_COPY.fields.followsControlNoneCovered }] },
       });

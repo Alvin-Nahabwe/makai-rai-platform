@@ -3,23 +3,23 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /**
- * Threat A7 (UX-01, SRS 7.1.2): the gates run on every page request, and Next does not re-render a layout shared by
+ * UX-01, SRS 7.1.2: the gates run on every page request, and Next does not re-render a layout shared by
  * the page a client-side navigation leaves and the page it opens. So a group's root layout (app/(authenticated)/layout.tsx,
  * app/(gate)/layout.tsx) is not enough: each page calls requireIdentity itself, or a layout between it and the group root
  * does (as change-password/layout.tsx does for its one page), or it is on the named exempt list below. A layout that holds
- * two or more pages does not stand in for them: layout-gate-siblings.test.ts (L-1). Since plan 1B Task 1 the signed-in
- * pages outside the shell (S-05, S-29, S-07) are the group app/(gate), and A7 covers it too.
+ * two or more pages does not stand in for them: layout-gate-siblings.test.ts. The signed-in
+ * pages outside the shell (S-05, S-29, S-07) are the group app/(gate), and this rule covers it too.
  */
 const GROUP = 'app/(authenticated)';
 const GROUPS = ['app/(authenticated)', 'app/(gate)'];
-// S-29 (change-password) left this list with S-21's Change password link: change-password/layout.tsx gates it (ACC-b).
+// S-29 (change-password) left this list with S-21's Change password link: change-password/layout.tsx gates it.
 const EXEMPT: Record<string, string> = {
   'app/(gate)/acceptances/page.tsx': 'S-05, gate 3\'s own destination (exempt from it by exact path, lib/auth/identity.ts); it calls requireIdentity itself',
 };
 
 const CALLS_GATE = /\brequireIdentity\(/;
 /**
- * A page of a parallel-route slot (`@slot/`, owner ruling R4's `@project`) that renders nothing and imports nothing reads
+ * A page of a parallel-route slot (`@slot/`, such as `@project`) that renders nothing and imports nothing reads
  * nothing, so it needs no gate: it is exactly `export default function Name() { return null; }` once comments are gone.
  * A slot page that reads anything is held to the rule like any page (the project block's page calls requireIdentity).
  */

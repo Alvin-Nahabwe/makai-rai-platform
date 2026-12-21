@@ -9,7 +9,7 @@ import type { ResourcesFile } from '@/types/content';
  * reviewed notebook ships without a new content version.
  *
  * Every `file` and `requirementsFile` is the URL path the file is served at; the file on disk is `public` followed by
- * that path (contract Services row "`data/resources.json` paths"). Those values become links on S-27, so each is held
+ * that path. Those values become links on S-27, so each is held
  * to one served folder by a pattern that admits no `..`, no second slash and no scheme. A file that breaks a rule is a
  * defect of the release, so the parse throws on the first one, naming the entry and field; nothing is dropped or
  * defaulted, and a key the format does not have is refused rather than ignored, so a misspelled `released` cannot pass
@@ -91,7 +91,7 @@ export function parseResources(raw: unknown): ResourcesFile {
     typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? v : refuse(where, 'must be a positive whole number');
 
   // A card links one template and one notebook per control (it takes the first passed or released entry), so a second entry of a kind
-  // would be served and linked nowhere (G3). Checked after the field rules, so a bad field is still named first.
+  // would be served and linked nowhere. Checked after the field rules, so a bad field is still named first.
   const onePerControl = (list: Json[], key: string): void => {
     const seen = new Set<unknown>();
     list.forEach((e, i) => {
@@ -125,7 +125,7 @@ export function parseResources(raw: unknown): ResourcesFile {
         review: review(n.review, `${at}.review`),
       };
       if (typeof n.released !== 'boolean') refuse(`${at}.released`, 'must be true or false');
-      // NB-AC-10 (SRS line 4650): a notebook is released only after its review passed.
+      // NB-AC-10: a notebook is released only after its review passed.
       if (n.released && checked.review.outcome !== 'passed') refuse(`${at}.released`, 'is true but the review outcome is not passed');
       return { ...checked, released: n.released };
     }),
@@ -139,9 +139,9 @@ let cached: ResourcesFile | undefined;
 
 /**
  * The parsed `data/resources.json`, read on first call and kept for the process (the file ships with the release).
- * The path has a literal prefix after `process.cwd()`, so the build traces this one file (contract "Static read
- * paths"). A file that is not JSON throws an `Error` naming it, with the parse error as its cause; a file that breaks
- * the format throws from `parseResources`. Neither is cached, and a missing file throws `ENOENT` unchanged.
+ * The path has a literal prefix after `process.cwd()`, so the build traces this one file. A file that is not JSON
+ * throws an `Error` naming it, with the parse error as its cause; a file that breaks the format throws from
+ * `parseResources`. Neither is cached, and a missing file throws `ENOENT` unchanged.
  */
 export function loadResources(): ResourcesFile {
   if (cached !== undefined) return cached;

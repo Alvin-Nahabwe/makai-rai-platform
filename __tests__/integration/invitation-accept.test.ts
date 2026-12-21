@@ -12,9 +12,9 @@ import { INVITATION_PAGE_COPY } from '../../lib/org/copy';
 import { INVITATION_ROUTE_COPY } from '../../lib/http/api/copy';
 
 /**
- * Route 32, POST /api/v1/invitations/[token] (FR-ACC-01, FR-ACC-03; contract Routes row 32): a
- * signed-in account accepts an invitation for its own email through the definer function, after
- * the acceptance gate; and the race of route 31's shared transaction, which needs a second
+ * POST /api/v1/invitations/[token] (FR-ACC-01, FR-ACC-03): a signed-in account accepts an
+ * invitation for its own email through the definer function, after the acceptance gate; and the
+ * race inside the transaction of POST /api/v1/invitations/[token]/register, which needs a second
  * acceptance to exist.
  */
 
@@ -167,7 +167,7 @@ describe('route 32: accept an invitation as a signed-in account (FR-ACC-01)', ()
   });
 
   it('FR-ACC-01 NFR-SEC-05: two concurrent accepts of one token give one membership', async () => {
-    // At the database function route 32 calls: two route calls in parallel cannot be driven here, because two
+    // At the database function the accept route calls: two calls of the route in parallel cannot be driven here, because two
     // concurrent dynamic imports of the mocked lib/auth inside one vitest worker load the real module for one of them.
     const { raw } = await invitationRow(fx, { email: invitee.email, role: 'viewer' });
     const accept = () => realAcceptInvitationViaDefiner({ tokenHash: hashInvitationToken(raw), userId: invitee.userId });
@@ -189,7 +189,7 @@ describe('route 32: accept an invitation as a signed-in account (FR-ACC-01)', ()
     const { raw, inv } = await invitationRow(fx, { email: 'late@fixture.test', role: 'viewer' });
     const before = await testDb.consentRecord.count();
     vi.mocked(acceptInvitationViaDefiner).mockImplementationOnce(async (a, tx) => {
-      // the other acceptance commits first, after route 31 read the invitation and inside its open transaction
+      // the other acceptance commits first, after the account-creation route read the invitation and inside its open transaction
       await testDb.invitation.update({ where: { id: inv.id }, data: { status: 'accepted', acceptedAt: new Date() } });
       return realAcceptInvitationViaDefiner(a, tx);
     });

@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * S-09 in create mode. D-127: this page is a mutating control in its own right, reachable by direct navigation whether
+ * S-09 in create mode. This page is a mutating control in its own right, reachable by direct navigation whether
  * or not the link that points here is hidden, so the route is gated on `project:create` here too. `ForbiddenError`
  * becomes `notFound()`: the caller is already a proven member (the layout checked `org:read`), and one fail-closed shape
  * serves every refusal.

@@ -3,7 +3,7 @@ import { pendingTargetFor } from './pendingLinks';
 
 /**
  * The page discovery of e2e/claims-crawl.spec.ts, moved here unchanged so that another spec can walk the same pages
- * (plan 1A Task 9, e2e/vocabulary-first-use.spec.ts) without importing a spec file. `reachablePages` and `routePattern`
+ * (e2e/vocabulary-first-use.spec.ts) without importing a spec file. `reachablePages` and `routePattern`
  * (for a worklist keyed by route) are exported; the rest is what they need.
  */
 
@@ -28,7 +28,7 @@ export function routePattern(pathAndSearchOf: string): string {
 async function gotoOk(page: Page, url: string, who: string): Promise<void> {
   const response = await page.goto(url);
   const status = response?.status() ?? 0;
-  // A shell link whose page another unit has not built yet (e2e/helpers/pendingLinks.ts) must answer exactly 404: a page that
+  // A shell link whose page has not been built yet (e2e/helpers/pendingLinks.ts) must answer exactly 404: a page that
   // was built, or any other answer, fails, and the message names the entry to delete.
   const pending = pendingTargetFor(new URL(url, 'http://path.invalid').pathname);
   if (pending) {

@@ -8,16 +8,16 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 const P = PROJECT_COPY;
 
 /**
- * S-10's quiet "This project" row (the sketch's nav.acts; spec 9.2, 7.5): Findings, Download records and Edit project
- * details, each only when the role allows it (`can`, lib/projects/can.ts), then Archive last, in a slot of its own pushed
- * to the far end, never beside the primary action (which sits on a stage's line) and in the same order on every width.
+ * S-10's quiet "This project" row: Findings, Download records and Edit project details, each only when the role allows it
+ * (`can`, lib/projects/can.ts), then Archive last, in a slot of its own pushed to the far end, never beside the primary
+ * action (which sits on a stage's line) and in the same order on every width.
  *
  * Mount stability (ArchiveProjectControl's status line and its focus survive the router.refresh() after an archive):
  * the row renders for every role, its children keep fixed places (conditional slots are `cond ? x : null`), and the
  * archive slot's condition, `can.archiveControl`, follows the role alone, so the live and the archived pages give the
  * control the same place in the tree (__tests__/unit/project-page.test.tsx, "mount stability").
  *
- * "Reviews and documents" waits for stage 2 (designer's ruling): no page serves it, so no link.
+ * The list has no "Reviews and documents" entry: no page serves it.
  */
 export function ProjectActions({ base, can, orgSlug, projectId, projectName, archived }: {
   base: string; can: Can; orgSlug: string; projectId: string; projectName: string; archived: boolean;

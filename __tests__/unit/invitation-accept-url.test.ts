@@ -3,15 +3,15 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 /**
  * Invitation links must point at the site, not at the container.
  *
- * `app/api/v1/orgs/[slug]/members/route.ts:100` built the accept URL from
+ * `app/api/v1/orgs/[slug]/members/route.ts:99` built the accept URL from
  * `req.nextUrl.origin`. Behind nginx that is the origin the APP sees, not the
  * one the recipient can reach: the standalone server binds to
- * `process.env.HOSTNAME`, which Docker sets to the container id (register row
- * D-236), so the emails carried
+ * `process.env.HOSTNAME`, which Docker sets to the container id, so the
+ * emails carried
  *
  *     https://1038b2a33d91:3000/invitations/<token>
  *
- * Found on 2026-08-30 by the owner sending a real invitation — the first time
+ * Found on 2026-08-30 when a real invitation was sent — the first time
  * the application's own send path had ever run. The email arrived; the link went
  * nowhere. Every invitation sent before this fix was undeliverable in the same
  * way, and nothing would have reported it: the route logs `invite_email_failed`

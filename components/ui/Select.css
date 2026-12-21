@@ -1,7 +1,7 @@
-/* The select (plan 1A Task 4, decision B11; modern-web-guidance branded-select-styling). The closed control drops the
+/* The select. The closed control drops the
    native look and shows the kit's chevron-down; the icon ignores the pointer, so a click on it opens the select. Where
    `appearance: base-select` is supported (Chromium, Safari 27) the picker is the kit's too; elsewhere (Firefox) the
-   operating system's picker opens, which is the fallback the guide names. */
+   operating system's picker opens, which is the fallback. */
 .ui-select__wrap {
   position: relative;
   display: grid;

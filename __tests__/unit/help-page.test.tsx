@@ -4,7 +4,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Help, `/help` (plan 1A Task 12, rulings L2-67 to L2-71, W1, W4; security obligations S5, S7, S8): the page's four
+ * Help, `/help`: the page's four
  * sections in order, the vocabulary list built from data/vocabulary.json, the sealing text, the three legal links, the
  * contact line, and the layout that shows the signed-in shell only to a person who passes the sign-in gates.
  * No database: the identity, the shell data and the deadlines are mocked; the page itself reads only files.
@@ -87,7 +87,7 @@ describe('the Help page', () => {
     ]);
     expect(html).toMatch(/^<div class="help">/);
     expect(html).toMatch(/<p class="help__about"><a href="\/about">About the MAK-AI RAI Platform<\/a><\/p><\/div>$/);
-    // L2-69 (amended, F6): the eight group sections are not named regions; only the four h2 sections are.
+    // The eight group sections are not named regions; only the four h2 sections are.
     expect(html.match(/aria-labelledby=/g)).toHaveLength(4);
     expect(html.match(/<section>/g)).toHaveLength(8);
     expect(HELP_COPY.about).toBe('About the MAK-AI RAI Platform');
@@ -133,7 +133,7 @@ describe('the Help page', () => {
     const left = vocab.concepts.filter((c) => typeof c.definition !== 'string' || c.historical !== undefined);
     expect(left.length).toBe(18);
     for (const c of left) expect(shown.has(c.id), c.id).toBe(false);
-    // The data-protection contact role is dropped (owner, 17 Oct): historical, so not on Help.
+    // The data-protection contact role is dropped: historical, so not on Help.
     expect(left.map((c) => c.id)).toContain('data-protection-contact');
   });
 
@@ -228,7 +228,7 @@ describe('the Help page', () => {
       'app/help/page.tsx',
       // The shell reads the help address for Report a problem.
       'components/layout/AppShell.tsx',
-      // B5: the Help list reads its group headings from Help's copy module.
+      // The Help list reads its group headings from Help's copy module.
       'lib/help/vocabulary.ts',
     ]);
     for (const f of importers) expect(readFileSync(f, 'utf8'), f).not.toMatch(/^['"]use client['"]/m);

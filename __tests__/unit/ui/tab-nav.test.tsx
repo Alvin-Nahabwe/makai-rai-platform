@@ -5,7 +5,7 @@ import { TabNav, type TabNavProps } from '@/components/ui/TabNav';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Tabs are navigation (modern-web-guidance `tabs`, `navbar`): a labelled <nav> of links in
+ * Tabs are navigation: a labelled <nav> of links in
  * the tab order, never an ARIA tab list. The current one says aria-current="page" and carries a 3 px underline; a count
  * is in the link's own text, "Open 13", with the number in __count.
  */

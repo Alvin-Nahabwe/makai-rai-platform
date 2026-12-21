@@ -7,7 +7,8 @@ import type {
 } from './record';
 import type { SealRef } from './seal';
 import type { LegalTextKind } from './legal';
-// One definition: lib/legal/kinds.ts, which routes 30 and 31's guard (isAcceptancePairs) checks against. Type-only.
+// One definition: lib/legal/kinds.ts, which the guard (isAcceptancePairs) of POST /api/acceptances and of
+// POST /api/v1/invitations/[token]/register checks against. Type-only.
 import type { AcceptancePair } from '../lib/legal/kinds';
 export type { AcceptancePair };
 
@@ -64,26 +65,26 @@ export interface FindingView {
   decisionVersionId: string | null; riskArea: string | null; title: string | null; description: string | null;
   raisedBy: UserRef; raisedAt: UtcInstant; state: FindingState;
   openMitigations: number; hasNoMitigation: boolean;
-  /** Gap G058: current mitigations planned or in progress whose due date is earlier than the caller's today. */
+  /** Current mitigations planned or in progress whose due date is earlier than the caller's today. */
   overdueMitigations: number;
   /**
-   * Set for `source = 'area'` only (findings release design §6.6, §6.9): the area's name (from running content, else from the
+   * Set for `source = 'area'` only: the area's name (from running content, else from the
    * content version of the first line's decision version, `retired`) and the line questions in the order they were added. A
    * reader of an area finding without it is a defect (`areaOf` in lib/findings/labels.ts throws).
    */
   area?: AreaFindingSummary;
 }
-/** An area finding's name and line questions (findings release design §6.6); lines carry no person. */
+/** An area finding's name and line questions; lines carry no person. */
 export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[] }
 export interface FindingDetailView extends FindingView {
   mitigations: Array<{ mitigationId: string; current: MitigationVersionView; versions: number }>;
   acceptedRisk: AcceptedRiskView | null;
-  /** Every accepted risk of the finding, newest first; earlier ones stay in its history after a reopen (FR-FND-07; gap G058). */
+  /** Every accepted risk of the finding, newest first; earlier ones stay in its history after a reopen (FR-FND-07). */
   acceptedRisks: AcceptedRiskView[];
   events: FindingEventView[];
   seals: SealRef[];
 }
-/** `ApiErrorBody.current` of 409 `finding_not_open` (7.4.4, SRS line 2435; gap G061). */
+/** `ApiErrorBody.current` of 409 `finding_not_open` (7.4.4). */
 export interface FindingClosedConflict { state: FindingState; by: UserRef; at: UtcInstant }
 export interface RaiseTeamFindingRequest {
   requestId: string; stage: Stage; title: string; description: string; riskArea: string | null;
@@ -99,11 +100,11 @@ export interface AcceptRiskRequest {
   lookAgainOn: CalendarDate | null; lookAgainNote: string | null;
 }
 export interface FindingEventRequest { requestId: string; reason: string; eventCode: string | null }
-/** One line of an area finding as the person saw it: its question and that question's current decision version (route 11). */
+/** One line of an area finding as the person saw it: its question and that question's current decision version (close-by-decision). */
 export interface AreaLineRef { questionId: string; decisionVersionId: string }
 /**
- * Route 11's body: for a shortfall (earlier) finding, the decision version that closes it; for an area finding (findings
- * release design §6.5), the line set the person saw, each line with its question's current version (at most 66, PR-7).
+ * The body of POST .../findings/[findingId]/close-by-decision: for a shortfall (earlier) finding, the decision version that
+ * closes it; for an area finding, the line set the person saw, each line with its question's current version (at most 66).
  */
 export type CloseByDecisionRequest = { requestId: string; decisionVersionId: string } | { requestId: string; lines: AreaLineRef[] };
 
@@ -111,16 +112,16 @@ export interface StageReviewView {
   id: string; projectId: string; stage: Stage; numberInStage: number; name: string;
   preparedFor: string | null; openedBy: UserRef; openedAt: UtcInstant;
   latestSeal: SealView | null; changedSinceLatestSeal: boolean;
-  /** Gap G021: the change list behind `changedSinceLatestSeal`, and the erased note's mark. */
+  /** The change list behind `changedSinceLatestSeal`, and the erased note's mark. */
   changed: ChangedSinceSeal | null; preparedForErased: ErasedMark | null;
-  /** C4 SF-1 ruling: the latest seal's bytes are no readable manifest of it (trustedManifest), whatever `bytesMatch` says. */
+  /** The latest seal's bytes are no readable manifest of it (trustedManifest), whatever `bytesMatch` says. */
   latestSealUnreadable: boolean;
 }
 export interface OpenReviewRequest { requestId: string; stage: Stage; preparedFor: string | null }
 export interface SealView {
   id: string; reviewId: string; sealNumber: number; fingerprint: string; sealedBy: UserRef;
   sealedByRole: OrgRole; sealedAt: UtcInstant; contentSemver: string;
-  /** SHA-256 of the stored manifest bytes equals the stored fingerprint, checked on every read (NFR-INT-05; gap G015). */
+  /** SHA-256 of the stored manifest bytes equals the stored fingerprint, checked on every read (NFR-INT-05). */
   bytesMatch: boolean;
 }
 export interface SealRequest { requestId: string }
@@ -139,7 +140,7 @@ export interface PreviewDocumentRequest { documentType: DocumentType; sealId: st
 export interface IssueDocumentRequest extends PreviewDocumentRequest { requestId: string }
 export interface IssuedDocumentView {
   id: string; projectId: string; reviewId: string; documentType: DocumentType; sha256: string;
-  /** seals[0] is the seal the document was generated from (issued_documents.sealId); the rest follow in STAGES order (gap G069). */
+  /** seals[0] is the seal the document was generated from (issued_documents.sealId); the rest follow in STAGES order. */
   byteSize: number; issuedBy: UserRef; issuedAt: UtcInstant; seals: Array<SealRef & { fingerprint: string }>;
   withdrawn: { on: CalendarDate; reason: string } | null; erased: ErasedMark | null;
 }
@@ -161,14 +162,17 @@ export interface MemberView { userId: string; name: string; role: OrgRole; joine
 export interface InvitationView {
   id: string; email: string; role: OrgRole; kind: InvitationKind; state: InvitationState;
   expiresAt: UtcInstant; createdAt: UtcInstant; linkShown: boolean;
-  /** Set by ORG's organisationForAdmin for an accepted first-owner invitation (FR-ACC-10 on S-24; gap G005). */
+  /** Set by organisationForAdmin for an accepted first-owner invitation (FR-ACC-10 on S-24). */
   createdFromShownLink?: boolean;
 }
 export interface InviteMemberRequest { requestId: string; email: string; role: OrgRole; showLink: boolean }
 export interface InviteMemberResponse { invitation: InvitationView; acceptUrl: string | null; emailSent: boolean }
 export interface ResendInvitationRequest { requestId: string; showLink: boolean }
 export interface ChangeRoleRequest { requestId: string; role: OrgRole }
-/** The body of a write that carries nothing else (rows 21, 22, 24 DELETE, 26 DELETE, 27, 29; owner answer A1). */
+/**
+ * The body of a write that carries nothing else: a project's archive, unarchive and DELETE, a member's DELETE, leaving an
+ * organisation and revoking an invitation.
+ */
 export interface RequestIdBody { requestId: string }
 
 /** An organisation agreement record, kept for history (no route records a new one). */
@@ -185,9 +189,9 @@ export interface CreateOrganisationResponse { orgId: string; slug: string; invit
 export interface IssueOwnerInvitationRequest { email: string; requestReference: string; showLink: boolean }
 export type CorrectOrganisationRequest = { name: string } | { legalName: string };
 /**
- * Route 47 stays a form POST: the fields `request.formData()` carries. `active` is the state the
- * pressed button names (Deactivate sends false, Reactivate true), never a toggle, so a repeated submit is a no-op;
- * `requestId` is the form's request id, logged with the change (controller ruling on ORG-1, route 47).
+ * `app/api/admin/users/[id]/role` stays a form POST: the fields `request.formData()` carries. `active` is the state
+ * the pressed button names (Deactivate sends false, Reactivate true), never a toggle, so a repeated submit is a no-op;
+ * `requestId` is the form's request id, logged with the change.
  */
 export interface AdminUserForm { active: boolean | null; requestId: string | null; role: 'admin' | 'assessor' | null; requestReference: string | null }
 export interface AdminOrganisationRow {
@@ -195,16 +199,16 @@ export interface AdminOrganisationRow {
   memberCount: number; ownerInvitationState: InvitationState | null; hasActiveOwner: boolean; archived: boolean;
 }
 
-/** Route 30's body: each kind with the version the page showed (a version no longer current is a 409 legal_text_changed). */
+/** The body of POST /api/acceptances: each kind with the version the page showed (a version no longer current is a 409 legal_text_changed). */
 export interface AcceptancesRequest { acceptances: AcceptancePair[] }
 export interface PasswordResetRequest { email: string }
 export interface PasswordResetCompleteRequest { token: string; newPassword: string }
 export interface PreferencesRequest { reminderEmails: boolean }
 
-/** FR-EXP-02, 6.4 (SRS lines 1079, 1420); gap G067. passwordHash and tokenHash values are the string 'withheld'. */
+/** FR-EXP-02, 6.4. passwordHash and tokenHash values are the string 'withheld'. */
 export type PersonalItemType = 'decision_version' | 'evidence' | 'finding' | 'finding_event' | 'mitigation_version'
   | 'accepted_risk' | 'stage_review' | 'seal' | 'issued_document' | 'document_event'
-  // C4 EXP-1 SC-1 (NFR-PRIV-08): every other allow-list table that names a person.
+  // NFR-PRIV-08: every other allow-list table that names a person.
   | 'project' | 'document_draft_field' | 'organisation_event' | 'request_receipt' | 'invitation' | 'organisation_agreement'
   | 'platform_event';
 /**
@@ -238,8 +242,8 @@ export interface ApiErrorBody {
   erasedOn?: CalendarDate;
   organisation?: string;
   unit?: string;
-  /** 8 lowercase hex characters on every body with status 500 or more; the same value is in the REQUEST_FAILED log line (NFR-OBS-05; gap G044). */
+  /** 8 lowercase hex characters on every body with status 500 or more; the same value is in the REQUEST_FAILED log line (NFR-OBS-05). */
   reference?: string;
-  /** Only on the 500 that `toResponse` gives an error nothing maps (contract round 19, R19-5); AppError's `extra` leaves it out, so no thrower sets it. */
+  /** Only on the 500 that `toResponse` gives an error nothing maps; AppError's `extra` leaves it out, so no thrower sets it. */
   message?: string;
 }

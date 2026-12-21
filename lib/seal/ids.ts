@@ -14,8 +14,8 @@ export { manifestIds } from '../integrity/sealCheck.mjs';
 export type { SealedIdSet } from '../integrity/sealCheck.mjs';
 
 /**
- * The ids a seal of the stage taken now would name (REV-b compares them with `manifestIds` of the last seal for
- * "changed since seal"). Run it inside `withOrg`; at `RepeatableRead` its reads share one snapshot.
+ * The ids a seal of the stage taken now would name (the "changed since seal" check compares them with
+ * `manifestIds` of the last seal). Run it inside `withOrg`; at `RepeatableRead` its reads share one snapshot.
  */
 export async function stageSnapshotIds(tx: TenantTx, projectId: string, stage: Stage): Promise<SealedIdSet> {
   const content = loadContent((await resolveRunningContentVersion(tx)).semver);

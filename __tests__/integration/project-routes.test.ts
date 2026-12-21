@@ -12,9 +12,9 @@ import { useFixtureContent } from '../helpers/content';
 import { addDecision, addEvidence, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * Lane 4 Task A: the project page's per-question marks and its named no-decision questions (lib/project/routes.ts) agree
- * with the stage page's for the same stored data, and every read is the caller's organisation's (security obligations S1
- * and S4: a tenant-scoped read, and another organisation's project a 404 for the page as for its title).
+ * The project page's per-question marks and its named no-decision questions (lib/project/routes.ts) agree
+ * with the stage page's for the same stored data, and every read is the caller's organisation's (a tenant-scoped read, and
+ * another organisation's project a 404 for the page as for its title).
  */
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ slug: 'x' }),

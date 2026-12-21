@@ -16,7 +16,7 @@ test.afterEach(closeOpenedContexts);
  * half is __tests__/lint/no-research-consent.test.ts, the database half is
  * __tests__/integration/research-ready.test.ts).
  *
- * The route list is asked of git, not written here, so a page a later unit adds is crawled as soon
+ * The route list is asked of git, not written here, so a page added later is crawled as soon
  * as it is committed. Route groups `(name)` are not part of a URL. A page with a dynamic segment
  * other than `[slug]` has no URL this spec can know, so it is left to the live crawl on the
  * candidate build.
@@ -65,7 +65,7 @@ function owner(): FixtureManifestUser {
  */
 const OWNER_LANDING: Record<string, string> = {
   '/': '/orgs/[slug]/dashboard',
-  // The old text pages redirect permanently to S-06 (ACC-a Task 13), whose page is checked where it lands.
+  // The old text pages redirect permanently to S-06, whose page is checked where it lands.
   '/terms': '/legal/terms',
   '/privacy': '/legal/privacy',
 };
@@ -128,7 +128,7 @@ for (const who of ['signed out', 'owner', 'administrator'] as const) {
       const other = who === 'owner' ? OWNER_FOR[route] : undefined;
       const ctx = other !== undefined ? await preV1Owner(browser, other)
         : await browser.newContext(who === 'signed out' ? {} : { storageState: (who === 'owner' ? seat.storageStatePath : adminSeat().storageStatePath) });
-      // The shell links pages other units have not built yet; a prefetch of one never settles in a production build and the
+      // The shell can link pages that are not built yet; a prefetch of one never settles in a production build and the
       // `networkidle` wait below would never end (e2e/helpers/pendingLinks.ts). The page itself is still opened and checked.
       await abortPendingBackgroundRequests(ctx);
       try {

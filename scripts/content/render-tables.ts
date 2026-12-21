@@ -1,8 +1,8 @@
 /**
  * Readable tables of the question-set proposal, one Markdown file per stage, for the owner's sitting
  * (SRS 10.1.0 step 4). Each file ends with the stage's batch hash: the SHA-256 of the canonical JSON of the
- * `question-set:<stage>` sign-off payload, the approved stems in content order (contract
- * `lib/content/signoffs.ts`, `SignOffPayload`; FR-CNT-02).
+ * `question-set:<stage>` sign-off payload, the approved stems in content order
+ * (`lib/content/signoffs.ts`, `SignOffPayload`; FR-CNT-02).
  *
  *   npx tsx scripts/content/render-tables.ts question-set <proposal> <out-dir> --version <semver> [--bank <f>] [--fieldmaps <dir>] [--areas <f>]
  *
@@ -48,7 +48,7 @@ import { parseProposal, practiceSameAsFor } from './proposal';
 import type { FieldRepoint, QuestionSetProposal, RevisionAction } from './types';
 
 /**
- * Review N-1: `version`, the content version a proposal makes, checked as one (`SEMVER_RE`) before anything is hashed or
+ * `version`, the content version a proposal makes, checked as one (`SEMVER_RE`) before anything is hashed or
  * printed. There is no default: the version decides whether the hash covers `practiceSameAs`, so a wrong one prints a hash the
  * sign-off never signs.
  */
@@ -63,7 +63,7 @@ function contentVersion(version: string): string {
  * The approved stems of a stage in content order: v0.5.0 order with merged and cut questions gone and a replacement standing in
  * its predecessor's place. For content `version` from 5.2.1 each question also carries the `practiceSameAs` its action gives (a
  * replace's on its new question; the key only where the action has it), exactly as `scripts/content/sign-off.ts` signs it
- * (ruling P90, `practiceSameAsFor`); before 5.2.1 the payload is ids and stems, as before. The proposal is shape-checked first
+ * (`practiceSameAsFor`); before 5.2.1 the payload is ids and stems, as before. The proposal is shape-checked first
  * (`parseProposal`), so a malformed value is refused by name and never hashed. Throws on a question with no action, two actions,
  * an action of unknown kind or a replace with no new question; it does not run the coverage check itself.
  */
@@ -96,14 +96,13 @@ export function questionSetBatchHash(bank: CoverageBank, proposal: QuestionSetPr
 
 /**
  * The words before the hash on a stage table's last line from 5.2.1, where the hash also covers each question's
- * `practiceSameAs` (ruling P90; the owner's words, 27 Nov 2026).
+ * `practiceSameAs`.
  */
 export const QUESTION_SET_HASH_LINE = (stage: Stage, n: number): string =>
   `Batch hash (question-set:${stage}, SHA-256 of the canonical JSON of its ${n} approved stems and each one's "Practice same as" list): `;
 
 /**
- * The line under a stage table from 5.2.1 that says what the "Practice same as" column's two marks mean (the owner's "Add a
- * legend line" and "Definition only", 27 Nov 2026).
+ * The line under a stage table from 5.2.1 that says what the "Practice same as" column's two marks mean.
  */
 export const PRACTICE_SAME_AS_LEGEND =
   'In "Practice same as", `-` marks a question that leaves the set (merged or cut) and `none` a question that stays with no ' +
@@ -113,8 +112,8 @@ export const PRACTICE_SAME_AS_LEGEND =
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
 
 /**
- * The kind of a v0.5.0 question as SRS 10.1.8 names it, which the owner reads to see what OD-08 and OD-09
- * touch: a follow-up (an `-EXTRA-` id), a gate-dependent question (its condition names the gate), the gate,
+ * The kind of a v0.5.0 question as SRS 10.1.8 names it, which the owner reads to see what the proposal's
+ * decisions touch: a follow-up (an `-EXTRA-` id), a gate-dependent question (its condition names the gate), the gate,
  * a checklist, or a practice question.
  */
 export function questionKind(q: BaseQuestion, baseById: ReadonlyMap<string, BaseQuestion>): string {
@@ -126,7 +125,7 @@ export function questionKind(q: BaseQuestion, baseById: ReadonlyMap<string, Base
 }
 
 /**
- * A field's sources after the proposal's re-points of that field, by C-MAP's rule (units/C-MAP.md, CW-11b): a
+ * A field's sources after the proposal's re-points of that field: a
  * re-point to a question replaces the question id and keeps the parts and the option; a re-point to
  * `typed_only` removes the sources naming the old question and adds one typed source unless one remains.
  */
@@ -175,7 +174,7 @@ export function renderQuestionSetTables(i: {
   maps?: CoverageFieldMap[];
   /** When given, the coverage check runs first and a failing proposal is not rendered. */
   areas?: CoverageAreas;
-  /** The content version the proposal makes (required, review N-1): from 5.2.1 the tables print and hash each question's practiceSameAs. */
+  /** The content version the proposal makes (required): from 5.2.1 the tables print and hash each question's practiceSameAs. */
   version: string;
 }): Record<Stage, string> {
   const { bank } = i;
@@ -203,7 +202,7 @@ export function renderQuestionSetTables(i: {
   };
 
   // A disputed item belongs to the stage of its question (a replacement's new id to the new question's stage);
-  // a decision (OD-08, OD-09, OD-C3) belongs to every stage; anything else is a mistake in the proposal.
+  // a decision belongs to every stage; anything else is a mistake in the proposal.
   const disputedStages = (id: string): readonly Stage[] => {
     const own = stageOf.get(id) ?? newById.get(id)?.stage;
     if (own !== undefined) return [own];
@@ -355,11 +354,11 @@ if (isMainModule(import.meta.url)) {
     if (rest[n + 1] === undefined) throw new Error(`${rest[n]} needs a value`);
     opts.set(rest[n], rest[n + 1]);
   }
-  // Review N-1: the version decides what the hash covers, so it is named and checked before anything is read or written.
+  // The version decides what the hash covers, so it is named and checked before anything is read or written.
   const version = opts.get('--version');
   if (version === undefined) throw new Error('render-tables: --version is required: name the content version the proposal makes (as 5.2.1)');
   contentVersion(version);
-  // Shape-checked before anything reads it (security review S-M1): a malformed value is refused by name, never hashed.
+  // Shape-checked before anything reads it: a malformed value is refused by name, never hashed.
   const proposal = parseProposal(JSON.parse(readFileSync(proposalPath, 'utf8')), 'render-tables');
   const bank = loadBank(proposal, opts.get('--bank'));
   const fieldmaps = opts.get('--fieldmaps');

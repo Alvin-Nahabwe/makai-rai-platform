@@ -4,20 +4,20 @@ import { lookupUserNames } from './identity';
 import type { TenantTx } from './tenant';
 
 /**
- * The shared read views every record unit composes (00-contract.md, Services, K0a; findings
- * F19 (a), F32): names with the former-member rule, evidence with its erased mark, and the
- * erased fields of record rows. Everything is read inside the caller's transaction, under its
+ * The shared read views every record unit composes: names with the former-member rule,
+ * evidence with its erased mark, and the erased fields of record rows. Everything is read
+ * inside the caller's transaction, under its
  * organisation; only names come from the identity lane (`lookupUserNames`).
  */
 
-/** The membership changes whose row names its member as targetUserId (contract, Data model, `Membership`). */
+/** The membership changes whose row names its member as targetUserId. */
 const MEMBER_ACTIONS = ['member_joined', 'member_role_changed', 'member_removed', 'member_left'];
 
 /**
  * FR-DEC-01: 'member' (holds a membership of the organisation), 'former' (holds none, and at
  * least one membership-change row of the organisation names them as targetUserId), or 'never'.
  * Rows the definer functions write as the platform administrator never name them as a member's
- * target, so the administrator, who never holds a membership, always reads 'never' (R2-08).
+ * target, so the administrator, who never holds a membership, always reads 'never'.
  */
 export async function memberHistory(tx: TenantTx, userIds: readonly string[]): Promise<Map<string, 'member' | 'former' | 'never'>> {
   const ids = [...new Set(userIds)];

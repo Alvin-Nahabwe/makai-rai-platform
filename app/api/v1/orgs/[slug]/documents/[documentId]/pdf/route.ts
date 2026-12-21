@@ -5,7 +5,7 @@ import { navigationRefusal } from '@/lib/http/navigationRefusal';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 17: GET the stored bytes of an issued document (FR-DOC-04, NFR-INT-06). The service compares their
+ * GET the stored bytes of an issued document (FR-DOC-04, NFR-INT-06). The service compares their
  * SHA-256 with the stored one before anything is sent and nothing is regenerated. 404 alike for a missing and a foreign
  * document, 410 `erased` once the operator erased the bytes, 500 `integrity_failure` for bytes that do not match. The name in
  * `Content-Disposition` is made by the service from the type, the date and the id, so it holds no team text.

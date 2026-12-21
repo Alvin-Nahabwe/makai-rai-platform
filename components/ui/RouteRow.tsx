@@ -33,7 +33,7 @@ export type DefinedTallyKind = keyof typeof DEFINED;
 
 /**
  * The tally's kinds in its order (lib/ui/copy.ts TALLY_WORDS): the order tallyWords writes them in. A record keyed by every
- * StatusMarkKind, so a kind added later fails to compile here instead of vanishing from the tally (M2); its key order is
+ * StatusMarkKind, so a kind added later fails to compile here instead of vanishing from the tally; its key order is
  * the order.
  */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, true>> = {
@@ -53,14 +53,13 @@ export type RouteRowProps = {
 const isDefined = (kind: StatusMarkKind): kind is DefinedTallyKind => kind in DEFINED;
 
 /**
- * A stage as a row of marks, one stop per question in question order, joined by a line (spec 7.2). Each stop's
- * accessible text is "<title>: <status words>"; the current stop is ringed and carries aria-current="step". The tally
- * follows as a list keyed by the marks (the sketch's counts): per kind with a count, its 16 px shape, the count in bold and
- * the kind's words, the count never apart from its word; read together the items say tallyWords(tally). A kind named in
- * `define` is marked as its term and carries the (i), beside the word, with the vocabulary's sentence (TermTip; the owner's ruling of 15 November 2026,
- * 11:05). There is no fill, no percentage and no total. A stop with an address is a link that does not
- * prefetch (UX-37: a stage has up to 22 of them). The list keeps role="list" because Safari drops the list role, and so
- * its label, from a list styled `list-style: none`.
+ * A stage as a row of marks, one stop per question in question order, joined by a line. Each stop's accessible text is
+ * "<title>: <status words>"; the current stop is ringed and carries aria-current="step". The tally follows as a list
+ * keyed by the marks: per kind with a count, its 16 px shape, the count in bold and the kind's words, the count never
+ * apart from its word; read together the items say tallyWords(tally). A kind named in `define` is marked as its term and
+ * carries the (i), beside the word, with the vocabulary's sentence (TermTip). There is no fill, no percentage and no
+ * total. A stop with an address is a link that does not prefetch (UX-37: a stage has up to 22 of them). The list keeps
+ * role="list" because Safari drops the list role, and so its label, from a list styled `list-style: none`.
  */
 export function RouteRow({ label, stops, tally, define }: RouteRowProps): ReactElement {
   return (
@@ -94,7 +93,7 @@ export function RouteRow({ label, stops, tally, define }: RouteRowProps): ReactE
  * The tally as a list. Each item's words are tallyWords for that kind alone ("9 done (2 with no evidence attached)"), so the
  * kit's words, their agreement in number and the evidence caveat stay in lib/ui/copy.ts; the count they start with is drawn
  * in bold. __tests__/unit/ui/route-row.test.tsx pins that the items read together are tallyWords(tally). S-10 shows it alone,
- * without the row of marks (owner's ruling of 15 Nov 2026 20:50).
+ * without the row of marks.
  */
 export function RouteTally({ tally, define }: Pick<RouteRowProps, 'tally' | 'define'>): ReactElement {
   const kinds = TALLY_ORDER.filter((kind) => (tally[kind] ?? 0) > 0);
@@ -108,7 +107,7 @@ export function RouteTally({ tally, define }: Pick<RouteRowProps, 'tally' | 'def
         const caveat = kind === 'done' ? tallyWords({ done: count, doneNoEvidence: tally.doneNoEvidence }).slice(own.length + word.length) : '';
         const label = isDefined(kind) ? define?.[kind] : undefined;
         const term = label !== undefined && isDefined(kind) ? DEFINED[kind] : null;
-        // The count, its word and the (i) are one nowrap unit (M1), so neither the word nor the (i) parts from the count. Only
+        // The count, its word and the (i) are one nowrap unit, so neither the word nor the (i) parts from the count. Only
         // the evidence caveat may take a line of its own, under the words, when the line is too narrow (320 px, WCAG 1.4.10).
         return (
           <li key={kind} className="ui-route-row__tally-item" data-tally-kind={kind}>

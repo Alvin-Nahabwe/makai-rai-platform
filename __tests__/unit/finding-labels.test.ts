@@ -13,7 +13,7 @@ const TEAM = { id: 'f2', source: 'team', questionId: 'Q-PP-12' } as FindingView;
 
 describe('finding labels (7.5.6, 7.5.8)', () => {
   it('FR-FND-05: state labels follow 7.5.6, naming the accepter', () => {
-    // A3 (the coordinator, 14 Nov 2026): the label names the role or the person alone, with no marker and no nested parentheses.
+    // The label names the role or the person alone, with no marker and no nested parentheses.
     expect(findingStateLabel('closed_accepted_risk', { ...AR, acceptedBy: { kind: 'outside_role', role: 'ethics_committee' } })).toBe('Closed by an accepted risk (Ethics committee)');
     expect(findingStateLabel('closed_accepted_risk', AR)).toBe(FINDINGS_COPY.labels.closedByAcceptedRiskBy('Anna K.'));
     expect(findingStateLabel('closed_accepted_risk', { ...AR, acceptedBy: { kind: 'member', user: { ...ANNA, formerMember: true } } })).toBe(FINDINGS_COPY.labels.closedByAcceptedRiskBy('Anna K.'));
@@ -28,7 +28,7 @@ describe('finding labels (7.5.6, 7.5.8)', () => {
 
   it('D4: the source label and the status word use the running question\'s label when given one, else the shared word', () => {
     const question = { answerLabels: { done: 'Yes, we compared', partly: 'Partly compared', not_yet: 'Not compared yet', not_applicable: 'Does not apply here' } };
-    expect(findingSourceLabel(SHORTFALL, { versionNumber: 3, status: 'not_yet', question })).toBe(FINDINGS_COPY.labels.fromDecisionWith('Not compared yet', 'Not yet'));   // M-3: the label lacks "Not yet"
+    expect(findingSourceLabel(SHORTFALL, { versionNumber: 3, status: 'not_yet', question })).toBe(FINDINGS_COPY.labels.fromDecisionWith('Not compared yet', 'Not yet'));   // the label lacks "Not yet"
     expect(decisionStatusWord('partly', question)).toBe('Partly compared');
     expect(decisionStatusWord('partly', {})).toBe('Partly');
     expect(decisionStatusWord('partly')).toBe('Partly');

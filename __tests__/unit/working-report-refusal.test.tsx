@@ -7,7 +7,7 @@ import { WORKING_REPORT_RATE_LIMITED_MESSAGE } from '@/lib/documents/copy';
 import { DownloadRefusal } from '@/components/report/WorkingReportView';
 
 /**
- * Fix wave item 8 (silent-failure audit I1; final review M4): a refused download opened as a page comes back to the report page with
+ * A refused download opened as a page comes back to the report page with
  * `?refused=<reason>`, and the page says why in the route's own words. The query is read against a closed list, so nothing the
  * address carries is shown unless it is one of them; a fault's reference is shown only in the support reference's own shape.
  */

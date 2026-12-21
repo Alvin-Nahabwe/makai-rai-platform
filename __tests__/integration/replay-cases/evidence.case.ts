@@ -14,7 +14,7 @@ function form(requestId: string, bytes: Buffer): FormData {
   return f;
 }
 
-/** Contract route row 3: a file uploaded to a new project by its assessor; rows() counts the organisation's evidence rows. */
+/** A file uploaded to a new project by its assessor; rows() counts the organisation's evidence rows. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/evidence/route.ts',
   method: 'POST',

@@ -253,7 +253,7 @@ describe('the integrity log (ADR-0010)', () => {
   });
 
   /**
-   * Task 6's restore test loads a plain pg_dump into a fresh cluster with psql. pg_dump
+   * The restore test loads a plain pg_dump into a fresh cluster with psql. pg_dump
    * writes each table's rows as `COPY ... FROM stdin` and creates triggers afterwards,
    * in its post-data section, so during a real restore the table has no trigger yet.
    * This is stricter: the migration runs first, into an empty scratch schema, so the

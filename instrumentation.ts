@@ -11,7 +11,7 @@
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
 
-  // RL 2.3 / 7.12: no email address in any log line. Everything the server prints goes
+  // No email address in any log line (7.12). Everything the server prints goes
   // through `console.*`, including Next's own error printing (measured: the built server
   // makes no direct write to stdout or stderr), so wrapping the four methods covers it.
   // This is first, before the role check, so that the check's own error output, which can

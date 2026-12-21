@@ -27,7 +27,7 @@ function summariesSince(kind: AcceptedKind, lastAccepted: string, current: strin
   });
 }
 
-/** Which text changed, from which version to which, what changed, and a link to its full words (spec 9.8). */
+/** Which text changed, from which version to which, what changed, and a link to its full words. */
 function ChangeSummary({ item }: { item: AcceptanceChange & { lastAccepted: string } }): ReactElement {
   const name = LEGAL_KIND_NAMES[item.kind];
   const summaries = summariesSince(item.kind, item.lastAccepted, item.current.version);
@@ -50,9 +50,9 @@ function ChangeSummary({ item }: { item: AcceptanceChange & { lastAccepted: stri
 /**
  * S-05's body: the texts the person must accept (mode `required`) or may accept (`offer`), each
  * with its box. A text accepted before at an older version first says which text changed, from which version to which,
- * the plain summary of what changed (LEGAL_CHANGE_SUMMARIES, owner-approved, server-only), and links its full words; a
+ * the plain summary of what changed (LEGAL_CHANGE_SUMMARIES, server-only), and links its full words; a
  * first acceptance shows none of that. When a required text changed, the heading is "The terms have changed". Each text's
- * words are stripped before anything reaches the client (stage 0 Task 4; T7.3): the form posts only kind and version.
+ * words are stripped before anything reaches the client: the form posts only kind and version.
  * A version with no summary still names the text and its versions and links its words, so the person can read and accept.
  */
 export function AcceptancesView({ items, mode, userId }: { items: readonly AcceptanceChange[]; mode: 'required' | 'offer'; userId: string }): ReactElement {

@@ -2,7 +2,7 @@ import { answerLabel } from '@/lib/question/answerWords';
 import { ANSWER_KEYS, type AnswerKey, type ContentQuestion } from '@/types/content';
 
 /**
- * The team export's `answerLabel` for one decision version (design §7.2; owner, 25 Nov 2026: "Follow the design"): the answer in
+ * The team export's `answerLabel` for one decision version: the answer in
  * its question's own words, read from the content version the answer was saved under, so a 5.1.0 answer keeps 5.1.0's words
  * after 5.2.0 runs. `null` for a version that holds no answer: a withdrawal, or the gate, whose `status` is null and whose answer
  * is the scope answer. A status that is not an answer key, or a question its own version lacks, is a fault and is named.

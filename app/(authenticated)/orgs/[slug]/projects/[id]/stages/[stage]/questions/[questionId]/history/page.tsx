@@ -33,7 +33,7 @@ export interface HistoryPageData {
 /**
  * The wording of a question in a content version (FR-CNT-07), or null when that version is not listed any more
  * (`unknown_content_version`) or lacks the question: the entry still shows, without its wording. Any other content
- * error (a broken bundle of a listed version) is a deployment defect and is thrown, not hidden (F8, CR-5).
+ * error (a broken bundle of a listed version) is a deployment defect and is thrown, not hidden.
  */
 export function wordingIn(semver: string, questionId: string, load: (semver: string) => LoadedContent = loadContent): HistoryEntry['wording'] {
   let content: LoadedContent;
@@ -90,7 +90,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * S-13, the decision history. Every member reads it (`record:read`); a role that cannot withdraw sees the page with
- * status 200 and no Withdraw control (owner question B21). The latest 20 versions show, then "Show older" (UX-40).
+ * status 200 and no Withdraw control. The latest 20 versions show, then "Show older" (UX-40).
  */
 export default async function HistoryPage({
   params, searchParams,

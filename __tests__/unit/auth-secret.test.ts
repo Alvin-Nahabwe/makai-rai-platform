@@ -3,12 +3,11 @@ import { encode, getToken } from 'next-auth/jwt';
 import { NextRequest } from 'next/server';
 
 /**
- * Fix round 1, Important 2. `requireAuthSecret()` (lib/auth/secret.ts) is
- * the ONE place that reads NEXTAUTH_SECRET, shared between `lib/auth.ts`'s
- * NextAuth() config and `proxy.ts`'s standalone `getToken()` call -- see
- * that module's own doc comment for why the two need to read the identical
- * value and previously did not (D-114/D-151/D-124, task-6-report.md fix
- * round 1). Tested in isolation, matching how `lib/data/connection.ts`'s
+ * `requireAuthSecret()` (lib/auth/secret.ts) is the ONE place that reads
+ * NEXTAUTH_SECRET, shared between `lib/auth.ts`'s NextAuth() config and
+ * `proxy.ts`'s standalone `getToken()` call -- see that module's own doc
+ * comment for why the two need to read the identical value and previously
+ * did not. Tested in isolation, matching how `lib/data/connection.ts`'s
  * `requireDatabaseUrl` (the pattern this mirrors) is tested by the routes
  * that call it -- there is no dedicated requireDatabaseUrl test file
  * either, but this function is new and small enough to warrant a direct

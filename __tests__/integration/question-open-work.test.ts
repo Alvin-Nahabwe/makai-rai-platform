@@ -11,7 +11,7 @@ import {
 } from '../helpers/recordFixture';
 
 /**
- * The read-only page's open work (plan 1C Task 7, R2 of the lane 6 brief): the open findings of one question, each with its
+ * The read-only page's open work: the open findings of one question, each with its
  * open mitigations, read through the tenant lane (row-level security applies) on the fixture content bundle.
  */
 const TODAY = '2026-11-14';

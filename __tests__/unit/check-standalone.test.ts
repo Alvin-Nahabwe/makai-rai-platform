@@ -6,7 +6,7 @@ import { load as loadYaml } from 'js-yaml';
 import { afterEach, expect, it } from 'vitest';
 
 /**
- * H-S11 (unit H0). `scripts/check-standalone.mjs <build-log>` fails the CI build job when a content
+ * `scripts/check-standalone.mjs <build-log>` fails the CI build job when a content
  * read made the build tracer pull in the whole project, or when the standalone output holds a file that
  * must never ship: a test, an `.env*` file or application source. It runs from the project root, so each
  * case writes a log and a `.next/standalone` tree into a temporary directory and runs the script there.
@@ -18,7 +18,7 @@ const RUNTIME = [
   'lib/auth/passwordHashWorker.js', 'node_modules/bcryptjs/package.json', 'node_modules/bcryptjs/umd/index.js', 'node_modules/bcryptjs/umd/package.json',
   'lib/documents/render/pdfWorker.mjs', 'lib/documents/render/breakPoints.mjs', 'lib/http/stackFrames.mjs', 'node_modules/@react-pdf/renderer/package.json',
   'node_modules/react/jsx-runtime.js', 'node_modules/react/cjs/react-jsx-runtime.production.js',
-  // What the PDF worker's imports resolve to in the image (Task 16 review M6, traced from an isolated copy of .next/standalone).
+  // What the PDF worker's imports resolve to in the image (traced from an isolated copy of .next/standalone).
   'node_modules/react/index.js', 'node_modules/react/cjs/react.production.js', 'node_modules/@react-pdf/renderer/lib/react-pdf.js',
 ];
 const made: string[] = [];
@@ -92,7 +92,7 @@ it('NFR-SEC-17 (harness): check-standalone reports every finding, and lets compi
 });
 
 /**
- * H-S11's CI clause: the check only protects the image if the job that builds runs it right after the build,
+ * In CI, the check only protects the image if the job that builds runs it right after the build,
  * on the log of that build, and cannot pass without it. `standaloneGateProblems` reads `.github/workflows/ci.yml`
  * and lists what is wrong; the cases below run it on the real file and on scratch copies that each break one part.
  */
@@ -175,7 +175,7 @@ it('NFR-SEC-17 (harness): the CI gate check names each way the standalone check 
   expect(standaloneGateProblems(scratch((c) => c.replace(CHECK_STEP, '')))).toEqual([
     expect.stringContaining('the step after Build is'),
   ]);
-  // Each cause keeps its own message (the brief's form), and a cause is reported once: the whole-command comparison
+  // Each cause keeps its own message, and a cause is reported once: the whole-command comparison
   // only speaks when both of the two checks before it passed.
   expect(standaloneGateProblems(scratch((c) => c.replace('set -o pipefail && ', '')))).toEqual([
     'the Build step does not set pipefail, so a failed build behind tee would pass',

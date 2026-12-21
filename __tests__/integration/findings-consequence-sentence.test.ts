@@ -10,8 +10,8 @@ import { useFixtureContent } from '../helpers/content';
 import { addAcceptedRisk, addDecision, addFindingEvent, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
- * The decision card's line for Partly and Not yet with no open shortfall finding is the owner's sentence (ruled 15 Nov
- * 2026, 11:45, reworded by the owner at 14:30): "Saving ‘Partly’ raises a finding for this question, unless its last
+ * The decision card's line for Partly and Not yet with no open shortfall finding is the sentence:
+ * "Saving ‘Partly’ raises a finding for this question, unless its last
  * finding was closed as an accepted risk at this level or a worse one and no version since was Done or Not applicable."
  * These cases pin that sentence against the
  * server's rule as it is (lib/data/findings.ts onShortfallSaved and raisesAfterAcceptance); nothing on the server changes.
@@ -37,7 +37,7 @@ beforeEach(async () => {
   ctx = ctxFor(fx, 'assessor');
 });
 
-/** Saves a version of Q-PP-01 with the fixture builder and runs the shortfall rule on it, as DEC-a's save does in its transaction. */
+/** Saves a version of Q-PP-01 with the fixture builder and runs the shortfall rule on it, as the decision save does in its transaction. */
 async function save(status: StoredDecisionStatus): Promise<{ findingId: string } | null> {
   const v = await addDecision(fx, p.id, {
     stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId: cv.contentVersionId, status,
@@ -79,7 +79,7 @@ describe('the owner\'s consequence sentence against the raise rule (FR-FND-01, F
 
   it('FR-FND-01 FR-FND-05: accepted at Partly, then a Done version, then Partly: "no version since was Done" fails, so a finding is raised', async () => {
     const f = await save('partly'); const risk = await addAcceptedRisk(fx, f!.findingId, {});
-    // Review B M-r3-2: the Done version is received strictly after the risk (decision_versions is append-only, so its time is
+    // The Done version is received strictly after the risk (decision_versions is append-only, so its time is
     // not set afterwards: the save waits for the database's clock to pass the risk's, then the order is asserted). The version
     // the risk was accepted on is then the Partly one, and the raise comes from "a version since was Done", never from a tie.
     const { receivedAt } = await testDb.acceptedRisk.findUniqueOrThrow({ where: { id: risk.id }, select: { receivedAt: true } });

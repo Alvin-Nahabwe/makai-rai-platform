@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 
-/** Contract route row 29: the owner revokes a pending invitation; rows() counts revoked invitations of both, since the conflicting request names the other one. */
+/** The owner revokes a pending invitation; rows() counts revoked invitations of both, since the conflicting request names the other one. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/invitations/[invitationId]/revoke/route.ts',
   method: 'POST',

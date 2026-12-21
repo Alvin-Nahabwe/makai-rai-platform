@@ -25,7 +25,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Plan 1A Task 16c (audit E-API-1 to E-API-7): the fixed texts of the API's answers, word for word, and the answers that carry
+ * The fixed texts of the API's answers, word for word, and the answers that carry
  * them with every other key as it was. Only the `error` text (and `message` on the 500) changed; `code`, status and `reference`
  * are what they were.
  */
@@ -67,7 +67,7 @@ describe('the fixed texts of API answers (E-API-1 to E-API-7)', () => {
   });
 
   it('the texts nobody reworded are as they were (no audit row or a KEEP row)', async () => {
-    // Each class's text before Task 16 (git show ba32b84d:lib/http/errors.ts), written out.
+    // Each class's earlier text (git show ba32b84d:lib/http/errors.ts), written out.
     expect(new ConflictError('moved').message).toBe('Conflict');
     expect(new NotImplementedError('x').message).toBe('Not implemented');
     expect((await toResponse(new ConflictError('moved')).json()).error).toBe('Conflict');
@@ -84,7 +84,7 @@ describe('the fixed texts of API answers (E-API-1 to E-API-7)', () => {
     const busy = new RateLimitedError(60, 'export_busy');
     expect(busy.message).toBe(HTTP_COPY.exportBusy);
     expect(busy.message).not.toBe(HTTP_COPY.rateLimited(60));
-    // S-20's ruled sentence for the same refusal (lib/export/copy.ts), so the API and the page say one thing.
+    // S-20's sentence for the same refusal (lib/export/copy.ts), so the API and the page say one thing.
     expect(HTTP_COPY.exportBusy).toBe(EXPORT_COPY.panel.refused.export_busy);
     const r = toResponse(busy);
     expect([r.status, await r.json()]).toEqual([429, { error: HTTP_COPY.exportBusy, code: 'export_busy', retryAfterSeconds: 60 }]);

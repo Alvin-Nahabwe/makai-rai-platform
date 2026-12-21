@@ -20,13 +20,13 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * FR-PUB-01 (SRS line 1103, and 12.2 step 5, SRS line 4985): no page shows a claim of compliance, audit
+ * FR-PUB-01 (SRS 12.2 step 5): no page shows a claim of compliance, audit
  * readiness, certification, approval, accreditation or alignment with a standard, a score, or the words
  * "cannot see your records". Signed out, and signed in as one seat of each organisation role, the crawl
  * visits every page reachable by links, reads the words a person reads (the text of the page, its title and
  * description, and the aria-label, aria-description, title, alt, placeholder and button values), drops the
  * elements that carry `data-claims-allowed` (the About page's sentences that explain why there is no score,
- * SRS 7.5.3's allow-list), and fails on a match. On each page it also runs RM's `expectNoScoreShapes`, the
+ * SRS 7.5.3's allow-list), and fails on a match. On each page it also runs `expectNoScoreShapes`, the
  * score half. A page that crashed in the browser shows the error page with status 200, so a script error or
  * the error page's heading fails the visit too.
  *
@@ -39,16 +39,16 @@ test.afterEach(closeOpenedContexts);
  *
  * This is the rendered counterpart of `__tests__/lint/no-product-claims.test.ts`, which reads source and
  * content; both import the pattern from `lib/claims/pattern.ts`. The crawl follows
- * RM's `e2e/no-score-crawl.spec.ts`: GET only, same origin, never an `/api/` or a sign-out link, one visit per
+ * `e2e/no-score-crawl.spec.ts`: GET only, same origin, never an `/api/` or a sign-out link, one visit per
  * route pattern, and a cap that fails and names what it left unvisited.
  *
  * The server this runs against serves the fixture content bundle (playwright.config.ts), never
  * `data/content`. Most pages show only the application's own words; S-26 (`/explore/framework`) shows the content's
- * area texts and research sources. Those that hold a claim word stay unchanged in v1 (ruling 2, coordinator ruling 6
- * of 5 Nov 2026) and are exempt as the content allow-list's `{ path, text }` entries name them (CONTENT_TEXTS,
- * C4 fix round 1); a cited work's verbatim title is exempt the same way. A framework area or control
+ * area texts and research sources. Those that hold a claim word stay unchanged in v1
+ * and are exempt as the content allow-list's `{ path, text }` entries name them (CONTENT_TEXTS);
+ * a cited work's verbatim title is exempt the same way. A framework area or control
  * name is exempt wherever it appears verbatim (FRAMEWORK_NAMES), as in the source and content lint.
- * Generated documents are not pages; DOC-a and DOC-b run the phrase test over their output.
+ * Generated documents are not pages; the phrase test runs over their output.
  */
 
 
@@ -70,7 +70,7 @@ const ERROR_PAGE_HEADING = ERRORS_COPY.error.heading;
  * the list cannot go stale.
  */
 /**
- * Page files that only redirect permanently (ACC-a Task 13): a crawl that reaches the target has read the words
+ * Page files that only redirect permanently: a crawl that reaches the target has read the words
  * the old path serves, so the page file counts as reached; a signed-out start at the old path must end there.
  */
 const REDIRECTS_TO: Record<string, string> = { '/terms': '/legal/terms', '/privacy': '/legal/privacy' };
@@ -85,26 +85,26 @@ const NOT_CRAWLED: Record<string, string> = {
 
 /**
  * INTERIM. Rendered text of pages that another unit owns and rebuilds, which the widened pattern flags and which
- * PUB does not reword, by route template; the same finding as OWNED_ELSEWHERE in
+ * are not reworded here, by route template; the same finding as OWNED_ELSEWHERE in
  * __tests__/lint/no-product-claims.test.ts. Each text is one body text node of the page, and only a body text node
  * equal to it is dropped from the check (no attribute, title or note). The page must still show the text and the text must still be a claim, or the entry is
- * stale and the visit fails; delete the entry with the fix. Empty since C-TXT's fix round 1: S-26's framework texts
+ * stale and the visit fails; delete the entry with the fix. Empty: S-26's framework texts
  * and `/explore/controls`' two control descriptions that hold a claim word are exempt as allow-listed content texts
  * (CONTENT_TEXTS), and "Define when to retrain" no longer matches the pattern.
  */
 const OWNED_ELSEWHERE: Record<string, string[]> = {};
 
 /**
- * The content allow-list: `__tests__/lint/claim-allowlist.json`, the file PUB's content gate reads
+ * The content allow-list: `__tests__/lint/claim-allowlist.json`, the file the content gate reads
  * (`__tests__/lint/no-product-claims.test.ts`), so one list governs content and rendered pages.
  */
 const CONTENT_ALLOWLIST = path.join(process.cwd(), '__tests__', 'lint', 'claim-allowlist.json');
 
 /**
  * The texts of the allow-list's `{ path, text, reason }` content entries, each a verbatim string of the content (a
- * framework text kept under ruling 2, or the title of a cited work), each owner-reviewed with its reason. After the same
+ * framework text kept unchanged in v1, or the title of a cited work), each reviewed, with its reason. After the same
  * whitespace clean-up the word reader applies, a source title on S-26 (`SOURCE_TITLE`, `allowedTitlesOn`) whose whole
- * text equals one is exempt, and so is a body or source-note text node on any page (`CONTENT_TEXTS`, C4 fix round 1).
+ * text equals one is exempt, and so is a body or source-note text node on any page (`CONTENT_TEXTS`).
  * No attribute and no part of a node is. `{ id, reason }` entries name a question (AL-7) and are read by
  * `ALLOWED_QUESTION_TEXTS` below, not here. The lint checks the entries' shape.
  */
@@ -130,11 +130,11 @@ const CONTENT_TEXTS: ReadonlySet<string> = new Set(contentAllowedTexts(CONTENT_A
 
 /**
  * The question texts the allow-list's `{ id, reason }` entries name (AL-7), as every version data/content/index.json lists
- * words them (the owner-reviewed wordings; the lint exempts the id in every version), read with the lint's reader
- * (`__tests__/helpers/contentQuestions.ts`; coordinator ruling, 5 Nov 2026). The server this crawl runs against serves the
+ * words them (the reviewed wordings; the lint exempts the id in every version), read with the lint's reader
+ * (`__tests__/helpers/contentQuestions.ts`). The server this crawl runs against serves the
  * fixture bundle, release candidate included (playwright.config.ts), whose stems are frozen at v0.5.0; a unit test
  * (`__tests__/unit/fixture-content-bundle.test.ts`) checks each one is such a wording. On any page, a body text node whose whole cleaned text equals one is exempt, as narrow
- * as the source-title exemption: the same text with other words in its node, an attribute value (C4 F4), or any other
+ * as the source-title exemption: the same text with other words in its node, an attribute value, or any other
  * node holding the claim word is still read. An id that names no question in the bundle throws when the spec loads.
  */
 const ALLOWED_QUESTION_TEXTS: ReadonlySet<string> = new Set(
@@ -143,9 +143,9 @@ const ALLOWED_QUESTION_TEXTS: ReadonlySet<string> = new Set(
 
 /**
  * The `%` alternative of the claim pattern (`NEVER_WORDS`). SRS 7.5.3 bans a percentage "next to the team's items",
- * and a cited study's figure is not one (coordinator ruling 2, unit/cnt): in a source note (`data-source-note`,
+ * and a cited study's figure is not one: in a source note (`data-source-note`,
  * ReferencesList's relevance note) a match of this alternative alone is not a claim. Every other word of the list
- * in a note still is, and a percentage anywhere else still is one. PUB's content gate skips the same alternative in
+ * in a note still is, and a percentage anywhere else still is one. The content gate skips the same alternative in
  * the same field (`__tests__/lint/no-product-claims.test.ts`), and expectNoScoreShapes the same percentages.
  */
 const SOURCE_NOTE_PERCENT_ALTERNATIVE = String.raw`\d\s?%`;
@@ -156,7 +156,7 @@ const SOURCE_NOTE_PERCENT = new RegExp(`^(?:${SOURCE_NOTE_PERCENT_ALTERNATIVE})$
  * (ReferencesList's `.references-list__link` inside `.references-list`). Both are kept apart from `body` so the claim
  * check can tell them: a note's cited figure is no claim, and a title is where an allow-list entry applies.
  * `attributes`: the spoken attribute values and button values, kept apart from the text nodes so that no text-node
- * exemption (CONTENT_TEXTS, ALLOWED_QUESTION_TEXTS) reaches them; only a team's own text drops one (C4 F4).
+ * exemption (CONTENT_TEXTS, ALLOWED_QUESTION_TEXTS) reaches them; only a team's own text drops one.
  */
 type Words = { head: string[]; body: string[]; notes: string[]; titles: string[]; attributes: string[] };
 
@@ -172,7 +172,7 @@ const SOURCE_TITLE = '.references-list .references-list__link';
 
 /**
  * The allow-listed texts that apply on a page: on S-26, whose sources are content's (areas[].references[].citation,
- * the paths the allow-list names), and nowhere else (review r1 M-1).
+ * the paths the allow-list names), and nowhere else.
  */
 function allowedTitlesOn(pathname: string, allowed: readonly string[]): readonly string[] {
   return pathname === '/explore/framework' ? allowed : [];
@@ -234,7 +234,7 @@ async function readWords(page: Page, who: string, pathname = ''): Promise<Words>
 
 /**
  * The framework's own area and control names, read from the running version's assessmentAreas.json in data/content
- * when the spec loads (coordinator ruling, 5 Nov 2026, on the owner's sitting 2 answer T4 "allow"; C4 CR-4). A name
+ * when the spec loads. A name
  * such as "Reproducibility Failure" is framework source text, so where it appears verbatim within one text node it is
  * not a claim; a match not wholly inside a name still is, and a name holding a claim word that is not one of the
  * reviewed three is not exempt (`REVIEWED_CLAIM_NAMES`). The same rule as the source and content lint
@@ -251,8 +251,8 @@ const claimsOf = (text: string) => claimsOutsideNames(text, FRAMEWORK_NAMES);
  * is part of a longer platform sentence, changes nothing else on the page. A body text node whose whole text is an
  * allow-listed question text (ALLOWED_QUESTION_TEXTS, AL-7) or an allow-listed content text (CONTENT_TEXTS) is
  * dropped too, and so is a source note that is a content text; an attribute value never is. `ownedText`, a page's
- * OWNED_ELSEWHERE texts, drops only a body text node that equals one (RR1-5). Framework names are set aside node by
- * node before the nodes are joined (C4 CR-2).
+ * OWNED_ELSEWHERE texts, drops only a body text node that equals one. Framework names are set aside node by
+ * node before the nodes are joined.
  */
 function claimsIn(words: Words, teamText: readonly string[] = [], allowedTitles: readonly string[] = [], ownedText: readonly string[] = []): string[] {
   const team = new Set(teamText);
@@ -301,7 +301,7 @@ function readManifest(): FixtureManifest {
  */
 /**
  * Why each of a page's OWNED_ELSEWHERE texts is stale, if it is: the page no longer shows it as a body text node, or it
- * is no longer a claim (C4 F3, RR1-1). An empty list means every entry still holds.
+ * is no longer a claim. An empty list means every entry still holds.
  */
 function ownedProblems(owned: readonly string[], words: Words): string[] {
   return owned.flatMap((text) => [
@@ -357,7 +357,7 @@ test('FR-PUB-01 (helper): the word reader and the claim pattern flag a claim and
   </main>`);
   const claims = claimsIn(await readWords(page, 'self-test'));
   // The last two are allow-listed texts (IP-03.description, Q-PO-22.text) in attributes: the reader keeps them out of
-  // the text nodes, so no text-node exemption reaches them (C4 F4, RR1-2).
+  // the text nodes, so no text-node exemption reaches them.
   expect(claims.length, claims.join('; ')).toBe(7);
   expect(claims.some((c) => /score/i.test(c)), 'the allowed element is skipped').toBe(false);
   expect(claims.some((c) => /compliance/i.test(c)), 'an aria-label is read').toBe(true);
@@ -438,20 +438,20 @@ test('FR-PUB-01 (helper, C4 fix round 1): an allow-listed content text passes as
   expect(claimsIn(w({ body: ['Fine'], notes: [`${text} Really.`] })).join(';')).toMatch(/audited/);
   // Another node holding the claim word is still found beside the exempt one.
   expect(claimsIn(w({ body: [text, 'Audited daily'] })).length).toBe(1);
-  // An attribute value is never exempt, as a content text (F4) or as an allow-listed question text.
+  // An attribute value is never exempt, as a content text or as an allow-listed question text.
   expect(claimsIn(w({ body: ['Fine'], attributes: [text] })).join(';')).toMatch(/audited/);
   const stem = 'Have you ensured compliance with applicable data protection regulations and ethical guidelines?';   // Q-PO-22.text
   expect(claimsIn(w({ body: ['Fine'], attributes: [stem] })).join(';')).toMatch(/compliance/);
-  // A framework name split across two nodes is not the name (CR-2); within one node it is.
+  // A framework name split across two nodes is not the name; within one node it is.
   expect(claimsIn(w({ body: ['Model Robustness', 'Failure'] })).join(';')).toMatch(/Failure/);
   expect(claimsIn(w({ body: ['Model Robustness Failure'] }))).toEqual([]);
-  // Only assessmentAreas.json entries are content texts here: Q-PO-11's option beside "Achieved:" is a claim (RR1-4).
+  // Only assessmentAreas.json entries are content texts here: Q-PO-11's option beside "Achieved:" is a claim.
   expect(CONTENT_TEXTS.has('Compliance with national data protection laws')).toBe(false);
   expect(claimsIn(w({ body: ['Achieved:', 'Compliance with national data protection laws'] })).join(';')).toMatch(/Compliance/);
-  // An owned text drops only a body node equal to it, never an attribute (RR1-5).
+  // An owned text drops only a body node equal to it, never an attribute.
   expect(claimsIn(w({ body: ['Audit-ready'] }), [], [], ['Audit-ready'])).toEqual([]);
   expect(claimsIn(w({ body: ['Fine'], attributes: ['Audit-ready'] }), [], [], ['Audit-ready']).length).toBe(1);
-  // A stale owned entry is reported: not shown, or no longer a claim (F3, RR1-1).
+  // A stale owned entry is reported: not shown, or no longer a claim.
   const retrain = 'Define when to retrain: what performance thresholds trigger it, who approves it, and how you validate the new version.';
   expect(ownedProblems([retrain], w({ body: [retrain] }))).toEqual([`"${retrain}" is no longer a claim; delete its entry`]);
   expect(ownedProblems(['Audit-ready'], w({ body: ['Fine'] }))).toEqual(['"Audit-ready" is no longer shown; delete its entry']);
@@ -488,12 +488,12 @@ test('FR-PUB-01 (helper): a text the content allow-list names exactly passes as 
   // As S-26's source title the exact text passes; with one word changed it is flagged.
   expect(claimsIn(await read(sourceTitle(title)), [], allowedTitlesOn('/explore/framework', allowed))).toEqual([]);
   expect(claimsIn(await read(sourceTitle(title.replace('Fair', 'Just'))), [], allowedTitlesOn('/explore/framework', allowed)).join(';')).toMatch(/"Scores"/);
-  // The entry exempts the source title and nothing else (review r1 M-1): the same text in another element, in a spoken
+  // The entry exempts the source title and nothing else: the same text in another element, in a spoken
   // attribute, or as a source title on another page is flagged.
   expect(claimsIn(await read(`<p>${title}</p>`), [], allowedTitlesOn('/explore/framework', allowed)).join(';')).toMatch(/"Scores"/);
   expect(claimsIn(await read(`<p>Fine</p><button aria-label="${title}">x</button>`), [], allowedTitlesOn('/explore/framework', allowed)).join(';')).toMatch(/"Scores"/);
   expect(claimsIn(await read(sourceTitle(title)), [], allowedTitlesOn('/explore/controls', allowed)).join(';')).toMatch(/"Scores"/);
-  // The crawl reads the file PUB's content gate reads (__tests__/lint/no-product-claims.test.ts), so one list governs both.
+  // The crawl reads the file the content gate reads (__tests__/lint/no-product-claims.test.ts), so one list governs both.
   expect(path.relative(process.cwd(), CONTENT_ALLOWLIST)).toBe(path.join('__tests__', 'lint', 'claim-allowlist.json'));
   expect(() => contentAllowedTexts(CONTENT_ALLOWLIST)).not.toThrow();
 });
@@ -501,7 +501,7 @@ test('FR-PUB-01 (helper): a text the content allow-list names exactly passes as 
 test('FR-PUB-01 FR-FUP-01 (helper): the mitigation status word passes inside .status-label only; elsewhere, or with other words, it is flagged', async ({ page }) => {
   const read = async (html: string) => { await page.setContent(`<!doctype html><title>t</title><main>${html}</main>`); return readWords(page, 'self-test'); };
   expect(claimsIn(await read('<p>Fine</p><span class="status-label">In progress</span> <span class="status-label">Planned</span>'))).toEqual([]);
-  // "progress" is no longer a banned word (owner, 19 Nov 2026: "Allow progress display"), so the bare word is no claim anywhere.
+  // "progress" is no longer a banned word, so the bare word is no claim anywhere.
   expect(claimsIn(await read('<p>In progress</p>'))).toEqual([]);
   // Exact match only: the status word inside a longer text is read as before, so a banned word beside it is still flagged.
   expect(claimsIn(await read('<span class="status-label">In progress: the stage is complete</span>')).join(';')).toMatch(/complete/i);
@@ -629,7 +629,7 @@ test('FR-PUB-01: no page reachable as any organisation role shows a product clai
   // Pages no sidebar link leads to are started from their files: the authenticated pages with no dynamic
   // segment, but not those NOT_CRAWLED names, so a deleted page leaves the list by itself.
   // The crawl reads one page per route pattern, the first it meets. S-10 names its questions with no decision, as links, before
-  // anything else that leads to a question (Route R5), so the decided question (Q-PP-01, e2e/helpers/crawlProject.ts), whose page links its history (S-13),
+  // anything else that leads to a question, so the decided question (Q-PP-01, e2e/helpers/crawlProject.ts), whose page links its history (S-13),
   // is a start of its own: otherwise the question pattern is read on a question with no history to link.
   const decided = `/orgs/${slug}/projects/${crawlProject.id}/stages/pre-processing/questions/Q-PP-01`;
   const starts = ['/', decided, `/orgs/${slug}/projects/${crawlProject.id}`, ...staticPagesIn('(authenticated)').filter((p) => !(p in NOT_CRAWLED))];
@@ -662,7 +662,7 @@ test('FR-PUB-01: no page reachable as any organisation role shows a product clai
     claims.push(...seatChecker.claims);
     await context.close();
   }
-  // The platform administrator (adminSeat(), units/ORG.md Task 8b): from `/`, which sends it to S-23, through S-24 and
+  // The platform administrator (adminSeat()): from `/`, which sends it to S-23, through S-24 and
   // S-25. It is in no organisation, so it has no team text of its own.
   {
     const label = 'platform administrator';

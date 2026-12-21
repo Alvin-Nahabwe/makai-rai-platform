@@ -6,7 +6,7 @@ import { testDb } from '../../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../../helpers/content';
 import { addDecision, addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 2: the assessor withdraws version 2 of Q-PP-01, two versions they entered; rows() counts the project's versions. */
+/** The assessor withdraws version 2 of Q-PP-01, two versions they entered; rows() counts the project's versions. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal/route.ts',
   method: 'POST',

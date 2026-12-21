@@ -10,9 +10,9 @@ import { MY_ACCEPTANCES_COPY } from '@/lib/legal/copy';
 import { roleWithArticle, welcomeLine } from '@/lib/org/copy';
 
 /**
- * ACC-a Task 12: the three slots ACC-a fills (contract "Screens and slots": the shell's NewerLegalTextNotice, S-21's
- * MyAcceptances, S-08's WelcomeNotice). vitest runs in `node` with no DOM library installed (G-23; reviews/fix-r12.md
- * R12-15), so this file reads react-dom/server markup and the pure rules of the Not now choice; a click is not driven here.
+ * The three slots: the shell's NewerLegalTextNotice, S-21's MyAcceptances, S-08's WelcomeNotice.
+ * vitest runs in `node` with no DOM library installed, so this file reads react-dom/server markup and the pure rules
+ * of the Not now choice; a click is not driven here.
  */
 vi.mock('@/lib/data/acceptances', () => ({ offeredAcceptances: vi.fn(async () => []), myAcceptances: vi.fn(async () => []) }));
 

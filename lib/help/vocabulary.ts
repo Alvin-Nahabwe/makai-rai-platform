@@ -6,7 +6,7 @@ import { HELP_COPY } from '@/lib/help/copy';
  * data/vocabulary.json with a definition and not marked historical, grouped by its group, groups and concepts in the
  * file's order. Server only: only the Help page imports it, so no definition reaches a browser bundle. It is
  * not a copy module (a copy module reads no data). Each group carries the heading Help shows for it (HELP_COPY's
- * `groupHeadings`, ruling D5).
+ * `groupHeadings`).
  */
 
 export type HelpEntry = { readonly id: string; readonly term: string; readonly definition: string };
@@ -15,7 +15,7 @@ export type HelpGroup = { readonly name: string; readonly heading: string; reado
 type Concept = { id: string; group: string; term: string; definition?: unknown; historical?: unknown };
 
 /**
- * A term as the reader sees it: each `{…}` placeholder becomes the one character U+2026 (the coordinator's answer Q2), so
+ * A term as the reader sees it: each `{…}` placeholder becomes the one character U+2026, so
  * "Check again on {date}" reads "Check again on …". A two-label term ("Decided by; Entered by") is kept as it is.
  */
 export function helpTerm(term: string): string {

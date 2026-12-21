@@ -10,13 +10,13 @@ const ACCEPT_OPENER = 'accept';
  * arrival, focus moves to the accept form's first field, so a keyboard or screen-reader user starts in the form and not at the
  * top of the page. The hash scrolls to the section; the query is what marks the arrival. Any other arrival leaves focus alone.
  *
- * Why a query and not the hash alone (T13-R2, reproduced on the production build): after a full page load at a hash, Next
+ * Why a query and not the hash alone (reproduced on the production build): after a full page load at a hash, Next
  * 16.4.6 keeps that first address, hash included, as the cached address of the route it loaded, for the cache's stale time. With
  * the bare path's entry holding `#f-close`, a later client navigation to the bare S-15 path (back to S-14, then the finding's
  * title) pushed `#f-close` again, and the arrival fired a second time. The query is part of the cache's key, so a full load at
  * the opener leaves the bare path's entry clean, and only the opener's own address carries the hash.
  *
- * An arrival is acted on once (R3-1): a finding that turns open later, after a reopen, is not an arrival, and focus then
+ * An arrival is acted on once: a finding that turns open later, after a reopen, is not an arrival, and focus then
  * belongs to the "Reopened." status line. The component is always mounted, whatever the finding's state, so it keeps its place
  * through the page's refreshes and its effect runs once per page visit; it reads `acceptFormShown` on that run only. The opener
  * and the hash leave the address, whether or not there was a form to focus.

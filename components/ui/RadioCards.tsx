@@ -14,8 +14,8 @@ export type RadioCardsProps = {
   /** Rendered after the legend, outside it, so the legend's text stays the group's name alone. */
   legendHint?: ReactNode;
   /**
-   * `term` (lane 2 T3c item 10a, additive): the vocabulary id whose word the label is and whose definition the help is (spec 6
-   * first use): the label's words carry `data-term` and the help sentence `data-definition`. Absent: markup unchanged.
+   * `term`: the vocabulary id whose word the label is and whose definition the help is (first
+   * use): the label's words carry `data-term` and the help sentence `data-definition`. Absent: markup unchanged.
    * `helpWord` and `definition` (per-question wording, content 5.2.0): for an option whose label is the question's own, the
    * shared word inside `help` and the vocabulary's own sentence for it. The definition follows the help as its own
    * `data-definition` element, named by the radio's `aria-describedby`; the term mark sits on the word where the label holds
@@ -38,7 +38,7 @@ export type RadioCardsProps = {
   /** On the fieldset, after the legend hint and before the error. */
   'aria-describedby'?: string;
   /**
-   * The decision card's layout (owner's ruling R3, 15 Nov 2026): each option's help sentence is rendered after the grid,
+   * The decision card's layout: each option's help sentence is rendered after the grid,
    * in option order, with the same id and class, instead of inside its card, so the caller's stylesheet can show one
    * under the grid. Each radio still names its sentence in aria-describedby. Off by default: every other caller's
    * markup is unchanged.
@@ -48,7 +48,7 @@ export type RadioCardsProps = {
 
 /**
  * A choice of one, as cards: the whole card selects, and the selection is a thicker border
- * in the selected colour plus the mark. Each card draws one control (critique P1 4): an empty ring while it is not chosen,
+ * in the selected colour plus the mark. Each card draws one control: an empty ring while it is not chosen,
  * and its option's mark once it is (a ring with a dot where the option has no mark). The mark is drawn only on the chosen
  * card, so no unchosen answer shows Done's green check. The native radio stays for its semantics and its arrow keys as a
  * transparent hit area over that control; its focus ring is the page's.

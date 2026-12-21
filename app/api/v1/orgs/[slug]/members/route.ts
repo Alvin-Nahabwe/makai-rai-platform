@@ -24,11 +24,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
         orderBy: { createdAt: 'asc' },
       }),
     );
-    // Name only — `lookupUserNames` deliberately does not return email
-    // (fix round 1, Important finding 2). If a members-management UI later
-    // needs email, it asks for it explicitly rather than
-    // this endpoint quietly regaining a field it never had a proven need
-    // for.
+    // Name only — `lookupUserNames` deliberately does not return email. If a
+    // members-management UI later needs email, it asks for it explicitly
+    // rather than this endpoint quietly regaining a field it never had a
+    // proven need for.
     const names = await lookupUserNames(members.map((m) => m.userId));
     const withNames = members.map((m) => ({
       ...m,
@@ -41,9 +40,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
 }
 
 /**
- * Contract route row 25: invite a member (FR-MEM-01). Same-origin check, the gate (`member:invite`), the body's
+ * Invite a member (FR-MEM-01). Same-origin check, the gate (`member:invite`), the body's
  * shape (422 on each field at fault, `requestId` included), the digest of the path ids and the parsed body, then
- * `inviteMember`: one receipt-mode transaction (lock, counts, insert, event row; owner answer A1). E-01 is sent
+ * `inviteMember`: one receipt-mode transaction (lock, counts, insert, event row). E-01 is sent
  * here, after that transaction has committed and only when it was not a replay (`deliverInvitation`), so a failed
  * send still answers 201 with `emailSent: false` and a retry sends nothing twice. `acceptUrl` comes back only with
  * `showLink`. A replay answers 200 with the invitation rebuilt from its receipt, no link and `emailSent: false`.

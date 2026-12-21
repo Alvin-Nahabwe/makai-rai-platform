@@ -15,9 +15,9 @@ import {
 } from '@/lib/documents/resolve';
 
 /**
- * Field resolution of a draft (path to outputs, Task 5; design §4 anti-goals 1, 2, 3, 5 and §7): the same resolver reads a
+ * Field resolution of a draft: the same resolver reads a
  * snapshot whose provenance is a draft, taken from current answers, in place of a seal. Snapshots are built by hand with
- * fixture ids only, over the H0 fixture bundle (the running content of the unit tests).
+ * fixture ids only, over the fixture bundle (the running content of the unit tests).
  */
 
 // The switch for suggested controls is read from the running content; a case turns it on for itself.
@@ -119,7 +119,7 @@ const text = (r: Resolved, id: string): string | null => {
   if (f === undefined) throw new Error(`no field ${id}`);
   return f.text;
 };
-/** An issued field's text as a draft prints it: the same, with the draft's project mark in place of the issued one (anti-goal 1). */
+/** An issued field's text as a draft prints it: the same, with the draft's project mark in place of the issued one. */
 const asDraft = (t: string | null): string | null => (t === null ? null : t.split(PROJECT_MARK).join(DRAFT_PROJECT_MARK));
 
 describe('a draft document resolves through the sealed resolver (path to outputs, Task 5)', () => {
@@ -218,7 +218,7 @@ describe('a draft document resolves through the sealed resolver (path to outputs
     const mp01 = (s: StageSpec) => text(resolveFields(MAPS.mitigation_plan, draft('mitigation_plan', 'pre-processing', { 'pre-processing': s }), {}), 'MP-01');
     expect(mp01({ decisions: [decision('Q-PP-08')] })).toBe('Pre-processing · draft, no review yet');
     expect(mp01({ decisions: [decision('Q-PP-08')], open: 'Pre-processing review 1' })).toBe('Pre-processing · draft, Pre-processing review 1 open, not sealed yet');
-    // Every review of the stage sealed (controller's ruling O2): it names the last one, never "no review yet".
+    // Every review of the stage sealed: it names the last one, never "no review yet".
     expect(mp01({ decisions: [decision('Q-PP-08')], lastSealed: 'Pre-processing review 1' })).toBe('Pre-processing · draft; last sealed review: Pre-processing review 1');
     // A review open after an earlier sealed one: the open one is the news.
     expect(mp01({ open: 'Pre-processing review 2', lastSealed: 'Pre-processing review 1' })).toBe('Pre-processing · draft, Pre-processing review 2 open, not sealed yet');
@@ -264,7 +264,7 @@ describe('a draft document resolves through the sealed resolver (path to outputs
   it('a snapshot whose stages disagree with its provenance is refused, never resolved', () => {
     const d = draft('data_card', 'pre-processing', { 'pre-processing': { decisions: [decision('Q-PP-08')] } });
     const s = sealed('data_card', 'pre-processing', { 'pre-processing': { decisions: [decision('Q-PP-08')] } });
-    // A draft holding a sealed stage would read a seal (design §7: drafts never do); a sealed snapshot holding a draft stage would issue one (anti-goal 5).
+    // A draft holding a sealed stage would read a seal (drafts never do); a sealed snapshot holding a draft stage would issue one.
     expect(() => resolveFields(MAPS.data_card, { ...d, stages: { ...d.stages, 'in-processing': s.stages['pre-processing'] } }, {})).toThrow(/provenance/);
     expect(() => resolveFields(MAPS.data_card, { ...s, chosen: d.chosen, stages: { ...s.stages, 'pre-processing': d.chosen } }, {})).toThrow(/provenance/);
   });

@@ -1,5 +1,5 @@
 /**
- * Command line of the question-set coverage check (SRS 10.1.0 step 2, CW-00).
+ * Command line of the question-set coverage check (SRS 10.1.0 step 2).
  *
  *   npx tsx scripts/content/question-set-coverage.ts \
  *     --bank <questionBank.json> --areas <assessmentAreas.json> --proposal <proposal.json> \

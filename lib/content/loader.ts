@@ -13,7 +13,7 @@ import { DOCUMENT_TYPES, type ScopeAnswer, type Stage } from '@/types/record';
  * Load a content version and look up its questions, areas, controls and reason codes (FR-CNT-01 to 04, 06, 07).
  *
  * The only way a version's files reach the product. Bytes come from `lib/content/root` and nowhere else, so the
- * build trace stays literal and a test can swap in the fixture bundle (contract "Static read paths"). Nothing
+ * build trace stays literal and a test can swap in the fixture bundle. Nothing
  * here touches the file system or builds a path: the version name is checked first, and `root` checks the
  * file name again.
  */
@@ -24,9 +24,9 @@ type Json = Record<string, unknown>;
 
 /** Stage order of the question bank (7.1.6): a stage's questions are numbered from 0 in this walk. */
 const STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post-processing'];
-/** The one value a condition may carry (contract, loader row): the question applies unless the gate answer is "no". */
+/** The one value a condition may carry: the question applies unless the gate answer is "no". */
 const CONDITION_VALUE = 'yes' as const satisfies ScopeAnswer;
-/** Every question type the contract names; typed as a record so a type added to or removed from `QuestionType` fails the build. */
+/** Every `QuestionType`, typed as a record so a type added to or removed from it fails the build. */
 const QUESTION_TYPES = { 'likert-5': true, checklist: true, gate: true } as const satisfies Record<QuestionType, true>;
 /** The `DevelopmentStage` enum's values; typed as a record so a value added to or removed from the enum fails the build. */
 const DEVELOPMENT_STAGE_SET = { concept: true, development: true, testing: true, deployed: true, retired: true } as const satisfies Record<DevelopmentStage, true>;
@@ -57,7 +57,7 @@ function deepFreeze<T>(value: T): T {
  *
  * It checks the structure the product relies on and nothing about wording: text that is not UTF-8 or not JSON,
  * a file of the wrong shape, a stage missing or extra, a repeated or missing id, a module without a
- * title, a question without text or of a type the contract does not name, a reason code with an unknown status,
+ * title, a question without text or of a type outside `QuestionType`, a reason code with an unknown status,
  * a documentHelp.json missing one of the three document types or carrying another key, and a question whose
  * condition has a value other than "yes" or does not name a gate question all throw,
  * naming the version and what is wrong. A version that cannot be read whole is a defect of the deployment, never
@@ -157,8 +157,8 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
   }
 
   const config = record(parse('projectConfig.json'), 'projectConfig.json');
-  // A misspelt switch would load as absent and silently leave G6/G7 off, ignoring the expert sign-off it stands for (silent-failure
-  // audit M5), so an unknown key fails the load, named.
+  // A misspelt switch would load as absent and silently leave G6/G7 off, ignoring the expert sign-off it stands for,
+  // so an unknown key fails the load, named.
   for (const key of Object.keys(config)) if (!PROJECT_CONFIG_KEYS.includes(key)) fail(`projectConfig.json has an unknown key ${key}`);
   let stageApplicability: LoadedContent['stageApplicability'] = null;
   if (Object.hasOwn(config, 'stageApplicability')) {
@@ -194,7 +194,7 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
   });
 }
 
-/** Every key projectConfig.json may hold: the six descriptive ones every bundle carries, and the two switches (G7, G6). */
+/** Every key projectConfig.json may hold: the six descriptive ones every bundle carries, and the two switches (`stageApplicability`, `controlSuggestionsApproved`). */
 const PROJECT_CONFIG_KEYS: readonly string[] = [
   'projectName', 'version', 'institution', 'description', 'principlesSource', 'principlesSourceUrl', 'stageApplicability', 'controlSuggestionsApproved',
 ];
@@ -295,7 +295,7 @@ export function reasonCodesFor(c: LoadedContent, status: 'not_applicable' | 'not
 /**
  * FR-CNT-04: a question with a `condition` on the gate applies when the gate's current scope answer is
  * `'yes'` or `'not_sure'`, and also while the gate has no answer (`null`): missing a consent question is worse
- * than answering one too many (owner question 7). So only a recorded `'yes'` or `'no'` is compared with the
+ * than answering one too many. So only a recorded `'yes'` or `'no'` is compared with the
  * condition; any other value a caller passes (`null`, `'not_sure'`, or an unset value that slipped past the
  * type) leaves the question showing. A question the content lacks never applies.
  */

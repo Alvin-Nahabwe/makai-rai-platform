@@ -10,33 +10,33 @@ import {
 } from './helpers/vocabulary-scan';
 
 /**
- * The vocabulary lint (plan 1A, Task 8; design spec section 6, "The vocabulary test"). A retired term of
+ * The vocabulary lint. A retired term of
  * `data/vocabulary.json` whose class is `phrase` may not appear in:
  *   (1) `lib/**\/copy.ts` string and template literals, except inside `verbatim('legal-text' | 'giz-credit', …)`;
  *   (2) the running content bundle's rendered fields (`data/content/<running>/`), signed and unsigned;
  *   (3) `data/fieldmaps/*.json` `label` and `section`;
  *   (4) `lib/email/templates.ts`, `lib/email/templates/*.ts` literals and `ops/host/break-glass-notice.txt`;
- *   (5) `public/templates/*.html` text nodes (report-only until stage 3);
- *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only until stage 3).
- * A `review` item is never linted: a reader checks it. The patterns are read from `data/vocabulary.json` (generated
- * from `scripts/vocabulary/lint-rules.json`), so the lint and the generated data cannot disagree.
+ *   (5) `public/templates/*.html` text nodes (report-only);
+ *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only).
+ * A `review` item is never linted: a reader checks it. The patterns are read from `data/vocabulary.json`, where each
+ * retired item carries its own rule, so the lint and the vocabulary cannot disagree.
  * A third-party product name (`properNames`: exact resource titles of the running content) is masked, span by span,
  * before the patterns run, so the rest of the same string is still linted.
  * `data/legal/**` and `data/credit.json` are the quoted texts and are not scanned. There is no allow-list file.
  * With `VOCABULARY_HITS_DIR` set, the hit lists are written there; otherwise the test writes nothing.
  *
- * The worklist (scopes 1, 3 and 4 until Task 20). `__tests__/lint/vocabulary-worklist.json` holds, per file and per
+ * The worklist (scopes 1, 3 and 4). `__tests__/lint/vocabulary-worklist.json` holds, per file and per
  * "<concept id> :: <item text>", the number of hits each file has. A normal test fails when a count differs from its
  * entry in either direction: above it (a new retired phrase; an absent entry means 0) or below it (lower or remove the
- * entry). So every task that removes a retired phrase lowers the worklist in the same commit, and an entry that
- * reaches 0 is removed, not kept. Entries are never raised or added, except by Task 8's own regeneration when its
- * rules changed. Task 20 deletes the file together with `.fails`. `VOCABULARY_WORKLIST_PRINT=1` prints the current
- * worklist as JSON for writing by hand; the test never writes the file.
+ * entry). So a change that removes a retired phrase lowers the worklist in the same commit, and an entry that
+ * reaches 0 is removed, not kept. Entries are never raised or added. A retired phrase is fixed in the copy, not
+ * listed. `VOCABULARY_WORKLIST_PRINT=1` prints the current worklist as JSON for writing by hand; the test never writes
+ * the file.
  */
 
 const WORKLIST_FILE = join(__dirname, 'vocabulary-worklist.json');
 
-/** Scopes (1), (3) and (4), scanned once and shared: a normal test forces the scan, so a crash cannot hide in `.fails`. */
+/** Scopes (1), (3) and (4), scanned once and shared: a normal test forces the scan. */
 let worklistScan: { copy: ScopeResult; fieldMaps: ScopeResult; email: ScopeResult } | undefined;
 const scanWorklistScopes = () => (worklistScan ??= { copy: scopeCopyModules(), fieldMaps: scopeFieldMaps(), email: scopeEmail() });
 const worklistHits = () => { const s = scanWorklistScopes(); return [...s.copy.hits, ...s.fieldMaps.hits, ...s.email.hits]; };
@@ -346,7 +346,7 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
   'projectConfig.json': {
     version: 'a version number', principlesSourceUrl: 'a link',
     controlSuggestionsApproved: 'a flag, true or absent: the control suggestions are switched on (5.3.0)',
-    // stageApplicability (the G7 table, 5.3.0): each project lifecycle stage lists the stage keys that apply to it.
+    // stageApplicability (5.3.0): each project lifecycle stage lists the stage keys that apply to it.
     concept: 'stage keys (pre-processing, ...) in stageApplicability', development: 'stage keys in stageApplicability',
     testing: 'stage keys in stageApplicability', deployed: 'stage keys in stageApplicability', retired: 'stage keys in stageApplicability',
   },
@@ -439,9 +439,8 @@ describe('the vocabulary lint, on the repository', () => {
     expect(ratchetViolations(current, allowed as Worklist)).toEqual([]);
   });
 
-  // Scopes (1) copy modules, (3) field maps and (4) email held hits until the copy tasks cleared them: the worklist
-  // emptied when Task 17 and Task 18's document words met on the integration branch (14 November 2026), so the case
-  // is an ordinary one now. A scan that crashes, or reads no file in a scope, fails it.
+  // Scopes (1) copy modules, (3) field maps and (4) email once held hits; the worklist is empty now, so the case is an
+  // ordinary one. A scan that crashes, or reads no file in a scope, fails it.
   it('vocabulary lint (worklist until Task 20)', () => {
     const scan = scanWorklistScopes();
     const empty = Object.entries(scan).filter(([, r]) => !r.files.length).map(([name]) => name);

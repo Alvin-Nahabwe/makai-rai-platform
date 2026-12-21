@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The v0.6.0 release paperwork: the personal-data map entry that register row D-264 names, and (Task 4) the release notes.
+ * The v0.6.0 release paperwork: the personal-data map entry and the release notes.
  */
 
 // The ADR files at the last release, read with `git ls-tree -r --name-only d13be0c docs/adr` (d13be0c is the v0.5.1 release merge; there is

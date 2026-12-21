@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
- * NFR-PERF-02 (SRS line 3195): every public page transfers at most 220 KB on a first visit. Every page preloads one
+ * NFR-PERF-02: every public page transfers at most 220 KB on a first visit. Every page preloads one
  * Overpass file, so its size is paid on every page. The preloaded files hold
  * printable ASCII and the few other characters the pages' own copy uses; the rest of the latin range Google's
  * stylesheet declared sits in a further file that is not preloaded and that a browser fetches only when a
@@ -44,7 +44,7 @@ function codePoints(ranges: Ranges): Set<number> {
 
 const hex = (cp: number) => `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
 
-/** The latin range of Google's stylesheet, the same for Source Sans 3 before and for Overpass now (unit FONTS, D-279). */
+/** The latin range of Google's stylesheet, the same for Source Sans 3 before and for Overpass now. */
 const OLD_LATIN = parseRange(
   'U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
 );
@@ -527,7 +527,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
     0x256, 0x28b, 0x192, 0x194, 0x263,
     // Yoruba: Ṣ ṣ (the file has no Ẹ ẹ Ọ ọ)
     0x1e62, 0x1e63,
-    // Lithuanian Ė ė Ų ų Į į and Latvian Ģ ģ Ķ ķ Ļ ļ Ņ ņ. Croatian Đ đ are left out by the controller's ruling, and
+    // Lithuanian Ė ė Ų ų Į į and Latvian Ģ ģ Ķ ķ Ļ ļ Ņ ņ. Croatian Đ đ are left out, and
     // Romanian Ș ș Ț ț Ă ă Ţ ţ by its fallback: with them S-04 measured 217,020 to 217,032 B, over 217,000 B.
     0x116, 0x117, 0x172, 0x173, 0x12e, 0x12f, 0x122, 0x123, 0x136, 0x137, 0x13b, 0x13c, 0x145, 0x146,
   ];
@@ -540,7 +540,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
     expect([...codePoints(common!.range)].sort((a, b) => a - b)).toEqual([...NAME_LETTERS].sort((a, b) => a - b));
     const map = woff2CodePoints(join('app', common!.file));
     expect(NAME_LETTERS.filter((cp) => !map.has(cp)).map(hex)).toEqual([]);
-    // The face's cap is the controller's, set on 13 November 2026 for Overpass (14,100 B; Overpass's cut of these letters
+    // The face's cap is set for Overpass (14,100 B; Overpass's cut of these letters
     // is 13,952 B, and the 12,100 B set for Source Sans's 11,600 B did not carry over). The binding budget stays the
     // measured page: S-04 with such a name, which e2e/invitation-name-transfer.spec.ts measures against its own limits.
     expect(statSync(join('app', common!.file)).size).toBeLessThanOrEqual(14_100);

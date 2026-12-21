@@ -8,8 +8,8 @@ import type { StatusMarkKind } from '@/components/ui/types';
 import { text, textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Status is a shape and a word, in ink. One exception, the owner's ruling R8 (15 Nov 2026, over
- * spec D4): done is the sketch's filled green check, a disc in the saved green with a check in the surface colour.
+ * Status is a shape and a word, in ink. One exception: done is a filled green check, a disc in the saved green with
+ * a check in the surface colour.
  */
 
 const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'scope_answered', 'no_decision'];
@@ -53,7 +53,7 @@ describe('StatusMark (spec 7.2)', () => {
       const html = renderToStaticMarkup(<StatusMark kind={kind} />);
       expect(html).toContain(`data-mark-kind="${kind}"`);
       expect(html).not.toMatch(/#[0-9a-f]{3,6}|rgb\(|green/i);      // colour comes from CSS only
-      expect(shapeOf(html)).toEqual(EXPECTED_SHAPES[kind]);        // the primitives listed in Interfaces
+      expect(shapeOf(html)).toEqual(EXPECTED_SHAPES[kind]);
     }
   });
 
@@ -111,7 +111,7 @@ describe('StatusMark.css: the mark is ink, never another colour, but for done\'s
    * Every rule in every tracked stylesheet whose selector names the mark (`.ui-mark`, `.ui-mark--*`, `.ui-mark__*`) or the
    * route row's stops (`.ui-route-row__stop*`, `.ui-route-row__point`), checked for the paint it sets. The mark block is
    * --color-mark, its words ink; a route stop or point may set only --color-mark or inherit; nothing sets fill or stroke but
-   * done's two parts (R8): the disc filled in the saved green and the check stroked in the surface colour, and in forced
+   * done's two parts: the disc filled in the saved green and the check stroked in the surface colour, and in forced
    * colours the system's text and canvas colours.
    */
   it('no stylesheet paints a mark or a route stop in any colour but the mark\'s, or sets its fill or stroke', () => {

@@ -1,4 +1,4 @@
-# Commits that changed comments only, across many files. `git blame` skips them when told to:
+# Commits that changed comments only. `git blame` skips them when told to:
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # GitHub's blame view reads this file without that setting.
 
@@ -6,3 +6,43 @@
 468ea1c29b6fcacd96237c316f4ef6032550575e
 # Stop citing private records in config and CI comments (14 files).
 815488ef0e7373313103a03d60b09c1b5c400daa
+# Point Next.js documentation citations at paths that exist (16 files).
+81a8a27bdee8a6c882f4ba8757029e48d7abd9f3
+# Repair nine comments the label pass damaged (9 files).
+578a69f5a22321511ecc7a8e8ed8571eea9362c1
+# Rewrap one comment in the production env test (1 file).
+99fb5718cd8839be4dc4604d75280a588dbafca3
+# Drop build-process labels from the vocabulary comments (8 files).
+d31b3888c9b707be4a9fff413ef0c10c1ffe1bdc
+# Name three more things the document-path test skips (1 file).
+4c2b47aeb1ef7c7521de12ec27e8456781b31918
+# Drop build-process labels from comments in lib (176 files).
+39e2afc3aa894b954a58685d6b8e17dc05ba78ac
+# Drop build-process labels from comments in components (167 files).
+0d6507c08bf082f73a8d0e85aa85135ec06fd6ab
+# Drop build-process labels from app and script comments (103 files).
+0f94886b5444bf24df6caaefd9e3daaecec1783c
+# Drop build-process labels from unit test comments (165 files).
+f42ade3f983cec08f3d7428f5ab2a5fe547725ce
+# Drop build-process labels from the other test comments (164 files).
+ce28165e86fdac3d85ed3e5dacfc1329fb35baf9
+# Drop build-process labels from end-to-end test comments (83 files).
+64487eda3013bf016a4e7d70564a79f44f17bcf7
+# Drop the labels a line scan missed (32 files).
+ee8a5474b5ce386eff3b75e0a94f1377ccd24b14
+# Drop seven more labels (7 files).
+0090495e964754fe7b6d478c6e3fb62aa56740a0
+# Drop the labels and short ids the comment test did not catch (155 files).
+c06e1a3a219ac32c53f590a8614dab35c473f694
+# Rewrap one comment line (1 file).
+48ed2387c502fc1cf750fd7986436ca69f0b62b8
+# Drop the labels and design spec sections left in comments (78 files).
+c0ca7515dfcd7c5d384d3877498f6d33011c852b
+# Cite two ids where tracked files define them (6 files).
+b87a7d0d6c54f84352233f63a72321fb64152fa4
+# Correct six comments (7 files).
+743a963bb316e14c78a4c43d4554d81c62921f6f
+# Drop a hardening id from five comments (4 files).
+b83e53d5676f9b822823af5701c358ae6b7c53a0
+# Drop a copy-audit row number from one comment (1 file).
+48f865517fb332a8b53c626e268e615a71866a41

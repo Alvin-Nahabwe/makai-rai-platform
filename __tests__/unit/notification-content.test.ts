@@ -9,7 +9,7 @@ import * as templates from '@/lib/email/templates';
 const ts = createRequire(__filename)('typescript') as typeof import('typescript');
 
 /**
- * RL 2.3: a notification email travels over a channel the toolkit does not control, so it
+ * A notification email travels over a channel the toolkit does not control, so it
  * carries nothing about an assessment, a finding or a score. The only things a template may
  * be given are the four CONTENT_FREE fields below: who is inviting you, as what, where to
  * click, and when the link stops working.
@@ -124,7 +124,7 @@ function contentProblems(template: Template): string[] {
 const RECORD_HOLDERS = ['lib/data', 'data', 'types/domain', 'lib/engine', 'lib/report'];
 const TEMPLATES_MODULE = 'lib/email/templates';
 const SEND_MODULE = 'lib/email/send.ts';
-/** The brief's expression: a call, not the declaration. */
+/** A call to sendEmail, not its declaration. */
 const SEND_CALL = /(?<!function )sendEmail\(/;
 
 type Reader = (repoPath: string) => string | undefined;

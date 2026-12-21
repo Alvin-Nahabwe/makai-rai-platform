@@ -4,14 +4,14 @@ import { logSecurityEvent } from '../security-logger';
 import { readKnownDevice } from './knownDevice';
 
 /**
- * The comparison budget and the process-wide ceiling of the credentials POST (FR-ACC-05, calls R-2 and R-49; NFR-SEC-06).
+ * The comparison budget and the process-wide ceiling of the credentials POST (FR-ACC-05, NFR-SEC-06).
  * One Node process serves the platform (K-5), and a bcrypt comparison at cost 12 is CPU work on that process, so:
  * - at most COMPARISON_SLOTS sign-ins run at once; one of them is kept for a browser with a valid known-device cookie within
  *   its account's allowance (KNOWN_DEVICE_PER_MINUTE), so
  *   a flood of unknown clients cannot keep an account's holder out;
  * - a request that waits more than SLOT_WAIT_MS for a slot answers 503 `sign_in_busy`;
  * - requests without a known-device cookie count against SIGN_IN_CEILING_PER_MINUTE per fixed minute, process-wide (never
- *   per address: ruling 10); past it they answer 429 `rate_limited` with Retry-After, logged once per minute.
+ *   per address); past it they answer 429 `rate_limited` with Retry-After, logged once per minute.
  * The cookie is checked by signature only here (no database read); `lib/auth/credentials.ts` checks its row.
  *
  * Every refusal body carries an absolute `url` with the error code, because `next-auth/react`'s `signIn` parses `data.url`

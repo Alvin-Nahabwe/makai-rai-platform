@@ -6,10 +6,10 @@ import { STAGES, type Decider, type DecisionStatus, type FieldError, type Reason
 import type { SaveDecisionRequest, WithdrawDecisionRequest } from '@/types/api';
 
 /**
- * The shape check of the two decision request bodies (contract Routes rows 1 and 2), server only. A route
+ * The shape check of the two decision request bodies, server only. A route
  * runs it on what `readJsonBody` (lib/http/jsonBody.ts) read, before anything else uses the body, and digests
- * what it returns, so a body that is not an object, a number that is not an integer (which `requestDigest` would throw on, contract
- * K0a row) or a field of the wrong type answers 422 naming the field instead of 500 (obligation D10).
+ * what it returns, so a body that is not an object, a number that is not an integer (which `requestDigest` would throw on)
+ * or a field of the wrong type answers 422 naming the field instead of 500.
  *
  * It checks types only; what the values mean (the question, the reason code, the decider) is checked by the
  * service against the running content and the organisation. It returns a new object holding exactly the
@@ -19,7 +19,7 @@ import type { SaveDecisionRequest, WithdrawDecisionRequest } from '@/types/api';
 
 type Json = Record<string, unknown>;
 
-/** The most evidence items one decision attaches (ruling, C4 of unit/dec-a). */
+/** The most evidence items one decision attaches. */
 const EVIDENCE_MAX = 100;
 
 function asObject(json: unknown): Json {
@@ -62,13 +62,13 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionRequest {
   check(b.scopeAnswer === null || isScope(b.scopeAnswer), 'scopeAnswer', M11.scopeAnswer);
   check(isStringArray(b.optionsInPlace), 'optionsInPlace', REQUEST_MESSAGES.optionsNotOfQuestion);
   check(b.reasonCode === null || isString(b.reasonCode), 'reasonCode', M11.reasonCodeNotAllowed);
-  // A decision's reason is optional (FR-DEC-01): a missing one is '', so the contract's type stays string.
+  // A decision's reason is optional (FR-DEC-01): a missing one is '', so the request's type stays string.
   const reason = b.reason === undefined ? '' : b.reason;
   check(isString(reason), 'reason', M11.reasonMissing);
   check(isDecider(b.decidedBy), 'decidedBy', M11.decidedBy);
   check(isString(b.declaredDate), 'declaredDate', M11.yearMissing);
   check(isStringArray(b.evidenceIds), 'evidenceIds', REQUEST_MESSAGES.evidenceIds);
-  // Evidence only (ruling): a bound before the service builds a query over the ids. optionsInPlace needs none here: in
+  // Evidence only: a bound before the service builds a query over the ids. optionsInPlace needs none here: in
   // validateDecisionFields it must be distinct options of the question, so the question's list bounds it.
   if (isStringArray(b.evidenceIds) && b.evidenceIds.length > EVIDENCE_MAX) errors.push({ field: 'evidenceIds', message: REQUEST_MESSAGES.evidenceTooMany });
   if (errors.length > 0) throw new ValidationFailed(errors);

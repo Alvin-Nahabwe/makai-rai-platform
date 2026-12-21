@@ -33,7 +33,7 @@ interface Props {
   texts: LegalTextVersion[];
 }
 
-/** Where S-04 lands after an account is created or an invitation accepted (gap G033): S-08 with the welcome. */
+/** Where S-04 lands after an account is created or an invitation accepted: S-08 with the welcome. */
 export function welcomePath(orgSlug: string): string {
   return `/orgs/${encodeURIComponent(orgSlug)}/dashboard?welcome=1`;
 }
@@ -41,7 +41,7 @@ export function welcomePath(orgSlug: string): string {
 export type FieldErrors = { name?: string; password?: string };
 
 /**
- * After route 31's 201: the welcome landing when the automatic sign-in worked; otherwise S-04 says the account exists,
+ * After the registration route's 201: the welcome landing when the automatic sign-in worked; otherwise S-04 says the account exists,
  * with a link to sign in and land on the welcome. Pushing silently to /login would leave the person unsure whether the
  * account was made, and the used link now shows M-23.
  */
@@ -51,7 +51,7 @@ export function afterCreated(signedIn: boolean, orgSlug: string): { push: string
     link: { href: `/login?callbackUrl=${encodeURIComponent(welcomePath(orgSlug))}`, label: INVITATION_COPY.signIn } } };
 }
 
-/** The sign-in library, loaded after route 31's 201; a test passes its own. */
+/** The sign-in library, loaded after the registration route's 201; a test passes its own. */
 export type LoadSignIn = () => Promise<Pick<typeof import('next-auth/react'), 'signIn'>>;
 
 /**
@@ -80,11 +80,11 @@ export async function signInAfterCreated(email: string, password: string, load: 
     });
 }
 
-/** Step 1's checks (7.4.2 row S-04: "Name required; password rules"), the same as route 31's. */
+/** Step 1's checks (7.4.2 row S-04: "Name required; password rules"), the same as the registration route's. */
 export function signUpErrors(name: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
   const n = validateString(name, 'Name', 100, true, 'name');
-  // An empty or blank name says "Enter your name." here and in route 31 (audit A 165, 272).
+  // An empty or blank name says "Enter your name." here and in the registration route.
   if (n.value.length === 0) errors.name = INVITATION_COPY.nameRequired;
   else if (n.error !== null) errors.name = n.error.message;
   const p = validatePassword(password);
@@ -97,7 +97,7 @@ export type RegisterOutcome =
   | { kind: 'fields'; errors: FieldErrors }
   | SendFailure;
 
-/** What S-04 does with route 31's answer; `token` is the invitation's, for the sign-in link a 409 `account_exists` carries. */
+/** What S-04 does with the registration route's answer; `token` is the invitation's, for the sign-in link a 409 `account_exists` carries. */
 export function registerOutcome(status: number, body: unknown, token: string): RegisterOutcome {
   const b = (typeof body === 'object' && body !== null ? body : {}) as {
     orgSlug?: unknown; error?: unknown; code?: unknown; fields?: unknown; missing?: unknown;
@@ -110,7 +110,7 @@ export function registerOutcome(status: number, body: unknown, token: string): R
     }
     if (Object.keys(errors).length > 0) return { kind: 'fields', errors };
   }
-  // An account for this email exists (audit A 270): the words are fixed here, matched on the status and the route's code, never on its text.
+  // An account for this email exists: the words are fixed here, matched on the status and the route's code, never on its text.
   if (status === 409 && b.code === 'account_exists') {
     return { kind: 'message', text: INVITATION_COPY.accountExists,
       link: { href: `/login?callbackUrl=${encodeURIComponent(`/invitations/${token}`)}`, label: INVITATION_COPY.signIn } };
@@ -124,7 +124,7 @@ export type JoinOutcome =
   | SendFailure;
 
 /**
- * What S-04's signed-in branch does with route 32's answer. A 403 `acceptances_required` (a kind
+ * What S-04's signed-in branch does with the answer of `/api/v1/invitations/[token]`. A 403 `acceptances_required` (a kind
  * missing, or a current version only offered, FR-ACC-03) shows the form for those kinds first.
  */
 export function joinOutcome(status: number, body: unknown): JoinOutcome {
@@ -154,8 +154,8 @@ export default function AcceptInvitationClient(p: Props) {
 }
 
 /**
- * Signed in as another email: M-24 and Sign out, which returns here signed out. The sign-out's code loads at the press
- * (ruling T16-Q11): the kit's busy state while it is carried out, and the failure line in an alert region directly under
+ * Signed in as another email: M-24 and Sign out, which returns here signed out. The sign-out's code loads at the press:
+ * the kit's busy state while it is carried out, and the failure line in an alert region directly under
  * the button. Its own component, because the branch above returns early and a hook cannot be called conditionally.
  */
 function WrongAccount({ viewerEmail, viewerUserId, invitedEmail, returnTo }: { viewerEmail: string; viewerUserId: string; invitedEmail: string; returnTo: string }) {
@@ -171,13 +171,13 @@ function WrongAccount({ viewerEmail, viewerUserId, invitedEmail, returnTo }: { v
   );
 }
 
-/** Signed in as the invited email: route 32; a 403 acceptances_required shows the missing texts first. */
+/** Signed in as the invited email: `/api/v1/invitations/[token]`; a 403 acceptances_required shows the missing texts first. */
 function AcceptAsSignedIn({ token, texts, userId }: { token: string; texts: LegalTextVersion[]; userId: string }) {
   const router = useRouter();
   const [missing, setMissing] = useState<AcceptedKind[] | null>(null);
   const [send, setSend] = useState<SendState>({ state: 'idle' });
   const formStep = useRef<HTMLDivElement | null>(null);
-  // What Try again repeats (C4 CR-4): the last send, route 30's body or the join, as NewAccount keeps lastBody.
+  // What Try again repeats: the last send, the acceptances body or the join, as NewAccount keeps lastBody.
   const lastAction = useRef<{ kind: 'record'; body: string } | { kind: 'join' }>({ kind: 'join' });
   // The button that was pressed is gone: move focus to what replaced it (WCAG 2.4.3).
   useEffect(() => { if (missing !== null) formStep.current?.focus(); }, [missing]);
@@ -283,7 +283,7 @@ export function NewAccountView(v: NewAccountViewProps) {
           <TextInput id="new-password" name="new-password" label={INVITATION_COPY.password} hint={INVITATION_COPY.passwordHint(PASSWORD_MIN_LENGTH)}
             type={v.showPassword ? 'text' : 'password'} required autoComplete="new-password" value={v.password}
             onChange={(e) => v.onPassword(e.currentTarget.value)} error={v.errors.password} ref={(el) => v.passwordInput?.(el)} />
-          {/* The kit's Button cannot carry aria-pressed or aria-controls (ruling T16-5), so this is a native button in the kit's classes. */}
+          {/* The kit's Button cannot carry aria-pressed or aria-controls, so this is a native button in the kit's classes. */}
           <p style={{ margin: 'calc(-1 * var(--space-4)) 0 var(--space-6)' }}>
             <button type="button" className="ui-button ui-button--quiet ui-button--compact" aria-controls="new-password"
               aria-pressed={v.showPassword} onClick={v.onToggleShow}>{INVITATION_COPY.showPassword}</button>
@@ -312,14 +312,14 @@ export function NewAccountView(v: NewAccountViewProps) {
 
 /**
  * Signed out: step 1 takes the name and one password (the email is the invitation's, shown and
- * read-only); step 2 is the three acceptances, whose Create account posts route 31. On 201 the
+ * read-only); step 2 is the three acceptances, whose Create account posts the registration route. On 201 the
  * person is signed in and lands on S-08 with the welcome. A lost reply says the account may
  * already be created and Try again resends the same body.
  */
 function NewAccount(p: Props) {
   const router = useRouter();
   const [step, setStep] = useState<InvitationStep>('details');
-  // The frame's route (InvitationRoute, drawn on the server for each step) shows this step's: the lean frame, owner, 15 Nov 15:35.
+  // The frame's route (InvitationRoute, drawn on the server for each step) shows this step's: the lean frame.
   useEffect(() => { showInvitationStep(document, step); }, [step]);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');

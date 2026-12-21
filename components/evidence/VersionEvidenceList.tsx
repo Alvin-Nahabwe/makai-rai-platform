@@ -4,7 +4,7 @@ import { publicOrigin } from '@/lib/publicOrigin';
 import type { EvidenceItemView } from '@/types/api';
 import './VersionEvidenceList.css';
 
-/** The item renderer and the name rule now live in their own module (review A A3c-5); kept here for existing importers. */
+/** The item renderer and the name rule now live in their own module; kept here for existing importers. */
 export { EvidenceItemText, evidenceDisplayName } from '@/components/evidence/EvidenceItemText';
 
 export type VersionEvidenceListProps = { orgSlug: string; items: EvidenceItemView[] };

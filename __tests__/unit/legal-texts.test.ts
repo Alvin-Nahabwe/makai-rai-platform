@@ -8,7 +8,7 @@ import { ACCEPT_LABEL } from '@/components/legal/AcceptancesForm';
 import { releaseWaiver } from '../helpers/releaseWaivers';
 
 /**
- * The words of the version-1 legal texts as shipped (FR-ACC-02; ACC-a Task 13). The actual registry
+ * The words of the version-1 legal texts as shipped (FR-ACC-02). The actual registry
  * (vi.importActual), not the stub __tests__/setup/legal.ts installs. The sentences pinned here moved
  * from the deleted page tests of /terms and /privacy (__tests__/unit/terms-page.test.tsx and
  * privacy-page.test.tsx), whose pages now redirect to S-06; the text is the registry's, each
@@ -54,9 +54,9 @@ describe('FR-ACC-02: version 1 stays as published', () => {
   });
 
   it('FR-ACC-02: the privacy text states that there is no self-service export or deletion yet', () => {
-    // Pins today's sentence. The owner input (owner-questions.md, "Inputs needed during the build") says v0.6.0 makes it untrue;
-    // legal replaces it (A4). When it changes, change this case, the file and published.json in ONE commit. "for audit purposes"
-    // became "so that what was accepted, and when, can be shown later": PUB's word list bans "audit" (lib/claims/pattern.ts).
+    // Pins today's sentence. v0.6.0 makes it untrue; legal replaces it. When it changes, change this case, the file and
+    // published.json in ONE commit. "for audit purposes" became "so that what was accepted, and when, can be shown
+    // later": the word list bans "audit" (lib/claims/pattern.ts).
     expect(v1('privacy')).toContain('There is no self-service export or account deletion in the interface yet. Consent records are stored with a timestamp, so that what was accepted, and when, can be shown later.');
   });
 
@@ -194,7 +194,7 @@ describe('FR-PUB-01 FR-ACC-02: the texts a person is asked to accept now (curren
   });
 
   it('FR-PUB-01 (owner ruling R1, 11 Nov 2026): legal texts are exempt from the claim-word list; the consent labels are not', () => {
-    // The words of a legal text are not checked here: the owner ruled they may use words such as "comply". The sentence
+    // The words of a legal text are not checked here: they may use words such as "comply". The sentence
     // that sits beside a tick box is interface copy and is checked.
     const labels = Object.values(ACCEPT_LABEL);
     expect(labels.length).toBeGreaterThan(0);
@@ -202,14 +202,14 @@ describe('FR-PUB-01 FR-ACC-02: the texts a person is asked to accept now (curren
   });
 
   // An unset run reports this case as skipped, not passed: a release candidate runs it with RELEASE_CANDIDATE=1. The boot
-  // check (instrumentation.ts) stays blind to the words; this is the release gate on the placeholder (owner question A4).
+  // check (instrumentation.ts) stays blind to the words; this is the release gate on the placeholder.
   it.skipIf(process.env.RELEASE_CANDIDATE !== '1')('FR-ACC-02 (release): no current legal text still holds the placeholder legal supplies', () => {
     const placeholder = 'supplied by legal before the deploy day';
     // Current versions of the accepted kinds only: a version-1 placeholder file can never be edited, so only the file a person is
     // asked to accept now can pass; the retired agreement is history, not a text a person is asked to accept.
     const holding = ACCEPTED_KINDS.map((k) => `data/legal/${k}/${currentLegalText(k).version}.md`)
       .filter((f) => readFileSync(f, 'utf8').includes(placeholder));
-    // The owner shipped two of them as placeholders (A4, "Ship placeholders"): a complete waiver covers exactly those
+    // Two of them are shipped as placeholders: a complete waiver covers exactly those
     // files (docs/releases/release-waivers.json); any other file holding the placeholder still fails.
     const waiver = releaseWaiver('FR-ACC-02 legal-placeholder');
     expect(holding.filter((f) => !waiver?.covers.includes(f)), 'current version files still holding the placeholder, with no owner waiver').toEqual([]);

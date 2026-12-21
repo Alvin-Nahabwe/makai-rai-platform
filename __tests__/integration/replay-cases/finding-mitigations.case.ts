@@ -4,7 +4,7 @@ import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 import { addFinding, addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 6: the owner adds version 1 of a mitigation to an open team finding; rows() counts the finding's versions. */
+/** The owner adds version 1 of a mitigation to an open team finding; rows() counts the finding's versions. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/mitigations/route.ts',
   method: 'POST',

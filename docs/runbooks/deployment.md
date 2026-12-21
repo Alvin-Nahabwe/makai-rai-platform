@@ -1378,7 +1378,7 @@ the app still serving was built for that version, so from the moment step 4 ends
 swap in step 5 it refuses three actions: saving a decision, withdrawing a decision and
 sealing a review. A person who presses Save sees "Not saved. Something went wrong on our side.
 Your text is still here. Select Retry." (the words of v0.11.0 and v0.12.0,
-`lib/decision/outcome/copy.ts:17`; v0.6.x showed "Not saved: the server had a problem. Your answer
+`lib/decision/outcome/copy.ts:16`; v0.6.x showed "Not saved: the server had a problem. Your answer
 is kept on this device. Retry."). Some pages also fail in that interval: with a 500
 `content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8), and with a 503
 under v0.6.0 (9.6). The working report page also answered 500 and only its download 503: seen under
@@ -1838,13 +1838,13 @@ means for a rollback.
    the migrator (8.3 step 4) until the post-check (8.4) has passed. A create sent to the old image
    and sent again after the swap is refused, or creates a second organisation. What a person at the
    screen meets: a page loaded before the swap is refused with 422, because it sends no legal name
-   (`lib/data/admin.ts:220,225`). A page reloaded and sent again gets a new request id
-   (`lib/client/retrySafeWrite.ts:39`, `components/admin/CreateOrganisationForm.tsx:215`) and is
+   (`lib/data/admin.ts:221,226`). A page reloaded and sent again gets a new request id
+   (`lib/client/retrySafeWrite.ts:39`, `components/admin/CreateOrganisationForm.tsx:224`) and is
    refused as `slug_taken` against the organisation the old image made
    (`prisma/migrations/20261112000000_v061_organisation_legal_name/migration.sql:86`), or, for a name
    with no letter a to z and no digit 0 to 9 once accents are removed (é counts as e; a name written only
    in Amharic, Arabic, Cyrillic or Chinese, or only in letters such as ø that have no plain form,
-   has none), `deriveSlug` returns an empty string (`lib/data/preauth.ts:194-201`), the route picks
+   has none), `deriveSlug` returns an empty string (`lib/data/preauth.ts:195-202`), the route picks
    a random slug (`app/api/admin/organisations/route.ts:40`) and a second organisation is created.
    Read from the code, not rehearsed. If a create was sent in the window, check the organisation
    list (S-23) for the name before trying again. The old create-organisation function stays
@@ -1855,13 +1855,13 @@ means for a rollback.
    in on production as the platform administrator and then as the synthetic account, and accept the
    three texts each time. The synthetic account's password comes from wherever the owner keeps it. No
    AI session types a production password. When it worked, the synthetic account lands on its
-   organisation's dashboard after it accepts (`app/page.tsx:44-45` sends an account that has an
+   organisation's dashboard after it accepts (`app/(gate)/page.tsx:59-60` sends an account that has an
    organisation to `/orgs/<slug>/dashboard`), and the platform administrator lands on the list of
-   organisations (S-23), which is the administrator's home (`app/page.tsx:32`). Neither is sent back
-   to where it was (`components/legal/RecordAcceptances.tsx:38`). Until the synthetic account has accepted, the hourly
+   organisations (S-23), which is the administrator's home (`app/(gate)/page.tsx:47`). Neither is sent back
+   to where it was (`components/legal/RecordAcceptances.tsx:41`). Until the synthetic account has accepted, the hourly
    synthetic journey is refused with 403 and shows red: its read of the decision fails on any status
    other than 200 (`scripts/synthetic-journey.mjs:228-230`), and the 403 is the acceptance gate
-   (`lib/auth/identity.ts:324-328`, `lib/http/errors.ts:64-67`). Do it before the next hourly run, or
+   (`lib/auth/identity.ts:321-325`, `lib/http/errors.ts:64-67`). Do it before the next hourly run, or
    expect one red run.
 5. **Then tell every account holder what changed, once.** The terms (section 17) and the privacy
    notice (section 13) both say MAK-AI will tell people what changed when it asks them to accept a
@@ -1872,7 +1872,7 @@ means for a rollback.
    account holders in different organisations must not see each other's addresses.
    To get the addresses, run this read-only statement on the host, with the session block's `$PGU`.
    It skips accounts that were deleted, which are the ones whose address was replaced by
-   `deleted-<id>@invalid` (`lib/data/identity.ts:394`):
+   `deleted-<id>@invalid` (`lib/data/identity.ts:392`):
 
    ```bash
    $C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 <<'SQL'
@@ -2207,9 +2207,9 @@ It prints `UPDATE N`, where N is the number of organisations that gained a name.
 It is not needed for an application rollback.
 
 **Only after 9.2, with v0.6.0's image serving and 9.4 passed as 9.4 words it for this release.** Run while v0.6.1 still serves, the
-SQL drops the create-organisation function v0.6.1 calls (`lib/data/definer.ts:96`) and the
+SQL drops the create-organisation function v0.6.1 calls (`lib/data/definer.ts:100`) and the
 `legalName` column it reads (`app/(authenticated)/admin/organisations/page.tsx:74`,
-`lib/data/admin.ts:301`), so creating an organisation and the organisation screens fail.
+`lib/data/admin.ts:307`), so creating an organisation and the organisation screens fail.
 
 **Warning: the SQL deletes the `legalName` column, and these names are lost with it. Names the
 administrator recorded or corrected after the deploy. Names entered when an organisation was created on

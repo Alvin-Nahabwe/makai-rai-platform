@@ -11,21 +11,21 @@ import { unknownFindingSource } from '@/lib/findings/source';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 
 /**
- * The labels of the findings screens (SRS 7.5.6 line 2529 to 2532, 7.5.8), built from the words of `FINDINGS_COPY`
+ * The labels of the findings screens (SRS 7.5.6, 7.5.8), built from the words of `FINDINGS_COPY`
  * (lib/findings/copy.ts). Plain constants and functions with no imports from the server, so a client component can
  * import this module. The mitigation status words ("Planned", "In progress", "Done", "Cancelled") are not here: they stay
  * in `components/findings/MitigationForm.tsx` (`MitigationStatusWord`, which the page and the form share), where the
  * claims allow-list (`__tests__/lint/claim-allowlist.json`) names "In progress".
  */
 
-/** The outside roles of FR-DEC-01 (SRS line 737), the one list S-12's "Decided by" and S-15's "Accepted by" share. */
+/** The outside roles of FR-DEC-01, the one list S-12's "Decided by" and S-15's "Accepted by" share. */
 export { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
 
 /** The stage as the pages write it. */
 export const STAGE_NAMES: Readonly<Record<Stage, string>> = FINDINGS_COPY.stages;
 
 /**
- * The accepter as the label names them (A3, the coordinator, 14 Nov 2026): the role or the person ALONE, with no marker, so
+ * The accepter as the label names them: the role or the person ALONE, with no marker, so
  * the label never nests parentheses. The marker ("(former member)", the outside role's) stays on the history line, which
  * keeps `deciderLabel(…, 'record')` (lib/decision/copy.ts). The accept form quotes this same form (`acceptedWho`).
  */
@@ -33,7 +33,7 @@ export function acceptedByName(d: AcceptedRiskView['acceptedBy']): string {
   return d.kind === 'outside_role' ? OUTSIDE_ROLE_LABELS[d.role] : d.user.name;
 }
 
-/** C#411: "Open", "Closed by a mitigation", "Closed by an accepted risk (<who>)", "Withdrawn". `<who>` is `acceptedByName`. */
+/** "Open", "Closed by a mitigation", "Closed by an accepted risk (<who>)", "Withdrawn". `<who>` is `acceptedByName`. */
 export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRiskView, 'acceptedBy'> | null): string {
   switch (state) {
     case 'open': return FINDINGS_COPY.labels.open;
@@ -46,7 +46,7 @@ export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRi
 
 /**
  * The decision status as 7.5.6 words it: the question's own word for it when the caller passes the question
- * (D4: the caller passes the question of the version the decision was made under, its own version, not the running one),
+ * (the question of the version the decision was made under, its own version, not the running one),
  * else the shared word. Withdrawn and no status have one wording.
  */
 export function decisionStatusWord(status: StoredDecisionStatus | null, question?: Pick<ContentQuestion, 'answerLabels'>): string {
@@ -63,15 +63,15 @@ export function areaOf(f: Pick<FindingView, 'area'> & { id?: string }): AreaFind
   return f.area;
 }
 
-/** An area finding's name (design §6.6): its area's name, with "(area retired)" when running content no longer holds the area. */
+/** An area finding's name: its area's name, with "(area retired)" when running content no longer holds the area. */
 export function areaFindingTitle(f: Pick<FindingView, 'area'> & { id?: string }): string {
   const a = areaOf(f);
   return a.retired ? FINDINGS_COPY.finding.areaRetired(a.name) : a.name;
 }
 
 /**
- * C#414: "From a decision: <status>" (or "From a decision" when the version is not known, G-a9), "Raised by the team", or for an
- * area finding "Area finding" with its line count (design §6.9).
+ * "From a decision: <status>" (or "From a decision" when the version is not known), "Raised by the team", or for an
+ * area finding "Area finding" with its line count.
  */
 export function findingSourceLabel(
   f: Pick<FindingView, 'source' | 'questionId' | 'area'> & { id?: string },
@@ -88,7 +88,7 @@ export function findingSourceLabel(
 }
 
 /**
- * M-3 (owner, 27 Nov 2026): the shared word a question's own label counts as, when the label does not hold that word as whole words
+ * The shared word a question's own label counts as, when the label does not hold that word as whole words
  * (the test the answer cards use, components/ui/RadioCards.tsx `labelOf`); null for an unlabelled version, a withdrawal or no status.
  */
 export function countsAsWord(status: StoredDecisionStatus | null, question: Pick<ContentQuestion, 'answerLabels'>): string | null {
@@ -98,28 +98,28 @@ export function countsAsWord(status: StoredDecisionStatus | null, question: Pick
 }
 
 /**
- * 7.5.6 "Overdue: was due <date>" in the two parts the markup needs: the overdue colour marks `label` only (spec 7.1), and
+ * 7.5.6 "Overdue: was due <date>" in the two parts the markup needs: the overdue colour marks `label` only, and
  * `label + rest` is the phrase. The date is written day, short month, year (7.5.8).
  */
 export function overdueLabel(dueDate: CalendarDate): { label: string; rest: string } {
   return { label: FINDINGS_COPY.labels.overdue, rest: FINDINGS_COPY.labels.wasDue(formatDay(dueDate)) };
 }
 
-/** S-14's stage heading with its count: "<Stage>: <n> findings", "<Stage>: 1 finding" for one (UX-07; owner default B40, R13-9). */
+/** S-14's stage heading with its count: "<Stage>: <n> findings", "<Stage>: 1 finding" for one (UX-07). */
 export function stageCountHeading(stageName: string, n: number): string {
   return FINDINGS_COPY.labels.stageCount(stageName, n);
 }
 
-/** F7 (B4 I3): every cancel reason the platform has stored for an acceptance; each is shown in the copy sentence. */
+/** Every cancel reason the platform has stored for an acceptance; each is shown in the copy sentence. */
 const PLATFORM_CANCEL_REASONS: ReadonlySet<string> = new Set(Object.values(STORED_CANCEL_REASONS));
 
-/** A mitigation's stored cancel reason as the finding page shows it: one an acceptance wrote, in LD-25's words; any other as stored. */
+/** A mitigation's stored cancel reason as the finding page shows it: one an acceptance wrote, in the copy sentence; any other as stored. */
 export function cancelReasonText(stored: string): string {
   return PLATFORM_CANCEL_REASONS.has(stored) ? FINDINGS_COPY.mitigation.riskAcceptedCancel : stored;
 }
 
 /**
- * A changed finding's name on the stage review page (C4 CR-5; C#3; design §6.9): its title, else its question's words in running
+ * A changed finding's name on the stage review page: its title, else its question's words in running
  * content (`questionText`) or the question id, else the review's word for a finding (`erased`); an area finding its area's name.
  */
 export function reviewFindingLabel(

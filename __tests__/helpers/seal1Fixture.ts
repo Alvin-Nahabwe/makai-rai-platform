@@ -5,7 +5,7 @@ import type { DocumentType } from '@/types/record';
 import { testDb } from './db';
 
 /**
- * The v0.12.0 `/1` seal fixture (findings release Task 6, Review Focus 1): every row of one organisation as v0.12.0
+ * The v0.12.0 `/1` seal fixture: every row of one organisation as v0.12.0
  * (4a9d1671) wrote them, two `makrai.seal/1` seals that v0.12.0's builder made, and what v0.12.0 rendered from them
  * (`resolveFields`' output, plain text and PDF page runs under a fixed stamp, and the preview text). Built once by a
  * generator run against that commit; the file is the pin and is never regenerated.

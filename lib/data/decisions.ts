@@ -98,7 +98,7 @@ async function currentRow(tx: TenantTx, projectId: string, questionId: string): 
   return row === null ? null : toRow(row);
 }
 
-/** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' from the stored calendar date and its precision (W-3 note 7, SRS line 1909). */
+/** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' from the stored calendar date and its precision (W-3 note 7). */
 function declaredDateOf(on: Date | null, precision: DeclaredPrecision | null): DeclaredDate | null {
   if (on === null || precision === null) return null;
   const day = on.toISOString().slice(0, 10);
@@ -207,7 +207,7 @@ async function dbNow(tx: TenantTx): Promise<Date> {
 
 /**
  * FR-DEC-02: the save is valid against the content version published and running now, which it will store
- * (5.3 item 6, obligation D5): the question exists in it and belongs to the stated stage; the field rules of
+ * (5.3 item 6): the question exists in it and belongs to the stated stage; the field rules of
  * `validateDecisionFields` hold with today taken from the database clock in UTC+14; a member decider is a
  * current or former member of this organisation (`memberHistory` reads 'never' for anyone else, the platform
  * administrator and members of other organisations included); the evidence ids are distinct and evidence of
@@ -279,7 +279,7 @@ async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest
  * version (else 409 `base_version_moved` with that version), it does not repeat the current version, and the
  * new version is inserted with the number after the current one, entered by the session's account and role
  * (the received time is the database's, set by its insert trigger), with its evidence and the shortfall rule
- * of FND-a (`onShortfallSaved`). A concurrent save that took the same number fails on the unique index, and is
+ * (`onShortfallSaved`). A concurrent save that took the same number fails on the unique index, and is
  * answered, after reading the current version anew, as the conflict it is (5.3 items 3 and 4).
  */
 export async function saveDecision(
@@ -323,7 +323,7 @@ export async function saveDecision(
       // The row as the insert returned it (the received time and salt the database set included), with the evidence
       // just attached: what reading it back would give, without the read.
       const row = toRow({ ...created, evidence: a.evidenceIds.map((evidenceId) => ({ evidenceId })) });
-      // Ruling T4-R8: the area keys of this question's lines (or a gate's dependents' lines), after the insert, before any finding lock.
+      // The area keys of this question's lines (or a gate's dependents' lines), after the insert, before any finding lock.
       await lockAreasForDecisionSave(tx, a.projectId, a.stage, a.questionId, a.status, loadContent(content.semver));
       finding = await onShortfallSaved(tx, ctx, {
         id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
@@ -341,7 +341,7 @@ export async function saveDecision(
 }
 
 /**
- * NFR-OBS-01 (design §6.3 step 4): `FINDING_RAISED` when the save raised a finding, a shortfall or a new area finding, and
+ * NFR-OBS-01: `FINDING_RAISED` when the save raised a finding, a shortfall or a new area finding, and
  * `FINDING_LINE_ADDED` when it added a line to an area finding; after the commit, never for a replay, ids only (NFR-PRIV-03).
  */
 function logRaised(ctx: OrgContext, actor: Actor, projectId: string, versionId: string, raised: RaisedFinding): void {
@@ -359,7 +359,7 @@ function logRaised(ctx: OrgContext, actor: Actor, projectId: string, versionId: 
 
 /**
  * NFR-OBS-01: one line per action, after its transaction has committed (`idempotentWrite` resolves after the
- * commit), never for a replay, holding ids only (NFR-PRIV-03; contract "Security event names").
+ * commit), never for a replay, holding ids only (NFR-PRIV-03).
  */
 function logVersion(event: 'DECISION_SAVED' | 'DECISION_WITHDRAWN', ctx: OrgContext, actor: Actor, v: DecisionVersionView): void {
   logSecurityEvent(event, 'info', {
@@ -395,10 +395,10 @@ async function versionMoved(ctx: OrgContext, projectId: string, questionId: stri
  * FR-DEC-08: a withdrawal is a new version with status 'withdrawn', its withdrawal code and reason, no decider,
  * date or options, and the content version running now; the question then has no decision (5.3 item 2). Its
  * base must be the current version (else 409 `base_version_moved`); a question with no current decision, or
- * whose current version is itself a withdrawal, has nothing to withdraw (422). The object rule (obligation D3)
+ * whose current version is itself a withdrawal, has nothing to withdraw (422). The object rule
  * is judged on the current version read in the same transaction as the insert: an assessor may withdraw only
  * a version they entered; an owner or admin any. A withdrawal raises no finding, so `onShortfallSaved` is not
- * called; FND-a's S-14 list finds an open finding whose decision was withdrawn.
+ * called; the S-14 list finds an open finding whose decision was withdrawn.
  */
 export async function withdrawDecision(
   ctx: OrgContext, actor: Actor, a: WithdrawDecisionRequest & { projectId: string; questionId: string }, digest: string,
@@ -429,7 +429,7 @@ export async function withdrawDecision(
         },
         select: { id: true },
       });
-      // Ruling T4-R8: a withdrawal can turn a line short (or withdrawn), so it takes the area keys of the question's lines.
+      // A withdrawal can turn a line short (or withdrawn), so it takes the area keys of the question's lines.
       await lockAreasForDecisionSave(tx, a.projectId, current.stage as Stage, a.questionId, 'withdrawn', loadContent(content.semver));
       return viewById(tx, created.id);
     },

@@ -1,7 +1,7 @@
 /* The gate frame's signed-in rules (components/layout/GateFrame.tsx, variant signed-in): the platform's name as the
-   column's title, and the person's block, Help, Sign out and M-41. Moved word for word out of ./gate.css by the lean
-   frame (owner, 15 Nov 15:35), so that a public door page, which draws none of them, does not download them: GateFrame
-   imports this sheet, GatePublicFrame (S-04) does not. The frame's own rules, its column, band, route and card, are in
+   column's title, and the person's block, Help, Sign out and M-41. They are in their own sheet, apart from ./gate.css,
+   so that a public door page, which draws none of them, does not download them: GateFrame imports this sheet,
+   GatePublicFrame (S-04) does not. The frame's own rules, its column, band, route and card, are in
    ./gate.css, which loads first. */
 
 .gate__product {
@@ -67,7 +67,7 @@
     gap: var(--space-2);
     margin-block-start: auto;
     padding-block-start: var(--space-4);
-    /* A control-border line (review M-1: the hover navy was 1.19:1 on the column). */
+    /* A control-border line (the hover navy was 1.19:1 on the column). */
     border-block-start: 1px solid var(--color-border-control);
   }
 

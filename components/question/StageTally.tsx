@@ -25,8 +25,8 @@ const TALLY_TERM: Readonly<Partial<Record<StatusMarkKind, DefinedEntry>>> = {
 };
 
 /**
- * A stage's tally in words (spec 7.2): the count of every question of the stage, then each kind beside its mark. Moved verbatim from
- * the stage page (S-11) so the end-of-stage screen (design G3) reads the same words from the same rows.
+ * A stage's tally in words: the count of every question of the stage, then each kind beside its mark. Moved verbatim from
+ * the stage page (S-11) so the end-of-stage screen reads the same words from the same rows.
  */
 export function StageTally({ rows, marks }: { rows: readonly StageRow[]; marks: Readonly<Record<string, StatusMarkKind>> }): ReactElement {
   return (
@@ -34,10 +34,10 @@ export function StageTally({ rows, marks }: { rows: readonly StageRow[]; marks: 
       <p className="stage-route__count" data-stage-summary="">{STAGE_LIST_COPY.count(rows.length)}</p>
       <ul className="stage-route__tally-parts" role="list">
         {tallyParts(tallyOfRows(rows, marks)).map((t) => {
-          // The owner's ruling of 15 Nov, 11:00: an (i) beside each word the vocabulary defines at first use, as the question
+          // An (i) beside each word the vocabulary defines at first use, as the question
           // page's strip does. Reflow at 320 px: the words may wrap, but the mark, the count and the
           // first word stay together, and the last word stays with its (i). The mark is the kit's shape alone, beside its
-          // words (fix round 4, N3: no hidden words to read twice or to copy); the words are the list copy's (M-A3).
+          // words (no hidden words to read twice or to copy); the words are the list copy's.
           const of = t.kind === 'scope_answered' ? TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION : TALLY_TERM[t.kind];
           const tip = of === undefined ? null
             : <TermTip of={of} label={t.kind === 'scope_answered' ? FR.whatIsTerm(of.term) : FR.whatMeans(of.term)} />;

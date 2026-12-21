@@ -1,14 +1,14 @@
 /**
  * The icon drawings of the components/ui kit: Lucide (https://lucide.dev), ISC licence, whose full text
- * is components/ui/LICENSE-lucide.txt. One entry per icon, keyed by the plan's name; each entry is the list of the
+ * is components/ui/LICENSE-lucide.txt. One entry per icon, keyed by its IconName; each entry is the list of the
  * drawing's child elements, copied unchanged from the upstream file. Every upstream file has the same root: viewBox
  * 0 0 24 24, fill none, stroke currentColor, stroke-width 2, round caps and joins, which components/ui/Icon.tsx writes.
  * To refresh from another tag, fetch the same files, replace each entry's elements and this record.
  *
  * Source: github.com/lucide-icons/lucide at the release tag 1.72.0, fetched 13 Nov 2026 from raw.githubusercontent.com.
- * The owner chose the newest release (13 Nov 2026). Tag 1.72.0 has no file named home, circle-help, building-2 or
+ * The newest release was used (13 Nov 2026). Tag 1.72.0 has no file named home, circle-help, building-2 or
  * triangle-alert: Lucide renamed them. Each is drawn from the upstream file named below, whose metadata at that tag lists
- * the plan's name among its aliases (read when the owner ruled; that metadata was not fetched with these files).
+ * the IconName among its aliases (that metadata was not fetched with these files).
  * (Tag 0.400.0 was also tried and has no file named home; nothing from it is kept.)
  *
  *   LICENSE
@@ -68,7 +68,7 @@
  *   log-out
  *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/log-out.svg
  *     sha256 f24b5b45c05a3acc346af8095408f6ba197ff58ea1641a4f2cb25a9702d2c0ac
- *   mail (fetched 3 Dec 2026 with the owner's approval)
+ *   mail (fetched 3 Dec 2026)
  *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/mail.svg
  *     sha256 3236a51d5b8ce9b0528cf2e6ad07e527bd636dded6f5a9d656072052b99caea8
  *   menu
@@ -80,7 +80,7 @@
  *   paperclip
  *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/paperclip.svg
  *     sha256 28308381efeab2e711feffe560a8eea33b092d440711aec108058041e5879f9f
- *   pencil (fetched 15 Nov 2026 with the owner's approval)
+ *   pencil (fetched 15 Nov 2026)
  *     https://raw.githubusercontent.com/lucide-icons/lucide/1.72.0/icons/pencil.svg
  *     sha256 7e1ca7a6f5c1eb949671df762f2baadd32f5bd841d43153c3a15279af7d78d0c
  *   plus

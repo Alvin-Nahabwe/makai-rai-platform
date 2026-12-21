@@ -19,7 +19,7 @@ interface RateLimitEntry {
 
 export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   /**
-   * No key for sign-in (SRS FR-ACC-05, NFR-SEC-06, ruling 10): the two address-keyed keys `POST:/api/auth/register` and
+   * No key for sign-in (SRS FR-ACC-05, NFR-SEC-06): the two address-keyed keys `POST:/api/auth/register` and
    * `POST:/api/auth` are gone, and `proxy.ts` skips this limiter for every path `isSignInPath` names, so sign-in never
    * meets the `default` rule either (unauthenticated, it keys on the address). Many people sign in from one institutional
    * address. Sign-in is limited per account (lib/auth/credentials.ts) and by the process-wide admission
@@ -27,31 +27,37 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
    * the one exception, below.
    */
   /**
-   * The liveness probe (app/api/health, controller ruling CR-1 as amended): the uptime monitor, the host's dead-man check
+   * The liveness probe (app/api/health): the uptime monitor, the host's dead-man check
    * and the container healthcheck poll it a few times a minute, and it reads the database, so it is neither under the
    * default 60 a minute nor unlimited: 600 a minute per address.
    */
   'GET:/api/health$': { window: 60 * 1000, max: 600, keyBy: 'ip' },
   /**
-   * The browser error report (app/api/client-error, D-430): public, so keyed on the address. A page that throws in a render
+   * The browser error report (app/api/client-error): public, so keyed on the address. A page that throws in a render
    * loop would otherwise post without end; the reporter stops at 5 a page load, and past 20 a minute from one address the
    * limiter answers 429 and the route writes no log line.
    */
   'POST:/api/client-error$': { window: 60 * 1000, max: 20, keyBy: 'ip' },
   /**
-   * The exception to the sign-in exemption (controller ruling RE-2): the session reads, `GET` and `POST /api/auth/session`,
+   * The exception to the sign-in exemption: the session reads, `GET` and `POST /api/auth/session`,
    * each cost a database read (lib/auth/sessionEndpoint.ts), so they are limited per account, 120 a minute, far above UI's
    * Stay signed in (one read per press); a signed-out read keys on the address. `proxy.ts` sends them here under these
    * exact keys.
    */
   'GET:/api/auth/session$': { window: 60 * 1000, max: 120, keyBy: 'userId' },
   'POST:/api/auth/session$': { window: 60 * 1000, max: 120, keyBy: 'userId' },
-  /** Route 39 (account deletion): 5 an hour, so one mistyped password on S-21 does not block the corrected try for an hour (controller ruling, EXP). Exact, so it is not route 36's limit too (C4 EXP-1 RE-2). */
+  /**
+   * `DELETE /api/users/me` (account deletion): 5 an hour, so one mistyped password on S-21 does not block the corrected
+   * try for an hour. Exact, so it is not the limit of `DELETE /api/users/me/sessions` too.
+   */
   'DELETE:/api/users/me$': { window: 60 * 60 * 1000, max: 5, keyBy: 'userId' },
-  /** Route 36 (sign out everywhere): 1 an hour, the limit it had while it shared route 39's prefix key before EXP's change. ACC-b's to revisit. */
+  /**
+   * `DELETE /api/users/me/sessions` (sign out everywhere): 1 an hour, the limit it had while it shared the prefix key of
+   * `DELETE /api/users/me`. To be revisited.
+   */
   'DELETE:/api/users/me/sessions$': { window: 60 * 60 * 1000, max: 1, keyBy: 'userId' },
   /**
-   * D-107. Organization creation was unbounded: it matched no key, fell to
+   * Organization creation was unbounded: it matched no key, fell to
    * `default` at 60/min, and nothing capped the total. Organization slugs are
    * derived from the name and first-come, so an account creating them freely is
    * the throughput for squatting a real institution's slug --
@@ -66,14 +72,13 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
    */
   'POST:/api/v1/orgs$': { window: 60 * 60 * 1000, max: 5, keyBy: 'userId' },
   /**
-   * v0.6.0 (contract "Rate-limit keys"; SRS 6.2 and NFR-SEC-20). A `*` key matches any longer path, so the
-   * documents key also counts `.../documents/preview`: ten issues and previews an hour together. The old
-   * assessment evidence key above goes with RM's route removal.
+   * v0.6.0 (SRS 6.2 and NFR-SEC-20). A `*` key matches any longer path, so the
+   * documents key also counts `.../documents/preview`: ten issues and previews an hour together.
    *
    * No key for invitations or `members/leave`: a `*` key on `POST:/api/v1/orgs/*\/members` would also count
    * `members/leave` and would not count `invitations/*\/resend`, while FR-MEM-01 limits invitations "20 an
-   * hour per inviter and 100 a day per organisation, resends included". MEM counts invitation rows in its
-   * service, and `members/leave` falls to `default`.
+   * hour per inviter and 100 a day per organisation, resends included". The members service counts invitation rows, and
+   * `members/leave` falls to `default`.
    */
   'POST:/api/v1/orgs/*/projects/*/evidence': { window: 60 * 1000, max: 10, keyBy: 'userId' },
   'POST:/api/v1/orgs/*/projects/*/reviews/*/documents': { window: 60 * 60 * 1000, max: 10, keyBy: 'userId' },
@@ -85,7 +90,7 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
    */
   'GET:/api/v1/orgs/*/export': { window: 60 * 60 * 1000, max: 3, keyBy: 'userId' },
   /**
-   * v0.9.0 security review M1: working-report downloads, 10 a minute per person across every organisation and project. Under
+   * v0.9.0: working-report downloads, 10 a minute per person across every organisation and project. Under
    * `default` each project id was a bucket of its own, so requests for made-up ids were never limited, and each took a
    * place in the render queue every organisation shares (lib/data/workingReportPdf.ts: 2 running, 40 waiting) before it answered
    * 404. Ten covers the whole report and its six parts with room for retries. For a navigation, `proxy.ts` answers a refusal with
@@ -104,7 +109,7 @@ export function isSignInPath(path: string): boolean {
   return path.startsWith('/api/auth/');
 }
 
-/** The session-read path, trailing slashes removed, which `proxy.ts` limits per account despite `isSignInPath` (RE-2). */
+/** The session-read path, trailing slashes removed, which `proxy.ts` limits per account despite `isSignInPath`. */
 export const SESSION_READ_PATH = '/api/auth/session';
 
 const store = new Map<string, RateLimitEntry>();
@@ -164,8 +169,9 @@ function keyMatches(target: string, k: string): boolean {
 /**
  * Find the matching rate limit config for a request, alongside the exact
  * RATE_LIMITS key that matched -- `checkRateLimit` needs the matched key
- * itself (not just its config) to fix D-151 (see there, and the store-key
- * comment below) without touching how any OTHER key buckets its counter.
+ * itself (not just its config) to bucket by it rather than by the literal
+ * path (see there, and the store-key comment below), without touching how
+ * any OTHER key buckets its counter.
  * Matches by method:path prefix (e.g., DELETE:/api/users/me matches DELETE:/api/users/me/...),
  * or by method:path pattern for a key containing '*' segments (see `keyMatches`).
  */
@@ -228,20 +234,19 @@ export function checkRateLimit(
   const { config, matchedKey } = findConfig(method, path);
   const identifier = config.keyBy === 'userId' && userId ? userId : ip;
   /**
-   * D-151 (found by `pr-review-toolkit:silent-failure-hunter` during Task
-   * 6, verified live before this fix: 20 requests split across 2
+   * The bug, verified live before this fix (20 requests split across 2
    * assessment ids, 10 each, both succeeded against a max of 10; 50
-   * requests across 50 distinct ids all succeeded). The bug: bucketing by
-   * the RAW request `path` gives every distinct assessment id (or org
+   * requests across 50 distinct ids all succeeded): bucketing by
+   * the RAW request `path` gives every distinct project id (or org
    * slug) its own fresh counter, so a rule meant to bound "10 uploads per
    * user per minute" bounded nothing in aggregate -- an attacker pays
    * nothing to mint a new budget (any UUID-shaped string works; the route
-   * does not even need a REAL assessment id to reach this check, since
+   * does not even need a REAL project id to reach this check, since
    * rate limiting runs in proxy.ts before the handler validates anything).
    *
    * Fixed ONLY for wildcard-matched keys (`matchedKey.includes('*')`) --
    * bucketing by the MATCHED KEY instead of the literal path collapses
-   * exactly the variable segments '*' stands for (org slug, assessment id),
+   * exactly the variable segments '*' stands for (org slug and ids),
    * which is what makes the aggregate budget mean something. Every
    * pre-existing key ('DELETE:/api/users/me$', 'default') contains no '*',
    * so this branch is
@@ -249,8 +254,8 @@ export function checkRateLimit(
    * verified by __tests__/unit/rate-limit.test.ts's regression block.
    * Collapsing 'default' the SAME way would
    * merge budgets across every route/provider that currently falls under
-   * them, a broad behaviour change this task has no reach-assessment for;
-   * D-151 stays open, scoped to that remaining, pre-existing pattern.
+   * them, a broad behaviour change that is not made here; the per-path
+   * bucketing stays for that remaining, pre-existing pattern.
    */
   const storeKey = matchedKey.includes('*')
     ? `${identifier}:${matchedKey}`

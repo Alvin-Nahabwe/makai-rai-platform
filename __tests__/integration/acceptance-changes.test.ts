@@ -7,7 +7,7 @@ import { STUB_LEGAL_TEXTS } from '../helpers/legalStub';
 
 /**
  * `acceptanceChanges`, what S-05 shows for each text a person must or may accept: the current version,
- * the newest version they accepted before (or none), and whether it blocks (missing) or is offered. T7.1: only the caller's
+ * the newest version they accepted before (or none), and whether it blocks (missing) or is offered. Only the caller's
  * own rows. The registry is this file's own mock: version 1 of each accepted kind (the stub texts buildOrg's accounts
  * accept), and, once a case publishes it, a version 2 of each.
  */

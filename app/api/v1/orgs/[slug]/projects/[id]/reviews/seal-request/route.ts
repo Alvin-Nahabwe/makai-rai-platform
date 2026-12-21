@@ -28,7 +28,7 @@ function parseSealRequest(body: unknown): { requestId: string; stage: Stage } {
 }
 
 /**
- * The seal request (design G2; SRS FR-DOC-09 clause 10): a role holding `review:open` asks for the stage to be sealed,
+ * The seal request (SRS FR-DOC-09 clause 10): a role holding `review:open` asks for the stage to be sealed,
  * which returns the stage's open review or opens one. Same-origin check, then the gate (no session 401, not a member
  * 404, a role without `review:open` 403), then the body, then the digest of the path's project id and the body (a request
  * id reused against another project or stage answers 409 `request_id_reused`), then the service. 201 when this request

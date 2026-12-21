@@ -7,9 +7,9 @@ import { UI_COPY } from '../lib/ui/copy';
 import { draftKey, openDraftStore as openOldStore } from '../__tests__/fixtures/old-drafts/drafts-store-v0.11.0';
 
 /**
- * Task 5 of the skills redo, in the browser: the conflict view's in-place Discard confirm and what Discard stops (owner, 27 Nov 2026;
- * ruling P75), the neutral line after "Edit my version", focus after "Save my version", the stage list after Discard
- * (OOS-3), and a draft a v0.11.0 build kept restoring under this build (Review Focus 3), the reason box shown with its typed text.
+ * In the browser: the conflict view's in-place Discard confirm and what Discard stops, the neutral line after "Edit my version",
+ * focus after "Save my version", the stage list after Discard, and a draft a v0.11.0 build kept restoring under this build,
+ * the reason box shown with its typed text.
  */
 const Q = 'Q-PP-01';
 const C = DECISION_FORM_COPY.conflict;
@@ -77,7 +77,7 @@ test('Discard asks first, in place: Cancel is focused and discards nothing; the 
   await expect(view).toContainText('It stays in the history whichever button you select.');
   const trigger = view.locator('.conflict-view__actions').getByRole('button', { name: C.discardMine, exact: true });
   await trigger.click();
-  // The confirm takes the trigger's place (owner, 27 Nov 2026, "Hide it while confirming").
+  // The confirm takes the trigger's place.
   await expect(trigger).toHaveCount(0);
   const confirm = view.getByRole('group', { name: C.discardObject });
   await expect(confirm).toContainText('Your version is deleted from this browser. This cannot be undone. The saved version stays as it is.');
@@ -90,12 +90,12 @@ test('Discard asks first, in place: Cancel is focused and discards nothing; the 
   await expect(page.getByText(/kept in this browser until/).filter({ visible: true })).not.toHaveCount(0);
   await discardMyVersion(page);
   await expect(conflictHeading(page)).toHaveCount(0);
-  // Ruling P80: focus goes to the save bar, never the page body.
+  // Focus goes to the save bar, never the page body.
   await expect.soft.poll(() => page.evaluate(() => document.activeElement?.classList.contains('decision-save-bar') ?? false), { message: 'P80: focus on the save bar' }).toBe(true);
   expect(await draftKeys(page)).toHaveLength(0);
-  // P80 (owner, 27 Nov 2026, "Announce your approved line"): the status area says what happened, in the confirm's words.
+  // The status area says what happened, in the confirm's words.
   await expect.soft(saveStatus(page), 'P80: the discard announced').toHaveText('Your version is deleted from this browser.');
-  // OOS-3: the stage list no longer says the draft is kept.
+  // The stage list no longer says the draft is kept.
   await expect.soft(page.getByText(/kept in this browser until/).filter({ visible: true }), 'OOS-3: no "kept in this browser" after Discard').toHaveCount(0);
 });
 
@@ -116,7 +116,7 @@ test('P75: a file still uploading is named in the confirm and stopped by Discard
   await expect(view.getByRole('group', { name: C.discardObject })).toContainText('The file still uploading stops.');
   // The conflict's own reload has landed (this browser keeps drafts, so the 409 reloads the page's data): the corner names version 3.
   await expect(corner(page)).toContainText(UI_COPY.saved.title(3), { timeout: 15_000 });
-  // The held upload's request is aborted by Discard (fix round 1, tests C1): the browser reports it failed, as aborted.
+  // The held upload's request is aborted by Discard: the browser reports it failed, as aborted.
   const failed = page.waitForEvent('requestfailed', { predicate: (r) => r.method() === 'POST' && /\/evidence/.test(r.url()), timeout: 10_000 });
   const reload = discardReload(page);
   await view.locator('.ui-confirm').getByRole('button', { name: C.discardMine, exact: true }).click();
@@ -191,7 +191,7 @@ test('P80 / N-4: the status region is shown, empty, before the discard line is s
   const textAt = log.find((e) => e.what === 'text')?.batch ?? 0;
   expect(shownAt, `region shown before its words (log ${JSON.stringify(log)})`).toBeGreaterThan(0);
   expect(textAt, `words set in a later commit than the region was shown (log ${JSON.stringify(log)})`).toBeGreaterThan(shownAt);
-  // N-3: the person carries on: the discard line goes on the next edit, and the unsaved line comes back.
+  // The person carries on: the discard line goes on the next edit, and the unsaved line comes back.
   await reasonBox(page).fill('A new version after the discard');
   await expect(saveStatus(page)).toHaveText('');
   await expect(page.locator('.save-status__unsaved-live')).toHaveText(DECISION_FORM_COPY.unsaved);
@@ -260,7 +260,7 @@ test('after "Edit my version", once the reload lands: a neutral ink line names t
 
 test('after "Save my version" focus stays in the form (the save bar), never the page body', async ({ page, baseURL }) => {
   await conflict(page, baseURL!);
-  // The save is held, so the view has gone and its answer has not come: the moment focus fell to the page body before (P:132).
+  // The save is held, so the view has gone and its answer has not come: the moment focus fell to the page body before.
   let release!: () => void;
   const held = new Promise<void>((r) => { release = r; });
   await page.route('**/decisions', async (route) => { if (route.request().method() === 'POST') await held; await route.fallback(); });
@@ -285,7 +285,7 @@ test('Task 2 M-2: focus inside the open More menu when a save\'s reply hides it 
     if (r.method() === 'GET' && h.rsc === '1' && h['next-router-prefetch'] === undefined && new URL(r.url()).pathname === path) return;
     await route.fallback();
   });
-  // The save is started without focusing Save (as Enter in a field does, review N-1): the after-reply focus rule then has nothing to
+  // The save is started without focusing Save (as Enter in a field does): the after-reply focus rule then has nothing to
   // catch, so only the form's own More-menu rule keeps focus off the page body.
   await page.locator('form[data-region-form="answer-form"]').evaluate((f) => (f as HTMLFormElement).requestSubmit());
   // Text typed while the save is out keeps the page here after the reply (a save that stays), rather than moving on.

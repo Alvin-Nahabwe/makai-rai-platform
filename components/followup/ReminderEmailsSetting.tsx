@@ -7,7 +7,7 @@ import type { PreferencesRequest } from '@/types/api';
 
 /**
  * `label` and `hint` are optional and off by default: the account page, a server component, passes the label
- * with "mitigation" marked as a term and that term's definition as the hint (spec 6), so this client file never imports the
+ * with "mitigation" marked as a term and that term's definition as the hint, so this client file never imports the
  * vocabulary. The hint sits right after the label and the checkbox names it with aria-describedby.
  */
 export type SettingTerms = { label?: ReactNode; hint?: { id: string; node: ReactNode } };

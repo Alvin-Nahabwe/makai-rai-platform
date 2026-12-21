@@ -11,9 +11,8 @@ import type { ResourcesFile } from '@/types/content';
 /**
  * The release resources file `data/resources.json` (FR-CNT-05): which control has a reviewed template or notebook,
  * kept outside the hashed content files so a new notebook does not make a new content version. Its paths become
- * links on S-27, so the format is checked entry by entry (contract Services row "`data/resources.json` paths").
- * `controlId` is checked against the running content, which here is H0's fixture bundle (its 28 controls are the
- * 4.0.0 ones).
+ * links on S-27, so the format is checked entry by entry. `controlId` is checked against the running content,
+ * which here is the fixture bundle (its 28 controls are the 4.0.0 ones).
  */
 
 const T = { controlId: 'C-01', file: '/templates/C-01_alternatives-analysis.html', kind: 'web page', bytes: 10240, sha256: 'c'.repeat(64), review: { reviewer: 'r', date: '2026-10-30', outcome: 'passed' } };

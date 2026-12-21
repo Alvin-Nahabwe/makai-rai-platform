@@ -45,7 +45,7 @@ test('UX-01: a must-change-password account cannot skip the gate with a forged x
     for (const marker of SHELL_MARKERS) expect(homeBody, marker).toContain(marker);
     await testDb.user.update({ where: { id: seat.userId }, data: { mustChangePassword: true } });
     const forged = { 'x-pathname': '/change-password' };
-    // The page the gate allows answers; since plan 1B Task 1 it is in the gate frame, not the shell.
+    // The page the gate allows answers; it is in the gate frame, not the shell.
     const allowed = await context.request.get('/change-password', { maxRedirects: 0 });
     expect(allowed.status()).toBe(200);
     expect(await allowed.text()).toContain('class="gate gate--signed-in');
@@ -90,7 +90,7 @@ test('UX-01 FR-ACC-04: an account missing an acceptance cannot skip gate 3 with 
     await login.waitForURL((url) => url.pathname !== '/login');
     await login.close();
     // The markers are real: S-21, a page gate 3 allows, serves the shell and its HTML holds every one of them. (S-05, the
-    // other, is in the gate frame since plan 1B Task 1.)
+    // other, is in the gate frame.)
     const allowed = await context.request.get('/account', { maxRedirects: 0 });
     expect(allowed.status()).toBe(200);
     const allowedBody = await allowed.text();

@@ -1,7 +1,7 @@
 /* The shell: the navy rail, the top bar and its menu panel below 1024 px, the
    organisation switcher, the theme switch, the public header, the footer and the session dialogs' wrapper. Role tokens
    only. The rail is navy in both themes; its current item is an orange fill with white text, and no text on the rail or
-   the bar is in the action orange (spec 7.1; "You are here" takes lane 7's on-shell accent, peach, when it lands). Focus is the global :focus-visible ring (--color-focus), kept clear of every overflow edge.
+   the bar is in the action orange ("You are here" takes the on-shell accent, peach). Focus is the global :focus-visible ring (--color-focus), kept clear of every overflow edge.
    Nothing animates on a timer: the rail's scroll cue follows the scroll position only. */
 
 /* ── The frame ── */
@@ -230,9 +230,9 @@
     z-index: 1;
     width: auto;
     height: 100vh;
-    /* The rail's own parts scroll: the upper part when it must, above the pinned lower group and foot (review D4, final
-       review I1). The panel scrolls as a whole only when those two alone are taller than the window (under about 270 px),
-       so Sign out stays reachable (M3). */
+    /* The rail's own parts scroll: the upper part when it must, above the pinned lower group and foot. The panel scrolls
+       as a whole only when those two alone are taller than the window (under about 270 px), so Sign out stays
+       reachable. */
     overflow-y: auto;
     /* In the dark theme the shell navy and the page ground are 1.04:1 apart: the edge keeps the rail from merging into
        the page. A container border, so it is quiet in the light theme, where the navy already stands apart. */
@@ -247,11 +247,11 @@
   }
 }
 
-/* ── From 1024 px on screen: the footer in the content column (review D23; the coordinator's option iii) ──
+/* ── From 1024 px on screen: the footer in the content column ──
    The root layout's frame (app/layout.tsx: the page, then its one footer) is the content's one scroller: a grid of the
    rail's column and the content column. The shell is a subgrid of it, so the rail spans main's row and the footer's and
    stays whole beside the band, sticky at the top; main and the band share the content column, and the band ends it.
-   The frame's 32 px end padding is the edge lane 2's pinned Save row is built against (sticky, its end inset of -32 px
+   The frame's 32 px end padding is the edge the pinned Save row is built against (sticky, its end inset of -32 px
    takes the padding back: it pins on the screen's foot, as when main scrolled itself with 32 px of padding). The band
    and the rail take that padding back with a negative end margin, so at the end of the scroll the band ends on the
    screen's foot and the rail is still 100vh. The frame sets no scroll-behavior and does not inherit the document's
@@ -263,7 +263,7 @@
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
     /* Three rows for boxes a layout puts before the shell inside the frame (today three: the offline notice's region, which
        app/layout.tsx puts first so the frame stays the window's height when the notice shows; the staging notice, which
-       comes next and exists only when MAKRAI_ENVIRONMENT is `staging` (D-429); and the idle warning's, which also holds its
+       comes next and exists only when MAKRAI_ENVIRONMENT is `staging`; and the idle warning's, which also holds its
        signed-out notice; e2e/shell-project.spec.ts holds the count), then main's row, which takes the rest of a short
        page so the band still ends on the screen's foot, then the band's. A row with no box in it is 0 px (the frame sets no
        gap), so a production page, where the staging notice renders nothing, is laid out as it was with two. On staging the
@@ -276,7 +276,7 @@
     padding-block-end: var(--space-8);
     /* The containing block of its clipped absolute content (the evidence uploader's file input and label, any
        .visually-hidden text with no positioned box above it): overflow alone does not make one, so that content took the
-       initial containing block, and its place below the fold made the window scroll past the frame (lane 8 I2). Offsets
+       initial containing block, and its place below the fold made the window scroll past the frame. Offsets
        stay where they were; fixed boxes, sticky boxes and the top layer are unchanged. */
     position: relative;
   }
@@ -305,7 +305,7 @@
   }
 
   /* With the staging notice in the frame, the notice takes the content column only and the shell, rail included, starts
-     at its row. The rail then runs from the window's top and its foot ends on the window's foot in the first view (D4 D5, I1),
+     at its row. The rail then runs from the window's top and its foot ends on the window's foot in the first view,
      as on a page without the notice: sticky cannot lift the rail above its grid area, so a notice above it pushed the foot
      out of view by the notice's height. Main keeps its own row (shell-start, a name the subgrid inherits). The idle warning,
      whose row comes next, joins the notice in the content column instead of sitting under the rail. z-index 1 paints both, and
@@ -350,7 +350,7 @@
   min-block-size: 100%;
 }
 
-/* Room on every side for the 3 px focus ring and its offset, inside the scroll edge; 8 px between groups (review D4 c). */
+/* Room on every side for the 3 px focus ring and its offset, inside the scroll edge; 8 px between groups. */
 .shell-rail__scroll {
   display: flex;
   flex: 1 1 auto;
@@ -365,7 +365,7 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
-  /* The rail's edge token, as the footer's top rule (review M2; --color-shell-hover is 1.2:1 on the navy). */
+  /* The rail's edge token, as the footer's top rule (--color-shell-hover is 1.2:1 on the navy). */
   border-block-start: 1px solid var(--color-border-container);
 }
 
@@ -381,8 +381,8 @@
   }
 
   /* The upper part scrolls when the screen is too short for it; the lower group and the foot stay. A thin scrollbar in the
-     rail's colours (thumb 8.6:1 on the navy), and a cue at each edge that has more beyond it (modern-web-guidance
-     scrollability-affordance-hints): the navy fades over the content there, with a hairline. */
+     rail's colours (thumb 8.6:1 on the navy), and a cue at each edge that has more beyond it:
+     the navy fades over the content there, with a hairline. */
   .shell-rail__scroll {
     flex: 1 1 auto;
     min-block-size: 0;
@@ -408,7 +408,7 @@
   }
 
   /* A sticky box's inset resolves inside the scroller's padding: each cue takes back the 8 px, so it sits on the real
-     edge and no sliced line of text shows between it and the edge (review I3). */
+     edge and no sliced line of text shows between it and the edge. */
   .shell-rail__scroll::before {
     inset-block-start: calc(-1 * var(--space-2));
     margin-block-end: calc(-1 * var(--space-6));
@@ -417,7 +417,7 @@
   }
 
   /* The bottom fade ends on the lower group's rule (the foot's when there is no lower group), 1.2:1 on the navy, so the cue
-     carries the top cue's hairline (final review I1). It is twice the top cue's height (I1 round 2): taller than any gap
+     carries the top cue's hairline. It is twice the top cue's height: taller than any gap
      between the block's lines of text (13 px measured at 1280x800 and 1366x768), so wherever the edge falls, some words fade
      out under it and a person sees the block go on, not a rule over empty navy. */
   .shell-rail__scroll::after {
@@ -442,7 +442,7 @@
 
   /* Without scroll-state queries but with scroll-driven animations: the same cue, shown by the scroll position (it follows
      the scroll, never a timer). A browser with neither keeps the cues at opacity 0: the thin scrollbar alone says the part
-     scrolls (review I2; a zero-length animation on the document timeline would hold the top cue on for good). */
+     scrolls (a zero-length animation on the document timeline would hold the top cue on for good). */
   @supports (animation-timeline: scroll()) and (not (container-type: scroll-state)) {
     .shell-rail__scroll::before,
     .shell-rail__scroll::after {
@@ -471,7 +471,7 @@
 .shell-rail [data-sign-out-drafts] {
   color: var(--color-ink);
 }
-/* The brand (the locked sketch's "Mak-AI / MAK-AI RAI Platform"): the logo, the platform's name under it, one link Home. */
+/* The brand: the logo, the platform's name under it, one link Home. */
 .shell-rail__brand {
   display: flex;
   flex-direction: column;
@@ -510,7 +510,7 @@
   gap: var(--space-2);
 }
 
-/* Items at the sketch's 44 px pitch, with no gap between them. */
+/* Items at a 44 px pitch, with no gap between them. */
 .shell-rail__nav ul,
 .shell-rail__lower {
   display: flex;
@@ -585,7 +585,7 @@
   gap: var(--space-1);
 }
 
-/* Sign out, "Report a problem" and the theme switch share one row, in that order (owner ruling, 3 Dec 2026: the report button is an
+/* Sign out, "Report a problem" and the theme switch share one row, in that order (the report button is an
    icon in this row so the foot gains no height). Sign out takes the room the two squares leave and keeps its words; each square is
    44 px with its icon, its words kept as its accessible name (the theme switch's change with the theme). The three controls are
    drawn by the shared rule in globals.css. */
@@ -663,9 +663,9 @@
   white-space: nowrap;
 }
 
-/* ── The rail's project block (owner ruling R4; the locked sketch's `.lines`): the project, the stage sentence, the three
-   stages with a line mark and one line of state. The stage in the address sits on the lighter navy plate; its "You are
-   here" is shell ink, not orange: spec 7.1 puts no orange text on the navy, so the orange is the disc on its line mark. ── */
+/* ── The rail's project block: the project, the three stages with a line mark and one line of state. The stage in the
+   address sits on the lighter navy plate; its "You are here" is peach, not orange: orange is not used for text on the
+   navy, so the orange is the disc on its line mark. ── */
 .shell-project {
   display: flex;
   flex-direction: column;
@@ -763,8 +763,7 @@
 }
 
 .shell-project__stage--current .shell-project__state {
-  /* Peach (--color-on-shell-accent, #F4B983 in both themes, only on the navy shell; the coordinator's ruling reversing
-     D12), the shell ink as a fallback. */
+  /* Peach (--color-on-shell-accent, #F4B983 in both themes, only on the navy shell), the shell ink as a fallback. */
   color: var(--color-on-shell-accent, var(--color-shell-ink));
   font-weight: var(--font-weight-semibold);
 }

@@ -3,7 +3,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { countsAsWord, findingSourceLabel } from '@/lib/findings/labels';
 
 /**
- * M-3 (owner, 27 Nov 2026, "Add "(counts as Done)" where needed"): on the finding page's source line and close-box sentence a question's
+ * On the finding page's source line and close-box sentence a question's
  * own label is followed by "(counts as {word})" only where the label does not hold the shared word as whole words (the test the answer
  * cards use). Label quotes (owner, 27 Nov 2026, "Wrap them in ‘ ’"): the four sentences that print a label bare wrap it in ‘ ’.
  */

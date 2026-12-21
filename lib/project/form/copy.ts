@@ -1,12 +1,12 @@
 /**
- * Every word of the project form, S-09 in create and edit mode (audit B rows 90 to 137, as plan 1A Task 17 rules them).
- * Its one client importer is components/project/ProjectForm.tsx (ruling X-2: these words ship with the form only).
+ * Every word of the project form, S-09 in create and edit mode.
+ * Its one client importer is components/project/ProjectForm.tsx (these words ship with the form only).
  */
 const CREATE = 'Create project';
 const SAVE = 'Save changes';
 
 export const PROJECT_FORM_COPY = Object.freeze({
-  /** The same address in both modes; "Back to {project}" needs a new target and is not built in plan 1A. */
+  /** The same address in both modes; "Back to {project}" needs a new target and is not built. */
   back: 'Back to all projects',
   headingCreate: 'New project',
   headingEdit: 'Edit project',
@@ -30,10 +30,10 @@ export const PROJECT_FORM_COPY = Object.freeze({
     department: 'Department',
     country: 'Country',
     targetPopulation: 'Target population',
-    /** Shown only while AI system type is Other (defect 21). */
+    /** Shown only while AI system type is Other. */
     aiSystemTypeOther: 'Describe the type of AI system',
   }),
-  /** Fields with no entry here have no placeholder (B#123, B#131). */
+  /** Fields with no entry here have no placeholder. */
   placeholders: Object.freeze({
     name: 'For example: Patient triage model',
     description: 'What the system does and who it is for',
@@ -59,7 +59,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
   /** The two sections of the form. */
   sectionAbout: 'About the project',
   sectionDetails: 'More details (optional)',
-  /** The toggle of the optional details, by its state (defect 22): closed, then open. */
+  /** The toggle of the optional details, by its state: closed, then open. */
   showDetails: 'Show more details',
   hideDetails: 'Hide more details',
   optional: 'Optional. You can add these later.',
@@ -70,11 +70,11 @@ export const PROJECT_FORM_COPY = Object.freeze({
   saving: 'Saving...',
   /** The form's own check before it sends anything. */
   nameRequired: 'Enter a project name.',
-  /** A start or end date that is incomplete or not in the calendar (the ruled sentence of audit C row 431). */
+  /** A start or end date that is incomplete or not in the calendar. */
   dateInvalid: 'Enter a real date, or leave the date empty.',
   slow: 'Still saving. The connection is slow.',
   /**
-   * No reply in time, or no usable reply: the outcome is not known (CONSOLIDATED 8 #7, C3 rule 3; replaces B#373 here).
+   * No reply in time, or no usable reply: the outcome is not known.
    * Save's "It will not be saved twice" is true because the same form sent again keeps its request id
    * (lib/client/retrySafeWrite.ts requestIdFor) and the route answers a repeated id with the first result
    * (lib/data/idempotency.ts receiptWrite). Create makes no such promise: a create form edited before it is sent

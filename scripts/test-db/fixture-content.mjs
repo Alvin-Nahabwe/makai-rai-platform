@@ -15,8 +15,7 @@
 //   - the host of DATABASE_URL, as parsed, is exactly localhost or 127.0.0.1, and the URL names no other host
 //     in its query string.
 // The connection is made from the parsed parts, never from the URL string, so nothing in the query string can
-// redirect it. No message repeats the URL or the password. (Contract "Content bundle", Live servers, finding
-// R2-18; NFR-SEC-17; H-S3.)
+// redirect it. No message repeats the URL or the password (NFR-SEC-17).
 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

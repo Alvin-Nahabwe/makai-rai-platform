@@ -4,7 +4,7 @@ import { readDocumentText } from '@/lib/data/documents';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 18: GET the plain-text copy of an issued document (FR-DOC-07). Any member may read it (`record:read`). The body is
+ * GET the plain-text copy of an issued document (FR-DOC-07). Any member may read it (`record:read`). The body is
  * the marking line, a blank line and the text stored at issue, answered as `text/plain; charset=utf-8` so team text is never read as
  * markup (NFR-SEC-11), with no `Content-Disposition`: S-18 copies it. 404 alike for a missing and a foreign document, 410 `erased`
  * once the operator erased the document.

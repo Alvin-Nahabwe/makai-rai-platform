@@ -22,8 +22,8 @@ test.afterEach(closeOpenedContexts);
 
 /**
  * S-21, S-29 and the session endpoint on a running server (FR-ACC-06 to FR-ACC-09, NFR-SEC-07, UX-01, NFR-A11Y-02,
- * NFR-A11Y-04, NFR-A11Y-05; obligations B12 and B21). What the vitest cases cannot do (a real cookie, Next's request
- * scope, a click) is driven here. Accounts are made per test with K0a's buildOrg, and the database is read back with the
+ * NFR-A11Y-04, NFR-A11Y-05). What the vitest cases cannot do (a real cookie, Next's request
+ * scope, a click) is driven here. Accounts are made per test with buildOrg, and the database is read back with the
  * owner role (counts and flags only).
  *
  * The session-endpoint cases speak HTTP with Node's own fetch, so every cookie sent is the one the test chose: sign in
@@ -128,8 +128,7 @@ async function signInPage(page: Page, account: Pick<FixtureAccount, 'email' | 'p
 
 /**
  * Waits for the scroll to stop: `html { scroll-behavior: smooth }` means a box measured right after a focus or a key press is
- * read on a page in motion. From 1024 px the scroller is the root layout's `.page-frame` (it held main.shell__main
- * until the shell's fix round 4, D23), below it the window. Settled is
+ * read on a page in motion. From 1024 px the scroller is the root layout's `.page-frame`, below it the window. Settled is
  * the same position on two polls 100 ms apart; the predicate is synchronous because waitForFunction takes a returned Promise
  * as a truthy answer at once.
  */
@@ -145,7 +144,7 @@ async function scrollSettled(page: Page): Promise<void> {
   }, undefined, { polling: 100 });
 }
 
-/** A live reset token for `m`, written as route 33 would write it (the hash only). */
+/** A live reset token for `m`, written as `POST /api/password-reset` would write it (the hash only). */
 async function resetTokenFor(m: FixtureMember): Promise<string> {
   const raw = randomBytes(32).toString('hex');
   await testDb.passwordResetToken.create({ data: { userId: m.userId, tokenHash: createHash('sha256').update(raw).digest('hex'), expiresAt: new Date(Date.now() + 30 * 60_000) } });
@@ -224,7 +223,7 @@ test.describe('My account and sessions', () => {
     const a = (await buildOrg({ label: 'delagain' })).members.assessor;
     const page = await newPage(browser);
     await signInPage(page, a);
-    // Route 39 answers a 500 with an empty JSON body twice: the screen says the outcome is not known, both times.
+    // `DELETE /api/users/me` answers a 500 with an empty JSON body twice: the screen says the outcome is not known, both times.
     let deletes = 0;
     await page.route('**/api/users/me', async (route) => {
       if (route.request().method() !== 'DELETE') return route.continue();
@@ -269,7 +268,7 @@ test.describe('My account and sessions', () => {
     await page.fill('#email', b.email);
     await page.fill('#password', b.password);
     await page.locator('button[type="submit"]').click();
-    await page.getByRole('button', { name: AUTH_COPY.removeAndContinue }).click(); // D16 asks first
+    await page.getByRole('button', { name: AUTH_COPY.removeAndContinue }).click(); // asks first
     await page.waitForURL((url) => url.pathname !== '/login');
     const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('makrai.draft.v1:')));
     expect(keys).toEqual([keyOf(b.userId)]);
@@ -297,7 +296,7 @@ test.describe('My account and sessions', () => {
     await page.getByRole('link', { name: 'Change password' }).click();
     await page.waitForURL(/\/change-password$/);
     await expect(page.getByRole('heading', { level: 1, name: AUTH_COPY.titles.changePassword })).toBeVisible();
-    // Plan 1B Task 3 (T3.2): the voluntary view leads back to My account, and does not say the change is forced.
+    // The voluntary view leads back to My account, and does not say the change is forced.
     await expect(page.getByRole('link', { name: CHANGE_PASSWORD_COPY.backToAccount })).toHaveAttribute('href', '/account');
     await expect(page.getByText(AUTH_COPY.forcedLead)).toHaveCount(0);
     // A hard load of the page gets the same.
@@ -318,7 +317,7 @@ test.describe('My account and sessions', () => {
     await expect(page.getByRole('heading', { level: 1, name: AUTH_COPY.titles.changePassword })).toBeVisible();
     await expect(page.getByLabel(CHANGE_PASSWORD_COPY.currentPassword)).toHaveAttribute('autocomplete', 'current-password');
     await expect(page.getByLabel(CHANGE_PASSWORD_COPY.newPassword)).toHaveAttribute('autocomplete', 'new-password');
-    // Plan 1B Task 3 (T3.2): the forced view says why and links nowhere.
+    // The forced view says why and links nowhere.
     await expect(page.getByText(AUTH_COPY.forcedLead)).toBeVisible();
     await expect(page.getByRole('main').getByRole('link')).toHaveCount(0);
   });
@@ -540,7 +539,7 @@ test.describe('J-15 with a mail catcher', { tag: '@nginx' }, () => {
     await tabTo(page, page.getByRole('button', { name: FORGOT_COPY.submit }));
     await page.keyboard.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: AUTH_MESSAGE_COPY.resetLinkSent })).toBeVisible();
-    // The form and its button are gone: focus is on the card's h1 above the answer, not in the live region (A-L1).
+    // The form and its button are gone: focus is on the card's h1 above the answer, not in the live region.
     await expect(page.getByRole('heading', { level: 1, name: AUTH_COPY.resetHeading })).toBeFocused();
     await expect.poll(() => mailedResetToken(a.email), { timeout: 15_000 }).not.toBeNull();
 

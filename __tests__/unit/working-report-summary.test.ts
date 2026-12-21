@@ -16,8 +16,8 @@ import { summaryPage } from '@/lib/documents/render/summaryPage';
 import { Summary } from '@/components/report/WorkingReportView';
 
 /**
- * Task 7 (path to outputs): page 1's summary is a pure function of a draft record and the running content. The records are built by hand
- * over the fixture bundle. Design G1, §4 anti-goal 3, §7; the controller's calls 6, 7 and 9; conflicts 19 and 23.
+ * Page 1's summary is a pure function of a draft record and the running content. The records are built by hand
+ * over the fixture bundle.
  */
 
 const plain = loadContent('0.0.1-fixture');
@@ -241,12 +241,12 @@ describe('buildWorkingReportSummary (Task 7)', () => {
     const s = buildWorkingReportSummary(r, plain);
     expect(s.inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')?.text, questionWhenAnswered: false, answer: 'Done' }]);
     expect(s.doesNotApply.map((d) => d.questionId)).toEqual(['Q-PP-08', 'Q-PP-13']);
-    // Owner, 29 Nov 2026 ("Make them match"): the answer is its own line, so the reason line no longer repeats the label.
+    // The answer is its own line, so the reason line no longer repeats the label.
     expect(s.doesNotApply[0]).toEqual({
       stage: 'pre-processing', questionId: 'Q-PP-08', questionText: plain.questions.get('Q-PP-08')?.text, questionWhenAnswered: false,
       answer: 'Not applicable', why: `${NA_CODE.label}. Reason: 'Whole register used.'`,
     });
-    // Owner, 29 Nov 2026 ("Drop 'Answer:' on those"): a row the platform set from the personal data question has no answer of its
+    // A row the platform set from the personal data question has no answer of its
     // own, so it has no Answer line and is never marked; only its reason line prints.
     expect(s.doesNotApply[1]).toEqual({
       stage: 'pre-processing', questionId: 'Q-PP-13', questionText: plain.questions.get('Q-PP-13')?.text, questionWhenAnswered: false,
@@ -316,7 +316,7 @@ describe('buildWorkingReportSummary (Task 7)', () => {
   });
 });
 
-// Per-question wording (content 5.2.0, D4): which content's label a surface prints.
+// Per-question wording (content 5.2.0): which content's label a surface prints.
 const LABELS = { done: 'Yes, we compared', partly: 'Partly compared', not_yet: 'Not compared yet', not_applicable: 'Does not apply here' } as const;
 /** The fixture content with `qid` carrying labels, as a 5.2.0 bundle would. */
 function labelled(qid: string, semver = '0.0.9-labelled'): typeof plain {
@@ -331,13 +331,13 @@ describe('per-question wording in the working report and the documents (D4)', ()
       findings: [finding({ id: 'f-09', stage: 'pre-processing', source: 'shortfall', questionId: 'Q-PP-09' })],
     } };
     // Saved under a version with no labels (cv1, the plain fixture) while the running version labels and rewords the question:
-    // the item keeps the answer's own words, as the mitigation-plan page of the same report does (design §7.2).
+    // the item keeps the answer's own words, as the mitigation-plan page of the same report does.
     const running = labelled('Q-PP-09', '0.0.9-labelled');
     const reworded = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-09' ? { ...q, text: 'A stem only the running version has?' } : q])) };
     const savedEarlier = items(buildWorkingReportSummary(record(spec), reworded).nextSteps).find((i) => i.findingId === 'f-09')!;
     expect(savedEarlier.questionText).toBe(plain.questions.get('Q-PP-09')!.text);
     expect(savedEarlier.answer).toBe('Partly');
-    // The owner's "Label the old line" (27 Nov 2026): the saved-under wording differs from today's, so the line says so.
+    // The saved-under wording differs from today's, so the line says so.
     expect(savedEarlier.questionWhenAnswered).toBe(true);
     expect(items(buildWorkingReportSummary(record(spec), running).nextSteps).find((i) => i.findingId === 'f-09')!.questionWhenAnswered).toBe(false);
     // Saved under a version that labels it: that version's label, whatever the running version says.
@@ -346,8 +346,8 @@ describe('per-question wording in the working report and the documents (D4)', ()
     expect(savedLabelled.answer).toBe('Partly compared');
   });
 
-  // Walk I-1, ruling P112: an "Already in place" item prints the label of the version it was saved under, as the open and the
-  // "Doesn't apply" items do. Saved under a version whose Done label differs from the running version's (5.2.1's on the walk).
+  // An "Already in place" item prints the label of the version it was saved under, as the open and the
+  // "Doesn't apply" items do. Saved under a version whose Done label differs from the running version's.
   const inPlaceSummary = () => {
     const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, answerLabels: { ...LABELS, done: 'Yes, today\'s words' } } : q])) };
     const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', labelled('Q-PP-12', '0.0.1-fixture')]]) });
@@ -377,8 +377,8 @@ describe('per-question wording in the working report and the documents (D4)', ()
     expect(text).not.toContain('Yes, today\'s words');
   });
 
-  // Owner, 29 Nov 2026 ("Make them match (Recommended)"): a "Doesn't apply" item carries the same Answer line, from the version it
-  // was saved under, and the same saved-under marker, as the open and "Already in place" items do (rulings P112, P113).
+  // A "Doesn't apply" item carries the same Answer line, from the version it
+  // was saved under, and the same saved-under marker, as the open and "Already in place" items do.
   const naSummary = () => {
     const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, answerLabels: { ...LABELS, not_applicable: 'No longer applies, today\'s words' } } : q])) };
     const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', labelled('Q-PP-08', '0.0.1-fixture')]]) });
@@ -415,7 +415,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
     expect(text.split(LABELS.not_applicable)).toHaveLength(2);
   });
 
-  // Owner, 29 Nov 2026 ("Drop 'Answer:' on those (Recommended)"): a gate-derived row prints its reason line only, as the sealed
+  // A gate-derived row prints its reason line only, as the sealed
   // documents print it; a row the team saved as not applicable keeps its Answer line.
   const derivedSummary = () => buildWorkingReportSummary(record({ 'pre-processing': {
     decisions: [decision('Q-PP-GATE-SENSITIVE', null, { scopeAnswer: 'no' }), decision('Q-PP-08', 'not_applicable')],
@@ -477,7 +477,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
       return resolveFields(map, snap, {}).fields[0].text ?? '';
     };
     expect(dc07('cv1', own)).toContain('Status: Partly compared');
-    // A not applicable decision prints its own version's word too, with the code's label after it (I2).
+    // A not applicable decision prints its own version's word too, with the code's label after it.
     const na = (content: typeof plain): string => {
       const r = record({ 'pre-processing': { decisions: [decision('Q-PP-18', 'not_applicable')] } }, { contents: new Map([['cv1', content]]) });
       const snap: DocumentSnapshot = { ...planSnap(r, 'pre-processing'), documentType: 'data_card' };

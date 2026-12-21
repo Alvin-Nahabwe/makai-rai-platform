@@ -9,8 +9,8 @@ import { FIELD_COPY } from '../lib/ui/field/copy';
 import { AUTHZ_COPY } from '../lib/authz/copy';
 
 /**
- * S-13 and the withdrawal (FR-DEC-04, FR-DEC-08, FR-CNT-07, UX-14, UX-29, UX-40, UX-42, NFR-SEC-11; owner question B21).
- * Versions are saved through route 1 as the named seat; every project is new. Q is a fixture id.
+ * S-13 and the withdrawal (FR-DEC-04, FR-DEC-08, FR-CNT-07, UX-14, UX-29, UX-40, UX-42, NFR-SEC-11).
+ * Versions are saved through `POST .../decisions` (saveViaApi) as the named seat; every project is new. Q is a fixture id.
  */
 const Q = 'Q-PP-01';
 
@@ -39,7 +39,7 @@ test('FR-DEC-04 (screen) FR-DEC-08: three versions in reverse order; after withd
   await page.getByRole('button', { name: 'Withdraw decision' }).press('Enter');
   await expect(withdrawStatus(page)).toHaveText('Withdrawn. The question has no current decision.');
   await expect(page.locator('[data-version-number]')).toHaveCount(3);
-  // F12: the control is gone once the withdrawal arrives, and focus is on the result, not on the page.
+  // The control is gone once the withdrawal arrives, and focus is on the result, not on the page.
   await expect(withdrawStatus(page)).toBeFocused();
   expect(await page.locator('[data-version-number]').evaluateAll((els) => els.map((e) => e.getAttribute('data-version-number')))).toEqual(['3', '2', '1']);
   const v3 = page.locator('[data-version-number="3"]');
@@ -47,7 +47,7 @@ test('FR-DEC-04 (screen) FR-DEC-08: three versions in reverse order; after withd
   await expect(v3).toContainText('Duplicate of Q-PP-02.');
   const v2 = page.locator('[data-version-number="2"]');
   for (const part of ['Partly', 'Version 2', `${deciderLabel({ kind: 'outside_role', role: 'supervisor' }, '', 'record')}, 12 Oct 2026`, 'Entered by']) await expect(v2).toContainText(part);
-  // CONSOLIDATED section 4: the content version and the "Show UTC" disclosure are internal and are not shown.
+  // The content version and the "Show UTC" disclosure are internal and are not shown.
   for (const gone of ['0.0.1-fixture', 'Content version', 'Show UTC']) await expect(v2).not.toContainText(gone);
   await page.goto(stagePath(projectId, 'pre-processing'));
   await expect(page.locator(`[data-question-id="${Q}"] .ui-mark__words`)).toHaveText('No decision');
@@ -77,7 +77,7 @@ test('FR-DEC-08: Withdraw is absent for an assessor on another member\'s entry, 
 
 test('FR-DEC-04 (screen) UX-31: a version in seal 1 is marked In seal 1, and a later version is not', async ({ page, baseURL }) => {
   const projectId = await twoVersions(baseURL!);
-  // Open a stage review and seal it through REV-b's routes, as the owner.
+  // Open a stage review and seal it through the API, as the owner.
   const owner = await seatRequest(baseURL!, 'owner');
   try {
     const review = await owner.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/reviews`, { data: { requestId: crypto.randomUUID(), stage: 'pre-processing', preparedFor: null } });

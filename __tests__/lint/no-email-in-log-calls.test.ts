@@ -9,7 +9,7 @@ type TsNode = import('typescript').Node;
 type TsSourceFile = import('typescript').SourceFile;
 
 /**
- * P1 (RL 2.3, 7.12): no email address in any server log line.
+ * No email address in any server log line.
  *
  * The run-time layers (`logSecurityEvent` and `installConsoleRedaction`, tested in
  * `__tests__/unit/redact.test.ts`) redact what they are handed. This file is the layer

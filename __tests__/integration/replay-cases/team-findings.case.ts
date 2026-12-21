@@ -4,7 +4,7 @@ import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 import { addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 5: a reviewer raises a team finding; rows() counts the project's findings, resourceId is the answer's id. */
+/** A reviewer raises a team finding; rows() counts the project's findings, resourceId is the answer's id. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/findings/route.ts',
   method: 'POST',

@@ -8,8 +8,8 @@ import { QUESTION_COPY } from '@/lib/question/copy';
 import { stageFixture } from '../helpers/stageFixture';
 
 /**
- * The decision seam (coordinator's ruling of 15 November 2026, lane 2 accepted): the page renders the decision through
- * components/question/DecisionSlot.tsx with EXACTLY the props of lane 2's DecisionCard, and renders none of the decision's
+ * The decision seam: the page renders the decision through
+ * components/question/DecisionSlot.tsx with EXACTLY the props of DecisionCard, and renders none of the decision's
  * own parts itself. Here the slot is mocked to record its props, so what the page renders around it is the page's alone.
  */
 const slotProps: DecisionSlotProps[] = [];

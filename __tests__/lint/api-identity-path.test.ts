@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Threat A6 (FR-ACC-04, SRS 7.1.2): an API route resolves its caller only through requireIdentityForApi (or
+ * FR-ACC-04 (SRS 7.1.2): an API route resolves its caller only through requireIdentityForApi (or
  * requireOrgContextWithIdentity, which calls it), so gates 1 to 3 run for every route. tryResolveIdentity (a page's
  * soft identity) and requireOrgContextFor (lib/auth/context.ts, an org check with no gate of its own) would let a
  * route build its caller without them. No file under app/api imports either, except app/api/users/me/route.ts,

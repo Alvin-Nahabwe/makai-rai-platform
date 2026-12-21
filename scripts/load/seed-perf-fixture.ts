@@ -1,8 +1,8 @@
 /**
- * NFR-PERF-04's fixture (SRS line 3208) on a loopback database, for the load step V runs on the candidate
+ * NFR-PERF-04's fixture on a loopback database, for the load step on the candidate
  * (scripts/load/save-decisions.mjs --manifest). Read per project: one organisation; 3 projects; in each,
  * every question of the running content answered with 5 versions, 60 findings, 40 evidence files, and 3 seals in each of
- * the three stages; plus ten seats for the load script's ten virtual users, one owner and nine admins (R17-1 (d)).
+ * the three stages; plus ten seats for the load script's ten virtual users, one owner and nine admins.
  *
  *   node_modules/.bin/tsx scripts/load/seed-perf-fixture.ts --database-url <owner-role url> --out <file>
  *
@@ -15,13 +15,14 @@
  *
  * Two kinds of writes:
  *  - Through the app's own data functions, as the routes call them (requestDigest({ path, body })): decision_versions and
- *    decision_evidence (DEC-a's saveDecision), findings (FND-a's onShortfallSaved, inside saveDecision's transaction, for
- *    each 'partly' version; under content that uses area findings, area findings and finding_lines instead), evidence and evidence_blobs (EVD's createFileEvidence), stage_reviews (REV-b's
- *    openStageReview) and seals (REV-a's sealStageReview).
- *  - Through the owner role (K0a's record fixture builder, __tests__/helpers/recordFixture.ts, and testDb), because no
+ *    decision_evidence (saveDecision), findings (onShortfallSaved, inside saveDecision's transaction, for
+ *    each 'partly' version; under content that uses area findings, area findings and finding_lines instead), evidence and
+ *    evidence_blobs (createFileEvidence), stage_reviews (openStageReview) and seals (sealStageReview).
+ *  - Through the owner role (the record fixture builder, __tests__/helpers/recordFixture.ts, and testDb), because no
  *    app function creates them: users and consent_records (an account is made by the invitation flow, with the person's
- *    own password), organizations, memberships and organization_agreements (an organisation is made by ORG's
- *    administrator definer from an invitation), and projects (made inside route 23's handler). The seeder also sets every
+ *    own password), organizations, memberships and organization_agreements (an organisation is made by the
+ *    administrator definer from an invitation), and projects (made inside the POST handler of
+ *    `app/api/v1/orgs/[slug]/projects/route.ts`). The seeder also sets every
  *    seat's users."passwordHash" to the run's one password, and writes the eight further admin seats the way the builder
  *    writes a seat, because the builder makes one seat per role.
  *
@@ -44,9 +45,9 @@ import type { FixtureManifest } from '../../e2e/fixtures/manifest';
 export interface PerfScale { projects: number; stages: readonly Stage[]; versionsPerQuestion: number;
   findingsPerProject: number; evidenceFilesPerProject: number; sealsPerStage: number }
 export const PERF_FIXTURE: PerfScale = { projects: 3, stages: ['pre-processing', 'in-processing', 'post-processing'],
-  versionsPerQuestion: 5, findingsPerProject: 60, evidenceFilesPerProject: 40, sealsPerStage: 3 };   // SRS line 3208, read as above; the CLI always seeds this
+  versionsPerQuestion: 5, findingsPerProject: 60, evidenceFilesPerProject: 40, sealsPerStage: 3 };   // the CLI always seeds this
 export const PERF_REDUCED: PerfScale = { projects: 1, stages: ['pre-processing'], versionsPerQuestion: 5,
-  findingsPerProject: 10, evidenceFilesPerProject: 5, sealsPerStage: 2 };      // the always-on test only (R17-15): one project, one stage
+  findingsPerProject: 10, evidenceFilesPerProject: 5, sealsPerStage: 2 };      // the always-on test only: one project, one stage
 export const PERF_ORG_LABEL = 'perf-fixture';   // buildOrg's label: the slug starts 'fixture-org-perf-fixture-'
 export class Refused extends Error {}           // the CLI prints its message and exits 2
 /** A self-check of the seeder failed; its message is the seeder's own and holds no url, so the CLI prints it. */
@@ -64,7 +65,7 @@ export function assertLoopbackDatabaseUrl(url: string, name?: string): void {
   } catch {
     throw new Refused(`refused: ${what} must name a loopback host (localhost, 127.0.0.1 or ::1), not a url`);
   }
-  // node-postgres reads host and hostaddr from the query string and lets them replace the url's host (R17-9).
+  // node-postgres reads host and hostaddr from the query string and lets them replace the url's host.
   if (u.searchParams.has('host') || u.searchParams.has('hostaddr')) {
     throw new Refused(`refused: ${what} must name a loopback host, and its query string must not set host or hostaddr`);
   }
@@ -243,7 +244,7 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   // 6. The record, in each project, through the app's data functions.
   const today = new Date().toISOString().slice(0, 10);
   const shortfallIds = new Set(nonGate.slice(0, scale.findingsPerProject).map((q) => q.id));
-  // Findings release (design §6.3, §6.9): under content that uses area findings, each Partly save adds a line, and the
+  // Under content that uses area findings, each Partly save adds a line, and the
   // project holds one area finding per (stage, primary area) those saves name; otherwise each raises a shortfall finding.
   const byArea = usesAreaFindings(content);
   const areasPerProject = new Set(nonGate.slice(0, scale.findingsPerProject).map((q) => `${q.stage}:${q.primaryArea}`)).size;
@@ -298,7 +299,7 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   }
 
   // The rows the app's functions wrote, counted, against what was sent: a shortfall that raised no finding, or a write
-  // that stored nothing, is a fixture that does not hold SRS line 3208's counts, so it is refused here, not printed.
+  // that stored nothing, is a fixture that does not hold NFR-PERF-04's counts, so it is refused here, not printed.
   const n = async (sql: string) => Number((await testDb.$queryRawUnsafe<Array<{ n: bigint }>>(sql, fx.org.id))[0].n);
   const counted = {
     decisionVersions: await n(`select count(*) n from decision_versions v join projects p on p.id = v."projectId" where p."orgId" = $1`),

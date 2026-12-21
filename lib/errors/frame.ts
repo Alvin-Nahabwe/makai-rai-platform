@@ -1,12 +1,11 @@
 import type { CSSProperties } from 'react';
 
 /**
- * The gate frame's look for the root not-found page (plan 1B Task 14; ruling L5-18 and the owner's ruling of 15 November,
- * after lane 7's measurement): `app/not-found.tsx` and the card `components/layout/NotFoundCard.tsx` draws, the card the
- * signed-in group's not-found page shows too. Every page's first load lists the root not-found's entry, so it cannot
- * import GateFrame, whose sign-out would put the kit's Button and the drafts code on every page, or gate.css, which would
- * put the frame's stylesheet on every page. These inline styles are rendered on the server into the 404 page's HTML only
- * (measured: no route's first-load JavaScript or CSS changed). Role tokens only, no literal colour, no stylesheet.
+ * The gate frame's look for the root not-found page: `app/not-found.tsx` and the card `components/layout/NotFoundCard.tsx`
+ * draws, the card the signed-in group's not-found page shows too. Every page's first load lists the root not-found's entry,
+ * so it cannot import GateFrame, whose sign-out would put the kit's Button and the drafts code on every page, or gate.css,
+ * which would put the frame's stylesheet on every page. These inline styles are rendered on the server into the 404 page's
+ * HTML only (measured: no route's first-load JavaScript or CSS changed). Role tokens only, no literal colour, no stylesheet.
  * `app/error.tsx` keeps its own look for now: in a client boundary these strings would be JavaScript on every page
  * (measured +1.4 KB), so the error page is framed in a later release.
  *

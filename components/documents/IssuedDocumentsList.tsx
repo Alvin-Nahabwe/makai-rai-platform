@@ -10,13 +10,13 @@ import { NO_DOCUMENTS_LINE } from './GenerateDocumentForm';
 import './Documents.css';
 
 /**
- * The documents issued from one review, newest first (S-18, W-9; FR-DOC-04, M-35). Each item names the type, then a description list
- * of the seal it came from, the issue date, who issued it and the short fingerprint (lane 6 row S9, C 318: a list of facts in place of a
- * line joined with " · "; the list of documents keeps its structure); the download shows its size (UX-20). The first item's
- * "Fingerprint" carries its definition (spec 6; ruling X-5: the list shows once, and only the issued notice above it can use the word
- * first). A document made from
- * an older seal says "A later seal exists"; a withdrawn one says so with its reason; one whose bytes the operator erased has no
- * download. The reason is team text and is shown as text. "Copy as text" and "Withdraw" are DOC-b's slot.
+ * The documents issued from one review, newest first (S-18, W-9; FR-DOC-04, M-35). Each item names the type, then a
+ * description list of the seal it came from, the issue date, who issued it and the short fingerprint (a list of facts in
+ * place of a line joined with " · "; the list of documents keeps its structure); the download shows its size (UX-20). The
+ * first item's "Fingerprint" carries its definition (the list shows once, and only the issued notice above it can use the
+ * word first). A document made from an older seal says "A later seal exists"; a withdrawn one says so with its reason; one
+ * whose bytes the operator erased has no download. The reason is team text and is shown as text. "Copy as text" and
+ * "Withdraw" come from DocumentActions.
  */
 const L = DOCUMENTS_COPY.list;
 

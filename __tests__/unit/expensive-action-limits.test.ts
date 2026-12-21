@@ -3,10 +3,9 @@ import { NextRequest } from 'next/server';
 import { checkRateLimit, resetRateLimitStore } from '../../lib/rate-limit';
 
 /**
- * NFR-SEC-20 (SRS line 3009), "Verified by": the actions that cost the most server time are limited per account, an
+ * NFR-SEC-20, "Verified by": the actions that cost the most server time are limited per account, an
  * hour at a time: documents (issues and previews together) 10, seals 20, seal checks 20, team exports 3 and personal
- * exports 3. K0b added the keys (contract "Rate-limit keys"); this proves them. The two concurrent team exports
- * (`export_busy`) are EXP's.
+ * exports 3. This file proves those limits. The two concurrent team exports (`export_busy`) are not covered here.
  *
  * The proxy case signs the session as u1 through `getToken`, which is stubbed: the limiter keys on the token's id.
  */

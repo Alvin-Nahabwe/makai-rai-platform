@@ -22,7 +22,7 @@ type WindowLike = { location: { hash: string }; history: { replaceState: (data: 
 /**
  * The token from E-03's link (`/reset-password#token=<64 hex>`), read once, and the address bar set back to
  * `/reset-password` before any request, so the token is never in a request line, a log, the history or a Referer
- * (NFR-OBS-01; obligation B9). Null when the page was opened without one.
+ * (NFR-OBS-01). Null when the page was opened without one.
  */
 export function takeResetToken(win: WindowLike): string | null {
   const m = /^#token=([0-9a-f]{64})$/.exec(win.location.hash);
@@ -30,7 +30,7 @@ export function takeResetToken(win: WindowLike): string | null {
   return m ? m[1] : null;
 }
 
-/** Sends the token and the new password in the body of route 34. */
+/** Sends the token and the new password in the body of `/api/password-reset/complete`. */
 export async function setNewPassword(fetchImpl: typeof fetch, token: string, newPassword: string): Promise<ResetState> {
   let res: Response;
   try {
@@ -70,7 +70,7 @@ export interface ResetPasswordViewProps {
 /**
  * S-03's markup for a given state: one "New password" field (no confirm field), Show, and **Set password**. The page's
  * AuthCard holds the heading. The assertive region stays first here, not beside the button as on S-01 and S-02: a 410
- * turns the form into M-22 in that same element (ruling T16-6, pinned by __tests__/unit/auth-pages.test.tsx).
+ * turns the form into M-22 in that same element (pinned by __tests__/unit/auth-pages.test.tsx).
  */
 export function ResetPasswordView(v: ResetPasswordViewProps) {
   // Checked before the token: the token is forgotten once the password is set, and that must not read as a dead link.
@@ -148,7 +148,7 @@ export const resetTokenStore = {
     return takenToken;
   },
   getServerSnapshot: (): undefined => undefined,
-  /** After the link was used or refused: a later visit without a link shows M-22, never the old token (C4 CR-6). */
+  /** After the link was used or refused: a later visit without a link shows M-22, never the old token. */
   forget: (): void => {
     takenToken = null;
   },
@@ -172,7 +172,7 @@ export function ResetPasswordClient() {
     if (!token) return;
     setState({ kind: 'sending' });
     const next = await setNewPassword(fetch, token, password);
-    // The state first, then the token is forgotten (C4 m4): a render in between shows the done notice, never M-22.
+    // The state first, then the token is forgotten: a render in between shows the done notice, never M-22.
     setState(next);
     if (next.kind === 'done' || next.kind === 'unusable') resetTokenStore.forget();
     if (next.kind === 'done') router.push('/login?passwordChanged=1');

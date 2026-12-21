@@ -15,8 +15,8 @@ import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
 /**
- * What the issued documents print where the app has a word (walk finding S1, item 1), and how a field with several
- * sources prints a gap beside a value (S1, item 2; the owner's decision of 14 November 2026, 22:24 EAT).
+ * What the issued documents print where the app has a word, and how a field with several
+ * sources prints a gap beside a value.
  */
 
 const content: LoadedContent = loadContent('0.0.1-fixture');
@@ -73,7 +73,7 @@ describe('item 1: the words the app has, not the stored keys', () => {
       const r = resolveFields(modelCardMap, snapshot({}, { metadata: { aiSystemType: value } }), {});
       expect(text(r, 'MC-03')).toBe(`${label}\n${PROJECT_MARK}`);
     }
-    // The walk's case, in so many words.
+    // The `nlp` value, in so many words.
     expect(text(resolveFields(modelCardMap, snapshot({}, { metadata: { aiSystemType: 'nlp' } }), {}), 'MC-03')).toBe(`Natural language processing\n${PROJECT_MARK}`);
   });
 

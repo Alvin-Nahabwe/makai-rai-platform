@@ -12,9 +12,9 @@ import { REVIEW_COPY } from '../lib/review/copy';
 
 /**
  * J-08 and the S-16 / S-17 states (FR-REV-01, 02, 03, 05; UX-18, UX-31, M-28; NFR-A11Y-02, NFR-A11Y-05). The fixture
- * organisation of e2e/fixtures/manifest.ts; decisions are seeded through DEC-a's route with the seat's own session.
- * S-10 does not render the review slot until PRJ merges, so J-08 starts at the open form's address (S-16's form), as
- * S-10's "Open a stage review" link will open it.
+ * organisation of e2e/fixtures/manifest.ts; decisions are seeded through POST /api/v1/orgs/<slug>/projects/<id>/decisions
+ * with the seat's own session. J-08 starts at the open form's address (S-16's form), the address S-10's
+ * "Open a stage review" link opens.
  */
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as FixtureManifest;
 const org = manifest.orgs[0];
@@ -68,7 +68,7 @@ test('FR-REV-01 FR-REV-02 FR-REV-03 FR-REV-05 M-28 NFR-A11Y-02: J-08 by keyboard
   test.setTimeout(120_000);
   const p = await newProject(baseURL!, `J-08 ${randomUUID().slice(0, 8)}`);
   await signIn(page, 'admin');
-  // NFR-PRIV-04 (obligation B5, C4 SC-3): no request of the journey carries the note in its address.
+  // NFR-PRIV-04: no request of the journey carries the note in its address.
   const urls: string[] = [];
   page.on('request', (req) => urls.push(req.url()));
   await page.goto(`/orgs/${org.slug}/projects/${p.id}/reviews/new?stage=pre-processing`);
@@ -77,7 +77,7 @@ test('FR-REV-01 FR-REV-02 FR-REV-03 FR-REV-05 M-28 NFR-A11Y-02: J-08 by keyboard
   await expect(page.getByText(REVIEW_COPY.open.count(25, 120))).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pre-processing review 1');
-  // S5 (C 7): the facts are a description list; the note is the value after its term.
+  // The facts are a description list; the note is the value after its term.
   await expect(page.getByRole('term').filter({ hasText: REVIEW_COPY.review.facts.preparedFor }).locator('xpath=following-sibling::dd[1]')).toHaveText('Ethics board submission 1');
   await expect(page.getByText(REVIEW_COPY.state.notSealed)).toBeVisible();
   const s16 = page.url();
@@ -112,7 +112,7 @@ test('UX-18: one draft of the stage on this device shows the unsaved-answers lin
   const orgRow = await testDb.organization.findUniqueOrThrow({ where: { slug: org.slug }, select: { id: true } });
   await signIn(page, 'reviewer');
   await page.goto(`/orgs/${org.slug}/projects/${p.id}/reviews/${r.id}`);
-  // One draft of this account for a question of the stage, and one of another account that must not count (B11).
+  // One draft of this account for a question of the stage, and one of another account that must not count.
   await page.evaluate(({ userId, other, orgId, projectId }) => {
     const draft = JSON.stringify({ baseVersionNumber: null, value: { status: 'done' }, savedAt: new Date().toISOString(), savePressedAt: null, retry: { requestId: null, sentBody: null } });
     localStorage.setItem(`makrai.draft.v1:${userId}:${orgId}:${projectId}:q:Q-PP-01`, draft);
@@ -187,7 +187,7 @@ test('FR-REV-03 UX-18: S-17 by address as an assessor shows the refusal line and
   const r = await openReview(baseURL!, p.id);
   await signIn(page, 'assessor');
   const res = await page.goto(`/orgs/${org.slug}/projects/${p.id}/reviews/${r.id}/seal`);
-  expect(res?.status()).toBe(200);   // owner question B21 default
+  expect(res?.status()).toBe(200);
   await expect(page.getByText(REVIEW_COPY.sealPage.refusal)).toBeVisible();
   await expect(page.getByRole('button', { name: REVIEW_COPY.confirm.sealNow })).toHaveCount(0);
 });
@@ -203,7 +203,7 @@ test('UX-31 NFR-A11Y-05: S-16 and S-17 have no serious axe violation at 1280 and
     await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ colorScheme: scheme });
     for (const url of [s16Url, s17Url]) { await page.goto(url); await expectNoSeriousA11yViolations(page, `${url} ${width} ${scheme}`); }
   }
-  // PRJ's archive route is not built yet (PENDING_ROUTES), so the fixture archives the project as the database owner.
+  // The fixture archives the project as the database owner.
   await testDb.project.update({ where: { id: p.id }, data: { archivedAt: new Date() } });
   await page.goto(s17Url);
   await expect(page.getByText(PROJECT_COPY.archivedBanner)).toBeVisible();

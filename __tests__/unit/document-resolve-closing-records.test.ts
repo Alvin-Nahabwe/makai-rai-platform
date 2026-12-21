@@ -9,8 +9,7 @@ import { resolveFields, type DocumentSnapshot, type SealedDecision, type SealedS
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 /**
- * How a closed finding and its closing record print (the coordinator's rulings of 14 November 2026, 21:45 EAT, and the lane
- * lead's readings of the same day). A closing record is the row `closeByDecision` writes: kind decision_changed or
+ * How a closed finding and its closing record print. A closing record is the row `closeByDecision` writes: kind decision_changed or
  * decision_withdrawn, version 1, done, no text and no tombstone on it. It is not a mitigation: it prints as one line under its
  * finding, "Closed by <who entered it> on <the UTC day it was received>.", then the cause the record supports, or none.
  * Snapshots by hand, fixture ids only.
@@ -104,7 +103,7 @@ const fieldText = (r: ReturnType<typeof resolveFields>, id: string) => r.fields.
 const plan = (findings: F[], o?: Opts) => resolveFields(mp, snap('mitigation_plan', 'pre-processing', findings, o), {});
 const card = (findings: F[], o?: Opts) => resolveFields(mc, snap('model_card', 'in-processing', findings, o), {});
 
-// The walk's mitigation plan (issued 14 Nov 2026 22:17 EAT), as a snapshot.
+// A mitigation plan issued on 14 Nov 2026 22:17 EAT, as a snapshot.
 const WALK: F[] = [
   { id: 'f-08', questionId: 'Q-PP-08', state: 'open', mitigations: [
     { id: 'mv-08a', seq: 1, what: 'Write the data source register and file it with the ethics application.', owner: 'Olive Owner', due: '2027-01-15', status: 'planned' },

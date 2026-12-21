@@ -7,7 +7,7 @@ import { load as loadYaml } from 'js-yaml';
 import { afterEach, expect, it } from 'vitest';
 
 /**
- * NFR-PERF-01 (SRS line 3189): first-load JavaScript is at most 160 KB gzip for a public page and 190 KB for a
+ * NFR-PERF-01: first-load JavaScript is at most 160 KB gzip for a public page and 190 KB for a
  * signed-in one. `scripts/measure_first_load.mjs <.next>` measures every route of a build and exits 1 above the
  * budget. Each case writes a small fake `.next` directory (a `build-manifest.json`, chunk files and two
  * `page_client-reference-manifest.js` files in the shape Next 16 writes) and runs the script on it, so the
@@ -153,8 +153,8 @@ it('NFR-PERF-01: a build within budget exits 0, polyfills and CSS are not counte
 });
 
 it('NFR-PERF-01: S-05 sits in the signed-in group but is a public page, so it is held to 160 KB while its neighbours keep 190', () => {
-  // SRS line 3189: every public page (S-01 to S-06, S-28) is held to 160 KB. S-05, the acceptances page, is at
-  // app/(gate)/acceptances/page.tsx (contract S-05 row), so the group of the route directory cannot tell.
+  // Every public page (S-01 to S-06, S-28) is held to 160 KB. S-05, the acceptances page, is at
+  // app/(gate)/acceptances/page.tsx, so the group of the route directory cannot tell.
   expect(Number(MID_KB)).toBeGreaterThan(160);
   expect(Number(MID_KB)).toBeLessThan(190);
   const r = run([fakeBuild({ dashboard: false, midRoutes: true }), '--exceptions', exceptionsFile([])]);

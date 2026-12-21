@@ -1,8 +1,8 @@
 /**
- * The words of the three project writers' outcomes (audit B rows 53 to 67 and 370 to 375, as plan 1A Task 17 rules
- * them): the refusal lines and the error summary of lib/projects/writeRefusal.ts, and the words of Archive and
- * Unarchive. Client importers: components/project/ProjectForm.tsx (through writeRefusal.ts), ArchiveProjectControl.tsx
- * and UnarchiveProjectButton.tsx.
+ * The words of the three project writers' outcomes: the refusal lines and the error summary of
+ * lib/projects/writeRefusal.ts, and the words of Archive and Unarchive. Client importers:
+ * components/project/ProjectForm.tsx (through writeRefusal.ts), ArchiveProjectControl.tsx and
+ * UnarchiveProjectButton.tsx.
  */
 export const PROJECT_WRITE_COPY = Object.freeze({
   forbidden: 'You can no longer change this project. Ask an Owner or Admin if you need to.',
@@ -37,7 +37,7 @@ export const PROJECT_WRITE_COPY = Object.freeze({
     lost: 'Not unarchived yet. We did not get a reply in time, so it may already be unarchived. Select Retry. It will not unarchive twice.',
     failed: 'Not unarchived. Something went wrong. Please try again.',
     retry: 'Retry',
-    /** After a 204, or a 409 that means another person unarchived it first: said in the list's status line (design review 16). */
+    /** After a 204, or a 409 that means another person unarchived it first: said in the list's status line. */
     unarchived: (project: string) => `${project} is active again. Your team can change it.`,
   }),
 });

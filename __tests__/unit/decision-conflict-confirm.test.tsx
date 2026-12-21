@@ -7,7 +7,7 @@ import { conflictText } from '@/lib/question/saveOutcome';
 import { DECISION_FORM_COPY, discardConsequence, discardedLine } from '@/lib/decision/form/copy';
 
 /**
- * The conflict view (owner, 27 Nov 2026, boxes 2, 4 and 5 of Task 5): Discard confirms in place (Cancel first, then the destructive
+ * The conflict view: Discard confirms in place (Cancel first, then the destructive
  * "Discard my version"), saying what goes, any upload that stops, that it cannot be undone and that the saved version stays; the lead
  * says the newer version stays in the history whichever button is selected; an empty reason prints "None" on both sides. The press
  * through the confirm is driven in the browser (e2e/decision-conflict.spec.ts): this repository's unit tests have no DOM.
@@ -58,7 +58,7 @@ describe('the neutral line after "Edit my version" (owner, 27 Nov 2026, "Version
     expect(at({ userId: 'u-j', name: 'Joseph K.', formerMember: true })).toBe('Version 2 is the current decision, saved by Joseph K. (former member). Your version is not saved yet.');
     expect(at({ userId: 'u-x', name: 'Deleted user', formerMember: true })).toBe('Version 2 is the current decision, saved by Deleted user. Your version is not saved yet.');
     expect(at({ userId: 'u-me', name: 'Amina N.', formerMember: false })).toBe('Version 2 is the current decision, saved by you. Your version is not saved yet.');
-    // Ruling P78: a name ending in a period gives one period, not two.
+    // A name ending in a period gives one period, not two.
     expect(at({ userId: 'u-j', name: 'Joseph K.', formerMember: false })).toBe('Version 2 is the current decision, saved by Joseph K. Your version is not saved yet.');
     // Only for an answer: a withdrawal has no saved line to replace.
     expect(neutralSavedLine({ ...V2, status: 'withdrawn' }, 'u-me')).toBeNull();

@@ -26,7 +26,7 @@ export const styles = StyleSheet.create({
   provenance: { fontSize: 8.5, color: '#333333', marginTop: 2 },
   footer: { position: 'absolute', left: 44, right: 44, bottom: 28, borderTopWidth: 0.5, borderTopColor: '#555555', paddingTop: 6 },
   footerLine: { fontSize: 8, lineHeight: 1.3 },
-  // A draft's line is boxed and repeats at the top of every page, so one page printed or photographed alone still reads as a draft (anti-goal 1).
+  // A draft's line is boxed and repeats at the top of every page, so one page printed or photographed alone still reads as a draft.
   draftHeader: { position: 'absolute', left: 44, right: 44, top: 16, borderWidth: 0.75, borderColor: '#333333', paddingVertical: 3, paddingHorizontal: 6 },
   draftHeaderLine: { fontSize: 9, lineHeight: 1.3 },
 });
@@ -37,7 +37,7 @@ export type Stamp = RenderInput['stamp'];
 /** The footer lines, top to bottom, with no sealed note in a draft and no fingerprint anywhere in one. */
 export function footerLinesOf(stamp: Stamp, title: string): string[] {
   switch (stamp.kind) {
-    // The sealed note names as many seals as the document drew on (lane 6 row D18): `stamp.seals` are the seals its fields used.
+    // The sealed note names as many seals as the document drew on: `stamp.seals` are the seals its fields used.
     case 'issued': return [`${title}, issued ${utcSecond(stamp.issuedAt)}`, STATEMENT, sealedNote(stamp.seals.length)];
     case 'draft': return [`${title} \u00b7 ${draftLine(stamp.takenAt)}`, STATEMENT];
   }
@@ -114,8 +114,8 @@ export function fieldDocumentPage(input: RenderInput, title: string): { page: Re
     );
   });
 
-  // A draft that leaves recorded answers out says so under its head, whether it is downloaded alone or in the whole report (fix wave
-  // item 10; silent-failure audit I3). Never on an issued document.
+  // A draft that leaves recorded answers out says so under its head, whether it is downloaded alone or in the whole report.
+  // Never on an issued document.
   const omittedLine = input.stamp.kind === 'draft' && input.stamp.omitted > 0 ? WORKING_REPORT_PAGE.omitted(input.stamp.omitted) : null;
   const omittedNote = omittedLine === null ? [] : [<Text key="omitted" style={styles.note}>{omittedLine}</Text>];
   const { page, header } = framedPage(input.stamp, title, [...pageHead(title, input, printer), ...omittedNote, ...body]);

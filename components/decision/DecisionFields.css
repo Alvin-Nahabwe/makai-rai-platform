@@ -24,17 +24,17 @@
 }
 
 /*
- * R3 (owner, 15 Nov 2026; the sketch's .opts): the status, or the personal data answer, as short cards in two columns,
- * each the radio, the mark and the word, 44 px high; chosen, a 2 px border in the selected colour and its tint, the mark
- * still beside the word, so the choice never rests on colour alone. RadioCards renders the sentences after the grid
- * (helpBelow), in option order, and one shows: the sentence of the card that has focus, or else of the chosen card, or
- * none. A hidden sentence still describes its radio (aria-describedby names it). Where :has() does not work, all show.
- * The rules pair the nth card with the nth sentence: four options at most, every one with its sentence (STATUS_OPTIONS,
- * SCOPE_OPTIONS); an option without one would shift the pairs.
+ * The status, or the personal data answer, as short cards in two columns, each the radio, the mark and the word, 44 px
+ * high; chosen, a 2 px border in the selected colour and its tint, the mark still beside the word, so the choice never
+ * rests on colour alone. RadioCards renders the sentences after the grid (helpBelow), in option order, and one shows: the
+ * sentence of the card that has focus, or else of the chosen card, or none. A hidden sentence still describes its radio
+ * (aria-describedby names it). Where :has() does not work, all show. The rules pair the nth card with the nth sentence:
+ * four options at most, every one with its sentence (STATUS_OPTIONS, SCOPE_OPTIONS); an option without one would shift
+ * the pairs.
  */
 .decision-fields__choice .ui-radio-cards__list {
   /* Two columns (never three) while a card keeps 10rem, else one: a per-question label (up to 40 characters) wraps inside its card at
-     320 px and at 200% zoom instead of being squeezed (critique P1 4, Review Focus 4). Same pattern as RadioCards columns=2. */
+     320 px and at 200% zoom instead of being squeezed. Same pattern as RadioCards columns=2. */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(10rem, calc((100% - var(--space-2)) / 2))), 1fr));
 }
 
@@ -85,10 +85,10 @@
 }
 
 /*
- * One row (the sketch's .row): Decided by beside Decided on, both from the top; the date's three boxes sit in the row and
- * its Today and "Same date as" buttons wrap under them inside its column. Design finish review M2: the chosen name never
- * wraps or is cut, so Decided by keeps at least 16rem; side by side needs that, the gap, and room for the three boxes and
- * one shortcut on its line (about 25rem), so below 42rem of the fields the two stack, each the fields' width.
+ * One row: Decided by beside Decided on, both from the top; the date's three boxes sit in the row and its Today and "Same
+ * date as" buttons wrap under them inside its column. The chosen name never wraps or is cut, so Decided by keeps at least
+ * 16rem; side by side needs that, the gap, and room for the three boxes and one shortcut on its line (about 25rem), so
+ * below 42rem of the fields the two stack, each the fields' width.
  *
  * The row wraps by its own width, not by a container query or viewport bands: with .decision-fields as an
  * inline-size container, Chrome 158 sometimes left Status, Reason and this row with computed display but no layout box
@@ -116,11 +116,10 @@
 }
 
 /*
- * Design finish review M3: the two "Same date as" shortcuts are conveniences, so they are quiet, as the kit's quiet
- * button (no fill, no border, the link colour, underlined), in small type so each keeps one line in the card; Today, the
- * first button, stays the date's one bordered button. They stay native buttons, in the tab order, with their words
- * (DateField draws every button after Today from `shortcuts`). On a screen too narrow for a shortcut's words they wrap
- * rather than being cut.
+ * The two "Same date as" shortcuts are conveniences, so they are quiet, as the kit's quiet button (no fill, no border,
+ * the link colour, underlined), in small type so each keeps one line in the card; Today, the first button, stays the
+ * date's one bordered button. They stay native buttons, in the tab order, with their words (DateField draws every button
+ * after Today from `shortcuts`). On a screen too narrow for a shortcut's words they wrap rather than being cut.
  */
 .decision-fields .ui-date__actions > .ui-button ~ .ui-button {
   border-color: transparent;
@@ -138,9 +137,9 @@
 }
 
 /*
- * Design finish review m3: "(required)" in the label's own weight and ink (bold, --color-ink, as .ui-field__label and the
- * legends) after every label of the card, as it is inside the personal data question's legend ("Answer (required)",
- * whose words the legend holds as one text, pinned by a protected test).
+ * "(required)" in the label's own weight and ink (bold, --color-ink, as .ui-field__label and the legends) after every
+ * label of the card, as it is inside the personal data question's legend ("Answer (required)", whose words the legend
+ * holds as one text, pinned by a protected test).
  */
 .decision-fields .ui-field__required {
   font-weight: var(--font-weight-bold);
@@ -154,8 +153,8 @@
 }
 
 /*
- * Lead's ruling D5: inside the card the groups keep the sketch's 16 px between them (its fieldset, textarea and .row
- * margins), not the kit's 24 px; the hint lines under a field keep their 8 px above the next group's 16.
+ * Inside the card the groups keep 16 px between them, not the kit's 24 px; the hint lines under a field keep their 8 px
+ * above the next group's 16.
  */
 .decision-fields .ui-radio-cards,
 .decision-fields .ui-checkbox-group,
@@ -169,7 +168,7 @@
   margin-block-end: var(--space-4);
 }
 
-/* The date's hint (lead's ruling D3): under the row, one line of small type; every date box names it. */
+/* The date's hint: under the row, one line of small type; every date box names it. */
 .decision-fields__date-hint {
   margin: calc(-1 * var(--space-2)) 0 var(--space-4);
   font-size: var(--font-size-small);
@@ -183,9 +182,9 @@
 }
 
 /*
- * Who and when as one line (answer cost 4; the owner's "Default who and when", 22 Nov 2026): "Decided by you, 22 Nov 2026 ·
- * Change". The line and the kit's quiet Change button share a row and wrap under each other on a narrow screen; the
- * fields' usual space follows. The button keeps the kit's own target size.
+ * Who and when as one line: "Decided by you, 22 Nov 2026 · Change". The line and the kit's quiet Change button share a
+ * row and wrap under each other on a narrow screen; the fields' usual space follows. The button keeps the kit's own
+ * target size.
  */
 .decision-fields__who-when {
   display: flex;

@@ -38,7 +38,7 @@ export type Heard = { page: QuestionPanelData | null; newest: DecisionVersionVie
 
 /**
  * The one name source of the decision form. `prev` once the form holds `page` and `newest`, each heard when it is a
- * new object, as it arrives (ruling P61: for each account, the name shown is the one the server sent last, by arrival). A new page
+ * new object, as it arrives (for each account, the name shown is the one the server sent last, by arrival). A new page
  * gives every name it carries: its viewer, its listed members, its `formerDeciders` and its current version's decider and author
  * (who entered it); a new `newest` (a version a save's reply named, even one the page already holds) gives its decider and author.
  * One source never re-hears the other: page data arriving after a reply wins over the reply's names, and a reply arriving after
@@ -104,11 +104,11 @@ export function panelWithLatestNames(panel: QuestionPanelData, names: readonly N
  * - `held`, the account ids of departed deciders the form has shown as the chosen one since it was last drawn from saved data
  *   (DecisionForm `heldDeciders`): one pick of someone else does not take them off the list;
  * - everyone the page names as having decided an earlier version of this question and since left (`data.formerDeciders`), in
- *   every state of the page (DEP-LIST, owner 27 Nov 2026), which replaces ruling P38's narrower list after "Discard my version".
+ *   every state of the page, "Discard my version" included.
  * Each is named by the latest name the server sent for that account in this tab: `names` (DecisionForm, `heardNames`), then the
  * page (`data.formerDeciders`), then the name the version carried. "Latest" is by arrival: page data read before an account was
  * deleted but arriving after a reply that named it "Deleted user" brings the earlier name back until the next save or reload
- * (ruling P68; FR-EXP-03 asks for "Deleted user"). Nothing names a member who left without deciding a version: they are listed with no name
+ * (FR-EXP-03 asks for "Deleted user"). Nothing names a member who left without deciding a version: they are listed with no name
  * ("a former member"). Two deleted accounts both read "Deleted user" (FR-EXP-03 keeps no other name for them).
  */
 export function departedDeciders(
@@ -126,7 +126,7 @@ export function departedDeciders(
   add(opened);
   if (chosen?.kind === 'member') add({ userId: chosen.userId, name: null });
   for (const userId of held) add({ userId, name: null });
-  // DEP-LIST (owner, 27 Nov 2026: "always offer everyone who decided an earlier version, from names the server sends"): whatever
+  // Always offer everyone who decided an earlier version, from names the server sends: whatever
   // the page's history (a reload whose draft names someone else, a save that named someone else, "Discard my version").
   for (const f of data.formerDeciders ?? []) add(f);
   return out;

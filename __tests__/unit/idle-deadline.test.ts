@@ -7,10 +7,10 @@ import { readSessionDeadlines } from '@/lib/auth/idleDeadline';
 import { requireAuthSecret } from '@/lib/auth/secret';
 
 /**
- * UX-43 (SRS line 2645): the idle warning follows the session cookie's own expiry, which only
+ * UX-43: the idle warning follows the session cookie's own expiry, which only
  * sign-in and a read of GET /api/auth/session move (@auth/core 0.41.3 lib/actions/session.js:21-52).
  * `readSessionDeadlines` is the one server function that decrypts the cookie for that purpose, and it
- * hands back two numbers and nothing else (ADR-0002; NFR-SEC-07, SRS line 2937). The test file is
+ * hands back two numbers and nothing else (ADR-0002; NFR-SEC-07). The test file is
  * outside the scan of app/** and lib/** (__tests__/lint/no-raw-session-token.test.ts), so it can use `encode`
  * from next-auth/jwt to make cookies the app would write.
  */
@@ -105,8 +105,8 @@ describe('who imports the deadline reader', () => {
   const importsDeadline = (source: string) => /from\s+['"](@\/lib\/auth\/idleDeadline|(\.{1,2}\/)+(lib\/)?(auth\/)?idleDeadline)['"]/.test(source);
 
   it('UX-43 NFR-SEC-07: only server pages import lib/auth/idleDeadline.ts, and no client component does', () => {
-    // The file reads the session cookie, so it must stay out of the client bundle (it is "server only" in
-    // the contract). The importers are the signed-in layout and the not-found page; the gate group's layout
+    // The file reads the session cookie, so it must stay out of the client bundle.
+    // The importers are the signed-in layout and the not-found page; the gate group's layout
     // (S-05, S-29 and S-07) and Help's layout render the warning too, so they are allowed and not required.
     const importers = files.filter((f) => f !== 'lib/auth/idleDeadline.ts' && importsDeadline(readFileSync(f, 'utf8'))).sort();
     const allowed = ['app/(authenticated)/layout.tsx', 'app/(gate)/layout.tsx', 'app/help/layout.tsx', 'app/not-found.tsx'];

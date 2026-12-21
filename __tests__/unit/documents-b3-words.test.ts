@@ -15,7 +15,7 @@ import { parseDocumentRequest } from '@/lib/data/documents';
 import { ValidationFailed } from '@/lib/http/errors';
 
 /**
- * Lane 6, builder B3: the words documents and downloaded records print, as the sweep rules them. Printed words
+ * The words documents and downloaded records print. Printed words
  * change only for documents issued from now on: an issued PDF is stored and never rendered again.
  */
 
@@ -73,7 +73,7 @@ const currentWords = (q: string) => runningContent().questions.get(q)!.text;
 describe('B3 rows A1, A2: erased text and files, at the organisation\'s request (documents are read by outsiders: "the", not "your")', () => {
   it('A1: an erased text reads "Text erased on <date> at the organisation\'s request."', () => {
     expect(docTextErasedLine('2026-11-04')).toBe("Text erased on 4 Nov 2026 at the organisation's request.");
-    // On a screen (components/decision/**) the same line speaks to a member: the vocabulary term `erased` (coordinator's ruling, 15 Nov 2026).
+    // On a screen (components/decision/**) the same line speaks to a member: the vocabulary term `erased`.
     expect(textErasedLine('2026-11-04')).toBe("Text erased on 4 Nov 2026 at your organisation's request.");
   });
   it('A2: an erased file reads "<name>: file erased on <date> at the organisation\'s request." and keeps the fingerprint sentence', () => {
@@ -184,7 +184,7 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
   });
   it('Task 6 Step B (design §7.2): the README says what answerLabel holds and when it is empty, under export.json', () => {
     const exportLine = lines.find((l) => l.startsWith('- export.json:'))!;
-    // The owner's wording (27 Nov 2026, "Reviewer's rewrite"); the second sentence unchanged.
+    // The first sentence is a rewrite; the second is unchanged.
     expect(exportLine).toContain("answerLabel is each decision version's answer in the words its question used when the answer was saved. It is empty for a withdrawal and for an answer to the personal data question.");
   });
 });

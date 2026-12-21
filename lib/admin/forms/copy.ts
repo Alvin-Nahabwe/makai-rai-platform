@@ -1,13 +1,12 @@
 /**
- * The words of the MAK-AI administrator's forms (plan 1A Task 19, part 19a; copy audit D rows AD34 to AD126, with the
- * coordinator's answers Q2 to Q7 of 14 November 2026 and the owner's sentence for the create form). Loaded by the five
- * files of `components/admin/` (`CreateOrganisationForm.tsx`, `OwnerInvitationBox.tsx`, `CorrectNameForm.tsx` and
- * `CorrectLegalNameForm.tsx` are client files; `AgreementRecords.tsx` keeps its two history strings inline, ruling Q5)
+ * The words of the MAK-AI administrator's forms. Loaded by the five files of `components/admin/`
+ * (`CreateOrganisationForm.tsx`, `OwnerInvitationBox.tsx`, `CorrectNameForm.tsx` and
+ * `CorrectLegalNameForm.tsx` are client files; `AgreementRecords.tsx` keeps its two history strings inline)
  * and by the organisations list page (`app/(authenticated)/admin/organisations/page.tsx`, a server page) for the
- * invitation state words, so it holds the administrator's form words and nothing else (ruling X-2: a copy module ships
+ * invitation state words, so it holds the administrator's form words and nothing else (a copy module ships
  * whole to every page whose client code imports it). It imports nothing: a length limit comes in as a number, and the
  * email-failed sentences are the copy-link box's (`COPY_LINK_COPY.emailFailed` with the link on the screen,
- * `emailFailedNoLink` without it; answer Q21), which the components put after the outcome words here.
+ * `emailFailedNoLink` without it), which the components put after the outcome words here.
  */
 
 /** The four invitation states (W-10), as the list and the organisations table show them. */
@@ -18,7 +17,7 @@ export const INVITATION_STATE_WORDS = Object.freeze({
   revoked: 'Cancelled',
 });
 
-/** The create screen's link to the organisation it created, whose words its refusals of a resend read (answer Q22). */
+/** The create screen's link to the organisation it created, whose words its refusals of a resend read. */
 const OPEN_ORGANISATION = 'Open the organisation';
 
 // Words several forms share, written once so they stay in step.
@@ -49,7 +48,7 @@ export const ADMIN_FORMS_COPY = Object.freeze({
     creating: 'Creating the organisation...',
     sending: SENDING,
     sent: (email: string): string => `Created. Invitation sent to ${email}.`,
-    /** Followed by the copy-link box's email-failed sentence for the screen (answer Q21). */
+    /** Followed by the copy-link box's email-failed sentence for the screen. */
     createdPrefix: 'Created.',
     alreadyCreated: 'This organisation was already created. Open it to resend the invitation if the email did not arrive.',
     notCreated: 'Not created yet. We did not get a reply, so the organisation may already be created. Select Retry. It will not be created twice.',
@@ -60,7 +59,7 @@ export const ADMIN_FORMS_COPY = Object.freeze({
     notAdmin: 'Not created. This account is not the MAK-AI administrator.',
     other: 'Not created. Reload the page and try again.',
     /**
-     * The link box's resend refused on this screen (answer Q22): a reload shows an empty form here, so where the
+     * The link box's resend refused on this screen: a reload shows an empty form here, so where the
      * organisation page says "Reload the page", this screen points at its link to the organisation.
      */
     resendRefusals: Object.freeze({

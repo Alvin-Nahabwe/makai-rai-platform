@@ -5,7 +5,7 @@ import type { DecisionStatus } from '@/types/record';
 export type Tally = Readonly<Partial<Record<StatusMarkKind, number>>> & { readonly doneNoEvidence?: number };
 
 /**
- * The mark a question shows (spec 7.2's table), in this order:
+ * The mark a question shows, in this order:
  *  1. The personal data question shows the answer mark once it has an answer, else no decision. A decision on it carries
  *     `scopeAnswer` and never a status (lib/decision/rules.ts), so its `status` is not read.
  *  2. Any other question the personal data answer gates does not apply, whatever its own decision says

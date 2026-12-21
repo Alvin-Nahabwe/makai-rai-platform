@@ -16,11 +16,11 @@ export type GateFrameProps =
   | ({ variant: 'public' } & Shared);
 
 /**
- * The gate frame (plan 1B Task 1, lead's ruling L5-1): the Route's rail with no navigation in it. From 1024 px a navy
+ * The gate frame: the Route's rail with no navigation in it. From 1024 px a navy
  * column at the rail's width holds the product name (text, not a link), the route of this door and, signed in, the person's
  * name, Help and Sign out; beside it, on the ground, the page's content in a white card. Below 1024 px the column is a navy
- * band above the card. Nothing in it is orange (spec 7.1), and it links nowhere a gated account cannot go (T1.3): Help is
- * public and shows a gated account the public header, not the rail (R7), and Sign out is the person's own.
+ * band above the card. Nothing in it is orange, and it links nowhere a gated account cannot go: Help is
+ * public and shows a gated account the public header, not the rail, and Sign out is the person's own.
  *
  * `signed-in` is the page's frame in app/(gate): its column is the page's banner and the card sits in the page's one <main>,
  * the skip link's target. Each page renders the frame itself, with its own route, because a layout is not rendered again on
@@ -29,7 +29,7 @@ export type GateFrameProps =
  */
 export function GateFrame(props: GateFrameProps): ReactElement {
   // The public variant is GatePublicFrame's, which a public page may also draw directly without this module's signed-in
-  // sheet and sign-out (S-04, the lean frame, owner, 15 Nov 15:35).
+  // sheet and sign-out (S-04).
   if (props.variant !== 'signed-in') {
     return <GatePublicFrame route={props.route} routeSlot={props.routeSlot} wide={props.wide}>{props.children}</GatePublicFrame>;
   }

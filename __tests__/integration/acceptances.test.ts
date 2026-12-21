@@ -5,9 +5,9 @@ import { buildOrg } from '../helpers/recordFixture';
 import { STUB_LEGAL_TEXTS } from '../helpers/legalStub';
 
 /**
- * Acceptance rows and the missing and offered sets (FR-ACC-03, FR-ACC-04, SRS call 4 at line 5711).
+ * Acceptance rows and the missing and offered sets (FR-ACC-03, FR-ACC-04).
  *
- * The registry is this file's own mock (the vi.hoisted pattern of contract E-6): by default the
+ * The registry is this file's own mock (the vi.hoisted pattern): by default the
  * three stub texts of legalStub.ts, which buildOrg's default accounts accept (fixtureLegalTexts()
  * reads the registry in force), with any kind replaced by the versions a case names through
  * `useRegistry`; `useActualRegistry` switches to the shipped files of data/legal.
@@ -36,7 +36,7 @@ const { missingAcceptances, offeredAcceptances, recordAcceptances, myAcceptances
 const stub = (k: string) => STUB_LEGAL_TEXTS.find((t) => t.kind === k)!;
 /** What buildOrg's default accounts accepted: the stub version 1 of each kind. */
 const PRIVACY_V1 = stub('privacy');
-/** Task 1's fixture privacy version 2 (published 2026-12-01), loaded by the real loader. */
+/** The fixture privacy version 2 (published 2026-12-01), loaded by the real loader. */
 const PRIVACY_V2 = loadLegalRegistry('__tests__/fixtures/legal').get('privacy')!.find((t) => t.version === '2')!;
 
 function useRegistry(overrides: Partial<Record<LegalTextKind, LegalTextVersion[]>>): void {
@@ -88,7 +88,7 @@ describe('acceptance rows (FR-ACC-03, FR-ACC-04)', () => {
   });
 
   it('FR-ACC-04: v1 accepted, v2 required, v3 offered reads as missing; accepting the current version clears it', async () => {
-    // A required version blocks even when a later offered one is current (ruling on F11): the account never accepted v2.
+    // A required version blocks even when a later offered one is current: the account never accepted v2.
     const fx = await buildOrg();                       // accepted privacy v1
     const userId = fx.members.owner.userId;
     const v3: LegalTextVersion = { ...PRIVACY_V2, version: '3', publishedOn: '2027-01-01', sha256: 'c'.repeat(64), acceptance: 'offered' };

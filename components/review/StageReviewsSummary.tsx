@@ -10,9 +10,9 @@ export type StageReviewsSummaryProps = { orgSlug: string; projectId: string; sta
 
 /**
  * The stage reviews of one stage on S-10 (W-1 "Stage reviews"; FR-REV-01, FR-REV-05): each review's name, its note in
- * brackets, its state in words and "View review"; "No stage review yet." for a stage with none (7.4.2 S-10, SRS line
- * 2379); "Open a stage review" only when `canOpen` (`can(role, 'review:open') && !archived`). Links are native `a`
- * elements. A slot of S-10: PRJ renders it, REV-b fills it.
+ * brackets, its state in words and "View review"; "No stage review yet." for a stage with none (7.4.2 S-10); "Open a
+ * stage review" only when `canOpen` (`can(role, 'review:open') && !archived`). Links are native `a` elements. A slot of
+ * S-10.
  */
 export function StageReviewsSummary({ orgSlug, projectId, stage, reviews, canOpen }: StageReviewsSummaryProps): ReactElement {
   const base = `/orgs/${encodeURIComponent(orgSlug)}/projects/${encodeURIComponent(projectId)}/reviews`;

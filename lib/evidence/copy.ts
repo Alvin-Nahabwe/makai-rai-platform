@@ -1,7 +1,6 @@
 /**
  * The words of evidence: the evidence block, its upload and link lines, the refusals, and the list of a version's
- * evidence (copy audit B rows 252 to 263, 275 to 278, 376 to 392; plan 1A Task 17 and the coordinator's answers Q2, Q8,
- * Q9, Q15 and Q16). Pure strings: the browser modules import this file (the evidence block on the question page and on
+ * evidence. Pure strings: the browser modules import this file (the evidence block on the question page and on
  * the finding page), so it imports nothing, server code least of all.
  *
  * The six `*_TEXT` constants are the refusals of a FILE ("Not uploaded."); the server's 413 message is
@@ -66,7 +65,7 @@ export const EVIDENCE_COPY = Object.freeze({
     notUploadedBefore: 'Not uploaded. ',
     tooLargeAfter: ' is larger than 10 MB. Add a link to where it is kept instead.',
     wrongTypeAfter: ' is not a PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP file.',
-    /** An upload the server refused with 422: the same file cannot succeed, so no Retry (defect 14). */
+    /** An upload the server refused with 422: the same file cannot succeed, so no Retry. */
     notAcceptedBefore: 'Not uploaded: ',
     notAcceptedAfter: ' was not accepted. Check the file, then add it again.',
     closedAfter: ' was not uploaded before the page closed. Choose the file again.',
@@ -79,7 +78,7 @@ export const EVIDENCE_COPY = Object.freeze({
     nameTooLong: (max: number): string => `Use ${max} characters or fewer for the name.`,
     requestIdMissing: 'Something went wrong. Reload the page and try again.',
     chooseKind: 'Choose a file or a link.',
-    /** Under "Add link" while the link's request is out (walk finding B3). */
+    /** Under "Add link" while the link's request is out. */
     adding: 'Adding the link...',
     /** Where a form's save waits for that request (the decision form and the mitigation form). */
     waiting: 'Waiting for the link to be added.',
@@ -97,7 +96,7 @@ export const EVIDENCE_COPY = Object.freeze({
     fileErased: (date: string): string => `. File erased on ${date} at your organisation's request.`,
     /**
      * After a web link's name: the host it really goes to, from the same parse as its href (lib/evidence/format.ts webLink),
-     * so a name cannot claim another site. The same words as lane 1's reading card (QUESTION_COPY.reading.linkTo there).
+     * so a name cannot claim another site. The same words as QUESTION_COPY.reading.linkTo.
      */
     linkTo: (host: string): string => `(${host}, opens another site)`,
     /** A link to the platform's own host (isOwnHost): the host alone, since it does not go to another site. */
@@ -111,14 +110,13 @@ export const EVIDENCE_COPY = Object.freeze({
     zip: 'ZIP',
     office: 'Office document',
   }),
-  /** The decision card (spec 9.3 item 5; design spec D11): the question's own examples, the stored sentence, and an empty list. */
+  /** The decision card: the question's own examples, the stored sentence, and an empty list. */
   examples: 'For example:',
   stored: 'Your file is stored as it is. The platform checks its type and records a fingerprint. It does not open or run the file.',
   noneYet: 'None yet.',
   /**
-   * The decision card's closed disclosure over the accepted types and the stored sentence (lead's ruling D4, 15 Nov 2026).
-   * "Accepted files", not "What to attach": the question's examples of what to attach sit outside it, visible (review round
-   * 2, A N-1).
+   * The decision card's closed disclosure over the accepted types and the stored sentence.
+   * "Accepted files", not "What to attach": the question's examples of what to attach sit outside it, visible.
    */
   acceptedFiles: 'Accepted files',
 });

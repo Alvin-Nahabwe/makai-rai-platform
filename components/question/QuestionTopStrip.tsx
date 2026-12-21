@@ -22,13 +22,13 @@ import {
 const F = QUESTION_COPY.frame;
 const C = PROJECT_COPY.followUpCounts;
 
-/** The tally's kinds in the kit's order (spec 7.2's table; lib/ui/copy.ts TALLY_WORDS): the sketch's order, with "does not apply" where the kit puts it. */
+/** The tally's kinds in the kit's order (lib/ui/copy.ts TALLY_WORDS), with "does not apply" where the kit puts it. */
 const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'scope_answered', 'no_decision'];
 
 /**
- * The vocabulary entry each tally word is defined by (owner's ruling of 15 November 2026, 11:00: an (i) beside each
+ * The vocabulary entry each tally word is defined by (an (i) beside each
  * defined word). The personal data question's item reads "1 personal data question answered" and its tip defines the
- * personal data question (lane 6's wording ruling, fix round 2; rendered below). "No decision" is defined but marked not
+ * personal data question (rendered below). "No decision" is defined but marked not
  * to be defined at first use (`defineOnFirstUse: false`, which `Definition` refuses), so it gets no tip.
  */
 const DEFINED: Readonly<Partial<Record<StatusMarkKind, DefinedEntry>>> = {
@@ -44,7 +44,7 @@ export type QuestionTopStripProps = {
 /** One count of the follow-up: a link with its term marked, the link described by the term's definition, then its (i). */
 function FollowUpCount({ href, words, of, className, icon, red }: {
   href: string; words: string; of: typeof TERM_FINDING | typeof TERM_MITIGATION; className?: string; icon?: ReactNode;
-  /** A word inside `words` drawn in the overdue red (spec 7.1: red only on the word "overdue" and the clock). */
+  /** A word inside `words` drawn in the overdue red (red only on the word "overdue" and the clock). */
   red?: string;
 }): ReactElement {
   let text: ReactNode = words;
@@ -62,12 +62,12 @@ function FollowUpCount({ href, words, of, className, icon, red }: {
 }
 
 /**
- * The top strip of the question page from 1160px (owner's answer R4; sketch assigned.html `.top`): line 1 the breadcrumb,
+ * The top strip of the question page from 1160px: line 1 the breadcrumb,
  * project › stage › "Question n of N", with the open findings and the overdue mitigations pushed to its right end, each a
  * link only above zero, to the lists StageFollowUpCounts links to; line 2 the stage's tally, one mark, a bold count and
  * the vocabulary's words per kind above zero. Each defined word (finding, mitigation, and the status words the vocabulary
- * defines) carries a TermTip, the owner's ruling of 11:00: the vocabulary's sentence opens on focus and on a press. The
- * sketch puts the counts on the tally's line; with every kind at two digits and its tip that line no longer fits 1280.
+ * defines) carries a TermTip: the vocabulary's sentence opens on focus and on a press. The counts are not on the
+ * tally's line: with every kind at two digits and its tip, that line would not fit 1280.
  * The data is the stage page's (`loadStagePage`), which the page has already read. workspace.css hides it under 1160px,
  * where the position strip does its job.
  */
@@ -83,7 +83,7 @@ export function QuestionTopStrip({ stage, n, total }: QuestionTopStripProps): Re
         { label: STAGE_TITLE[stage.stage], href: `${projectHref}/stages/${stage.stage}` },
         { label: positionWords(n, total) },
       ]} />
-      {/* The follow-up counts sit at the right end of the breadcrumb's row (fix round 1, I1). DOM order is the visual
+      {/* The follow-up counts sit at the right end of the breadcrumb's row. DOM order is the visual
           order: breadcrumb, counts, tally. */}
       {openFindings > 0 || overdueMitigations > 0 ? (
         <p className="question-top__follow">

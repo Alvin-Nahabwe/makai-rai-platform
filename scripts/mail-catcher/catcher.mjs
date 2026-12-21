@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// A local stand-in for Resend's API, for live runs and the nginx spec (SRS 12.2 step 9; contract "Further cross-unit
-// symbols", gap G102). The app's Resend SDK sends to it when RESEND_BASE_URL names it (node_modules/resend/dist/index.mjs,
+// A local stand-in for Resend's API, for live runs and the nginx spec (SRS 12.2 step 9).
+// The app's Resend SDK sends to it when RESEND_BASE_URL names it (node_modules/resend/dist/index.mjs,
 // getDefaultBaseUrl), with RESEND_API_KEY=re_test_local; no real mailbox or key is involved. Usage:
 //
 //   node scripts/mail-catcher/catcher.mjs --host <127.0.0.1|172.17.0.1> --port <n> --out <file.jsonl>

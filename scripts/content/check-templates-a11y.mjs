@@ -2,8 +2,7 @@
 /**
  * Accessibility check of the HTML templates, run from disk with system Chrome.
  *
- *   flock /home/alvin/Downloads/MAK_RAI/.worktrees/v060-env/heavy.lock \
- *     node scripts/content/check-templates-a11y.mjs public/templates [docs/content/templates-review]
+ *   node scripts/content/check-templates-a11y.mjs public/templates [docs/content/templates-review]
  *
  * For each `*.html` file in the folders it opens the file by `file://` URL at
  * 1280, 360 and 320 pixels wide, injects axe-core with the rule tags of the e2e

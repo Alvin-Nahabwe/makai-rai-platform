@@ -24,17 +24,17 @@ export type SealedIdSet = {
 
 /** Each array sorted, no duplicates. */
 export function manifestIds(m: SealManifest): SealedIdSet;
-/** `sealId`: the id of the seal row the bytes and fingerprint were read from (RE-3). */
+/** `sealId`: the id of the seal row the bytes and fingerprint were read from. */
 export function checkSealRows(input: {
   sealId: string; manifestBytes: Uint8Array; fingerprint: string; rows: SealSourceRows; tombstones: TombstoneRow[];
 }): SealCheckResult;
-/** REV-a internal: whether a seal row's stored bytes vouch for that row (fingerprint, readable manifest, its own seal id). */
+/** Internal: whether a seal row's stored bytes vouch for that row (fingerprint, readable manifest, its own seal id). */
 export function trustedManifest(input: { sealId: string; manifestBytes: Uint8Array; fingerprint: string }):
   | { kind: 'trusted'; manifest: SealManifest }
   | { kind: 'fingerprint_mismatch' }
   | { kind: 'mismatch'; firstDifference: 'format' | 'seal.id' };
 
-/** REV-a internal: the seal check and the seal builder call these; other units call only the names above. */
+/** Internal: the seal check and the seal builder call these; other modules call only the names above. */
 /**
  * `format` absent: `/1` (the frozen `/1` vectors' plans name none). `/2` names it, each question's `version` (its current
  * version's id, a withdrawal's included, or null with no decision; ignored for a gate-derived question) and its line ids.
@@ -46,6 +46,6 @@ export interface ManifestPlan {
   lines?: ReadonlyArray<{ id: string; current: string; gate: string | null }>;
   ids: SealedIdSet;
 }
-/** `tombstones`: read in the same snapshot as `rows`; a field erased before sealing is sealed with its tombstone's digest (ruling b). */
+/** `tombstones`: read in the same snapshot as `rows`; a field erased before sealing is sealed with its tombstone's digest. */
 export function manifestFromRows(rows: SealSourceRows, plan: ManifestPlan, tombstones?: TombstoneRow[]): SealManifest;
 export function planFromManifest(m: SealManifest): ManifestPlan;

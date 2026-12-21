@@ -10,8 +10,8 @@ import { toResponse } from '@/lib/http/toResponse';
 const ROUTE = 'app/api/v1/orgs/[slug]/projects/[id]/archive/route.ts::POST';
 
 /**
- * Contract route row 21: POST to archive a project (FR-PRJ-03). Gate `project:archive` (owner and admin), body
- * `RequestIdBody`, 204 the first time and on a replay (owner answer A1, receipt mode). The state check sits inside the
+ * POST to archive a project (FR-PRJ-03). Gate `project:archive` (owner and admin), body
+ * `RequestIdBody`, 204 the first time and on a replay (receipt mode). The state check sits inside the
  * write, so a replay of a finished call finds its receipt first and answers 204, not 409. A project of another
  * organisation is not visible under row-level security and answers the coded 404.
  */

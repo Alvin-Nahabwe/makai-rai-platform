@@ -2,17 +2,17 @@ import { identityLaneClient } from './identityClient';
 
 /**
  * Identity-lane reads that are not "before context" reads, so they do not belong in the pinned
- * `lib/data/preauth.ts` (00-contract.md, module map). K0a: the reminder run's organisation list
- * and its run lock (SRS 6.6; FR-FUP-03; NFR-REL-08). ACC-b: `lastActiveOwnerOf` (S-21, M-38).
+ * `lib/data/preauth.ts`. They are the reminder run's organisation list and its run lock (SRS 6.6;
+ * FR-FUP-03; NFR-REL-08), and `lastActiveOwnerOf` (S-21, M-38).
  */
 
-/** The fixed advisory-lock key of the reminder run (contract Services, K0a). */
+/** The fixed advisory-lock key of the reminder run. */
 export const REMINDER_LOCK_KEY = 7106652;
 
 /**
  * Every organisation that is not archived (`deletedAt` null), with the name and slug the
- * reminder emails E-04 and E-05 print and link (`/orgs/<slug>/dashboard`), ordered by id
- * (finding R2-09, gap G089). The identity lane sees every organisation through its
+ * reminder emails E-04 and E-05 print and link (`/orgs/<slug>/dashboard`), ordered by id.
+ * The identity lane sees every organisation through its
  * identity_lane policy; the rows read here carry no record content.
  */
 export async function listOrganisationsForReminders(): Promise<Array<{ orgId: string; name: string; slug: string }>> {
@@ -46,10 +46,10 @@ export async function withReminderRunLock<T>(cb: () => Promise<T>): Promise<T | 
 
 /**
  * The names, sorted, of the organisations not archived (`deletedAt` null) where `userId` holds an active `owner`
- * membership and no other active owner membership belongs to an account that is active (contract "Further cross-unit
- * symbols", gap G030). Deleting the account would leave each of these with no owner who can act, so S-21 passes them to
- * `PersonalExportAndDeletion` and EXP's `deleteAccount` refuses with M-38. The caller passes only its own id, from
- * `requireIdentity` (obligation B18); the answer is organisation names, nothing about the other members. One query.
+ * membership and no other active owner membership belongs to an account that is active. Deleting the account would
+ * leave each of these with no owner who can act, so S-21 passes them to
+ * `PersonalExportAndDeletion` and `deleteAccount` refuses with M-38. The caller passes only its own id, from
+ * `requireIdentity`; the answer is organisation names, nothing about the other members. One query.
  */
 export async function lastActiveOwnerOf(userId: string): Promise<string[]> {
   const rows = await identityLaneClient.organization.findMany({

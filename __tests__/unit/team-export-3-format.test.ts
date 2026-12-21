@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { TEAM_EXPORT_FORMAT } from '@/lib/data/export';
 
 /**
- * The team export's format version 3 (`makrai.team-export/3`, docs/formats/team-export-3.json; findings release design §6.8, AC 11):
+ * The team export's format version 3 (`makrai.team-export/3`, docs/formats/team-export-3.json):
  * version 2 with each project's area-finding lines (`findingLines`, the `finding_lines` table) and a finding's source one of
  * shortfall, team or area, and nothing else changed. Version 2's file stays as it was released, so an export taken before still
  * validates against it.

@@ -30,25 +30,25 @@ const R = QUESTION_COPY.reading;
  */
 const ZONE = 'Africa/Kampala';
 
-/** A separator the eye reads and a screen reader skips: each side is its own text node (spec 9.3 accessibility). */
+/** A separator the eye reads and a screen reader skips: each side is its own text node. */
 const DOT = <span aria-hidden="true"> · </span>;
 
 export type ReadingDecisionProps = {
   orgSlug: string; current: DecisionVersionView | null; historyCount: number; historyHref: string; seals: SealRef[];
   /** Whether this is the personal data question itself, whose decision is an answer, not a status. */
   isScopeQuestion: boolean;
-  /** The RUNNING question (D4: the card reads beside the running wording), whose own word names the answer; without it the shared word. */
+  /** The RUNNING question (the card reads beside the running wording), whose own word names the answer; without it the shared word. */
   question?: Pick<ContentQuestion, 'answerLabels'>;
 };
 
 /**
- * One item of the decision's evidence (directions/surfaces/viewer-reading.png; gap 2 of design-target section 8). A file:
+ * One item of the decision's evidence. A file:
  * its name, "<size> · added <date>", and a secondary Download button whose accessible name carries the file's name; an
  * erased file its erased line and no button. A link: its name (the author's, or else its address), then the host it
  * really goes to and "opens another site" (so a name cannot claim another site: link spoofing), and the external mark, as
  * a plain anchor only when its address is http or https (never next/link, which prefetches: FR-EVD-03), whose href is the
  * same parse the host comes from (lib/evidence/format.ts webLink); never the whole address in brackets. Any other
- * address is its name and the whole cleaned address as text, with no claim to open a site. Every name sits in `<bdi>` with bidi controls removed (E14).
+ * address is its name and the whole cleaned address as text, with no claim to open a site. Every name sits in `<bdi>` with bidi controls removed.
  */
 /**
  * The platform's own public origin, or null when none is configured. A link to that host stays on the platform, so the
@@ -84,7 +84,7 @@ function EvidenceItem({ orgSlug, item, origin }: { orgSlug: string; item: Eviden
         <a className="reading-evidence__link" href={web.href} rel="noopener noreferrer">
           <bdi>{item.label === null ? stripBidiControls(item.url) : stripBidiControls(item.label)}</bdi>
           {/* The real host in its own quieter element (regular weight, muted ink), so a name that copies this suffix cannot
-              pass for it (review M1). An http or https host is plain ASCII (punycode), so it needs no <bdi>, which a browser
+              pass for it. An http or https host is plain ASCII (punycode), so it needs no <bdi>, which a browser
               would set apart with spaces in the link's accessible name. */}
           {origin !== null && isOwnHost(web.host, origin)
             ? <>{' '}<span className="reading-evidence__host">{R.linkOwn(web.host)}</span></>
@@ -103,7 +103,7 @@ function EvidenceItem({ orgSlug, item, origin }: { orgSlug: string; item: Eviden
     );
   }
   // A stored file always has a size; were it missing, the line drops it and the Download stays, so the download route's
-  // own integrity check is what answers (silent-failure review of c46d69f4, finding 2).
+  // own integrity check is what answers.
   const added = R.added(formatDay(item.uploadedAt, ZONE));
   return (
     <li className="reading-evidence__item">
@@ -128,14 +128,13 @@ function Reason({ current }: { current: DecisionVersionView }): ReactElement | n
 }
 
 /**
- * "What the team decided" on the read-only question page (plan 1C Task 7, decision C12; spec 9.3 lines 379-381;
- * directions/surfaces/viewer-reading.png), as ONE white card: the heading with the status mark and its words in the top
- * right (the personal data question its answer); the reason as a quotation on the paper ground; "Decided by <name> ·
- * <date>"; the version line ("Version n · saved <date> · History: n versions") and, quietly, who entered it (principle 4:
- * both pairs); the seal marker as before; then the evidence under a rule, or "None yet". A withdrawal as the current
- * version is struck through with who withdrew it, when and why (spec 9.7), never removed; with no version the card says
- * "No decision yet." Nothing here is a control but links: no form, no evidence control, no withdraw. A server component:
- * every value is a React child, so it is text, never markup (NFR-SEC-11).
+ * "What the team decided" on the read-only question page, as ONE white card: the heading with the status mark and its
+ * words in the top right (the personal data question its answer); the reason as a quotation on the paper ground;
+ * "Decided by <name> · <date>"; the version line ("Version n · saved <date> · History: n versions") and, quietly, who
+ * entered it; the seal marker; then the evidence under a rule, or "None yet". A withdrawal as the current version is
+ * struck through with who withdrew it, when and why, never removed; with no version the card says "No decision yet."
+ * Nothing here is a control but links: no form, no evidence control, no withdraw. A server component: every value is a
+ * React child, so it is text, never markup (NFR-SEC-11).
  */
 export function ReadingDecision({ orgSlug, current, historyCount, historyHref, seals, isScopeQuestion, question }: ReadingDecisionProps): ReactElement {
   const origin = ownOrigin();
@@ -165,7 +164,7 @@ export function ReadingDecision({ orgSlug, current, historyCount, historyHref, s
         </p>
         <Reason current={current} />
         {/* The withdrawal is a version of its own (the history lists it so), and a seal may keep it: the card names it, so
-            the aside's sealed copy names no version the card does not show (review M2). */}
+            the aside's sealed copy names no version the card does not show. */}
         <p className="reading-decision__version">
           <span>{R.version(current.versionNumber)}</span>{DOT}<span>{R.saved(formatDay(current.receivedAt, ZONE))}</span>{DOT}{history}
         </p>
@@ -196,7 +195,7 @@ export function ReadingDecision({ orgSlug, current, historyCount, historyHref, s
         </p>
         <p className="reading-decision__entered">{C.enteredBy(enteredBy, formatDay(current.receivedAt, ZONE), formatTime(current.receivedAt, ZONE))}</p>
         <SealMarker seals={seals} />
-        {/* A part of the card, not a landmark of its own (review M7). */}
+        {/* A part of the card, not a landmark of its own. */}
         <div className="reading-evidence">
           <h3>{R.evidence}</h3>
           {current.evidence.length === 0 ? <p>{R.noEvidence}</p> : (

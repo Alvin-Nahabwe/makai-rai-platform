@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Plan 1A Task 13, the copy-module convention (stage-1a-foundation-plan.md, "Copy modules: the convention"). Every
+ * The copy-module convention. Every
  * copy module (`lib/**\/copy.ts`, or `lib/**\/copy/index.ts`, which `@/lib/<area>/copy` also resolves to) is a module
  * a browser bundle and a Playwright spec can import, so it holds words and nothing else:
  *  - imports: a whole `import type` declaration may come from any module (every compiler erases it); every other
@@ -22,7 +22,7 @@ import { describe, expect, it } from 'vitest';
  * an import binding.
  */
 
-/** `@/types/*`, the two vocabulary modules, `@/lib/format/*` and `@/lib/**\/copy` (plan 1A, "Copy modules", imports). */
+/** `@/types/*`, the two vocabulary modules, `@/lib/format/*` and `@/lib/**\/copy`. */
 const ALLOWED_ALIAS = [
   /^@\/types\/[A-Za-z0-9_./-]+$/,
   /^@\/lib\/vocabulary\/(terms|verbatim)$/,

@@ -9,7 +9,7 @@ test.afterEach(closeOpenedContexts);
 
 /**
  * Project creation by a signed-in member. The member is a fixture seat (e2e/fixtures/auth.setup.ts,
- * K0a's buildTwoOrgFixture) with its saved session: accounts come only from invitations (FR-ACC-01).
+ * buildTwoOrgFixture) with its saved session: accounts come only from invitations (FR-ACC-01).
  */
 const manifest: FixtureManifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
 

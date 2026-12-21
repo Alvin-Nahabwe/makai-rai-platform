@@ -23,22 +23,22 @@ const CHOOSER_ROUTE: readonly GateStop[] = [
  * The active org is a URL segment now, not ambient session state.
  * This page is the ONE place that turns "who is this user" into "which org
  * dashboard do they land on" — everywhere else, the org is already in the
- * URL. See lib/org-dispatch.ts for the D-069-aware decision logic: the
+ * URL. See lib/org-dispatch.ts for the decision logic: the
  * `lastActiveOrgId` hint only wins a redirect when it also names a current,
  * active membership; the chosen destination then passes back through
  * `requireOrgContext` at the `/orgs/[slug]` layout like any other request,
  * so this page grants nothing by itself.
  *
  * The MAK-AI administrator holds no membership (FR-ORG-03) and lands on S-23 before the membership
- * dispatch (UX-01 gate 4, SRS line 1540). An account in no organisation sees S-07's empty state (SRS
- * line 311): organisations are created by the administrator only (FR-ORG-04), so it offers no way to make
- * one. Since plan 1B Task 1 `/` is in app/(gate): the group layout shows the idle warning (UX-43), and the page renders
+ * dispatch (UX-01 gate 4). An account in no organisation sees S-07's empty state:
+ * organisations are created by the administrator only (FR-ORG-04), so it offers no way to make
+ * one. `/` is in app/(gate): the group layout shows the idle warning (UX-43), and the page renders
  * the gate frame with the chooser in its wide card.
  *
  * The chooser lists each organisation as an item plate with the person's role there, read by
- * `orgRoleLabel(identity, slug)` (T8.3) and worded through the fixed role map (`roleWithArticle`). An organisation whose
+ * `orgRoleLabel(identity, slug)` and worded through the fixed role map (`roleWithArticle`). An organisation whose
  * role reads as none (the membership ended, or the organisation was archived, between the two reads) is left out of the
- * list: T8.2, the person's own active memberships only; with none left, the kit's empty state. Any other text is not a
+ * list: the person's own active memberships only; with none left, the kit's empty state. Any other text is not a
  * role (a broken contract between orgRoleLabel and this page), so it is an error, never a dropped organisation: dropping
  * them all would tell a member they are in no organisation. A database error propagates to the error page.
  */

@@ -119,7 +119,7 @@ describe('ControlCard', () => {
     expect(() => renderToStaticMarkup(<ControlCard control={odd} resources={RES} headingLevel={3} />)).toThrow(/A post.*blog/);
   });
 
-  // Lane 6 FX2: the card can repeat on a page, so marking "model card" is an optional prop, off by default.
+  // The card can repeat on a page, so marking "model card" is an optional prop, off by default.
   describe('defineModelCard', () => {
     const MODEL = { ...c.controls.get('C-01')!, description: 'Write a model card for the model and keep it with the release.' };
     const html = (extra = {}) => renderToStaticMarkup(<ControlCard control={MODEL} resources={RES} headingLevel={3} {...extra} />);

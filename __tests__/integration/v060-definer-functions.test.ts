@@ -11,15 +11,15 @@ import {
 } from '../../lib/data/definer';
 import { resetDb, testDb } from '../helpers/db';
 
-/** A fresh request id and digest for a call of a retry-keyed definer function (routes 43 and 45, NFR-INT-02). */
+/** A fresh request id and digest for a call of a retry-keyed definer function (NFR-INT-02). */
 const keyed = () => ({ requestId: randomUUID(), digest: randomUUID() });
 
 /**
- * SRS 9.5 step 5 (line 3689) and the grant table (line 3673): one SECURITY DEFINER function per
+ * SRS 9.5 step 5 and the grant table: one SECURITY DEFINER function per
  * platform-administrator action and accept_invitation, owned by the NOLOGIN role makrai_definer,
  * search_path pinned, executable by makrai_identity only, each writing its FR-ORG-09 row in the
- * same transaction; and their typed wrappers in lib/data/definer.ts (00-contract.md Services,
- * K0a), which map `makrai:<code>` to AppError(status, code).
+ * same transaction; and their typed wrappers in lib/data/definer.ts,
+ * which map `makrai:<code>` to AppError(status, code).
  */
 
 const hex = (seed: string) => createHash('sha256').update(seed).digest('hex');
@@ -48,7 +48,7 @@ async function createOrganisationOldSql(actorUserId: string): Promise<unknown> {
 }
 
 /**
- * The old `admin_record_agreement` (route 43 is gone, and so is its wrapper; the function stays until the contract
+ * The old `admin_record_agreement` (its route is gone, and so is its wrapper; the function stays until the contract
  * migration, for the old image): called in SQL, its non-administrator refusal mapped as callDefiner maps it.
  */
 async function recordAgreementSql(actorUserId: string, orgId: string, version: string, acceptedOn = '2026-10-30'): Promise<{ agreementId: string }> {
@@ -348,7 +348,7 @@ describe('definer functions and their wrappers', () => {
     }
   });
 
-  // The importer check of identityLaneClient is __tests__/lint/restricted-imports.test.ts (C4 SF-1).
+  // The importer check of identityLaneClient is __tests__/lint/restricted-imports.test.ts.
 
   it('NFR-SEC-12 (helper): an unknown definer error is not turned into an AppError', async () => {
     await expect(adminCorrectOrgName({ actorUserId: admin.id, orgId: randomUUID(), name: 'x' })).rejects.toMatchObject({ status: 404, code: 'not_found' });

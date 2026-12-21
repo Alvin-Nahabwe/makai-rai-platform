@@ -23,7 +23,7 @@ const C = FINDINGS_COPY.raise;
 /**
  * "Raise a finding" on S-14 (FR-FND-02; SRS 7.4.2 S-14 row; UX-14): a title, a description, a stage, and optionally one risk
  * area. Opened from S-12 it has the stage filled in, the question's own risk areas listed first with the first chosen, and the line
- * "About question: <question>". Raise finding sends route 5 with a request id kept for Retry; "Raising..." then
+ * "About question: <question>". Raise finding posts to .../projects/[id]/findings with a request id kept for Retry; "Raising..." then
  * "Finding raised. [View the finding]". Nothing is sent when Title or Stage is empty: the summary takes focus and names each
  * field. The summary is the legacy one (`ErrorSummary` of FindingActions.tsx): a server answer can name a field this form
  * does not show (the question or the decision version), which the kit's summary cannot list.

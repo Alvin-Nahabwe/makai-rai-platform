@@ -13,7 +13,7 @@ const F = PROJECT_COPY.followUp;
 
 /**
  * One mitigation assigned to the reader as a plate: its words as the link to its finding, then one line of state: its
- * status, its due date (an overdue one with the word "Overdue" and the date red, spec 7.1 and 9.1), its stage, and its
+ * status, its due date (an overdue one with the word "Overdue" and the date red), its stage, and its
  * project when the organisation has more than one. A mitigation whose text was erased says so.
  */
 export function MitigationPlate({ base, item }: { base: HomeBase; item: FollowUpItem }): ReactElement {
@@ -34,9 +34,9 @@ export function MitigationPlate({ base, item }: { base: HomeBase; item: FollowUp
 }
 
 /**
- * Spec 9.1 (3): the mitigations assigned to the reader, with their due dates, under the named definitions the sketch puts
- * there when this is their first use (none over an empty list). A person who records always has the section ("No mitigations are assigned to you." when
- * empty); a Reviewer or Viewer has it only when something is assigned to them (lane lead, fix round 1).
+ * The mitigations assigned to the reader, with their due dates, under the named definitions that go there when this is
+ * their first use (none over an empty list). A person who records always has the section ("No mitigations are assigned to
+ * you." when empty); a Reviewer or Viewer has it only when something is assigned to them.
  */
 export function AssignedToYou({ base, items, uses }: { base: HomeBase; items: readonly FollowUpItem[]; uses: FirstUses }): ReactElement {
   return (

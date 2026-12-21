@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shText } from '../helpers/spawnText';
 
 /**
- * NFR-SEC-13: the reminder job has one production caller, the internal route (OPS, route 40).
+ * NFR-SEC-13: the reminder job has one production caller, the internal route (POST /api/internal/reminders).
  * This file proves no other file calls it. It does not prove nginx refuses the path or that the
  * route checks its token: those are OPS's FR-OPS-02 tests.
  */

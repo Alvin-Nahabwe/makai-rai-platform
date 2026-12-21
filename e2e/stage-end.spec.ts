@@ -11,10 +11,10 @@ import { ERRORS_COPY } from '../lib/errors/copy';
 import { NOT_FOUND_COPY } from '../lib/errors/not-found/copy';
 
 /**
- * Design G3: the end of a stage leads with where the project stands. Saving the last question of a
+ * The end of a stage leads with where the project stands. Saving the last question of a
  * stage lands on that stage's end screen; the screen offers the working report first, the next stage second, and the seal step
- * for the viewer's role. G7 is dormant on the fixture content, so every next stage is offered. Q-PP-23 is the last question of
- * Pre-processing in the fixture bundle.
+ * for the viewer's role. The fixture content has no stage-applicability table, so every stage applies and every next
+ * stage is offered. Q-PP-23 is the last question of Pre-processing in the fixture bundle.
  */
 const E = STAGE_END_COPY;
 const LAST = 'Q-PP-23';
@@ -23,7 +23,7 @@ const endPath = (projectId: string, stage: string): string => `${stagePath(proje
 test.beforeEach(async ({ page }) => { failOnDialog(page); });
 
 test('G3: saving the last question of Pre-processing lands on Here is where your project stands with Open the working report as the primary action', async ({ page, baseURL }) => {
-  // The save goes to the next unanswered question, going round to earlier ones (answer cost): everything that applies but the last is answered first.
+  // The save goes to the next unanswered question, going round to earlier ones: everything that applies but the last is answered first.
   const projectId = await newProject(baseURL!);
   await seedAnswers(baseURL!, projectId, [...ppRange(1, 12), 'Q-PP-GATE-SENSITIVE', ...ppRange(15, 22)]);
   await actAsSeat(page, 'assessor');
@@ -72,7 +72,7 @@ test('G3: the screen opens again from the stage page and from the last question'
   await expect(page).toHaveURL(end);
 });
 
-/** The checks of anti-goal 4 for one role: every visible link in main lands on a real page and every visible button's request answers 2xx. */
+/** The checks for one role: every visible link in main lands on a real page and every visible button's request answers 2xx. */
 async function checkEveryControl(page: Page, projectId: string, label: string): Promise<string[]> {
   const main = page.locator('main');
   const checked: string[] = [];
@@ -124,9 +124,9 @@ test('anti-goal 4: on the end screen, for an Assessor, a Reviewer and a Viewer, 
 });
 
 /**
- * Ruling on Task 14's review (risk b): the push to the end screen happens only on a clean "Saved". A message the person must see
+ * The push to the end screen happens only on a clean "Saved". A message the person must see
  * keeps them on the last question, with the end screen one link away: "Saved without <file>... save again", text typed while the
- * save was out (CR-1, UX-25: the kept copy must be shown), and "already saved" (M-04). Q-PP-23 is the last question of Pre-processing.
+ * save was out (UX-25: the kept copy must be shown), and "already saved" (M-04). Q-PP-23 is the last question of Pre-processing.
  */
 const endLink = (page: Page) => page.locator('[data-region="answer-form"]').getByRole('link', { name: E.link });
 const reasonField = (page: Page) => page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);

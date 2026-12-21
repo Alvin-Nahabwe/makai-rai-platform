@@ -23,11 +23,11 @@ describe('suggestion slots', () => {
     for (const n of ['Alternatives Analysis', 'Cost-Benefit', 'Multi-stakeholder']) expect(html).toContain(n);
     expect(html.match(/data-control=/g)).toHaveLength(3);
     expect(html).not.toContain('Ways teams address this');   // the S-12 shell's h2 carries the words
-    expect(html).not.toContain('suggested-controls__count');   // copy audit B#279: the count is in the content region's link
+    expect(html).not.toContain('suggested-controls__count');   // the count is in the content region's link
     expect(html).not.toMatch(/controls? for this question/);
     expect(html).not.toContain('<details');
     expect(html).toContain(SUGGESTIONS_COPY.intro);
-    expect(html).toContain(`<h3>${esc(areaName('PP-01'))}</h3>`);   // B#281: the area's name alone
+    expect(html).toContain(`<h3>${esc(areaName('PP-01'))}</h3>`);   // the area's name alone
     expect(html).not.toContain('Risk area');
   });
 
@@ -62,14 +62,14 @@ describe('suggestion slots', () => {
 
   it('FR-SUG-03: S-15 collapses the controls of the finding area IP-05 to their names, with the cards under a closed Show details; none without an area', () => {
     const html = renderToStaticMarkup(FindingSuggestions({ contentSemver: V, riskArea: 'IP-05' }) ?? <></>);
-    expect(html).not.toContain('Ways teams address this');   // FND-b's section h2 carries the words: no second heading
+    expect(html).not.toContain('Ways teams address this');   // the section's h2 carries the words: no second heading
     expect(html).not.toMatch(/controls? for this question/);   // W-5 has no count line: the section heading names the risk area
     const names = html.slice(0, html.indexOf('<details'));
     expect(names).toMatch(/<p class="suggested-controls__names">/);
-    for (const id of ['C-13', 'C-15', 'C-18']) expect(names).toContain(`${esc(controlName(id))}</span>`);   // B#284: the name without its id
+    for (const id of ['C-13', 'C-15', 'C-18']) expect(names).toContain(`${esc(controlName(id))}</span>`);   // the name without its id
     expect(names).not.toMatch(/C-1[358] /);
     expect(names).not.toContain('<article');
-    expect(names).not.toMatch(/<h[1-6]/);   // no heading before the details: the cards' h3 sit directly under FND-b's h2
+    expect(names).not.toMatch(/<h[1-6]/);   // no heading before the details: the cards' h3 sit directly under the section's h2
     expect(names.match(/<span aria-hidden="true"> \u00b7 <\/span>/g)).toHaveLength(2);   // the separator is drawn, not read
     expect(html).toContain('<summary>Show details</summary>');
     expect(html).not.toMatch(/<details[^>]*\bopen\b/);

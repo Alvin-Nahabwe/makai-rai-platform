@@ -9,10 +9,10 @@ import { MARKER_PATTERN, markerFor } from '../helpers/markers';
 import { colourlessEnv, stripAnsi } from '../helpers/spawnText';
 
 /**
- * The live run's email transport (12.2 step 9, gap G102): ACC-b's mail catcher (scripts/mail-catcher/catcher.mjs,
- * contract row) stands in for Resend, reached through the SDK's RESEND_BASE_URL. The SDK reads that variable when a
+ * The live run's email transport (12.2 step 9): the mail catcher (scripts/mail-catcher/catcher.mjs)
+ * stands in for Resend, reached through the SDK's RESEND_BASE_URL. The SDK reads that variable when a
  * client is constructed (node_modules/resend/dist/index.mjs:1633 and the constructor's `this.baseUrl`), so the test
- * sets it before `new Resend`. This file tests ACC-b's catcher against its contract row; it does not edit it.
+ * sets it before `new Resend`. This file tests the catcher; it does not edit it.
  */
 const CATCHER = 'scripts/mail-catcher/catcher.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -123,7 +123,7 @@ describe('the mail catcher behind the Resend SDK', () => {
     refused.stderr!.on('data', (b: Buffer) => { wideText += b.toString(); });
     const exit = await exitWithin(refused);
     expect(exit.timedOut, `the catcher with --host 0.0.0.0 did not exit within 5 s; output: ${stripAnsi(wideText)}`).toBe(false);
-    // The contract row: any --host other than 127.0.0.1 or 172.17.0.1 exits 2 (a crash or a usage error exits otherwise).
+    // Any --host other than 127.0.0.1 or 172.17.0.1 exits 2 (a crash or a usage error exits otherwise).
     expect(exit, stripAnsi(wideText)).toEqual({ code: 2, signal: null, timedOut: false });
     expect(listenersOn(wide)).toEqual([]);
   }, 30_000);

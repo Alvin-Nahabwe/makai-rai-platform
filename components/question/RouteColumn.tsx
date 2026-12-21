@@ -18,13 +18,12 @@ function mistake(message: string): void {
 }
 
 /**
- * The question page's column (owner's decision "Route column", 14 November 2026; owner's answer R1, 15 November 2026):
- * the stage's questions as one line beside the question. A `<nav>` named by its heading, the stage's name, with the
- * stage's plain meaning and one sentence under it; the filter as a small select above the line; the line itself, the
- * open question "You are here" in the ring, the next one named, the questions away from them folded into runs that open
- * in place (components/question/RouteLine.tsx, lib/question/route.ts); the link to the stage page. At every width the
- * column shows the same line; below 72.5rem it follows the main content (its place is workspace.css's). The data is the
- * stage page's own loader's.
+ * The question page's column: the stage's questions as one line beside the question. A `<nav>` named by its heading, the
+ * stage's name, with the stage's plain meaning and one sentence under it; the filter as a small select above the line;
+ * the line itself, the open question "You are here" in the ring, the next one named, the questions away from them folded
+ * into runs that open in place (components/question/RouteLine.tsx, lib/question/route.ts); the link to the stage page. At
+ * every width the column shows the same line; below 72.5rem it follows the main content (its place is workspace.css's).
+ * The data is the stage page's own loader's.
  */
 export function RouteColumn({ data, currentQuestionId, show, nextQuestionId }: {
   data: StagePageData; currentQuestionId: string; show: StageFilter;

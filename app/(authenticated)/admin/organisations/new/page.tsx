@@ -8,9 +8,8 @@ import { pageTitle } from '@/lib/ui/title';
 export const metadata = { title: pageTitle(ADMIN_COPY.titles.newOrganisation) };
 
 /**
- * S-24 create mode (FR-ORG-01, J-01; W-10, SRS lines 2166-2210): the organisation, the institution's legal name and
- * the first Owner's invitation in one request (route 41). A non-administrator gets only the refusal line (owner
- * default B21).
+ * S-24 create mode (FR-ORG-01, J-01; W-10): the organisation, the institution's legal name and
+ * the first Owner's invitation in one request (`/api/admin/organisations`). A non-administrator gets only the refusal line.
  */
 export default async function NewOrganisationPage() {
   const identity = await requireIdentity();

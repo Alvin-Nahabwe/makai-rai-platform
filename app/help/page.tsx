@@ -11,14 +11,14 @@ import './help.css';
 export const metadata = { title: pageTitle(HELP_COPY.titles.help) };
 
 /**
- * Help, `/help` (plan 1A Task 12, ruling L2-69; design spec screen 13): public, and inside the signed-in shell for a person
+ * Help, `/help`: public, and inside the signed-in shell for a person
  * who passes the sign-in gates (app/help/layout.tsx). In order: the words used on the platform, from data/vocabulary.json;
- * what sealing means (W1); the three texts every account accepts, each named as its own page heads it (W4); the contact
+ * what sealing means; the three texts every account accepts, each named as its own page heads it; the contact
  * address (About's, read by the same function); a link to About. A server component with no client code of its own. Terms,
- * definitions and the address are React text (S8). Each term's `<dt>` is followed by its `<dd>`, which lets the first-use
+ * definitions and the address are React text. Each term's `<dt>` is followed by its `<dd>`, which lets the first-use
  * reader count every term on this page as defined. Every entry, the 26 the first-use rule checks among
  * them, carries `data-term` and `data-definition` on the `dt` and `dd` themselves, so the glossary reads as one list in one
- * style (lead's ruling, FX2), never through the kit's term and definition components. Each group sits under the heading
+ * style, never through the kit's term and definition components. Each group sits under the heading
  * Help gives it, so no heading is the first use of a defined term.
  */
 export default function HelpPage() {

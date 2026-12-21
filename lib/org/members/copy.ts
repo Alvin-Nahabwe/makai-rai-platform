@@ -2,12 +2,11 @@ import type { OrgRole } from '@prisma/client';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 
 /**
- * The words of S-22's manager, `app/(authenticated)/orgs/[slug]/settings/members/MembersManager.tsx` (plan 1A Task 19,
- * part 19b; copy audit D rows OR5 to OR53, with the coordinator's answers Q1, Q2, Q7, Q8 and Q9 of 14 November 2026).
- * That client file is the one that loads it, so it holds that screen's words and nothing else (ruling X-2: a copy
+ * The words of S-22's manager, `app/(authenticated)/orgs/[slug]/settings/members/MembersManager.tsx`.
+ * That client file is the one that loads it, so it holds that screen's words and nothing else (a copy
  * module ships whole to every page whose client code imports it). It imports types only. The role words are not here:
- * the server page builds them from the vocabulary (`memberRoleWords` in `lib/org/copy.ts`) and passes them as a prop
- * (ruling L5-9), and the email-failed sentence is `COPY_LINK_COPY.emailFailed`, which the screen already loads.
+ * the server page builds them from the vocabulary (`memberRoleWords` in `lib/org/copy.ts`) and passes them as a prop,
+ * and the email-failed sentence is `COPY_LINK_COPY.emailFailed`, which the screen already loads.
  */
 
 /** One role as the members screen prints it: the vocabulary's entry (its word and its definition) and its article form. */
@@ -19,7 +18,7 @@ export const MEMBERS_COPY = Object.freeze({
   /** Shown while any write waits longer than usual. */
   stillSaving: 'Still saving. The connection is slow.',
   /**
-   * A lost reply or no reply in time (defect 39; answer Q1): one sentence per action, the same for both kinds. Each of
+   * A lost reply or no reply in time: one sentence per action, the same for both kinds. Each of
    * the first five is sent again with the same request id when pressed again unchanged, so "twice" is true of it.
    */
   lostReply: Object.freeze({
@@ -30,7 +29,7 @@ export const MEMBERS_COPY = Object.freeze({
     remove: (name: string): string => `Not removed yet. We did not get a reply, so ${name} may already be removed. Select Remove again. It will not happen twice.`,
     leave: 'We did not get a reply, so you may already have left. Reload the page to check.',
   }),
-  /** A 200 answer: the request had already been carried out (answer Q2). */
+  /** A 200 answer: the request had already been carried out. */
   replayed: Object.freeze({
     invite: 'This invitation was already created. If the email did not arrive, use Resend.',
     resend: 'This invitation was already resent. If the email did not arrive, use Resend again.',
@@ -45,7 +44,7 @@ export const MEMBERS_COPY = Object.freeze({
     signedOut: 'Not saved. You have been signed out. Sign in again.',
     serverProblem: 'Not saved. The server had a problem. Try again in a moment.',
     lastOwner: (name: string): string => `${name} is the last Owner. Make someone else an Owner first.`,
-    /** The person leaving is the last Owner (answer Q8). */
+    /** The person leaving is the last Owner. */
     lastOwnerLeaving: 'You are the last Owner. Make someone else an Owner before you leave.',
     rateLimited: 'Too many invitations just now. Try again later.',
     forbidden: 'Not saved. Your role in this organisation no longer allows this. Ask an Owner or Admin.',
@@ -90,7 +89,7 @@ export const MEMBERS_COPY = Object.freeze({
     confirmObject: (email: string): string => `Invitation for ${email}`,
     consequence: 'Its link stops working at once.',
     confirmAction: 'Cancel invitation',
-    /** The confirmation's own cancel button (answer Q7), so it is not a second "Cancel" beside "Cancel invitation". */
+    /** The confirmation's own cancel button, so it is not a second "Cancel" beside "Cancel invitation". */
     keep: 'Keep invitation',
   }),
   /** The invite form. */

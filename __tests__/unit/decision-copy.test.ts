@@ -29,10 +29,10 @@ describe('lib/decision/copy.ts', () => {
       { value: 'done', label: 'Done', help: 'This is in place.' },
       { value: 'partly', label: 'Partly', help: 'Some of it is in place, but not all of it.' },
       { value: 'not_yet', label: 'Not yet', help: 'It is not in place yet.' },
-      // "Say why in the reason." dropped (owner, 27 Nov 2026, "Drop it from the definition").
+      // "Say why in the reason." dropped from the definition.
       { value: 'not_applicable', label: 'Not applicable', help: 'It does not apply to this project.' },
     ]);
-    // plan line 926: the help sentences are the vocabulary's own definitions, character for character
+    // The help sentences are the vocabulary's own definitions, character for character
     expect(STATUS_OPTIONS.map((o) => o.help)).toEqual([TERM_DONE, TERM_PARTLY, TERM_NOT_YET, TERM_NOT_APPLICABLE].map((t) => t.definition));
     expect(FINDING_NOTE).toBe('If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in.');
   });
@@ -145,7 +145,7 @@ describe('lib/decision/outcome/copy.ts', () => {
   });
 
   it('the conflict sentence names who saved the newer version, and "your version" for the reader\'s side', () => {
-    // Owner, 27 Nov 2026 (box 4 of Task 5): the newer version stays in the history whichever button is selected.
+    // The newer version stays in the history whichever button is selected.
     expect(DECISION_OUTCOME_COPY.conflict.other('Joseph K.', '10:42 EAT')).toBe('Joseph K. saved a newer version at 10:42 EAT. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.');
     expect(DECISION_OUTCOME_COPY.conflict.own('10:42 EAT')).toBe('You saved a newer version at 10:42 EAT. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.');
   });
@@ -183,7 +183,7 @@ describe('lib/decision/form/copy.ts', () => {
     expect(DECISION_FORM_COPY.card.next('Who is affected?')).toBe('Next: Who is affected?');
     expect(DECISION_FORM_COPY.card.position(5, 22)).toBe('Question 5 of 22');
     expect(`${C.keepsOpen('Partly')} ${C.version(2)}`).toBe('Saving \u2018Partly\u2019 keeps a finding open for this question until your team closes it. This save becomes version 2.');
-    // The owner's sentence, exact (ruled 15 Nov 2026, 11:45).
+    // The sentence, exact.
     expect(C.raises('Not yet')).toBe('Saving \u2018Not yet\u2019 raises a finding for this question, unless its last finding was closed as an accepted risk at this level or a worse one and no version since was Done or Not applicable.');
     expect(DECISION_FORM_COPY.card.savedAs(2)).toBe('Saved as version 2 \u00b7 ');
     expect(DECISION_FORM_COPY.card.enteredBy('Joseph K.')).toBe('Entered by: Joseph K. on ');
@@ -212,7 +212,7 @@ describe('lib/decision/form/copy.ts', () => {
   it('singular and plural for the kept evidence and the files still uploading', () => {
     expect([DECISION_FORM_COPY.removeKept(1), DECISION_FORM_COPY.removeKept(3)]).toEqual(['Remove it from this decision', 'Remove them from this decision']);
     expect([DECISION_FORM_COPY.saveWithout(1), DECISION_FORM_COPY.saveWithout(2)]).toEqual(['Save without this file', 'Save without these files']);
-    // the coordinator's answer to Q17 (b): one file "add it", more than one "add them"
+    // one file "add it", more than one "add them"
     expect(`${DECISION_FORM_COPY.savedWithout.before}a.pdf${DECISION_FORM_COPY.savedWithout.after}`).toBe('Saved without a.pdf. When the upload has finished, save again to add it.');
     expect(`${DECISION_FORM_COPY.savedWithout.before}a.pdf, b.pdf${DECISION_FORM_COPY.savedWithout.afterMany}`).toBe('Saved without a.pdf, b.pdf. When the upload has finished, save again to add them.');
   });
@@ -230,7 +230,7 @@ describe('lib/decision/form/copy.ts', () => {
     expect([DECISION_FORM_COPY.conflict.saved(2), DECISION_FORM_COPY.conflict.mine]).toEqual(['Saved version (2)', 'Your version (not saved)']);
   });
 
-  // Copy review 17b, finding 14: the ruled texts no other test pins as written, pinned once each.
+  // The texts no other test pins as written, pinned once each.
   it('the form\'s other words, as ruled', () => {
     const F = DECISION_FORM_COPY;
     expect(F.startingNote(3)).toBe('Starting from version 3. Change what is different, then save.');
@@ -257,7 +257,7 @@ describe('lib/question/copy.ts', () => {
     expect(QUESTION_COPY.current.history(2)).toBe('See all versions (2)');
     expect(QUESTION_COPY.current.withdrawn('Duplicate')).toBe('No decision. The last decision was withdrawn (Duplicate).');
     expect(QUESTION_COPY.current.enteredBy('Joseph K.', '12 Oct 2026', '10:42 EAT')).toBe('Entered by: Joseph K. on 12 Oct 2026 at 10:42 EAT');
-    // copy review 17b, finding 14: the rest of the page's words, pinned once each
+    // the rest of the page's words, pinned once each
     expect(QUESTION_COPY.nav.label).toBe('Questions in this stage');
     // The position strip names its links in words (frame.previous, frame.next); the old bare words are gone.
     expect(QUESTION_COPY.frame.previous('Who decides?', 3, 'Done')).toBe('Previous question: Who decides? (question 3, Done)');

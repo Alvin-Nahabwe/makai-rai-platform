@@ -38,12 +38,11 @@ const COLUMNS = [
 ] as const satisfies ReadonlyArray<TableColumn>;
 
 /**
- * The organisation's platform and membership changes, a slot of S-30 (contract "Screens and slots"; MEM
- * renders the page, ORG fills the slot). One row per event, newest first: when, who with their role, what,
- * whom it concerned, the reason or request reference, and the earlier value (the earlier name of a name
- * change, FR-ORG-10). Times are written in East Africa Time, the zone of the platform's teams, because
- * the slot is rendered on the server. "Show older" pages back by the last event's id. The table is the kit's
- * (plan 1A Task 19): under 640 px of its own width each row becomes a card.
+ * The organisation's platform and membership changes, a slot of S-30. One row per event, newest first: when, who with
+ * their role, what, whom it concerned, the reason or request reference, and the earlier value (the earlier name of a
+ * name change, FR-ORG-10). Times are written in East Africa Time, the zone of the platform's teams, because the slot is
+ * rendered on the server. "Show older" pages back by the last event's id. The table is the kit's: under 640 px of its
+ * own width each row becomes a card.
  */
 export function OrganisationEventsList({ events, hasMore }: OrganisationEventsListProps): ReactElement {
   const last = events.at(-1);

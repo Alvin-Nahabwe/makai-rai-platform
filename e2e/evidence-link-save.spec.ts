@@ -12,7 +12,7 @@ import { FINDINGS_COPY } from '../lib/findings/copy';
 import { UI_COPY } from '../lib/ui/copy';
 
 /**
- * Walk finding B3 (UX-30, FR-EVD-01, FR-DEC-07): a link is part of the decision that is saved, however soon after
+ * UX-30, FR-EVD-01, FR-DEC-07: a link is part of the decision that is saved, however soon after
  * "Add link" the person presses "Save decision". The save waits for the link's request as it waits for a file, and a
  * link that was not added is never left out without a word.
  *
@@ -342,8 +342,8 @@ test('B3 neighbour: while a save is out, Add link does not start and the link bo
   await page.getByRole('button', { name: DECISION_FORM_COPY.retry, exact: true }).click();
   await expect(saveStatus(page)).toHaveText(ALREADY_SAVED_V1, { timeout: 15_000 });
   expect(posts).toHaveLength(2);
-  // "Saved": the hold ends with the save's reply (third commit, J1), before the page shows the new version. The form is
-  // not replaced under a link that is on its way (the R3 J1 cases).
+  // "Saved": the hold ends with the save's reply, before the page shows the new version. The form is
+  // not replaced under a link that is on its way.
   await expect(addLink(page)).not.toHaveAttribute('aria-disabled');
   await expect(address).toBeEditable();
   await expect(page.getByText(EVIDENCE_COPY.link.waitForSave)).toHaveCount(0);
@@ -430,7 +430,7 @@ test('B3 neighbour: the mitigation form: Save mitigation pressed while a link is
   await expect(holdCard.getByRole('button')).toHaveText([MF.cancel]);
   expect(sent).toEqual([]);
   const second = ((await (await secondReply).json()) as { id: string }).id;
-  // The link is in: the hold is over, nothing was sent by itself, the card says what to do next (third commit, N3), and the
+  // The link is in: the hold is over, nothing was sent by itself, the card says what to do next, and the
   // next press saves with both links.
   await expect(page.getByRole('button', { name: EVIDENCE_COPY.removeNamed(LINK) })).toBeVisible();
   await expect(holdCard).toHaveText(MF.linkAddedSave);
@@ -514,7 +514,6 @@ test('B3 neighbour: the mitigation form: an address typed and never added stops 
   expect(sent[0].evidenceIds).toEqual([id]);
 });
 
-// Third commit (review of 142c083d, K1, J1, J2, N2, N3). The reviewer's probe cases P1, P2, P5 and P6 are here as cases.
 const toggle = (page: Page) => page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle });
 const blockAlert = (page: Page) => page.locator('[data-region="evidence-block"] [role="alert"]');
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -717,7 +716,7 @@ test('R3 J2 (probe P5): the mitigation form: Done with one link as its only evid
   expect(sent).toEqual([]);
   const { id } = (await (await reply).json()) as { id: string };
   await expect(form.getByRole('button', { name: EVIDENCE_COPY.removeNamed(LINK) })).toBeVisible();
-  // N3: where the hold card was, what to do next; nothing is sent by itself.
+  // Where the hold card was, what to do next; nothing is sent by itself.
   await expect(holdCard).toHaveText(MF.linkAddedSave);
   await expect(form.getByText(FINDINGS_COPY.fields.closureNote)).toHaveCount(0);
   expect(sent).toEqual([]);

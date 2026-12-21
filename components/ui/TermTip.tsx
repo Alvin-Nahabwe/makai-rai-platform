@@ -20,7 +20,7 @@ export type TermTipProps = {
 export type TipPopover = { hidePopover(): void; matches(selector: string): boolean };
 
 /**
- * Closes `tip` when focus leaves `button` (the toggletip pattern: coordinator's ruling, fix round 2), except when the
+ * Closes `tip` when focus leaves `button` (the toggletip pattern), except when the
  * person pressed inside the open tip, so its sentence can be selected and copied. Focus alone never opens the tip: a
  * click, a tap, or Enter or Space on the button opens it and a second press closes it (the button's `popovertarget`,
  * toggling); Escape and a press elsewhere close it (the popover's own light dismiss). Returns the cleanup.
@@ -53,7 +53,7 @@ export function closeOnBlur(
 }
 
 /**
- * A term's definition one step away (spec 6, the owner's ruling of 15 November 2026, 11:00): a small (i) button, a 24px
+ * A term's definition one step away: a small (i) button, a 24px
  * target, right after the term. It is a toggletip: a click, a tap, or Enter or Space
  * on the focused button opens the vocabulary's own sentence for it in a popover, and a second press, Escape, a press
  * elsewhere or focus leaving closes it. Focus alone does not open it, so a Tab passing through opens nothing. The button

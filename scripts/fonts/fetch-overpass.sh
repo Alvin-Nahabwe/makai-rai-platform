@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Fetches the two Overpass originals and its licence into fonts/source/ (unit FONTS, stage 1A task 2).
+# Fetches the two Overpass originals and its licence into fonts/source/.
 # Overpass replaces Source Sans 3 and DM Serif Display. scripts/fonts/subset.sh cuts the files app/layout.tsx serves
 # from these originals. The files are what Google Fonts serves for
 #   https://fonts.googleapis.com/css2?family=Overpass:wght@400..700&display=swap
 # to a current Chrome user agent (stylesheet read 13 Nov 2026: the /* latin */ and /* latin-ext */ faces, v19).
 # Nothing about the project or this machine goes in a URL or header; the only header is the user agent.
 #
-# Recorded on 13 Nov 2026 (the spec, section 7.4, expected 39,380 B and 46,080 B; both match):
+# Recorded on 13 Nov 2026 (expected 39,380 B and 46,080 B; both match):
 #   latin      https://fonts.gstatic.com/s/overpass/v19/qFdH35WCmI96Ajtm81GlU9s.woff2
 #              39,380 B  sha256 29217ef8adef5f6c059feb461bdb029348205fc233dc9b6ca8604b0d068ac086
 #   latin-ext  https://fonts.gstatic.com/s/overpass/v19/qFdH35WCmI96Ajtm81GrU9vyww.woff2

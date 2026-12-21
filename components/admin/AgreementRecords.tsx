@@ -7,8 +7,7 @@ import './AdminForms.css';
  * S-24's earlier agreement records (FR-ORG-05; W-10 note 4), kept as history: no route records a new one, and the
  * platform no longer reads one for anything. A read-only list, newest first, in the line format the screen always
  * used; no button, no form, no link. An organisation with none shows nothing. Its heading and line stay here, word for
- * word, out of the copy modules (coordinator's answer Q5 of 14 November 2026: the vocabulary lint refuses their retired
- * words, and they are history); plan 1A Task 19 restyled the block only.
+ * word, out of the copy modules: the vocabulary lint refuses their retired words, and they are history.
  */
 export function AgreementRecords({ agreements }: { agreements: readonly AgreementView[] }): ReactElement | null {
   if (agreements.length === 0) return null;

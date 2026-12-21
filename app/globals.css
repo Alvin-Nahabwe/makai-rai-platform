@@ -1,7 +1,7 @@
 /* =================================================================
    MAK-AI Responsible AI Toolkit — Design System
    Colour roles, type, space and motion are tokens (ADR 0022). A screen
-   reads the roles. The block of legacy aliases is gone (Task 21).
+   reads the roles. The block of legacy aliases is gone.
    ================================================================= */
 
 /* ── Design Tokens ── */
@@ -635,7 +635,7 @@ dialog::backdrop {
   background: rgba(15, 19, 28, 0.6);
 }
 
-/* Moved from components/ui/Banner.css, unchanged, by follow-up B of plan 1A (deferral register D-383):
+/* Moved from components/ui/Banner.css, unchanged:
    the kit Banner's rules. The root layout renders the offline banner, so Banner.css was a stylesheet of its own on every
    page's first visit: one more response, about 870 bytes of transfer, for rules that compress to 299 (NFR-PERF-02).
    Here they ride in the stylesheet every page loads anyway, after its last rule of its own and before the block moved
@@ -679,9 +679,9 @@ dialog::backdrop {
   flex: none;
 }
 
-/* Moved from components/layout/shell.css, unchanged, by plan 1A Task 12 (fix round 1, F1a; ruling
-   T12-x): the rules a public page uses (the theme switch, with the rail's Sign out that shares its rule; the public header;
-   the footer; their print rule) and the idle warning's. A root-layout stylesheet reaches every public page anyway;
+/* Moved from components/layout/shell.css, unchanged: the rules a public page uses (the theme switch, with the
+   rail's Sign out that shares its rule; the public header; the footer; their print rule) and the idle warning's.
+   A root-layout stylesheet reaches every public page anyway;
    shell.css is now loaded only inside the signed-in shell (AppShell, TopBar, Rail, OrgSwitcher), so S-04's first visit
    no longer carries the rail's rules (NFR-PERF-02). shell.css used to be linked before globals.css (the root layout
    imports its components before ./globals.css) and on a signed-in page it now follows it, so the print rule is kept, byte

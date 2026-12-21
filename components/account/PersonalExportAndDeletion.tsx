@@ -5,8 +5,7 @@ export type PersonalExportAndDeletionProps = { userId: string; lastActiveOwnerOf
 
 /**
  * S-21's "My data" and "Delete my account" regions (W-12 notes 4 and 5; FR-EXP-02, FR-EXP-03). A slot of
- * its screen (contract "Screens and slots"): ACC-b's account page renders it with `lastActiveOwnerOf`
- * (ACC-b's read), and this unit fills it.
+ * its screen: the account page renders it with `lastActiveOwnerOf`.
  */
 export function PersonalExportAndDeletion({ userId, lastActiveOwnerOf }: PersonalExportAndDeletionProps): ReactElement {
   return <PersonalExportAndDeletionForm userId={userId} lastActiveOwnerOf={lastActiveOwnerOf} />;

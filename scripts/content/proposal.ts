@@ -9,7 +9,7 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
 /**
  * A question-set proposal file's JSON, checked for every field the sign-off and the rendered tables read before either trusts
- * it (D-426: the proposal is the source of the signed `practiceSameAs` from 5.2.1). A failure names the field, prefixed with the
+ * it (the proposal is the source of the signed `practiceSameAs` from 5.2.1). A failure names the field, prefixed with the
  * tool that read it (`tool`), never a TypeError deep in a build or a hash over a malformed value.
  */
 export function parseProposal(raw: unknown, tool = 'sign-off'): QuestionSetProposal {
@@ -40,9 +40,9 @@ export function parseProposal(raw: unknown, tool = 'sign-off'): QuestionSetPropo
 }
 
 /**
- * Ruling P90: for content version `semver`, the `practiceSameAs` the proposal approves, by the question's id in the bank (a
+ * For content version `semver`, the `practiceSameAs` the proposal approves, by the question's id in the bank (a
  * `replace` by its `newId`; a question whose action carries none is absent: none), or `null` for a version before 5.2.1, which
- * signs and renders as before D-426. From 5.2.1 a proposal that carries the field on no action is refused by name (`tool`).
+ * signs and renders as before. From 5.2.1 a proposal that carries the field on no action is refused by name (`tool`).
  * The one reading of "approved" the sign-off and the rendered tables share; the content check reads the same rule
  * (`proposalGivesPracticeSameAs`, lib/content/validate.ts).
  */

@@ -11,8 +11,9 @@ vi.mock('@/lib/data/reviews', () => ({ openStageReview: vi.fn() }));
 vi.mock('@/lib/data/seals', () => ({ sealStageReview: vi.fn() }));
 
 /**
- * Lane 6, B4, rows E12 to E14 (audit E-API-17 to E-API-19): a body that is not a JSON object and a request id that is not
- * a UUID get the words every route gives them (lib/http/copy.ts), on the finding routes and on routes 12 and 13. FX3 (B4 M7): the parsers are called and the thrown fields read, not the source text.
+ * A body that is not a JSON object and a request id that is not a UUID get the words every route gives them
+ * (lib/http/copy.ts), on the finding routes, on POST /api/v1/orgs/[slug]/projects/[id]/reviews (open a review) and on
+ * POST .../reviews/[reviewId]/seals (seal a review). The parsers are called and the thrown fields read, not the source text.
  */
 
 const UUID = '123e4567-e89b-42d3-a456-426614174000';

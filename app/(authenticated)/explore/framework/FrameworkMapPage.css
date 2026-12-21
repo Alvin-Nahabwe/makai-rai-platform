@@ -9,7 +9,7 @@
   overflow-wrap: break-word;
 }
 
-/* Each definition on its own line under its sentence, then a little space before the next sentence (DF I4). The counts
+/* Each definition on its own line under its sentence, then a little space before the next sentence. The counts
    stand apart, so they do not read as one more definition. */
 .framework-page .ui-page-header__lead > .ui-definition {
   margin-block-end: var(--space-2);
@@ -128,7 +128,7 @@
   color: var(--color-ink);
 }
 
-/* The model card's line follows the text that uses the term, close under it (DF I5). */
+/* The model card's line follows the text that uses the term, close under it. */
 .area-card__desc:has(+ .term-line),
 .area-card__context:has(+ .term-line) {
   margin-block-end: var(--space-2);

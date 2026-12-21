@@ -14,7 +14,7 @@ import { pdfPageRuns } from '../helpers/pdfText';
 import { fullRecord } from '../helpers/draftRecord';
 
 /**
- * Task 16 fix (path to outputs; design §5, the workshop): a whole working report took 350–480 ms of the main thread's event loop to
+ * A whole working report took 350–480 ms of the main thread's event loop to
  * render, and 21 at once kept every other page waiting. The PDF is now rendered on a worker thread, from the same composed pages: the
  * main thread composes them with the existing composer and posts the tree, so what the report says cannot change. These cases pin
  * that the worker's PDF reads the same as the inline renderer's, and that a worker which fails makes the request fail, never hang.
@@ -148,7 +148,7 @@ describe('the working report rendered on a worker thread', () => {
       id === 'node:worker_threads'
         ? { Worker: function Worker() { throw new Error('ERR_WORKER_INIT_FAILED EAGAIN'); } }
         : real(id)) as typeof process.getBuiltinModule);
-    await expect(within(p.render(toPdfTree(docTitled('fine'))), 5_000)).rejects.toThrow(/^pdf worker could not start$/); // fixed text: the start error's own message is not carried (fix wave item 9)
+    await expect(within(p.render(toPdfTree(docTitled('fine'))), 5_000)).rejects.toThrow(/^pdf worker could not start$/); // fixed text: the start error's own message is not carried
   });
 
   it('the worker draws only the report: a tree with another element type is refused by the worker too', async () => {
@@ -232,7 +232,7 @@ describe('the working report rendered on a worker thread', () => {
     vi.spyOn(process, 'getBuiltinModule').mockImplementation(((id: string) =>
       id === 'node:worker_threads' ? { Worker: FakeWorker } : real(id)) as typeof process.getBuiltinModule);
     const p = pool({ size: 1, timers: fakeTimers() });
-    await expect(within(p.render(toPdfTree(docTitled('fine'))), 5_000)).rejects.toThrow(/^pdf worker answer could not be read$/); // fixed text (fix wave item 9)
+    await expect(within(p.render(toPdfTree(docTitled('fine'))), 5_000)).rejects.toThrow(/^pdf worker answer could not be read$/); // fixed text
     expect(FakeWorker.made[0].terminated).toBe(true);
     expect((await within(p.render(toPdfTree(docTitled('fine'))), 5_000)).subarray(0, 5).toString('latin1')).toBe('%PDF-');
     expect(FakeWorker.made).toHaveLength(2);
@@ -254,7 +254,7 @@ describe('the working report rendered on a worker thread', () => {
 });
 
 /**
- * Fix wave item 9 (silent-failure audit I2): every way the pool fails a job reaches the request's log line with a code, since that line
+ * Every way the pool fails a job reaches the request's log line with a code, since that line
  * keeps an error's class, code and frames and never its message. Each failure is a PdfPoolError with a fixed message; a worker
  * error's own errno-shaped code and a worker's exit code are carried in the code, never its message.
  */

@@ -9,9 +9,9 @@ import { authorizeCredentials as authorizeWithRequest } from '../../lib/auth/cre
 import { listOrganisationsForAdmin } from '../../lib/data/admin';
 
 /**
- * Route 47 (`POST /api/admin/users/[id]/role`, a form POST from S-25): deactivation through the definer
- * function `admin_set_account_active` with its FR-ORG-09 row, and one platform administrator (NFR-SEC-19,
- * SRS line 3003). Driven through the real handler with AUTHZ's route driver; only the session is mocked.
+ * `POST /api/admin/users/[id]/role` (a form POST from S-25): deactivation through the definer
+ * function `admin_set_account_active` with its FR-ORG-09 row, and one platform administrator (NFR-SEC-19).
+ * Driven through the real handler with the route driver; only the session is mocked.
  */
 
 const ROUTE = 'app/api/admin/users/[id]/role/route.ts';

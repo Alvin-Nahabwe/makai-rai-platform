@@ -2,10 +2,10 @@ import type { DevelopmentStage } from '@prisma/client';
 import type { Stage, DocumentType } from './record';
 
 export type ContentSemver = string;
-/** 'likert-5' stays the type name of a practice question in 5.0.0 ("type unchanged", SRS line 3908). */
+/** 'likert-5' stays the type name of a practice question in 5.0.0 ("type unchanged"). */
 export type QuestionType = 'likert-5' | 'checklist' | 'gate';
 export interface OptionMapping { area: string; role?: 'primary' | 'supporting' | 'supplementary' }
-/** From 5.3.0 (design section 5, F3): whether a practice must be in place or is good to have. */
+/** From 5.3.0: whether a practice must be in place or is good to have. */
 export type FindingTier = 'must-have' | 'good-practice';
 
 /**
@@ -28,7 +28,7 @@ export interface ContentQuestion {
   options?: readonly string[];
   gaps: readonly string[];
   optionGapMap?: Readonly<Record<string, ReadonlyArray<string | OptionMapping>>>;
-  /** Kept only on the gate-dependent questions (SRS line 3916). */
+  /** Kept only on the gate-dependent questions. */
   condition?: { questionId: string; value: string };
   helpText?: string;
   example?: string;
@@ -41,13 +41,13 @@ export interface ContentQuestion {
   /** From 5.2.0, on every non-gate question: what to write in the reason box for each status. */
   answerPrompts?: Readonly<Record<AnswerKey, string>>;
   /**
-   * From 5.3.0, on every non-gate question (design section 5; all or none, ruling PR-1): the one risk area of the question's own stage that
+   * From 5.3.0, on every non-gate question (all or none): the one risk area of the question's own stage that
    * a line from this question is raised under. It is also one of the areas the question maps to.
    */
   primaryArea?: string;
-  /** From 5.3.0, with `primaryArea`: must-have or good-practice (F3). */
+  /** From 5.3.0, with `primaryArea`: must-have or good-practice. */
   tier?: FindingTier;
-  /** From 5.3.0, with `primaryArea`: what is missing, one sentence of at most 15 words (F5). */
+  /** From 5.3.0, with `primaryArea`: what is missing, one sentence of at most 15 words. */
   gapSentence?: string;
   /** From 5.3.0, question level only: `true` where no control covers the practice; the line says so and shows no controls. */
   noControlCovers?: boolean;
@@ -95,7 +95,7 @@ export interface SignOffRecord {
 }
 export interface SignOffsFile { records: SignOffRecord[] }
 export interface ResourcesFile {
-  /** `file`: the URL path the file is served at, `/templates/<name>.html`; on disk under `public` (gap G078). */
+  /** `file`: the URL path the file is served at, `/templates/<name>.html`; on disk under `public`. */
   templates: Array<{ controlId: string; file: string; kind: string; bytes: number; sha256: string;
     review: { reviewer: string; date: string; outcome: 'passed' | 'failed' } }>;
   /** `file` `/notebooks/<name>.ipynb`, `requirementsFile` `/notebooks/requirements.txt`; `released` only with outcome 'passed'. */
@@ -109,9 +109,9 @@ export interface LoadedQuestion extends ContentQuestion {
   /** 0-based position in the stage in module order (7.1.6). */
   order: number;
 }
-/** The question-set proposal file `docs/content/question-set-5.0.0/proposal.json` (C-TXT writes it; CNT and C-MAP read it; gap G076). */
+/** The question-set proposal file `docs/content/question-set-5.0.0/proposal.json`. */
 /**
- * D-426 (owner, 25 Nov 2026): an action that leaves a question in the set (`keep`, `reword`, and `replace` for its `newId`) may carry
+ * An action that leaves a question in the set (`keep`, `reword`, and `replace` for its `newId`) may carry
  * that question's `practiceSameAs`, the versions whose practice the owner confirmed is the same. Once any action of a proposal carries
  * it, the proposal is its source: signing and the content check hold the bank to it, and an action without it means "none".
  */
@@ -145,9 +145,9 @@ export interface LoadedContent {
   documentHelp: DocumentHelpFile;
   /**
    * Which stages apply at each development stage (`projectConfig.json` stageApplicability); null when the content has no
-   * table, which leaves every stage applying (G7 dormant).
+   * table, which leaves every stage applying.
    */
   stageApplicability: Readonly<Record<DevelopmentStage, readonly Stage[]>> | null;
-  /** True only when `projectConfig.json` says `"controlSuggestionsApproved": true`; absent means false (controls hidden, G6). */
+  /** True only when `projectConfig.json` says `"controlSuggestionsApproved": true`; absent means false (controls hidden). */
   controlSuggestionsApproved: boolean;
 }

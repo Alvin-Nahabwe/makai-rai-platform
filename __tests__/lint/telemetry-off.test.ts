@@ -4,8 +4,7 @@ import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 
 /**
- * Two tools this project runs in production would otherwise phone home (the owner's answer of 2 December 2026, "Turn both
- * off now"):
+ * Two tools this project runs in production would otherwise phone home:
  *
  * - Prisma's CLI sends a usage check to checkpoint.prisma.io whenever it runs. In production it runs only in the migrator
  *   service of `docker/docker-compose.prod.yml` (every runbook command reaches it as `--profile tools run --rm migrator`), so
@@ -13,12 +12,11 @@ import { load as loadYaml } from 'js-yaml';
  * - `next build` sends anonymous telemetry to Vercel unless `NEXT_TELEMETRY_DISABLED=1` is set. The image's build stage sets
  *   it before the build runs.
  *
- * Two more places run Prisma and so need the same switch (the owner's answer of 2 December 2026, "Turn those off too"): the
+ * Two more places run Prisma and so need the same switch: the
  * image's build stage, where `prisma generate` runs, and every CI workflow step that runs the Prisma CLI.
  *
- * CI's own `next build` steps need `NEXT_TELEMETRY_DISABLED=1` too (the owner's answer of 2 December 2026, "Turn it off in CI
- * too"). Next treats CI as an ephemeral machine and keeps its telemetry store in `.next/cache`; it does not turn telemetry off
- * there (`node_modules/next/dist/telemetry/storage.js`).
+ * CI's own `next build` steps need `NEXT_TELEMETRY_DISABLED=1` too. Next treats CI as an ephemeral machine and keeps its
+ * telemetry store in `.next/cache`; it does not turn telemetry off there (`node_modules/next/dist/telemetry/storage.js`).
  *
  * The files are read as the neighbouring lint tests read them (`compose-image-pins.test.ts`): the compose file as YAML, the
  * Dockerfile line by line.

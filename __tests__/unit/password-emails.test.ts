@@ -5,9 +5,9 @@ import { MARKER_PATTERN } from '../helpers/markers';
 import { EMAIL_COPY } from '../../lib/email/copy';
 
 /**
- * E-02 (FR-ACC-09, SRS line 2601) and E-03 (FR-ACC-06, SRS line 2602). SRS 6.1: no record text and no email address in
- * either; E-02's one link is S-02, whose address carries nothing (obligation B16); E-03's one link is S-03 with the token
- * after `#`, so it never reaches a server log (B9).
+ * E-02 (FR-ACC-09) and E-03 (FR-ACC-06). SRS 6.1: no record text and no email address in
+ * either; E-02's one link is S-02, whose address carries nothing; E-03's one link is S-03 with the token
+ * after `#`, so it never reaches a server log.
  */
 beforeEach(() => { vi.stubEnv('NEXTAUTH_URL', 'https://makrai.example'); });
 afterEach(() => { vi.unstubAllEnvs(); });

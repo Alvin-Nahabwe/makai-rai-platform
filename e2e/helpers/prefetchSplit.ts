@@ -1,8 +1,7 @@
 /**
  * NFR-PERF-02's first-visit count, split: responses for pages prefetched in the background are not part of the
- * first-visit transfer (the SRS clause; the owner's decision of 27 Nov 2026, "Exclude prefetches, back to 300 KB
- * (Recommended)"). A request is such a prefetch when the Next.js router sent it with its `next-router-prefetch` request
- * header. Next.js 16.4 sets it on both a link's route-tree request and its page prefetch
+ * first-visit transfer (the SRS clause). A request is such a prefetch when the Next.js router sent it with its
+ * `next-router-prefetch` request header. Next.js 16.4 sets it on both a link's route-tree request and its page prefetch
  * (node_modules/next/dist/client/components/segment-cache/); in 30 dumped first visits of S-12 at fc8dec65 no other
  * request carried it. A router request without it, such as a navigation or a server action, stays counted. e2e/first-visit-transfer.spec.ts and e2e/invitation-name-transfer.spec.ts both count
  * through this, so the two measures of the same requirement agree; __tests__/unit/e2e-prefetch-split.test.ts pins it.

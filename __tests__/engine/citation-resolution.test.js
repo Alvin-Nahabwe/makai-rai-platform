@@ -4,21 +4,19 @@ import areasData from '../../data/assessmentAreas.json' with { type: 'json' };
 /**
  * Citation resolution.
  *
- * ROOT CAUSE this closes. The legacy plan that produced these citations
- * (`toolkit-process/docs/harvested-research/2026-05-23-phase2-research-references.md`,
- * Task 6) ran a pre-publication checker. It iterated `ref['url']` and never
- * `ref['doi']`, and it iterated `d['areas']` and never the controls. All
- * three defect classes found on 2026-08-18 walked through it untouched:
+ * ROOT CAUSE this closes. A pre-publication checker of these citations
+ * iterated `ref['url']` and never `ref['doi']`, and it iterated `d['areas']`
+ * and never the controls. All three defect classes found on 2026-08-18 walked
+ * through it untouched:
  *
  *   - PP-03's DOI named a different paper, but its PMLR URL resolved
  *   - IP-07's DOI was unregistered, but its NeurIPS URL resolved
  *   - the dead African Union link sat on C-20, a control, never examined
  *
- * The bar the plan stated was "must have a working URL". The obligation is
+ * The bar that checker applied was "must have a working URL". The obligation is
  * "the identifier names the work being cited".
  *
- * TWO THINGS THIS FILE IS CAREFUL ABOUT, both learned by getting them wrong
- * on the first attempt:
+ * TWO THINGS THIS FILE IS CAREFUL ABOUT:
  *
  * 1. Existence is checked through `doi.org/doiRA`, which answers for EVERY
  *    registration agency. A Crossref-only check reports DataCite DOIs as
@@ -38,7 +36,7 @@ import areasData from '../../data/assessmentAreas.json' with { type: 'json' };
 const ENABLED = process.env.CHECK_CITATIONS === '1';
 const TIMEOUT = 180_000;
 
-/** Every reference in the bundle -- areas AND controls, the half Task 6 missed. */
+/** Every reference in the bundle -- areas AND controls, the half the old checker missed. */
 function allReferences() {
   const out = [];
   for (const area of areasData.areas ?? []) {

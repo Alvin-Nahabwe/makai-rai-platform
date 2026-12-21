@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import OfflineBanner, { OfflineBannerView, OFFLINE_MESSAGE, readOffline, subscribeConnection } from '@/components/layout/OfflineBanner';
 
 /**
- * M-40, the offline banner (SRS 7.4.1 "Offline or slow", line 2359; 7.6.4 rule
- * 11; the text at SRS line 2582). A shell-wide, polite status message that
+ * M-40, the offline banner (SRS 7.4.1 "Offline or slow"; 7.6.4 rule
+ * 11). A shell-wide, polite status message that
  * never blocks a Save, because the browser's offline flag can be wrong.
  */
 

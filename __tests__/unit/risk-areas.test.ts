@@ -5,7 +5,7 @@ import { buildLoadedContent, runningContent } from '@/lib/content/loader';
 import type { LoadedContent } from '@/types/content';
 
 /**
- * A question's risk areas (plan 1C Task 4; owner's answer 17.5): its `gaps` ids, then every area of its `optionGapMap`,
+ * A question's risk areas: its `gaps` ids, then every area of its `optionGapMap`,
  * without duplicates. The content validator reads the same function (lib/content/validate.ts), so there is one reading.
  */
 /** The real running bundle (unit tests run on the fixture bundle; data/content/index.json names this one for the server). */

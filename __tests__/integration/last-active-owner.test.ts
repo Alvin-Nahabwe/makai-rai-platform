@@ -4,7 +4,7 @@ import { buildOrg, type OrgFixture } from '../helpers/recordFixture';
 import { lastActiveOwnerOf } from '../../lib/data/identityReads';
 
 /**
- * S-21's data for M-38 (FR-EXP-03; contract "Further cross-unit symbols", gap G030; obligation B18): the organisations
+ * S-21's data for M-38 (FR-EXP-03): the organisations
  * where this account is the only owner whose account is active, so deleting it would leave the organisation with none.
  * Names only, and only of the caller's own organisations.
  */

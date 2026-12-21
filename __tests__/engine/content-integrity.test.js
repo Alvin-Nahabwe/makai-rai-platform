@@ -72,7 +72,7 @@ describe('the lifecycle runs forward', () => {
   });
 
   /**
-   * ENG-03: the framework's design is a forward-only DAG. A question in a
+   * The framework's design is a forward-only DAG. A question in a
    * later stage supplying evidence for an earlier stage's area is a content
    * defect, and three such mappings closed amplifying feedback loops with the
    * crossStageWeights rules - a rule reading an area score to raise the weight

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { exportAnswerLabel } from '@/lib/export/answerLabel';
 
 /**
- * The team export's `answerLabel` (Task 6 Step B; design §7.2; owner, 25 Nov 2026: "Follow the design"): each decision version's answer
+ * The team export's `answerLabel`: each decision version's answer
  * in its question's own words, from the content version it was saved under. `readExportSnapshot` reads that version's question and
  * hands it here (__tests__/integration/team-export-snapshot.test.ts runs the whole route).
  */

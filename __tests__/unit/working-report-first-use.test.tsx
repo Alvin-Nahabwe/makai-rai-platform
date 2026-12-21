@@ -8,8 +8,8 @@ import { summaryPage } from '@/lib/documents/render/summaryPage';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 /**
- * The working report page's page 1 on screen: the vocabulary's first-use rule for "risk area" and "control" (the controller's
- * ruling on Task 14's review). "working report" itself is defined in the page's own heading (WorkingReportView).
+ * The working report page's page 1 on screen: the vocabulary's first-use rule for "risk area" and "control".
+ * "working report" itself is defined in the page's own heading (WorkingReportView).
  */
 const TAKEN = '2026-11-19T14:05:09.000Z';
 const item = (n: number, controls: OpenItem['controls'] = []): OpenItem => ({
@@ -125,7 +125,7 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     expect(h).toContain(CONTROLS_AFTER_APPROVAL.replace(/'/g, '&#x27;'));
   });
 
-  // Task 13 re-review m4 (pilot feedback line 5: controls "wrongly attached" to one question): the area's list is set apart from
+  // Pilot feedback (controls "wrongly attached" to one question): the area's list is set apart from
   // the last item, as S-14 sets its controls line apart; an item's own list (content without area findings) is not.
   it('on screen: the area\'s list is marked as the group\'s, apart from its items; an item\'s own list is not', () => {
     const area = render(summary([byArea([item(1), item(2)])], true));
@@ -135,7 +135,7 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     expect(count(own, 'class="report-item__controls"')).toBe(1);
   });
 
-  // Ruling on the scoped check's r6-3 (the owner, 2 Dec 2026: "Stronger treatment"): the area's list opens with its own small
+  // The area's list opens with its own small
   // heading in the screens' words, "Ways teams address this", inside the group's block; an item's own list has none.
   it('on screen: the area\'s list has its own heading, "Ways teams address this", inside its block; an item\'s own list has none', () => {
     const WAYS = FINDINGS_COPY.finding.ways;
@@ -149,7 +149,7 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
     expect(count(own, WAYS)).toBe(0);
   });
 
-  // The owner, 2 Dec 2026 ("Match both"): the PDF's page 1 heads the area's list the same way, "Ways teams address this" on the
+  // The PDF's page 1 heads the area's list the same way, "Ways teams address this" on the
   // line before its "Suggested controls:"; an item's own list has no such line.
   it('in the PDF\'s text: the area\'s list opens with "Ways teams address this"; an item\'s own list does not', () => {
     const WAYS = FINDINGS_COPY.finding.ways;

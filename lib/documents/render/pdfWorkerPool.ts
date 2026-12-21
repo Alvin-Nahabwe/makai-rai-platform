@@ -6,10 +6,10 @@ import type { LimiterTimers } from '@/lib/concurrency/limiter';
 import { CLASS_NAME, FRAME, MAX_FRAMES } from '@/lib/http/stackFrames.mjs';
 
 /**
- * The working report's PDFs, rendered on worker threads (Task 16 fix; design §5, the workshop; owner decision 20 Nov 2026,
- * "Limiter + worker thread"). react-pdf's render is synchronous work: a whole report held the main thread's event loop for
- * 350–480 ms, so with 21 downloads in flight every other page waited behind them, and the reads the renders held up kept their
- * database connections until the pool ran out. Here the main thread only posts the composed tree (pdfTree.ts) and waits.
+ * The working report's PDFs, rendered on worker threads. react-pdf's render is synchronous work: a whole report held the main
+ * thread's event loop for 350–480 ms, so with 21 downloads in flight every other page waited behind them, and the reads the
+ * renders held up kept their database connections until the pool ran out. Here the main thread only posts the composed tree
+ * (pdfTree.ts) and waits.
  *
  * The shape is lib/auth/passwordHash.ts's pool, kept separate because that one gates sign-in:
  * - `size` workers, started on first use; idle workers do not keep the process alive.
@@ -24,8 +24,8 @@ import { CLASS_NAME, FRAME, MAX_FRAMES } from '@/lib/http/stackFrames.mjs';
  */
 
 /**
- * A whole report renders in well under a second here (0.35–0.48 s, Task 16 fix report); this bounds a worker that hangs, not a slow
- * render. 15 s, the reviewer's value: with the limiter's 25 s wait and the read's ~17 s worst case it stays under
+ * A whole report renders in well under a second here (0.35–0.48 s); this bounds a worker that hangs, not a slow
+ * render. 15 s: with the limiter's 25 s wait and the read's ~17 s worst case it stays under
  * nginx's 60 s proxy default, so a hung render's 500 with a support reference reaches the person instead of nginx's bare 504.
  */
 export const PDF_JOB_TIMEOUT_MS = 15_000;
@@ -90,7 +90,7 @@ const POOL_MESSAGES: Record<PdfPoolFailure, string> = {
 const NODE_CODE = /^(ERR_[A-Z0-9_]{1,28}|E[A-Z0-9]{2,20})$/;
 
 /**
- * A job the pool failed (fix wave item 9; silent-failure audit I2). toResponse's log line keeps an error's class, code and frames and
+ * A job the pool failed. toResponse's log line keeps an error's class, code and frames and
  * never its message, so the classification is the code: `PDF_POOL_<FAILURE>`; for a worker `error` whose own code is errno- or
  * Node-shaped, `PDF_POOL_<that code>` (an out-of-memory end is `PDF_POOL_ERR_WORKER_OUT_OF_MEMORY`); for an exit, `PDF_POOL_EXIT_<exit
  * code>`. The message is fixed per failure (a timeout names its limit): nothing the worker or the error event says is carried, as a
@@ -127,7 +127,7 @@ function workerThreads(): { Worker: typeof Worker } {
 
 /**
  * How many reports render at once, and how many render threads there are: `max(1, min(2, cores - 1))`. Two was measured on the
- * 21-download burst (Task 16 fix report): no failed download, and the project page as fast as without the burst, while one more
+ * 21-download burst: no failed download, and the project page as fast as without the burst, while one more
  * lane only adds database reads in flight; a core is left for the main thread.
  */
 export function pdfRenderLanes(cores: number): number {

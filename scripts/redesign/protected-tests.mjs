@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Writes __tests__/lint/protected-tests.json: the test files spec 12 protects while the interface is reworded.
+ * Writes __tests__/lint/protected-tests.json: the test files that change only where a message literal became a copy constant.
  *
  *   node scripts/redesign/protected-tests.mjs [out.json]
  *
  * The set is the union of two lenses over the test files in __tests__/ and e2e/ as they are at the base tag, stage-1-base:
- *   (a) the file path matches NAME_LENS (the path, as F14's find | grep did: 57 files);
+ *   (a) the file path matches NAME_LENS (the path: 57 files);
  *   (b) the file loads one of the modules in IMPORT_LENS (import, import(), require, vi.mock, vi.doMock; alias or relative).
  * The lenses disagree on many files, so the union is the set. `humanRead` and `mainMerges`
  * are kept from an existing output file, so a reviewer's list survives a regeneration.

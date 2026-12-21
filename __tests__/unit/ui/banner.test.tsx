@@ -11,7 +11,7 @@ import { textOf } from '@/__tests__/helpers/markup';
 /** Banner, a page-wide notice (offline, archived, session, information). */
 
 /**
- * The banner's rules are a block of app/globals.css (follow-up B of plan 1A, NFR-PERF-02): from its own comment to the
+ * The banner's rules are a block of app/globals.css (NFR-PERF-02): from its own comment to the
  * comment that opens the block moved from shell.css, which stays the end of that file (__tests__/unit/ui/shell.test.tsx).
  */
 const GLOBALS = readFileSync('app/globals.css', 'utf8');

@@ -93,7 +93,7 @@ for (const role of ['owner', 'admin'] as const) {
     ]);
     expect(overdueTop).toBeLessThan(stagesTop);
     expect(missingTop).toBeLessThan(stagesTop);
-    // Exactly one "New project" for a role that may create (coordinator's ruling for the owner, 15 Nov 2026 22:20; O-13).
+    // Exactly one "New project" for a role that may create.
     await expect(page.getByText('New project', { exact: true })).toHaveCount(1);
   });
 }
@@ -133,7 +133,7 @@ test('spec 9.1, M13: a new organisation shows the first visit: Create a project 
   const owner = await signedIn(browser, fresh.members.owner);
   await owner.goto(homeOf(fresh));
   await expect(owner.getByText(HOME_COPY.firstTimeLead)).toBeVisible();
-  // G5: what a person gets, said before they have a project.
+  // What a person gets, said before they have a project.
   await expect(owner.getByText(HOME_COPY.whatYouGet, { exact: true })).toBeVisible();
   await owner.getByRole('link', { name: HOME_COPY.firstTimeCreate }).click();
   await owner.waitForURL(`**/orgs/${fresh.org.slug}/projects/new`);

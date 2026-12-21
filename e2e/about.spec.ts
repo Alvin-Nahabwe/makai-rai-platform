@@ -157,7 +157,7 @@ test('UX-03: /about#help-and-contact lands on the Help and contact section', asy
   expect(top, 'the section starts in the first half of the viewport').toBeLessThan(350);
 });
 
-// CONSOLIDATED section 4 (owner ruling, country content): the UNCST table left Help and contact; the section stays.
+// The UNCST table left Help and contact; the section stays.
 test('UX-03 NFR-A11Y-05: Help and contact holds no country table, and 360 px does not scroll sideways', async ({ page }) => {
   failOnDialog(page);
   await page.setViewportSize({ width: 360, height: 900 });

@@ -11,7 +11,7 @@ import {
 import { KNOWN_DEVICE_COOKIE, signKnownDevice } from '../../lib/auth/knownDevice';
 
 /**
- * The comparison budget and the process-wide ceiling of the sign-in route (FR-ACC-05, calls R-2 and R-49; obligation B5).
+ * The comparison budget and the process-wide ceiling of the sign-in route (FR-ACC-05).
  * `run` stands for the work behind the admission: `hold` keeps its slot until `release()`, `instant` answers at once.
  */
 const URL_ = 'http://localhost/api/auth/callback/credentials';
@@ -80,7 +80,7 @@ describe('sign-in admission (FR-ACC-05)', () => {
     const refused = await admitSignIn(plain(), instant, { now: FIXED_MINUTE });
     expect(refused.status).toBe(429);
     const body = await refused.json();
-    // The wait rides in the url (`wait`, and `code`, which next-auth/react's signIn hands back), C4 ruling SC-3.
+    // The wait rides in the url (`wait`, and `code`, which next-auth/react's signIn hands back).
     expect(body).toMatchObject({ code: 'rate_limited', url: expect.stringMatching(/^https?:\/\/.+\/login\?error=rate_limited&wait=\d+&code=\d+$/) });
     const u = new URL(body.url);
     expect([u.searchParams.get('wait'), u.searchParams.get('code')]).toEqual([String(body.retryAfterSeconds), String(body.retryAfterSeconds)]);
@@ -155,7 +155,7 @@ describe('the slot can be given back before the work ends (B5 with the refusal f
 });
 
 /**
- * Known devices' allowance (controller ruling on B5, as amended): a valid cookie is trusted on its signature alone, so
+ * Known devices' allowance: a valid cookie is trusted on its signature alone, so
  * without an allowance one signed-in person could send unlimited POSTs past the ceiling and hold every slot. Each account
  * gets KNOWN_DEVICE_PER_MINUTE a fixed minute with the known-device treatment, summed over all its cookies (one account can
  * mint many by signing in again); past it, its requests are treated as an unknown client's.

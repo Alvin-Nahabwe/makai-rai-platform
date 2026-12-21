@@ -34,14 +34,14 @@ export const metadata: Metadata = { title: pageTitle(NOT_FOUND_COPY.title) };
  * in). It comes from tryResolveIdentity(), the soft read app/(gate)/layout.tsx
  * uses: null when there is no valid session, never a redirect; a failure other
  * than the session's (the database down) is thrown, as everywhere else, and
- * becomes the error page (the lead's ruling, 15 November). Nothing of the
+ * becomes the error page. Nothing of the
  * identity is shown: no name, no address.
  *
  * The page sits in the gate frame's look: the
  * navy column with the MAK-AI logo above the platform's name beside the card, drawn with
  * lib/errors/frame.ts's inline styles and no stylesheet, because every page's
- * first load lists this page's entry (the coordinator's ruling after lane 7's
- * measurement; GateFrame itself would add its sign-out's code and gate.css).
+ * first load lists this page's entry (GateFrame itself would add its
+ * sign-out's code and gate.css).
  *
  * This page serves an address that matches no route and a notFound() thrown
  * outside the signed-in group. It does NOT replace the signed-in layout: a
@@ -55,7 +55,7 @@ export const metadata: Metadata = { title: pageTitle(NOT_FOUND_COPY.title) };
  * and logs nothing.
  *
  * S-31 is these two files only. There is no forbidden.tsx and no
- * experimental.authInterrupts (owner question B21): an action page opened by
+ * experimental.authInterrupts: an action page opened by
  * address shows M-26 in the page with status 200.
  */
 export default async function NotFound() {

@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { claimMarkers } from '@/scripts/release/claims-markers.mjs';
 import { CLAIMS_CORE, MAY_APPEAR, NEVER_LIST, NEVER_WORDS, isClaim } from '@/lib/claims/pattern';
 import { REVIEWED_CLAIM_NAMES, claimBearingNames, claimsOutsideNames, frameworkNames, isClaimOutsideNames, readFrameworkNames, runningFrameworkFile } from '@/__tests__/helpers/frameworkNames';
-// The bundle reader the crawl shares, so an { id } entry resolves the same way in both (coordinator ruling, 5 Nov 2026).
+// The bundle reader the crawl shares, so an { id } entry resolves the same way in both.
 import { cleanText, questionsIn } from '@/__tests__/helpers/contentQuestions';
 
 /**
@@ -15,8 +15,8 @@ import { cleanText, questionsIn } from '@/__tests__/helpers/contentQuestions';
  * itself or its outputs, and shows no score. This is the phrase test over
  * source and content; `e2e/claims-crawl.spec.ts` is the same pattern over
  * rendered pages. The pattern is `lib/claims/pattern.ts`, a module with no
- * tests in it, which both import and which the document tests of DOC-a and
- * DOC-b and C-TXT's text check import too.
+ * tests in it, which both import and which the document tests and
+ * the text check import too.
  *
  * What is let through, and nothing else:
  *   - an element carrying `data-claims-allowed` in JSX (the About page's
@@ -25,11 +25,11 @@ import { cleanText, questionsIn } from '@/__tests__/helpers/contentQuestions';
  *   - a content item named in `claim-allowlist.json`, each with its reason;
  *   - a `{ path, text, reason }` entry of the same file whose `path` is a source file under app/ or components/:
  *     exactly that text in exactly that file (see `SOURCE_ENTRY_PATH`);
- *   - a framework area or control name, where it appears verbatim (`__tests__/helpers/frameworkNames.ts`; coordinator
- *     ruling, 5 Nov 2026, on the owner's answer T4 "allow"): in content, the names of that version's
- *     `assessmentAreas.json`; in source, those of the running version's file in data/content. Only the exact name is
- *     exempt; any other match in the same string is still a hit. A name holding a claim word is exempt only when it
- *     is one of `REVIEWED_CLAIM_NAMES` (C4 CR-1), and a case pins that list against the content.
+ *   - a framework area or control name, where it appears verbatim (`__tests__/helpers/frameworkNames.ts`): in content,
+ *     the names of that version's `assessmentAreas.json`; in source, those of the running version's file in
+ *     data/content. Only the exact name is exempt; any other match in the same string is still a hit. A name holding
+ *     a claim word is exempt only when it is one of `REVIEWED_CLAIM_NAMES`, and a case pins that list against the
+ *     content.
  */
 type Hit = { where: string; text: string };
 
@@ -199,7 +199,7 @@ function legalTextMarkers(roots: string[]): string[] {
   return out;
 }
 
-/** The one component that may carry `data-source-note`, and the one page that may render it (review r1 I-2). */
+/** The one component that may carry `data-source-note`, and the one page that may render it. */
 const REFERENCES_LIST = 'components/report/ReferencesList';
 const S26_PAGE = 'app/(authenticated)/explore/framework/page.tsx';
 
@@ -226,7 +226,7 @@ function onRelevanceNote(attr: ts.JsxAttribute): boolean {
 }
 
 /**
- * Every use of `data-source-note` under `roots` (below `base`) other than the one ruling 2 allows: the attribute on
+ * Every use of `data-source-note` under `roots` (below `base`) other than the one allowed: the attribute on
  * ReferencesList's `{ref.relevance}` element. A string holding the name (a `setAttribute`, a spread) is a use too.
  * And every import of ReferencesList other than S-26's, so the note only ever shows content's cited sources.
  */
@@ -337,7 +337,7 @@ function allowFrom(entries: readonly AllowEntry[]): Allow {
   };
 }
 
-/** The framework names a source string may hold verbatim: those of the running version's framework file, read at test time (C4 CR-4). */
+/** The framework names a source string may hold verbatim: those of the running version's framework file, read at test time. */
 const SOURCE_FRAMEWORK_NAMES = readFrameworkNames();
 
 /**
@@ -359,7 +359,7 @@ function sourceClaims(roots: string[], source: readonly PathEntry[], names: read
 
 /**
  * The `%` alternative of the claim pattern (`NEVER_WORDS`). SRS 7.5.3 bans a percentage "next to the team's items",
- * and a cited study's figure is not one (coordinator ruling 2, unit/cnt), so a reference's relevance note
+ * and a cited study's figure is not one, so a reference's relevance note
  * (`assessmentAreas.json` `areas[].references[].relevance`, what S-26 shows through ReferencesList) is not a hit
  * for a match of this alternative alone. Every other word of the list in a note is still a hit, and a percentage
  * anywhere else (a question, an area description) still is one. The crawl's `data-source-note` skip is the same rule.
@@ -470,8 +470,8 @@ function scanContent(contentRoot: string, allow: Allow): Scan {
 
 /**
  * True when the content is due to be clean: the release candidate is being cut (`RELEASE_CANDIDATE=1`), or the
- * running version has a sign-off record. The same condition as `enforce` in CNT's
- * `__tests__/unit/content-release.test.ts` (unit/cnt, not on release yet; a later pass can import one helper).
+ * running version has a sign-off record. The same condition as `enforce` in
+ * `__tests__/unit/content-release.test.ts` (a later pass can import one helper).
  * Content that cannot be read is an error, never "not due".
  */
 function contentIsDue(contentRoot: string, env: Record<string, string | undefined>): boolean {
@@ -551,9 +551,9 @@ function allowlistProblems(entries: readonly unknown[]): string[] {
 }
 
 /**
- * INTERIM. Strings of files that other units own and rebuild, which the widened pattern (SRS 7.5.3's list) flags
- * and which PUB does not reword. Each is a known finding, not an allowance: the first case fails when an entry's
- * text is gone from its file, so the list shrinks to nothing as the owners reword. Delete an entry with its fix.
+ * INTERIM. Strings of files that are owned and rebuilt elsewhere, which the widened pattern (SRS 7.5.3's list) flags
+ * and which are not reworded here. Each is a known finding, not an allowance: the first case fails when an entry's
+ * text is gone from its file, so the list shrinks to nothing as the strings are reworded. Delete an entry with its fix.
  */
 const OWNED_ELSEWHERE: Array<{ file: string; text: string; owner: string }> = [];
 
@@ -655,14 +655,14 @@ describe('no product claims', () => {
     const markers = claimsAllowedMarkers(['app', 'components', 'lib']);
     expect(markers.filter((m) => m.reason === '').map((m) => m.file), 'a marker with no reason').toEqual([]);
     // Every marker in app and components is listed here with its file, so a new one fails until it is added with its
-    // AL row (SRS 7.5.3). DOC-a adds AL-1 for the document pages in its own commit.
-    // Since plan 1A Task 19 the About page has two (AB30's sentence no longer names a score); the title keeps
+    // AL row (SRS 7.5.3).
+    // The About page has two (one sentence no longer names a score); the title keeps
     // "three" because a ledger entry in test-replacements.json names this case by its title.
     const about = join('app', '(public)', 'about', 'page.tsx');
     expect(markers.map((m) => `${m.file} ${m.reason}`).sort()).toEqual(
       [`${about} about-model-scores`, `${about} not-an-approval-service`,
         'components/documents/GenerateDocumentForm.tsx AL-1 document statement'].sort(),
-    );   // why-no-score left with About's "Why there is no score" (CONSOLIDATED section 4)
+    );   // why-no-score left with About's "Why there is no score"
   });
 
   it('FR-PUB-01: data-legal-text appears in exactly one source file, components/legal/LegalTextView.tsx, once', () => {
@@ -676,7 +676,7 @@ describe('no product claims', () => {
 
   it('FR-PUB-01 FR-RM-01: data-source-note sits only on ReferencesList\'s relevance note, and only S-26 renders ReferencesList', () => {
     // The marker exempts a cited figure from the percentage checks, so it is fenced like data-claims-allowed:
-    // anywhere else it would let "40% of your items" through. Review r1 I-2.
+    // anywhere else it would let "40% of your items" through.
     expect(sourceNoteProblems(process.cwd(), ['app', 'components', 'lib'])).toEqual([]);
     const dir = mkdtempSync(join(tmpdir(), 'claims-note-'));
     try {
@@ -793,7 +793,7 @@ describe('no product claims', () => {
 
   // --- The content check: what it does always, and when it fails the build ------------------------------------
   //
-  // Content 5.0.0 is on the release branch before C-TXT has reworded it, so the check that content holds no claim
+  // Content 5.0.0 is on the release branch before it has been reworded, so the check that content holds no claim
   // is due when the content is: at the release candidate, or once the running version has a sign-off record. Two
   // cases run always: one reads the real content and reports what it finds, and one proves on a planted bundle
   // that the scan finds a banned phrase and honours the allow-list.
@@ -831,7 +831,7 @@ describe('no product claims', () => {
   it.skipIf(!due)('FR-PUB-01: content question and area texts hold no claim, except the allow-listed (the content is due)', () => {
     expect(contentIsDue(CONTENT_ROOT, process.env), 'this case runs only when the content is due').toBe(true);
     const versions = versionDirs(CONTENT_ROOT);
-    // Content 5.0.0 arrives with the content units; a release candidate without it is not a candidate.
+    // A release candidate without content 5.0.0 is not a candidate.
     expect(versions.length > 0 || process.env.RELEASE_CANDIDATE !== '1', 'RELEASE_CANDIDATE=1 and no data/content/<semver>/ directory').toBe(true);
     expect(contentShapeProblems(CONTENT_ROOT), 'the claim check would read nothing from these').toEqual([]);
     const { hits, stale, scanned } = scanContent(CONTENT_ROOT, allowFrom(readAllowlist('__tests__/lint/claim-allowlist.json')));

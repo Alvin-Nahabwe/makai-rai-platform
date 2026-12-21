@@ -12,8 +12,8 @@ import type { AcceptedKind, LegalTextVersion } from '@/types/legal';
  */
 
 /**
- * S-05's body: posts the ticked kinds, each with the version shown, to route 30
- * (`/api/acceptances`) and, on 204, opens the home page (S-07), whose gate now lets the account
+ * S-05's body: posts the ticked kinds, each with the version shown, to
+ * POST /api/acceptances and, on 204, opens the home page (S-07), whose gate now lets the account
  * through. A send with no reply (fetch rejects) and a server fault each say that the choice was
  * not saved, with **Try again**, which re-sends the same body; any other refusal is acted on by
  * `failureOutcome` (sign in and back here, S-29, M-39 with a reload, the wait, or its words).

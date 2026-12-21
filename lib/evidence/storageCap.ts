@@ -16,7 +16,7 @@ function positiveInteger(value: string | undefined, fallback: number): number {
 
 /**
  * The two caps, read on each call so a test (or an operator's restart) changes them with no module state. A value
- * that is not a positive integer is the default (NFR-REL-09, SRS line 3179).
+ * that is not a positive integer is the default (NFR-REL-09).
  */
 export function storageLimits(env: Readonly<Record<string, string | undefined>> = process.env): { orgBytes: number; accountBytesPerDay: number } {
   return {
@@ -29,9 +29,8 @@ export function storageLimits(env: Readonly<Record<string, string | undefined>> 
  * Refuses an upload that would take the organisation, or the uploading account within it, past its cap (413
  * `storage_full`). Takes a per-organisation transaction lock first, so concurrent uploads count one after another.
  * Both sums run inside the tenant transaction, so row-level security limits them to the current organisation: the
- * account cap counts per account within an organisation, and each organisation's own cap bounds its total (contract
- * owner question 12; finding SEC-05). Evidence tables are append-only, so a row lock is not available; the advisory
- * lock is.
+ * account cap counts per account within an organisation, and each organisation's own cap bounds its total. Evidence tables
+ * are append-only, so a row lock is not available; the advisory lock is.
  */
 export async function assertStorageAvailable(tx: TenantTx, a: { userId: string; addBytes: number }): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('evidence-storage:' || current_setting('app.current_org_id'), 0))`;

@@ -5,7 +5,7 @@ import { runningContent } from '@/lib/content/loader';
 import { QUESTION_COPY } from '@/lib/question/copy';
 
 /**
- * The decision slot (components/question/DecisionSlot.tsx), now lane 2's DecisionCard: for a person who may record, the
+ * The decision slot (components/question/DecisionSlot.tsx), now the DecisionCard: for a person who may record, the
  * one answer-form card with the way on inside it; for a reader, nothing.
  */
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh() {} }), usePathname: () => '/x' }));

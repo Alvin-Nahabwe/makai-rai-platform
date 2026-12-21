@@ -12,8 +12,8 @@ import { TERM_STAGE_1 } from '@/lib/vocabulary/terms';
 import { readFileSync } from 'node:fs';
 
 /**
- * The question page's column (owner's decision "Route column", 14 November 2026; owner's answer R1, 15 November 2026: the
- * stage's questions as one line, lane 1 Task 2), rendered from fixture data without a database. vitest runs in `node` with
+ * The question page's column (the stage's questions as one line), rendered from fixture data without a database. vitest
+ * runs in `node` with
  * no jsdom, so effects do not run: choosing in the select and opening a folded run are driven in a browser by
  * e2e/route-column.spec.ts.
  */
@@ -96,7 +96,7 @@ describe('The route column: one line of the stage\'s questions', () => {
     const rows = rowsOf(await column(data(ROWS), 'Q-PP-16'));
     const here = rows.find((r) => r.id === 'Q-PP-16')!;
     expect(here.body).toMatch(/class="route-line__meta"><code class="route-line__code">Q-PP-16<\/code> · <span class="status-label">Partly<\/span> · version 2/);
-    // Only the open question names its version, as the sketch draws it.
+    // Only the open question names its version.
     expect(rows.find((r) => r.id === 'Q-PP-01')!.body).not.toMatch(/version \d/);
   });
 
@@ -148,7 +148,7 @@ describe('The route column: one line of the stage\'s questions', () => {
   it('design fix 1: the meta line and a run\'s tally are 14 px (spec 7.4: 13 only for legal small print, S2-5)', () => {
     const css = readFileSync('components/question/route-line.css', 'utf8');
     expect(css).not.toContain('--font-size-legal');
-    // Fix round 3 (S1a-6's remainder): no 15 px left on the line; 14 and 16 are the ramp's steps here.
+    // No 15 px left on the line; 14 and 16 are the ramp's steps here.
     expect(css).not.toMatch(/0\.9375rem|15px/);
     for (const sel of ['route-line__meta', 'route-line__tally-words']) {
       expect(css).toMatch(new RegExp(`\\.${sel}\\s*\\{[^}]*font-size:\\s*var\\(--font-size-small\\);`));

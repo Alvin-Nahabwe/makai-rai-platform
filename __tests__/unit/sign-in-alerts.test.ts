@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureLogs, scanLines } from '../helpers/logCapture';
 
 /**
- * The password-spraying alert (NFR-OBS-04, SRS line 3370; obligation B16). Ruling 10 removed the address-keyed sign-in
- * limits, the coarse defence against one attacker trying a few passwords on many accounts; this alarm restores
+ * The password-spraying alert (NFR-OBS-04). The address-keyed sign-in limits, the coarse defence against one attacker
+ * trying a few passwords on many accounts, were removed; this alarm restores
  * visibility. In-process windows (one process, K-5). The mail goes to ADMIN_EMAIL, where the host's own alerts go
  * (ops/host/makrai-lib.sh), and holds counts and a time only.
  */

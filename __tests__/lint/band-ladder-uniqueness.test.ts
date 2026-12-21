@@ -20,7 +20,7 @@ describe('exactly one maturity band ladder exists', () => {
    * TWO properties, not one, and that is the lesson rather than a detail. The
    * first draft of the spec enumerated by numeric-literal alone and missed
    * AreaCard.tsx and PrincipleScorecard.tsx, which contain no literal because
-   * they IMPORT getLevel. One lens is not an inventory (AGENTS.md §3).
+   * they IMPORT getLevel. One lens is not an inventory.
    */
   it('has no second numeric ladder', () => {
     const ladder = /\b(score|maturity|pct|percent|overall\w*)\s*(>=|<=|>|<)\s*\d/i;

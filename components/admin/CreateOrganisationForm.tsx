@@ -15,7 +15,7 @@ import { COPY_LINK_COPY } from '@/lib/invitations/link/copy';
 import './AdminForms.css';
 import type { CreateOrganisationResponse, InviteMemberResponse } from '@/types/api';
 import type { FieldError } from '@/types/record';
-// The kit's styles entries for the native elements below that wear kit classes (rulings X-6, X-7).
+// The kit's styles entries for the native elements below that wear kit classes.
 import '@/components/ui/formStyles';
 
 export type CreateDraft = { name: string; legalName: string; ownerEmail: string; showLink: boolean };
@@ -27,15 +27,18 @@ const I = ADMIN_FORMS_COPY.invitation;
 /** The one sentence for an invitation email that could not be sent, with the link on the screen (the copy-link box's own words). */
 export const EMAIL_FAILED = COPY_LINK_COPY.emailFailed;
 /**
- * The email-failed sentence that is true of the screen (answer Q21): with the link shown it says to send the link
+ * The email-failed sentence that is true of the screen: with the link shown it says to send the link
  * another way; with none, the link box offers its button, and the sentence names it.
  */
 export function emailFailedWords(acceptUrl: string | null): string {
   return acceptUrl !== null ? EMAIL_FAILED : COPY_LINK_COPY.emailFailedNoLink;
 }
-/** A replayed create (route 41 answers 200): the first call may have sent the email (C4 ORG fix round 1; audit AD35). */
+/** A replayed create (`POST /api/admin/organisations` answers 200): the first call may have sent the email. */
 export const ALREADY_CREATED = C.alreadyCreated;
-/** A replayed resend (route 45 answers 200): the first call may have sent the email (C4 CR-1; coordinator's answer Q2). */
+/**
+ * A replayed resend (`POST /api/admin/organisations/[orgId]/owner-invitations/[invitationId]/resend` answers 200): the
+ * first call may have sent the email.
+ */
 export const ALREADY_RESENT = I.alreadyResent;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,7 +53,7 @@ export function createErrors(d: CreateDraft): FieldErrors {
   return e;
 }
 
-/** The fields route 41 reads, trimmed (the request id is added by the sender). */
+/** The fields `POST /api/admin/organisations` reads, trimmed (the request id is added by the sender). */
 export function createFields(d: CreateDraft): { name: string; legalName: string; ownerEmail: string; showLink: boolean } {
   return { name: d.name.trim(), legalName: d.legalName.trim(), ownerEmail: d.ownerEmail.trim(), showLink: d.showLink };
 }
@@ -84,7 +87,8 @@ export function invitationRefusal(out: Exclude<SendOutcome<unknown>, { kind: 'sa
 
 /**
  * What a resent first-owner invitation says: the 7.4.1 resend pattern with UX-23's failure sentence, or, for a replay
- * (route 45 answers 200 and keeps no link), that it was already resent, since the first call may have sent the email.
+ * (`POST /api/admin/organisations/[orgId]/owner-invitations/[invitationId]/resend` answers 200 and keeps no link), that
+ * it was already resent, since the first call may have sent the email.
  */
 export function resentWords(r: InviteMemberResponse, status: number = 201): string {
   if (status === 200) return ALREADY_RESENT;
@@ -116,7 +120,7 @@ export function createResult(out: SendOutcome<CreateOrganisationResponse>): Crea
 }
 
 /**
- * A refused resend on the create screen (answer Q22). A reload of /admin/organisations/new shows an empty form, so the
+ * A refused resend on the create screen. A reload of /admin/organisations/new shows an empty form, so the
  * five sentences that send the administrator to a reload point at the screen's "Open the organisation" link instead;
  * the other refusals are the organisation page's.
  */
@@ -138,8 +142,10 @@ export function createScreenRefusal(out: Exclude<SendOutcome<unknown>, { kind: '
 }
 
 /**
- * After "Resend and show link" on a just-created organisation (route 45 with Show link): the organisation stays created
- * either way; a resend that went through replaces the invitation and its link, and one that did not says why.
+ * After "Resend and show link" on a just-created organisation
+ * (`POST /api/admin/organisations/[orgId]/owner-invitations/[invitationId]/resend` with Show link): the organisation
+ * stays created either way; a resend that went through replaces the invitation and its link, and one that did not says
+ * why.
  */
 export function resentResult(created: CreateOrganisationResponse, out: SendOutcome<InviteMemberResponse>): CreateResult {
   if (out.kind !== 'saved') return { kind: 'created', response: created, status: createScreenRefusal(out) };
@@ -161,12 +167,15 @@ export type CreateOrganisationFormViewProps = {
    * screen is disabled. Left out, both show busy while `busy` is true (a static render of the view).
    */
   pressed?: CreatePressed | null;
-  /** The status line, which takes focus when the pressed control has gone from the screen (rulings X-4, L5-14). */
+  /** The status line, which takes focus when the pressed control has gone from the screen. */
   statusRef?: Ref<HTMLDivElement>;
   /** False until React has hydrated; the submit button is disabled till then (default true for a static render). */
   hydrated?: boolean;
   onChange: (patch: Partial<CreateDraft>) => void; onSubmit: () => void; onRetry: () => void;
-  /** Route 45 with Show link, offered by the link box when the email failed and no link was shown. */
+  /**
+   * `POST /api/admin/organisations/[orgId]/owner-invitations/[invitationId]/resend` with Show link, offered by the link
+   * box when the email failed and no link was shown.
+   */
   onResendWithLink?: () => void;
 };
 
@@ -187,7 +196,7 @@ export function CreateOrganisationFormView({ statusRef, ...p }: CreateOrganisati
   const unavailableFor = (which: CreatePressed) => p.busy && pressed !== null && pressed !== which;
   return (
     <div>
-      {/* The kit's status line as a native element: it takes focus, and StatusRegion takes no tabIndex or ref (T19-j). */}
+      {/* The kit's status line as a native element: it takes focus, and StatusRegion takes no tabIndex or ref. */}
       <div role="status" tabIndex={-1} ref={statusRef} id={`${formId}-status`} className="ui-status">{p.status}</div>
       {p.result?.kind === 'not_created' && p.result.retry
         ? <Button variant="secondary" busy={busyFor('retry')} disabled={unavailableFor('retry')} onClick={p.onRetry}>{C.retry}</Button> : null}
@@ -221,8 +230,9 @@ export function CreateOrganisationFormView({ statusRef, ...p }: CreateOrganisati
 type Send = (body: Record<string, unknown>) => Promise<SendOutcome<CreateOrganisationResponse>>;
 
 /**
- * S-24 create mode (FR-ORG-01, J-01). Validates every field on submit (7.4.2 S-24 Validation) and moves focus to
- * the first field at fault; then sends route 41 and shows the 7.4.2 texts. `send` is injectable for the unit tests.
+ * S-24 create mode (FR-ORG-01, J-01). Validates every field on submit (7.4.2 S-24 Validation) and moves focus to the
+ * first field at fault; then sends `POST /api/admin/organisations` and shows the 7.4.2 texts. `send` is injectable for
+ * the unit tests.
  */
 type Resend = (url: string, body: Record<string, unknown>) => Promise<SendOutcome<InviteMemberResponse>>;
 
@@ -240,7 +250,7 @@ export function CreateOrganisationForm({ send, resend }: { send?: Send; resend?:
   const createRetry = useRef<RetryState>({ requestId: null, sentBody: null });
   const doSend: Send = send ?? ((body) => sendWrite<CreateOrganisationResponse>('/api/admin/organisations', 'POST', body, { onSlow: () => setStatus(C.creating) }));
 
-  /** Focus goes to the status line after the render that removed the pressed control (rulings X-4, L5-14). */
+  /** Focus goes to the status line after the render that removed the pressed control. */
   const focusStatus = () => { setTimeout(() => statusRef.current?.focus(), 0); };
 
   async function run(body: Record<string, unknown>, from: 'submit' | 'retry'): Promise<void> {
@@ -280,7 +290,10 @@ export function CreateOrganisationForm({ send, resend }: { send?: Send; resend?:
     void run(body, 'submit');
   }
 
-  /** Route 45 for the invitation just created, with Show link; one request id per invitation until it goes through. */
+  /**
+   * `POST /api/admin/organisations/[orgId]/owner-invitations/[invitationId]/resend` for the invitation just created,
+   * with Show link; one request id per invitation until it goes through.
+   */
   async function resendWithLink(): Promise<void> {
     if (busy || result?.kind !== 'created') return;
     const created = result.response;

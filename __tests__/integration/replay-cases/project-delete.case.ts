@@ -4,7 +4,7 @@ import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
 import { addProject } from '../../helpers/recordFixture';
 
-/** Contract route row 24 DELETE: the owner deletes an empty project; rows() counts the organisation's projects, which falls by one. */
+/** DELETE: the owner deletes an empty project; rows() counts the organisation's projects, which falls by one. */
 export const replayCase: ReplayCase = {
   route: 'app/api/v1/orgs/[slug]/projects/[id]/route.ts',
   method: 'DELETE',

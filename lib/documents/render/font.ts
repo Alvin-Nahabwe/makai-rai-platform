@@ -4,7 +4,7 @@ import { Font } from '@react-pdf/renderer';
 import { breakPoints } from './breakPoints.mjs';
 
 /**
- * The font every document PDF embeds (owner question A11, default (b)): Geist Regular, copied once from
+ * The font every document PDF embeds: Geist Regular, copied once from
  * `node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf` to `data/fonts/` with its SIL Open Font Licence beside it
  * (NFR-SEC-15). Standard PDF fonts cover windows-1252 only, so a Luganda "ŋ" would not print; Geist covers it. A character
  * Geist lacks prints as "?" in the PDF, with one line saying so; the plain-text copy keeps the exact text.
@@ -17,7 +17,7 @@ let fontBytes: Buffer | undefined;
 let registered = false;
 
 function bytes(): Buffer {
-  // The literal form: file tracing copies exactly this path into `.next/standalone` (contract "Static read paths").
+  // The literal form: file tracing copies exactly this path into `.next/standalone`.
   fontBytes ??= readFileSync(join(process.cwd(), 'data', 'fonts', 'Geist-Regular.ttf'));
   return fontBytes;
 }
@@ -31,7 +31,7 @@ export function pdfFontSource(): { family: string; src: string } {
   return { family: PDF_FONT_FAMILY, src: `data:font/ttf;base64,${bytes().toString('base64')}` };
 }
 
-/** Registers the font once per process. `Font` is react-pdf's global registry, so DOC-b's renderer shares the registration. */
+/** Registers the font once per process. `Font` is react-pdf's global registry, so the registration is shared. */
 export function registerPdfFont(): void {
   if (registered) return;
   Font.register(pdfFontSource());

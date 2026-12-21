@@ -5,11 +5,11 @@ import { renderDataCard } from './dataCard';
 import { renderMitigationPlan } from './mitigationPlan';
 import { renderModelCard } from './modelCard';
 
-/** One field as the frame prints it: label, text (null prints "Not recorded") and the provenance line (contract Services row). */
+/** One field as the frame prints it: label, text (null prints "Not recorded") and the provenance line. */
 export type ResolvedField = { fieldId: string; label: string; section: string; text: string | null; provenance: string };
 /**
  * What the footer says the document is. An issued document names its time of issue and the seals it drew on. A draft names when its answers
- * were read, and has no seals, no fingerprint and no issue time to print (path to outputs, anti-goal 1).
+ * were read, and has no seals, no fingerprint and no issue time to print (path to outputs).
  */
 export type RenderStamp =
   | { kind: 'issued'; issuedAt: UtcInstant; seals: Array<SealRef & { fingerprint: string }> }

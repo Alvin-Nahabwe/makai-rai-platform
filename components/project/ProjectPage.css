@@ -1,10 +1,9 @@
-/* S-10, the project page as the Route sketch draws it (directions/surfaces/project.html; owner ruling R5). Every colour is a
-   kit token (app/globals.css), so the dark theme follows: the line and its rings take --color-mark (the route's ink in both
-   themes; --color-shell is darker than the dark ground), the last stop's ring too (owner, 15 Nov 13:33: orange only on the
-   one primary action). */
+/* S-10, the project page. Every colour is a kit token (app/globals.css), so the dark theme follows: the line and its
+   rings take --color-mark (the route's ink in both themes; --color-shell is darker than the dark ground), the last
+   stop's ring too (orange only on the one primary action). */
 
 /* The header: the descriptive line at the left and "You can work on the stages in any order." with its three-bar glyph at
-   the right (the sketch's .sub), wrapping under each other when narrow. */
+   the right, wrapping under each other when narrow. */
 .project-page .ui-page-header {
   margin-block: 0 var(--space-3);
 }
@@ -52,7 +51,7 @@
   }
 }
 
-/* The frame of the three lines: a 1 px rule under the header (the sketch's .lines border), and the container the
+/* The frame of the three lines: a 1 px rule under the header, and the container the
    side-by-side query reads. */
 .project-lines-frame {
   container-type: inline-size;
@@ -82,7 +81,7 @@
 /* One stage: five stops on a 4 px line. The rail is the column left of the stops; each stop draws its marker and the line
    down to the next stop on its own pseudo-elements, so the line follows whatever height the stops take. Borders, not
    backgrounds, draw both, so forced colours keep them. Geometry: the rail is 2.25rem wide; the line is 4 px wide with
-   its centre 1rem from the line's edge; each marker is centred on it; stops are 0.625rem apart (the sketch's 10 px row
+   its centre 1rem from the line's edge; each marker is centred on it; stops are 0.625rem apart (a 10 px row
    gap; the same value in .project-lines' row gap and in the line's inset below, so the line meets the next marker). */
 .stage-line {
   position: relative;
@@ -126,7 +125,7 @@
   background-color: var(--color-ground);
 }
 
-/* The stage itself: a filled disc in a ring, 28 px overall, as sketched (an outline, which forced colours keep). */
+/* The stage itself: a filled disc in a ring, 28 px overall (an outline, which forced colours keep). */
 .stage-line__stop--head::after {
   inset-inline-start: calc(1rem - 2.25rem - 10px);
   inset-block-start: 0.3rem;
@@ -137,7 +136,7 @@
   outline-offset: 2px;
 }
 
-/* The last stop: the line's end, a larger ring in the line's navy like every other stop (owner, 15 Nov 13:33: orange only on
+/* The last stop: the line's end, a larger ring in the line's navy like every other stop (orange only on
    the one primary action), on the page's ground. */
 .stage-line__stop--last::after {
   inset-inline-start: calc(1rem - 2.25rem - 11px);
@@ -213,7 +212,7 @@
   color: var(--color-ink-muted);
 }
 
-/* "Overdue": the word and its clock in the overdue red (spec 7.1), on the line's baseline; the count after it in ink. */
+/* "Overdue": the word and its clock in the overdue red, on the line's baseline; the count after it in ink. */
 .stage-line__mitigations > p > .followup-overdue {
   display: inline;
   font-weight: var(--font-weight-bold);
@@ -230,7 +229,7 @@
 }
 
 /* A mitigation's plate (the kit's item plate): its text, then one quiet line of who, status and date. Its border is the
-   container's, overdue or not: red only on the word "Overdue" and an overdue date (spec 7.1, over the sketch's tinted plate). */
+   container's, overdue or not: red only on the word "Overdue" and an overdue date. */
 .stage-line__plate .ui-plate {
   padding: var(--space-2) var(--space-3);
   box-shadow: var(--shadow-surface);
@@ -272,13 +271,12 @@
   font-size: var(--font-size-small);
 }
 
-/* The tally sits right under its heading; the kit's row of marks is not drawn on this page (owner's ruling of 15 Nov 2026
-   20:50), so only its tally is here. */
+/* The tally sits right under its heading; the kit's row of marks is not drawn on this page, so only its tally is here. */
 .stage-line .ui-route-row {
   gap: var(--space-1);
 }
 
-/* Reviews: one white list (the sketch's .rl), each review its name, then its quiet lines. */
+/* Reviews: one white list, each review its name, then its quiet lines. */
 .review-list {
   margin-block-start: var(--space-1);
   border: 1px solid var(--color-border-container);
@@ -320,7 +318,7 @@
   margin-block-start: var(--space-1);
 }
 
-/* G4: each stage's count in words with its bar under it, then the link to its next question, in the head stop after the
+/* Each stage's count in words with its bar under it, then the link to its next question, in the head stop after the
    definition. The bar is a native <progress> in the page's own tokens (a track in the container border, the fill in the
    route's ink: orange stays on the one primary action); forced colours keep a system track and fill. */
 .stage-line__progress,
@@ -379,7 +377,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* G5: the line that says what a person gets, then the one primary action, above the stages. */
+/* The line that says what a person gets, then the one primary action, above the stages. */
 .project-page__gets {
   margin-block: 0 var(--space-5);
   max-inline-size: 48rem;

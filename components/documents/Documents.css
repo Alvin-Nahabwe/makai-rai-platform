@@ -1,10 +1,10 @@
-/* S-18, the documents of one stage review (plan 1A Task 18, part 18c (c)). The kit draws the page header, the buttons, the
+/* S-18, the documents of one stage review. The kit draws the page header, the buttons, the
    fields, the select and the confirmation; this file draws what the kit has no component for: the sections, the document
    choice (native radios: each choice carries a note the kit's radio cards have no place for), the preview, the issued list
    and the spacing between them. Colour roles only (no legacy alias), weights 400, 600 and 700, motion on state changes only
    and none under reduced motion. */
 
-/* The terms under the header belong to it: the header's own gap above them, not its bottom margin (DF I1). */
+/* The terms under the header belong to it: the header's own gap above them, not its bottom margin. */
 .ui-page-header:has(+ .term-list) {
   margin-block-end: var(--space-3);
 }

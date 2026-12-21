@@ -10,7 +10,7 @@ import { QUESTION_COPY } from '@/lib/question/copy';
 import { departedLabel } from '@/lib/decision/form/departedDecider';
 
 /**
- * How someone who has left is named (owner, 27 Nov 2026, boxes 2 and 5 of Task 5): "Deleted user" carries no suffix; a named former
+ * How someone who has left is named: "Deleted user" carries no suffix; a named former
  * member keeps "(former member)" everywhere outside the Decided by list; inside the list everyone who has left sits under the heading
  * "Former members", beside "Someone without a platform account", by name alone, and an unnamed one is "A former member".
  */

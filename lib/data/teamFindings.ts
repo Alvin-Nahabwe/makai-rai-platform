@@ -15,20 +15,20 @@ import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
- * Team findings (SRS 4 FR-FND-02; contract Services, `lib/data/teamFindings.ts`): a finding a member raises about a stage,
+ * Team findings (SRS 4 FR-FND-02): a finding a member raises about a stage,
  * optionally one risk area and optionally the question and decision version it concerns (IC-8). A team finding linked to a
  * question never counts as that question's shortfall finding (FR-FND-01): `openShortfallForQuestion` reads `source =
  * 'shortfall'` only. Row-level security scopes every read and write to the context's organisation, and the question link is
  * checked against the project and the running content, so a link cannot point at another project's version.
  */
 
-/** FR-FND-02 / owner question B14: a team finding's title is 1 to 200 characters; its description 1 to 4,000. */
+/** FR-FND-02: a team finding's title is 1 to 200 characters; its description 1 to 4,000. */
 export const TEAM_TITLE_MAX = 200;
 
 /**
- * The texts of the three links (7.4.2 S-14 and this unit's builder copy). One fixed sentence each for a missing object,
+ * The texts of the three links (7.4.2 S-14 and `FINDINGS_COPY.fields`). One fixed sentence each for a missing object,
  * an object of another stage, project or question, and a malformed id alike, and never the id itself: a body-named foreign
- * object answers the same 422 as a nonexistent one (no oracle, ruling RE-1; round 17 queue, AUTHZ M3).
+ * object answers the same 422 as a nonexistent one (no oracle).
  */
 export const TEAM_FINDING_MESSAGES = Object.freeze({
   title: FINDINGS_COPY.fields.title,
@@ -56,7 +56,8 @@ function textError(v: unknown, field: 'title' | 'description', max: number): Fie
 }
 
 /**
- * The shape and length check of route 5's body, in body order, every faulty field named in one `ValidationFailed`. Returns a
+ * The shape and length check of the body of `POST /api/v1/orgs/[slug]/projects/[id]/findings`, in body order, every
+ * faulty field named in one `ValidationFailed`. Returns a
  * new object of exactly the request type's keys with the texts trimmed and in NFC, the form their length was checked in, so
  * a stray body field reaches neither the digest nor a row. The rules that need the database (the question, the version and
  * the area against the project and the running content) are the service's.
@@ -141,7 +142,7 @@ async function checkLinks(tx: TenantTx, projectId: string, req: RaiseTeamFinding
 }
 
 /**
- * Raise a team finding (FR-FND-02; contract Services row), retry-safe by request id and digest (`idempotentWrite` on
+ * Raise a team finding (FR-FND-02), retry-safe by request id and digest (`idempotentWrite` on
  * `findings`). In one transaction: the project is writable (else 404, or 409 `project_archived`, FR-PRJ-03), the request is
  * valid (title 1 to 200, description 1 to 4,000, a stage, and any question, version and area linked as above, else 422), and
  * the finding is inserted with source `team`, raised by the acting account. `FINDING_RAISED` is logged after the commit,

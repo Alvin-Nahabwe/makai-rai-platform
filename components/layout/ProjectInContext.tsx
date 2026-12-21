@@ -10,8 +10,8 @@ export type ProjectSlotParams = { slug: string; id: string; stage?: string };
  * What the `@project` slot renders on a project's page, for the identity the slot page's own
  * requireIdentity() gave: the rail block and the bar context of this organisation's project, or nothing when
  * loadShellProject finds none to show (lib/shell/project.ts: a gated person, a malformed, unknown or foreign id, a slug the
- * person is not in). It renders on the server with the page, so the block is in the first HTML (S1). No try/catch here
- * and no error.js in the slot: an error other than "not found" propagates to the page's error boundary (S2), it is never
+ * person is not in). It renders on the server with the page, so the block is in the first HTML. No try/catch here
+ * and no error.js in the slot: an error other than "not found" propagates to the page's error boundary, it is never
  * quietly turned into a rail without its block.
  */
 export async function ProjectInContext({ identity, params, onReport = false }: { identity: Identity; params: ProjectSlotParams; onReport?: boolean }) {

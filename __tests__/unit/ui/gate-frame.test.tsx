@@ -23,7 +23,7 @@ const soft = vi.hoisted(() => ({ identity: vi.fn() }));
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: async () => identity.current, tryResolveIdentity: soft.identity }));
 vi.mock('@/lib/data/preauth', () => ({ membershipsForUser: data.memberships }));
 vi.mock('@/lib/data/identity', () => ({ identityDb: { user: { findUnique: data.findUser } } }));
-// Since plan 1B Task 7 S-05 reads acceptanceChanges: built here from `missing` (each kind missing, first acceptance).
+// S-05 reads acceptanceChanges: built here from `missing` (each kind missing, first acceptance).
 vi.mock('@/lib/data/acceptances', () => ({
   missingAcceptances: data.missing, offeredAcceptances: data.offered,
   acceptanceChanges: async () => ((await data.missing()) as string[]).map((kind) => ({
@@ -44,7 +44,7 @@ import { MAIN_CONTENT_ID } from '@/components/layout/SkipLink';
 import { textOf } from '@/__tests__/helpers/markup';
 
 /**
- * Plan 1B Task 1 and the lead's ruling L5-1: the gate frame. The Route's rail with no navigation in it: the navy column with
+ * The gate frame. The Route's rail with no navigation in it: the navy column with
  * the product name, the steps of the door the person is going through (the current one enlarged, "You are here"), and, when
  * signed in, the person's name, Help and Sign out; the page's content in a white card beside it (below 1024 px, under a navy
  * band). No org-scoped link, no percentage, no tick, no orange on the navy.
@@ -82,7 +82,7 @@ describe('GateFrame, signed in', () => {
   it('the product name is text, not a link; the person\'s name, Help and Sign out are in the column', () => {
     const html = signedIn();
     expect(html).toMatch(/<p class="gate__product">MAK-AI RAI Platform<\/p>/);
-    // I-3 (owner's ruling, 15 Nov): the MAK-AI logo (lane 3's white WebP) above the name, decorative (alt=""), not a link.
+    // The MAK-AI logo (the white WebP) above the name, decorative (alt=""), not a link.
     expect(html).toMatch(/<div class="gate__brand"><img src="\/logo-makai-white-154\.webp" srcSet="\/logo-makai-white-154\.webp 1x, \/logo-makai-white-308\.webp 2x" width="154" height="36" alt="" decoding="async" class="gate__logo"\/><p class="gate__product">/);
     expect(textOf(html)).toContain('Amina');
     expect(html).toMatch(/<a class="gate__help" href="\/help">Help<\/a>/);
@@ -118,7 +118,7 @@ describe('GateFrame, public (inside the (public) layout\'s own header and main)'
     const html = publicFrame(ROUTE);
     expect(html).not.toMatch(/<header|<main|<form|<a /);
     expect(hrefs(html)).toEqual([]);
-    // Ruling L5-26: the light header names the platform, so the public column shows the logo alone.
+    // The light header names the platform, so the public column shows the logo alone.
     expect(html).toMatch(/^<div class="gate gate--public"><div class="gate__header"><div class="gate__column"><div class="gate__brand"><img src="\/logo-makai-white-154\.webp" srcSet="\/logo-makai-white-154\.webp 1x, \/logo-makai-white-308\.webp 2x" width="154" height="36" alt="" decoding="async" class="gate__logo"\/><\/div>/);
     expect(html).not.toContain('gate__product');
     expect(html).toContain('<div class="gate__main"><div class="gate__card"><h1>Title</h1></div></div>');
@@ -196,7 +196,7 @@ describe('GateRoute: the steps of this door, drawn as a short route', () => {
 });
 
 describe('gate.css', () => {
-  // The frame's rules, in two sheets since the lean frame (owner, 15 Nov 15:35): the public sheet every door page loads,
+  // The frame's rules, in two sheets: the public sheet every door page loads,
   // and the signed-in frame's own (the person block, Help, Sign out, M-41), which S-04 does not load.
   const publicCss = readFileSync('components/layout/gate.css', 'utf8');
   const signedInCss = readFileSync('components/layout/gate-signed-in.css', 'utf8');
@@ -400,8 +400,8 @@ describe('the gate pages pass a route of true stops', () => {
     expect(p.route).toEqual([{ label: 'Choose an organisation', state: 'current' }, { label: 'Home', state: 'upcoming' }]);
     expect(p.wide).toBe(true);
     expect(p.accountReachable).toBe(true);
-    // T1.4: the chooser reads only this person's own memberships and last organisation, by their own id (orgRoleLabel, which
-    // words each plate's role since plan 1B Task 8, reads the same memberships by the same id).
+    // The chooser reads only this person's own memberships and last organisation, by their own id (orgRoleLabel, which
+    // words each plate's role, reads the same memberships by the same id).
     expect(data.memberships.mock.calls.length).toBeGreaterThan(0);
     for (const call of data.memberships.mock.calls) expect(call).toEqual(['u1']);
     expect(data.findUser.mock.calls).toEqual([[{ where: { id: 'u1' }, select: { lastActiveOrgId: true } }]]);

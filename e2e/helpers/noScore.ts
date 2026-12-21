@@ -2,25 +2,24 @@ import type { Page } from '@playwright/test';
 import type { Stage } from '../../types/record';
 
 /**
- * The shared "no score" checks (FR-RM-01, FR-RM-04, UX-07 and NFR-A11Y-05 with spec 7.2), for the screens other units build
- * (S-08, S-10, S-11, S-14, S-28) and for the crawl in e2e/no-score-crawl.spec.ts. `expectStatusMarksInk` is the one
- * new symbol and replaces `expectNeutralStatusLabels`; the other names and signatures are unchanged.
+ * The shared "no score" checks (FR-RM-01, FR-RM-04, UX-07 and NFR-A11Y-05), for the screens
+ * (S-08, S-10, S-11, S-14, S-28) and for the crawl in e2e/no-score-crawl.spec.ts.
  *
  * Markup the checks read:
  *   - text inside an element carrying `data-claims-allowed="<reason>"` is skipped by every text and
- *     shape check (FR-RM-01's allow-list "by element id", SRS line 451; PUB marks those elements);
+ *     shape check (FR-RM-01's allow-list "by element id");
  *   - a percentage inside an element carrying `data-source-note` (a cited study's note, ReferencesList) is not a
- *     finding: SRS 7.5.3 bans a percentage "next to the team's items", and a cited figure is not one (coordinator
- *     ruling 2, unit/cnt). Only the percentage check skips it; score words there are still checked;
+ *     finding: SRS 7.5.3 bans a percentage "next to the team's items", and a cited figure is not one.
+ *     Only the percentage check skips it; score words there are still checked;
  *   - a status mark is any `.ui-mark`, `.ui-mark__shape` or `[data-mark-kind]` element; a legacy status label is a
  *     `.status-label` element, read until its screen is rebuilt (expectStatusMarksInk);
  *   - an upload's own `<progress>` carries `data-upload-progress` itself or sits directly in an element that does, and
  *     is one of two progress elements allowed (never inside a route row); the other is a per-stage bar: a `<progress>`
  *     or a proportional fill inside an element carrying `data-stage-bar`, on the project page only
- *     (`/orgs/<slug>/projects/<id>`, an id and not "new"; owner, 19 Nov 2026: "Allow progress display"), whose count is in words beside
+ *     (`/orgs/<slug>/projects/<id>`, an id and not "new"), whose count is in words beside
  *     it ("N of M questions recorded"). A percentage inside it is still a finding. A route row's proportional fill is any element
  *     in `.ui-route-row` with an inline style value in per cent (a custom property too) or a `width` attribute in per
- *     cent, and is a progress element too (spec 7.2).
+ *     cent, and is a progress element too.
  * Computed values are read, not source. The status-mark check (expectStatusMarksInk) compares colours with the tokens
  * `--color-mark`, `--color-ink`, `--color-ink-muted`, `--color-saved`, `--color-tint` and `--color-action-text` as
  * `:root` resolves them; its rules are listed at that function.
@@ -31,7 +30,7 @@ import type { Stage } from '../../types/record';
  */
 
 /**
- * SRS line 451's regex with one change (owner default B39). Written as the SRS has it, the `score:`
+ * The SRS's regex with one change. Written as the SRS has it, the `score:`
  * alternative sat inside `\b(...)\b`, where the closing `\b` needs a word character after the colon:
  * it matched `Score:3` and not `Score: 3`. It now stands outside that group and allows a space before
  * the colon, so `Score: 3`, `score:3` and `Score : 3` match. The other alternatives are the SRS's.
@@ -40,7 +39,7 @@ export const SCORE_WORDS: RegExp = /\b(maturity|overall score|readiness score|as
 
 /** A percentage next to a number: FR-RM-01 ("no element shows a percentage next to a count"). */
 const PERCENT = /\d+(?:[.,]\d+)?\s?%/g;
-/** FR-RM-04 (SRS line 469): no element is labelled as a total. */
+/** FR-RM-04: no element is labelled as a total. */
 const TOTAL_WORDS = /\b(total|overall|in all)\b/gi;
 /** Elements that draw a progress bar, a gauge or a meter. A `<canvas>` or an undecorated `<svg>` is a drawn chart. */
 const PROGRESS_KINDS: readonly string[] = ['<progress>', '<meter>', 'role=progressbar', 'role=meter', 'proportional fill'];
@@ -127,7 +126,7 @@ function shapeFindings(s: MainSnapshot, kinds: readonly string[]): string[] {
     .map((x) => `${x.kind} in ${x.html}`);
 }
 
-/** FR-RM-01 (SRS line 451): no score word, no percentage, no progress bar, meter, gauge or drawn chart. */
+/** FR-RM-01: no score word, no percentage, no progress bar, meter, gauge or drawn chart. */
 export async function expectNoScoreShapes(page: Page, where: string): Promise<void> {
   const s = await snapshotMain(page, where);
   const findings: string[] = [];
@@ -150,7 +149,7 @@ function wholeNumber(n: number): RegExp {
 }
 
 /**
- * The sentinels of a fixture (SRS line 469): per stage, positive integers that are never zero, differ
+ * The sentinels of a fixture: per stage, positive integers that are never zero, differ
  * between the three stages, and whose sum is not itself a sentinel. Returns, for each measure, the sum
  * of its three sentinels, which must appear nowhere. A set that breaks these cannot tell the stages
  * apart or would match unrelated text, so it is refused before the page is read.
@@ -239,9 +238,9 @@ function totalLabelFindings(s: MainSnapshot): string[] {
 }
 
 /**
- * FR-RM-04 (SRS line 469): every sentinel count is a whole number in text; no `%` in main; no progress
+ * FR-RM-04: every sentinel count is a whole number in text; no `%` in main; no progress
  * element; no element labelled "total", "overall" or "in all"; and the sum of any measure's three
- * sentinels appears nowhere. Which column a count sits in is the screen owner's own test. The sentinels and their sums
+ * sentinels appears nowhere. Which column a count sits in is each screen's own test. The sentinels and their sums
  * are looked for outside `opts.ownText`.
  */
 export async function expectCountsAsWholeNumbersPerStage(page: Page, sentinels: Record<Stage, number[]>, opts: CountCheckOptions = {}): Promise<void> {
@@ -420,7 +419,7 @@ type ElementFacts = {
   points: string | null;
   /** A pseudo-element's computed `content`; null for an element. */
   content: string | null;
-  /** The two graphics of Done's filled green check (R8), or null. */
+  /** The two graphics of Done's filled green check, or null. */
   done: 'disc' | 'check' | null;
 };
 type MarkFacts = {
@@ -444,7 +443,7 @@ type InkSnapshot = {
 };
 
 /**
- * NFR-A11Y-05 (SC 1.4.1) with spec 7.2: a status is words, its mark is a shape, and neither is carried by colour.
+ * NFR-A11Y-05 (SC 1.4.1): a status is words, its mark is a shape, and neither is carried by colour.
  * The mark elements are every `.ui-mark`, `.ui-mark__shape` and `[data-mark-kind]` in `<main>`; every `.status-label`
  * there is read too, until its screen is rebuilt. What it holds, by rule group:
  *   - a mark element's own colour is `--color-mark`, and so is the fill and stroke of each graphic in it (a `line`'s
@@ -455,7 +454,7 @@ type InkSnapshot = {
  *   - on the same elements, text colour is one of `--color-mark`, `--color-ink`, `--color-ink-muted`; background is
  *     transparent or `--color-tint`; a drawn border is one of those inks or `--color-action-text`;
  *   - a legacy label has words and its own colour is `--color-ink` or `--color-ink-muted`.
- * One exception, the owner's ruling R8 (15 Nov 2026, over spec D4): Done's mark is the filled green check the kit draws,
+ * One exception: Done's mark is the filled green check the kit draws,
  * a disc (`.ui-mark__done-disc`) filled with `--color-saved` and a check (`.ui-mark__done-check`) stroked with
  * `--color-surface`, inside a shape drawn for Done (`svg.ui-mark__shape[data-shape-kind="done"]`) whose nearest
  * `[data-mark-kind]`, if any, is Done too. Those two graphics, and only they, are held to exactly those paints instead of the rules above,
@@ -503,10 +502,9 @@ export async function expectStatusMarksInk(page: Page): Promise<void> {
         d: tag === 'path' ? (el.getAttribute('d') ?? '') : null,
         points: tag === 'polyline' ? (el.getAttribute('points') ?? '') : null,
         content: null,
-        // R8: only inside a mark's shape drawn for Done, as the kit draws it (StatusMark's MarkShape writes
+        // Only inside a mark's shape drawn for Done, as the kit draws it (StatusMark's MarkShape writes
         // data-shape-kind="done"), and, where a mark element around it names a kind (StatusMark's data-mark-kind, RouteRow's
-        // stop), only when that kind is Done too: Done's check drawn for a Partly mark is a green tick, not the ruling
-        // (review round 2, A N-2).
+        // stop), only when that kind is Done too: Done's check drawn for a Partly mark is a green tick, not the exception.
         done: el.closest('svg.ui-mark__shape[data-shape-kind="done"]') === null
           || (el.closest('[data-mark-kind]') !== null && el.closest('[data-mark-kind]')?.getAttribute('data-mark-kind') !== 'done') ? null
           : el.matches('.ui-mark__done-disc') ? ('disc' as const) : el.matches('.ui-mark__done-check') ? ('check' as const) : null,
@@ -589,7 +587,7 @@ export async function expectStatusMarksInk(page: Page): Promise<void> {
       green(e.color, where, 'color');
       green(e.background, where, 'background-color');
       for (const b of e.borders) green(b, where, 'border colour');
-      // Done's disc and check (R8) are held to their own paints below; their green and their tick are the ruling.
+      // Done's disc and check are held to their own paints below; their green and their tick are the exception.
       if (e.paint && e.done === null) {
         green(e.paint.fill, where, 'fill');
         green(e.paint.stroke, where, 'stroke');

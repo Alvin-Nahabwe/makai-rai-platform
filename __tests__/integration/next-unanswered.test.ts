@@ -8,7 +8,7 @@ import { loadNextTarget, loadNextUnanswered } from '@/lib/question/nextUnanswere
 import { NotFoundError } from '@/lib/data/tenant';
 
 /**
- * Answer cost, task 5: the question to open after a save, chosen on the server from what the project holds now. The fixture
+ * The question to open after a save, chosen on the server from what the project holds now. The fixture
  * bundle holds the 5.x pre-processing order: Q-PP-01..12, the gate, Q-PP-13 and Q-PP-14 (apply only on a Yes), Q-PP-15..
  */
 let c1: ContentRef;

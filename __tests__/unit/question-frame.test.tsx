@@ -10,8 +10,8 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { stageFixture } from '../helpers/stageFixture';
 
 /**
- * The question page's frame, rebuilt to the Route sketch (lane 1 Task 1; assigned.html, workspace-phone-saved.html): the
- * top strip (breadcrumb and the stage's tally, shown from 1160px), the position strip (shown under 1160px), the question
+ * The question page's frame: the top strip (breadcrumb and the stage's tally, shown from 1160px), the position strip
+ * (shown under 1160px), the question
  * in words as the `h1` with its code line after it, the seal note, the decision slot, then the guidance aside, the
  * finding link and the route column. `QuestionContent` and the decision card (through the slot) are the REAL ones here; the slots
  * inside them record nothing and render nothing, and the answer form is real, with the mocks s12-shell.test.tsx gives it.
@@ -169,7 +169,7 @@ describe('the top strip (R4), shown from 1160px', () => {
     /** An item's visible words: its tip (button and popover) and its mark left out. */
     const visible = (i: string) => i.replace(/<span class="ui-term-tip">[\s\S]*?<\/span><\/span><\/span>/, '').replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '');
     const words = items.map(visible);
-    // 3 done, 2 partly, 1 not yet, 1 not applicable, the personal data question answered (its vocabulary term, lane 6), 16 with no decision.
+    // 3 done, 2 partly, 1 not yet, 1 not applicable, the personal data question answered (its vocabulary term), 16 with no decision.
     expect(words).toEqual(['3 done', '2 partly', '1 not yet', '1 not applicable', '1 personal data question answered', '16 no decision']);
     for (const i of items) expect(i).toMatch(/^<svg class="ui-mark__shape" data-shape-kind="[a-z_]+" width="16" height="16"[\s\S]*<\/svg><b>\d+<\/b> /);
     expect(tally).toContain('data-mark-kind="done"');
@@ -185,7 +185,7 @@ describe('the top strip (R4), shown from 1160px', () => {
   it('the open findings and the overdue mitigations, each a link only above zero, to the targets StageFollowUpCounts uses; the overdue one with the clock', async () => {
     const html = top(await render());
     expect(html).toMatch(/<a[^>]*href="\/orgs\/acme-health\/projects\/p1\/findings"[^>]*>[\s\S]*?11 open findings[\s\S]*?<\/a>/);
-    // Spec 7.1 (design fix S1a-5): an ink link; red only on the clock and the word "overdue".
+    // An ink link; red only on the clock and the word "overdue".
     expect(html).toMatch(/<a[^>]*class="question-top__overdue"[^>]*href="\/orgs\/acme-health\/projects\/p1#pre-processing"[^>]*>[\s\S]*?<svg class="ui-icon"[\s\S]*?1 <span class="question-top__overdue-word">overdue<\/span> mitigation[\s\S]*?<\/a>/);
     const css = readFileSync('components/question/workspace.css', 'utf8');
     expect(css).toMatch(/\.question-top__overdue \.ui-icon,\s*\.question-top__overdue-word \{\s*color: var\(--color-overdue\);/);
@@ -362,7 +362,7 @@ describe('the frame states', () => {
   it('S3 R1: with the gate at No, a question with the condition says it does not apply, under the code line and before the decision card; the form is still there', async () => {
     const html = await render(q13('no'));
     expect(html.split(sentence)).toHaveLength(2);
-    // Design fix S5-N6: the switched-off mark beside the sentence, in ink and semibold (no orange, no red).
+    // The switched-off mark beside the sentence, in ink and semibold (no orange, no red).
     expect(html).toMatch(new RegExp(`<p class="question-frame__code">Q-PP-13 · [^<]*</p><p data-does-not-apply="true" class="question-frame__does-not-apply"><svg class="ui-mark__shape"[^>]*>[\\s\\S]*?</svg>${sentence}</p>`));
     const css = readFileSync('components/question/workspace.css', 'utf8');
     expect(css).toMatch(/\.question-frame__does-not-apply \{[^}]*color: var\(--color-ink\);[^}]*font-weight: var\(--font-weight-semibold\);/);
@@ -381,7 +381,7 @@ describe('the frame states', () => {
   });
 
   it('archived: the banner is at the top of the work area, above both strips', async () => {
-    // A reader's page (lane 1 Task 3's ReadingDecision) reads the version's whole shape, so the version here is complete.
+    // A reader's page (ReadingDecision) reads the version's whole shape, so the version here is complete.
     const current = { ...CURRENT, reasonErased: null, withdrawalCode: null, evidence: [] } as unknown as DecisionVersionView;
     const html = await render({ ...PANEL, current, projectArchived: true, canWrite: false, canRaiseFinding: false });
     expect(html.indexOf('This project is archived')).toBeGreaterThan(-1);

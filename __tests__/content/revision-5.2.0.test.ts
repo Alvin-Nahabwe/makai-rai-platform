@@ -199,7 +199,7 @@ describe('content 5.2.0, the draft for the owner', () => {
 });
 
 /**
- * M-6 (owner, 24 Nov 2026: "New labels, no false flag"): an answer saved under an earlier version shows no "good practice changed"
+ * An answer saved under an earlier version shows no "good practice changed"
  * marker where the running question lists that version in `practiceSameAs`, and shows it where it does not. Run over the real
  * banks through the marker's own predicate (`practiceChanged`) and the stage filter (`rewordedQuestionIds`).
  */

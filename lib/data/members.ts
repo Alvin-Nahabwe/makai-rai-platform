@@ -19,7 +19,7 @@ import type { Actor, InvitationKind, InvitationState, WriteOutcome } from '../..
 import type { FieldError } from '../../types/record';
 import type { InvitationView, MemberView, InviteMemberRequest, InviteMemberResponse, ChangeRoleRequest, RequestIdBody, ResendInvitationRequest } from '../../types/api';
 
-// ─── Request bodies (routes 25 to 29; every one carries a requestId, owner answer A1) ──────────────
+// ─── Request bodies (the member and invitation routes under /api/v1/orgs/[slug]; every one carries a requestId) ───
 
 function asObject(raw: unknown): Record<string, unknown> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -38,7 +38,10 @@ function showLinkOf(o: Record<string, unknown>, errors: FieldError[]): boolean {
   return false;
 }
 
-/** The body of route 25; the email is trimmed and lower-cased as it is stored. 422 names every field at fault. */
+/**
+ * The body of `POST /api/v1/orgs/[slug]/members`; the email is trimmed and lower-cased as it is stored. 422 names every
+ * field at fault.
+ */
 export function parseInviteRequest(raw: unknown): InviteMemberRequest {
   const o = asObject(raw);
   const errors: FieldError[] = [...requestIdError(o)];
@@ -50,7 +53,7 @@ export function parseInviteRequest(raw: unknown): InviteMemberRequest {
   return { requestId: o.requestId as string, email: (o.email as string).trim().toLowerCase(), role: o.role as OrgRole, showLink };
 }
 
-/** The body of route 28. */
+/** The body of `POST /api/v1/orgs/[slug]/invitations/[invitationId]/resend`. */
 export function parseResendRequest(raw: unknown): { requestId: string; showLink: boolean } {
   const o = asObject(raw);
   const errors: FieldError[] = [...requestIdError(o)];
@@ -59,7 +62,7 @@ export function parseResendRequest(raw: unknown): { requestId: string; showLink:
   return { requestId: o.requestId as string, showLink };
 }
 
-/** The body of route 26 PATCH. */
+/** The body of `PATCH /api/v1/orgs/[slug]/members/[userId]`. */
 export function parseChangeRoleRequest(raw: unknown): { requestId: string; role: OrgRole } {
   const o = asObject(raw);
   const errors = [...requestIdError(o), ...roleError(o.role)];
@@ -67,11 +70,11 @@ export function parseChangeRoleRequest(raw: unknown): { requestId: string; role:
   return { requestId: o.requestId as string, role: o.role as OrgRole };
 }
 
-export { parseRequestIdBody };   // the shared parser (lib/http/requestIdBody.ts); MEM's routes keep importing it from here
+export { parseRequestIdBody };   // the shared parser (lib/http/requestIdBody.ts); the member routes keep importing it from here
 
 /** A value, not "expiring": an unspecified duration is one an implementer invents and nobody revisits. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-/** FR-MEM-01, SRS line 591. */
+/** FR-MEM-01. */
 export const INVITES_PER_INVITER_PER_HOUR = 20;
 export const INVITES_PER_ORG_PER_DAY = 100;
 
@@ -96,7 +99,7 @@ export function invitationView(r: InvitationRow, now: Date): InvitationView {
 }
 
 /**
- * The inserting transaction's guard against flooding (FR-MEM-01, obligation M4): one advisory lock per
+ * The inserting transaction's guard against flooding (FR-MEM-01): one advisory lock per
  * organisation, then the two counts from the invitations table, so racing requests are counted one after the
  * other. Rows count whatever their status, a resend's replacement included. Throws before any insert.
  */
@@ -123,7 +126,7 @@ async function assertInviteRoom(tx: TenantTx, orgId: string, inviterId: string, 
     select: { createdAt: true },
   })).map((r) => r.createdAt);
   enforce([...(await created({ invitedById: inviterId, createdAt: { gt: hourAgo } })), ...refusals], HOUR_MS, 'per_inviter', INVITES_PER_INVITER_PER_HOUR);
-  // First-owner invitations are ORG's, issued by the administrator and bounded there: they do not use up the members' room.
+  // First-owner invitations are issued by the administrator and bounded there: they do not use up the members' room.
   enforce(await created({ kind: 'member', createdAt: { gt: dayAgo } }), DAY_MS, 'per_organisation', INVITES_PER_ORG_PER_DAY);
 }
 
@@ -152,9 +155,10 @@ async function reissuedFromReceipt(tx: TenantTx, ctx: OrgContext, rowId: string 
 }
 
 /**
- * Invites a member (FR-MEM-01, route 25). The inviter's role caps the invitable role: only `owner` holds
- * `member:grant_owner`, and `member:invite` alone (admins hold it) does not prove it (obligation M1). The write is
- * the lock, the two counts, the insert and the event row, in one receipt-mode transaction (owner answer A1);
+ * Invites a member (FR-MEM-01, `POST /api/v1/orgs/[slug]/members`). The inviter's role caps the invitable role: only
+ * `owner` holds
+ * `member:grant_owner`, and `member:invite` alone (admins hold it) does not prove it. The write is
+ * the lock, the two counts, the insert and the event row, in one receipt-mode transaction;
  * it sends nothing: the route sends E-01 through `deliverInvitation` after the commit.
  */
 /** A refusal kept as a receipt, so it counts toward the inviter's hourly limit and a replay answers it again. */
@@ -275,9 +279,9 @@ export function listInvitations(ctx: OrgContext, now: Date): Promise<InvitationV
 
 /**
  * The member invitation `invitationId` of this organisation, for a resend or a revoke. Not found, another
- * organisation's (row-level security hides it) and a `first_owner` invitation (ORG's, FR-ORG-02) are the one
+ * organisation's (row-level security hides it) and a `first_owner` invitation (FR-ORG-02) are the one
  * `NotFoundError`, answered 404 `not_found`. Revoking or resending an owner invitation needs
- * `member:grant_owner` (obligation M1), which an administrator of the organisation does not hold.
+ * `member:grant_owner`, which an administrator of the organisation does not hold.
  */
 async function memberInvitationOf(tx: TenantTx, ctx: OrgContext, invitationId: string) {
   const row = await tx.invitation.findUnique({ where: { id: invitationId } });
@@ -301,8 +305,9 @@ async function assertMayActOnInvitation(ctx: OrgContext, invitationId: string): 
 }
 
 /**
- * Resends an invitation (FR-MEM-02, route 28): a new row for the same address and role with a new token, the old
- * row moved to `revoked`, in one transaction, so the old link stops working at once (obligation M2). It counts
+ * Resends an invitation (FR-MEM-02, `POST /api/v1/orgs/[slug]/invitations/[invitationId]/resend`): a new row for the
+ * same address and role with a new token, the old
+ * row moved to `revoked`, in one transaction, so the old link stops working at once. It counts
  * toward the same limits as an invitation (FR-MEM-01) and writes `member_invited` for the new row. Sends nothing.
  */
 export async function resendInvitation(
@@ -324,8 +329,9 @@ export async function resendInvitation(
 }
 
 /**
- * Revokes a pending invitation (FR-MEM-02, route 29). Writes no organisation event: FR-ORG-09 lists "invited,
- * joined, role changed, removed, left" (owner default B9). A second revoke answers 409 `invitation_not_pending`;
+ * Revokes a pending invitation (FR-MEM-02, `POST /api/v1/orgs/[slug]/invitations/[invitationId]/revoke`). Writes no
+ * organisation event: FR-ORG-09 lists "invited,
+ * joined, role changed, removed, left". A second revoke answers 409 `invitation_not_pending`;
  * a replay of the first finds its receipt before that check and answers as the first did.
  */
 export async function revokeInvitation(
@@ -349,7 +355,7 @@ const ROUTE_REMOVE = 'app/api/v1/orgs/[slug]/members/[userId]/route.ts::DELETE';
 const ROUTE_LEAVE = 'app/api/v1/orgs/[slug]/members/leave/route.ts::POST';
 
 /**
- * The active-owner guard (FR-MEM-04, obligation M5). Locks the organisation's owner memberships (ordered, so two
+ * The active-owner guard (FR-MEM-04). Locks the organisation's owner memberships (ordered, so two
  * guards take the locks in one order and cannot deadlock), then counts the owners other than the one leaving or
  * being demoted whose account is active. A deactivated owner does not count. At zero: 409 `last_active_owner`.
  * The lock holds the members' own actions apart; the administrator's deactivation of an owner is not held off by
@@ -365,7 +371,7 @@ async function assertAnotherActiveOwner(tx: TenantTx, leavingUserId: string): Pr
 
 /**
  * Serialises the organisation's member writes (role change, removal, leave) before any of them reads its target,
- * so a read sees every earlier member write committed and the owner check in the write is made on the real role (M1).
+ * so a read sees every earlier member write committed and the owner check in the write is made on the real role.
  * Lock order in a member write is fixed: the request's receipt lock (idempotentWrite), then this one, then the owner
  * rows' FOR UPDATE (assertAnotherActiveOwner); the invitation limit uses its own key and no member write takes it.
  * No FOR UPDATE on the target row: it could deadlock against the owner-row lock.
@@ -374,7 +380,7 @@ async function lockMemberWrites(tx: TenantTx, orgId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'members:' + orgId}, 0))`;
 }
 
-/** The active membership of `userId` in this organisation, or the one `NotFoundError` (404 `not_found`; SEC-03). */
+/** The active membership of `userId` in this organisation, or the one `NotFoundError` (404 `not_found`). */
 async function activeMembershipOf(tx: TenantTx, userId: string) {
   const row = await tx.membership.findFirst({ where: { userId, status: 'active' }, select: { id: true, role: true } });
   if (row === null) throw new NotFoundError();
@@ -396,8 +402,9 @@ async function assertMayChangeMember(ctx: OrgContext, userId: string): Promise<v
 }
 
 /**
- * Changes a member's role (FR-MEM-03, route 26 PATCH). The role is read from the row on every request
- * (lib/auth/context.ts:52-64), so it takes effect at the member's next action (obligation M8). An owner may set
+ * Changes a member's role (FR-MEM-03, `PATCH /api/v1/orgs/[slug]/members/[userId]`). The role is read from the row on
+ * every request
+ * (lib/auth/context.ts:52-64), so it takes effect at the member's next action. An owner may set
  * any role; an administrator any role but owner, on a non-owner. Demoting an owner needs another active owner.
  * Writes one `member_role_changed` row with the earlier role, unless the role is the one already held.
  */
@@ -411,7 +418,7 @@ export async function changeMemberRole(
     write: async (tx) => {
       await lockMemberWrites(tx, ctx.orgId);
       const target = await activeMembershipOf(tx, a.userId);
-      if (target.role === 'owner') assertCan(ctx, 'member:revoke_owner');   // again, in the write: the pre-check's read may be stale (M1)
+      if (target.role === 'owner') assertCan(ctx, 'member:revoke_owner');   // again, in the write: the pre-check's read may be stale
       if (target.role === 'owner' && a.role !== 'owner') await assertAnotherActiveOwner(tx, a.userId);
       if (target.role === a.role) return;
       await tx.membership.update({ where: { id: target.id }, data: { role: a.role } });
@@ -424,7 +431,10 @@ export async function changeMemberRole(
   });
 }
 
-/** Removes a member (FR-MEM-04, route 26 DELETE): the membership row goes, one `member_removed` row stays. */
+/**
+ * Removes a member (FR-MEM-04, `DELETE /api/v1/orgs/[slug]/members/[userId]`): the membership row goes, one
+ * `member_removed` row stays.
+ */
 export async function removeMember(
   ctx: OrgContext, actor: Actor, a: RequestIdBody & { userId: string }, digest: string,
 ): Promise<WriteOutcome<void>> {
@@ -435,7 +445,7 @@ export async function removeMember(
       await lockMemberWrites(tx, ctx.orgId);
       const target = await activeMembershipOf(tx, a.userId);
       if (target.role === 'owner') {
-        assertCan(ctx, 'member:revoke_owner');   // again, in the write: the pre-check's read may be stale (M1)
+        assertCan(ctx, 'member:revoke_owner');   // again, in the write: the pre-check's read may be stale
         await assertAnotherActiveOwner(tx, a.userId);
       }
       await deleteMembership(tx, target.id);
@@ -446,7 +456,10 @@ export async function removeMember(
   });
 }
 
-/** A member leaves (FR-MEM-05, route 27): as a removal of oneself, with the same guard; the `member_left` row names the leaver as actor and target. */
+/**
+ * A member leaves (FR-MEM-05, `POST /api/v1/orgs/[slug]/members/leave`): as a removal of oneself, with the same guard;
+ * the `member_left` row names the leaver as actor and target.
+ */
 export function leaveOrganisation(
   ctx: OrgContext, actor: Actor, a: RequestIdBody, digest: string,
 ): Promise<WriteOutcome<void>> {

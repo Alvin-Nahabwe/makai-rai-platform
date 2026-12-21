@@ -3,13 +3,13 @@ import type { PrismaClient } from '@prisma/client';
 import { isDatabaseUnavailable } from '@/lib/data/pgErrors';
 
 /**
- * The support reference of a failed request (NFR-OBS-05, SRS line 3376). A person who sees "Support reference:
+ * The support reference of a failed request (NFR-OBS-05). A person who sees "Support reference:
  * 3fa9c2d1" on a page or in an answer can read it out, and the line `REQUEST_FAILED` with the same reference is
  * the server's side of what happened. `toResponse` (lib/http/toResponse.ts) puts one in the body of every
  * answer with status 500 or more and writes one line for it.
  *
  * The line holds `event`, `reference`, `status`, `code` and `at`, and nothing else, except `cause` on a 503
- * `database_unavailable` (NFR-PRIV-03, H-S6). It never holds the error's message, which for a connection
+ * `database_unavailable` (NFR-PRIV-03). It never holds the error's message, which for a connection
  * problem names the database host and port, and never a record's text or an address.
  */
 
@@ -129,9 +129,9 @@ export function logRequestFailure(
   if (a.status === 503 && a.code === 'database_unavailable' && a.cause !== undefined && CAUSES.has(a.cause)) {
     line.cause = a.cause;
   }
-  // A shed working-report download says which of three conditions shed it (fix wave review I1): a fixed word, never error text.
+  // A shed working-report download says which of three conditions shed it: a fixed word, never error text.
   if (a.status === 503 && a.code === 'report_busy' && a.cause !== undefined && REPORT_BUSY_CAUSES.has(a.cause)) line.cause = a.cause;
-  // A database refusal of an area finding or line says which refusal it was (Task 3 review sfh HIGH-1): fixed words only.
+  // A database refusal of an area finding or line says which refusal it was: fixed words only.
   if (a.status === 500 && a.code === 'area_line_refused' && a.cause !== undefined && AREA_LINE_REFUSED_CAUSES.has(a.cause)) line.cause = a.cause;
   if (a.status === 500 && a.code === 'internal_error' && a.error !== undefined) line.error = a.error;
   line.at = new Date().toISOString();

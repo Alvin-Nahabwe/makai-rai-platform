@@ -24,12 +24,12 @@ import { PRODUCT_NAME, pageTitle } from '@/lib/ui/title';
 import { escapeRe } from '../helpers/escapeRe';
 
 /**
- * Plan 1B Task 14: the error page, the last-resort error page and the two not-found pages. The root not-found
+ * The error page, the last-resort error page and the two not-found pages. The root not-found
  * page is in the gate frame's look, drawn with lib/errors/frame.ts's inline role-token styles on the server, with no
- * stylesheet and no GateFrame: its entry is on every page's first load (the owner's ruling of 15 November, after lane 7's
- * measurement). The error and last-resort pages keep their look until a later release (a listed departure: in a client
- * boundary the same styles would be JavaScript on every page). T14.1: no path, slug or name is echoed, on all three pages.
- * T14.2: the support reference is Next's digest as is, once, on its own line, with no stack and no message.
+ * stylesheet and no GateFrame: its entry is on every page's first load. The error and last-resort pages keep their
+ * look until a later release (in a client boundary the same styles would be JavaScript on every page). No path, slug
+ * or name is echoed, on all three pages. The support reference is Next's digest as is, once, on its own line, with no
+ * stack and no message.
  */
 
 const SECRET_PATH = '/orgs/secret-org/projects/1/stages/2';
@@ -196,7 +196,7 @@ describe('the gate frame look on the root pages', () => {
   });
 
   it("drift guard: the card, the main area, the product name and the band copy gate.css's values, and the 1024 px and 320 px switches", () => {
-    // The frame's rules live in two sheets since lane 5's lean S-04 build (319b9b0a): the public one and
+    // The frame's rules live in two sheets since the lean S-04 build (319b9b0a): the public one and
     // gate-signed-in.css, which holds .gate__product. Read both, in the order GateFrame imports them.
     const css = (readFileSync('components/layout/gate.css', 'utf8') + '\n' + readFileSync('components/layout/gate-signed-in.css', 'utf8'))
       .replace(/\/\*[\s\S]*?\*\//g, '');

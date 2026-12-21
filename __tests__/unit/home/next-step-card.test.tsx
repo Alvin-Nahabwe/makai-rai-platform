@@ -8,7 +8,7 @@ import { decode, textOf } from '../../helpers/markup';
 import { HOSTILE_STRINGS } from '../../helpers/hostile';
 
 /**
- * Home's "Your next step" card (sketch home.png), as static markup. The card is a server component; LocalTime writes the UTC day on the server render.
+ * Home's "Your next step" card, as static markup. The card is a server component; LocalTime writes the UTC day on the server render.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ slug: 'o' }) }));
 
@@ -33,7 +33,7 @@ describe('NextStepCard', () => {
     expect(textOf(h)).toContain(HOME_COPY.reasonNextOpen('Pre-processing', '3 Nov 2026'));
     expect(linksNamed(h, [HOME_COPY.continueRecording, HOME_COPY.chooseAnother])).toHaveLength(2);
     expect(textOf(h)).toContain(positionWords(5, 22));
-    // The plan's "code not alone at a line's end" is held by the indexOf case below: stripped markup has no line ends.
+    // The rule "code not alone at a line's end" is held by the indexOf case below: stripped markup has no line ends.
     expect(textOf(h)).toContain(HOME_COPY.nextStepHeading);
     expect(textOf(h)).toContain('Antenatal risk triage');
     expect(textOf(h)).toContain('Pre-processing');

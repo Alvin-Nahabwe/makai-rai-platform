@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { stripAnsi } from '../helpers/spawnText';
 
 /**
- * The nginx render script (SRS 12.2 step 2; contract "Further cross-unit symbols", gap G101): the production
+ * The nginx render script (SRS 12.2 step 2): the production
  * docker/nginx/default.conf, changed in exactly three places so it runs in front of a local app (NFR-SEC-06's
  * "Verified by": the production nginx configuration, with a real-address list that admits the test network).
  * The child runs with NO_COLOR=1 and no FORCE_COLOR, and its output is stripped of ANSI codes before matching.

@@ -5,10 +5,10 @@ import { toResponse } from '@/lib/http/toResponse';
 import { captureLogs } from '../helpers/logCapture';
 
 /**
- * Task 3 fix round 1 (sfh HIGH-1, ts M1, ts L2, ts L4): a database refusal of the area finding or its line is answered as the
+ * A database refusal of the area finding or its line is answered as the
  * named 500 `area_line_refused`, and its log line says which refusal it was in fixed words (SQLSTATE, constraint, branch),
  * never the database's message, which carries ids. The error shapes are the ones @prisma/adapter-pg produced for each
- * refusal against the test database (probed on fr-pg, 30 November).
+ * refusal against the test database (probed 30 November).
  */
 const ID = '8ca1e6f7-3a97-4ff7-aed4-697c8a397f8a';
 const adapterError = (originalCode: string, originalMessage: string, index?: string) => ({

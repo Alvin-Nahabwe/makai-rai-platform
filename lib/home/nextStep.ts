@@ -2,7 +2,7 @@ import { STAGES, type Stage } from '@/types/record';
 import type { ContinueTarget } from '@/lib/home/types';
 
 /**
- * Rule C2, pure: the next question with no decision after the last-saved one, in question order,
+ * Pure: the next question with no decision after the last-saved one, in question order,
  * wrapping round; the last-saved question itself when the stage has none open; the first open question for a person
  * who never saved. `null` when nothing qualifies. Only ids of `questions` are ever returned.
  */

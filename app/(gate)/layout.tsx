@@ -9,7 +9,7 @@ import IdleWarning from '@/components/layout/IdleWarning';
  * chooser at `/`. Each renders the gate frame itself (components/layout/GateFrame.tsx) with the route of its own door: a
  * layout is not rendered again on a client navigation between its pages, so it cannot know which page it holds.
  *
- * The gates run in each page (requireIdentity, threat A7, __tests__/lint/authenticated-page-gate.test.ts), never here: the
+ * The gates run in each page (requireIdentity, __tests__/lint/authenticated-page-gate.test.ts), never here: the
  * gates redirect from one page of this group to another (`/` to /acceptances or /change-password), and that redirect thrown
  * by the layout the two pages share left the client router refetching /acceptances without end after sign-in, rendering no
  * page (seen on a dev server and a production build, e2e/acceptances.spec.ts). This layout renders nothing of the account's

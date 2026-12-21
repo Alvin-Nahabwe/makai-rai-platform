@@ -7,7 +7,7 @@ const pathnameMock = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ usePathname: () => pathnameMock() }));
 vi.mock('next-auth/react', () => ({ signOut: vi.fn() }));
 // These cases are about the navigation tree; AppShell would otherwise read the real help address and add the "Report a problem"
-// icon button to the rail's foot (D-014: __tests__/unit/report-problem.test.tsx holds the cases for the trigger and the dialog).
+// icon button to the rail's foot (__tests__/unit/report-problem.test.tsx holds the cases for the trigger and the dialog).
 vi.mock('@/lib/help/contact', () => ({ safeHelpEmail: () => null }));
 
 import AppShell from '@/components/layout/AppShell';
@@ -19,9 +19,9 @@ import PublicHeader from '@/components/layout/PublicHeader';
 import type { ShellData } from '@/lib/shell/types';
 
 /**
- * Plan 1A Task 11: the shell's markup, rendered on the server. One navigation tree, the
+ * The shell's markup, rendered on the server. One navigation tree, the
  * rail, inside a popover panel that the top bar's Menu button opens below 1024 px; the organisation switcher; the theme switch;
- * the public header. The UX-02 and UX-41 cases are the sidebar's (__tests__/unit/sidebar-role.test.tsx), ported to the rail.
+ * the public header. The UX-02 and UX-41 cases were the sidebar's, ported to the rail.
  */
 
 const shell: ShellData = {
@@ -70,7 +70,7 @@ describe('the one navigation tree (L2-44)', () => {
     expect([...html.matchAll(/<nav\b/g)]).toHaveLength(1);
     expect([...html.matchAll(/<nav [^>]*aria-label="Main"/g)]).toHaveLength(1);
     const panel = /<div [^>]*id="shell-menu"[^>]*>([\s\S]*)<\/div><main/.exec(html)?.[1] ?? '';
-    // L2-60: the rail's root is the landmark, so the product name, the switcher, Sign out and the theme switch are in it.
+    // The rail's root is the landmark, so the product name, the switcher, Sign out and the theme switch are in it.
     expect(panel).toMatch(/^<nav class="shell-rail" aria-label="Main">/);
   });
 
@@ -82,7 +82,7 @@ describe('the one navigation tree (L2-44)', () => {
     // React writes the attribute as popoverTarget; HTML attribute names are case-insensitive, so the parser reads popovertarget.
     expect(button![0]).toMatch(/ popovertarget="shell-menu"/i);
     expect(button![0]).toContain('aria-controls="shell-menu"');
-    // L2-44 amended: no state in the server markup; the mount sync and every toggle set it.
+    // No state in the server markup; the mount sync and every toggle set it.
     expect(button![0]).not.toContain('aria-expanded');
     expect(button![0]).toContain('type="button"');
     expect(html).toMatch(/<div [^>]*id="shell-menu"[^>]*popover="auto"|<div [^>]*popover="auto"[^>]*id="shell-menu"/);
@@ -285,7 +285,7 @@ describe('the rail, ported from the sidebar (UX-02, UX-41)', () => {
     expect(theme).toContain("localStorage.setItem('theme', next)");
     // The one file under components/layout and lib/shell, besides the theme switch, that names localStorage is
     // lib/client/lastProject.ts: one getItem, one setItem and two removal loops (this person's keys at sign-out; other
-    // people's keys before a write, ruling L2-75), each storage call inside a try.
+    // people's keys before a write), each storage call inside a try.
     const layoutAndShell = [
       ...readdirSync('components/layout').map((f) => `components/layout/${f}`),
       ...readdirSync('lib/shell').map((f) => `lib/shell/${f}`),
@@ -329,7 +329,7 @@ describe('the rail, ported from the sidebar (UX-02, UX-41)', () => {
 
   it('1A Task 12 L2-66 S4: the rail\'s Sign out clears this person\'s last-project keys before signing out', () => {
     const source = readFileSync('components/layout/Rail.tsx', 'utf8');
-    // Since ruling L5-11 the sign-out goes through signOutClearingDrafts, which also sweeps the keys and navigates only
+    // The sign-out goes through signOutClearingDrafts, which also sweeps the keys and navigates only
     // when the session ended; a refusal is logged by name, the person stays on the page, and the rail says they are still
     // signed in (__tests__/unit/sign-out-refused.test.tsx).
     expect(source).toMatch(/onClick=\{\(\) => \{ void signOutFromRail\(shell\.userId, showSignOut, signOutPending\); \}\}/);
@@ -388,7 +388,7 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
       orgSwitcher: importersOf('components/layout/OrgSwitcher.tsx'),
     }).toEqual({
       shellCss: ['components/layout/AppShell.tsx', 'components/layout/OrgSwitcher.tsx', 'components/layout/Rail.tsx', 'components/layout/TopBar.tsx'],
-      // Help's layout renders the shell only past the gates (S5); /help's signed-out first visit, with whatever its layout's
+      // Help's layout renders the shell only past the gates; /help's signed-out first visit, with whatever its layout's
       // module graph loads, is measured by e2e/first-visit-transfer.spec.ts.
       appShell: ['app/(authenticated)/layout.tsx', 'app/help/layout.tsx'],
       topBar: ['components/layout/AppShell.tsx'],
@@ -412,7 +412,7 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
     // pages. shell.css used to be linked before globals.css and now follows it there, so without the copy the top bar's own
     // `display: flex` (below 1024 px) and the panel's `display: block` (from 1024 px) would beat the print rule at every width.
     // The footer's own rules left globals.css for its component-local sheet, which only Footer.tsx imports
-    // (a public page loads it with the root layout; it never reaches shell.css, the F1a case above).
+    // (a public page loads it with the root layout; it never reaches shell.css).
     const footer = readFileSync('components/layout/footer.css', 'utf8');
     expect(footer.split('\n')).toContain('.shell-footer {');
     expect(globals.split('\n')).not.toContain('.shell-footer {');
@@ -464,7 +464,7 @@ describe('the theme switch (L2-47)', () => {
     for (const onLight of [false, true]) {
       const html = renderToStaticMarkup(<ThemeToggle onLight={onLight} />);
       expect(html).toMatch(new RegExp(`^<button type="button" class="${onLight ? 'shell-theme shell-theme--on-light' : 'shell-theme'}">`));
-      // The words in their own span (fix round 4: the rail shows the switch as an icon and keeps the words as its name).
+      // The words in their own span (the rail shows the switch as an icon and keeps the words as its name).
       expect(html).toMatch(/<span class="shell-theme__to-dark"><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg><span class="shell-theme__label">Switch to dark theme<\/span><\/span>/);
       expect(html).toMatch(/<span class="shell-theme__to-light"><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg><span class="shell-theme__label">Switch to light theme<\/span><\/span>/);
       expect(html).not.toMatch(/aria-pressed|aria-label|title=/);

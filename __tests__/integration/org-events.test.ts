@@ -13,7 +13,7 @@ import { ORG_COPY } from '../../lib/org/copy';
 import { GONE_NAME_COPY } from '../../lib/http/copy';
 
 /**
- * S-30's read and its slot (FR-ORG-09; SRS lines 333, 577): the organisation's own administrator and membership
+ * S-30's read and its slot (FR-ORG-09): the organisation's own administrator and membership
  * rows, shown to owners and admins only.
  */
 
@@ -170,7 +170,7 @@ describe('the S-30 action rows', () => {
     expect(html).toContain('<caption');
     for (const text of [ORG_COPY.events.actions.organisation_name_corrected, 'CTRL-9', 'Old Name', '2 Nov 2026']) expect(html).toContain(text);
     expect(html).not.toContain('platform_admin');
-    // A member's role at the time is the vocabulary's word (OR79), never the raw value.
+    // A member's role at the time is the vocabulary's word, never the raw value.
     const ownerEvent: OrgEventView = { ...adminEvent, id: 'e2', actorName: 'Olu Owner', actorRole: 'owner', action: 'member_invited', requestReference: null, previousValue: null };
     const owned = renderToString(createElement(OrganisationEventsList, { events: [ownerEvent], hasMore: false }));
     expect(owned).toContain('Olu Owner (Owner)');

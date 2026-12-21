@@ -3,10 +3,10 @@ import { Client } from 'pg';
 import { resetDb, testDb } from '../helpers/db';
 
 /**
- * NFR-INT-01 (S15): the v0.6.0 refusal triggers refuse TRUNCATE for every role, so the test
+ * NFR-INT-01: the v0.6.0 refusal triggers refuse TRUNCATE for every role, so the test
  * harness's `resetDb()` disables the refusal triggers of the tables it truncates, truncates,
  * and re-enables them ENABLE ALWAYS, in one transaction as the test owner role
- * (00-contract.md, Test harness API, `__tests__/helpers/db.ts` row). No production path and
+ * (`__tests__/helpers/db.ts`). No production path and
  * no setting can skip a refusal trigger; `integrity_log` stays untouched, as before.
  */
 

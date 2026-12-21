@@ -6,7 +6,7 @@ import { stageEndHref } from '@/lib/question/stageEndHref';
 import type { ScopeAnswer, Stage } from '@/types/record';
 
 /**
- * The next question to answer after a save (answer cost, design 2 item 3 and 8). Pure: searches `ordered` after `after`, then from the
+ * The next question to answer after a save. Pure: searches `ordered` after `after`, then from the
  * start up to `after`, for an id not in `answered`; `after` itself is skipped, so a save never lands back on its own question. Null when
  * nothing else is left (every other id is answered), and for an empty list.
  */
@@ -24,8 +24,8 @@ const stageHrefOf = (a: StageAddress): string => `/orgs/${a.orgSlug}/projects/${
 /**
  * Where the `next` page sends the browser, pure and built from server-known values only (no open redirect). `after` arrives in the URL and
  * is untrusted: it is put in the address only when it is one of the stage's own question ids (`stageQuestionIds`), where it is already a
- * known string. Anything else (missing, another stage's, an address, a path or a query trick) goes to the stage page with no `saved`
- * (owner ruling R4). `next` is the chosen question's id, or null for the stage's end screen.
+ * known string. Anything else (missing, another stage's, an address, a path or a query trick) goes to the stage page with no `saved`.
+ * `next` is the chosen question's id, or null for the stage's end screen.
  */
 export function nextTarget(at: StageAddress, stageQuestionIds: readonly string[], after: string | undefined, next: string | null): string {
   const known = stageQuestionIds.find((id) => id === after);
@@ -36,7 +36,7 @@ export function nextTarget(at: StageAddress, stageQuestionIds: readonly string[]
 
 /**
  * The next unanswered question of the stage after `after`, from what the project holds now: the stage's questions in content order, the
- * ones the gate switches off and the ones with a current answer that is not a withdrawal counted as done (design 8, FR-DEC-03, FR-CNT-04).
+ * ones the gate switches off and the ones with a current answer that is not a withdrawal counted as done (FR-DEC-03, FR-CNT-04).
  * The gate is read as the stage page reads it (lib/question/stagePage.ts): from this stage's decisions when this is pre-processing, else
  * from pre-processing's. The switched-off ones are skipped, not removed, so the place of `after` holds when it no longer applies itself.
  * Every read goes through `ctx` (withOrg), so another organisation's rows are not seen. Null when every question that applies is answered.

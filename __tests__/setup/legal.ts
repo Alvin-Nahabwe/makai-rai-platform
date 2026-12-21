@@ -4,9 +4,9 @@ import type { LegalTextKind, LegalTextVersion } from '@/types/legal';
 
 /**
  * Replaces the legal text registry (lib/legal/registry.ts) in every test file with the stub texts
- * of __tests__/helpers/legalStub.ts (00-contract.md, Test harness API): version '1' of terms,
+ * of __tests__/helpers/legalStub.ts: version '1' of terms,
  * privacy and cross-border-consent, plus a stub organisation-agreement of this file's own, so a
- * boot check that asks for all four kinds passes in the register() tests. Accounts that
+ * boot check that asks for all four kinds passes in the `register()` tests. Accounts that
  * buildOrg writes with `fixtureLegalTexts()` rows therefore pass the acceptance gate.
  *
  * The texts are built here by the formula of legalStub.ts rather than imported from it, because

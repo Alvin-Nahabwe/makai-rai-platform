@@ -6,12 +6,12 @@ import { scrubUserOnDeactivation } from '../../lib/data/identity';
 import { resetDb, testDb } from '../helpers/db';
 
 /**
- * SRS 9.5 steps 6 and 7 (lines 3690-3691): the scored tables frozen for makrai_app, DELETE
+ * SRS 9.5 steps 6 and 7: the scored tables frozen for makrai_app, DELETE
  * revoked on evidence (makrai_app) and consent_records (makrai_identity), every
  * consent_records."ipAddress" cleared, the refusal triggers added to evidence, evidence_blobs
- * and consent_records, TEMPORARY revoked from PUBLIC (call R-46), makrai_app's column grant
- * UPDATE ("status") on invitations with its transition trigger (SRS line 3672, obligation
- * S11), and the expired invitations marked expired.
+ * and consent_records, TEMPORARY revoked from PUBLIC, makrai_app's column grant
+ * UPDATE ("status") on invitations with its transition trigger,
+ * and the expired invitations marked expired.
  */
 
 const STEP6 = 'prisma/migrations/20261030000600_v060_06_freeze/migration.sql';
@@ -127,7 +127,7 @@ describe('v0.6.0 steps 6 and 7', () => {
     await expect(asAppIn(org, `UPDATE invitations SET status = 'revoked' WHERE id = '${pending}'`)).resolves.toBeDefined();
     await expect(asAppIn(org, `UPDATE invitations SET status = 'expired' WHERE id = '${pending}'`)).resolves.toBeDefined();
     await expect(asAppIn(org, `UPDATE invitations SET role = 'owner' WHERE id = '${pending}'`)).rejects.toThrow(/permission denied/);
-    // The identity lane no longer updates invitations itself: step 8 (migration *_v060_identity_revoke, ORG) revoked its
+    // The identity lane no longer updates invitations itself: step 8 (migration *_v060_identity_revoke) revoked its
     // UPDATE, so acceptance is accept_invitation's, through the definer (FR-ACC-01, SRS 9.5 grant table).
     const identity = new Client({ connectionString: process.env.IDENTITY_DATABASE_URL, options: '' });
     await identity.connect();

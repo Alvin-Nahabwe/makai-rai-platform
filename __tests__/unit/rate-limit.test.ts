@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, beforeAll, afterAll } from 'vitest';
 import { checkRateLimit, resetRateLimitStore, RATE_LIMITS } from '../../lib/rate-limit';
 
 /**
- * Task 6, O-18. `findConfig`'s matcher (lib/rate-limit.ts) picks a
+ * `findConfig`'s matcher (lib/rate-limit.ts) picks a
  * RATE_LIMITS entry by "longest key such that `${method}:${path}`.startsWith(key)".
- * The brief's suggested new key, 'POST:/api/v1/orgs', is broken under that
+ * A suggested new key, 'POST:/api/v1/orgs', is broken under that
  * rule: it is a literal PREFIX of every org-scoped POST route (projects,
  * members and any upload route alike), because the
  * org slug is a free variable sitting between '/api/v1/orgs' and every
@@ -22,7 +22,7 @@ import { checkRateLimit, resetRateLimitStore, RATE_LIMITS } from '../../lib/rate
  * orgs and object ids, and not projects, members, a sibling collection route
  * or a sibling sub-resource.
  *
- * The score removal (RM) deleted the only production wildcard key, the
+ * The score removal deleted the only production wildcard key, the
  * assessment evidence upload. The mechanism outlives it (the project
  * evidence upload key uses the same '*' form), so the block below installs a
  * synthetic key of the same shape for its own duration and removes it again.
@@ -127,13 +127,13 @@ describe('rate-limit matcher: a wildcard upload key (O-18)', () => {
   });
 
   /**
-   * silent-failure-hunter finding: the config
+   * The config
    * LOOKUP is correctly scoped by the wildcard key (proven above), but the
    * STORE key `checkRateLimit` builds is `${identifier}:${method}:${path}`
    * -- the RAW request path, assessment id included. A caller who varies
    * the assessment id gets a FRESH counter every time and is never bounded
    * in aggregate, even though every request matches the SAME rate-limit
-   * rule. Empirically confirmed by the agent before this fix: 20 requests
+   * rule. Empirically confirmed before this fix: 20 requests
    * across 2 assessment ids (10 each) all succeeded against a max of 10;
    * 50 requests across 50 distinct ids all succeeded.
    */
@@ -190,11 +190,8 @@ describe('rate-limit matcher: a wildcard upload key (O-18)', () => {
 describe('rate-limit store key: pre-existing (non-wildcard) entries keep bucketing by the RAW path (regression)', () => {
   // The aggregation fix below is intentionally scoped to wildcard-matched
   // keys only. Collapsing 'default' (which EVERY otherwise-unmatched route
-  // shares) to one shared budget per user is a
-  // broad behaviour change this task does not have the authority or the
-  // reach-assessment to make unilaterally -- D-151 records this explicitly
-  // as the reason those entries are OUT of this fix's scope, not an
-  // oversight.
+  // shares) to one shared budget per user is a broad behaviour change, so
+  // those entries are OUT of this fix's scope, not an oversight.
   it('"default" still gives each distinct path its own budget (unchanged)', () => {
     for (let i = 0; i < 60; i++) {
       const r = checkRateLimit('GET', '/api/v1/orgs/acme/projects', '9.9.9.9', 'user-default-regress');
@@ -209,7 +206,7 @@ describe('rate-limit store key: pre-existing (non-wildcard) entries keep bucketi
     expect(sixtyFirstSamePath.success).toBe(false);
 
     // A DIFFERENT path, same user, same 'default' rule: still a fresh
-    // budget -- this is the exact "default" behaviour D-151 leaves alone.
+    // budget -- this is the exact "default" behaviour this fix leaves alone.
     const differentPath = checkRateLimit(
       'GET',
       '/api/v1/orgs/acme/members',

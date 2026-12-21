@@ -9,7 +9,7 @@ import { addDecision, addProject, addStageReview } from '../../helpers/recordFix
 import { sealFixture } from '../../helpers/sealFixture';
 
 /**
- * Contract route row 16: the admin issues a data card from a seal of a pre-processing review with one decision. The changed
+ * The admin issues a data card from a seal of a pre-processing review with one decision. The changed
  * request is the same request id with other typed fields.
  */
 export const replayCase: ReplayCase = {

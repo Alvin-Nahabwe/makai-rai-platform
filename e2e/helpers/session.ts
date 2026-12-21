@@ -7,10 +7,10 @@ import { REASON_OPTIONAL } from '../../lib/decision/copy';
 import { AUTH_COPY } from '../../lib/auth/copy';
 
 /**
- * Shared sign-in helpers for specs that need a real session in a browser context of their own (gap G103; V-prog imports
- * them rather than copying them). Every sign-in goes through the real `/login` form, as `e2e/fixtures/auth.setup.ts`
- * does, with the fixture password the fixture builder set; nothing here mints a cookie. The manifest is read when a
- * helper runs, because the setup project writes it after Playwright has collected the specs.
+ * Shared sign-in helpers for specs that need a real session in a browser context of their own. Every sign-in goes
+ * through the real `/login` form, as `e2e/fixtures/auth.setup.ts` does, with the fixture password the fixture builder
+ * set; nothing here mints a cookie. The manifest is read when a helper runs, because the setup project writes it after
+ * Playwright has collected the specs.
  */
 
 function manifest(): FixtureManifest {
@@ -37,7 +37,7 @@ export function fixtureOrgId(): string {
 
 /**
  * Fills and sends the sign-in form already open on this page with `email` and `password`, keeping its `callbackUrl`, and
- * waits until it has left `/login`. Any account, not only a fixture seat: V-prog's specs sign in accounts of their own.
+ * waits until it has left `/login`. Any account, not only a fixture seat: specs sign in accounts of their own.
  */
 export async function signInWith(page: Page, email: string, password: string): Promise<void> {
   await expect(page).toHaveURL(/\/login(\?|$)/);
@@ -53,7 +53,7 @@ export async function signInWith(page: Page, email: string, password: string): P
     await expect(page.locator('#password')).toHaveValue(password, { timeout: 100 });
   }).toPass({ timeout: 20_000 });
   await page.locator('button[type="submit"]').click();
-  // D16: on a browser that keeps another account's unsaved text, S-01 asks before it goes on. A spec
+  // On a browser that keeps another account's unsaved text, S-01 asks before it goes on. A spec
   // that signs a second account in here wants today's outcome, the other accounts' drafts gone, so it removes them.
   const remove = page.getByRole('button', { name: AUTH_COPY.removeAndContinue });
   await Promise.race([
@@ -165,10 +165,10 @@ export async function openWhoWhen(page: Page): Promise<void> {
 
 /**
  * Fills the S-12 form with a valid answer: Done and a reason; `over` changes any part. Who and when need no filling: the form
- * opens as the signed-in person (or the earlier decider on a change) and the device's today (answer cost, design 2026-11-22
- * section 2 item 1). On a change of a decision someone else made, the fields open with the date empty, and a valid
- * answer needs a date, so with no date part given it presses Today there. Passing `decidedBy` or a date part opens them with
- * Change first. `reason: ''` leaves the optional reason empty. The reason box is found by its exact name, "Reason (optional)".
+ * opens as the signed-in person (or the earlier decider on a change) and the device's today (answer cost). On a change of a
+ * decision someone else made, the fields open with the date empty, and a valid answer needs a date, so with no date part
+ * given it presses Today there. Passing `decidedBy` or a date part opens them with Change first. `reason: ''` leaves the
+ * optional reason empty. The reason box is found by its exact name, "Reason (optional)".
  */
 export async function fillValid(page: Page, over: { status?: string | null; reason?: string; decidedBy?: string; day?: string; month?: string; year?: string } = {}): Promise<void> {
   if (over.status !== null) await page.getByRole('radio', { name: over.status ?? 'Done', exact: true }).check();
@@ -194,7 +194,7 @@ export async function fillValid(page: Page, over: { status?: string | null; reas
  */
 export async function expectMovedOn(page: Page, questionId: string, decider = 'you'): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`\\?saved=${questionId}$`), { timeout: 30_000 });
-  // Step B: "…is saved as ‘<label>’: decided by …" (owner, 27 Nov 2026).
+  // "…is saved as ‘<label>’: decided by …"
   await expect(page.locator('[data-saved-arrival]')).toContainText(new RegExp(` is saved as ‘[^’]+’: decided by ${decider.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `));
 }
 
@@ -208,8 +208,9 @@ export async function backToQuestion(page: Page, projectId: string, questionId: 
 export const ppRange = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `Q-PP-${String(from + i).padStart(2, '0')}`);
 
 /**
- * Answers the Pre-processing questions `ids` as the Assessor through route 1 (the personal-data gate takes a scope answer "no", every
- * other question Done), so a walk can start where it wants or reach the stage's end. Q-PP-GATE-SENSITIVE at "no" hides Q-PP-13 and Q-PP-14.
+ * Answers the Pre-processing questions `ids` as the Assessor through `POST .../decisions` (the personal-data gate takes a scope
+ * answer "no", every other question Done), so a walk can start where it wants or reach the stage's end. Q-PP-GATE-SENSITIVE at
+ * "no" hides Q-PP-13 and Q-PP-14.
  */
 export async function seedAnswers(baseURL: string, projectId: string, ids: readonly string[]): Promise<void> {
   const ctx = await seatRequest(baseURL, 'assessor');
@@ -248,7 +249,7 @@ export async function draftValues(page: Page): Promise<string[]> {
   return page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('makrai.draft.v1:') && k !== 'makrai.draft.v1:probe').map((k) => localStorage.getItem(k) ?? ''));
 }
 
-/** Saves a decision through route 1 as the role's seat (contract route row 1); returns the reply's status and body. */
+/** Saves a decision through `POST .../decisions` as the role's seat; returns the reply's status and body. */
 export async function saveViaApi(
   baseURL: string, role: OrgRole, projectId: string, questionId: string,
   over: { baseVersionNumber?: number | null; reason?: string; status?: string } = {},
@@ -267,7 +268,7 @@ export async function saveViaApi(
 }
 
 /**
- * "Discard my version" in the conflict view, through its in-place confirm (owner, 27 Nov 2026): the view's button opens the confirm,
+ * "Discard my version" in the conflict view, through its in-place confirm: the view's button opens the confirm,
  * whose own destructive "Discard my version" discards.
  */
 export async function discardMyVersion(page: Page): Promise<void> {

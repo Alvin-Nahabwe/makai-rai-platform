@@ -11,10 +11,10 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Lead's ruling L5-11 (d1-sfh F3): when next-auth cannot fetch its CSRF token, its sign-out answers with
+ * When next-auth cannot fetch its CSRF token, its sign-out answers with
  * `/login?error=MissingCSRF` and the session is NOT ended. A sign-out then never navigates: the gate frame's Sign out says
  * the person is still signed in and stays on the page, and a second press, once the token can be fetched, signs out. The
- * rail's Sign out stays on the page too (it has no failure line of its own yet: a lane-3 row). The failed fetch is forced
+ * rail's Sign out stays on the page too (it has no failure line of its own yet). The failed fetch is forced
  * with a route that answers /api/auth/csrf with a gateway's HTML error page.
  */
 let ipSeq = 0;

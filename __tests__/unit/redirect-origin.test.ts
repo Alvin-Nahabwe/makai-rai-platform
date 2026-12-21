@@ -221,10 +221,10 @@ function addressReads(file: string, src: string): string[] {
  * - The evidence modules read the address of a link evidence item (`body.url`, `a.url`, the stored link): data a
  *   member typed, which the platform stores and never requests (FR-EVD-03; __tests__/lint/evidence-never-fetches.test.ts
  *   holds that). The browser module's `a.url` is the path of its own upload endpoint, not a request URL.
- * - The session-read guard (`lib/auth/sessionEndpoint.ts`, ACC-b) reads only the pathname of the request's URL to decide
+ * - The session-read guard (`lib/auth/sessionEndpoint.ts`) reads only the pathname of the request's URL to decide
  *   whether it is `/api/auth/session`; it builds no URL and redirects nowhere. It takes a plain `Request`, which has no
  *   `nextUrl`.
- * - The client sign-out (`lib/client/signOutClearingDrafts.ts`, ruling L5-11) reads the `url` of next-auth's JSON answer
+ * - The client sign-out (`lib/client/signOutClearingDrafts.ts`) reads the `url` of next-auth's JSON answer
  *   to its sign-out POST, not a request's address: the browser navigates to it only when it has no `error` parameter and
  *   is not under /api/auth/. It runs in the browser and builds no server redirect.
  */

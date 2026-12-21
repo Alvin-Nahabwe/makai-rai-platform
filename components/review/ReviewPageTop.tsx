@@ -13,7 +13,7 @@ import './review.css';
 type FactsView = Pick<StageReviewView, 'stage' | 'preparedFor' | 'preparedForErased' | 'openedBy' | 'openedAt'>;
 
 /**
- * S5 (audit C 7): the facts of a stage review as a description list, Stage, Prepared for (when a note was given or
+ * The facts of a stage review as a description list, Stage, Prepared for (when a note was given or
  * erased) and Opened by, in place of one line joined with middle dots. The note is what the team typed, as text.
  */
 export function ReviewFacts({ view }: { view: FactsView }): ReactElement {
@@ -32,7 +32,7 @@ export function ReviewFacts({ view }: { view: FactsView }): ReactElement {
 
 /**
  * The top of S-16 (W-7): the breadcrumb, the review's name as its heading, the definitions of the terms the page uses
- * (spec 6), then its facts. The name holds the stage's first use ("Pre-processing review 1"). The page's first "seal"
+ * then its facts. The name holds the stage's first use ("Pre-processing review 1"). The page's first "seal"
  * is the state line under Status, so seal is introduced here; "finding" only when the page lists changed findings, and
  * "fingerprint" only when it lists a seal, whose fingerprint it shows.
  */

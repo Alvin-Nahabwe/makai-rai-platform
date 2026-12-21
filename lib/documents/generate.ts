@@ -15,7 +15,7 @@ const F = DOCUMENTS_COPY.fieldMessages;
 const sendingLine = (phase: DocumentPhase): string => (phase === 'issuing' ? S.issuing : S.making);
 const slowLine = (phase: DocumentPhase): string => (phase === 'issuing' ? S.stillIssuing : S.stillMaking);
 
-/** The server's field messages S-18 knows (lib/data/documents.ts); any other is never shown (the lead's ruling, G-c4). */
+/** The server's field messages S-18 knows (lib/data/documents.ts); any other is never shown. */
 const KNOWN_FIELD_MESSAGES: ReadonlySet<string> = new Set([
   F.sealNotOfReview, F.chooseSeal, F.notTypeable, F.mustBeText, F.chooseEthics, F.notOfState, F.chooseDocument, MSG_SEAL_CHECK_FAILED,
 ]);

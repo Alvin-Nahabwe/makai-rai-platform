@@ -38,8 +38,7 @@ const USER_AGENT = 'makrai-link-check';
  * The only links a refusal is not held against: one entry per exact address, with the reason a script
  * cannot confirm it and the host its redirect chain must end on (as `URL.host` writes it). Both refusals
  * are the host's bot protection, which this check does not try to get round; the owner opens each address
- * in a browser once before release. An address is added here only by a ruling, and a change to this list
- * shows in the test that pins it.
+ * in a browser once before release. A change to this list shows in the test that pins it.
  * @type {Readonly<Record<string, Readonly<{ reason: string, host: string }>>>}
  */
 export const MANUAL_CHECK = Object.freeze({

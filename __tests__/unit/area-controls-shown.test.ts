@@ -5,7 +5,7 @@ import { buildLoadedContent } from '@/lib/content/loader';
 import { areaControlsShown, controlCoverage } from '@/lib/findings/lines';
 
 /**
- * Ruling T9-R3 (design §5: a flagged line "is not shown the area's controls"): an area finding shows its area's controls only
+ * A flagged line is not shown the area's controls: an area finding shows its area's controls only
  * while at least one open (short) line is a practice some control covers. One predicate, read by S-14, S-15, the working report
  * and MP-04.
  */

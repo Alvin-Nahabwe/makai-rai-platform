@@ -16,7 +16,7 @@ export function ShellPlace({ name, children }: { name: ShellPlaceName; children:
  * The project slot's one client part. The signed-in layout renders the slot's element twice, once in the
  * rail and once in the top bar, and each copy shows the piece made for its place: the rail block in the rail, the bar
  * context in the bar. Both pieces are server-rendered elements; this component only chooses between them, so the project
- * reaches the browser as the markup of those two pieces and nothing else (S5). Outside both places it renders nothing, on
+ * reaches the browser as the markup of those two pieces and nothing else. Outside both places it renders nothing, on
  * purpose: the slot's element has no third place in the shell (__tests__/unit/ui/shell-route.test.tsx pins both places).
  */
 export function ShellProjectPlace({ rail, bar }: { rail: ReactNode; bar: ReactNode }) {

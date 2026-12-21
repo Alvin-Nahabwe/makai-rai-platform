@@ -9,7 +9,7 @@ export type StageSealBannerProps = { changed: ChangedSinceSeal | null; reviewHre
 /**
  * The "changed since seal N" banner of S-11 (W-2: "<name>: changed since seal 1 in 2 questions. [Open review >]";
  * FR-REV-05, NFR-A11Y-05). The page prints the review's name before it; this prints the rest, in text, with "View
- * review" as a native link when the page gives its address. A slot of S-11: DEC-b renders it, REV-b fills it.
+ * review" as a native link when the page gives its address. A slot of S-11.
  */
 export function StageSealBanner({ changed, reviewHref }: StageSealBannerProps): ReactElement | null {
   if (changed === null) return null;

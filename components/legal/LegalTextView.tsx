@@ -7,7 +7,7 @@ import { TERM_FINGERPRINT } from '@/lib/vocabulary/terms';
 import { Definition, Term } from '@/components/ui/Definition';
 
 /**
- * One version of a legal text as S-06 shows it (FR-ACC-02, SRS line 479; screen row line 1677): the kind's name as
+ * One version of a legal text as S-06 shows it (FR-ACC-02): the kind's name as
  * the page's one heading, "Version <v>, published <date>", the text, then in the article's footer the SHA-256 of the
  * version's file under a plain label. The text is rendered as React text nodes, one paragraph per block of the file
  * separated by a blank line, so markup in a text is shown, never run (NFR-SEC-11); a single line break inside a block
@@ -70,7 +70,7 @@ export function LegalTextView({ text }: { text: LegalTextVersion }): ReactElemen
       <h1 style={{ marginBottom: 'var(--space-2)' }}>{legalTextHeading(text.kind)}</h1>
       <p style={{ marginBottom: 'var(--space-6)' }}>{versionLine(text)}</p>
       {/* data-legal-text: body text inside this block, and only that, is skipped by the claim-word crawl
-          (e2e/claims-crawl.spec.ts), and only on S-06's two routes (owner ruling R1, 11 Nov 2026). The heading, version line
+          (e2e/claims-crawl.spec.ts), and only on S-06's two routes. The heading, version line
           above, the fingerprint below, spoken attributes inside the block and the consent labels stay checked. Nothing else
           reads it: not the unit check (it reads ACCEPT_LABEL, not the texts) and not the no-score check (e2e/helpers/noScore.ts). */}
       <div
@@ -92,7 +92,7 @@ export function LegalTextView({ text }: { text: LegalTextVersion }): ReactElemen
       {/* The article's footer, so moving by headings does not read the fingerprint as part of the text's last section. */}
       <footer>
         <dl style={{ margin: 'var(--space-6) 0 0' }}>
-          {/* First use of "fingerprint" on this page (T16-11): the term, and its definition as the first child of the dd. */}
+          {/* First use of "fingerprint" on this page: the term, and its definition as the first child of the dd. */}
           <dt style={{ fontWeight: 'var(--font-weight-bold)' }}>{LEGAL_PAGE_COPY.fingerprintBefore}<Term of={TERM_FINGERPRINT} />{LEGAL_PAGE_COPY.fingerprintAfter}</dt>
           <dd style={{ margin: 0 }}>
             <Definition of={TERM_FINGERPRINT} as="p" />

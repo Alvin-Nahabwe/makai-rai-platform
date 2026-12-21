@@ -61,10 +61,10 @@ async function placeAt(control: Locator, top: number): Promise<void> {
 
 test('UX-42 NFR-A11Y-02: keyboard-only Next moves focus to the new question heading', async ({ page, baseURL }) => {
   await openQuestion(page, 'assessor', Q, baseURL!);
-  // The way on is the merged card's "Next: <question>" link in its Save row (lane 2's card, at the merge).
+  // The way on is the merged card's "Next: <question>" link in its Save row.
   await page.locator('.decision-save-bar').getByRole('link', { name: new RegExp(`^Next: ${escapeRe(Q2_TEXT)}`) }).focus();
   await page.keyboard.press('Enter');
-  // The h1 is the question in words (plan 1C decision C1, cut); its code line "Q-PP-02 · {module}" follows it.
+  // The h1 is the question in words; its code line "Q-PP-02 · {module}" follows it.
   const heading = page.getByRole('heading', { level: 1, name: Q2_TEXT, exact: true });
   await expect(heading).toBeFocused();
   await expect(page.locator('#question-heading + .question-frame__code')).toHaveText(/^Q-PP-02 \u00b7 /);
@@ -115,7 +115,7 @@ test('NFR-A11Y-02: J-05 by keyboard alone: status, reason, decided by, Today, Sa
   await tabTo(page, 'the reason', (e) => e.tag === 'textarea');
   await expectFocusVisibleAndUncovered(page);
   await page.keyboard.type('Compared a rule-based alert with the model, by keyboard.');
-  // Who and when open as one line, "Decided by you, <date>", with a Change button (answer cost): Enter opens the two fields and focus moves into Decided by.
+  // Who and when open as one line, "Decided by you, <date>", with a Change button: Enter opens the two fields and focus moves into Decided by.
   await tabTo(page, 'Change', (e) => e.tag === 'button' && e.name === 'Change');
   await expectFocusVisibleAndUncovered(page);
   await page.keyboard.press('Enter');
@@ -310,7 +310,7 @@ test('NFR-A11Y-04 NFR-A11Y-05: targets of 24 px, no horizontal scroll at 320 px,
       // At 768 px and below S-12's save bar is fixed to the bottom (W-3) and covers whatever scrolls under it; the
       // target script does not model that, and reads a covered radio as crowding Save. At the page end the bar covers
       // only the space reserved for it, so every target is measured where it can be reached. Focus is never left under
-      // the bar: the SPEC-2 keyboard case checks each stop.
+      // the bar: the keyboard case above checks each stop.
       if (width <= 768) await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await expectTargetsAtLeast24px(page);
     }
@@ -354,7 +354,7 @@ test('D-398 item 1: at 320 by 568 the open withdrawal confirmation, its focused 
     expect(place.inView, `${sel} ${JSON.stringify(place)}`).toBe(true);
     expect(place.underBar, `${sel} ${JSON.stringify(place)}`).toBe(false);
   }
-  // The confirmation's own box (552 px of a 568 px window, measured 14 Nov 2026): wholly in view to within a sub-pixel of
+  // The confirmation's own box (552 px of a 568 px window): wholly in view to within a sub-pixel of
   // layout rounding (its bottom measured 568.125), and nowhere under the bar.
   const box = await placeOf(page, '.withdraw-decision .ui-confirm');
   expect(box.top >= 0 && box.bottom <= 568 + 0.5, JSON.stringify(box)).toBe(true);
@@ -363,7 +363,7 @@ test('D-398 item 1: at 320 by 568 the open withdrawal confirmation, its focused 
   await expect(page.getByRole('button', { name: WITHDRAW_COPY.trigger })).toBeFocused();
   expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
   // WithdrawDecision brings the trigger into view on the frame after it takes focus (its requestAnimationFrame): since the
-  // guidance follows the form (slice 1), the page no longer shrinks to the trigger when the confirmation closes, so the
+  // guidance follows the form, the page no longer shrinks to the trigger when the confirmation closes, so the
   // check waits for that frame, and one more, before it looks.
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expectFocusVisibleAndUncovered(page);   // SC 2.4.11: the trigger that took focus back is not under the bar fixed again
@@ -450,7 +450,7 @@ test('D-398 item 4 (save bar): a pressed Retry keeps focus, busy, while its save
   await expect(retry).toHaveAttribute('aria-busy', 'true');
   await expect(retry).toBeFocused();
   release();
-  // The save moves on (answer cost): the page that arrives puts focus on its saved line, never on the body.
+  // The save moves on: the page that arrives puts focus on its saved line, never on the body.
   await expectMovedOn(page, Q);
   await expect(page.locator('[data-saved-arrival]')).toBeFocused();
 });
@@ -470,7 +470,7 @@ test('D-398 item 4 (save bar, task 6): a send that removes a focused Retry the p
   await retry.focus();
   mode = 'pass';
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  // The save moves on (answer cost): the page that arrives puts focus on its saved line, never on the body.
+  // The save moves on: the page that arrives puts focus on its saved line, never on the body.
   await expectMovedOn(page, Q);
   await expect(page.locator('[data-saved-arrival]')).toBeFocused();
 });
@@ -484,7 +484,7 @@ test('D-398 item 4 (React M2, M10): at 320 by 568 a successful withdrawal leaves
   await expect(page.locator('[data-withdraw-status]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.withdrawn);
   await expect(page.locator('[data-withdraw-status]')).toBeFocused();
   // the refresh that follows brings the withdrawn version: the control is gone and the line, focused again, is all that is
-  // left (between the reply and the refresh the line can sit a few pixels above the viewport; measured 14 Nov 2026)
+  // left (between the reply and the refresh the line can sit a few pixels above the viewport)
   await expect(page.locator('details.more-menu')).toHaveCount(0);
   await expect(page.locator('[data-withdraw-status]')).toBeFocused();
   await expectFocusVisibleAndUncovered(page);

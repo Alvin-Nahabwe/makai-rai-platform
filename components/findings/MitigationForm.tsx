@@ -30,7 +30,7 @@ export type MitigationFormProps = {
   owners: UserRef[]; controls: ReadonlyArray<{ id: string; name: string }>; userId: string; orgId: string;
   /** Every control of the running content, to name an update form's stored control outside `controls` (`controlOptions`). */
   controlNames?: ReadonlyArray<{ id: string; name: string }>;
-  /** "Use this control" (design §7 S-15): a new mitigation's form opens with this control chosen, over a restored draft's. */
+  /** "Use this control" (S-15): a new mitigation's form opens with this control chosen, over a restored draft's. */
   initialControl?: string | null;
   /** Called after a save, so the toggle that holds the form can close it. */
   onSaved?: (text: ReactNode) => void;
@@ -111,7 +111,7 @@ const NO_RETRY: RetryState = { requestId: null, sentBody: null };
  * browser under the account's mitigation key, with the version it started from inside the value and the request id of
  * the last send inside `retry`; it is restored on the next visit and deleted when the server confirms the save (UX-26).
  * Save checks the fields first (the summary takes focus and nothing is sent), then holds for a file still uploading
- * (UX-30), then sends route 6 or 7. A 409 `base_version_moved` shows the newer version beside the draft with "Save mine as
+ * (UX-30), then sends the create or update request. A 409 `base_version_moved` shows the newer version beside the draft with "Save mine as
  * version N", "Edit mine first" and "Discard mine" (7.4.4); nothing is merged.
  */
 export function MitigationForm(p: MitigationFormProps): ReactElement | null {
@@ -122,7 +122,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     const v = emptyMitigationValue(p.base);
     return p.base === null && p.initialControl != null ? { ...v, followsControl: p.initialControl } : v;
   });
-  // sfh review M7: once drawn, the control picker stays (`controlPickerKept`); set during render below, from the list it shows.
+  // Once drawn, the control picker stays (`controlPickerKept`); set during render below, from the list it shows.
   const [pickerShown, setPickerShown] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -141,7 +141,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [evidenceKey, setEvidenceKey] = useState(0);
-  // Each answer's text is a new node (B2), so a Retry that fails the same way is announced again.
+  // Each answer's text is a new node, so a Retry that fails the same way is announced again.
   const [answers, setAnswers] = useState(0);
   // A Retry answered by a refusal Retry cannot fix removes the focused Retry: focus goes to the alert.
   const [focusAlert, setFocusAlert] = useState(0);
@@ -197,10 +197,10 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
 
   const kept = cannotKeep ? KEPT_IN_FORM : KEPT_ON_DEVICE;
   /**
-   * Sends route 6 or 7. A Retry keeps the alert, and so the Retry button itself, mounted while its own request is in
+   * Sends the create or update request. A Retry keeps the alert, and so the Retry button itself, mounted while its own request is in
    * flight (busy, with its focus), until the answer replaces the alert or, on a save, removes it. While a
    * Retry is in flight the alert says "Saving..." in place of the failure it answers, so no stale "Not saved" line sits
-   * on the page (B2); the answer is a new text node, so the same failure again is announced again.
+   * on the page; the answer is a new text node, so the same failure again is announced again.
    */
   const post = async (body: Record<string, unknown>, usingBase: MitigationVersionView | null, left: string[], retrying = false) => {
     if (inFlight.current) return;
@@ -344,7 +344,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         render={(a) => <textarea {...a} className={textareaClass(err('what'))} name="what" rows={3} value={value.what} onChange={(e) => change({ what: e.target.value })} />}
         after={<p className="ui-count">{characterCount(charCount(value.what), TEXT_MAX)}</p>} />
       {/* No picker when there is no control to pick and none chosen: an area finding whose open lines no control covers offers
-          none (ruling T9-R3, the owner's answer of 1 Dec 2026), and the team writes its own mitigation. Once drawn it stays (M7). */}
+          none, and the team writes its own mitigation. Once drawn it stays. */}
       {!picker ? null : (
         <Select id={id('followsControl')} name="followsControl" label={MF.follows} error={err('followsControl') ?? undefined} value={value.followsControl ?? ''}
           placeholder={MF.noControl}

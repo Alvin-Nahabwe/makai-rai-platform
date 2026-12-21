@@ -13,11 +13,12 @@ import type { CreateOrganisationResponse } from '../../types/api';
 
 /**
  * The institution's legal name is a column of `organizations`, not a field of an agreement record.
- * Route 41 creates an organisation with it and no agreement; route 42 corrects the name or the legal name through a
- * definer function that keeps the earlier value in an `organisation_events` row. The migration is expand-only: the
- * old 15-argument create function still runs, and nothing is revoked.
+ * POST /api/admin/organisations creates an organisation with it and no agreement; PATCH /api/admin/organisations/[orgId]
+ * corrects the name or the legal name through a definer function that keeps the earlier value in an
+ * `organisation_events` row. The migration is expand-only: the old 15-argument create function still runs, and nothing
+ * is revoked.
  *
- * Obligations (ecc:security-review): S1 only the platform administrator creates or corrects; S2 a correction
+ * Obligations: S1 only the platform administrator creates or corrects; S2 a correction
  * touches one organisation; S3 no application role updates "legalName"; S4 the earlier value is never lost; S5 the
  * 401 and same-origin paths are unchanged (authz-same-origin.test.ts); S6 input is an allow-list with length limits.
  */

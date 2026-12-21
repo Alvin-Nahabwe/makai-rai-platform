@@ -9,15 +9,14 @@ import { identityDb } from '../../lib/data/identity';
 import { resolveIdentity } from '../../lib/auth/identity';
 
 /**
- * Finding 1 (the forced-password-change gate was dead) and Finding 2
- * (session revocation was unwired) from the phase-exit review, both driven
+ * The forced-password-change gate and session revocation, both driven
  * through the REAL route handlers — not by calling `requireIdentityForApi`
  * or `bumpSessionEpoch` directly. That distinction matters here specifically
  * because the original defects were both "the primitive works in isolation,
  * nothing wires it up" — an integration test that calls the primitive
  * directly would pass before AND after the fix, exactly as the existing
  * `bumpSessionEpoch` unit coverage did in `identity.test.ts` while the real
- * routes never called it (D-045's original gap).
+ * routes never called it.
  *
  * SESSION MOCKING: same seam `permission-matrix.test.ts` uses —
  * `requireIdentityForApi` dynamically imports `lib/auth.ts` and calls its
@@ -32,7 +31,8 @@ vi.mock('../../lib/auth', () => ({
   auth: () => Promise.resolve(currentSession),
 }));
 
-// Route 35 sends E-02 in `after()` (FR-ACC-09), which throws outside a Next request scope; here it runs nothing.
+// POST /api/users/me/password sends E-02 in `after()` (FR-ACC-09), which throws outside a Next request scope;
+// here it runs nothing.
 // The notice itself is __tests__/integration/password-change.test.ts's.
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: () => {} }));
 
@@ -40,7 +40,7 @@ function sessionFor(userId: string, sessionEpoch: number): void {
   currentSession = { user: { id: userId }, sessionEpoch, sessionIssuedAt: Math.floor(Date.now() / 1000) };
 }
 
-/** An organisation's owner (K0a's buildOrg, with the three acceptances) under this email and password. */
+/** An organisation's owner (buildOrg, with the three acceptances) under this email and password. */
 async function makeUser(email: string, plaintextPassword: string): Promise<string> {
   // Cost 4: the hash is only here to be compared against, and the cost is stored in it. The route still makes its own
   // cost-12 hash of the new password.
@@ -163,7 +163,7 @@ describe('administrative deactivation revokes sessions by bumping sessionEpoch (
     expect(res.status).toBe(303);
 
     // The target's OLD token must now fail on BOTH grounds — inactive, and
-    // (independently, per Finding 2) a stale epoch.
+    // (independently) a stale epoch.
     await expect(
       resolveIdentity({ id: targetId, sessionEpoch: 0, sessionIssuedAt: Math.floor(Date.now() / 1000) }),
     ).rejects.toThrow(/session/i);

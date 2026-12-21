@@ -5,7 +5,7 @@ import { API_COPY } from '@/lib/http/api/copy';
 import type { ApiErrorBody } from '@/types/api';
 
 /**
- * Contract round 19, R19-5: `ApiErrorBody` has an optional `message`, and the only body that sets it is the 500 that
+ * `ApiErrorBody` has an optional `message`, and the only body that sets it is the 500 that
  * `toResponse` gives an error nothing maps. A thrower cannot set it: `AppError`'s `extra` leaves `message` out, as it
  * leaves out `error`, `code` and `reference`. The type half of this file is checked by `npm run typecheck`
  * (an unused @ts-expect-error is an error there); the run half is below.

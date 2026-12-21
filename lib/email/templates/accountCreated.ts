@@ -5,10 +5,10 @@ import { formatDay } from '../../format/dates';
 import { publicOrigin } from '../../publicOrigin';
 
 /**
- * E-06 (FR-ACC-10, SRS 7.5.9 line 2606): sent to the invited address when an account is created
+ * E-06 (FR-ACC-10, SRS 7.5.9): sent to the invited address when an account is created
  * from an invitation, so the person the invitation named learns of it even when someone else
  * held the link. SRS 6.1: no record text and no email address in it; its links are the reset page (S-02) and, last, the
- * sign-in page (S-01; plan 1B Task 6, C9, which changes SRS 7.5.9's one-link rule until the SRS revision, request R9),
+ * sign-in page (S-01; this changes SRS 7.5.9's one-link rule until the SRS revision),
  * neither address carrying anything; the organisation name is escaped in the HTML part.
  * Pure: no I/O; the route sends it through lib/email/send.ts.
  */

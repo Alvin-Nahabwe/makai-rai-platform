@@ -1,7 +1,7 @@
 import { TERM_PRODUCT } from '@/lib/vocabulary/terms';
 
 /**
- * The words of Help, `/help` (plan 1A Task 12, ruling L2-69; the coordinator's answers on wording). Only the server Help
+ * The words of Help, `/help`. Only the server Help
  * page and the review page import it: no client component does, so none of it reaches a browser bundle. The
  * vocabulary's terms and definitions are not copy: lib/help/vocabulary.ts reads them from data/vocabulary.json.
  */

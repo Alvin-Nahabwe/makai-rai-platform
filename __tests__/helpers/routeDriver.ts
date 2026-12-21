@@ -20,13 +20,13 @@ import {
 } from './recordFixture';
 
 /**
- * The route driver of 00-contract.md, Test harness API (AUTHZ; MEM and ORG reuse it). It calls the real
+ * The route driver. It calls the real
  * exported handler of a real route module, as `__tests__/integration/permission-matrix.test.ts` does, with one
  * seam: the session `auth()` returns (`./authSession`'s `vi.mock('../../lib/auth', ...)`). Everything behind the
  * handler is real: the identity read, `requireOrgContext*`, `can()`, `withOrg`, row-level security, triggers.
  */
 
-// Its fixture seal is REV-a's real one (sealFixture runs sealStageReview), so a route that reads a seal's manifest, such as the document
+// Its fixture seal is the real one (sealFixture runs sealStageReview), so a route that reads a seal's manifest, such as the document
 // routes, finds a manifest it can read. A test of a route that creates a seal does not need the fixture's.
 export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 type RouteHandler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -98,19 +98,19 @@ const built = new WeakMap<OrgFixture, Promise<FixtureObjects>>();
 /**
  * A fixture's issued document, built only for a route whose path names one, then kept. Building one for every
  * fixture (about 200 a suite) wrote rows no case read, and made a race in addIssuedDocument's issue time common
- * until unit/fixture-margin gave it a second of margin (__tests__/helpers/recordFixture.ts, 118 s, not 119).
+ * until it got a second of margin (__tests__/helpers/recordFixture.ts, 118 s, not 119).
  */
 const documents = new WeakMap<OrgFixture, Promise<string>>();
 /**
  * A fixture's closable shortfall finding, built only for the close-by-decision route, then kept: version 1 on
  * CLOSABLE_QUESTION_ID is `not_yet` and raises the finding, version 2 is `done`. The route gets that finding as
  * [findingId] and version 2 as body.decisionVersionId, so the caller's own request can succeed (the team finding
- * idsOf gives every other route cannot be closed by a decision, and made every request answer 422; C4 round 3).
+ * idsOf gives every other route cannot be closed by a decision, and made every request answer 422).
  */
 const closables = new WeakMap<OrgFixture, Promise<{ findingId: string; doneVersionId: string }>>();
 const CLOSE_BY_DECISION = 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/close-by-decision/route.ts';
 
-/** The fixture question id (G-17): every test naming one runs on the fixture content bundle that holds it. */
+/** The fixture question id: every test naming one runs on the fixture content bundle that holds it. */
 const QUESTION_ID = 'Q-PP-01';
 /** A question of the same stage of the fixture bundle on which idsOf records no decision. */
 const UNDECIDED_QUESTION_ID = 'Q-PP-03';
@@ -217,9 +217,8 @@ export async function rowCounts(): Promise<Record<string, number>> {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// validRequestFor: a body and query valid under the request type of each route (types/api.ts, 00-contract.md
-// "Routes"), so a request naming another organisation's object passes the route's parser and reaches the
-// service's withOrg lookup.
+// validRequestFor: a body and query valid under the request type of each route (types/api.ts), so a request
+// naming another organisation's object passes the route's parser and reaches the service's withOrg lookup.
 
 type Ids = Record<string, string>;
 interface RequestSpec {
@@ -248,7 +247,6 @@ const mitigation = (ids: Ids, file: string): Omit<AddMitigationRequest, 'request
 });
 
 const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
-  // Rows 1 to 20 of the contract's org-scoped route table.
   // A question with no version yet (idsOf records version 1 on QUESTION_ID), so a null base is the current one and
   // the save is not refused 409 base_version_moved (FR-DEC-05).
   [`${P}decisions/route.ts`]: { POST: { body: (ids) => ({
@@ -260,8 +258,8 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   } satisfies Omit<WithdrawDecisionRequest, 'requestId'>) } },
   [`${P}evidence/route.ts`]: { POST: { body: () => ({ kind: 'link', url: 'https://example.org/evidence', label: null } satisfies Omit<CreateLinkEvidenceRequest, 'requestId'>) } },
   [`${ORG}evidence/[evidenceId]/route.ts`]: { GET: {} },
-  // A team finding may name the question and decision version it concerns (FR-FND-02; RaiseTeamFindingRequest,
-  // contract line 667): it names the fixture's decision on QUESTION_ID in this stage, so the mixed cases probe it.
+  // A team finding may name the question and decision version it concerns (FR-FND-02; RaiseTeamFindingRequest):
+  // it names the fixture's decision on QUESTION_ID in this stage, so the mixed cases probe it.
   [`${P}findings/route.ts`]: { POST: { body: (ids) => ({
     stage: STAGE, title: 'Probe finding', description: 'Probe finding description.', riskArea: null, questionId: QUESTION_ID,
     decisionVersionId: need(ids, 'body.decisionVersionId', `${P}findings/route.ts`),
@@ -279,7 +277,7 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
     decisionVersionId: need(ids, 'body.decisionVersionId', `${P}findings/[findingId]/close-by-decision/route.ts`),
   } satisfies Omit<CloseByDecisionRequest, 'requestId'>) } },
   [`${P}reviews/route.ts`]: { POST: { body: () => ({ stage: STAGE, preparedFor: null } satisfies Omit<OpenReviewRequest, 'requestId'>) } },
-  // Design G2 (path to outputs): the seal request's body is exactly { requestId, stage }.
+  // The seal request's body is exactly { requestId, stage }.
   [`${P}reviews/seal-request/route.ts`]: { POST: { body: () => ({ stage: STAGE }) } },
   [`${P}reviews/[reviewId]/seals/route.ts`]: { POST: { body: () => ({} satisfies Omit<SealRequest, 'requestId'>) } },
   [`${P}reviews/[reviewId]/seals/[sealId]/check/route.ts`]: { GET: {} },
@@ -294,10 +292,10 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   [`${P}working-report/route.ts`]: { GET: {} },
   [`${ORG}documents/[documentId]/withdrawal/route.ts`]: { POST: { body: () => ({ reason: 'Probe withdrawal reason.' } satisfies Omit<WithdrawDocumentRequest, 'requestId'>) } },
   [`${ORG}export/route.ts`]: { GET: {} },
-  // Rows 21 to 29 (owner answer A1: keyed once MEM or PRJ moves the method to RETRY_KEYED_WRITES).
+  // The routes whose methods are keyed once they move to RETRY_KEYED_WRITES.
   [`${P}archive/route.ts`]: { POST: { requestIdOnly: true } },
   [`${P}unarchive/route.ts`]: { POST: { requestIdOnly: true } },
-  // types/api.ts has no type for the projects POST and PATCH: "as today, plus requestId" (contract Routes, rows 23, 24).
+  // types/api.ts has no type for the projects POST and PATCH; their request is as today, plus requestId.
   [`${ORG}projects/route.ts`]: { GET: {}, POST: { body: () => ({ name: 'Probe' }) } },
   [`${ORG}projects/[id]/route.ts`]: { GET: {}, PATCH: { body: () => ({ name: 'Probe' }) }, DELETE: { requestIdOnly: true } },
   [`${ORG}members/route.ts`]: { GET: {}, POST: { body: () => ({ email: 'probe@fixture.test', role: 'viewer', showLink: false } satisfies Omit<InviteMemberRequest, 'requestId'>) } },
@@ -305,15 +303,14 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   [`${ORG}members/leave/route.ts`]: { POST: { requestIdOnly: true } },
   [`${ORG}invitations/[invitationId]/resend/route.ts`]: { POST: { body: () => ({ showLink: false } satisfies Omit<ResendInvitationRequest, 'requestId'>) } },
   [`${ORG}invitations/[invitationId]/revoke/route.ts`]: { POST: { requestIdOnly: true } },
-  // Row 48 (OPS adds its ROUTE_ACTIONS entry with the route).
   [`${P}questions/[questionId]/decision/route.ts`]: { GET: { query: { stage: STAGE } } },
 };
 
 /**
  * A body and query for `method` of `file` that its request type accepts. A method `RETRY_KEYED_WRITES` lists
  * at the time of the call gets a fresh v4 `requestId` first; a method it does not list gets the same body
- * without one (no body at all for a `RequestIdBody` route), because the v0.5.0 handlers of rows 21 to 29
- * answer 400 to an unknown key until MEM or PRJ keys them. A body that names an object takes it from `ids`
+ * without one (no body at all for a `RequestIdBody` route), because the v0.5.0 handlers of those methods
+ * answer 400 to an unknown key until they are keyed. A body that names an object takes it from `ids`
  * (`body.decisionVersionId`, `body.ownerUserId`, `body.sealId`); an `evidenceIds` list is empty unless
  * `body.evidenceId` is given.
  * Throws for a file or method it does not know.

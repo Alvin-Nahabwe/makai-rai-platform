@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEAREST_INSTANT, revealFocused, revealOpened } from '@/components/ui/revealInView';
 
 /**
- * D-386, SC 2.4.11: the order of InlineConfirm's reveal. vitest runs in `node` with no DOM (vitest.config.ts), so the elements
+ * SC 2.4.11: the order of InlineConfirm's reveal. vitest runs in `node` with no DOM (vitest.config.ts), so the elements
  * are stand-ins that record what is called on them; that the confirmation then sits wholly in view on each screen that uses it
  * is driven in a browser by e2e/inline-confirm-reveal.spec.ts.
  */

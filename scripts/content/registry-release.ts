@@ -6,10 +6,10 @@ import { SEMVER_RE } from '@/lib/content/semver';
 import { validateContentVersion } from '@/lib/content/validate';
 
 /**
- * The registry migration of a content version, computed from a repository's files (NFR-MNT-07, SRS line 3344; SRS 9.5
+ * The registry migration of a content version, computed from a repository's files (NFR-MNT-07, SRS 9.5
  * step 8). `scripts/content/release-version.ts` writes what this returns, and CI's content test compares every committed
  * content migration with it. It lives under `scripts/` because it calls `computeVersionBundleHash` and reads computed
- * paths, which no route's module graph may hold (contract "Static read paths", finding SEC-01).
+ * paths, which no route's module graph may hold.
  *
  * Its output depends only on the version's files and on the migrations that sort before its own folder, so a
  * committed migration still equals a fresh generation after later migrations land: the stamp rule (a new folder sorts

@@ -1,5 +1,5 @@
 /**
- * The one command that writes a content version's registry migration (NFR-MNT-07, SRS line 3344), run after the last
+ * The one command that writes a content version's registry migration (NFR-MNT-07), run after the last
  * content edit and the owner's last sign-off:
  *
  *   npx tsx scripts/content/release-version.ts <semver> <stamp> [--root <repository>]

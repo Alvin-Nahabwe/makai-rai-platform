@@ -10,8 +10,7 @@ import LegalKindPage from '@/app/(public)/legal/[kind]/page';
  * (the `prefers-color-scheme` block and the explicit `[data-theme='dark']`
  * block). A ratio alone does not prove the page looks right: the same file's
  * rules must also USE the tokens under test, so each ratio test is paired with
- * a usage assertion (AGENTS.md section 2, the row on recording an obligation
- * as discharged).
+ * a usage assertion.
  */
 
 /**
@@ -67,7 +66,7 @@ function declarationsOf(body: string): Record<string, string> {
   return out;
 }
 
-/** The colour roles of the plan's token table. Every dark block defines each one. */
+/** The colour roles of the token table. Every dark block defines each one. */
 const COLOUR_ROLES = [
   'shell', 'shell-ink', 'shell-muted', 'shell-hover', 'on-shell-accent', 'action', 'action-hover', 'on-action', 'action-text', 'selected',
   'ground', 'surface', 'tint', 'ink', 'ink-muted', 'heading', 'link', 'border-container', 'border-control',
@@ -131,7 +130,7 @@ describe('contrast function (helper)', () => {
       ['#A16207', '#FEF9C3', 4.58],
       ['#FACC15', '#FFFFFF', 1.53],
       ['#9A4D10', '#414042', 1.69],
-      // Values of the 1A palette (spec 7.1), as the plan computed them.
+      // Values of the palette.
       ['#FFFFFF', '#9A4D10', 6.1],
       ['#9A4D10', '#1A1F36', 2.66],
       ['#1B1B1F', '#F2F4F8', 15.59],
@@ -300,7 +299,7 @@ describe('design tokens', () => {
 
   it('UX-33 (D-1, D-2, D-3): the sign-in and reset fields and the links under them follow the same tokens', () => {
     // Found live: the .form-group rules the SRS measured are not the only field rules. The auth pages drew their fields
-    // with .auth-card, which had the same faint border and a switched-off ring. Since plan 1A Task 16 the sign-in, reset
+    // with .auth-card, which had the same faint border and a switched-off ring. The sign-in, reset
     // and change-password fields are the kit's TextInput, so the kit's field rule carries the property: the control
     // border token (3:1, pinned by the colour pairs case above), no outline switched off, and the border following the
     // ring. The .auth-card field rules are gone from app/globals.css, where they would have outranked it.
@@ -329,7 +328,7 @@ describe('design tokens', () => {
     for (const selector of ['.btn']) {
       expect(ruleFor(css, selector), selector).toMatch(/text-decoration:\s*none/);
     }
-    // The rail's items are navigation (components/layout/shell.css, plan 1A Task 11).
+    // The rail's items are navigation (components/layout/shell.css).
     expect(ruleFor(shellCss, '.shell-rail__item'), '.shell-rail__item').toMatch(/text-decoration:\s*none/);
     expect(css).not.toMatch(/html\s*\{\s*font-size:\s*14px/);
     expect(ruleFor(css, 'html')).toMatch(/font-size:\s*16px/);
@@ -350,11 +349,11 @@ describe('buttons', () => {
 });
 
 describe('component defects', () => {
-  // The stale-list notice D-6 was measured on lived in the dead EvidenceAttach (deleted, defect 25); S-06's note is the
+  // The stale-list notice D-6 was measured on lived in the dead EvidenceAttach (deleted); S-06's note is the
   // live element drawn with the same pair.
   it("UX-33 NFR-A11Y-05 (D-6): a tinted note on S-06 (the retired text's) is the kit's Callout, ink on its tint, never the yellow risk colour", async () => {
     const html = renderToStaticMarkup(await LegalKindPage({ params: Promise.resolve({ kind: 'organisation-agreement' }) }));
-    // Since plan 1A Task 16 the note is the kit's Callout (ink on the tint panel, Callout.css), kept in a role="note" wrapper.
+    // The note is the kit's Callout (ink on the tint panel, Callout.css), kept in a role="note" wrapper.
     const notice = /<div[^>]*role="note"[^>]*>.*?<div class="ui-callout ui-callout--note">/.exec(html)?.[0] ?? '';
     expect(notice).not.toBe('');
     expect(notice).not.toContain('style=');

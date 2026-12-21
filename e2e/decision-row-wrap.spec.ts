@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { actAsSeat, openQuestionIn, openWhoWhen } from './helpers/session';
 
 /**
- * Design finish review M2 (DecisionFields.css): Decided by sits beside Decided on only when the decision fields are 42rem
+ * DecisionFields.css: Decided by sits beside Decided on only when the decision fields are 42rem
  * or wider, and the two stack below that; the row never overflows. The row wraps by its own width, so this holds
  * at every window width, not at measured ones: the case walks the widths every 8 px from 320 to 1600.
  */

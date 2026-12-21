@@ -6,16 +6,16 @@ import { Client } from 'pg';
 import { entryHash } from '../../ops/host/integrity-hash.mjs';
 
 /**
- * The nightly audit reconcile's integrity_log query (ops/host/makrai-auditlog-reconcile.sh, Task
- * 22), run on a real Postgres exactly as the script hands it to psql, and the rows it returns
+ * The nightly audit reconcile's integrity_log query (ops/host/makrai-auditlog-reconcile.sh),
+ * run on a real Postgres exactly as the script hands it to psql, and the rows it returns
  * run through the real ops/host/auditlog.mjs.
  *
- * The query must read ONE contiguous seq range (L3-2): from the row after the stored seq, or from
+ * The query must read ONE contiguous seq range: from the row after the stored seq, or from
  * the first row dated in the window's reach, whichever is lower. Read as "after the stored seq OR
  * in the window", a clock step leaves a hole between the two sets, and an intact chain reports a
  * break every night.
  *
- * The scenarios are the re-review's (task-22-rereview-3.json, L3-2, chain-repro):
+ * The scenarios:
  *   A  a break-glass row written while the clock ran 10 days ahead (row 4, stamped Oct 15 but
  *      written Oct 5), the clock then corrected;
  *   B  the clock stepped back 3 h between rows 2 and 3, after which seq 3 was stored.

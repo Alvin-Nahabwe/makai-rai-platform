@@ -99,13 +99,13 @@ npm run dev
 the end-to-end tests. CI runs all of them on every push and pull request
 (`.github/workflows/ci.yml`).
 
-One Vitest test fails in a checkout made outside the maintainers' workspace.
-`__tests__/unit/vocabulary-generate.test.ts` looks for the document that `data/vocabulary.json`
-and `lib/vocabulary/` were generated from. That document is not in this repository, and the test
-fails when it finds neither the document nor `CI` in the environment; its message says so. Five
-more tests in that file, the ones that read the document, are skipped. With `CI=1` the failing
-test passes, and tests that otherwise skip without a tool (the PDF text check without
-`pdftotext`, for one) fail instead.
+With `CI=1`, tests that otherwise skip without a tool (the PDF text check without `pdftotext`,
+for one) fail instead.
+
+The vocabulary, `data/vocabulary.json`, is edited by hand. After an edit, run
+`node scripts/vocabulary/generate.mjs`: it checks the file and rewrites `lib/vocabulary/ids.ts`,
+`lib/vocabulary/terms.ts` and the file's own `properNames` list.
+`__tests__/unit/vocabulary-generate.test.ts` fails while any of them is out of date.
 
 The end-to-end tests write fixture accounts, organisations and content into the database `.env`
 names, so point `.env` at a database you can discard. Outside CI Playwright starts the

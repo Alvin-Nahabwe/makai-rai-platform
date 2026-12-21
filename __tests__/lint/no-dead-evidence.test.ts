@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 /**
- * Defect 25 (plan stage 1A, defect-stages.md): the evidence attach component of plan 1c and its write-then-confirm
- * helper had no caller once S-12 took EVD's EvidenceBlock, and are deleted. The case fails if either file, or any
+ * The evidence attach component and its write-then-confirm
+ * helper had no caller once S-12 took EvidenceBlock, and are deleted. The case fails if either file, or any
  * source naming either, comes back. `assertEvidenceAttachable` (lib/data/evidenceGuard.ts) is a different, live
  * function: the word boundary keeps it out of the match.
  */

@@ -13,10 +13,10 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * D16, option A (plan 1B Task 5; owner's answer to OD-1, 11 Nov 2026): on a shared browser, a second account that signs in
- * is told that another account's unsaved text is kept here, and chooses: sign out and leave it for its owner, or remove it
- * and go on (today's purge). The question names nobody and counts nothing (T5.2); one's own text never raises it (Review
- * Focus 1). Accounts are made per test with buildOrg; each context signs in from its own client address.
+ * On a shared browser, a second account that signs in is told that another account's unsaved text is kept here, and
+ * chooses: sign out and leave it for its owner, or remove it and go on (today's purge). The question names nobody and
+ * counts nothing; one's own text never raises it. Accounts are made per test with buildOrg; each context signs in from
+ * its own client address.
  */
 let ipSeq = 0;
 async function newPage(browser: Browser): Promise<Page> {
@@ -56,7 +56,7 @@ test.describe('D16: unsaved text of another account on a shared browser', () => 
     await expect(page.locator('.other-text')).toHaveText(
       `${AUTH_COPY.otherTextBody}${AUTH_COPY.signOutAndLeave}: ${AUTH_COPY.consequenceLeave}${AUTH_COPY.removeAndContinue}: ${AUTH_COPY.consequenceRemove}${AUTH_COPY.signOutAndLeave}${AUTH_COPY.removeAndContinue}`,
     );
-    // The route says the sign-in is done and the question is where the person is (ruling L5-27).
+    // The route says the sign-in is done and the question is where the person is.
     await expect(page.locator('[aria-current="step"]')).toContainText(AUTH_COPY.loginStops.unsavedText);
     expect(new URL(page.url()).pathname).toBe('/login');
     const content = await page.content();
@@ -81,7 +81,7 @@ test.describe('D16: unsaved text of another account on a shared browser', () => 
     const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
     await page.goto(path);
     await page.waitForFunction(() => document.querySelector('[data-region="answer-form"] form')?.getAttribute('data-ready') === 'true');
-    // The reason box appears once an answer is chosen (answer-cost design §7 item 1, amended by the owner on 27 Nov 2026).
+    // The reason box appears once an answer is chosen.
     await page.getByRole('radio', { name: 'Done', exact: true }).check();
     await reason.fill('A typed this and left the room');
     await expect.poll(() => draftKeys(page, a.userId)).toHaveLength(1);
@@ -160,7 +160,7 @@ test.describe('D16: unsaved text of another account on a shared browser', () => 
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: AUTH_COPY.removeAndContinue })).toBeFocused();
     await expectNoSeriousA11yViolations(page, 'D16 confirmation');
-    // Escape chooses nothing: the question stays, and the text with it (T5.8).
+    // Escape chooses nothing: the question stays, and the text with it.
     await page.keyboard.press('Escape');
     await expect(question(page)).toBeVisible();
     expect(await draftKeys(page, a.userId)).toEqual([keyOf(fx, a.userId)]);

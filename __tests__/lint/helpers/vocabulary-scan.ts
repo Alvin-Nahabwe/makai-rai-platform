@@ -5,7 +5,7 @@ import { repoFiles, ROOT } from './repo-files';
 import { isAllowedVerbatimCall, verbatimBindings } from './verbatim';
 
 /**
- * The vocabulary lint's scanner (plan 1A, Task 8; design spec section 6). The cases live in
+ * The vocabulary lint's scanner. The cases live in
  * __tests__/lint/vocabulary.test.ts; this module holds no tests, so importing it registers none.
  */
 
@@ -339,7 +339,7 @@ export const scopeContent = (units: ContentUnit[]) =>
   units.flatMap((u) => lintText(u.where, u.text).map((h) => ({ ...h, signed: u.signed })));
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The worklist ratchet (scopes 1, 3 and 4 until Task 20): hits per file, per "<concept id> :: <item text>".
+// The worklist ratchet (scopes 1, 3 and 4): hits per file, per "<concept id> :: <item text>".
 
 export type Worklist = Record<string, Record<string, number>>;
 

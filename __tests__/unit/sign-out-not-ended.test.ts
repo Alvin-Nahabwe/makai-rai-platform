@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Lead's ruling L5-11 (option a; silent-failure reviews d1-sfh F3, d2-sfh-1 findings 1, 7, 8 and d2-sfh-2): a sign-out
+ * A sign-out
  * counts only when next-auth's answer says the session ended, a url with no `error` parameter outside /api/auth/. Any
  * other answer (MissingCSRF after a failed token fetch, a 400 or 500 body with no url, a timeout) throws a named error:
  * the one press (lib/client/signOutPress.ts) then says the person is still signed in and navigates nowhere, and a second

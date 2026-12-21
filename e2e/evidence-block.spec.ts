@@ -10,7 +10,7 @@ import { CONNECTION_LOST_TEXT, EVIDENCE_COPY, UPLOAD_LIMIT_TEXT } from '../lib/e
 
 /**
  * The evidence block on S-12 (UX-30, NFR-PERF-06, NFR-A11Y-02, NFR-A11Y-05, M-14 to M-19). S-12 answers an error until
- * DEC-b fills `loadQuestionPanel`, so the spec skips while the page is not ready. Under RELEASE_CANDIDATE=1 the skip
+ * `loadQuestionPanel` is filled in, so the spec skips while the page is not ready. Under RELEASE_CANDIDATE=1 the skip
  * is off, so a release cannot pass with it skipped.
  */
 const QUESTION = 'Q-PP-01';
@@ -54,7 +54,7 @@ async function openS12(page: Page, role: FixtureRole, baseURL: string, index: 0 
   const state = JSON.parse(readFileSync(seat(role, index).storageStatePath, 'utf8')) as { cookies: Array<{ name: string; value: string; domain: string; path: string }> };
   await page.context().addCookies(state.cookies);
   await page.goto(await s12Url(role, baseURL));
-  // S-12's answer form marks itself data-ready once it has hydrated and read the device's draft (DEC-b). A file chosen
+  // S-12's answer form marks itself data-ready once it has hydrated and read the device's draft. A file chosen
   // before that reaches an input React has not wired yet and is lost, which a Poor-profile load makes likely.
   await expect(page.locator('[data-region="answer-form"] form[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
 }

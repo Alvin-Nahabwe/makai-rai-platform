@@ -11,7 +11,7 @@ import { assertSameOrigin } from '@/lib/http/sameOrigin';
 import { toResponse } from '@/lib/http/toResponse';
 
 /**
- * Contract route row 32 (FR-ACC-01): the signed-in account accepts an invitation for its own
+ * Acceptance (FR-ACC-01): the signed-in account accepts an invitation for its own
  * email, and answers 200 `{ orgSlug }`. POST only: S-04 reads the invitation server-side
  * (`app/(public)/invitations/[token]/page.tsx`).
  *
@@ -21,8 +21,8 @@ import { toResponse } from '@/lib/http/toResponse';
  * read fresh from the database by the gate, compared with the invitation's without regard to
  * case, before the definer is called, so a wrong-account attempt (409 `wrong_account`) never
  * touches the token and the invitee can still accept; a current version only offered (not yet
- * accepted) is a 403 `acceptances_required` naming those kinds (FR-ACC-03); then `accept_invitation` through K0a's
- * wrapper, which makes the membership with the invitation's role and refuses a used, expired or
+ * accepted) is a 403 `acceptances_required` naming those kinds (FR-ACC-03); then `accept_invitation` through
+ * `acceptInvitationViaDefiner`, which makes the membership with the invitation's role and refuses a used, expired or
  * revoked token and a platform administrator, each as the same 410 M-23. No E-06: no account is
  * created here.
  */

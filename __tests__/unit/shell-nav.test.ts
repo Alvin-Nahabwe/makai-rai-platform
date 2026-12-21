@@ -3,7 +3,7 @@ import { LAST_PROJECT_KEY, LAST_PROJECT_PREFIX, findingsHref, railItems, railOrg
 import { SHELL_COPY } from '@/lib/shell/copy';
 
 /**
- * Plan 1A Task 11: the rail's items, which one is current, the Findings address and the role under the
+ * The rail's items, which one is current, the Findings address and the role under the
  * person's name, as pure functions of the address and the person's own data (lib/shell/nav.ts). The markup is
  * __tests__/unit/ui/shell.test.tsx's.
  */
@@ -149,7 +149,7 @@ describe('railOrgSlug (S4: whose organisation the rail links to)', () => {
   it('S4 rule 3: with nothing seen, the server\'s home slug, when it is one of the person\'s own organisations', () => {
     expect(railOrgSlug('/help', null, two)).toBe('a');
     expect(railOrgSlug('/help', null, { orgs: [{ slug: 'a', name: 'Alpha' }], homeSlug: 'a' })).toBe('a');
-    // T1/T2: a home slug that is not in orgs is never used (it cannot be produced by loadShellData; the rail still refuses it).
+    // A home slug that is not in orgs is never used (it cannot be produced by loadShellData; the rail still refuses it).
     expect(railOrgSlug('/help', null, { ...two, homeSlug: 'zzz' })).toBeNull();
   });
 

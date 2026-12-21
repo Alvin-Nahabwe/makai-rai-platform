@@ -19,7 +19,7 @@ export type DialogProps = {
 };
 
 /**
- * A modal dialog (plan 1A Task 6, modern-web-guidance `dialog`): the native <dialog>, opened with showModal() when
+ * A modal dialog: the native <dialog>, opened with showModal() when
  * `open` turns true and closed when it turns false. The browser makes the page inert, keeps focus inside, closes on
  * Escape and returns focus to the invoker, so there is no role, no aria-modal, no focus trap and no key handler here.
  *

@@ -9,10 +9,9 @@ const { legalTextHistory } = await import('@/lib/legal/registry');
 const { LEGAL_CHANGE_SUMMARIES } = await import('@/lib/legal/copy');
 
 /**
- * Plan 1B Task 7 (ruling L5-16; owner's approval O7): the plain summary of what changed in each published version after
- * version 1, shown on S-05 to an account asked to accept it. Copied exactly from the approved pack
- * (records/plans/2026-11-11-ux-redesign/legal-v2/change-summaries.md, one paragraph per text) plus the privacy version 3 summary approved on 4 December 2026; the pin below is the
- * sha256 of the object's JSON, so a reworded summary fails here.
+ * The plain summary of what changed in each published version after version 1, shown on S-05 to an account asked
+ * to accept it. Copied exactly from the approved summaries (one paragraph per text) plus the approved privacy version 3
+ * summary; the pin below is the sha256 of the object's JSON, so a reworded summary fails here.
  */
 const APPROVED_SUMMARIES_SHA256 = '279c7bd34af37acaf8a6cd85494cef252541d965f8da1168247601c22aa8b03a';
 

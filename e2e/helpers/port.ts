@@ -3,8 +3,8 @@
  *
  * Several builders share one machine, and `playwright.config.ts` used to fix
  * `http://localhost:3000` with `reuseExistingServer` on, so a second local run
- * attached to whichever server started first and tested the wrong code
- * (00-master.md E2). Outside CI the port therefore has no default: an unset
+ * attached to whichever server started first and tested the wrong code.
+ * Outside CI the port therefore has no default: an unset
  * `E2E_PORT` throws when the config loads. With `CI` set the value is
  * unchanged, port 3000, so the Actions job is as before.
  *

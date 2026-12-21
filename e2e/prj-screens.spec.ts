@@ -27,7 +27,7 @@ test.afterEach(closeOpenedContexts);
  * The project screens in a browser: S-08 (dashboard), S-09 (new and edit project), S-10 (stage view) and S-32 (all
  * projects). Keyboard, inline confirmation, retry-safe writes, contrast and reflow at three widths in both themes,
  * no-script delivery, hostile text and sentinel counts (FR-PRJ-01 to 04, UX-06, UX-27, UX-29, UX-36, NFR-A11Y-02,
- * NFR-A11Y-05, NFR-INT-02, NFR-SEC-11, FR-RM-04). The organisation and its projects are made with K0a's record fixture
+ * NFR-A11Y-05, NFR-INT-02, NFR-SEC-11, FR-RM-04). The organisation and its projects are made with the record fixture
  * builder; each case signs in on the login page as a fixture account, as e2e/fup-screens.spec.ts does.
  */
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -280,7 +280,7 @@ test('L5-4 D-398: after a failed unarchive focus is on Retry, and stays on Retry
   await expect(retry).toHaveAttribute('aria-busy', 'true');
   release();
   await expect(page.getByRole('button', { name: PROJECT_WRITE_COPY.unarchive.named(name) })).toHaveCount(0);
-  // ruling L5-13 (plan 1B Task 12, one list): the success after a Retry leaves focus on the list, where the project is now an
+  // The success after a Retry leaves focus on the list, where the project is now an
   // active row, not on the body
   await expect(page.locator('#projects-list tr', { hasText: name }).locator('.projects-list__state')).toHaveText(PROJECT_COPY.allProjects.active);
   await expect(page.locator('#projects-list [role="region"]')).toBeFocused();
@@ -304,12 +304,12 @@ test('L5-4 L5-13: after a successful unarchive the row says Active and focus is 
   await expect(page.locator('#projects-list tr', { hasText: name }).locator('.projects-list__state')).toHaveText(PROJECT_COPY.allProjects.active);
   await expect(page.locator('#projects-list [role="region"]')).toBeFocused();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
-  // design review 16: the list's status line says what happened, after the refresh, and the focused region shows its ring
+  // The list's status line says what happened, after the refresh, and the focused region shows its ring
   await expect(page.locator('#projects-list .projects-list__status[role="status"]')).toHaveText(PROJECT_WRITE_COPY.unarchive.unarchived(name));
   expect(await page.locator('#projects-list [role="region"]').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
 });
 
-/** The list's status line on S-32 (design review 16): one polite line above the table. */
+/** The list's status line on S-32: one polite line above the table. */
 const listStatus = (page: Page) => page.locator('#projects-list .projects-list__status[role="status"]');
 const rowOf = (page: Page, name: string) => page.locator('#projects-list tr', { hasText: name });
 
@@ -654,7 +654,7 @@ test('FR-PRJ-02: a new project\'s S-10 shows the 7.4.2 empty texts in each stage
   const page = await signedIn(browser, fx.members.owner);
   await page.goto(path(`/projects/${empty.id}`));
   await expect(page.getByText('No decisions recorded yet', { exact: true })).toHaveCount(3);
-  await expect(page.getByText(PROJECT_COPY.noOverdue)).toHaveCount(3);   // each line's Still open (Route R5)
+  await expect(page.getByText(PROJECT_COPY.noOverdue)).toHaveCount(3);   // each line's Still open
   await expect(page.getByText('No stage review yet.')).toHaveCount(3);
 });
 
@@ -715,7 +715,7 @@ test('FR-RM-04 UX-06 UX-07: each stage count on S-10 and S-08 is a whole number 
   // default titles ("Fixture title 83") would put the sum on the page as the team's own words, not as a count.
   const sentinelOrg = await buildOrg({ label: 'prjsent', text: (field) => `Sentinel ${field}` });
   // The organisation's name carries buildOrg's random run id, whose digits can be the sum (about one id in 150 holds a whole
-  // "83"), and S-10 prints the project's name in its heading and breadcrumb ("Projects › name", Route R5). Both are the
+  // "83"), and S-10 prints the project's name in its heading and breadcrumb ("Projects › name"). Both are the
   // test's own text, so the check is told to leave them out (`ownText`). Here the project's name always holds the sum, so a
   // run that stops leaving it out fails every time.
   const orgName = `${sentinelOrg.org.name} (${sum})`;
@@ -741,7 +741,7 @@ test('FR-RM-04 UX-06 UX-07: each stage count on S-10 and S-08 is a whole number 
     await expectCountsAsWholeNumbersPerStage(page, sentinels, own);
     await expectStatusMarksInk(page);
   }
-  // Re-expressed to the amended rule (owner, 19 Nov 2026: "Allow progress display"): S-10 may draw one bar per stage and only inside
+  // S-10 may draw one bar per stage and only inside
   // an element carrying data-stage-bar, with its count in words ("N of M questions recorded"); no percentage, and no bar or total
   // across the three stages. Home still draws none.
   await page.goto(s10);

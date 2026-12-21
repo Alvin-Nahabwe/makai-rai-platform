@@ -23,7 +23,7 @@ import './DecisionFields.css';
 const F = DECISION_FORM_COPY;
 
 /**
- * Lane 6's first-use rule: each status card's word is the status's term and its help sentence is
+ * The first-use rule: each status card's word is the status's term and its help sentence is
  * the status's definition (STATUS_OPTIONS' help is the vocabulary's own sentence), so the card is the term's first use with
  * its definition beside it, and the Not applicable sentence is not read as a use of "Does not apply".
  */
@@ -46,7 +46,7 @@ export interface DecisionFieldsProps {
   onOpenWhoWhen: () => void;
   /**
    * The form holds the person's own version after a conflict, not the current decision: the note "The form shows the current
-   * decision." is not shown (the owner's "Hide it in that state", 25 Nov 2026). The form decides when (DecisionForm `heldOwnVersion`),
+   * decision." is not shown. The form decides when (DecisionForm `heldOwnVersion`),
    * and also sets it while `data.current` is a version a reply named that the page's own data does not hold yet (`behind`): the note
    * comes with the page's data, as it did before, so it never appears over a version the page has not confirmed.
    */
@@ -102,16 +102,14 @@ function deciderName(d: Decider | null, data: QuestionPanelData, departed: Depar
 }
 
 /**
- * The fields of S-12's "Record a decision" (W-3, SRS lines 1835-1942; UX-09 to UX-12; FR-DEC-01, FR-DEC-10), on the
- * kit's fields: RadioCards for the status and the personal data question's answer, CheckboxGroup for
- * a checklist, Select for the main reason and Decided by, TextArea for the reason and DateField for the date. Every
- * control keeps its id and name, and each error and help is linked by `aria-describedby`. A controlled component: every
- * change goes to `onChange` with the whole draft, and the parent keeps the draft. Who and when open as one line, "Decided
- * by you, 22 Nov 2026" with a Change button, and Change opens the two fields in place: the owner's rulings of 22 Nov 2026,
- * "Default who and when", "Prefill today" and "Keep earlier decider" (design 2026-11-22 section 2 item 1; they replace
- * FR-DEC-10's empty date and OQ1 (a)'s empty decider). Today and the two "Same date as" shortcuts still fill the boxes when pressed.
- * On a change of a decision someone else made (`keptDeciderIsOther`) there is no line: the two fields open, the date empty
- * (D-425; owner, 23 Nov 2026, "Open, date empty").
+ * The fields of S-12's "Record a decision" (W-3; UX-09 to UX-12; FR-DEC-01, FR-DEC-10), on the kit's fields: RadioCards
+ * for the status and the personal data question's answer, CheckboxGroup for a checklist, Select for the main reason and
+ * Decided by, TextArea for the reason and DateField for the date. Every control keeps its id and name, and each error and
+ * help is linked by `aria-describedby`. A controlled component: every change goes to `onChange` with the whole draft, and
+ * the parent keeps the draft. Who and when open as one line, "Decided by you, 22 Nov 2026" with a Change button, and
+ * Change opens the two fields in place; this replaces FR-DEC-10's empty date. Today and the two "Same date as"
+ * shortcuts still fill the boxes when pressed. On a change of a decision someone else made (`keptDeciderIsOther`) there
+ * is no line: the two fields open, the date empty.
  */
 export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [], reasonOpen = false }: DecisionFieldsProps): ReactElement {
   const q = data.question;
@@ -120,10 +118,10 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   const set = (patch: Partial<DecisionDraft>) => onChange(patchDraft(value, patch));
   const current = isDecision(data.current) ? data.current : null;
 
-  // R3 (owner, 15 Nov 2026): four short cards in two columns, each the radio, the mark and the word; each card's sentence
-  // shows under the grid for the card that has focus, or else the chosen one (DecisionFields.css). What the status will do
-  // is the consequence line before Save (R2), not a hint under the legend.
-  // D4: the labels and prompts are the running question's, also for an answer saved under an older version.
+  // Four short cards in two columns, each the radio, the mark and the word; each card's sentence shows under the grid for
+  // the card that has focus, or else the chosen one (DecisionFields.css). What the status will do is the consequence line
+  // before Save, not a hint under the legend.
+  // The labels and prompts are the running question's, also for an answer saved under an older version.
   const labelled = data.runningQuestion.answerLabels !== undefined;
   const statusGroup = (
     <RadioCards
@@ -131,12 +129,12 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       value={value.status ?? ''}
       options={STATUS_OPTIONS.map((o) => ({
         value: o.value, label: answerLabel(data.runningQuestion, o.value), mark: o.value, id: `decision-status-${o.value}`, term: STATUS_TERMS[o.value].id,
-        // A question with its own labels names the shared answer each one counts as (D6); the term sits on that word.
+        // A question with its own labels names the shared answer each one counts as; the term sits on that word.
         ...(labelled ? { help: `${countsAs(o.label)}.`, helpWord: o.label, definition: o.help } : { help: o.help }),
       }))}
       onChange={(next) => {
         const status = STATUS_OPTIONS.find((o) => o.value === next)?.value ?? null;
-        // A reason code belongs to one status (OD-C2 (a)); it does not follow the person to another.
+        // A reason code belongs to one status; it does not follow the person to another.
         const keep = data.reasonCodes.some((c) => c.code === value.reasonCode && c.status === status);
         set({ status, reasonCode: keep ? value.reasonCode : null });
       }}
@@ -189,15 +187,15 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       {chosenCode !== null && chosenCode.useWhen !== '' ? <p id="decision-reason-code-use" className="decision-fields__help">{chosenCode.useWhen}</p> : null}
     </div>
   ) : null;
-  // Ruling (a), 15 Nov 2026: the reason's hint is the question's own signed-off prompt (content 5.1.0), not one line for all.
+  // The reason's hint is the question's own signed-off prompt (content 5.1.0), not one line for all.
   const erased = current?.reasonErased?.erasedOn ?? null;
   const reasonHelp = [answerPrompt(data.runningQuestion, value.status), chosenCode?.reasonMustSay ?? ''].filter((t) => t !== '').join(' ');
-  // The box appears once an answer is chosen, with its prompt (owner, 27 Nov 2026, "Show the box after a choice"); the gate keeps its
-  // box; a draft holding typed text keeps it shown, and so does a box the person has typed in (`reasonOpen`, kept by the form), so
-  // clearing it never removes it from under the caret.
+  // The box appears once an answer is chosen, with its prompt; the gate keeps its box; a draft holding typed text keeps
+  // it shown, and so does a box the person has typed in (`reasonOpen`, kept by the form), so clearing it never removes it
+  // from under the caret.
   // A field error on the reason needs the box on the page too, so the M-11 summary's link has a control to reach.
   const reasonShown = q.type === 'gate' || value.status !== null || value.reason !== '' || reasonOpen || err('reason') !== undefined;
-  // Step A: where a Not applicable reason prints, by the group the server gives this question.
+  // Where a Not applicable reason prints, by the group the server gives this question.
   const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
   // A former member who decided the current version, or the version this answer was opened from, stays selectable, named as the
@@ -205,7 +203,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // sent or, when nothing names them, "a former member".
   const departed = departedDeciders(data, openedDecider, value.decidedBy, heardNames, heldDeciders);
   // A field error on who or when needs the fields on the page, whatever the form holds; so does a who or when the line cannot
-  // state, and a change of a decision someone else made, whose date opens empty (D-425; owner, 23 Nov 2026, "Open, date empty").
+  // state, and a change of a decision someone else made, whose date opens empty.
   const open = whoWhenOpen || errors.some(isWhoWhenError) || whoWhenUnreadable(value) || keptDeciderIsOther(data);
   const lastOwn = data.lastOwnSaveDate;
   const shortcuts = [
@@ -235,18 +233,18 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         />
         {prints === null ? null : <p id="decision-reason-prints" className="decision-fields__help">{prints}</p>}
         {/* The current version's reason was erased on the organisation's instruction: the box opens empty, and says why
-            (review round 1, A-I1; the reading view says the same, CurrentDecision). */}
+            (the reading view says the same, CurrentDecision). */}
         {erased === null ? null : <p id="decision-reason-erased" className="decision-fields__help">{textErasedLine(erased)}</p>}
       </div>
       ) : null}
 
       {open ? (
         <>
-      {/* One row (the sketch's .row): Decided by beside Decided on; the date's shortcuts wrap under its boxes, and below 42rem
+      {/* One row: Decided by beside Decided on; the date's shortcuts wrap under its boxes, and below 42rem
           of the fields the two stack (DecisionFields.css: the row wraps by its own width). */}
       <div className="decision-fields__row">
-      {/* Opens as the viewer on a first answer and the earlier decider on a change (the owner's "Default who and when" and
-          "Keep earlier decider", 22 Nov 2026); the empty first option stays for a person who clears the choice. */}
+      {/* Opens as the viewer on a first answer and the earlier decider on a change; the empty first
+          option stays for a person who clears the choice. */}
       <Select
         id="decision-decided-by" name="decidedBy" label={F.fields.decidedBy} required value={deciderValue(value.decidedBy)}
         disabled={disabled} error={err('decidedBy')} placeholder={F.chooseOne}
@@ -254,7 +252,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
           { value: `member:${data.viewer.userId}`, label: F.you(data.viewer.name) },
           ...data.members.map((m) => ({ value: `member:${m.userId}`, label: m.name })),
         ]}
-        // Everyone who has left under their own heading, by name alone (owner, 27 Nov 2026, "Former members"; "Drop it inside the group").
+        // Everyone who has left under their own heading, by name alone.
         groups={[
           ...(departed.length === 0 ? [] : [{ label: F.formerGroup, options: departed.map((u) => ({ value: `member:${u.userId}`, label: u.name ?? F.formerUnnamed })) }]),
           { label: F.noAccountGroup, options: OUTSIDE_ROLES.map((r) => ({ value: `role:${r}`, label: OUTSIDE_ROLE_LABELS[r] })) },
@@ -262,8 +260,8 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         onChange={(e) => set({ decidedBy: deciderFrom(e.target.value) })}
       />
 
-      {/* The date opens at the device's today (the owner's "Prefill today", 22 Nov 2026, which replaces I5's empty boxes), except
-          on a change of a decision someone else made, where it opens empty (D-425); the group's hint still names the current version's date at its precision (a withdrawal has none). */}
+      {/* The date opens at the device's today, except on a change of a decision someone else made, where it opens empty; the
+          group's hint still names the current version's date at its precision (a withdrawal has none). */}
       <DateField
         idPrefix="decision" legend={F.fields.declaredDate} required aria-describedby="decision-date-hint" value={value.date} disabled={disabled}
         hint={current?.declaredDate ? F.lastDecidedOn(formatDeclaredDate(current.declaredDate)) : undefined}
@@ -271,13 +269,13 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         onChange={(date) => set({ date })}
       />
       </div>
-      {/* Lead's ruling D3: the date's hint under the row, one line of small type; every box names it. */}
+      {/* The date's hint: under the row, one line of small type; every box names it. */}
       <p id="decision-date-hint" className="decision-fields__date-hint">{F.dateHelp}</p>
         </>
       ) : (
         <p className="decision-fields__who-when">
           <span id="decision-who-when-summary">{summary}</span>
-          {/* The separator goes with Change, one unit, so a wrap at 375 px never leaves "·" at a line's end (Task 5 plain fix). */}
+          {/* The separator goes with Change, one unit, so a wrap at 375 px never leaves "·" at a line's end. */}
           <span className="decision-fields__change"><span aria-hidden="true"> · </span><Button variant="quiet" size="compact" disabled={disabled} aria-expanded={false} aria-describedby="decision-who-when-summary" onClick={onOpenWhoWhen}>
             {WHO_WHEN_COPY.change}
           </Button></span>

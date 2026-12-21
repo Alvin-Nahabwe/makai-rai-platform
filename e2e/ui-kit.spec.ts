@@ -12,7 +12,7 @@ import type { StatusMarkKind } from '../components/ui/types';
  * real browser. The page is served because Playwright's server sets MAKRAI_TEST_SEAMS=1 (lib/ui/devGallery.ts);
  * its 404 in production is unit-tested in __tests__/unit/ui/dev-gallery.test.tsx.
  *
- * Page-level helpers come first, for every component's cases: a later task adds one `test.describe` per component.
+ * Page-level helpers come first, for every component's cases: one `test.describe` per component follows.
  */
 
 const KIT = '/dev/ui-kit';
@@ -120,7 +120,7 @@ async function shapesVisible(page: Page, selector: string): Promise<{ count: num
     const invisible: string[] = [];
     const shapes = Array.from(document.querySelectorAll(`${sel} svg *`));
     for (const shape of shapes) {
-      // Done's check is the surface colour (the canvas in forced colours) on its green disc, by the owner's ruling R8: it is
+      // Done's check is the surface colour (the canvas in forced colours) on its green disc: it is
       // drawn against the disc, not the page, so only the disc is held to the page. Every other shape is ink.
       if (shape.classList.contains('ui-mark__done-check')) continue;
       const style = getComputedStyle(shape);
@@ -187,7 +187,7 @@ test.describe('Icon', () => {
   test('all 30 icons draw, hidden from assistive technology, beside their names', async ({ page }) => {
     await openKit(page);
     const icons = section(page, 'icons').locator('[data-icon] svg.ui-icon');
-    // Plan B7's 28, pencil (lane 4 Task B round 1, "Edit project details") and mail (D-014, the report trigger).
+    // 28 icons, pencil ("Edit project details") and mail (the report trigger).
     await expect(icons).toHaveCount(30);
     for (const svg of await icons.all()) {
       await expect(svg).toHaveAttribute('aria-hidden', 'true');
@@ -246,7 +246,7 @@ test.describe('RouteRow', () => {
     const spoken = (await tally.ariaSnapshot()).split('\n').map((l) => /^\s*- listitem: (.*)$/.exec(l)?.[1]).filter((t): t is string => t !== undefined);
     expect(spoken.join(', ')).toBe(tallyWords(tallyOf(kinds as StatusMarkKind[], 2)));
     await expect(items.first()).toHaveText(/^\d+ done \(2 with no evidence attached\)$/);
-    // K2: at 320 px each count stays on one line with its word, and the evidence caveat on one line of its own at most;
+    // At 320 px each count stays on one line with its word, and the evidence caveat on one line of its own at most;
     // every item stays inside the list.
     const listBox = (await tally.boundingBox())!;
     const parts = await items.evaluateAll((els) => els.map((el) => ({
@@ -664,7 +664,7 @@ test.describe('ErrorSummary', () => {
       await expect(page.locator(`[id="${href.slice(1)}"]`)).toHaveCount(1);
     }
     await page.getByRole('button', { name: 'Move focus to the summary', exact: true }).click();
-    // The protected e2e/decision-save.spec.ts:294 asserts focus this way, by the title's text.
+    // The protected e2e/decision-save.spec.ts:310 asserts focus this way, by the title's text.
     const title = page.getByText('There is a problem', { exact: true });
     await expect(title).toBeFocused();
     expect(await title.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');

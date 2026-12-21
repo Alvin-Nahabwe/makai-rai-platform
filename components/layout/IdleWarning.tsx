@@ -25,7 +25,7 @@ import { Dialog } from '@/components/ui/Dialog';
 export type EndedReason = 'idle' | 'absolute' | null;
 
 /**
- * The signed-out notice (owner default B35; plan 1B Task 4, C12). It is ordinary page content, not a dialog: nothing is
+ * The signed-out notice. It is ordinary page content, not a dialog: nothing is
  * inert, so a mouse or touch user can still select and copy what they typed, and the link goes back to the same address
  * after signing in. It says why the session ended, the 12-hour or the 7-day rule, or no reason when the clock cannot tell.
  * `role="alert"` announces it when it appears: the kit's Banner is not a live region, so the alert is this wrapper's.
@@ -36,7 +36,7 @@ export function IdleEndedNotice({ signInHref, reason }: { signInHref: string; re
     <div role="alert" className="shell-idle__ended">
       <Banner kind="session">
         <p>{why} {IDLE_TEXTS.endedKept}</p>
-        {/* The one way forward, a link drawn as the kit's primary button (44 px; design review I-7), under the text at every
+        {/* The one way forward, a link drawn as the kit's primary button (44 px), under the text at every
             width. A plain link: it is a full load, which reads the session afresh. */}
         <a className="ui-button ui-button--primary" href={signInHref} style={{ marginBlockStart: 'var(--space-3)' }}>{IDLE_TEXTS.signInAgain}</a>
       </Banner>
@@ -52,8 +52,7 @@ export function IdleEndedNotice({ signInHref, reason }: { signInHref: string; re
  * warning at all (lib/auth/idle.ts, idlePhase).
  *
  * What it counts down. Not time since the page loaded: the session ends at the cookie's own `exp`,
- * which only sign-in and a read of GET /api/auth/session move, not page loads or saves (owner
- * default B33; ADR-0002 section 4). The layout reads the
+ * which only sign-in and a read of GET /api/auth/session move, not page loads or saves (ADR-0002 section 4). The layout reads the
  * cookie on the server (lib/auth/idleDeadline.ts) and passes the seconds left, so the browser's
  * clock does not matter; the component counts from the moment it received them. It counts 5 s
  * early for the delay between the server's render and this mount.
@@ -76,7 +75,7 @@ export function IdleEndedNotice({ signInHref, reason }: { signInHref: string; re
  * signed-out hint in this tab's sessionStorage (lib/auth/idle.ts SIGNED_OUT_HINT_KEY, never a draft key): written at an
  * ending the clock explains, so S-01 can say why, and removed at mount and on an extension, when the session is known to
  * be alive. The server has ended the session; the next Save shows M-08 and the next navigation reaches /login, and an
- * open modal would make DEC-b's Save inert (RF-3). SignOutWithDraftsGuard stays the only purge path.
+ * open modal would make Save inert. SignOutWithDraftsGuard stays the only purge path.
  */
 export default function IdleWarning({
   idleSeconds,

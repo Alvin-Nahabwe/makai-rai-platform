@@ -1,22 +1,21 @@
 import { Resend } from 'resend';
 
 /**
- * The ONE transport export (Task 9 constraint 1). No template logic lives
+ * The ONE transport export. No template logic lives
  * here — callers build `{ subject, html, text }` with `lib/email/templates.ts`
  * and pass the result straight through.
  *
- * On failure this THROWS (constraint 2). It never returns a success-shaped
+ * On failure this THROWS. It never returns a success-shaped
  * value, logs-and-continues, or swallows: the Resend SDK itself does NOT
  * throw on an API-level failure — `resend.emails.send()` resolves to
  * `{ data, error }` and folds the failure into that shape rather than
  * rejecting the promise (see `node_modules/resend/dist/index.d.mts`,
  * `type Response<T> = ({ data: T; error: null } | { error: ErrorResponse;
  * data: null }) & { headers: ... }`). Silently trusting `data` without
- * checking `error` is exactly the shape AGENTS.md's silent-failure trigger
- * targets: the inviter would see a 201 while the colleague never receives
- * anything. This function is the one place that turns Resend's
- * error-as-value into a thrown error, so every caller — today, only the
- * invite route — gets the same fail-loud guarantee without re-deriving it.
+ * checking `error` is a silent failure: the inviter would see a 201 while
+ * the colleague never receives anything. This function is the one place
+ * that turns Resend's error-as-value into a thrown error, so every caller
+ * gets the same fail-loud guarantee without re-deriving it.
  *
  * Never logs the API key or any part of `message` itself; the thrown error
  * carries only Resend's own `name`/`message` fields, which describe the
@@ -51,8 +50,7 @@ export async function sendEmail(message: {
   // compile-time guarantee only, not a runtime one — a shell object
   // (`{ data: {}, error: null }`) would otherwise pass `!data` and return
   // `{ id: undefined }`, exactly the success-shaped-on-failure value this
-  // function exists to prevent. Found by `silent-failure-hunter` before
-  // this was wired into the invite route.
+  // function exists to prevent.
   if (error || !data || !data.id) {
     throw new Error(
       `Email send failed (${error?.name ?? 'no_data'}): ${

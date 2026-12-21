@@ -5,7 +5,7 @@ import type { ReasonCodeEntry } from '@/types/content';
 import { declaredDateFromParts, utcPlus14Date, validateDecisionFields, reasonLength, storedReason, REASON_MAX, type DecisionFieldsInput } from '@/lib/decision/rules';
 import { M11 } from '@/lib/decision/copy';
 
-/** Two codes of SRS 10.1.5 (lines 3986-3999), one per status that takes a code. */
+/** Two codes of SRS 10.1.5, one per status that takes a code. */
 const CODES: readonly ReasonCodeEntry[] = [
   { code: 'ny_planned_later', status: 'not_yet', label: 'Planned for a later point in the project', useWhen: 'x', reasonMustSay: 'x' },
   { code: 'na_other', status: 'not_applicable', label: 'Other', useWhen: 'x', reasonMustSay: 'x' },
@@ -89,14 +89,14 @@ describe('lib/decision/rules.ts', () => {
   });
 
   it('FR-DEC-01: the shared rules and copy reach no module outside types/ and lib/decision/, so a client component can import them', () => {
-    // The contract row asks both files to import only types/ (so the browser bundle pulls no server code); rules.ts takes its
+    // The import rule asks both files to import only types/ (so the browser bundle pulls no server code); rules.ts takes its
     // texts from copy.ts so each text has one copy. This pins the property the import rule exists for, on both files.
     for (const file of ['lib/decision/rules.ts', 'lib/decision/copy.ts']) {
       const src = readFileSync(join(process.cwd(), file), 'utf8');
       const specifiers = [/\bfrom\s+['"]([^'"]+)['"]/g, /\bimport\s*\(?\s*['"]([^'"]+)['"]/g, /\brequire\s*\(\s*['"]([^'"]+)['"]/g]
         .flatMap((re) => [...src.matchAll(re)].map((m) => m[1]));
       expect(specifiers.length, file).toBeGreaterThan(0);
-      // copy.ts also reads the vocabulary's definitions (plan line 926's status help), plain data a copy module may import.
+      // copy.ts also reads the vocabulary's definitions (the status help), plain data a copy module may import.
       expect(specifiers.filter((s) => !/^(@\/types\/|\.\.\/\.\.\/types\/|\.\/copy$|@\/lib\/vocabulary\/terms$)/.test(s)), file).toEqual([]);
     }
   });

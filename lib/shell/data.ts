@@ -16,7 +16,7 @@ const ROLE_WORDS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 /**
- * The role word shown under the person's name (CONSOLIDATED section 2: capitalised, "Viewer"). Any label that is not one of
+ * The role word shown under the person's name (capitalised, "Viewer"). Any label that is not one of
  * the five roles is shown as it is, never hidden; it is looked up as an own property, so a label such as "toString" is
  * not mistaken for one. Here, on the server, and not in the client-imported copy module: the vocabulary's definitions
  * would otherwise ship to every signed-in page.
@@ -28,25 +28,25 @@ export function roleWord(label: string): string {
 /**
  * What the signed-in layout reads for the shell (UX-02). Imported by server code only.
  *
- * One read of the person's own active memberships, by the id `requireIdentity()` returned (T1); then `orgRoleLabel` once with
+ * One read of the person's own active memberships, by the id `requireIdentity()` returned; then `orgRoleLabel` once with
  * no organisation, for the platform label, and once per membership, each of which reads again (1 + N reads, as the old
  * layout made). Nothing is read by a slug or an id from the address.
  * `membershipsForUser` returns the whole organisation row with each membership, so only its slug and name are copied out:
- * that is all a client component of the shell receives (T2). The account's platform role field is not passed on (D-10).
+ * that is all a client component of the shell receives. The account's platform role field is not passed on (D-10).
  * The role labels are own properties of a plain object, so an organisation whose slug is `__proto__` puts no key on
- * Object.prototype, and a lookup by an address's slug finds only the person's own organisations (T3).
+ * Object.prototype, and a lookup by an address's slug finds only the person's own organisations.
  *
- * homeSlug (workshop walk finding S4) is the organisation `/` would send the person to, for the rail's links on pages whose
+ * homeSlug is the organisation `/` would send the person to, for the rail's links on pages whose
  * address carries no slug: the only organisation of a person in one; for a person in two or more, the one their
- * last-active hint names, chosen by resolveOrgDispatch exactly as app/(gate)/page.tsx does, so the hint (unconstrained text,
- * D-069) only ever selects among these memberships and is never itself a slug. The hint is read, by the person's own id,
+ * last-active hint names, chosen by resolveOrgDispatch exactly as app/(gate)/page.tsx does, so the hint (unconstrained text)
+ * only ever selects among these memberships and is never itself a slug. The hint is read, by the person's own id,
  * only when there are two or more memberships. Null for the administrator, for a person in none, and with no usable hint.
  *
  * A person held at a sign-in gate (a password change due, or a legal text not yet accepted: identityPassesGates, the
  * written copy of requireIdentity's gates 2 and 3) gets the shell of a person in no organisation: no organisation, no role
- * word, no home slug, so the rail on S-05, S-21 and S-29 links to no organisation page they cannot reach yet (coordinator
- * ruling of 14 November 2026, after S4 gave those links real addresses). Their memberships are not read, as on Help
- * (app/help/layout.tsx). The acceptance read is the one requireIdentity already made in this request (React cache()).
+ * word, no home slug, so the rail on S-05, S-21 and S-29 links to no organisation page they cannot reach yet. Their
+ * memberships are not read, as on Help (app/help/layout.tsx). The acceptance read is the one requireIdentity already
+ * made in this request (React cache()).
  */
 export async function loadShellData(identity: Identity): Promise<ShellData> {
   if (!(await identityPassesGates(identity))) {

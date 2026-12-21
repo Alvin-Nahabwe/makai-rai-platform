@@ -9,21 +9,21 @@
  * read move it. Page loads, API reads and API writes do not, because server code reads the
  * session with `auth()` and next-auth drops the refreshed cookie on that path
  * (node_modules/next-auth/lib/index.js:58-63). So "idle" means 12 hours since sign-in or since
- * the last "Stay signed in" (owner default B33), not since the last click. The server accepts a
+ * the last "Stay signed in", not since the last click. The server accepts a
  * token up to `exp` + 15 s (node_modules/@auth/core/jwt.js:79); the browser drops the cookie at
  * `exp`. A second, harder limit sits beside it: `sessionIssuedAt` is stamped once at sign-in
  * (lib/auth/callbacks.ts) and lib/auth/identity.ts refuses a session older than 7 days. Staying
  * signed in never moves that stamp, so the person's real deadline is the earlier of the two.
  *
  * Test seam. A test build can shorten the limit so an end-to-end test does not wait 12 hours:
- * set MAKRAI_TEST_SEAMS=1 (H0's variable, which only the test build sets) and
+ * set MAKRAI_TEST_SEAMS=1 (a variable only the test build sets) and
  * MAKRAI_TEST_IDLE_SECONDS to a whole number from 180 to 43200. The seam can only shorten.
- * Anything else, including a value above the real limit, leaves 12 hours. H0's test-seams lint
+ * Anything else, including a value above the real limit, leaves 12 hours. The test-seams lint
  * keeps both variables out of the production images, compose files and runbooks.
  */
 
 /**
- * The sessionStorage key of the signed-out hint (C12): IdleWarning writes `{ reason, at }` when a session ends by the
+ * The sessionStorage key of the signed-out hint: IdleWarning writes `{ reason, at }` when a session ends by the
  * clock, and S-01 reads it once, as one of two fixed words (LoginClient.tsx, readSignedOutHint). No draft key.
  */
 export const SIGNED_OUT_HINT_KEY = 'makrai.signedOut';
@@ -102,7 +102,7 @@ export function settleStay(outcome: StayResult, phaseNow: IdlePhase): StayResult
 /**
  * Both deadlines counted `IDLE_MARGIN_SECONDS` early, never below 0. The 7-day limit is moved with the idle one so their order
  * does not change: if only the idle deadline moved, one that really falls 1 to 5 s after the 7-day limit would read as earlier and
- * the warning would offer an extension that cannot move the limit (U-S1).
+ * the warning would offer an extension that cannot move the limit.
  */
 export function withMargin(p: IdleDeadlines): IdleDeadlines {
   return {
@@ -184,7 +184,7 @@ export function tabStorage(): Storage | null {
 }
 
 /**
- * C12: leaves S-01 the reason the session ended in this tab (`{ reason, at }` under SIGNED_OUT_HINT_KEY; S-01 reads it once,
+ * Leaves S-01 the reason the session ended in this tab (`{ reason, at }` under SIGNED_OUT_HINT_KEY; S-01 reads it once,
  * LoginClient.tsx readSignedOutHint). Storage that is absent or refuses the write leaves no hint: S-01 then says no
  * reason, and the page's own notice has already said it, so nothing is logged.
  */
@@ -198,7 +198,7 @@ export function writeSignedOutHint(storage: Storage | null, reason: 'idle' | 'ab
 
 /**
  * Removes a hint once the session is known to be alive (a signed-in page loaded, or an extension), so a sign-out started
- * later in this tab is never told as the clock's (silent-failure review d2-sfh-1, finding 5). A refusal leaves the hint,
+ * later in this tab is never told as the clock's. A refusal leaves the hint,
  * which S-01 still accepts only for 12 hours.
  */
 export function clearSignedOutHint(storage: Storage | null): void {

@@ -4,7 +4,7 @@ import { dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
 
 /**
- * UX-37 and UX-40 (SRS 7.6.4 rules 4 and 9, lines 2708 and 2714): the six
+ * UX-37 and UX-40 (SRS 7.6.4 rules 4 and 9): the six
  * long-list pages do not prefetch their links when they scroll into view, and
  * they show a page of the list at a time through `pageOf` and `ShowMoreLink`.
  *
@@ -14,17 +14,17 @@ import ts from 'typescript';
  * each page and at every file the page imports from `components/` or from its own
  * directory tree, since a page usually hands its rows to a component.
  *
- * The pieces are K0b's (`ListLink`, `ShowMoreLink`, `pageOf` and the two
- * constants, contract row `components/ui/ListLink.tsx`); this file only names
- * them. Nothing here imports one, so UI waits for no one.
+ * The pieces are `ListLink`, `ShowMoreLink`, `pageOf` and the two
+ * constants (`components/ui/ListLink.tsx`); this file only names
+ * them. Nothing here imports one.
  *
- * Two of the six files exist at the base and do not yet use the pieces: S-32
- * (PRJ converts it) and S-22 (MEM converts it). They are listed in
- * `PENDING_CONVERSION` so the merge keeps release/0.6.0 green (contract rule 7).
+ * Two of the six files existed at the base without the pieces, S-32 and S-22,
+ * and were listed in `PENDING_CONVERSION` so the merge kept release/0.6.0
+ * green. Both are converted now: the list is empty.
  * The list shrinks and never grows: a file that already conforms must be taken
  * off it in the same commit (the case below fails otherwise), and a release
  * candidate run (RELEASE_CANDIDATE=1) fails while the list is not empty or any
- * of the six files is missing, the pattern of contract rule 6.
+ * of the six files is missing.
  */
 
 const LONG_LISTS = [
@@ -40,8 +40,8 @@ const LONG_LISTS = [
 const HISTORY_PAGE = LONG_LISTS[1];
 
 /**
- * Files that exist but have not been converted yet, by check and with the unit
- * that converts them. An entry is deleted in the commit that converts the file.
+ * Files that exist but have not been converted yet, by check and with the owner
+ * of the conversion. An entry is deleted in the commit that converts the file.
  */
 const PENDING_CONVERSION: { prefetch: Record<string, string>; paging: Record<string, string> } = {
   prefetch: {},
@@ -226,7 +226,7 @@ describe('long-list pages', () => {
     }
   });
 
-  // RELEASE_CANDIDATE=1 is set by V and RC. The integration branch does not run these.
+  // RELEASE_CANDIDATE=1 is set for the release candidate. The integration branch does not run these.
   it.runIf(process.env.RELEASE_CANDIDATE === '1')('UX-37 UX-40: for the release candidate every one of the six files exists and none is pending', () => {
     expect(LONG_LISTS.filter((f) => !existsSync(f)), 'missing long-list pages').toEqual([]);
     expect(PENDING_CONVERSION, 'pending conversions').toEqual({ prefetch: {}, paging: {} });

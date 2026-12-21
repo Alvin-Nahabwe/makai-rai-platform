@@ -1,8 +1,8 @@
 /**
- * The live run's check of RM's three counting helpers on the screens that print stage counts (SRS 12.2 step 4;
- * V Task 2 Step 0, R12-16; contract row e2e/helpers/noScore.ts). It builds an organisation of its own holding only
- * the findings below, so no other spec, fixture seat or earlier run can add to a stage count or to the sum (R13-6).
- * The counts are FR-RM-04's own (SRS line 470): they differ per stage, none is zero, and their sum, 71, must appear
+ * The live run's check of the three counting helpers (e2e/helpers/noScore.ts) on the screens that print stage counts
+ * (SRS 12.2 step 4). It builds an organisation of its own holding only
+ * the findings below, so no other spec, fixture seat or earlier run can add to a stage count or to the sum.
+ * The counts are FR-RM-04's own: they differ per stage, none is zero, and their sum, 71, must appear
  * on no page.
  */
 import 'dotenv/config';
@@ -36,7 +36,7 @@ let projectId: string;
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.beforeAll(async () => {
-  // The brief's label 'Live-run screens' puts a space into the seats' emails and the slug (recordFixture.ts:78,83).
+  // The label 'Live-run screens' puts a space into the seats' emails and the slug (recordFixture.ts:78,83).
   // Text with no digits: the default fixture text is 'Fixture <field> <seq>', and the 71st title printed "71", the sum the
   // cross-stage check refuses, on S-14.
   const letters = (n: number): string => String(n).replace(/\d/g, (d) => 'abcdefghij'[Number(d)]);
@@ -46,13 +46,13 @@ test.beforeAll(async () => {
   await testDb.organization.update({ where: { id: fx.org.id }, data: { name: 'Live-run counting screens' } });
   projectId = (await addProject(fx, { name: 'Stage counts' })).id;
   // One open in-processing finding carries the owner's planned mitigation, due in 2099, so S-08 has a status label to
-  // check (FIX-6; as prj-screens.spec.ts does). It is one of the 23, so the open counts stay as set.
+  // check (as prj-screens.spec.ts does). It is one of the 23, so the open counts stay as set.
   for (const stage of STAGES) {
     const plain = stage === 'in-processing' ? COUNTS[stage] - 1 : COUNTS[stage];
     for (let i = 0; i < plain; i += 1) await addFinding(fx, projectId, { stage, source: 'team' });
   }
   await addMitigationVersion(fx, (await addFinding(fx, projectId, { stage: 'in-processing', source: 'team' })).id, { status: 'planned', owner: 'owner', dueDate: '2099-01-01' });
-  // One accepted risk, on a finding that is then closed, gives S-10's "Recorded so far" its accepted-risk line (FIX-6). A
+  // One accepted risk, on a finding that is then closed, gives S-10's "Recorded so far" its accepted-risk line. A
   // closed finding is in no open count. The status label S-10's ink check reads here is the planned mitigation's above
   // (this project has no decisions, so S-10 draws no tally shapes and its ink is not checked here); the tally's shapes are checked on S-10 in prj-screens.spec.ts.
   await addAcceptedRisk(fx, (await addFinding(fx, projectId, { stage: 'pre-processing', source: 'team' })).id, {});

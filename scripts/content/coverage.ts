@@ -1,5 +1,5 @@
 /**
- * Coverage proof for the question-set revision (SRS 10.1.0 step 2, CW-00; acceptance QC-02).
+ * Coverage proof for the question-set revision (SRS 10.1.0 step 2; acceptance QC-02).
  *
  * Reads the v0.5.0 bank, the areas file, a `QuestionSetProposal` and the document field maps,
  * and reports (a) what fails the SRS 10.1.0 step 2 list and (b) what it only lists. It keeps no
@@ -7,7 +7,7 @@
  *
  * The inputs are typed structurally (the fields the check reads), so the d13be0c files, which have
  * no `expectedPractice` and the like, and the 5.0.0 `QuestionBankFile`, `AreasFile` and `FieldMap`
- * of `types/content.ts` and `types/documents.ts` (K0b-1) all fit.
+ * of `types/content.ts` and `types/documents.ts` all fit.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,12 +17,12 @@ import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
 
 import type { QuestionSetProposal, RevisionAction } from './types';
 
-// The stages and the three documents of v1 (SRS 10.3.2 to 10.3.4), from the one definition (C4 SIM-1).
+// The stages and the three documents of v1 (SRS 10.3.2 to 10.3.4), from the one definition.
 export { DOCUMENT_TYPES, STAGES };
 
 /** The five things a proposal can do to a v0.5.0 question. */
 export const ACTION_KINDS: readonly string[] = ['keep', 'reword', 'merge', 'cut', 'replace'];
-/** The source kinds of a field map (contract `FieldSource`, `types/documents.ts`). */
+/** The source kinds of a field map (`FieldSource`, `types/documents.ts`). */
 export const FIELD_SOURCE_KINDS: readonly string[] = [
   'record',
   'record_option',
@@ -61,7 +61,7 @@ export interface CoverageFieldSource {
   kind: string;
   questionId?: string;
   option?: string;
-  /** The rest of the contract's `FieldSource` (types/documents.ts), read only to show a field's sources. */
+  /** The rest of `FieldSource` (types/documents.ts), read only to show a field's sources. */
   parts?: string[];
   field?: string;
   structured?: string;
@@ -280,7 +280,7 @@ export function scanSrsSections(srsText: string): number[] {
   return [...found].sort((a, b) => a - b);
 }
 
-// The process helper lives in ./cli (C4 SIM-4); re-exported for the callers that import it from here.
+// The process helper lives in ./cli; re-exported for the callers that import it from here.
 export { isMainModule } from './cli';
 
 function removalOf(a: RevisionAction): string | null {
@@ -302,8 +302,8 @@ function removalOf(a: RevisionAction): string | null {
 const shown = (id: string): string => (/\s/.test(id) ? `'${id}'` : id);
 
 /**
- * An `optionGapMap` is read by the engine only on a checklist (components/report/useFindingsData.ts:269), and
- * only options the question offers can be ticked, so a map elsewhere maps areas no answer can evidence.
+ * An `optionGapMap` belongs only on a checklist, and only options the question offers can be ticked, so a map
+ * elsewhere maps areas no answer can evidence.
  */
 function optionMapProblems(
   who: string,
@@ -395,7 +395,7 @@ export function checkCoverage(i: CoverageInput): CoverageResult {
     if (baseById.has(n.id)) fail(`new id ${n.id} reuses a v0.5.0 id`);
     if (!replaceCount.has(n.id)) fail(`newQuestions holds ${n.id}, which no replace names`);
     if (typeof n.text !== 'string' || n.text.trim() === '') fail(`new question ${n.id} has no text`);
-    // Content 5.0.0 requires a principle label on every question (contract ContentQuestion and NewQuestion).
+    // Content 5.0.0 requires a principle label on every question (ContentQuestion and NewQuestion).
     if (typeof n.principle !== 'string' || n.principle.trim() === '') fail(`new question ${n.id} has no principle`);
     if (!Array.isArray(n.gaps)) fail(`new question ${n.id} has no gaps list`);
     if (!QUESTION_TYPES.includes(n.type)) {
@@ -484,7 +484,7 @@ export function checkCoverage(i: CoverageInput): CoverageResult {
     if (why !== null) removal.set(a.id, why);
   }
   const finalIds = new Set(revised.map((q) => q.id));
-  // The gate-dependent questions keep their condition in 5.0.0 (SRS line 3916); the other unlock rules go.
+  // The gate-dependent questions keep their condition in 5.0.0; the other unlock rules go.
   for (const q of base) {
     const gate = q.conditionOn === undefined ? undefined : baseById.get(q.conditionOn);
     if (gate !== undefined && gate.type === 'gate' && finalIds.has(q.id) && removal.has(gate.id)) {
@@ -553,7 +553,7 @@ export function checkCoverage(i: CoverageInput): CoverageResult {
   return { failures, affectedSrsIds, thinnedAreas };
 }
 
-/** Reads every `*.json` of a field-map directory (C-MAP's `data/fieldmaps/`), sorted by file name. */
+/** Reads every `*.json` of a field-map directory (`data/fieldmaps/`), sorted by file name. */
 export function readFieldMaps(dir: string): CoverageFieldMap[] {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
