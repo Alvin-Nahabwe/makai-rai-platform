@@ -43,7 +43,8 @@ jobs:
   # these checks. This gate stops a mistake (a tag on the wrong commit, a tag
   # that was not bumped to), not an attacker with push access. The control for
   # that is a ruleset on `v*` tags. A ruleset is a repository setting, so
-  # nothing in this file creates one or shows whether one exists.
+  # nothing in this file creates one or shows whether one exists. SECURITY.md
+  # names the one in force.
   gate:
     name: tag equals package.json and is on main
     runs-on: ubuntu-latest

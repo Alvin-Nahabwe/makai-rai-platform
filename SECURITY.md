@@ -16,8 +16,10 @@ preference:
    Encrypt if the finding warrants it; say so in the subject if you would like a reply channel
    other than email.
 2. **GitHub private vulnerability reporting** — the **Security** tab → **Report a
-   vulnerability**, which opens a draft advisory visible only to you and the maintainers.
-   *Not enabled on this repository at present.* Until it is, use the email address.
+   vulnerability**, or
+   [the report form](https://github.com/Alvin-Nahabwe/makai-rai-platform/security/advisories/new)
+   directly. It opens a draft advisory visible only to you and the maintainers, and it needs a
+   GitHub account; the email route does not.
 
 ## Check what is already known first
 
@@ -72,9 +74,10 @@ issue saying a security report went unanswered — with no detail in it.
 A release is a git tag `vX.Y.Z` that equals the `version` in
 `package.json` and sits on a commit of `main`; `.github/workflows/release.yml` builds its container
 images from that tag, and the production host runs released images by digest (`docs/runbooks/deployment.md`
-section 8). The first release is `0.2.0`: `0.1.0` was never published or deployed, and nothing
-earlier is supported. Only the **latest release** and the current state of **`main`** are supported.
-Nothing is backported.
+section 8). A repository ruleset, `Release tags`, lets only the repository's administrators create,
+move or delete a `v*` tag. The first release is `0.2.0`: `0.1.0` was never published or deployed,
+and nothing earlier is supported. Only the **latest release** and the current state of **`main`**
+are supported. Nothing is backported.
 
 ## Security model — one thing reporters should know
 
