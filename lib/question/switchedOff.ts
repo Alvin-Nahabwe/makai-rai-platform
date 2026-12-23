@@ -1,0 +1,32 @@
+import type { KeptDraftProps } from '@/components/decision/KeptDraftPanel';
+import { questionApplies, runningContent } from '@/lib/content/loader';
+import { STATUSES } from '@/lib/decision/rules';
+import { answerLabel } from '@/lib/question/answerWords';
+import { draftFromCurrent, draftKeyFor } from '@/lib/question/draft';
+import type { QuestionPanelData } from '@/lib/question/panel';
+
+/**
+ * Whether the team's answer to the personal data question switches this question off: the page then says so and offers no
+ * form, and the server refuses an answer (409 `question_does_not_apply`, lib/data/decisions.ts). Server only: it reads the
+ * running content.
+ */
+export function switchedOff(data: Pick<QuestionPanelData, 'runningQuestion' | 'gateAnswer'>): boolean {
+  return data.gateAnswer === 'no' && !questionApplies(runningContent(), data.runningQuestion.id, data.gateAnswer);
+}
+
+/**
+ * What the page hands KeptDraft on such a question: this account's draft key, and words for the ids and codes a draft holds.
+ * A person who may record already gets the members' names with the form; a reader gets only their own.
+ */
+export function keptDraftProps(data: QuestionPanelData): Omit<KeptDraftProps, 'failed' | 'unreadable'> {
+  const people = data.canWrite ? [...data.members, ...(data.formerDeciders ?? [])] : [];
+  return {
+    draftKey: draftKeyFor(data), canSave: data.canWrite,
+    currentVersionNumber: data.current?.versionNumber ?? null, currentEvidenceIds: draftFromCurrent(data, null).evidenceIds,
+    labels: {
+      status: Object.fromEntries(STATUSES.map((s) => [s, answerLabel(data.runningQuestion, s)])) as KeptDraftProps['labels']['status'],
+      reasonCode: Object.fromEntries(data.reasonCodes.map((c) => [c.code, c.label])),
+      person: Object.fromEntries([...people, data.viewer].map((m) => [m.userId, m.name])),
+    },
+  };
+}

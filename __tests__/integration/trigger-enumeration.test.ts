@@ -517,7 +517,8 @@ describe('archivedAt has its production triggers (FR-PRJ-03, Review Focus 4)', (
   const count = (f: string, re: RegExp) => (code(f).match(re) ?? []).length;
   // idempotentWrite( and the generic form idempotentWrite<View>( that seals.ts and reviews.ts write (REV-a RE-3).
   const WRITE_CALL = /\bidempotentWrite\s*(<[^>(]*>)?\(/g;
-  const GATE_CALL = /\bassertProjectWritable\(/g;
+  // Either guard of lib/data/projectGuard.ts, called directly.
+  const GATE_CALL = /\bassertProjectWritable(Alone)?\(/g;
   const RECEIPT_WRITE = /table: 'request_receipts'/g;
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = `${dir}/${e.name}`;
@@ -576,5 +577,14 @@ describe('archivedAt has its production triggers (FR-PRJ-03, Review Focus 4)', (
     const probe = "await idempotentWrite<View>(ctx, { table: 'findings' });";
     expect((probe.match(WRITE_CALL) ?? []).length).toBe(1);
     expect((probe.match(GATE_CALL) ?? []).length).toBe(0);
+  });
+
+  it('FR-PRJ-03 RF-4 (lint self-test): a direct call of either project guard counts, and each of the save\'s two is one', () => {
+    const calls = (src: string) => (src.match(GATE_CALL) ?? []).length;
+    expect(calls('await assertProjectWritable(tx, id);')).toBe(1);
+    expect(calls('await assertProjectWritableAlone(tx, id);')).toBe(1);
+    expect(calls('await (alone ? assertProjectWritableAlone : assertProjectWritable)(tx, id);')).toBe(0);   // not seen: call them directly
+    // lib/data/decisions.ts: the withdrawal's guard, and one per branch of the save.
+    expect(count('lib/data/decisions.ts', GATE_CALL)).toBe(3);
   });
 });

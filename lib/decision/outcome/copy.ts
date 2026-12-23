@@ -17,6 +17,8 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
     signedOut: 'Not saved. You have been signed out. Your text is kept in this browser. Sign in again to save it.',
     /** M-08 when this browser can keep nothing: the gate lines' shape, never "kept". */
     signedOutNoStorage: 'Not saved. You have been signed out. Copy your text before you sign in again: this browser cannot keep it.',
+    /** After the server's sentence on a question that does not apply, when this browser can keep nothing. */
+    copyFirst: 'Copy your text before you leave this page: this browser cannot keep it.',
     forbidden: 'Not saved. Your role no longer allows this. Ask an Owner or Admin to change your role.',
     archived: 'Not saved. This project is archived. Owners and Admins can unarchive it.',
   }),

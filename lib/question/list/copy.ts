@@ -3,8 +3,9 @@ import { STATUS_MARK_COPY } from '@/lib/ui/copy';
 
 /**
  * The words of All questions, a stage's question list: the status words, filter labels and stage titles of
- * lib/question/stageList.ts, and the words of components/decision/StageQuestionList.tsx. StageQuestionList is a client
- * component, so this module ships to the browser on the stage page: it holds this list's words and nothing else.
+ * lib/question/stageList.ts, and the words of components/decision/StageQuestionList.tsx and of "Save all"
+ * (components/decision/SaveAllDrafts.tsx, lib/question/saveAll.ts). They run in the browser, so this module ships with the
+ * stage page and with the question page, whose column is the same list: it holds these words and nothing else.
  */
 export const STAGE_LIST_COPY = Object.freeze({
   stageTitle: Object.freeze({
@@ -39,6 +40,8 @@ export const STAGE_LIST_COPY = Object.freeze({
   saveAll: (n: number): string => `Save all ${n} now`,
   retryAllSummary: (saved: number, n: number): string =>
     (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not saved: see each question.`),
+  /** After a refused save's line, when the browser did not keep the answer either. */
+  notKept: 'This browser no longer keeps your answer.',
   noMatch: (label: string): string => `No questions match '${label}'. `,
   showAll: (n: number): string => `Show all ${n}`,
   /**
@@ -78,6 +81,8 @@ export const STAGE_LIST_COPY = Object.freeze({
     changedSinceSeal: (n: number | null): string => `changed since seal ${n ?? ''}`,
     reworded: 'good practice changed',
     notSaved: (date: string): string => `not saved yet (kept in this browser until ${date})`,
+    /** The same draft on a question that does not apply; true on the stage page and in the question page's own column. */
+    notSavable: (date: string): string => `your unsaved answer cannot be saved while this does not apply (kept in this browser until ${date})`,
   }),
   /**
    * Under the filter group, once storage has been read and this browser keeps none: the "Not saved yet" option then shows

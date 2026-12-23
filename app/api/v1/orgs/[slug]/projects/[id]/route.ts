@@ -123,7 +123,7 @@ export async function DELETE(
     await idempotentWrite(ctx, {
       table: 'request_receipts', route: ROUTE_DELETE, requestId: body.requestId, digest, actorUserId: identity.userId,
       write: async (tx) => {
-        // Lock the row first. Every record write reads it FOR SHARE (assertProjectWritable) and holds that to its
+        // Lock the row first. Every record write locks it too (lib/data/projectGuard.ts) and holds that to its
         // commit, so this waits for a write in flight, and the emptiness check below sees the rows it committed.
         // A write that starts after this lock waits for the delete and finds no project.
         const locked = await tx.$queryRaw<{ archivedAt: Date | null }[]>`SELECT "archivedAt" FROM "projects" WHERE "id" = ${id} FOR UPDATE`;

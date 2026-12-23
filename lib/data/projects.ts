@@ -131,7 +131,7 @@ export async function stageView(
 
 /**
  * Sets `archivedAt` inside the caller's transaction (FR-PRJ-03). The row is locked first (`FOR UPDATE`), which waits for
- * every write already in flight (they read the row `FOR SHARE` in `assertProjectWritable` and hold it to their commit),
+ * every write already in flight (each locks the row in lib/data/projectGuard.ts and holds it to its commit),
  * and the time is read after that wait with `clock_timestamp()`. `now()` would be the time the transaction began, which can
  * be earlier than a save that committed before this archive and so would date the archive before a version it follows.
  * A project not visible under row-level security is not found; an archived one answers 409 `already_archived`.

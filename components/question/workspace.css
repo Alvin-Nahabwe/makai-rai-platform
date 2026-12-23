@@ -357,6 +357,11 @@ a.position-strip__step:hover {
   }
 }
 
+/* KeptDraft's status container, empty until it has a line: it takes no room, and its own margin is the next card's. */
+.question-workspace__main > [data-region="question"] + [role="status"]:empty + * {
+  margin-block-start: 0;
+}
+
 .decision-slot > * + * {
   margin-block-start: var(--space-6);
 }

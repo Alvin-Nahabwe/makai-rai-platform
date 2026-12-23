@@ -1,23 +1,19 @@
 'use client';
 
-import { useEffect, useState, type ReactElement } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useState, type ComponentType, type ReactElement } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { RouteLineList, type RouteLineItem } from '@/components/question/RouteLine';
 import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
 import { DRAFT_REMOVED_EVENT } from '@/lib/client/draftEvents';
-import { requestIdFor, sendWrite } from '@/lib/client/retrySafeWrite';
-import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
-import { isDraftValue, questionHref, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
-import { statusForOutcome } from '@/lib/question/saveOutcome';
+import { formatDeclaredDate } from '@/lib/format/dates';
+import { isDraftValue, questionHref, type DecisionDraft } from '@/lib/question/draft';
+import type { DeviceDraft, SaveAllRequest, SendResults } from '@/lib/question/saveAll';
 import { STAGE_LIST_COPY as L } from '@/lib/question/list/copy';
-import { moduleGroups, retryAllSummary, rowMatches, stageDraftIds, type StageFilter, type StageRow } from '@/lib/question/stageList';
+import { draftWords, moduleGroups, resultSaved, rowMatches, stageDraftIds, type StageFilter, type StageRow } from '@/lib/question/stageList';
 import { foldRoute } from '@/lib/question/route';
-import type { DecisionVersionView } from '@/types/api';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
-import type { CalendarDate, Stage } from '@/types/record';
+import type { Stage } from '@/types/record';
 import '@/components/question/stage-route.css';
 
 export type StageQuestionListProps = {
@@ -32,6 +28,8 @@ export type StageQuestionListProps = {
   scopeAnswer: ScopeAnswer | null;
   /** 'page' (the default): the stage page's list. 'column': the question page's column (the filter as a small select, the line folded). */
   variant?: 'page' | 'column';
+  /** "Save all n now" (StageQuestionListWithSaveAll gives it on the stage page); the column has none. */
+  SaveAll?: ComponentType<SaveAllRequest>;
   /** The question open on the question page: its row is "You are here", in the ring. */
   currentQuestionId?: string;
   /** The next question that applies (lib/question/route.ts, nextApplyingId): its row says "Next question". */
@@ -40,25 +38,20 @@ export type StageQuestionListProps = {
   termTips?: Readonly<Record<string, readonly DefinedEntry[]>>;
 };
 
-type DeviceDraft = { keptUntil: CalendarDate; pressed: boolean; value: DecisionDraft; base: number | null; retry: { requestId: string | null; sentBody: string | null } };
-
-
 /**
  * S-11's filter group and question list (W-2 notes 2 to 5; UX-26; 7.4.1 "Offline or slow"), drawn as the route's line. The
  * server renders the rows of the chosen filter, so the page works without scripts; here the filter changes without a page
  * load, and this account's drafts in this browser are read from storage to mark their rows ("not saved yet", "kept in this
- * browser until <date>"), to fill the "Not saved in this browser" filter and, for drafts whose Save was pressed, to offer
- * "Save all n now", which re-sends each draft with its own stored request id (UX-27) and shows each result. Filter
+ * browser until <date>") and to fill the "Not saved in this browser" filter. Those whose Save was pressed go to `SaveAll`,
+ * where one is given: it sends them (lib/question/saveAll.ts), and each result shows on its row here. Filter
  * addresses carry only the filter key (NFR-PRIV-04). Each question is a row of components/question/RouteLine.tsx, its
  * status in words beside its mark, never colour alone (UX-06); on the page each filter is a native radio styled as a chip
  * (components/question/stage-route.css), in the column a small select (components/question/route-column.css).
  */
 export function StageQuestionList(p: StageQuestionListProps): ReactElement {
-  const router = useRouter();
   const [show, setShow] = useState<StageFilter>(p.show);
   const [drafts, setDrafts] = useState<Map<string, DeviceDraft> | null>(null);
-  const [results, setResults] = useState<Map<string, { id: string; text: string }>>(new Map());
-  const [retrying, setRetrying] = useState(false);
+  const [results, setResults] = useState<SendResults>(new Map());
   const [store, setStore] = useState<DraftStore | null>(null);
 
   useEffect(() => {
@@ -90,40 +83,17 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
   // The device lists this account's drafts for the whole project; S-11 counts this stage's only.
   const draftIds = stageDraftIds([...(drafts?.keys() ?? [])], p.rows);
   // Until storage is read, the drafts filter shows every row, as the server rendered it.
-  const visible = p.rows.filter((r) => (show === 'drafts' && drafts === null) || rowMatches(r, show, draftIds));
+  // A row whose "Save all" result is not a success stays under every filter: the summary sends the person to it.
+  const visible = p.rows.filter((r) => {
+    const result = results.get(r.questionId);
+    return (show === 'drafts' && drafts === null) || rowMatches(r, show, draftIds) || (result && !resultSaved(result.id));
+  });
   const counts = { ...p.counts, drafts: draftIds.size };
   const pressed = [...(drafts?.entries() ?? [])].filter(([qid, d]) => d.pressed && p.rows.some((r) => r.questionId === qid));
 
   function choose(f: StageFilter): void {
     setShow(f);
     window.history.replaceState(window.history.state, '', `?show=${f}`);
-  }
-
-  async function retryAll(): Promise<void> {
-    setRetrying(true);
-    const next = new Map(results);
-    try {
-    for (const [questionId, d] of pressed) {
-      const row = p.rows.find((r) => r.questionId === questionId);
-      if (row === undefined) continue;
-      const body = toSaveBody(d.value, { stage: p.stage, question: { id: questionId, type: row.questionType } }, d.base) as unknown as Record<string, unknown>;
-      const id = requestIdFor(d.retry, body);
-      const outcome = await sendWrite<DecisionVersionView>(
-        `/api/v1/orgs/${p.orgSlug}/projects/${p.projectId}/decisions`, 'POST', { ...body, requestId: id.requestId }, { onSlow: () => {} },
-      );
-      const status = statusForOutcome(outcome, { viewerId: p.viewerId, timeText: formatTime });
-      next.set(questionId, { id: status.id, text: status.text });
-      if (status.id === 'M-03' || status.id === 'M-04') {
-        store?.remove({ userId: p.viewerId, orgId: p.orgId, projectId: p.projectId, target: { kind: 'question', questionId } });
-        setDrafts((m) => { const c = new Map(m ?? []); c.delete(questionId); return c; });
-      }
-      setResults(new Map(next));
-    }
-    } finally {
-      // Whatever happens to one send, the button comes back.
-      setRetrying(false);
-    }
-    router.refresh();
   }
 
   const activeLabel = p.filters.find((f) => f.key === show)?.label ?? L.filters.all;
@@ -147,7 +117,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       r.openFindings > 0 ? L.row.openFindings(r.openFindings) : null,
       r.changedSinceSeal ? L.row.changedSinceSeal(p.sealNumber) : null,
       r.reworded ? L.row.reworded : null,
-      d !== undefined ? L.row.notSaved(formatDay(d.keptUntil)) : null,
+      d !== undefined ? draftWords(mark, d.keptUntil) : null,
     ].filter((part) => part !== null);
     return {
       questionId: r.questionId, title: r.text, href: questionHref(p, r.questionId), mark,
@@ -209,14 +179,9 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
         <noscript><button type="submit" className="btn btn--secondary btn--small">{L.form.submit}</button></noscript>
       </form>
 
-      {pressed.length > 0 ? (
-        <div className="stage-route__save-all" data-retry-all>
-          <p>{L.unsent(pressed.length)}</p>
-          {/* Busy, never disabled: the button keeps its place and the focus of the person who pressed it (kit Button). */}
-          <Button variant="primary" busy={retrying} onClick={() => { void retryAll(); }}>{L.saveAll(pressed.length)}</Button>
-        </div>
-      ) : null}
-      <div role="status">{results.size > 0 && !retrying ? retryAllSummary([...results.values()].map((r) => r.id)) : ''}</div>
+      {p.SaveAll === undefined ? null : (
+        <p.SaveAll at={p} pressed={pressed} store={store} results={results} onResults={setResults} onDrafts={setDrafts} />
+      )}
 
       {/* Every question on one line, unfolded, with each topic's name and count as a quiet heading along it. */}
       {visible.length === 0 ? noMatch : (

@@ -12,9 +12,10 @@ import type { FieldError } from '@/types/record';
 
 /**
  * M-01 to M-12 (SRS 7.5.7); GATE: a save refused until the person accepts new terms or changes their password; DISCARDED: not an
- * SRS message, the line announced after "Discard my version".
+ * SRS message, the line announced after "Discard my version"; DOES_NOT_APPLY: not an SRS message either, a save on a question
+ * the personal data answer switched off, in the server's own sentence.
  */
-export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE' | 'DISCARDED';
+export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE' | 'DISCARDED' | 'DOES_NOT_APPLY';
 export interface SaveStatus {
   id: SaveMessageId; text: string; live: 'polite' | 'assertive'; next: 'none' | 'retry' | 'sign_in' | 'conflict' | 'fix' | 'go';
   /** A link beside the status line, for `next: 'go'`. */
@@ -82,6 +83,7 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
   if (status === 403 && code === 'forbidden') return failure('M-09', 'none');
   if (status === 422) return { id: 'M-11', text: problemSummary(Math.max(1, o.body.fields?.length ?? 0)), live: 'assertive', next: 'fix' };
   if (status === 409 && code === 'project_archived') return failure('M-12', 'none');
+  if (status === 409 && code === 'question_does_not_apply') return { id: 'DOES_NOT_APPLY', text: o.body.error, live: 'assertive', next: 'none' };
   if (status === 409 && code === 'base_version_moved') {
     const current = conflictCurrent(o);
     if (current !== null) return { id: 'M-10', text: conflictText(current, ctx.viewerId, ctx.timeText), live: 'assertive', next: 'conflict' };

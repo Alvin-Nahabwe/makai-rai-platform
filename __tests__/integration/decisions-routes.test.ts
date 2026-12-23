@@ -141,6 +141,11 @@ describe('the decision routes (contract Routes rows 1 and 2)', () => {
     const r = await post('assessor', body());
     expect(r.status).toBe(409);
     expect((await r.json()).code).toBe('project_archived');
+    // The personal data question takes the project's row by the other guard (assertProjectWritableAlone).
+    const g = await post('assessor', body({ questionId: 'Q-PP-GATE-SENSITIVE', status: null, scopeAnswer: 'no' }));
+    expect(g.status).toBe(409);
+    expect((await g.json()).code).toBe('project_archived');
+    expect(await countVersions()).toBe(0);
     await addDecision(fx, project.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId });
     const w = await withdraw('assessor', { requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'duplicate', reason: 'Duplicate.' });
     expect(w.status).toBe(409);

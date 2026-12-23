@@ -135,6 +135,7 @@ describe('lib/decision/outcome/copy.ts', () => {
       signedOutNoStorage: 'Not saved. You have been signed out. Copy your text before you sign in again: this browser cannot keep it.',
       forbidden: 'Not saved. Your role no longer allows this. Ask an Owner or Admin to change your role.',
       archived: 'Not saved. This project is archived. Owners and Admins can unarchive it.',
+      copyFirst: 'Copy your text before you leave this page: this browser cannot keep it.',
     });
     expect(DECISION_OUTCOME_COPY.alreadySaved('10:42 EAT', 1)).toBe('This was already saved at 10:42 EAT (version 1).');
     expect(DECISION_OUTCOME_COPY.gate).toEqual({

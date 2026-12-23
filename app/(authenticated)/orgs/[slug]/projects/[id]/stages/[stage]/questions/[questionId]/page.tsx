@@ -12,7 +12,7 @@ import { StillOpen } from '@/components/question/OpenWorkList';
 import { ReadingDecision } from '@/components/question/ReadingDecision';
 import { ReadingAside, type NextQuestion } from '@/components/question/ReadingAside';
 import { STAGES, type Stage } from '@/types/record';
-import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
 import { riskAreasOf } from '@/lib/content/riskAreas';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { QuestionContent } from '@/components/question/QuestionContent';
@@ -28,6 +28,9 @@ import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
 import { TierWord } from '@/components/findings/TierWord';
 import { SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
 import { isReworded } from '@/lib/question/reworded';
+import { KeptDraft } from '@/components/decision/KeptDraft';
+import { KEPT_DRAFT_COPY } from '@/lib/question/kept/copy';
+import { keptDraftProps, switchedOff } from '@/lib/question/switchedOff';
 import { DECISION_COPY } from '@/lib/decision/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
@@ -87,7 +90,8 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  *     its code line "{Q-ID} · {topic}" after it, the line for a question the personal data answer switched off, and the
  *     earlier-wording disclosure;
  *  4. a reader's reading regions; the seal note (only for a question in a seal); the decision slot (components/question/
- *     DecisionSlot.tsx: the decision card for a person who may record, nothing for a reader); a reader's way on;
+ *     DecisionSlot.tsx: the decision card for a person who may record, nothing for a reader; on a switched-off question no
+ *     form, only the stored answer and the way on); a reader's way on;
  *  5. the guidance aside (with the risk areas and the folded list of ways teams address this); the finding link is no
  *     longer here: a writer's is in the decision card,
  *     a Reviewer's under the reading view's decision;
@@ -99,13 +103,14 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
   data: QuestionPanelData; openWork?: QuestionOpenWork | null; route?: ReactNode; stage: StagePageData; arrival?: ReactNode;
 }) {
   const question = data.question;
-  const count = countFor(data);
+  const doesNotApply = switchedOff(data);
+  // A question that does not apply has nothing to put in place: no suggested controls, for a writer or a reader.
+  const count = doesNotApply ? 0 : countFor(data);
   const base = `/orgs/${data.orgSlug}/projects/${data.projectId}`;
   const stageHref = `${base}/stages/${data.stage}`;
   const reworded = data.current !== null && data.current.status !== 'withdrawn' && isReworded(question, data.current.content.semver, data.runningQuestion);
   const { index, total, previousId, nextId } = data.position;
   const historyHref = `${stageHref}/questions/${question.id}/history`;
-  const doesNotApply = data.gateAnswer === 'no' && !questionApplies(runningContent(), data.runningQuestion.id, data.gateAnswer);
   const next = nextId === null ? null : neighbourOf(data, nextId);
   const previous = previousId === null ? null : neighbourOf(data, previousId);
   // This question's row of the stage list: its open findings, for the decision card's sentence. A stage list that lacks
@@ -115,8 +120,9 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
   // (sealed copy, the note, the way on) at the top of the guidance column. `next` is the frame's own (neighbourOf), so
   // the reader's "Next: question n" counts the way the position strip and the decision card do.
   const reading = data.canWrite ? null : readingRegions(data, openWork ?? null, historyHref, stageHref, next);
-  // Only a question in a seal has something to say here: SealNote renders nothing for one in none.
-  const sealNote = data.seals.length > 0 ? (
+  // Only a question in a seal has something to say here: SealNote renders nothing for one in none. It says what a save
+  // does to the seal, so a switched-off question, which takes none, has no note: its answer's card names the seal.
+  const sealNote = data.seals.length > 0 && !doesNotApply ? (
     <section data-region="seal-note" aria-labelledby="s12-seal-note">
       <h2 id="s12-seal-note">{Q.headings.seals}</h2>
       <SealNote seals={data.seals} nextVersionNumber={(data.current?.versionNumber ?? 0) + 1} />
@@ -150,6 +156,10 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
               </div>
             ) : null}
           </section>
+          {/* The one part that needs the browser: an answer it still holds for this question, which no form restores here. */}
+          {doesNotApply ? (
+            <KeptDraft key={question.id} {...keptDraftProps(data)} failed={<p>{KEPT_DRAFT_COPY.failed}</p>} unreadable={<p>{KEPT_DRAFT_COPY.unreadable}</p>} />
+          ) : null}
           {reading === null ? null : reading.decision}
           {reading === null ? null : reading.openWork}
           {/* A reader who may raise a finding (a Reviewer) finds the link in the

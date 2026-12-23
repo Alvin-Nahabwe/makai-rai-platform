@@ -37,7 +37,9 @@ export class AreaIsolationError extends Error {
  * `finding:<id>` locks in id order. Every writer takes one area key, except the decision save and withdrawal, which may take
  * several and takes them sorted by area id in one place, `lockAreasForDecisionSave`; a
  * later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
- * never inserts a decision version and never takes `projects ... FOR UPDATE`.
+ * never inserts a decision version and never takes `projects ... FOR UPDATE`. The save of the personal data question holds
+ * that row `FOR UPDATE` too, so every writer takes the project row, shared or alone, before its first area or finding key:
+ * a writer that held a key and then waited for the row would wait for a save that waits for the key.
  *
  * The one-open rule also relies on READ COMMITTED: a read after this lock sees an area finding the previous holder
  * committed, which a REPEATABLE READ snapshot taken before the wait would not, so the key is refused otherwise
@@ -154,7 +156,7 @@ async function latestByRaisingVersion(
  *    does not use area findings (no save then raises a line under any key) or no longer holds the question;
  *  - anything else (a team finding, a finding not found, which the caller then answers 404): none.
  * The finding's source, stage, risk area and question never change after insert, so reading them before the lock is safe.
- * Called after `assertProjectWritable` (a holder of this key never takes `projects ... FOR UPDATE`, see `lockArea`).
+ * Called after `assertProjectWritable` (once it holds this key, a writer never waits for the project row, see `lockArea`).
  */
 export async function lockAreaOfFinding(
   tx: TenantTx, projectId: string, findingId: string, opts: { earlier: boolean },

@@ -4014,5 +4014,21 @@
     "property": "The synthetic journey's origin (the one the password goes to) never comes from .env or from the environment: it is set once, read-only, from site_origin, which reads only the root-owned /etc/makrai/site-origin and is https://makrai.org when that file is absent. The origin is no longer a literal in the script because staging needs a second allowed origin, and the allow-list now lives in site_origin.",
     "proof": "The replacement reads the script: the only BASE_URL assignment is `BASE_URL=$(site_origin) || exit $?`, followed by `readonly BASE_URL`, after the library is sourced and before read_env, flock and docker run, and BASE_URL is not among read_env's keys. Beside it in the same file: 'ignores a BASE_URL in .env and in the environment: the origin is the literal' runs the script with no origin file and an evil BASE_URL in .env and in the environment, and the container gets https://makrai.org; 'a BASE_URL in .env or in the environment does not move the staging origin either' does the same with the staging file and gets https://staging.makrai.org; 'names the file, lets only MAKRAI_SITE_FILE move it, and never touches .env' pins that site_origin's code has no read_env, load_env or .env, and only the two allowed origins; the bad-file cases (prefix and suffix origins, spaces, extra lines, empty, group or other write, a non-root owner, a symlink, a directory) stop the script before any docker call, request or ping.",
     "task": "D-429 Task 2"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/trigger-enumeration.test.ts::(module)",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::FR-PRJ-03 RF-4 (lint self-test): a direct call of either project guard counts, and each of the save's two is one",
+    "property": "AGENTS.md section 3: a new guard is registered where its production callers are enumerated from disk. GATE_CALL now matches assertProjectWritableAlone( beside assertProjectWritable(, so a write path guarded by either function counts as reading the archived gate (FR-PRJ-03 RF-4). No existing case's assertion changed.",
+    "proof": "Before the pattern changed, the case named in replacedBy failed (expected 0 to be 1). In a scratch copy with both guard calls removed from saveDecision it fails (expected 1 to be 3); 'every idempotent write path reads the archived gate' still passes there, because lib/data/decisions.ts holds one idempotentWrite call for the save and the withdrawal and the withdrawal's guard is enough for the file's count.",
+    "task": "step 0, R1 (fix round, item 7)"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/decisions-routes.test.ts::FR-PRJ-03 (helper): a save and a withdrawal in an archived project answer 409 project_archived and write nothing",
+    "replacedBy": "__tests__/integration/decisions-routes.test.ts::FR-PRJ-03 (helper): a save and a withdrawal in an archived project answer 409 project_archived and write nothing",
+    "property": "FR-PRJ-03: a save in an archived project is refused with 409 project_archived and writes nothing, for the personal data question too, which takes the project row by the other guard (assertProjectWritableAlone in lib/data/projectGuard.ts).",
+    "proof": "Four lines are added to the case (a save of Q-PP-GATE-SENSITIVE answers 409 project_archived and no version exists); every earlier line is unchanged. In a scratch copy with the archive check removed from assertProjectWritableAlone alone, the case fails (expected 201 to be 409).",
+    "task": "step 0, R1 (second fix round, item 2)"
   }
 ]

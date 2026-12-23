@@ -90,6 +90,13 @@ export const WHO_WHEN_COPY = Object.freeze({
 /** After the reason's label: the typed reason is optional (FR-DEC-01) for every answer but Not applicable (R2). */
 export const REASON_OPTIONAL = '(optional)';
 
+/**
+ * The server's refusal of a save on a question the personal data answer switched off (409 `question_does_not_apply`): the
+ * question page's own sentence (`QUESTION_COPY.doesNotApply`) after "Not saved.", and nothing more. The client shows the
+ * text the server sends, so this is not part of `M11`, which the form holds.
+ */
+export const QUESTION_DOES_NOT_APPLY = 'Not saved. Your team answered No to the personal data question, so this question does not apply.';
+
 /** In the order of `OUTSIDE_ROLES` (types/record.ts), FR-DEC-01's fixed list. */
 export const OUTSIDE_ROLE_LABELS: Readonly<Record<OutsideRole, string>> = Object.freeze({
   principal_investigator: 'Principal investigator',

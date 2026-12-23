@@ -775,7 +775,7 @@ type DocumentRequest = PreviewDocumentRequest & { projectId: string; reviewId: s
 
 /**
  * One REPEATABLE READ transaction for everything a document holds (NFR-INT-10): the project must be writable (it takes the row
- * FOR SHARE, as every writer does, so PRJ's delete and the archive wait for it), then the snapshot, then the database's current
+ * FOR SHARE, so PRJ's delete, the archive and a save of the personal data question wait for it), then the snapshot, then the database's current
  * second (the issue time). A 40001 means the project row changed after this snapshot; one more attempt reads a new one, as
  * `sealStageReview` does, and a second 40001 is thrown on.
  */

@@ -2,7 +2,9 @@ import { STATUS_OPTIONS } from '@/lib/decision/copy';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import type { LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
-import type { DeclaredDate, ScopeAnswer, Stage } from '@/types/record';
+import type { StatusMarkKind } from '@/components/ui/types';
+import type { CalendarDate, DeclaredDate, ScopeAnswer, Stage } from '@/types/record';
+import { formatDay } from '@/lib/format/dates';
 
 /** The stage's name as pages print it (W-2, W-3): never its address segment. */
 export const STAGE_TITLE: Readonly<Record<Stage, string>> = STAGE_LIST_COPY.stageTitle;
@@ -115,9 +117,12 @@ export function stageDraftIds(listedQuestionIds: readonly string[], rows: readon
   return new Set(listedQuestionIds.filter((id) => here.has(id)));
 }
 
+/** Whether a "Save all" result says the decision is stored: M-03 (saved) or M-04 (it already was). */
+export const resultSaved = (id: string): boolean => id === 'M-03' || id === 'M-04';
+
 /** The line after Retry all (7.4.1 "Offline or slow"): how many were saved, and how many were not. */
 export function retryAllSummary(results: readonly string[]): string {
-  const saved = results.filter((id) => id === 'M-03' || id === 'M-04').length;
+  const saved = results.filter(resultSaved).length;
   const n = results.length;
   return STAGE_LIST_COPY.retryAllSummary(saved, n);
 }
@@ -132,4 +137,9 @@ export function moduleGroups(rows: readonly StageRow[]): Array<{ moduleId: strin
     if (r.kind === 'none') g.noDecision += 1;
   }
   return groups;
+}
+
+/** The words of a row whose question has a draft in this browser: on a question that does not apply, not "not saved yet". */
+export function draftWords(mark: StatusMarkKind, keptUntil: CalendarDate): string {
+  return STAGE_LIST_COPY.row[mark === 'does_not_apply' ? 'notSavable' : 'notSaved'](formatDay(keptUntil));
 }

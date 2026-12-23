@@ -11,7 +11,7 @@ import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { StageSealBanner } from '@/components/review/StageSealBanner';
 import { SealStep } from '@/components/review/SealStep';
 import { sealStepTexts } from '@/lib/review/sealStep';
-import { StageQuestionList } from '@/components/decision/StageQuestionList';
+import { StageQuestionListWithSaveAll } from '@/components/decision/StageQuestionListWithSaveAll';
 import { StageMeaning, stageTerm } from '@/components/question/StageMeaning';
 import { StageTally } from '@/components/question/StageTally';
 import { routeTermTips } from '@/components/question/termTips';
@@ -138,7 +138,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
           <StageSealBanner changed={data.changed} reviewHref={`${base}/reviews/${data.review.id}`} />
         </div>
       ) : null}
-      <StageQuestionList
+      <StageQuestionListWithSaveAll
         orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId}
         rows={page.items} show={show} counts={counts} filters={filters}
         total={data.rows.length} sealNumber={sealNumber} marks={data.marks} scopeAnswer={data.scopeAnswer}

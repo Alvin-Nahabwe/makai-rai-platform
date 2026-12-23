@@ -214,7 +214,7 @@ export function isStamped(found: StoredDraft<unknown>): boolean {
  * - An unstamped record with `dateChanged`: an older build wrote over this build's draft, and may have typed the date
  *   (even the value it showed) without updating `dateChanged`. A typed date is never replaced, so it is kept.
  */
-function keepsStoredDate(found: StoredDecisionDraft, stamped: boolean, changed: boolean): boolean {
+export function keepsStoredDate(found: StoredDecisionDraft, stamped: boolean, changed: boolean): boolean {
   if (found.dateChanged === undefined) return changed;
   return stamped ? found.dateChanged : true;
 }
@@ -272,4 +272,14 @@ export function draftHeldForGate<V>(store: DraftStore | null, key: DraftKey, d: 
   if (store === null || !store.write(key, stampDraft(d))) return false;
   const back = store.read<V>(key, now);
   return back !== null && JSON.stringify(back.value) === JSON.stringify(d.value);
+}
+
+/**
+ * Keeps the draft but no longer as one whose Save was pressed, so "Save all" does not offer it again: for an answer the
+ * server refused because the question does not apply. Its `savedAt`, and so its last day here, stays. False when this
+ * browser holds no draft after the call: there was none, or it refused the write, which removes the older one (DraftStore).
+ */
+export function unpressDraft(store: DraftStore | null, key: DraftKey, now: Date): boolean {
+  const kept = store?.read(key, now);
+  return kept ? store!.write(key, { ...kept, savePressedAt: null }) : false;
 }

@@ -4,11 +4,12 @@ import type {
   Actor, CalendarDate, DecisionVersionRow, DeclaredDate, DeclaredPrecision, FieldError, OutsideRole, ReasonCode, ScopeAnswer, Stage,
   StoredDecisionStatus, WithdrawalCode, WriteOutcome,
 } from '@/types/record';
+import type { LoadedContent } from '@/types/content';
 import type {
   ContentRef, DecisionVersionView, EvidenceItemView, SaveDecisionRequest, UserRef, WithdrawDecisionRequest,
 } from '@/types/api';
-import { ConflictError, ValidationFailed } from '@/lib/http/errors';
-import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
+import { assertProjectWritable, assertProjectWritableAlone } from '@/lib/data/projectGuard';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { erasedFields, evidenceViews, memberHistory, userRefs, userRefsFrom } from '@/lib/data/views';
 import { lookupUserNames } from '@/lib/data/identity';
@@ -17,9 +18,9 @@ import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
 import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
-import { loadContent } from '@/lib/content/loader';
+import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
-import { M11, REQUEST_MESSAGES } from '@/lib/decision/copy';
+import { M11, QUESTION_DOES_NOT_APPLY, REQUEST_MESSAGES } from '@/lib/decision/copy';
 import { withdrawalFieldErrors } from '@/lib/decision/parse';
 import { logSecurityEvent } from '@/lib/security-logger';
 
@@ -205,6 +206,25 @@ async function dbNow(tx: TenantTx): Promise<Date> {
   return now;
 }
 
+/** Whether running content makes another question apply or not by this one's answer (the personal data question). */
+function switchesOthersOff(questionId: string): boolean {
+  for (const q of runningContent().questions.values()) if (q.condition?.questionId === questionId) return true;
+  return false;
+}
+
+/**
+ * FR-CNT-04: refuses a save on a question the newest answer to `gateId` (the personal data question) switches off: 409
+ * `question_does_not_apply`. The answer is read in the save's own transaction, after its project lock: a save of the
+ * personal data question holds that row alone (`assertProjectWritableAlone`), so no "No" can commit between this read and
+ * the insert. A withdrawn answer holds no scope answer, so it switches nothing off, as no answer does.
+ */
+async function assertQuestionApplies(tx: TenantTx, projectId: string, questionId: string, gateId: string, content: LoadedContent): Promise<void> {
+  const gate = await currentColumns(tx, projectId, gateId);
+  if (!questionApplies(content, questionId, gate === null ? null : gate.scopeAnswer)) {
+    throw new AppError(409, 'question_does_not_apply', QUESTION_DOES_NOT_APPLY);
+  }
+}
+
 /**
  * FR-DEC-02: the save is valid against the content version published and running now, which it will store
  * (5.3 item 6): the question exists in it and belongs to the stated stage; the field rules of
@@ -212,6 +232,8 @@ async function dbNow(tx: TenantTx): Promise<Date> {
  * current or former member of this organisation (`memberHistory` reads 'never' for anyone else, the platform
  * administrator and members of other organisations included); the evidence ids are distinct and evidence of
  * this project. Every problem found is thrown together in one `ValidationFailed`, in field order.
+ * Before any of those, a question the personal data answer switched off is refused (`assertQuestionApplies`): no change to
+ * the request could make that save valid.
  */
 async function checkSave(
   tx: TenantTx, a: SaveDecisionRequest & { projectId: string }, actorUserId: string,
@@ -219,6 +241,7 @@ async function checkSave(
   const content = await resolveRunningContentVersion(tx);
   const loaded = loadContent(content.semver);
   const question = loaded.questions.get(a.questionId);
+  if (question?.condition !== undefined) await assertQuestionApplies(tx, a.projectId, a.questionId, question.condition.questionId, loaded);
   const errors: FieldError[] = [];
   if (question === undefined) {
     errors.push({ field: 'questionId', message: REQUEST_MESSAGES.questionId });
@@ -291,7 +314,10 @@ export async function saveDecision(
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
     write: async (tx) => {
-      await assertProjectWritable(tx, a.projectId);
+      // The project row first, before any other lock: alone for the question that switches others off, shared for the rest.
+      // One or the other, never both: shared and then alone, two such saves would wait for each other.
+      if (switchesOthersOff(a.questionId)) await assertProjectWritableAlone(tx, a.projectId);
+      else await assertProjectWritable(tx, a.projectId);
       const { content, history } = await checkSave(tx, a, actor.userId);
       const current = await currentColumns(tx, a.projectId, a.questionId);
       // No version yet: a named base is a hand-made or stale request, refused on its field as the withdrawal does.
