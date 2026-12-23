@@ -60,7 +60,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.2",
     "js-yaml": "4.3.3",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^4.1.12"
