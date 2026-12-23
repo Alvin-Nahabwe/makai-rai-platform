@@ -6,7 +6,8 @@
  * finding events are only `reopened` or `withdrawn`, and document events only `withdrawn`, with a reason
  * (migration 20261030000300_v060_03_tenant); `evidence/` and `documents/` hold only files whose bytes are
  * still stored; erased values are null and each erasure has a row under `tombstones`; a decision's reason is also null when
- * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0), and has no such row. The sentence
+ * none was given (`storedReason`, lib/decision/rules.ts; reason optional since v0.10.0, required for not applicable by
+ * `reasonRequiredFor`, and older not applicable rows keep their NULL), and has no such row. The sentence
  * "MAK-AI can send the format description on request" is left out: no code can show it true. The answerLabel
  * sentences match `lib/export/answerLabel.ts`: null for a withdrawal and for the gate, whose status is null.
  */
@@ -28,5 +29,5 @@ Link evidence is listed in export.json with its address, but no file for it is i
 
 Erased items
 Where MAK-AI erased a file or text at your organisation's request, the item stays in export.json with the erased value empty. A separate entry records when and why it was erased.
-A decision's reason is also empty when none was given, because a reason is optional. Only an erased reason has that separate entry.
+A decision's reason is also empty when none was given. A reason is optional for every answer except not applicable (status not_applicable), and a not applicable answer saved before a reason was required may have none. Only an erased reason has that separate entry.
 `;

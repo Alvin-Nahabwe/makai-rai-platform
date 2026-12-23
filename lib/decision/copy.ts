@@ -87,7 +87,7 @@ export const WHO_WHEN_COPY = Object.freeze({
   formerMember: 'a former member',
 });
 
-/** After the reason's label, as the kit writes "(required)": the typed reason is optional for every status (FR-DEC-01). */
+/** After the reason's label: the typed reason is optional (FR-DEC-01) for every answer but Not applicable (R2). */
 export const REASON_OPTIONAL = '(optional)';
 
 /** In the order of `OUTSIDE_ROLES` (types/record.ts), FR-DEC-01's fixed list. */
@@ -113,7 +113,7 @@ export const WITHDRAWAL_CODES: readonly WithdrawalCode[] = Object.freeze(Object.
 
 /** M-11's field messages; the field each belongs to is the `SaveDecisionRequest` key (7.4.1 "Validation errors"). */
 export const M11: Readonly<{
-  status: string; scopeAnswer: string; reasonMissing: string; reasonTooLong: (n: number) => string;
+  status: string; scopeAnswer: string; reasonMissing: string; reasonMissingNotApplicable: string; reasonTooLong: (n: number) => string;
   reasonNul: string; reasonCode: string; reasonCodeNotAllowed: string; decidedBy: string;
   yearMissing: string; dayWithoutMonth: string; monthRange: string; yearFormat: string;
   dateLater: string; monthDays: (month: number, year: number) => string; webAddress: string; unchanged: (n: number) => string;
@@ -121,6 +121,7 @@ export const M11: Readonly<{
   status: 'Choose a status.',
   scopeAnswer: 'Choose an answer.',
   reasonMissing: 'Write a reason. Say what is in place, where it is recorded, and what is missing.',
+  reasonMissingNotApplicable: 'Write a reason. Say why this does not apply, or which question answers it.',
   reasonTooLong: (n: number) => `The reason is ${count(n)} characters. The limit is 4,000.`,
   reasonNul: 'The reason contains a character that cannot be stored. Remove it and save again.',
   reasonCode: 'Choose a main reason.',

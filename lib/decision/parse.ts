@@ -62,7 +62,8 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionRequest {
   check(b.scopeAnswer === null || isScope(b.scopeAnswer), 'scopeAnswer', M11.scopeAnswer);
   check(isStringArray(b.optionsInPlace), 'optionsInPlace', REQUEST_MESSAGES.optionsNotOfQuestion);
   check(b.reasonCode === null || isString(b.reasonCode), 'reasonCode', M11.reasonCodeNotAllowed);
-  // A decision's reason is optional (FR-DEC-01): a missing one is '', so the request's type stays string.
+  // A missing reason is read as '', so the request's type stays string. Whether one is required (only for not
+  // applicable) is decided later, by `validateDecisionFields`.
   const reason = b.reason === undefined ? '' : b.reason;
   check(isString(reason), 'reason', M11.reasonMissing);
   check(isDecider(b.decidedBy), 'decidedBy', M11.decidedBy);

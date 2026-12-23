@@ -66,8 +66,8 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 /**
  * The reason rule of a withdrawal (FR-DEC-08): 1 to 4,000 code points that are not all white space, and no character
  * PostgreSQL cannot store unchanged (U+0000 is refused in `text` with SQLSTATE 22021; a lone surrogate would be
- * replaced). A decision's reason is optional and takes `decisionReasonError`, which applies the same limit and
- * character rules to what is typed. Not a contract symbol: the withdrawal checks share it.
+ * replaced). A decision's reason takes `decisionReasonError`, which applies the same limit and character rules to
+ * what is typed; `validateDecisionFields` requires one for not applicable. Not a contract symbol: the withdrawal checks share it.
  */
 export function reasonFieldError(reason: string): FieldError | null {
   if (reason.trim() === '') return { field: 'reason', message: M11.reasonMissing };
@@ -77,9 +77,14 @@ export function reasonFieldError(reason: string): FieldError | null {
   return null;
 }
 
+/** The one status whose written reason is required (R2); every other status, and the gate, leaves it optional. */
+export function reasonRequiredFor(status: DecisionStatus | null): boolean {
+  return status === 'not_applicable';
+}
+
 /**
- * The reason rule of a decision (FR-DEC-01): optional. An empty or white-space-only reason is no reason and has no
- * error; a typed one is held to the withdrawal's limit and character rules.
+ * The limit and character rules of a decision's typed reason (FR-DEC-01). An empty or white-space-only reason is no
+ * reason and has no error here; whether one is required is `reasonRequiredFor`'s.
  */
 export function decisionReasonError(reason: string): FieldError | null {
   return reason.trim() === '' ? null : reasonFieldError(reason);
@@ -153,7 +158,8 @@ export function validateDecisionFields(i: DecisionFieldsInput, latest: CalendarD
     errors.push({ field: 'reasonCode', message: M11.reasonCodeNotAllowed });
   }
 
-  const reason = decisionReasonError(i.reason);
+  const reason = reasonRequiredFor(status) && storedReason(i.reason) === null
+    ? { field: 'reason', message: M11.reasonMissingNotApplicable } : decisionReasonError(i.reason);
   if (reason) errors.push(reason);
   const decider = deciderError(i.decidedBy);
   if (decider) errors.push(decider);

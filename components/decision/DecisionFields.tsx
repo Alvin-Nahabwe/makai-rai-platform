@@ -12,7 +12,7 @@ import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, type DepartedDecider, type NamedAccount } from '@/lib/decision/form/departedDecider';
 import { textErasedLine } from '@/lib/erasure/copy';
-import { REASON_MAX, declaredDateFromParts } from '@/lib/decision/rules';
+import { REASON_MAX, declaredDateFromParts, reasonRequiredFor } from '@/lib/decision/rules';
 import { formatDeclaredDate } from '@/lib/format/dates';
 import { dateParts, isDecision, keptDeciderIsOther, patchDraft, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
@@ -195,6 +195,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // from under the caret.
   // A field error on the reason needs the box on the page too, so the M-11 summary's link has a control to reach.
   const reasonShown = q.type === 'gate' || value.status !== null || value.reason !== '' || reasonOpen || err('reason') !== undefined;
+  const reasonRequired = reasonRequiredFor(value.status);
   // Where a Not applicable reason prints, by the group the server gives this question.
   const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
@@ -226,7 +227,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       <div className="decision-fields__reason">
         {/* The tailored prompt is the field's hint, above the box (DESIGN.md "Label, hint above"); the print line goes under it. */}
         <TextArea
-          id="decision-reason" name="reason" label={`${F.fields.reason} ${REASON_OPTIONAL}`} value={value.reason} disabled={disabled} rows={4}
+          id="decision-reason" name="reason" label={reasonRequired ? F.fields.reason : `${F.fields.reason} ${REASON_OPTIONAL}`} required={reasonRequired} value={value.reason} disabled={disabled} rows={4}
           maxLength={REASON_MAX} count={(n) => reasonCount(n)} error={err('reason')} hint={reasonHelp}
           describedBy={[...(prints === null ? [] : ['decision-reason-prints']), ...(erased === null ? [] : ['decision-reason-erased'])]}
           onChange={(e) => set({ reason: e.target.value })}

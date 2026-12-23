@@ -4,6 +4,7 @@ import type { OrgRole } from '@prisma/client';
 import { MANIFEST_PATH, type FixtureManifest, type FixtureManifestUser } from '../fixtures/manifest';
 import { DECISION_FORM_COPY } from '../../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../../lib/decision/copy';
+import { FIELD_COPY } from '../../lib/ui/field/copy';
 import { AUTH_COPY } from '../../lib/auth/copy';
 
 /**
@@ -168,12 +169,17 @@ export async function openWhoWhen(page: Page): Promise<void> {
  * opens as the signed-in person (or the earlier decider on a change) and the device's today (answer cost). On a change of a
  * decision someone else made, the fields open with the date empty, and a valid answer needs a date, so with no date part
  * given it presses Today there. Passing `decidedBy` or a date part opens them with Change first. `reason: ''` leaves the
- * optional reason empty. The reason box is found by its exact name, "Reason (optional)".
+ * reason empty. The reason box is found by its exact name: "Reason (required)" while Not applicable is checked, else
+ * "Reason (optional)".
  */
 export async function fillValid(page: Page, over: { status?: string | null; reason?: string; decidedBy?: string; day?: string; month?: string; year?: string } = {}): Promise<void> {
   if (over.status !== null) await page.getByRole('radio', { name: over.status ?? 'Done', exact: true }).check();
   const reason = over.reason ?? 'Compared a rule-based alert with the model.';
-  if (reason !== '') await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`, { exact: true }).fill(reason);
+  if (reason !== '') {
+    // Read from the checked radio, not `over.status`: a question has its own answer words, and `status: null` keeps the choice.
+    const marker = await page.locator('#decision-status-not_applicable:checked').count() > 0 ? FIELD_COPY.required : REASON_OPTIONAL;
+    await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${marker}`, { exact: true }).fill(reason);
+  }
   if (over.decidedBy !== undefined || over.day !== undefined || over.month !== undefined || over.year !== undefined) await openWhoWhen(page);
   if (over.decidedBy !== undefined) await page.getByLabel('Decided by (required)').selectOption({ label: over.decidedBy });
   if (over.day !== undefined || over.month !== undefined || over.year !== undefined) {

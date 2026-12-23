@@ -5,11 +5,12 @@ import type { FieldError, OutsideRole } from '@/types/record';
 import type { ContentRef, SaveDecisionRequest } from '@/types/api';
 import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision } from '@/lib/data/decisions';
+import { loadQuestionPanel } from '@/lib/question/panel';
 import { M11 } from '@/lib/decision/copy';
 import { parseSaveDecisionRequest, parseWithdrawDecisionRequest } from '@/lib/decision/parse';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
-import { addEvidence, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { addDecision, addEvidence, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 let content: ContentRef;
 let fx: OrgFixture;
@@ -105,6 +106,46 @@ describe('saveDecision: server validation (FR-DEC-01, FR-DEC-02)', () => {
     const e = await save('assessor', body({ status: 'not_yet', reason: 'a\u0000b', declaredDate: '2026-13', evidenceIds: ['no-such-evidence'] })).catch((x) => x);
     expect(e.extra.fields.map((f: FieldError) => f.field)).toEqual(['reasonCode', 'reason', 'declaredDate', 'evidenceIds']);
     expect(content.semver).toBe('0.0.1-fixture');
+  });
+});
+
+describe('saveDecision: not applicable needs a written reason (R2)', () => {
+  const na = (over: Partial<SaveDecisionRequest> = {}) =>
+    body({ status: 'not_applicable', reasonCode: 'na_other', reason: '', decidedBy: { kind: 'outside_role', role: 'supervisor' }, ...over });
+  /** A version as stored before the rule: not applicable with a NULL reason, inserted directly. */
+  const addOldVersion = () => addDecision(fx, project.id, {
+    stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId: content.contentVersionId, status: 'not_applicable', reasonCode: 'na_other',
+    reason: null, decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12',
+  });
+  const rows = () => testDb.decisionVersion.findMany({ where: { projectId: project.id }, orderBy: { versionNumber: 'asc' } });
+  const current = async () => (await loadQuestionPanel(
+    ctxFor(fx, 'assessor'),
+    { userId: fx.members.assessor.userId, email: fx.members.assessor.email, name: fx.members.assessor.name, platformRole: 'assessor', mustChangePassword: false },
+    { projectId: project.id, stage: 'pre-processing', questionId: 'Q-PP-01' },
+  )).current;
+  const refusal = { status: 422, code: 'validation', extra: { fields: [{ field: 'reason', message: M11.reasonMissingNotApplicable }] } };
+
+  it.each([['empty', ''], ['white space', '  \n']])('R2: a %s reason answers 422 on the reason and writes nothing', async (_n, reason) => {
+    await expect(save('assessor', na({ reason }))).rejects.toMatchObject(refusal);
+    expect(await countVersions()).toBe(0);
+  });
+
+  it('R2: the same save with a written reason is stored', async () => {
+    await save('assessor', na({ reason: 'No people are affected.' }));
+    expect((await rows()).map((r) => r.reason)).toEqual(['No people are affected.']);
+  });
+
+  it('R2: a version stored with no reason before the rule is read back unchanged', async () => {
+    await addOldVersion();
+    expect(await current()).toMatchObject({ versionNumber: 1, status: 'not_applicable', reasonCode: 'na_other', reason: null });
+  });
+
+  it('R2: saving that version again, unchanged or changed, with no reason is refused and it stays current', async () => {
+    await addOldVersion();
+    const before = { rows: await rows(), current: await current() };
+    await expect(save('assessor', na({ baseVersionNumber: 1 }))).rejects.toMatchObject(refusal);
+    await expect(save('assessor', na({ baseVersionNumber: 1, declaredDate: '2026-10-13' }))).rejects.toMatchObject(refusal);
+    expect({ rows: await rows(), current: await current() }).toEqual(before);
   });
 });
 
