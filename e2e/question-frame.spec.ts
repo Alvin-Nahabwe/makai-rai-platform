@@ -353,12 +353,19 @@ for (const [questionId, kind] of [[Q, 'a rating question'], ['Q-PP-17', 'a check
     await expect(reason(FIELD_COPY.required), 'Not applicable: the reason is named as required').toBeVisible();
     await expect(reason(FIELD_COPY.required), 'Not applicable: the box is required').toHaveAttribute('required', '');
     await expect(reason(REASON_OPTIONAL), 'Not applicable: no box is named as optional').toHaveCount(0);
+    const mark = form(page).locator('label[for="decision-reason"] .ui-field__required');
+    await expect(mark, 'Not applicable: the mark is on the screen').toBeVisible();
     for (const status of ['done', 'partly', 'not_yet']) {
       await form(page).locator(`#decision-status-${status}`).check();
       await expect(reason(REASON_OPTIONAL), `${status}: the reason is named as optional`).toBeVisible();
       await expect(reason(REASON_OPTIONAL), `${status}: the box is not required`).not.toHaveAttribute('required', '');
       await expect(reason(FIELD_COPY.required), `${status}: no box is named as required`).toHaveCount(0);
+      await expect(mark, `${status}: the mark is gone`).toHaveCount(0);
     }
-    expect(posts, 'nothing was sent to the server').toEqual([]);
+    // The helper the other specs fill the form with must find the box by its required name too.
+    await form(page).locator('#decision-status-not_applicable').check();
+    await fillValid(page, { status: null, reason: 'No labels are used.' });
+    await expect(reason(FIELD_COPY.required), 'the helper finds the box by its required name').toHaveValue('No labels are used.');
+    expect(posts, 'no answer was sent').toEqual([]);
   });
 }
