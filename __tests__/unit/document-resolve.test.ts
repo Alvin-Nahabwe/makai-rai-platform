@@ -15,16 +15,36 @@ import {
 import { formatFingerprint } from '@/lib/seal/format';
 import { claimMatches } from '@/lib/claims/pattern';
 
-// Two cases give areas another name in the running content than in the content a seal was made on; every other case reads the fixture as it is.
-const running = vi.hoisted(() => ({ renamedAreas: [] as string[], renamedTo: 'Renamed in running content' }));
+// The cases about names give areas and controls another name in the running content than in the content a seal was made on, or add
+// one that only the running content holds; one case gives a listed version (`renamedVersion`) other names than the rest. Every other
+// case reads the fixture as it is.
+const running = vi.hoisted(() => ({
+  renamedAreas: [] as string[], renamedControls: [] as string[], addedAreas: [] as string[], addedControls: [] as string[],
+  approved: false, renamedTo: 'Renamed in running content', renamedVersion: null as string | null, versionName: 'Named by the other seal',
+}));
 vi.mock('@/lib/content/loader', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/content/loader')>();
+  const renamed = <T extends { name: string }>(all: ReadonlyMap<string, T>): Map<string, T> => new Map([...all].map(([id, x]) => [id, { ...x, name: running.versionName }]));
+  /** A version's content, with other names when it is the renamed one, whether it is read alone or in the list of versions. */
+  const ofVersion = (c: LoadedContent): LoadedContent => (c.semver === running.renamedVersion ? { ...c, areas: renamed(c.areas), controls: renamed(c.controls) } : c);
   return {
     ...actual,
+    loadContent: (semver: string) => ofVersion(actual.loadContent(semver)),
+    listedContents: () => actual.listedContents().map(ofVersion),
     runningContent: () => {
       const c = actual.runningContent();
-      if (running.renamedAreas.length === 0) return c;
-      return { ...c, areas: new Map([...c.areas].map(([id, area]) => [id, running.renamedAreas.includes(id) ? { ...area, name: running.renamedTo } : area])) };
+      const { renamedAreas, renamedControls, addedAreas, addedControls, approved } = running;
+      if (!approved && [renamedAreas, renamedControls, addedAreas, addedControls].every((ids) => ids.length === 0)) return c;
+      // Copies only: the loader's own content, which a seal on this version reads, keeps its names.
+      const named = <T extends { id: string; name: string }>(all: ReadonlyMap<string, T>, ids: string[]): Map<string, T> => {
+        const out = new Map(all);
+        for (const id of ids) out.set(id, { ...(all.get(id) ?? ([...all.values()][0] as T)), id, name: running.renamedTo });
+        return out;
+      };
+      return {
+        ...c, areas: named(c.areas, [...renamedAreas, ...addedAreas]), controls: named(c.controls, [...renamedControls, ...addedControls]),
+        controlSuggestionsApproved: approved || c.controlSuggestionsApproved,
+      };
     },
   };
 });
@@ -621,6 +641,24 @@ const sealedOn = (semver: string, stage: Stage, questionId: string, ...findings:
   Object.assign(snap.stages[stage] as object, { findings, manifest: { content: { semver }, decisions: [] } });
   return snap;
 };
+/** The same rows read as a draft: every stage is present and none is sealed. */
+const asDraft = (snap: DocumentSnapshot): DocumentSnapshot => {
+  const stages = Object.fromEntries(STAGES.map((s) => [s, {
+    ...snap.stages[s], seal: { kind: 'draft', key: `draft:${s}`, takenAt: '2026-11-19T14:05:09.000Z', enteredByPeople: 1, openReview: null, lastSealedReview: null },
+  }])) as unknown as DocumentSnapshot['stages'];
+  return { ...snap, stages, chosen: stages[snap.reviewStage] as DocumentSnapshot['chosen'],
+    provenance: { kind: 'draft', takenAt: '2026-11-19T14:05:09.000Z', omittedAnswers: 0, recordedQuestionWords: new Map() } };
+};
+const SEAL_FORMATS = ['makrai.seal/1', 'makrai.seal/2'] as const;
+/** `sealedOn`, in the given stored seal format. */
+const sealedIn = (format: (typeof SEAL_FORMATS)[number], semver: string, stage: Stage, questionId: string, ...findings: unknown[]): DocumentSnapshot => {
+  const snap = sealedOn(semver, stage, questionId, ...findings);
+  Object.assign((snap.stages[stage] as { manifest: object }).manifest, { format });
+  return snap;
+};
+/** Every line a document prints that starts with `start`, in field order. */
+const printedLines = (fieldMap: FieldMap, documentType: DocumentSnapshot['documentType'], snap: DocumentSnapshot, start: string): string[] =>
+  resolveFields(fieldMap, { ...snap, documentType }, {}).fields.flatMap((f) => (f.text ?? '').split('\n')).filter((l) => l.startsWith(start));
 const AREA_CONTENT = '0.0.3-fixture';
 /** Whether a content version has area findings: some question names its primary area. */
 const hasAreaFindings = (c: LoadedContent) => [...c.questions.values()].some((q) => q.primaryArea !== undefined);
@@ -638,14 +676,6 @@ describe('the opening sentence of a findings field (step 0, R5)', () => {
   };
   const findingLines = (n: number, area: string): string =>
     `${n}. Gap in ${area}\nSource: Raised by the team\nRisk area: ${(content.areas.get(area) as { name: string }).name} (${area})\nDescription: Recall is lower for children.\nStatus: Open`;
-  /** The same rows read as a draft: every stage is present and none is sealed. */
-  const asDraft = (snap: DocumentSnapshot): DocumentSnapshot => {
-    const stages = Object.fromEntries(STAGES.map((s) => [s, {
-      ...snap.stages[s], seal: { kind: 'draft', key: `draft:${s}`, takenAt: '2026-11-19T14:05:09.000Z', enteredByPeople: 1, openReview: null, lastSealedReview: null },
-    }])) as unknown as DocumentSnapshot['stages'];
-    return { ...snap, stages, chosen: stages[snap.reviewStage] as DocumentSnapshot['chosen'],
-      provenance: { kind: 'draft', takenAt: '2026-11-19T14:05:09.000Z', omittedAnswers: 0, recordedQuestionWords: new Map() } };
-  };
   const card = (decisions: Record<string, Spec> = {}, sealed?: Stage[]) => snapshot(decisions, { reviewStage: sealed?.[0] ?? 'in-processing', sealed });
   const mc23 = (snap: DocumentSnapshot) => text(resolveFields(modelCardMap, snap, {}), 'MC-23');
   const dc23 = (snap: DocumentSnapshot) => text(resolveFields(dataCardMap, snap, {}), 'DC-23');
@@ -828,12 +858,119 @@ describe("MP-04 names a question's risk areas from the seal's own content (step 
     });
   });
 
-  it('a seal on content with no area layout names the areas from the running content, as before', () => {
+  /** The plan of a pre-processing stage sealed on content with no area layout: one finding with no risk area and one in PP-04. */
+  const planWithoutLayout = (format: (typeof SEAL_FORMATS)[number]) =>
+    sealedIn(format, '0.0.1-fixture', 'pre-processing', 'Q-PP-09', raisedFromQuestion('f-no-area', null), raisedFromQuestion('f-in-area', 'PP-04'));
+  /** The area lines of that plan, the findings list of MP-03 and the two forms of MP-04, with `name` giving each area's name. */
+  const areaLines = (name: (id: string) => string) => [
+    `Risk area: none`, `Risk area: ${name('PP-04')} (PP-04)`,
+    `Risk areas of question Q-PP-09: ${name('PP-02')} (PP-02); ${name('PP-04')} (PP-04)`, `Risk area: ${name('PP-04')} (PP-04)`,
+  ];
+  const sealedName = (id: string) => (content.areas.get(id) as { name: string }).name;
+
+  it.each(SEAL_FORMATS)('a %s seal on content with no area layout names the areas from the seal\'s content, not the running names, in both places (step 0, names N-1)', (format) => {
     expect(hasAreaFindings(content)).toBe(false);
     withBothAreasRenamed(() => {
-      const lines = mp04SealedOn('0.0.1-fixture').split('\n');
-      expect(lines).toContain(`Risk area: ${running.renamedTo} (PP-04)`);
-      expect(lines).toContain(`Risk areas of question Q-PP-09: ${running.renamedTo} (PP-02); ${running.renamedTo} (PP-04)`);
+      expect(runningContent().areas.get('PP-04')?.name).toBe(running.renamedTo);
+      expect(printedLines(mitigationPlanMap, 'mitigation_plan', planWithoutLayout(format), 'Risk area')).toEqual(areaLines(sealedName));
+    });
+  });
+
+  it.each(SEAL_FORMATS)('the same plan as a draft prints the running names in both places (%s rows)', (format) => {
+    withBothAreasRenamed(() => {
+      // A draft's MP-04 lists controls only once the running content's mapping is approved.
+      running.approved = true;
+      try {
+        expect(printedLines(mitigationPlanMap, 'mitigation_plan', asDraft(planWithoutLayout(format)), 'Risk area')).toEqual(areaLines(() => running.renamedTo));
+      } finally { running.approved = false; }
+    });
+  });
+});
+
+describe('the control a mitigation follows is named from the content its stage was sealed on (step 0, names)', () => {
+  const following = (id: string, followsControl: string, status: 'planned' | 'done') => ({
+    id: `mv-${id}`, findingId: `f-${id}`, mitigationId: `m-${id}`, versionNumber: 1, baseVersionNumber: null, what: 'Reweight the sample.', changeNote: null,
+    owner: user('Joan K.'), dueDate: '2026-12-01', status, kind: 'action' as const, followsControl, closureNote: null, closureDecisionVersionId: null,
+    cancelReason: null, enteredBy: user('Joan K.'), enteredByRole: 'assessor' as const, findingSeq: 2, receivedAt: '2026-10-02T00:00:00.000Z', evidence: [], erasedFields: [],
+  });
+  /** An open finding in `openArea` with a planned mitigation, and one in `doneArea` closed by a done one. */
+  const withMitigations = (format: (typeof SEAL_FORMATS)[number], semver: string, openControl = 'C-01', doneControl = 'C-02', openArea = 'IP-01', doneArea = 'IP-02') => {
+    const open = teamFinding('in-processing', openArea);
+    const done = teamFinding('in-processing', doneArea);
+    return sealedIn(format, semver, 'in-processing', 'Q-IP-04',
+      { ...open, mitigations: [following(openArea, openControl, 'planned')] },
+      { ...done, finding: { ...done.finding, state: 'closed_mitigation' as const }, mitigations: [following(doneArea, doneControl, 'done')] });
+  };
+  const planControls = (snap: DocumentSnapshot) => printedLines(mitigationPlanMap, 'mitigation_plan', snap, 'Control followed: ');
+  const cardControls = (snap: DocumentSnapshot) => printedLines(modelCardMap, 'model_card', snap, 'Control followed: ');
+  const followedLine = (id: string, name: string) => `Control followed: ${id} ${name}`;
+  const sealedName = (id: string) => (content.controls.get(id) as { name: string }).name;
+  const whileRunningDiffers = (over: Partial<Pick<typeof running, 'renamedAreas' | 'renamedControls' | 'addedAreas' | 'addedControls'>>, check: () => void) => {
+    Object.assign(running, over);
+    try { check(); } finally { Object.assign(running, { renamedAreas: [], renamedControls: [], addedAreas: [], addedControls: [] }); }
+  };
+
+  it.each(SEAL_FORMATS)('N-2: a %s seal names the followed control from its own content, in the plan\'s open and done lists and on the model card', (format) => {
+    whileRunningDiffers({ renamedControls: ['C-01', 'C-02'] }, () => {
+      expect(runningContent().controls.get('C-01')?.name).toBe(running.renamedTo);
+      const snap = withMitigations(format, '0.0.1-fixture');
+      expect(planControls(snap)).toEqual([followedLine('C-01', sealedName('C-01')), followedLine('C-02', sealedName('C-02'))]);
+      expect(cardControls(snap)).toEqual([followedLine('C-02', sealedName('C-02'))]);
+    });
+  });
+
+  it.each(SEAL_FORMATS)('N-2: the same %s rows as a draft name the followed control from the running content', (format) => {
+    whileRunningDiffers({ renamedControls: ['C-01', 'C-02'] }, () => {
+      const snap = asDraft(withMitigations(format, '0.0.1-fixture'));
+      expect(planControls(snap)).toEqual([followedLine('C-01', running.renamedTo), followedLine('C-02', running.renamedTo)]);
+      expect(cardControls(snap)).toEqual([followedLine('C-02', running.renamedTo)]);
+    });
+  });
+
+  it.each(SEAL_FORMATS)('N-3: under a %s seal, a control its content does not hold prints the running name, or the code alone when neither holds it', (format) => {
+    whileRunningDiffers({ addedControls: ['C-99'] }, () => {
+      expect(content.controls.has('C-99')).toBe(false);
+      expect(planControls(withMitigations(format, '0.0.1-fixture', 'C-99', 'C-98'))).toEqual([followedLine('C-99', running.renamedTo), 'Control followed: C-98']);
+    });
+  });
+
+  it('N-3: under a first-format seal, an area its content does not hold prints the running name, or the code alone when neither holds it', () => {
+    whileRunningDiffers({ addedAreas: ['IP-99'] }, () => {
+      expect(content.areas.has('IP-99')).toBe(false);
+      const snap = withMitigations('makrai.seal/1', '0.0.1-fixture', 'C-01', 'C-02', 'IP-99', 'IP-98');
+      // MP-03's one open finding, then MP-04's line for it.
+      expect(printedLines(mitigationPlanMap, 'mitigation_plan', snap, 'Risk area: ').slice(0, 1)).toEqual([`Risk area: ${running.renamedTo} (IP-99)`]);
+      expect(printedLines(mitigationPlanMap, 'mitigation_plan', withMitigations('makrai.seal/1', '0.0.1-fixture', 'C-01', 'C-02', 'IP-98'), 'Risk area: ').slice(0, 1))
+        .toEqual(['Risk area: IP-98']);
+    });
+  });
+
+  it.each(SEAL_FORMATS)('N-1 N-2: with stages sealed on different versions (%s), a card names areas and controls from the seal of the stage it reads, not from the chosen one', (format) => {
+    // The newest listed version, so that a name taken from the newest one instead of the seal's own shows as well.
+    const OTHER = '0.0.3-fixture';
+    /** `snap`, whose one named stage stays on 0.0.1-fixture, with `chosen` sealed on the other version and chosen for the document. */
+    const chosenElsewhere = (snap: DocumentSnapshot, chosen: Stage): DocumentSnapshot => {
+      Object.assign(snap.stages[chosen] as object, { manifest: { format, content: { semver: OTHER }, decisions: [] } });
+      return { ...snap, reviewStage: chosen, chosen: snap.stages[chosen] as DocumentSnapshot['chosen'] };
+    };
+    const areaName = (id: string) => (content.areas.get(id) as { name: string }).name;
+    running.renamedVersion = OTHER;
+    try {
+      expect(loadContent(OTHER).controls.get('C-02')?.name).toBe(running.versionName);
+      const model = chosenElsewhere(withMitigations(format, '0.0.1-fixture'), 'pre-processing');
+      expect(printedLines(modelCardMap, 'model_card', model, 'Risk area: ')).toEqual([`Risk area: ${areaName('IP-01')} (IP-01)`, `Risk area: ${areaName('IP-02')} (IP-02)`]);
+      expect(cardControls(model)).toEqual([followedLine('C-02', sealedName('C-02'))]);
+      const data = chosenElsewhere(sealedIn(format, '0.0.1-fixture', 'pre-processing', 'Q-PP-09', teamFinding('pre-processing', 'PP-02')), 'in-processing');
+      expect(printedLines(dataCardMap, 'data_card', data, 'Risk area: ')).toEqual([`Risk area: ${areaName('PP-02')} (PP-02)`]);
+    } finally { running.renamedVersion = null; }
+  });
+
+  it('N-3: a first-format seal on a version not listed here prints the running names; a second-format one is refused', () => {
+    whileRunningDiffers({ renamedControls: ['C-02'], renamedAreas: ['IP-01'] }, () => {
+      const snap = withMitigations('makrai.seal/1', '9.9.9');
+      expect(cardControls(snap)).toEqual([followedLine('C-02', running.renamedTo)]);
+      expect(printedLines(modelCardMap, 'model_card', snap, 'Risk area: ')[0]).toBe(`Risk area: ${running.renamedTo} (IP-01)`);
+      expect(() => resolveFields(modelCardMap, { ...withMitigations('makrai.seal/2', '9.9.9'), documentType: 'model_card' }, {})).toThrow('unknown_content_version');
     });
   });
 });

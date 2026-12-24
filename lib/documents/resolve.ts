@@ -480,13 +480,12 @@ function typedPart(entry: FieldMapEntry, structured: 'ethics_approval' | undefin
 const NONE = 'None';
 
 /**
- * A risk area as a document prints it: its name, then its code; the code alone when the content has no
- * name. The name comes from the running content, as it always has, except in the area layout, which reads its own content (the
- * seal's version) first.
+ * A risk area as a document prints it: its name, then its code; the code alone when no content read here names it.
+ * The name comes from `namingContent` (a sealed stage's own content version), else from the running content.
  */
-function areaText(snap: DocumentSnapshot, id: string | null, layout: LoadedContent | null): string {
+function areaText(snap: DocumentSnapshot, id: string | null, sealed: SnapshotStage): string {
   if (id === null) return 'none';
-  const name = layout?.areas.get(id)?.name ?? running(snap).areas.get(id)?.name;
+  const name = namingContent(sealed, snap)?.areas.get(id)?.name ?? running(snap).areas.get(id)?.name;
   return name === undefined ? id : wordsThenCode(name, id);
 }
 
@@ -508,9 +507,23 @@ function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
 }
 
 /**
+ * The content a document takes a stage's area and control names from before the running content: a sealed stage's own version
+ * (`sealContentOf`), so two documents made from one seal carry the same names whenever they are made; null for a draft, which follows
+ * the screens and reads the running content. The running name is still printed, with nothing to mark it, for a `/1` seal on a version
+ * this deployment does not list, and for a control, or an area under a `/1` seal, that the seal's version does not hold (an area a
+ * `/2` seal's version does not hold: `riskAreaLine`).
+ */
+function namingContent(sealed: SnapshotStage, snap: DocumentSnapshot): LoadedContent | null {
+  switch (snap.provenance.kind) {
+    case 'sealed': return sealContentOf(sealed);
+    case 'draft': return null;
+  }
+}
+
+/**
  * The content the area layout of a stage reads: a sealed stage's own content version, a draft's running
- * content, when that content uses area findings; null otherwise, and the stage prints as it did before the findings release (every
- * `/1` seal does: its content predates area findings).
+ * content, when that content uses area findings; null otherwise, and the stage prints in the layout used before the findings
+ * release (every `/1` seal does: its content predates area findings), with its own version's names (`namingContent`).
  */
 function layoutOf(sealed: SnapshotStage, snap: DocumentSnapshot): LoadedContent | null {
   let c: LoadedContent | null;
@@ -574,9 +587,9 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
 /**
  * "Risk area:" of a finding. An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
  * document: the seal's own content; an area it no longer holds is named from the newest listed content holding it, marked
- * retired; one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`, as before.
+ * retired; one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`.
  */
-function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot, layout: LoadedContent | null): string {
+function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot): string {
   if (f.source === 'area') return `Risk area: ${areaFindingText(f, sealed, snap)}`;
   if (snap.provenance.kind === 'sealed' && sealed.manifest.format === 'makrai.seal/2' && area !== null) {
     const own = sealContentOf(sealed)?.areas.get(area);
@@ -587,7 +600,7 @@ function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage
     if (then === undefined) throw new FindingIntegrityError(`documents: finding ${f.id}: no listed content names area ${area}`);
     return `Risk area: ${FINDINGS_COPY.finding.areaRetired(wordsThenCode(then.name, area))}`;
   }
-  return `Risk area: ${areaText(snap, area, layout)}`;
+  return `Risk area: ${areaText(snap, area, sealed)}`;
 }
 
 /**
@@ -658,7 +671,8 @@ function inAreaOrder(items: readonly SealedFinding[], sealed: SnapshotStage, lay
  * the question's current wording, beside its code. Any other failure to read content is a fault and is thrown.
  */
 function sealedQuestionWords(sealed: SnapshotStage, snap: DocumentSnapshot, questionId: string): string {
-  // A stored seal's manifest always names its content (trustedManifest checks it); a snapshot built by hand may not, and reads as unlisted.
+  // A stored seal's manifest names its content: the seal builder writes it, and trustedManifest checks only that `content` is an object.
+  // A snapshot built by hand may not, and reads as unlisted.
   const semver = (sealed.manifest as Partial<SealManifest>).content?.semver;
   let content: LoadedContent | null = null;
   try {
@@ -842,7 +856,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
     let head: string[];
     switch (f.source) {
       case 'area':
-        head = [AREA_FINDING_SOURCE, riskAreaLine(f, f.riskArea, sealed, snap, layout)];
+        head = [AREA_FINDING_SOURCE, riskAreaLine(f, f.riskArea, sealed, snap)];
         break;
       case 'shortfall': case 'team': {
         const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
@@ -851,7 +865,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
         const shortfall = f.source === 'shortfall' && f.questionId !== null;
         // In the area layout an earlier finding is printed under its question's primary area in the layout content.
         const area = earlierFindingArea(f, layout) ?? f.riskArea;
-        head = [`Source: ${origin}`, riskAreaLine(f, area, sealed, snap, layout),
+        head = [`Source: ${origin}`, riskAreaLine(f, area, sealed, snap),
           ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`])];
         break;
       }
@@ -884,12 +898,15 @@ function mitigationWhat(m: MitigationVersionView, snap: DocumentSnapshot): strin
   return textOf(snap, 'mitigation_versions', m.id, 'what', m.what);
 }
 
-/** One mitigation as a document prints it: what, owner, due date, then the control it follows. `sources` takes the rows the text came from. */
-function mitigationLines(m: MitigationVersionView, snap: DocumentSnapshot, sources: RowRef[]): string[] {
+/**
+ * One mitigation as a document prints it: what, owner, due date, then the control it follows, named as `areaText` names an
+ * area. `sealed` is the stage whose seal lists the finding; `sources` takes the rows the text came from.
+ */
+function mitigationLines(m: MitigationVersionView, sealed: SnapshotStage, snap: DocumentSnapshot, sources: RowRef[]): string[] {
   sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' });
   const lines = [mitigationWhat(m, snap), assignedToLine(m.owner.name), `Due: ${formatDay(m.dueDate)}`];
   if (m.followsControl !== null) {
-    const control = running(snap).controls.get(m.followsControl);
+    const control = namingContent(sealed, snap)?.controls.get(m.followsControl) ?? running(snap).controls.get(m.followsControl);
     lines.push(`Control followed: ${m.followsControl}${control === undefined ? '' : ` ${control.name}`}`);
   }
   return lines;
@@ -927,7 +944,7 @@ function currentMitigations(sealed: SnapshotStage, snap: DocumentSnapshot): Reso
     const blocks = mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, j) => {
       const status = word(MITIGATION_STATUS_WORD, m.status, 'mitigation status');
       const late = isOverdue({ status: m.status, dueDate: m.dueDate }, finding.state, snap.today) ? ' (overdue)' : '';
-      const [what, ...rest] = mitigationLines(m, snap, sources);
+      const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
       return [`Mitigation ${j + 1}: ${what}`, ...rest, `Status: ${status}${late}`].join('\n');
     });
     return [`${i + 1}. ${findingTitle(finding, sealed, snap)}`, ...(blocks.length === 0 ? ['Mitigations: None'] : blocks)].join('\n');
@@ -952,7 +969,7 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
   // The plan's findings list above already says None or holds the findings; an empty list under the same field prints nothing.
   if (done.length === 0 && plan) return part({ sources, stageKeys: [stageKey(sealed)] });
   const text = done.length === 0 ? NONE : done.map(({ finding, m }, i) => {
-    const [what, ...rest] = mitigationLines(m, snap, sources);
+    const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
     const lines = [`${i + 1}. ${what}`, ...(plan ? [`Finding: ${findingTitle(finding, sealed, snap)}`] : []), ...rest];
     if (plan) sources.push(...titleSourceOf(finding));
     if (m.closureNote !== null || erasedAt(snap, 'mitigation_versions', m.id, 'closureNote') !== null) {
@@ -1171,12 +1188,11 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     const area = earlierFindingArea(finding, layout) ?? finding.riskArea;
     const controlsLine = (text: string) => (coverageOf(finding) === 'none_covered' ? FINDINGS_COPY.areas.noControlCovers : text);
     if (area !== null) {
-      return [findingTitle(finding, s, snap), riskAreaLine(finding, area, s, snap, layout), controlsLine(`Controls: ${listOf(names(controlsForArea(c, area)))}`)];
+      return [findingTitle(finding, s, snap), riskAreaLine(finding, area, s, snap), controlsLine(`Controls: ${listOf(names(controlsForArea(c, area)))}`)];
     }
     const q = finding.questionId as string;
     const { first, rest } = controlsForQuestion(c, q, []);
-    // In the area layout the names come from the layout's content, so in a seal a later rename does not reach them; with no layout they are the running names.
-    const areas = questionAreaIds(c, q).map((a) => areaText(snap, a, layout));
+    const areas = questionAreaIds(c, q).map((a) => areaText(snap, a, s));
     return [findingTitle(finding, s, snap), `Risk areas of question ${q}: ${listOf(areas)}`, controlsLine(`Controls: ${listOf(names([...first, ...rest]))}`)];
   });
   const text = blocks.length === 0 ? NONE : blocks.map((b, i) => [`${i + 1}. ${b[0]}`, ...b.slice(1)].join('\n')).join('\n\n');
