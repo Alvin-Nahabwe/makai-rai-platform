@@ -338,8 +338,9 @@ export function acceptRiskFormErrors(v: {
 }
 
 /**
- * The accepter as the finding's label will name them: the person or the role alone, exactly as `acceptedByName`
- * (lib/findings/labels.ts) prints it on the page. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
+ * The accepter's name as stored: the person's name or the outside role's label, as `acceptedByName` (lib/findings/labels.ts) gives it
+ * to the finding page's header. The label gives the same name with its direction controls stripped (`accepterLine`). What follows the
+ * name is `accepterClause`'s. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
  */
 function whoText(choice: Decider, names: ReadonlyMap<string, string>): string {
   return choice.kind === 'member' ? names.get(choice.userId) ?? FINDINGS_COPY.acceptRisk.aMember : OUTSIDE_ROLE_LABELS[choice.role];
@@ -382,7 +383,7 @@ export function activeUpload(status: MitigationStatus, upload: { uploading: stri
   return status === 'done' ? upload : { uploading: [], failed: [] };
 }
 
-/** The accepter as the label names them: a member's name, or the role alone. A view wraps this in <bdi>. */
+/** The accepter's name as stored (`whoText`): a member's name, or the outside role's label. A view wraps this in <bdi> and puts `accepterClause` after it. */
 export function acceptedWho(choice: Decider, names: ReadonlyMap<string, string>): string {
   return whoText(choice, names);
 }

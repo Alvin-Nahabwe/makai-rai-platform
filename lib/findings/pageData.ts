@@ -1,3 +1,4 @@
+import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { FindingIntegrityError, areaControls, areaTier, controlChoice, controlCoverage, placeEarlierFinding, type ControlCoverage } from '@/lib/findings/lines';
 import { usesAreaFindings } from '@/lib/content/findingFields';
@@ -258,7 +259,7 @@ const needsLines = (f: Pick<FindingView, 'source' | 'state'>, running: LoadedCon
 type ClosingInfo = { reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string } | { reason: 'area_in_place'; lines: AreaLineRef[] };
 
 function itemOf(
-  f: FindingView, version: VersionInfo | undefined, accepted: Pick<AcceptedRiskView, 'acceptedBy'> | null,
+  f: FindingView, version: VersionInfo | undefined, accepted: Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null,
   closing: ClosingInfo | undefined, closedByRecord: boolean, placement: Placement,
 ): FindingListItem {
   const { areaOrder: _areaOrder, ...placed } = placement;
@@ -360,8 +361,8 @@ async function closedByRecords(ctx: OrgContext, closed: readonly FindingView[]):
 }
 
 /** The current accepted risk of each finding (the highest findingSeq above its latest reopen, 5.3 item 11 rule 2) as the S-14 label needs it, in one read. */
-async function currentAcceptedRisks(ctx: OrgContext, ids: readonly string[]): Promise<Map<string, Pick<AcceptedRiskView, 'acceptedBy'> | null>> {
-  const out = new Map<string, Pick<AcceptedRiskView, 'acceptedBy'> | null>();
+async function currentAcceptedRisks(ctx: OrgContext, ids: readonly string[]): Promise<Map<string, Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null>> {
+  const out = new Map<string, Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null>();
   if (ids.length === 0) return out;
   return withOrg(ctx, async (tx) => {
     const [risks, reopens] = await Promise.all([
@@ -375,7 +376,7 @@ async function currentAcceptedRisks(ctx: OrgContext, ids: readonly string[]): Pr
       if (current === undefined) { out.set(id, null); continue; }
       const user = current.acceptedByUserId === null ? undefined : refs.get(current.acceptedByUserId);
       const by: AcceptedRiskView['acceptedBy'] | null = current.acceptedByRole !== null ? { kind: 'outside_role', role: current.acceptedByRole as OutsideRole } : user === undefined ? null : { kind: 'member', user };
-      out.set(id, by === null ? null : { acceptedBy: by });
+      out.set(id, by === null ? null : { acceptedBy: by, accepterRole: current.accepterRole });
     }
     return out;
   });
@@ -516,7 +517,8 @@ export interface FindingPageData {
   /** The ids of this finding's mitigations whose owner cannot act (`ownerCannotAct`). */
   ownerCannotAct: string[];
   owners: UserRef[];
-  members: UserRef[];
+  /** The active members with the role each holds now, for the acceptance form's preview. */
+  members: Array<UserRef & { role: OrgRole }>;
   /** The controls a new mitigation of this finding may follow: `controlChoice`, the list the server accepts. */
   controls: Array<{ id: string; name: string }>;
   /** Every control of the running content, by id, to name a stored `followsControl` outside `controls` (it is kept on update). */
@@ -647,7 +649,7 @@ export async function loadFindingPage(
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
   const lines = await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
-    const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true } });
+    const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true, role: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);
     const self = refs.get(identity.userId);
     // The signed-in account has a user row (accounts are scrubbed, never deleted, FR-EXP-03); ids only in the message.
@@ -656,7 +658,7 @@ export async function loadFindingPage(
       versions: await versionsOf(tx, [detail.decisionVersionId]),
       decisions: await closureDecisions(tx, detail.mitigations.filter(isClosingRecord).map((m) => m.current.closureDecisionVersionId)),
       closingVersion: closing === undefined ? null : await closingVersionOf(tx, closing.decisionVersionId),
-      members: memberRows.map((m) => refs.get(m.userId)).filter((r): r is UserRef => r !== undefined)
+      members: memberRows.flatMap((m) => { const ref = refs.get(m.userId); return ref === undefined ? [] : [{ ...ref, role: m.role }]; })
         .sort((x, y) => x.name.localeCompare(y.name) || x.userId.localeCompare(y.userId)),
       viewer: { userId: self.userId, name: self.name },
     };

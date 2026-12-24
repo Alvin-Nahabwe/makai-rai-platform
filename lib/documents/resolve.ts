@@ -10,6 +10,7 @@ import type { SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup } from '@/lib/content/suggestions';
+import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { FindingIntegrityError, areaTier, controlCoverage, placeEarlierFinding, type ControlCoverage } from '@/lib/findings/lines';
@@ -954,7 +955,6 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
   const sources: RowRef[] = [];
   const text = risks.length === 0 ? NONE : risks.map(({ finding, acceptedRisk }, i) => {
     const r = acceptedRisk as NonNullable<typeof acceptedRisk>;
-    const who = r.acceptedBy.kind === 'member' ? r.acceptedBy.user.name : ROLE_LABEL[r.acceptedBy.role];
     let name: string;
     switch (finding.source) {
       // An area finding is named by its area where a finding title is printed today; it has no title row.
@@ -968,7 +968,7 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
       }
       default: return unknownFindingSource(finding.source, 'resolveAcceptedRisks');
     }
-    const lines = [`${i + 1}. ${name}`, `Accepted by: ${who}`];
+    const lines = [`${i + 1}. ${name}`, `Accepted by: ${accepterLine(r)}`];
     if (r.acceptedBy.kind === 'outside_role') lines.push(outsideRoleSentence(r.enteredBy.name, r.acceptedBy.role));
     lines.push(`Reason: ${textOf(snap, 'accepted_risks', r.id, 'reason', r.reason)}`);
     sources.push({ sourceTable: 'accepted_risks', sourceId: r.id, field: 'reason' });

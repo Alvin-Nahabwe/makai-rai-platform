@@ -26,6 +26,18 @@ interface ChangedField { output: number; fieldId: string; label: string; text: s
  * it here; a field that prints what v0.12.0 printed fails the test, so an entry cannot stay after its reason is gone.
  */
 const CHANGED_SINCE: readonly ChangedField[] = [
+  // Step 0, R4: a member who accepted a risk is named with the organisation role stored at the time. Outputs 2 and 3 name an outside role alone.
+  { output: 0, fieldId: 'MP-06', label: 'Accepted risks', text: [
+    '1. Finding on the question: Have you identified all stakeholders who are directly or indirectly affected by the AI system? (Q-PP-03)',
+    'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time',
+    'Reason: Out of budget this year',
+    'To be checked again on: 1 Jun 2099',
+    '',
+    '2. Fixture title 7',
+    'Accepted by: Ethics committee',
+    'Recorded by Fixture seal1 owner 0 as a decision of the ethics committee. The ethics committee did not enter it in the platform.',
+    'Reason: Fixture reason 8',
+  ].join('\n') },
   // Step 0, R5: the findings part opens with a sentence, and MC-23 has a new label.
   { output: 1, fieldId: 'DC-23', label: "Could the dataset's make-up harm future uses? Which bias checks were run, and what did they show?", text: [
     'Not recorded',
@@ -43,7 +55,21 @@ const CHANGED_SINCE: readonly ChangedField[] = [
 ];
 
 /**
- * The first line of each PDF page of the documents with changed fields, so that where their pages break is still held. A longer field
+ * The one PDF line a changed field alters where it moves nothing else: every other line of every page is compared exactly. Keyed as `output` above.
+ */
+const CHANGED_LINE: Readonly<Record<number, { page: number; line: number; was: string; is: string }>> = {
+  0: { page: 1, line: 11, was: 'Accepted by: Fixture seal1 owner 0', is: 'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time' },
+};
+
+/** The v0.12.0 pages of `o` with `change`'s one line put in place of the old, which must stand there and nowhere else. */
+function expectedPages(o: Seal1Output, change: { page: number; line: number; was: string; is: string }): string[][] {
+  const at = o.pages.flatMap((runs, page) => runs.flatMap((run, line) => (run === change.was ? [{ page, line }] : [])));
+  expect(at, 'the changed line stands once in the v0.12.0 pages').toEqual([{ page: change.page, line: change.line }]);
+  return o.pages.map((runs) => runs.map((run) => (run === change.was ? change.is : run)));
+}
+
+/**
+ * The first line of each PDF page of the other documents with changed fields, so that where their pages break is still held. A longer field
  * moves the breaks after it: v0.12.0 started page 3 of the data card and of the model card on another line. Keyed as `output` above.
  */
 const PAGE_STARTS: Readonly<Record<number, readonly string[]>> = {
@@ -144,6 +170,7 @@ describe.each<FixtureSemver>(['0.0.1-fixture', '0.0.3-fixture'])('a v0.12.0 /1 s
       expect(got.resolved, at).toEqual(expected.resolved);
       expect(got.plainText, at).toBe(expected.plainText);
       if (changes.length === 0) expect(got.pages, at).toEqual(o.pages);
+      else if (CHANGED_LINE[i] !== undefined) expect(got.pages, at).toEqual(expectedPages(o, CHANGED_LINE[i]));
       else {
         expect(pdfWords(got.pages), at).toEqual(expectedPdfWords(o, changes));
         expect(got.pages.map((page) => page[0]), `${at}: the first line of each page`).toEqual(PAGE_STARTS[i]);

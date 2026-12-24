@@ -1,4 +1,5 @@
 import type { AcceptedRiskView, AreaFindingSummary, FindingView } from '@/types/api';
+import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, FindingState, Stage, StoredDecisionStatus } from '@/types/record';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
 import { answerLabel } from '@/lib/question/answerWords';
@@ -6,6 +7,8 @@ import { termPattern } from '@/lib/vocabulary/firstUse';
 import type { ContentQuestion } from '@/types/content';
 import { formatDay } from '@/lib/format/dates';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { REVIEW_COPY } from '@/lib/review/copy';
+import { stripBidiControls } from '@/lib/text/bidi';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { FindingIntegrityError } from '@/lib/findings/lines';
@@ -25,22 +28,41 @@ export { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
 export const STAGE_NAMES: Readonly<Record<Stage, string>> = FINDINGS_COPY.stages;
 
 /**
- * The accepter as the label names them: the role or the person ALONE, with no marker, so
- * the label never nests parentheses. The marker ("(former member)", the outside role's) stays on the history line, which
- * keeps `deciderLabel(…, 'record')` (lib/decision/copy.ts). The accept form quotes this same form (`acceptedWho`).
+ * The accepter's name in the label: the person's name or the outside role's label, with no marker, so
+ * the label never nests parentheses. `accepterClause` gives what follows it. The marker ("(former member)", the outside role's) stays on
+ * the history line, which keeps `deciderLabel(…, 'record')` (lib/decision/copy.ts). The accept form names them the same way (`acceptedWho`).
  */
 export function acceptedByName(d: AcceptedRiskView['acceptedBy']): string {
   return d.kind === 'outside_role' ? OUTSIDE_ROLE_LABELS[d.role] : d.user.name;
 }
 
-/** "Open", "Closed by a mitigation", "Closed by an accepted risk (<who>)", "Withdrawn". `<who>` is `acceptedByName`. */
-export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRiskView, 'acceptedBy'> | null): string {
+/**
+ * What follows an accepter's name: the organisation role stored with the acceptance, or nothing for a member with no
+ * stored role and for an outside role (whose label is the name). Apart from the name, so markup can keep the name alone
+ * inside <bdi>: the name is the member's text, the clause is the application's. A value that is no role throws: it is never printed.
+ */
+export function accepterClause(kind: AcceptedRiskView['acceptedBy']['kind'], storedRole: OrgRole | null): string {
+  if (kind === 'outside_role' || storedRole === null) return '';
+  if (!Object.hasOwn(REVIEW_COPY.roleWords, storedRole)) throw new Error(`findings: no word for the accepter's role "${storedRole}"`);
+  return FINDINGS_COPY.labels.accepterRoleThen(REVIEW_COPY.roleWords[storedRole]);
+}
+
+/**
+ * The accepter as plain text: the name, then `accepterClause`. Plain text has no <bdi> between the two, so the name's bidi
+ * controls are removed: one left in would turn the direction of the role after it.
+ */
+export function accepterLine(a: Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'>): string {
+  return stripBidiControls(acceptedByName(a.acceptedBy)) + accepterClause(a.acceptedBy.kind, a.accepterRole);
+}
+
+/** "Open", "Closed by a mitigation", "Closed by an accepted risk (<who>)", "Withdrawn". `<who>` is `accepterLine`. */
+export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null): string {
   switch (state) {
     case 'open': return FINDINGS_COPY.labels.open;
     case 'closed_mitigation': return FINDINGS_COPY.labels.closedByMitigation;
     case 'withdrawn': return FINDINGS_COPY.labels.withdrawn;
     case 'closed_accepted_risk':
-      return accepted === null ? FINDINGS_COPY.labels.closedByAcceptedRisk : FINDINGS_COPY.labels.closedByAcceptedRiskBy(acceptedByName(accepted.acceptedBy));
+      return accepted === null ? FINDINGS_COPY.labels.closedByAcceptedRisk : FINDINGS_COPY.labels.closedByAcceptedRiskBy(accepterLine(accepted));
   }
 }
 

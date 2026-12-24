@@ -128,6 +128,8 @@ export const FINDINGS_COPY = Object.freeze({
     closed: 'Closed',
     withdrawn: 'Withdrawn',
     closedByAcceptedRisk: 'Closed by an accepted risk',
+    /** After an accepter's name: the organisation role stored with the acceptance, said to be the role at the time. */
+    accepterRoleThen: (roleWord: string): string => `, ${roleWord} in the organisation at the time`,
     closedByAcceptedRiskBy: (who: string): string => `Closed by an accepted risk (${who})`,
     noStatus: 'No status',
     raisedByTeam: 'Raised by the team',

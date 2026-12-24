@@ -365,7 +365,7 @@ function charactersIn(files: string[]): Map<number, string> {
 const LIB_NOT_COPY: Record<string, string> = {
   'lib/claims/pattern.ts': 'U+2010-2011,U+2015,U+2019', // the product-claims regexes and their test strings
   'lib/data/tenant.ts': 'U+2019', // the text of an Error thrown to a developer, never rendered
-  'lib/evidence/format.ts': 'U+202A-202E,U+2066-2069', // BIDI_CONTROLS, the regex that strips them
+  'lib/text/bidi.ts': 'U+202A-202E,U+2066-2069', // BIDI_CONTROLS, the regex that strips them (re-exported by lib/evidence/format.ts)
   'lib/legal/registry.ts': 'U+FEFF', // the check that a legal text does not start with a byte order mark
 };
 
@@ -600,10 +600,12 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
   });
 
   it('(harness) a rest-range character added to the copy of a LIB_NOT_COPY file is reported; its excused code points are not', () => {
-    const f = 'lib/evidence/format.ts';
+    const f = 'lib/text/bidi.ts';
     const real = readFileSync(f, 'utf8');
     expect(restOnlyCopy([[f, real]])).toEqual([]);
     expect(restOnlyCopy([[f, `${real}\nexport const label = 'Office document \u00e9';\n`]])).toEqual([`U+00E9 ${f}`]);
+    // The module that re-exports the regex is excused nothing: a control typed into it is reported.
+    expect(restOnlyCopy([['lib/evidence/format.ts', "const name = 'Ev\\u202Eil';"]])).toEqual(['U+202E lib/evidence/format.ts']);
     // The same character outside the file's excused code points is reported for every other excluded file too.
     expect(restOnlyCopy([['lib/data/tenant.ts', "throw new Error('can\u2019t \u00a9');"]])).toEqual(['U+00A9 lib/data/tenant.ts']);
   });

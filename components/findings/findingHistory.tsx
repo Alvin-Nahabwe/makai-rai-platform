@@ -3,6 +3,7 @@ import { deciderLabel } from '@/lib/decision/copy';
 import { formatDay } from '@/lib/format/dates';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { accepterClause } from '@/lib/findings/labels';
 import type { FindingPageData } from '@/lib/findings/pageData';
 
 /**
@@ -46,7 +47,7 @@ export function historyOf(d: FindingPageData): HistoryEntry[] {
   }
   for (const r of f.acceptedRisks) {
     out.push({ seq: r.findingSeq, at: r.receivedAt, by: r.enteredBy.name,
-      text: <>{M.riskAcceptedBy} <bdi>{deciderLabel(r.acceptedBy, '', 'record')}</bdi>{r.reason === null ? '.' : <>: <bdi>{r.reason}</bdi></>}</> });
+      text: <>{M.riskAcceptedBy} <bdi>{deciderLabel(r.acceptedBy, '', 'record')}</bdi>{accepterClause(r.acceptedBy.kind, r.accepterRole)}{r.reason === null ? '.' : <>: <bdi>{r.reason}</bdi></>}</> });
   }
   return out.sort((x, y) => x.seq - y.seq);
 }

@@ -112,7 +112,7 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   },
   title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, stateLabel: FINDINGS_COPY.labels.open, questionText: null,
   version: null, contentSemver: '0.0.1-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
-  owners: [user], members: [user], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
+  owners: [user], members: [{ ...user, role: 'owner' }], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
   canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, ...over,
 });
 const findingPage = (d: FindingPageData) => renderToStaticMarkup(<FindingPageView data={d} />);

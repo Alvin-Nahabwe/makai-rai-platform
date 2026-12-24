@@ -19,7 +19,7 @@ import { SealMarker } from '@/components/review/SealMarker';
 import { ListLink } from '@/components/ui/ListLink';
 import { onlyRolesCanText } from '@/lib/findings/messages';
 import { formatDay } from '@/lib/format/dates';
-import { acceptedByName, cancelReasonText, overdueLabel, STAGE_NAMES } from '@/lib/findings/labels';
+import { acceptedByName, accepterClause, cancelReasonText, overdueLabel, STAGE_NAMES } from '@/lib/findings/labels';
 import { markTerms } from '@/components/review/markTerms';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
@@ -181,7 +181,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';
   const closing = d.closeByDecision;
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
-    ? <>{F.acceptedHeaderStart}<bdi>{acceptedByName(f.acceptedRisk.acceptedBy)}</bdi>{F.acceptedHeaderOn(formatDay(f.acceptedRisk.receivedAt))}{f.acceptedRisk.lookAgainOn === null ? '' : F.checkAgainOn(formatDay(f.acceptedRisk.lookAgainOn))}</>
+    ? <>{F.acceptedHeaderStart}<bdi>{acceptedByName(f.acceptedRisk.acceptedBy)}</bdi>{accepterClause(f.acceptedRisk.acceptedBy.kind, f.acceptedRisk.accepterRole)}{F.acceptedHeaderOn(formatDay(f.acceptedRisk.receivedAt))}{f.acceptedRisk.lookAgainOn === null ? '' : F.checkAgainOn(formatDay(f.acceptedRisk.lookAgainOn))}</>
     : null;
   // The area's controls: before the mitigations on an area or earlier finding, with "Use this control", after them on a team finding.
   const ways = waysArea === null ? null : (
@@ -273,7 +273,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
           cannotAccept={d.canAccept ? null : d.archived ? null : onlyRolesCanText('risk:accept')}
           cannotReopen={d.archived ? null : onlyRolesCanText('finding:reopen')}
           acceptForm={d.canAccept && (f.state === 'open' || f.state === 'closed_accepted_risk') ? (
-            <AcceptRiskForm key={`${f.state}:${f.acceptedRisk?.id ?? 'none'}`} orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} members={d.members} viewer={d.viewer}
+            <AcceptRiskForm key={`${f.state}:${f.acceptedRisk?.id ?? 'none'}:${f.acceptedRisks.length}`} orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} members={d.members} viewer={d.viewer}
               mode={f.state === 'open' ? 'accept' : 'keep_accepted'} />
           ) : null}
         />
