@@ -463,7 +463,7 @@ const NONE = 'None';
  * name. The name comes from the running content, as it always has, except in the area layout, which reads its own content (the
  * seal's version) first.
  */
-function areaText(snap: DocumentSnapshot, id: string | null, layout: LoadedContent | null = null): string {
+function areaText(snap: DocumentSnapshot, id: string | null, layout: LoadedContent | null): string {
   if (id === null) return 'none';
   const name = layout?.areas.get(id)?.name ?? running(snap).areas.get(id)?.name;
   return name === undefined ? id : wordsThenCode(name, id);
@@ -1154,7 +1154,8 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     }
     const q = finding.questionId as string;
     const { first, rest } = controlsForQuestion(c, q, []);
-    const areas = questionAreaIds(c, q).map((a) => areaText(snap, a));
+    // In the area layout the names come from the layout's content, so in a seal a later rename does not reach them; with no layout they are the running names.
+    const areas = questionAreaIds(c, q).map((a) => areaText(snap, a, layout));
     return [findingTitle(finding, s, snap), `Risk areas of question ${q}: ${listOf(areas)}`, controlsLine(`Controls: ${listOf(names([...first, ...rest]))}`)];
   });
   const text = blocks.length === 0 ? NONE : blocks.map((b, i) => [`${i + 1}. ${b[0]}`, ...b.slice(1)].join('\n')).join('\n\n');

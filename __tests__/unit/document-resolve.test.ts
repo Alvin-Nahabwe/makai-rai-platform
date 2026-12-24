@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DecisionVersionRow, OutsideRole, ScopeAnswer, Stage, StoredDecisionStatus } from '@/types/record';
 import { STAGES } from '@/types/record';
 import type { ContentRef, EvidenceItemView, UserRef } from '@/types/api';
 import type { FieldMap, FieldMapEntry } from '@/types/documents';
 import type { LoadedContent } from '@/types/content';
-import { loadContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { notApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import {
@@ -14,6 +14,20 @@ import {
 } from '@/lib/documents/resolve';
 import { formatFingerprint } from '@/lib/seal/format';
 import { claimMatches } from '@/lib/claims/pattern';
+
+// Two cases give areas another name in the running content than in the content a seal was made on; every other case reads the fixture as it is.
+const running = vi.hoisted(() => ({ renamedAreas: [] as string[], renamedTo: 'Renamed in running content' }));
+vi.mock('@/lib/content/loader', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/content/loader')>();
+  return {
+    ...actual,
+    runningContent: () => {
+      const c = actual.runningContent();
+      if (running.renamedAreas.length === 0) return c;
+      return { ...c, areas: new Map([...c.areas].map(([id, area]) => [id, running.renamedAreas.includes(id) ? { ...area, name: running.renamedTo } : area])) };
+    },
+  };
+});
 
 const content: LoadedContent = loadContent('0.0.1-fixture');
 const dataCardMap: FieldMap = loadFieldMap('data_card');
@@ -590,22 +604,33 @@ describe('Step A: the form\'s print line agrees with the documents (fix round 1,
 
 import { GATE_DERIVED_NA, decidedByLine, decisionSource, evidenceFileLine, fileErasedLine, findingOnQuestion, fromQuestion, noDecisionLine, outsideRoleLine, personalDataAnswerLine, docTextErasedLine } from '@/lib/documents/copy';
 
+// Shared by the two blocks below: a plan's field map, a finding the team raised, and a stage sealed on a named content version.
+const mitigationPlanMap: FieldMap = loadFieldMap('mitigation_plan');
+
+const teamFinding = (stage: Stage, riskArea: string) => ({
+  finding: {
+    id: `f-${riskArea}`, projectId: 'p', stage, source: 'team' as const, questionId: null, decisionVersionId: null, riskArea, title: `Gap in ${riskArea}`,
+    description: 'Recall is lower for children.', raisedBy: user('Amina N.'), raisedAt: '2026-10-01T00:00:00.000Z', state: 'open' as const,
+    openMitigations: 0, hasNoMitigation: true, overdueMitigations: 0,
+  },
+  mitigations: [], acceptedRisk: null, events: [],
+});
+/** A stage sealed on `semver` whose one answer, `questionId`, is Partly, holding `findings`. */
+const sealedOn = (semver: string, stage: Stage, questionId: string, ...findings: unknown[]): DocumentSnapshot => {
+  const snap = snapshot({ [questionId]: decision({ status: 'partly' }) }, { reviewStage: stage });
+  Object.assign(snap.stages[stage] as object, { findings, manifest: { content: { semver }, decisions: [] } });
+  return snap;
+};
+const AREA_CONTENT = '0.0.3-fixture';
+/** Whether a content version has area findings: some question names its primary area. */
+const hasAreaFindings = (c: LoadedContent) => [...c.questions.values()].some((q) => q.primaryArea !== undefined);
+
 describe('the opening sentence of a findings field (step 0, R5)', () => {
   // Written out here, not read from the maps: a test that took its words from the map would accept any words.
   const MC23_PREFACE = "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.";
   const DC23_PREFACE = "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.";
   const MC23_NO_FINDING = 'No open or closed finding is listed here.';
   const DC23_NO_FINDING = 'No finding is listed here.';
-  const mitigationPlanMap: FieldMap = loadFieldMap('mitigation_plan');
-
-  const teamFinding = (stage: Stage, riskArea: string) => ({
-    finding: {
-      id: `f-${riskArea}`, projectId: 'p', stage, source: 'team' as const, questionId: null, decisionVersionId: null, riskArea, title: `Gap in ${riskArea}`,
-      description: 'Recall is lower for children.', raisedBy: user('Amina N.'), raisedAt: '2026-10-01T00:00:00.000Z', state: 'open' as const,
-      openMitigations: 0, hasNoMitigation: true, overdueMitigations: 0,
-    },
-    mitigations: [], acceptedRisk: null, events: [],
-  });
   /** `snap` with one open team finding in each of `areas` of `stage`. */
   const withTeamFindings = (snap: DocumentSnapshot, stage: Stage, ...areas: string[]): DocumentSnapshot => {
     (snap.stages[stage] as { findings: unknown }).findings = areas.map((a) => teamFinding(stage, a));
@@ -654,15 +679,6 @@ describe('the opening sentence of a findings field (step 0, R5)', () => {
     const f = teamFinding(stage, 'none');
     return { ...f, finding: { ...f.finding, id: `f-${questionId}`, source: 'shortfall' as const, questionId, decisionVersionId: `dv-${questionId}-1`, riskArea: null, title: null, description: null } };
   };
-  /** A stage sealed on `semver` whose one answer, `questionId`, is Partly, holding `findings`. */
-  const sealedOn = (semver: string, stage: Stage, questionId: string, ...findings: unknown[]): DocumentSnapshot => {
-    const snap = snapshot({ [questionId]: decision({ status: 'partly' }) }, { reviewStage: stage });
-    Object.assign(snap.stages[stage] as object, { findings, manifest: { content: { semver }, decisions: [] } });
-    return snap;
-  };
-  const AREA_CONTENT = '0.0.3-fixture';
-  /** Whether a content version has area findings: some question names its primary area. */
-  const hasAreaFindings = (c: LoadedContent) => [...c.questions.values()].some((q) => q.primaryArea !== undefined);
   const areasOf = (fieldMap: FieldMap, fieldId: string) =>
     fieldMap.fields.find((f) => f.fieldId === fieldId)?.sources.flatMap((s) => (s.kind === 'findings' ? s.areas ?? [] : [])) ?? [];
   const expectListedInPlan = (snap: DocumentSnapshot, questionId: string) => {
@@ -773,5 +789,51 @@ describe('the opening sentence of a findings field (step 0, R5)', () => {
     expect(part('findings', open, card()).text).toBe('None');
     expect(part('findings', open, withTeamFindings(card(), 'in-processing', 'IP-01')).text)
       .toBe(findingLines(1, 'IP-01').replace('\nStatus:', '\nRaised on: 1 Oct 2026\nStatus:'));
+  });
+});
+
+describe("MP-04 names a question's risk areas from the seal's own content (step 0, Task 7b)", () => {
+  /** An open finding the team raised from Q-PP-09's page: it names the question and the given risk area, or none. */
+  const raisedFromQuestion = (id: string, riskArea: string | null) => {
+    const f = teamFinding('pre-processing', 'none');
+    return { ...f, finding: { ...f.finding, id, questionId: 'Q-PP-09', riskArea, title: `Finding ${id}` } };
+  };
+  /** MP-04 of a pre-processing stage sealed on `semver` (in seal format `format`, when given), holding one finding with no risk area and one in PP-04. */
+  const mp04SealedOn = (semver: string, format?: string): string => {
+    const snap = sealedOn(semver, 'pre-processing', 'Q-PP-09', raisedFromQuestion('f-no-area', null), raisedFromQuestion('f-in-area', 'PP-04'));
+    if (format !== undefined) Object.assign((snap.stages['pre-processing'] as { manifest: object }).manifest, { format });
+    return text(resolveFields(mitigationPlanMap, { ...snap, documentType: 'mitigation_plan' }, {}), 'MP-04') as string;
+  };
+  const named = (c: LoadedContent, id: string) => `${(c.areas.get(id) as { name: string }).name} (${id})`;
+  /** Runs `check` while the running content gives both of Q-PP-09's areas another name. */
+  const withBothAreasRenamed = (check: () => void) => {
+    running.renamedAreas = ['PP-02', 'PP-04'];
+    try { check(); } finally { running.renamedAreas = []; }
+  };
+
+  it('a finding with no risk area lists its question\'s areas by the names of the content the seal was made on, not the running names', () => {
+    const sealed = loadContent(AREA_CONTENT);
+    expect(hasAreaFindings(sealed), 'the seal\'s content has the area layout').toBe(true);
+    withBothAreasRenamed(() => {
+      for (const id of ['PP-02', 'PP-04']) {
+        expect(runningContent().areas.get(id)?.name).toBe(running.renamedTo);
+        expect(sealed.areas.get(id)?.name).not.toBe(running.renamedTo);
+      }
+      const lines = mp04SealedOn(AREA_CONTENT, 'makrai.seal/2').split('\n');
+      // The control: a finding in PP-04 already names it from the seal's content.
+      expect(lines).toContain(`Risk area: ${named(sealed, 'PP-04')}`);
+      // The case: the finding with no risk area names both of its question's areas the same way.
+      expect(lines).toContain(`Risk areas of question Q-PP-09: ${named(sealed, 'PP-02')}; ${named(sealed, 'PP-04')}`);
+      expect(lines.join('\n')).not.toContain(running.renamedTo);
+    });
+  });
+
+  it('a seal on content with no area layout names the areas from the running content, as before', () => {
+    expect(hasAreaFindings(content)).toBe(false);
+    withBothAreasRenamed(() => {
+      const lines = mp04SealedOn('0.0.1-fixture').split('\n');
+      expect(lines).toContain(`Risk area: ${running.renamedTo} (PP-04)`);
+      expect(lines).toContain(`Risk areas of question Q-PP-09: ${running.renamedTo} (PP-02); ${running.renamedTo} (PP-04)`);
+    });
   });
 });
