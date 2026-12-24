@@ -299,14 +299,29 @@ export function contentStrings(bundle: Record<string, unknown>, dir: string, exc
   return out;
 }
 
-/** A field map's label and section of every field; anything else in its shape throws, naming the place. */
+/**
+ * Every text of its own a field map can print: each field's label and section, and the `preface` and `noneText` a source may carry.
+ * Anything else in its shape throws, naming the place.
+ */
 export function fieldMapTexts(file: string, json: string): TextUnit[] {
   const m = JSON.parse(json) as { fields?: unknown };
   if (!Array.isArray(m.fields)) throw new Error(`${file}: no "fields" list`);
-  return (m.fields as Array<Record<string, unknown>>).flatMap((x, i) => (['label', 'section'] as const).map((k) => {
-    if (typeof x[k] !== 'string') throw new Error(`${file}:fields[${i}].${k} is not text`);
-    return { where: `${file}:fields[${i}].${k}`, text: x[k] as string };
-  }));
+  const unit = (from: Record<string, unknown>, key: string, place: string): TextUnit => {
+    const text = from[key];
+    if (typeof text !== 'string') throw new Error(`${place}.${key} is not text`);
+    return { where: `${place}.${key}`, text };
+  };
+  return (m.fields as Array<Record<string, unknown>>).flatMap((field, i) => {
+    const place = `${file}:fields[${i}]`;
+    const own = ['label', 'section'].map((key) => unit(field, key, place));
+    if (!Array.isArray(field.sources)) throw new Error(`${place}.sources is not a list`);
+    const sentences = (field.sources as unknown[]).flatMap((source, n) => {
+      const at = `${place}.sources[${n}]`;
+      if (typeof source !== 'object' || source === null || Array.isArray(source)) throw new Error(`${at} is not an object`);
+      return ['preface', 'noneText'].filter((key) => Object.hasOwn(source, key)).map((key) => unit(source as Record<string, unknown>, key, at));
+    });
+    return [...own, ...sentences];
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

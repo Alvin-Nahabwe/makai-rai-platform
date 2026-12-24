@@ -815,7 +815,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
   // The mitigation plan prints every line of an area finding with its answer and tier; the cards its short lines only.
   const allLines = snap.documentType === 'mitigation_plan';
   const sources: RowRef[] = [];
-  const text = items.length === 0 ? NONE : items.map((sf, i) => {
+  const listing = items.length === 0 ? source.noneText ?? NONE : items.map((sf, i) => {
     const f = sf.finding;
     let head: string[];
     switch (f.source) {
@@ -839,6 +839,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
       ...(source.filter === 'open' ? [`Raised on: ${formatUtcDay(f.raisedAt)}`] : []),
       findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap), ...(f.source === 'area' ? lineTexts(f, sealed, layout, snap, allLines) : [])].join('\n');
   }).join('\n\n');
+  const text = source.preface === undefined ? listing : `${source.preface}\n${listing}`;
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
 

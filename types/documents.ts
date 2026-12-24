@@ -5,7 +5,9 @@ export type SourceStage = Stage | 'review';
 export type FieldSource =
   | { kind: 'record'; questionId: string; parts: RecordPart[] }
   | { kind: 'record_option'; questionId: string; option: string }
-  | { kind: 'findings'; stage: SourceStage; filter: 'all' | 'open' | 'open_and_closed' | 'closed_by_mitigation' | 'counts'; areas?: string[] }
+  // `preface` prints before the findings, `noneText` where "None" prints when there is none; `counts` prints numbers and takes neither.
+  | { kind: 'findings'; stage: SourceStage; filter: 'all' | 'open' | 'open_and_closed' | 'closed_by_mitigation'; areas?: string[]; preface?: string; noneText?: string }
+  | { kind: 'findings'; stage: SourceStage; filter: 'counts'; areas?: string[] }
   | { kind: 'mitigations'; stage: SourceStage; filter: 'current' | 'done' | 'counts' }
   | { kind: 'accepted_risks'; stage: SourceStage }
   | { kind: 'project'; field: string }

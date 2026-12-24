@@ -102,13 +102,27 @@ describe('preview and issue', () => {
     expect(row.issuedById).toBe(admin().userId);
     expect(row.documentType).toBe('data_card');
     expect(row.stageReviewId).toBe(ppReview);
-    expect(row.templateVersion).toBe('5.0.0');
+    expect(row.templateVersion).toBe('5.1.0');
     expect(value.seals.map((s) => s.sealId)).toContain(ppSeal);
     expect(value.sha256).toBe(row.sha256);
     expect(row.plainText).toContain('Data card');
     for (const t of row.typedFields as Array<{ fieldId: string; value: string; salt: string }>) expect(t.salt).toMatch(/^[0-9a-f]{32}$/);
     const links = await testDb.issuedDocumentSeal.findMany({ where: { documentId: value.id } });
     expect(links.map((l) => l.sealId).sort()).toEqual(value.seals.map((s) => s.sealId).sort());
+  });
+
+  it('A0-77 (step 0, R5): a new document of each type stores template version 5.1.0; one issued before keeps its version and bytes', async () => {
+    const pdf = Buffer.from('%PDF-1.7 issued before the change');
+    const [{ issuedAt }] = await testDb.$queryRaw<{ issuedAt: Date }[]>`SELECT date_trunc('second', clock_timestamp()) - interval '5 seconds' AS "issuedAt"`;
+    const before = await testDb.issuedDocument.create({ data: {
+      orgId: fx.org.id, projectId, stageReviewId: ppReview, sealId: ppSeal, documentType: 'data_card', templateVersion: '5.0.0', typedFields: [],
+      pdf, plainText: 'Issued before the change', sha256: createHash('sha256').update(pdf).digest('hex'), byteSize: pdf.length,
+      issuedById: admin().userId, issuedAt, requestId: randomUUID(), requestDigest: 'a'.repeat(64),
+    } });
+    const issued = [await issue(), await issueIp('model_card'), await issueIp('mitigation_plan')];
+    const stored = await testDb.issuedDocument.findMany({ where: { id: { in: issued.map((d) => d.value.id) } }, select: { documentType: true, templateVersion: true } });
+    expect(Object.fromEntries(stored.map((d) => [d.documentType, d.templateVersion]))).toEqual({ data_card: '5.1.0', model_card: '5.1.0', mitigation_plan: '5.1.0' });
+    expect(await testDb.issuedDocument.findUniqueOrThrow({ where: { id: before.id } })).toEqual(before);
   });
 
   it('FR-DOC-05 (G069): seals[0] is the home seal and the other stages follow in STAGES order', async () => {

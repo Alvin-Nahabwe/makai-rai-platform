@@ -1,7 +1,7 @@
 {
   "documentType": "model_card",
   "homeStage": "in-processing",
-  "templateVersion": "5.0.0",
+  "templateVersion": "5.1.0",
   "fields": [
     {
       "fieldId": "MC-01",
@@ -215,10 +215,12 @@
     },
     {
       "fieldId": "MC-23",
-      "label": "Fairness concerns identified",
+      "label": "Fairness evaluations: what this record holds",
       "section": "Ethical considerations",
       "sources": [
-        {"kind": "findings", "stage": "in-processing", "filter": "open_and_closed", "areas": ["IP-01", "IP-02", "IP-04"]}
+        {"kind": "findings", "stage": "in-processing", "filter": "open_and_closed", "areas": ["IP-01", "IP-02", "IP-04"],
+         "preface": "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.",
+         "noneText": "No open or closed finding is listed here."}
       ],
       "typedAddition": false
     },

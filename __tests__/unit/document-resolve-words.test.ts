@@ -139,7 +139,7 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
 
   it('DC-23 [record x4, findings]: no decision on any of the four prints "Not recorded" once, then the findings part, and counts', () => {
     const r = resolveFields(dataCardMap, snapshot({}), {});
-    expect(text(r, 'DC-23')).toBe(`${NOT_RECORDED}\nNone`);
+    expect(text(r, 'DC-23')).toBe(`${NOT_RECORDED}\nFindings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.\nNo finding is listed here.`);
     expect(r.notRecordedFields).toContain('DC-23');
   });
 
@@ -151,7 +151,7 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
     expect(at(noDecisionLine('Q-PP-19'))).toBeGreaterThan(at('Reason: Compared with the census.'));
     expect(at(noDecisionLine('Q-PP-22'))).toBeGreaterThan(at(noDecisionLine('Q-PP-19')));
     expect(at(noDecisionLine('Q-PP-17'))).toBeGreaterThan(at(noDecisionLine('Q-PP-22')));
-    expect(l[l.length - 1]).toBe('None');
+    expect(l[l.length - 1]).toBe('No finding is listed here.');
     expect(l).not.toContain(NOT_RECORDED);
     expect(r.notRecordedFields).toContain('DC-23');
   });

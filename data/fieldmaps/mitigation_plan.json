@@ -1,7 +1,7 @@
 {
   "documentType": "mitigation_plan",
   "homeStage": "review",
-  "templateVersion": "5.0.0",
+  "templateVersion": "5.1.0",
   "fields": [
     {
       "fieldId": "MP-01",

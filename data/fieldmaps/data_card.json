@@ -1,7 +1,7 @@
 {
   "documentType": "data_card",
   "homeStage": "pre-processing",
-  "templateVersion": "5.0.0",
+  "templateVersion": "5.1.0",
   "fields": [
     {
       "fieldId": "DC-01",
@@ -230,7 +230,9 @@
         {"kind": "record", "questionId": "Q-PP-19", "parts": ["status", "reason"]},
         {"kind": "record", "questionId": "Q-PP-22", "parts": ["status", "reason"]},
         {"kind": "record", "questionId": "Q-PP-17", "parts": ["options"]},
-        {"kind": "findings", "stage": "pre-processing", "filter": "all", "areas": ["PP-02", "PP-03", "PP-04", "PP-05", "PP-07"]}
+        {"kind": "findings", "stage": "pre-processing", "filter": "all", "areas": ["PP-02", "PP-03", "PP-04", "PP-05", "PP-07"],
+         "preface": "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.",
+         "noneText": "No finding is listed here."}
       ],
       "typedAddition": true
     },

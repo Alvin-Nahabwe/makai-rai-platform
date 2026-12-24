@@ -391,7 +391,7 @@ describe('findings, mitigations and accepted risks', () => {
 
   it('FR-DOC-02 (7.5.8): an empty list prints None', () => {
     const r = resolveFields(modelCardMap, snapshot({}, { reviewStage: 'in-processing' }), {});
-    expect(text(r, 'MC-23')).toBe('None');
+    expect(text(r, 'MC-23')).toBe("This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.\nNo open or closed finding is listed here.");
     expect(text(r, 'MC-25')).toBe('None');
   });
 });
@@ -589,3 +589,189 @@ describe('Step A: the form\'s print line agrees with the documents (fix round 1,
 });
 
 import { GATE_DERIVED_NA, decidedByLine, decisionSource, evidenceFileLine, fileErasedLine, findingOnQuestion, fromQuestion, noDecisionLine, outsideRoleLine, personalDataAnswerLine, docTextErasedLine } from '@/lib/documents/copy';
+
+describe('the opening sentence of a findings field (step 0, R5)', () => {
+  // Written out here, not read from the maps: a test that took its words from the map would accept any words.
+  const MC23_PREFACE = "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.";
+  const DC23_PREFACE = "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.";
+  const MC23_NO_FINDING = 'No open or closed finding is listed here.';
+  const DC23_NO_FINDING = 'No finding is listed here.';
+  const mitigationPlanMap: FieldMap = loadFieldMap('mitigation_plan');
+
+  const teamFinding = (stage: Stage, riskArea: string) => ({
+    finding: {
+      id: `f-${riskArea}`, projectId: 'p', stage, source: 'team' as const, questionId: null, decisionVersionId: null, riskArea, title: `Gap in ${riskArea}`,
+      description: 'Recall is lower for children.', raisedBy: user('Amina N.'), raisedAt: '2026-10-01T00:00:00.000Z', state: 'open' as const,
+      openMitigations: 0, hasNoMitigation: true, overdueMitigations: 0,
+    },
+    mitigations: [], acceptedRisk: null, events: [],
+  });
+  /** `snap` with one open team finding in each of `areas` of `stage`. */
+  const withTeamFindings = (snap: DocumentSnapshot, stage: Stage, ...areas: string[]): DocumentSnapshot => {
+    (snap.stages[stage] as { findings: unknown }).findings = areas.map((a) => teamFinding(stage, a));
+    return snap;
+  };
+  const findingLines = (n: number, area: string): string =>
+    `${n}. Gap in ${area}\nSource: Raised by the team\nRisk area: ${(content.areas.get(area) as { name: string }).name} (${area})\nDescription: Recall is lower for children.\nStatus: Open`;
+  /** The same rows read as a draft: every stage is present and none is sealed. */
+  const asDraft = (snap: DocumentSnapshot): DocumentSnapshot => {
+    const stages = Object.fromEntries(STAGES.map((s) => [s, {
+      ...snap.stages[s], seal: { kind: 'draft', key: `draft:${s}`, takenAt: '2026-11-19T14:05:09.000Z', enteredByPeople: 1, openReview: null, lastSealedReview: null },
+    }])) as unknown as DocumentSnapshot['stages'];
+    return { ...snap, stages, chosen: stages[snap.reviewStage] as DocumentSnapshot['chosen'],
+      provenance: { kind: 'draft', takenAt: '2026-11-19T14:05:09.000Z', omittedAnswers: 0, recordedQuestionWords: new Map() } };
+  };
+  const card = (decisions: Record<string, Spec> = {}, sealed?: Stage[]) => snapshot(decisions, { reviewStage: sealed?.[0] ?? 'in-processing', sealed });
+  const mc23 = (snap: DocumentSnapshot) => text(resolveFields(modelCardMap, snap, {}), 'MC-23');
+  const dc23 = (snap: DocumentSnapshot) => text(resolveFields(dataCardMap, snap, {}), 'DC-23');
+
+  it('A0-76: MC-23 with findings prints its preface, then the findings, and not the sentence for none; the same in a draft', () => {
+    const whole = `${MC23_PREFACE}\n${findingLines(1, 'IP-01')}\n\n${findingLines(2, 'IP-04')}`;
+    expect(mc23(withTeamFindings(card(), 'in-processing', 'IP-01', 'IP-04'))).toBe(whole);
+    expect(mc23(asDraft(withTeamFindings(card(), 'in-processing', 'IP-01', 'IP-04')))).toBe(whole);
+  });
+
+  it('A0-24: MC-23 with no finding in its areas prints its preface, then the sentence for none, and no line "None"; the same in a draft', () => {
+    // The one finding is in IP-05, which is not one of the field's areas.
+    for (const snap of [withTeamFindings(card(), 'in-processing', 'IP-05'), asDraft(withTeamFindings(card(), 'in-processing', 'IP-05'))]) {
+      expect(mc23(snap)).toBe(`${MC23_PREFACE}\n${MC23_NO_FINDING}`);
+    }
+    expect(modelCardMap.fields.find((f) => f.fieldId === 'MC-23')?.label).toBe('Fairness evaluations: what this record holds');
+  });
+
+  it('A0-24: MC-23 whose only finding is withdrawn prints its preface, then its sentence for none; the same in a draft', () => {
+    const withdrawn = () => {
+      const snap = withTeamFindings(card(), 'in-processing', 'IP-01');
+      const stage = snap.stages['in-processing'] as unknown as { findings: Array<{ finding: { state: string } }> };
+      stage.findings[0].finding.state = 'withdrawn';
+      return snap;
+    };
+    for (const snap of [withdrawn(), asDraft(withdrawn())]) expect(mc23(snap)).toBe(`${MC23_PREFACE}\n${MC23_NO_FINDING}`);
+  });
+
+  /** An open finding as the product stores one raised from an answer: no title, no description and no risk area (`lib/data/findings.ts`). */
+  const answerFinding = (stage: Stage, questionId: string) => {
+    const f = teamFinding(stage, 'none');
+    return { ...f, finding: { ...f.finding, id: `f-${questionId}`, source: 'shortfall' as const, questionId, decisionVersionId: `dv-${questionId}-1`, riskArea: null, title: null, description: null } };
+  };
+  /** A stage sealed on `semver` whose one answer, `questionId`, is Partly, holding `findings`. */
+  const sealedOn = (semver: string, stage: Stage, questionId: string, ...findings: unknown[]): DocumentSnapshot => {
+    const snap = snapshot({ [questionId]: decision({ status: 'partly' }) }, { reviewStage: stage });
+    Object.assign(snap.stages[stage] as object, { findings, manifest: { content: { semver }, decisions: [] } });
+    return snap;
+  };
+  const AREA_CONTENT = '0.0.3-fixture';
+  /** Whether a content version has area findings: some question names its primary area. */
+  const hasAreaFindings = (c: LoadedContent) => [...c.questions.values()].some((q) => q.primaryArea !== undefined);
+  const areasOf = (fieldMap: FieldMap, fieldId: string) =>
+    fieldMap.fields.find((f) => f.fieldId === fieldId)?.sources.flatMap((s) => (s.kind === 'findings' ? s.areas ?? [] : [])) ?? [];
+  const expectListedInPlan = (snap: DocumentSnapshot, questionId: string) => {
+    const plan = text(resolveFields(mitigationPlanMap, { ...snap, documentType: 'mitigation_plan' }, {}), 'MP-03') as string;
+    expect(plan.split('\n')[0]).toBe(`1. ${findingOnQuestion(stemOf(questionId), questionId)}`);
+    expect(plan).toContain('\nStatus: Open');
+  };
+  const teamFindingWithNoArea = (stage: Stage) => {
+    const f = teamFinding(stage, 'none');
+    return { ...f, finding: { ...f.finding, riskArea: null, title: 'No area chosen' } };
+  };
+  /** The title of a finding on `questionId`, in the words of the area content. */
+  const onAreaContent = (questionId: string) => findingOnQuestion((loadContent(AREA_CONTENT).questions.get(questionId) as { text: string }).text, questionId);
+  /** DC-23 with Q-PP-09 alone answered, before its findings part. */
+  const DC23_ANSWERS = [
+    `${stemOf('Q-PP-09')}\nStatus: Partly\nReason: A reason.\n${NO_EVIDENCE}`, noDecisionLine('Q-PP-19'), noDecisionLine('Q-PP-22'), noDecisionLine('Q-PP-17'),
+  ].join('\n');
+
+  it('MC-23, a seal on content with no area findings: a finding raised from an answer about its areas is in the mitigation plan, and the field says only that it lists none', () => {
+    expect(hasAreaFindings(content)).toBe(false);
+    expect(content.questions.get('Q-IP-04')?.gaps.some((a) => areasOf(modelCardMap, 'MC-23').includes(a))).toBe(true);
+    const snap = sealedOn('0.0.1-fixture', 'in-processing', 'Q-IP-04', answerFinding('in-processing', 'Q-IP-04'));
+    expectListedInPlan(snap, 'Q-IP-04');
+    expect(mc23(snap)).toBe(`${MC23_PREFACE}\n${MC23_NO_FINDING}`);
+  });
+
+  it('DC-23, a seal on content with no area findings: a finding raised from an answer about its areas is in the mitigation plan, and the field says only that it lists none', () => {
+    expect(hasAreaFindings(content)).toBe(false);
+    expect(content.questions.get('Q-PP-09')?.gaps.some((a) => areasOf(dataCardMap, 'DC-23').includes(a))).toBe(true);
+    const snap = sealedOn('0.0.1-fixture', 'pre-processing', 'Q-PP-09', answerFinding('pre-processing', 'Q-PP-09'));
+    expectListedInPlan(snap, 'Q-PP-09');
+    expect(dc23(snap)).toBe(`${DC23_ANSWERS}\n${DC23_PREFACE}\n${DC23_NO_FINDING}`);
+  });
+
+  it('MC-23, a seal on content with area findings: a team finding with no risk area is not listed', () => {
+    expect(hasAreaFindings(loadContent(AREA_CONTENT))).toBe(true);
+    const printed = (...others: unknown[]) => mc23(sealedOn(AREA_CONTENT, 'in-processing', 'Q-IP-04', teamFindingWithNoArea('in-processing'), ...others));
+    expect(printed()).toBe(`${MC23_PREFACE}\n${MC23_NO_FINDING}`);
+    // The area layout is in force on this seal: beside it, a finding raised from an answer is listed, under its question's area.
+    const both = printed(answerFinding('in-processing', 'Q-IP-04'));
+    expect(both).toContain(`${MC23_PREFACE}\n1. ${onAreaContent('Q-IP-04')}\n`);
+    expect(both).not.toContain('No area chosen');
+  });
+
+  it('DC-23, a seal on content with area findings: a team finding with no risk area is not listed', () => {
+    expect(hasAreaFindings(loadContent(AREA_CONTENT))).toBe(true);
+    const printed = (...others: unknown[]) => dc23(sealedOn(AREA_CONTENT, 'pre-processing', 'Q-PP-09', teamFindingWithNoArea('pre-processing'), ...others));
+    expect(printed()).toBe(`${DC23_ANSWERS}\n${DC23_PREFACE}\n${DC23_NO_FINDING}`);
+    const both = printed(answerFinding('pre-processing', 'Q-PP-09'));
+    expect(both).toContain(`${DC23_PREFACE}\n1. ${onAreaContent('Q-PP-09')}\n`);
+    expect(both).not.toContain('No area chosen');
+  });
+
+  it('A0-26: a "Not recorded" line stands alone in MC-23 and DC-23: a stage never sealed, and a draft with nothing recorded in the stage', () => {
+    expect(mc23(card({}, ['pre-processing']))).toBe('Not recorded: this stage had no seal when the document was issued');
+    expect(dc23(card({}, ['in-processing']))).toBe('Not recorded: this stage had no seal when the document was issued');
+    expect(mc23(asDraft(card()))).toBe('Not recorded yet');
+    expect(dc23(asDraft(card()))).toBe('Not recorded yet');
+  });
+
+  it('A0-26: a draft with one in-processing answer outside the field\'s risk areas prints the preface and the sentence for none', () => {
+    // The fixture bank links Q-IP-07 to IP-03 alone; the field reads IP-01, IP-02 and IP-04.
+    expect(mc23(asDraft(card({ 'Q-IP-07': decision({}) })))).toBe(`${MC23_PREFACE}\n${MC23_NO_FINDING}`);
+  });
+
+  it('A0-25: two projects whose answers differ only in the figures typed in a reason print the same MC-23', () => {
+    const withFigures = (reason: string) => resolveFields(modelCardMap, card({ 'Q-IP-19': decision({ reason }) }), {});
+    const [level, uneven] = [withFigures('11%, 12%, 12%'), withFigures('9%, 34%, 47%')];
+    // The figures did reach the two cards, in the field that prints the reason.
+    expect(text(level, 'MC-22')).toContain('11%, 12%, 12%');
+    expect(text(uneven, 'MC-22')).toContain('9%, 34%, 47%');
+    expect(text(level, 'MC-23')).toBe(`${MC23_PREFACE}\n${MC23_NO_FINDING}`);
+    expect(text(uneven, 'MC-23')).toBe(text(level, 'MC-23'));
+  });
+
+  it('A0-78: DC-23 prints its four answers, then its preface, then the findings or the sentence for none', () => {
+    const answers: Record<string, Spec> = {
+      'Q-PP-09': decision({ reason: '9%, 34%, 47%' }), 'Q-PP-19': decision({ reason: 'Second.' }), 'Q-PP-22': decision({ reason: 'Third.' }),
+      'Q-PP-17': decision({ ticked: [optionsOf('Q-PP-17')[0]] }),
+    };
+    const answered = (id: string, reason: string) => `${stemOf(id)}\nStatus: Done\nReason: ${reason}\n${NO_EVIDENCE}`;
+    const four = [
+      answered('Q-PP-09', '9%, 34%, 47%'), answered('Q-PP-19', 'Second.'), answered('Q-PP-22', 'Third.'),
+      'See DC-20',   // DC-20 reads Q-PP-17 first, so it prints the ticked options
+    ].join('\n');
+    expect(dc23(snapWith(answers))).toBe(`${four}\n${DC23_PREFACE}\n${DC23_NO_FINDING}`);
+    expect(dc23(withTeamFindings(snapWith(answers), 'pre-processing', 'PP-02'))).toBe(`${four}\n${DC23_PREFACE}\n${findingLines(1, 'PP-02')}`);
+    expect(dc23(asDraft(snapWith(answers)))).toBe(`${four}\n${DC23_PREFACE}\n${DC23_NO_FINDING}`);
+  });
+
+  it('A0-27: the other fields that print None still print it, and only MC-23 and DC-23 carry a sentence of their own', () => {
+    const model = resolveFields(modelCardMap, card({ 'Q-IP-15': decision({ reason: 'Reweighted.' }) }), {});
+    expect((text(model, 'MC-24') as string).split('\n')[0]).toBe('None');
+    expect(text(model, 'MC-25')).toBe('None');
+    const review = card();
+    (review.chosen as { manifest: unknown }).manifest = { content: { semver: '0.0.1-fixture' }, decisions: [] };
+    const plan = resolveFields(mitigationPlanMap, { ...review, documentType: 'mitigation_plan' }, {});
+    expect(text(plan, 'MP-02')).toContain('Open findings: 0.');
+    for (const id of ['MP-03', 'MP-05', 'MP-06', 'MP-07']) expect(text(plan, id), id).toBe('None');
+    const carrying = [dataCardMap, modelCardMap, mitigationPlanMap].flatMap((m) => m.fields)
+      .filter((f) => f.sources.some((s) => 'preface' in s || 'noneText' in s)).map((f) => f.fieldId);
+    expect(carrying).toEqual(['DC-23', 'MC-23']);
+  });
+
+  it('a findings source with neither key prints what it printed before: None, or the findings alone', () => {
+    const open = mitigationPlanMap.fields.find((f) => f.fieldId === 'MP-03')?.sources[0] as Parameters<typeof SOURCE_RESOLVERS.findings>[0];
+    expect(open).toEqual({ kind: 'findings', stage: 'review', filter: 'open' });
+    expect(part('findings', open, card()).text).toBe('None');
+    expect(part('findings', open, withTeamFindings(card(), 'in-processing', 'IP-01')).text)
+      .toBe(findingLines(1, 'IP-01').replace('\nStatus:', '\nRaised on: 1 Oct 2026\nStatus:'));
+  });
+});

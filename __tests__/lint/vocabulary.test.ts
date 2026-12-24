@@ -320,7 +320,20 @@ describe('the vocabulary lint, on fixtures', () => {
     expect(() => fieldMapTexts('f.json', '{}')).toThrow(/f\.json/);
     expect(() => fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 1 }] }))).toThrow(/fields\[0\]\.section/);
     expect(() => fieldMapTexts('f.json', JSON.stringify({ fields: [{ section: 'S' }] }))).toThrow(/fields\[0\]\.label/);
-    expect(fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 'S' }] })).map((t) => t.where)).toEqual(['f.json:fields[0].label', 'f.json:fields[0].section']);
+    expect(fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 'S', sources: [] }] })).map((t) => t.where)).toEqual(['f.json:fields[0].label', 'f.json:fields[0].section']);
+  });
+
+  it('field maps: the preface and the sentence for none of every source are read, naming the source; sources that are missing or not a list, a source that is not an object, or a sentence that is not text, throw', () => {
+    const map = (sources: unknown) => JSON.stringify({ fields: [{ label: 'A', section: 'S', sources }] });
+    const READ = [{ kind: 'record', questionId: 'Q-PP-09' }, { kind: 'findings', filter: 'all', preface: 'Before.', noneText: 'None here.' }, { kind: 'findings', filter: 'open', noneText: 'Nothing.' }];
+    expect(fieldMapTexts('f.json', map(READ)).slice(2)).toEqual([
+      { where: 'f.json:fields[0].sources[1].preface', text: 'Before.' }, { where: 'f.json:fields[0].sources[1].noneText', text: 'None here.' },
+      { where: 'f.json:fields[0].sources[2].noneText', text: 'Nothing.' },
+    ]);
+    expect(() => fieldMapTexts('f.json', map(undefined))).toThrow(/fields\[0\]\.sources is not a list/);
+    expect(() => fieldMapTexts('f.json', map('findings'))).toThrow(/fields\[0\]\.sources is not a list/);
+    for (const wrong of ['findings', null, []]) expect(() => fieldMapTexts('f.json', map([wrong])), JSON.stringify(wrong)).toThrow(/fields\[0\]\.sources\[0\] is not an object/);
+    expect(() => fieldMapTexts('f.json', map([{ kind: 'findings', noneText: 5 }]))).toThrow(/fields\[0\]\.sources\[0\]\.noneText is not text/);
   });
 });
 
@@ -373,7 +386,7 @@ const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.3.0': 1770 };
 
 /** Today's counts (13 Nov 2026), as floors: a scope that reads fewer strings has lost a file or a field. */
 const COPY_STRINGS_FLOOR = 206;
-const FIELD_MAP_STRINGS_FLOOR = 156;
+const FIELD_MAP_STRINGS_FLOOR = 160; // 156 until step 0, R5: the four sentences of the findings fields are read too
 const EMAIL_STRINGS_FLOOR = 45;
 
 describe('the vocabulary lint, on the repository', () => {

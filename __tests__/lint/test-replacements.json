@@ -4038,5 +4038,21 @@
     "property": "For the gate question the aside gets no count, no risk areas and no list. QuestionContent now also gets showNoControlSentence (step 0, R6: a question no control covers says so where the list would stand), and for the gate it is false.",
     "proof": "The one change is one key in the expected props, showNoControlSentence: false. The other keys and lines are unchanged. Before it was added the case failed because the received props held that key with false; toEqual still fails if the page passes true or any other prop.",
     "task": "step 0, R6"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (7.5.8): an empty list prints None",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (7.5.8): an empty list prints None",
+    "property": "SRS 7.5.8: a list field with nothing to list says so in words and is never blank. The model card field MC-23 no longer says it with \"None\", which reads as a clean result: it prints its opening sentence, then \"No open or closed finding is listed here.\" (step 0, R5). MC-25, on the same card, still prints \"None\".",
+    "proof": "One line changed: the expected MC-23 went from 'None' to the whole new text, compared with toBe, so any other word, order or added line fails it. The MC-25 line is unchanged. Before the code the case failed with 'None' received. The other states of the field are cases of their own in the same file, under 'the opening sentence of a findings field (step 0, R5)'.",
+    "task": "step 0, R5"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/documents-service.test.ts::FR-DOC-04: the stored row holds the SHA-256 of the stored bytes, the seals used, the type and the issuer",
+    "replacedBy": "__tests__/integration/documents-service.test.ts::FR-DOC-04: the stored row holds the SHA-256 of the stored bytes, the seals used, the type and the issuer",
+    "property": "FR-DOC-04: the stored row of an issued document names the template version that made it. The version of the three field maps went from 5.0.0 to 5.1.0 because what they print changes (step 0, R5).",
+    "proof": "One line changed: the expected templateVersion went from '5.0.0' to '5.1.0', still an exact match on the stored row of a data card issued in the case. Before the maps changed it failed with '5.0.0' received. __tests__/content/fieldmaps.test.ts pins 5.1.0 on each of the three maps.",
+    "task": "step 0, R5"
   }
 ]
