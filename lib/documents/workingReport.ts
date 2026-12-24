@@ -3,6 +3,8 @@ import type { DocumentType, Stage, UtcInstant } from '@/types/record';
 import { STAGES } from '@/types/record';
 import type { DraftRecord } from '@/lib/data/documents';
 import { answerLabel } from '@/lib/question/answerWords';
+import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
+import { stagesThatApply } from '@/lib/project/applicability';
 import { loadResources } from '@/lib/content/resources';
 import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup,
@@ -66,6 +68,11 @@ export type WorkingReportSummary = {
   doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string | null; why: string }>;
 };
 
+/** A stage's must-have questions with no answer. */
+export type StageMustHaves = { stage: Stage; questions: UnansweredMustHave[] };
+/** Page 1's whole data. `mustHaves` holds a stage only when it applies to the project and has such a question, in stage order. */
+export type WorkingReportPageOne = WorkingReportSummary & { mustHaves: StageMustHaves[] };
+
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
 
 /** The question's heading area and the other areas it still touches. A checklist counts its unticked options' areas first. */
@@ -83,7 +90,7 @@ function whereOfQuestion(content: LoadedContent, questionId: string, ticked: rea
   return { heading, others: candidates.filter((a) => a !== heading) };
 }
 
-export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent): WorkingReportSummary {
+export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent): WorkingReportPageOne {
   const controlsShown = controlSuggestionsOn(content);
   const resources = controlsShown ? loadResources() : null;
   const areaWords = (id: string): string => {
@@ -302,7 +309,16 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     }
   }
 
-  return { takenAt: r.takenAt, controlsShown, omittedAnswers: r.omittedAnswers, omittedByStage: r.omittedByStage, nextSteps, riskAccepted: accepted.map((a) => a.row), inPlace, doesNotApply };
+  // The personal data question's current answer; a withdrawn one is no answer.
+  const gateId = [...content.questions.values()].find((q) => q.condition !== undefined)?.condition?.questionId;
+  const gate = gateId === undefined ? undefined : r.stages['pre-processing'].decisions.get(gateId)?.row;
+  const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
+  const applies = stagesThatApply(content, r.developmentStage);
+  const mustHaves = STAGES.filter((st) => applies.has(st))
+    .map((stage) => ({ stage, questions: unansweredMustHaves(content, stage, new Map([...r.stages[stage].decisions].map(([id, d]) => [id, d.row])), gateAnswer) }))
+    .filter((s) => s.questions.length > 0);
+
+  return { takenAt: r.takenAt, controlsShown, omittedAnswers: r.omittedAnswers, omittedByStage: r.omittedByStage, nextSteps, riskAccepted: accepted.map((a) => a.row), inPlace, doesNotApply, mustHaves };
 }
 
 /**

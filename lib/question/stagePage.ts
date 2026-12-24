@@ -6,8 +6,10 @@ import { changedSinceSeal, listStageReviews } from '@/lib/data/reviews';
 import { stageFollowUpCounts } from '@/lib/data/followup';
 import { eatDate } from '@/lib/followup/overdue';
 import { questionsInStage, runningContent } from '@/lib/content/loader';
+import { stagesThatApply } from '@/lib/project/applicability';
 import { rewordedQuestionIds } from '@/lib/question/reworded';
 import { buildStageRows, type StageRow } from '@/lib/question/stageList';
+import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
 import { markKindOf } from '@/lib/ui/marks';
 import { sealStep, type SealStepState } from '@/lib/review/sealStep';
 import type { StatusMarkKind } from '@/components/ui/types';
@@ -26,6 +28,8 @@ export interface StagePageData {
   scopeAnswer: ScopeAnswer | null;
   /** What the seal step under the heading shows the viewer's role (lib/review/sealStep.ts). */
   sealStep: SealStepState;
+  /** The stage's must-have questions with no answer; none for a stage that does not apply to the project yet. */
+  mustHaves: readonly UnansweredMustHave[];
 }
 
 /**
@@ -35,7 +39,7 @@ export interface StagePageData {
  * (NFR-SEC-02). `marks` and `scopeAnswer` are shaped from the reads above, no new one.
  */
 export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId: string, stage: Stage): Promise<StagePageData | null> {
-  const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } } } }));
+  const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } }, metadata: { select: { developmentStage: true } } } }));
   if (project === null) return null;
   const running = runningContent();
   const today = eatDate(new Date());
@@ -67,6 +71,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
     questions: questionsInStage(running, stage), current, gate, openFindingsByQuestion: open,
     changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running),
   });
+  const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId);
   return {
     orgSlug: project.org.slug, orgId: ctx.orgId, projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage, viewerId,
     rows, nothingRecorded: current.size === 0, changed, followUp,
@@ -74,6 +79,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
     marks: marksOf(rows, current),
     scopeAnswer: gate,
     sealStep: sealStep(ctx.role, reviews, project.archivedAt !== null),
+    mustHaves: applies.has(stage) ? unansweredMustHaves(running, stage, current, gate) : [],
   };
 }
 

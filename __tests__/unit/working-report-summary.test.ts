@@ -279,7 +279,7 @@ describe('buildWorkingReportSummary (Task 7)', () => {
   it('Review Focus 5: no answers gives empty lists', () => {
     const s = buildWorkingReportSummary(record({}), approved);
     expect(s).toEqual({
-      takenAt: TAKEN, controlsShown: true, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps: [], riskAccepted: [], inPlace: [], doesNotApply: [],
+      takenAt: TAKEN, controlsShown: true, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps: [], riskAccepted: [], inPlace: [], doesNotApply: [], mustHaves: [],
     });
   });
 
@@ -366,7 +366,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   });
 
   it('walk I-1, ruling P112: the screen prints an "Already in place" item\'s saved-under label', () => {
-    const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), headingId: 'h' }));
+    const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(inPlaceLine);
     expect(html).not.toContain('Yes, today&#x27;s words');
   });
@@ -402,7 +402,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   });
 
   it('owner 29 Nov 2026: the screen prints a "Doesn\'t apply" item\'s saved-under label on its own line, and the label once', () => {
-    const html = renderToStaticMarkup(createElement(Summary, { summary: naSummary(), headingId: 'h' }));
+    const html = renderToStaticMarkup(createElement(Summary, { summary: naSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(naLine);
     expect(html).not.toContain('today&#x27;s words');
     expect(html.split(LABELS.not_applicable)).toHaveLength(2);
@@ -428,7 +428,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   };
 
   it('owner 29 Nov 2026: the screen prints a gate-derived row\'s reason line with no Answer line; a saved one keeps it', () => {
-    const html = renderToStaticMarkup(createElement(Summary, { summary: derivedSummary(), headingId: 'h' }));
+    const html = renderToStaticMarkup(createElement(Summary, { summary: derivedSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(`<span class="report-code">Q-PP-13</span> ${plain.questions.get('Q-PP-13')!.text.replace(/'/g, '&#x27;')}</p><p class="report-item__fact">${GATE_DERIVED_NA}</p></li>`);
     expect(html).toContain(`<span class="report-code">Q-PP-08</span>`);
     expect(html.match(new RegExp(`${WORKING_REPORT_PAGE.answer}: `, 'g'))).toHaveLength(1);

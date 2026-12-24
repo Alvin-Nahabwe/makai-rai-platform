@@ -148,6 +148,8 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   inPlace: 'Already in place',
   doesNotApply: "Doesn't apply",
   nothingOpen: 'Nothing is open.',
+  /** Over a stage's must-have questions that have no answer, on screen and in the PDF alike. */
+  mustHaves: (stageName: string): string => `Must-have questions with no answer: ${stageName}`,
   nothingInPlace: 'No question is recorded as done yet.',
   nothingNotApplicable: 'No question is recorded as not applying.',
   question: 'Question',

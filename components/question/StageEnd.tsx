@@ -6,6 +6,7 @@ import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
 import { StageMeaning, stageTerm } from '@/components/question/StageMeaning';
 import { StageTally } from '@/components/question/StageTally';
+import { MustHaveList } from '@/components/question/MustHaveList';
 import { SealStep } from '@/components/review/SealStep';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import type { StatusMarkKind } from '@/components/ui/types';
@@ -14,8 +15,9 @@ import { endItems } from '@/lib/question/stageEnd';
 import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { STAGE_TITLE, type StageRow } from '@/lib/question/stageList';
 import { nextStageThatApplies } from '@/lib/project/applicability';
+import { PROJECT_COPY } from '@/lib/project/copy';
 import type { SealStepState } from '@/lib/review/sealStep';
-import { firstControlsAt, groupKey, type ReportControl, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { firstControlsAt, groupKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
@@ -42,7 +44,8 @@ const tip = (term: DefinedEntry): ReactElement => <TermTip of={term} label={E.wh
 export type StageEndProps = {
   orgSlug: string; projectId: string; projectName: string; projectArchived?: boolean; stage: Stage; takenAt: UtcInstant;
   rows: readonly StageRow[]; marks: Readonly<Record<string, StatusMarkKind>>;
-  summary: WorkingReportSummary;
+  /** Page 1 of the working report. It holds a list of must-have questions for each stage that has one; this screen draws its own stage's. */
+  summary: WorkingReportPageOne;
   /** The stages that apply to this project. The next stage offered is the first that applies after this one. */
   applies: ReadonlySet<Stage>;
   /** Whether the viewer may record: "Start <next stage>" for them, "View <next stage>" at the same address for everyone else. */
@@ -57,9 +60,10 @@ export type StageEndProps = {
 /**
  * The end of a stage, where the report leads. Saving the last
  * question of a stage lands here, and the stage page and the last question link back to it. It says where the project stands,
- * in this order: the draft line (so a screenshot never reads as sealed), the stage's tally in words, the first three of this
- * stage's open items under page 1's risk-area groups (with controls only when page 1 shows them), the primary action "Open the
- * working report", then the next stage and the seal step for the viewer's role. A role that cannot record sees "View" for the
+ * in this order: the draft line (so a screenshot never reads as sealed), the stage's tally in words, its must-have questions with
+ * no decision, and the first three of this stage's open items under page 1's risk-area groups (with controls only when page 1 shows
+ * them). When there is neither, it says that nothing is open, or that the stage does not apply to the project yet. Then come the
+ * primary action "Open the working report", the next stage and the seal step for the viewer's role. A role that cannot record sees "View" for the
  * next stage, so no control is offered that the role cannot use. It reads only; nothing here writes.
  */
 export function StageEnd(p: StageEndProps): ReactElement {
@@ -67,6 +71,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
   const stageAt = `${base}/stages/${p.stage}`;
   const next = nextStageThatApplies(p.applies, p.stage);
   const { groups, more } = endItems(p.summary, p.stage);
+  const mustHaves = p.summary.mustHaves.filter((m) => m.stage === p.stage).flatMap((m) => m.questions);
   const nextLink = next === null ? null : marked(p.canWrite ? E.start(STAGE_TITLE[next]) : E.view(STAGE_TITLE[next]), STAGE_TITLE[next], stageTerm(next));
   // First uses on this screen, in reading order, each defined beside it: a risk area at the heading of the items that have none,
   // a control at the first "Suggested controls", the working report at the "more" line when there is one and else at the action.
@@ -101,7 +106,8 @@ export function StageEnd(p: StageEndProps): ReactElement {
 
       <section className="stage-end__open" aria-labelledby="stage-end-open">
         <h2 id="stage-end-open">{E.openHeading}</h2>
-        {groups.length === 0 ? <p>{E.nothingOpen}</p> : null}
+        <MustHaveList base={base} stage={p.stage} questions={mustHaves} heading={E.mustHaves} level={3} before={[]} />
+        {groups.length === 0 && mustHaves.length === 0 ? <p>{p.applies.has(p.stage) ? E.nothingOpen : PROJECT_COPY.overview.doesNotApply}</p> : null}
         {groups.map((g) => (
           <div key={g.areaId ?? g.areaName} className="stage-end__group">
             <h3>

@@ -5,7 +5,7 @@ import { readDraftRecord, type DraftRecord } from '@/lib/data/documents';
 import { resolveRunningContentVersion } from '@/lib/data/framework';
 import { isSerializationFailure } from '@/lib/data/pgErrors';
 import { loadContent } from '@/lib/content/loader';
-import { buildWorkingReportSummary, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { buildWorkingReportSummary, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 
 /**
  * The working report's reads. Reads only: nothing here writes a row, so a draft never lands in
@@ -22,7 +22,7 @@ export const WORKING_REPORT_TIMEOUT_MS = 15_000;
  */
 export async function readWorkingReport(
   ctx: OrgContext, actor: Actor, projectId: string,
-): Promise<{ record: DraftRecord; summary: WorkingReportSummary; content: LoadedContent }> {
+): Promise<{ record: DraftRecord; summary: WorkingReportPageOne; content: LoadedContent }> {
   assertCan(ctx, 'record:read');
   const once = () => withOrg(ctx, async (tx) => {
     const record = await readDraftRecord(tx, projectId, actor);

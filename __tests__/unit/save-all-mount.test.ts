@@ -21,7 +21,7 @@ const rows: StageRow[] = [{
 const data = {
   orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', rows,
   nothingRecorded: false, changed: null, review: null, followUp: { openFindings: 0, overdueMitigations: 0 }, marks: { 'Q-PP-13': 'no_decision' },
-  scopeAnswer: null, sealStep: { kind: 'hidden' },
+  scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [],
 } as StagePageData;
 const RESULT_LINE = '<div role="status"></div>';
 

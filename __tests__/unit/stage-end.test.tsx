@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { StatusMarkKind } from '@/components/ui/types';
 import type { StageRow } from '@/lib/question/stageList';
-import type { AreaGroup, OpenItem, WorkingReportSummary } from '@/lib/documents/workingReport';
+import type { AreaGroup, OpenItem, WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import { draftLine, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
@@ -35,8 +35,8 @@ const item = (n: number, stage: Stage, controls: OpenItem['controls'] = []): Ope
   itemId: `f${n}`, findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false,
 });
 const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, tier: null, controls: [], items });
-const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportSummary => ({
-  takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [],
+const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportPageOne => ({
+  takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [], mustHaves: [],
 });
 
 type Over = Partial<Parameters<typeof StageEnd>[0]>;

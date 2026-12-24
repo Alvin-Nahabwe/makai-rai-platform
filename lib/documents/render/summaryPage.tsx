@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import type { Stage } from '@/types/record';
 import { publicOrigin } from '@/lib/publicOrigin';
 import { CONTROLS_AFTER_APPROVAL, STAGE_TERMS, WORKING_REPORT_PAGE as W, WORKING_REPORT_TITLE } from '../copy';
-import type { OpenItem, ReportControl, WorkingReportSummary } from '../workingReport';
+import type { OpenItem, ReportControl, WorkingReportPageOne } from '../workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { footerLinesOf, framedPage, newPrinter, pageHead, styles } from './frame';
 
@@ -58,13 +58,18 @@ function controlLines(controls: readonly ReportControl[]): ControlLine[] {
   return controls.map((c) => ({ label: `${c.name} (${c.id})`, notebookUrl: c.notebookHref === null ? null : new URL(c.notebookHref, publicOrigin()).toString() }));
 }
 
-function blocksOf(s: WorkingReportSummary): Block[] {
+function blocksOf(s: WorkingReportPageOne): Block[] {
   const blocks: Block[] = [];
   if (s.omittedAnswers > 0) blocks.push({ kind: 'note', text: W.omitted(s.omittedAnswers) });
 
   blocks.push({ kind: 'section', text: W.nextSteps });
-  if (s.nextSteps.length === 0) blocks.push({ kind: 'line', text: W.nothingOpen });
-  else if (!s.controlsShown) blocks.push({ kind: 'line', text: CONTROLS_AFTER_APPROVAL });
+  for (const m of s.mustHaves) {
+    blocks.push({ kind: 'group', text: W.mustHaves(stageName(m.stage)) });
+    for (const q of m.questions) blocks.push({ kind: 'line', text: `${q.number} ${q.text}` });
+  }
+  if (s.nextSteps.length === 0) {
+    if (s.mustHaves.length === 0) blocks.push({ kind: 'line', text: W.nothingOpen });
+  } else if (!s.controlsShown) blocks.push({ kind: 'line', text: CONTROLS_AFTER_APPROVAL });
   for (const g of s.nextSteps) {
     blocks.push({ kind: 'group', text: g.areaName });
     for (const i of g.items) blocks.push({ kind: 'item', label: i.title, facts: factsOf(i), controls: s.controlsShown ? controlLines(i.controls) : [], place: place(i.stage, i.questionId) });
@@ -97,7 +102,7 @@ function blocksOf(s: WorkingReportSummary): Block[] {
 }
 
 /** Page 1 as a page and its plain-text copy. Always a draft: its footer and header read the time its answers were read. */
-export function summaryPage(s: WorkingReportSummary, meta: { organisationName: string; projectName: string }): { page: ReactElement; plainText: string } {
+export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: string; projectName: string }): { page: ReactElement; plainText: string } {
   const printer = newPrinter();
   const { print } = printer;
   const blocks = blocksOf(s);

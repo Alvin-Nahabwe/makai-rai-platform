@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { AreaGroup, OpenItem, WorkingReportSummary } from '@/lib/documents/workingReport';
+import type { AreaGroup, OpenItem, WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { CONTROLS_AFTER_APPROVAL, NO_RISK_AREA_GROUP, WORKING_REPORT_PAGE as W } from '@/lib/documents/copy';
 import type { Stage } from '@/types/record';
 import { Summary } from '@/components/report/WorkingReportView';
@@ -16,10 +16,10 @@ const item = (n: number, controls: OpenItem['controls'] = []): OpenItem => ({
   itemId: `f${n}`, findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false,
 });
 const group = (areaId: string | null, areaName: string, items: OpenItem[]): AreaGroup => ({ areaId, areaName, tier: null, controls: [], items });
-const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportSummary => ({
-  takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [],
+const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportPageOne => ({
+  takenAt: TAKEN, controlsShown, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps, riskAccepted: [], inPlace: [], doesNotApply: [], mustHaves: [],
 });
-const render = (s: WorkingReportSummary): string => renderToStaticMarkup(<Summary summary={s} headingId="h" />);
+const render = (s: WorkingReportPageOne): string => renderToStaticMarkup(<Summary summary={s} base="/orgs/acme/projects/p1" headingId="h" />);
 const tips = (h: string, id: string): number => (h.match(new RegExp(`data-definition="${id}"`, 'g')) ?? []).length;
 const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
 

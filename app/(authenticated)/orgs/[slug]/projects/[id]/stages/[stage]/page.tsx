@@ -14,6 +14,7 @@ import { sealStepTexts } from '@/lib/review/sealStep';
 import { StageQuestionListWithSaveAll } from '@/components/decision/StageQuestionListWithSaveAll';
 import { StageMeaning, stageTerm } from '@/components/question/StageMeaning';
 import { StageTally } from '@/components/question/StageTally';
+import { MustHaveList } from '@/components/question/MustHaveList';
 import { routeTermTips } from '@/components/question/termTips';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Icon } from '@/components/ui/Icon';
@@ -21,6 +22,7 @@ import { Term } from '@/components/ui/Definition';
 import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
+import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { ListLink } from '@/components/ui/ListLink';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { STAGES, type Stage } from '@/types/record';
@@ -99,6 +101,15 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
   const page = pageOf(data.rows, shown, LIST_PAGE_SIZE);
   const { openFindings, overdueMitigations } = data.followUp;
   const F = PROJECT_COPY.followUpCounts;
+  const { mustHaves } = data;
+  // The page's words ahead of the must-have list and the rows, in reading order: a term they use is not first used below them.
+  const ahead = [
+    STAGE_TITLE[data.stage], QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle)), ...sealStepTexts(data.sealStep),
+    STAGE_LIST_COPY.count(data.rows.length), ...tallyParts(tallyOfRows(data.rows, data.marks)).map((t) => t.words),
+    ...(openFindings > 0 ? [F.openFindings] : []), ...(overdueMitigations > 0 ? [F.overdueMitigations] : []),
+    ...(data.nothingRecorded ? [QUESTION_COPY.stage.nothingRecorded] : []),
+    ...(data.review !== null ? [QUESTION_COPY.stage.reviewName(data.review.name)] : []),
+  ];
   return (
     <div className="page-content stage-route">
       <ArchivedBanner archived={data.projectArchived} />
@@ -138,17 +149,14 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
           <StageSealBanner changed={data.changed} reviewHref={`${base}/reviews/${data.review.id}`} />
         </div>
       ) : null}
+      {/* The must-have questions with no decision, ahead of the questions; nothing when there are none. */}
+      <MustHaveList base={base} stage={data.stage} questions={mustHaves} heading={STAGE_END_COPY.mustHaves} level={2} before={ahead} />
       <StageQuestionListWithSaveAll
         orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId}
         rows={page.items} show={show} counts={counts} filters={filters}
         total={data.rows.length} sealNumber={sealNumber} marks={data.marks} scopeAnswer={data.scopeAnswer}
         termTips={routeTermTips([
-          // The page's words ahead of the rows, in reading order: a term they use is not first used in a row.
-          STAGE_TITLE[data.stage], QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle)), ...sealStepTexts(data.sealStep),
-          STAGE_LIST_COPY.count(data.rows.length), ...tallyParts(tallyOfRows(data.rows, data.marks)).map((t) => t.words),
-          ...(openFindings > 0 ? [F.openFindings] : []), ...(overdueMitigations > 0 ? [F.overdueMitigations] : []),
-          ...(data.nothingRecorded ? [QUESTION_COPY.stage.nothingRecorded] : []),
-          ...(data.review !== null ? [QUESTION_COPY.stage.reviewName(data.review.name)] : []),
+          ...ahead, ...mustHaves.map((q) => q.text),
           ...filters.map((f) => f.label),
           // Then each topic's name and count line, and its rows.
           ...moduleGroups(page.items).flatMap((g) => [g.moduleTitle, STAGE_LIST_COPY.summary(g.rows.length, g.noDecision), ...g.rows]),

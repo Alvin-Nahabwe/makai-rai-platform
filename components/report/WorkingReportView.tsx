@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { MustHaveList } from '@/components/question/MustHaveList';
+import { stageTerm } from '@/components/question/StageMeaning';
 import { ReportDraftLine } from '@/components/report/ReportDraftLine';
 import '@/components/ui/buttonStyles';
 import { draftSnapshot, type DraftRecord } from '@/lib/data/documents';
@@ -10,7 +12,7 @@ import { API_COPY } from '@/lib/http/api/copy';
 import type { ReportRefusal } from '@/lib/http/exportRefusal';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
-import { firstControlsAt, groupKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPart, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { firstControlsAt, groupKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPageOne, type WorkingReportPart } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
@@ -24,7 +26,7 @@ const C = PROJECT_COPY.workingReport;
 const tip = (term: DefinedEntry): ReactElement => <TermTip of={term} label={PROJECT_COPY.whatMeans(term.term)} />;
 
 type Refusal = { reason: ReportRefusal; reference: string | null };
-type Props = { orgSlug: string; projectId: string; record: DraftRecord; summary: WorkingReportSummary; refusal?: Refusal | null };
+type Props = { orgSlug: string; projectId: string; record: DraftRecord; summary: WorkingReportPageOne; refusal?: Refusal | null };
 
 /**
  * Why a download opened as a page came back here (the route's redirect, lib/http/exportRefusal.ts), in the route's
@@ -109,7 +111,7 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
 }
 
 /** Page 1 on screen: the same blocks, in the same order, as the PDF's page 1 (lib/documents/render/summaryPage.tsx). */
-export function Summary({ summary: s, headingId }: { summary: WorkingReportSummary; headingId: string }): ReactElement {
+export function Summary({ summary: s, base, headingId }: { summary: WorkingReportPageOne; base: string; headingId: string }): ReactElement {
   const byStage = <T extends { stage: Stage }>(rows: readonly T[]) => groupRuns(rows, (r) => r.stage);
   const firstControls = s.controlsShown ? firstControlsAt(s.nextSteps) : null;
   return (
@@ -118,7 +120,15 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
       {s.omittedAnswers > 0 ? <p className="report-note">{W.omitted(s.omittedAnswers)}</p> : null}
 
       <h3>{W.nextSteps}</h3>
-      {s.nextSteps.length === 0 ? <p>{W.nothingOpen}</p> : !s.controlsShown ? <p className="report-muted"><Term of={TERM_CONTROL}>{CONTROLS_AFTER_APPROVAL}</Term>{tip(TERM_CONTROL)}</p> : null}
+      {s.mustHaves.map(({ stage, questions }, at) => {
+        const name = stageName(stage);
+        const [before, after] = W.mustHaves(name).split(name);
+        return (
+          <MustHaveList key={stage} base={base} stage={stage} questions={questions} level={4} before={s.mustHaves.slice(0, at).flatMap((m) => m.questions.map((q) => q.text))}
+            heading={<>{before}<Term of={stageTerm(stage)}>{name}</Term>{after}</>} headingTip={tip(stageTerm(stage))} />
+        );
+      })}
+      {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p>{W.nothingOpen}</p> : null) : !s.controlsShown ? <p className="report-muted"><Term of={TERM_CONTROL}>{CONTROLS_AFTER_APPROVAL}</Term>{tip(TERM_CONTROL)}</p> : null}
       {s.nextSteps.map((g) => (
         <div key={g.areaId ?? g.areaName} className="report-group">
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
@@ -246,7 +256,7 @@ export function WorkingReportView({ orgSlug, projectId, record, summary, refusal
       {pages.map((ref) => {
         const headingId = `${sectionId(ref)}-heading`;
         return ref.kind === 'summary'
-          ? <Summary key="summary" summary={summary} headingId={headingId} />
+          ? <Summary key="summary" summary={summary} base={`/orgs/${orgSlug}/projects/${projectId}`} headingId={headingId} />
           : <DraftDocument key={partOf(ref)} record={record} ref_={ref} headingId={headingId} />;
       })}
         </td></tr></tbody>
