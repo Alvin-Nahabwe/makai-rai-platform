@@ -1,15 +1,19 @@
 import type { LoadedQuestion } from '@/types/content';
 import type { ReactElement, ReactNode } from 'react';
+import { TermLine } from '@/components/review/TermList';
 import { Definition, Term } from '@/components/ui/Definition';
 import { Icon } from '@/components/ui/Icon';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
-import { TERM_RISK_AREA } from '@/lib/vocabulary/terms';
+import { TERM_CONTROL, TERM_RISK_AREA } from '@/lib/vocabulary/terms';
 import './QuestionContent.css';
 
 export type QuestionContentProps = {
   question: LoadedQuestion;
-  /** n in "Ways teams address this (n)": `suggestionCount`. At 0 there is no control. */
+  /** n in "Ways teams address this (n)": `suggestionCount`. At 0 there is no folded list. */
   suggestionCount: number;
+  /** True where the list would stand but no control covers the practice: the finding page's sentence stands there. */
+  showNoControlSentence: boolean;
   /** The question's risk areas (lib/content/riskAreas.ts `riskAreasOf`), in order; none for the personal data question. */
   riskAreas: ReadonlyArray<{ id: string; name: string; href: string }>;
   /** The list of ways teams address this (SuggestedControls), shown only inside the folded control. */
@@ -25,13 +29,14 @@ const C = QUESTION_COPY.content;
  * asked" with, directly under it, the question's risk areas as linked labels (each the area's
  * name in words, its code after it in small type, to its card on the framework page), then "Ways teams address this (n)"
  * as ONE `<details>`, folded by default, whose summary is the link-styled control with the book icon and whose content is
- * the list, opening in place. It is the page's `<aside>`, named by its first heading.
+ * the list, opening in place; for a question no control covers, one sentence that says so, in place of the folded list. It is the
+ * page's `<aside>`, named by its first heading.
  *
  * A server component (UX-36): all of it is in the page's HTML before any script runs, and every content text is a React
  * child, so it is escaped as text. The question's text is the page's `h1` and its id and topic the code line under it, so
  * neither is repeated here; the headings are `h2`, one level below that `h1`.
  */
-export function QuestionContent({ question, suggestionCount, riskAreas, children }: QuestionContentProps): ReactElement {
+export function QuestionContent({ question, suggestionCount, showNoControlSentence, riskAreas, children }: QuestionContentProps): ReactElement {
   return (
     <aside className="question-content" data-region="guidance" aria-labelledby={HEADING_ID}>
       <h2 id={HEADING_ID}>{C.goodPractice}</h2>
@@ -48,7 +53,12 @@ export function QuestionContent({ question, suggestionCount, riskAreas, children
           </ul>
         </div>
       ) : null}
-      {suggestionCount > 0 ? (
+      {showNoControlSentence ? (
+        <>
+          <p className="question-content__no-control"><Term of={TERM_CONTROL}>{FINDINGS_COPY.areas.noControlCovers}</Term></p>
+          <TermLine of={TERM_CONTROL} />
+        </>
+      ) : suggestionCount > 0 ? (
         <details className="question-content__ways" id="suggestions">
           <summary className="question-content__ways-summary"><Icon name="book-open" size={18} />{C.jump(suggestionCount)}</summary>
           <div className="question-content__ways-list">{children}</div>

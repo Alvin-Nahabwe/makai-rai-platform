@@ -26,7 +26,7 @@ import { SealNote } from '@/components/review/SealNote';
 import { FocusOnArrival } from '@/components/decision/FocusOnArrival';
 import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
 import { TierWord } from '@/components/findings/TierWord';
-import { SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
+import { noControlCovers, SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
 import { isReworded } from '@/lib/question/reworded';
 import { KeptDraft } from '@/components/decision/KeptDraft';
 import { KEPT_DRAFT_COPY } from '@/lib/question/kept/copy';
@@ -52,7 +52,7 @@ function openFindingsOf(stage: StagePageData, questionId: string): number {
   return row.openFindings;
 }
 
-/** n in "Ways teams address this (n)": `suggestionCount`. At 0 (the personal data question) there is no control and no list. */
+/** n in "Ways teams address this (n)": `suggestionCount`. At 0 (the personal data question, or one no control covers) there is no list. */
 function countFor(data: QuestionPanelData): number {
   return suggestionCount({ contentSemver: data.contentSemver, questionId: data.question.id, tickedOptions: data.current?.optionsInPlace ?? [] });
 }
@@ -92,8 +92,8 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  *  4. a reader's reading regions; the seal note (only for a question in a seal); the decision slot (components/question/
  *     DecisionSlot.tsx: the decision card for a person who may record, nothing for a reader; on a switched-off question no
  *     form, only the stored answer and the way on); a reader's way on;
- *  5. the guidance aside (with the risk areas and the folded list of ways teams address this); the finding link is no
- *     longer here: a writer's is in the decision card,
+ *  5. the guidance aside (with the risk areas and the folded list of ways teams address this, or, for a question no
+ *     control covers, the sentence that says so); the finding link is no longer here: a writer's is in the decision card,
  *     a Reviewer's under the reading view's decision;
  *  6. the route column (`route`).
  * The page itself renders no part of the decision for a person who may record: no "Current decision", no answer form, no
@@ -106,6 +106,8 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
   const doesNotApply = switchedOff(data);
   // A question that does not apply has nothing to put in place: no suggested controls, for a writer or a reader.
   const count = doesNotApply ? 0 : countFor(data);
+  // Read from the same content as the list (`countFor`), so the sentence and the missing list cannot disagree.
+  const showNoControlSentence = !doesNotApply && noControlCovers({ contentSemver: data.contentSemver, questionId: data.question.id });
   const base = `/orgs/${data.orgSlug}/projects/${data.projectId}`;
   const stageHref = `${base}/stages/${data.stage}`;
   const reworded = data.current !== null && data.current.status !== 'withdrawn' && isReworded(question, data.current.content.semver, data.runningQuestion);
@@ -180,7 +182,8 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
         <div className="question-workspace__guide">
           {reading === null ? null : reading.aside}
           {/* The guidance of the running wording (FR-CNT-08), as an aside; the list opens inside it. */}
-          <QuestionContent question={data.runningQuestion} suggestionCount={count} riskAreas={riskAreasOf(data.runningQuestion, runningContent())}>
+          <QuestionContent question={data.runningQuestion} suggestionCount={count} showNoControlSentence={showNoControlSentence}
+            riskAreas={riskAreasOf(data.runningQuestion, runningContent())}>
             {count > 0 ? (
               <SuggestedControls contentSemver={data.contentSemver} questionId={question.id} tickedOptions={data.current?.optionsInPlace ?? []} />
             ) : null}

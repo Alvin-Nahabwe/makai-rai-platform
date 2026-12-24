@@ -108,7 +108,7 @@ describe('S-12 shell', () => {
     expect(html).not.toContain('s12-suggestions');
     expect(html).not.toContain('data-region="suggestions"');
     // The aside gets no count, no risk areas (the personal data question has none of its own) and no list.
-    expect(propsSeen.QuestionContent).toEqual({ question: gate, suggestionCount: 0, riskAreas: [], children: null });
+    expect(propsSeen.QuestionContent).toEqual({ question: gate, suggestionCount: 0, showNoControlSentence: false, riskAreas: [], children: null });
     expect(html.match(/<section[^>]*aria-labelledby=/g)).toHaveLength(3);
   });
 

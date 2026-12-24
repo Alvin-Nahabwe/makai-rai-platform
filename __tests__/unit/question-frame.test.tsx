@@ -9,6 +9,8 @@ import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { stageFixture } from '../helpers/stageFixture';
+import { setRunningFixture } from '../setup/content';
+import { switchedOff } from '@/lib/question/switchedOff';
 
 /**
  * The question page's frame: the top strip (breadcrumb and the stage's tally, shown from 1160px), the position strip
@@ -32,6 +34,11 @@ vi.mock('@/components/decision/KeptDraft', () => ({ KeptDraft: ({ failed, unread
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: vi.fn() }));
 vi.mock('@/lib/auth/context', () => ({ requireOrgContextFor: vi.fn() }));
 vi.mock('@/lib/question/panel', () => ({ loadQuestionPanel: vi.fn() }));
+// The real rule, unless a case says once that the question is switched off.
+vi.mock('@/lib/question/switchedOff', async (original) => {
+  const actual = await original<typeof import('@/lib/question/switchedOff')>();
+  return { ...actual, switchedOff: vi.fn(actual.switchedOff) };
+});
 
 import { FocusOnArrival } from '@/components/decision/FocusOnArrival';
 
@@ -463,5 +470,61 @@ describe('print (plan 1C Task 4, spec 7.5)', () => {
     for (const s of ['.question-top', '.position-strip', '.question-workspace__route', '.decision-slot__controls', '.decision-slot .question-foot', '.question-content__ways-summary']) expect(print).toContain(s);
     expect(print).toMatch(/display: none/);
     expect(print).toMatch(/\.question-content__ways > :not\(summary\) \{[^}]*display: block/);
+  });
+});
+
+describe('a question no control covers', () => {
+  /** The page of `questionId` on 0.0.3-fixture, the fixture bundle that flags a question (Q-PP-02); no answer unless `over` gives one. */
+  const renderOn = async (questionId: string, over: Partial<QuestionPanelData> = {}): Promise<string> => {
+    setRunningFixture('0.0.3-fixture');
+    try {
+      const q = runningContent().questions.get(questionId)!;
+      return await render({ ...PANEL, question: q, runningQuestion: q, current: null, historyCount: 0, seals: [], openFinding: null, contentSemver: '0.0.3-fixture', ...over }, stageFixture(over.openFinding ? { openFindings: { [questionId]: 1 } } : {}));
+    } finally {
+      setRunningFixture('0.0.1-fixture');
+    }
+  };
+  const sentences = (html: string): number => html.split(FINDINGS_COPY.areas.noControlCovers).length - 1;
+
+  it('its page says so once, where the folded list would stand, and lists nothing', async () => {
+    const html = await renderOn('Q-PP-02');
+    expect(sentences(html)).toBe(1);
+    expect(between(html, '<aside', '</aside>')).toContain(FINDINGS_COPY.areas.noControlCovers);
+    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('data-suggested-controls');
+  });
+
+  it('no answer brings the list back: every status, either version answered against, writer, reader or archived project, with or without an open finding, personal data answered No', async () => {
+    const viewers = [{ canWrite: true, projectArchived: false }, { canWrite: false, projectArchived: false }, { canWrite: false, projectArchived: true }];
+    for (const status of ['done', 'partly', 'not_yet', 'not_applicable', 'withdrawn'] as const) {
+      for (const semver of ['0.0.1-fixture', '0.0.3-fixture']) {
+        for (const viewer of viewers) {
+          for (const openFinding of [null, { findingId: 'f1' }]) {
+            for (const gateAnswer of [null, 'no'] as const) {
+              const current = { ...CURRENT, questionId: 'Q-PP-02', status, content: { ...CURRENT.content, semver }, evidence: [], reasonErased: null, withdrawalCode: null } as DecisionVersionView;
+              const html = await renderOn('Q-PP-02', { current, historyCount: 2, ...viewer, openFinding, gateAnswer });
+              const at = `${status}, answered on ${semver}, ${JSON.stringify(viewer)}, open finding ${openFinding !== null}, gate ${gateAnswer}`;
+              expect(sentences(html), at).toBe(1);
+              expect(html, at).not.toContain('Ways teams address this');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('the page of a question a control covers keeps the list and has no sentence', async () => {
+    const html = await renderOn('Q-PP-01');
+    expect(sentences(html)).toBe(0);
+    expect(html).toContain('Ways teams address this (');
+    expect(html).toContain('data-suggested-controls');
+  });
+
+  it('switched off by the personal data answer, it shows neither the list nor the sentence', async () => {
+    vi.mocked(switchedOff).mockReturnValueOnce(true);
+    const html = await renderOn('Q-PP-02');
+    expect(html).toContain('data-does-not-apply');
+    expect(sentences(html)).toBe(0);
+    expect(html).not.toContain('Ways teams address this');
   });
 });

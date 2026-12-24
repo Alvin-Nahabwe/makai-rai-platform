@@ -39,24 +39,40 @@ const countOf = (...lists: ControlGroup[][]): number =>
   new Set(lists.flatMap((groups) => groups.flatMap((g) => g.controls.map((x) => x.control.id)))).size;
 
 /**
+ * Whether the content says no control covers this question's practice (`noControlCovers`). The page then lists none and says so.
+ */
+export function noControlCovers({ contentSemver, questionId }: Pick<SuggestedControlsProps, 'contentSemver' | 'questionId'>): boolean {
+  return loadContent(contentSemver).questions.get(questionId)?.noControlCovers === true;
+}
+
+/**
+ * The groups the question page lists: those of `controlsForQuestion`, and none when no control covers the practice. The rule
+ * is here and not in that function: the mitigation plan calls it too, and lists them for a team's own finding.
+ */
+function listedGroups(props: SuggestedControlsProps): ReturnType<typeof controlsForQuestion> {
+  if (noControlCovers(props)) return { first: [], rest: [] };
+  return controlsForQuestion(loadContent(props.contentSemver), props.questionId, props.tickedOptions);
+}
+
+/**
  * The number n of cards `SuggestedControls` shows for these props. The S-12 page calls it for the in-page link "Ways teams
  * address this (n)" and to leave the section out at 0 (the gate). The slot itself shows no count line: the link carries the number.
  */
 export function suggestionCount({ contentSemver, questionId, tickedOptions }: SuggestedControlsProps): number {
-  const { first, rest } = controlsForQuestion(loadContent(contentSemver), questionId, tickedOptions);
+  const { first, rest } = listedGroups({ contentSemver, questionId, tickedOptions });
   return countOf(first, rest);
 }
 
 /**
  * "Ways teams address this" on S-12 (UX-08, UX-13): the controls mapped to the question, shown before any answer. A
  * slot of its screen: the screen's owner renders it. A server component
- * with no script. The gate shows none (FR-SUG-02). The shell names its region with its own heading, "Ways teams address
+ * with no script. The gate shows none (FR-SUG-02), nor does a question no control covers. The shell names its region with its own heading, "Ways teams address
  * this", with no count (the "(8)" beside it in the wireframe is a note marker), so the slot starts with its one line of
  * introduction; the number of cards is in the content region's link "Ways teams address this (n)".
  */
 export function SuggestedControls({ contentSemver, questionId, tickedOptions }: SuggestedControlsProps): ReactElement | null {
   const c = loadContent(contentSemver);
-  const { first, rest } = controlsForQuestion(c, questionId, tickedOptions);
+  const { first, rest } = listedGroups({ contentSemver, questionId, tickedOptions });
   const total = countOf(first, rest);
   if (total === 0) return null;
   const resources = loadResources();

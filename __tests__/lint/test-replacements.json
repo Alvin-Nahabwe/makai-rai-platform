@@ -4030,5 +4030,13 @@
     "property": "FR-PRJ-03: a save in an archived project is refused with 409 project_archived and writes nothing, for the personal data question too, which takes the project row by the other guard (assertProjectWritableAlone in lib/data/projectGuard.ts).",
     "proof": "Four lines are added to the case (a save of Q-PP-GATE-SENSITIVE answers 409 project_archived and no version exists); every earlier line is unchanged. In a scratch copy with the archive check removed from assertProjectWritableAlone alone, the case fails (expected 201 to be 409).",
     "task": "step 0, R1 (second fix round, item 2)"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
+    "property": "For the gate question the aside gets no count, no risk areas and no list. QuestionContent now also gets showNoControlSentence (step 0, R6: a question no control covers says so where the list would stand), and for the gate it is false.",
+    "proof": "The one change is one key in the expected props, showNoControlSentence: false. The other keys and lines are unchanged. Before it was added the case failed because the received props held that key with false; toEqual still fails if the page passes true or any other prop.",
+    "task": "step 0, R6"
   }
 ]
