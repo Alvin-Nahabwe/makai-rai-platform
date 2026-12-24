@@ -27,7 +27,7 @@ BEGIN
   JOIN framework_versions f ON f.id = d."contentVersionId"
   WHERE f.semver <> ALL (ARRAY[
     -- guard list start
-    '5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0'
+    '5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0', '5.4.0'
     -- guard list end
   ]);
   IF unknown_semver IS NOT NULL THEN
@@ -54,7 +54,8 @@ counts(semver, stage, questions, gated) AS (VALUES
   ('5.1.0', 'pre-processing', 22, 2), ('5.1.0', 'in-processing', 22, 0), ('5.1.0', 'post-processing', 23, 0),
   ('5.2.0', 'pre-processing', 22, 2), ('5.2.0', 'in-processing', 22, 0), ('5.2.0', 'post-processing', 23, 0),
   ('5.2.1', 'pre-processing', 22, 2), ('5.2.1', 'in-processing', 22, 0), ('5.2.1', 'post-processing', 23, 0),
-  ('5.3.0', 'pre-processing', 22, 2), ('5.3.0', 'in-processing', 22, 0), ('5.3.0', 'post-processing', 23, 0)
+  ('5.3.0', 'pre-processing', 22, 2), ('5.3.0', 'in-processing', 22, 0), ('5.3.0', 'post-processing', 23, 0),
+  ('5.4.0', 'pre-processing', 22, 2), ('5.4.0', 'in-processing', 22, 0), ('5.4.0', 'post-processing', 23, 0)
   -- count table end
 ),
 -- gate start

@@ -14,7 +14,8 @@ import './globals.css';
 // that name. Turbopack needs the values written out, so the ranges repeat. Four files (NFR-PERF-02,
 // scripts/fonts/subset.sh):
 //  - core: printable ASCII, the characters typed names add (no-break space, en dash, curly quotes, the NFD marks
-//    U+0304, U+0308, U+0329) and the few others page copy uses; the only file preloaded, on every page;
+//    U+0304, U+0308, U+0329) and the few others page copy uses, U+00E9 among them for an author's name in the
+//    references; the only file preloaded, on every page;
 //  - rest: the rest of Google's latin range, and the combining marks U+0300-0301, U+0303, U+0309 and U+0323 that the
 //    latin file maps (a decomposed name finds them in this file, not in ext-rest; not in core, so no accented letter can
 //    be composed from the preloaded file), fetched only by a page that shows one of these characters;
@@ -60,7 +61,7 @@ const _overpassLatinRest = localFont({
   adjustFontFallback: false,
   declarations: [
     { prop: 'font-family', value: 'overpass' },
-    { prop: 'unicode-range', value: 'U+A1-A6,U+A8-B6,U+B8-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303,U+309,U+323,U+2000-2012,U+2015-2017,U+201E-201F,U+2021-2025,U+2027-206F,U+20AC,U+2122,U+2212,U+2215,U+FEFF,U+FFFD' },
+    { prop: 'unicode-range', value: 'U+A1-A6,U+A8-B6,U+B8-E8,U+EA-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303,U+309,U+323,U+2000-2012,U+2015-2017,U+201E-201F,U+2021-2025,U+2027-206F,U+20AC,U+2122,U+2212,U+2215,U+FEFF,U+FFFD' },
   ],
 });
 const overpass = localFont({
@@ -71,7 +72,7 @@ const overpass = localFont({
   adjustFontFallback: 'Arial',
   declarations: [
     { prop: 'font-family', value: 'overpass' },
-    { prop: 'unicode-range', value: 'U+20-7E,U+A0,U+A7,U+B7,U+304,U+308,U+329,U+2013-2014,U+2018-201D,U+2026,U+2191,U+2193' },
+    { prop: 'unicode-range', value: 'U+20-7E,U+A0,U+A7,U+B7,U+E9,U+304,U+308,U+329,U+2013-2014,U+2018-201D,U+2026,U+2191,U+2193' },
   ],
 });
 

@@ -1,0 +1,290 @@
+# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 25 Dec 2026, not yet decided)
+
+This file shows every control text, document help line, reason code and stage description that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
+
+## Controls
+
+A control can belong to areas of more than one stage, so each is shown once, here.
+
+### C-01 Alternatives Analysis
+
+In: PP-01, PO-05.
+
+- **Link 2**
+  - 5.3.0: title: Canada Algorithmic Impact Assessment (AIA) Tool; url: https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/algorithmic-impact-assessment.html; type: framework
+  - 5.4.0: title: Canada Algorithmic Impact Assessment (AIA) Tool: asks why you are automating and what it does to people's rights; url: https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/algorithmic-impact-assessment.html; type: framework
+
+### C-02 Cost-Benefit & Impact Assessment
+
+In: PP-01, PO-05.
+
+- **Link 2**
+  - 5.3.0: title: WHO Ethics & Governance of AI for Health; url: https://www.who.int/publications/i/item/9789240029200; type: framework
+  - 5.4.0: title: WHO: Ethics and governance of artificial intelligence for health (2021); url: https://www.who.int/publications/i/item/9789240029200; type: framework
+
+### C-03 Data Quality & Representativeness Audit
+
+In: PP-02, PP-04, PP-05, PP-07, IP-07.
+
+- **Description**
+  - 5.3.0: Check whether your training data is complete, accurate, and actually represents the people the model will affect.
+  - 5.4.0: Check the quality of your data, including missing values, duplicate records and values that cannot be right, and compare who is in it with the people your system will serve.
+
+### C-04 Bias Detection in Data
+
+In: PP-03, PP-07.
+
+- **Description**
+  - 5.3.0: Look for biases baked into the data: how it was collected, who labeled it, and what got measured.
+  - 5.4.0: Look for signs of bias in the data: outcomes that differ between groups, inputs that can stand in for a sensitive attribute, and labellers who disagree. Ask too how the data was collected, labelled and measured, and whether past unfair treatment shaped it.
+
+### C-05 Data Distribution Analysis
+
+In: PP-02, PP-04, PP-05.
+
+- **Link 2**
+  - 5.3.0: title: SciPy: statistics reference (scipy.stats); url: https://docs.scipy.org/doc/scipy/reference/stats.html; type: tool
+  - 5.4.0: title: SciPy: chi-square test against expected counts (stats.chisquare); url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html; type: tool
+
+### C-06 Protected Group Identification
+
+In: PP-03.
+
+- **Link 3**
+  - 5.3.0: title: Microsoft Fairlearn: Fairness Assessment & Mitigation; url: https://fairlearn.org/main/user_guide/index.html; type: tool
+  - 5.4.0: title: Fairlearn: performing a fairness assessment, with a section on finding the groups that might be harmed; url: https://fairlearn.org/main/user_guide/assessment/perform_fairness_assessment.html; type: tool
+- **Link 4 (new)**
+  - 5.4.0: title: Uganda: National Equal Opportunities Policy 2022, with a table of vulnerable groups (PDF); url: https://eoc.go.ug/wp-content/uploads/2023/10/NATIONAL-EQUAL-OPPORTUNTIES-POLICY.pdf; type: guidance
+
+### C-07 Stakeholder Impact Mapping
+
+In: PP-04.
+
+- **Link 2**
+  - 5.3.0: title: OECD AI Principles: Inclusive Growth & Stakeholder Engagement; url: https://oecd.ai/en/ai-principles; type: framework
+  - 5.4.0: title: OECD AI Principle 1.1: inclusive growth, sustainable development and well-being; url: https://oecd.ai/en/dashboards/ai-principles/P5; type: framework
+
+### C-08 Sampling Strategy Design
+
+In: PP-05.
+
+- **Description**
+  - 5.3.0: Document how you will sample data to avoid over- or under-representing any group.
+  - 5.4.0: Plan how people or records will be chosen for your data: who could be left out, and how many you need from each group you want results for. Write the plan down.
+- **Link 1**
+  - 5.3.0: title: scikit-learn: Cross-validation & Stratified Sampling; url: https://scikit-learn.org/stable/modules/cross_validation.html; type: tool
+  - 5.4.0: title: scikit-learn: cross-validation, with splits that keep class shares and keep each person in one set; url: https://scikit-learn.org/stable/modules/cross_validation.html; type: tool
+- **Link 3 (new)**
+  - 5.4.0: title: United Nations: Designing Household Survey Samples, Practical Guidelines (PDF); url: https://unstats.un.org/unsd/demographic/sources/surveys/Series_F98en.pdf; type: guidance
+
+### C-09 Data Governance Framework
+
+In: PP-06, IP-07.
+
+- **Link 2**
+  - 5.3.0: title: OECD AI Principles: Data Governance & Stewardship; url: https://oecd.ai/en/ai-principles; type: framework
+  - 5.4.0: title: OECD AI Principles: overview, including privacy and accountability; url: https://oecd.ai/en/ai-principles; type: framework
+- **Link 3**
+  - 5.3.0: title: DAMA International: Data Management Body of Knowledge (DMBOK); url: https://www.dama.org/cpages/body-of-knowledge; type: framework
+  - 5.4.0: title: DAMA International: overview of the Data Management Body of Knowledge (the book is ordered separately); url: https://www.dama.org/cpages/body-of-knowledge; type: framework
+- **Link 4 (new)**
+  - 5.4.0: title: Digital Curation Centre: Checklist for a Data Management Plan; url: https://www.dcc.ac.uk/resources/data-management-plans/checklist; type: guidance
+
+### C-10 Privacy & Anonymisation Protocols
+
+In: PP-06.
+
+- **Description**
+  - 5.3.0: Remove or mask personal identifiers so individuals cannot be re-identified from the data.
+  - 5.4.0: Remove, replace or coarsen details that identify people, then check who could still be singled out. This makes identifying someone harder, not impossible.
+- **Link 3 (new)**
+  - 5.4.0: title: UK Data Service: anonymising text, audio, images and tables; url: https://ukdataservice.ac.uk/learning-hub/research-data-management/anonymisation/; type: guidance
+
+### C-11 Informed Consent Framework
+
+In: PP-06.
+
+- **Link 1**
+  - 5.3.0: title: WHO Ethics & Governance of AI for Health: Consent Guidance; url: https://www.who.int/publications/i/item/9789240029200; type: framework
+  - 5.4.0: title: WHO: Ethics and governance of artificial intelligence for health (2021); url: https://www.who.int/publications/i/item/9789240029200; type: framework
+- **Link 2**
+  - 5.3.0: title: UNESCO Recommendation on Ethics of AI: Informed Participation; url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics; type: framework
+  - 5.4.0: title: UNESCO Recommendation on the Ethics of Artificial Intelligence; url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics; type: framework
+
+### C-12 Labeling Quality Assurance
+
+In: PP-07.
+
+- **Link 3**
+  - 5.3.0: title: Label Studio: Open-Source Data Annotation Platform; url: https://labelstud.io/; type: tool
+  - 5.4.0: title: Label Studio: open-source labelling tool for text, audio and images (its free edition does not measure agreement); url: https://labelstud.io/; type: tool
+
+### C-15 Bias Mitigation Techniques
+
+In: IP-01.
+
+- **Description**
+  - 5.3.0: Use techniques like reweighting, adversarial debiasing, or fairness constraints to reduce bias during model training.
+  - 5.4.0: If you have measured a gap between groups, try to reduce it: adjust the data before training, add fairness constraints during training, or set decision thresholds afterwards. Then measure every group again. A smaller gap does not by itself make the system fair.
+
+### C-16 Stratified Model Evaluation
+
+In: IP-02, IP-05.
+
+- **Description**
+  - 5.3.0: Sometimes one model cannot serve everyone well. Check whether separate models or stratified approaches would be fairer.
+  - 5.4.0: One model may not serve every group equally well. Compare one model for everyone with separate models or stratified approaches, and check the results for each group before you choose.
+- **Link 3 (new)**
+  - 5.4.0: title: scikit-learn: StratifiedGroupKFold; url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedGroupKFold.html; type: tool
+
+### C-17 Model Documentation (Model Card)
+
+In: IP-03, IP-04, IP-06, PO-07.
+
+- **Link 2**
+  - 5.3.0: title: Google Model Card Toolkit; url: https://github.com/tensorflow/model-card-toolkit; type: tool
+  - 5.4.0: title: Hugging Face: Annotated Model Card Template; url: https://huggingface.co/docs/hub/model-card-annotated; type: guidance
+- **Link 7**
+  - 5.3.0: title: EQUATOR Network: reporting guidelines library; url: https://www.equator-network.org/reporting-guidelines/; type: guidance
+  - 5.4.0: title: EQUATOR Network: reporting guidelines library for health research; url: https://www.equator-network.org/reporting-guidelines/; type: guidance
+
+### C-18 Explainability Analysis
+
+In: IP-03, IP-05.
+
+- **Description**
+  - 5.3.0: Use SHAP, LIME, or feature importance to understand why the model makes the decisions it does.
+  - 5.4.0: Use SHAP or feature importance to understand which inputs the model relies on, and ask people who know the field whether they make sense. This explains the model. It does not show what causes the outcome.
+
+### C-19 Dataset Documentation (Datasheet)
+
+In: PP-05, IP-06, PO-07.
+
+- **Link 3**
+  - 5.3.0: title: EQUATOR Network: reporting guidelines library; url: https://www.equator-network.org/reporting-guidelines/; type: guidance
+  - 5.4.0: title: EQUATOR Network: reporting guidelines library for health research; url: https://www.equator-network.org/reporting-guidelines/; type: guidance
+
+### C-20 Multi-stakeholder Consultation
+
+In: PP-01, PO-06.
+
+- **Link 3**
+  - 5.3.0: title: AU Continental AI Strategy: Multi-stakeholder Governance; url: https://au.int/en/documents/20240809/continental-artificial-intelligence-strategy; type: framework
+  - 5.4.0: title: African Union: Continental Artificial Intelligence Strategy; url: https://au.int/en/documents/20240809/continental-artificial-intelligence-strategy; type: framework
+- **Link 4 (new)**
+  - 5.4.0: title: Partnership on AI: Guidance for Inclusive AI, for teams new to public engagement; url: https://partnershiponai.org/guidance-for-inclusive-ai-new-practitioners/; type: guidance
+
+### C-21 Monitoring & Drift Detection
+
+In: IP-05, PO-01.
+
+- **Description**
+  - 5.3.0: Models degrade over time. Set up monitoring to catch performance drops and data drift before they cause harm.
+  - 5.4.0: Set up monitoring to catch performance drops and data drift, and compare performance for each group as well as overall. Decide in advance who looks at the results, how often, and what they do when the results get worse.
+
+### C-22 Scheduled Retraining Protocols
+
+In: PO-01.
+
+- **Description**
+  - 5.3.0: Define when to retrain: what performance thresholds trigger it, who approves it, and how you validate the new version.
+  - 5.4.0: Define when to retrain: what triggers it (such as performance thresholds, a change in the people served, or a set date), who approves it, and how you validate the new version.
+
+### C-23 A/B Testing & Canary Deployment
+
+In: PO-01.
+
+- **Description**
+  - 5.3.0: Roll out gradually. Canary deployments and A/B tests catch problems before they reach everyone.
+  - 5.4.0: Roll out gradually. Start with one site or a small group of users (a canary deployment), compare the results with what is used today (as an A/B test does), and decide in advance what result lets you go further.
+
+### C-25 Feedback & Redress Mechanisms
+
+In: PO-03, PO-06.
+
+- **Description**
+  - 5.3.0: Give people a way to challenge AI decisions that affect them, and make the process accessible.
+  - 5.4.0: Give people a way to report problems and to challenge AI decisions that affect them, and make the process accessible, including to people without a phone or an internet connection.
+- **Link 4 (new)**
+  - 5.4.0: title: NIST AI RMF Playbook, GOVERN 5.1: collecting and using feedback from people outside the team; url: https://airc.nist.gov/airmf-resources/playbook/govern/; type: framework
+
+### C-27 User Training & Literacy Programs
+
+In: PO-04.
+
+- **Link 1**
+  - 5.3.0: title: OECD AI Policy Observatory: AI Literacy & Education; url: https://oecd.ai/en/ai-principles; type: framework
+  - 5.4.0: title: OECD AI Principles: overview, including building human capacity; url: https://oecd.ai/en/ai-principles; type: framework
+- **Link 4 (new)**
+  - 5.4.0: title: NIST AI RMF Playbook, MAP 3.4: operator and practitioner proficiency; url: https://airc.nist.gov/airmf-resources/playbook/map/; type: framework
+
+No text changed in C-13, C-14, C-24, C-26, C-28.
+
+## Stage descriptions
+
+### pre-processing
+
+- **Description**
+  - 5.3.0: Problem formulation, data collection, and data preparation — laying the groundwork for responsible AI.
+  - 5.4.0: Problem formulation, effects on people, data collection and quality, bias in the data, consent, and privacy.
+
+### in-processing
+
+- **Description**
+  - 5.3.0: Model selection, training, evaluation, and fairness analysis — building the model responsibly.
+  - 5.4.0: Model selection, training, evaluation, fairness, explanations, documentation, reproducibility, and resistance to manipulation.
+
+### post-processing
+
+- **Description**
+  - 5.3.0: Deployment, monitoring, accountability, and user engagement — sustaining responsible AI in production.
+  - 5.4.0: Approvals, deployment, human oversight, monitoring, accountability, documentation, work with users and affected communities, barriers to access, and retirement.
+
+No batch covers the stage descriptions, or an area's description, context, introduced, exposed, mitigated and references: the hashes below do not change with them.
+
+## Document help lines
+
+- **data_card**
+  - 5.3.0: Teams use this as the description of the data in a data transfer agreement, or as dataset documentation for a conference or repository. Check what the person asking for it needs.
+  - 5.4.0: You can use this as the description of the data in a data transfer agreement, or as dataset documentation for a conference or repository. Check what the person asking for it needs.
+
+- **model_card**
+  - 5.3.0: Teams paste this into a model card on a repository such as Hugging Face, or use it to answer a conference or journal checklist. It can help with a regulator's technical file, but it is not one.
+  - 5.4.0: You can paste this into a model card on a repository such as Hugging Face, or use it to answer a conference or journal checklist. It can help with a regulator's technical file, but it is not one.
+
+## Reason codes
+
+### na_no_personal_data
+
+- **Use when**
+  - 5.3.0: The project holds no information that could identify a person. The platform chooses this for you when you answer "no" to the question on personal data.
+  - 5.4.0: The project holds no information that could identify a person.
+
+### na_no_people_affected
+
+- **Use when**
+  - 5.3.0: Its outputs are about things (crops, roads, weather) and no person is judged by them.
+  - 5.4.0: Its outputs are about things (roads, weather) and no person is judged by them.
+
+### ny_needs_skills
+
+- **Use when**
+  - 5.3.0: The team does not yet know how. The suggestions, templates and notebooks are aimed at this case.
+  - 5.4.0: The team does not yet know how. Where there are suggestions, templates or notebooks, they are aimed at this case.
+
+### ny_first_considered
+
+- **Reason must say**
+  - 5.3.0: Nothing more; this is an honest answer.
+  - 5.4.0: You can say the question was new to your team, then say what you will do next.
+
+## Batch hashes
+
+A sign-off signs these. A change to a text covered by a batch changes its hash.
+
+**Not covered by any signature:** the three stage descriptions in this file. No batch holds them, in this version or an earlier one. Read them as part of deciding whether to release the version.
+
+| Batch | Hash |
+|---|---|
+| `help-and-reason-codes` | `765e84a5a471336600970f694e4dfe4cb8e02aaca28d6eef9e305e36725ab831` |
+| `risk-mapping` | `d54f91c5034b3137a44abd4b0a61783ef0ac654f6581ab48ad15212c10627f62` |

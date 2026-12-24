@@ -25,8 +25,8 @@ const SOURCE_DIR = join(process.cwd(), 'fonts', 'source');
 const FONT_FILES = [
   { dir: SOURCE_DIR, name: 'overpass-latin.woff2', bytes: 39_380, sha256: '29217ef8adef5f6c059feb461bdb029348205fc233dc9b6ca8604b0d068ac086' },
   { dir: SOURCE_DIR, name: 'overpass-latin-ext.woff2', bytes: 46_080, sha256: '0a1c9727f08b91252c19bd4ca36caf98162455f33c0adcac935606b5d8d11938' },
-  { dir: DIR, name: 'overpass-latin-core.woff2', bytes: 26_964, sha256: '6f5bef43c0d961d4dbd6a76613a2e3e030bf7cadf0d0e068462e77887eed0966' },
-  { dir: DIR, name: 'overpass-latin-rest.woff2', bytes: 16_100, sha256: '9a4840c142e67acd731e8b8e2ea0a09c893d3c5a8cb9419b58034afe33cbb122' },
+  { dir: DIR, name: 'overpass-latin-core.woff2', bytes: 27_140, sha256: '686f26ce26f1a93a39a6412d1f8e5beb56fc8eb5b1992cceba7db9231de51599' },
+  { dir: DIR, name: 'overpass-latin-rest.woff2', bytes: 16_040, sha256: '92f83980ccad3425e82108e395976f2ccf1f5da082f42061d3124ae426bd7e4d' },
   { dir: DIR, name: 'overpass-latin-ext-common.woff2', bytes: 13_952, sha256: '4fd1720bcf21db833305624ac30fe8a17bae7298429785c2ac7b6d7912142069' },
   { dir: DIR, name: 'overpass-latin-ext-rest.woff2', bytes: 37_260, sha256: 'ad16182597bf9b0f20b9b60042d98f24ffaf7079521ab2261a69360ba1718125' },
 ] as const;
@@ -85,9 +85,9 @@ describe('the typeface files are committed under app/fonts and fonts/source (D-2
  * nothing and the test fails (it cannot pass by accident), and the fix is to reflow the block or the parse.
  */
 /** The core range (printable ASCII, the characters typed names add, and the punctuation page copy uses) and the rest of Google's latin range. */
-const LATIN_CORE = 'U+20-7E,U+A0,U+A7,U+B7,U+304,U+308,U+329,U+2013-2014,U+2018-201D,U+2026,U+2191,U+2193';
+const LATIN_CORE = 'U+20-7E,U+A0,U+A7,U+B7,U+E9,U+304,U+308,U+329,U+2013-2014,U+2018-201D,U+2026,U+2191,U+2193';
 const LATIN_REST =
-  'U+A1-A6,U+A8-B6,U+B8-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303,U+309,U+323,U+2000-2012,U+2015-2017,U+201E-201F,U+2021-2025,U+2027-206F,U+20AC,U+2122,U+2212,U+2215,U+FEFF,U+FFFD';
+  'U+A1-A6,U+A8-B6,U+B8-E8,U+EA-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303,U+309,U+323,U+2000-2012,U+2015-2017,U+201E-201F,U+2021-2025,U+2027-206F,U+20AC,U+2122,U+2212,U+2215,U+FEFF,U+FFFD';
 /**
  * Overpass's latin-ext file, cut in two (NFR-PERF-02): the letters names commonly carry (the old Source Sans range
  * intersected with the file's cmap), and every other code point the file maps that no latin face holds

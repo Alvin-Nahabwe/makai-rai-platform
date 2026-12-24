@@ -20,16 +20,17 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 # Printable ASCII; the no-break space, en dash and curly quotes that typed names carry; the combining macron,
-# diaeresis and dot below that follow an ASCII letter in decomposed (NFD) text; and the section sign, middle dot,
-# em dash, ellipsis and up and down arrows that page copy uses.
-CORE='U+20-7E,U+A0,U+A7,U+B7,U+304,U+308,U+329,U+2013-2014,U+2018-201D,U+2026,U+2191,U+2193'
+# diaeresis and dot below that follow an ASCII letter in decomposed (NFD) text; the section sign, middle dot, em dash,
+# ellipsis and up and down arrows that page copy uses; and U+E9, the e with acute, the one accented letter here: an
+# author's name in the content's references carries it (Datasheets for Datasets, from content 5.4.0).
+CORE='U+20-7E,U+A0,U+A7,U+B7,U+E9,U+304,U+308,U+329,U+2013-2014,U+2018-201D,U+2026,U+2191,U+2193'
 # REST also holds the combining grave, acute, tilde, hook above and dot below (U+0300-0301, U+0303, U+0309, U+0323)
 # that the latin file maps and Google's latin range omitted: not in CORE, because a file that held both an ASCII letter
 # and one of them would let the browser compose an accented letter from the preloaded file instead of fetching the
 # face that declares the designed precomposed glyph, and not in EXT_REST, so a decomposed name fetches the small file.
 # The original latin range (U+??,U+131,U+152-153,...) less CORE, less the C0 and C1 controls and DEL, and less the
 # dagger U+2020, which the latin file does not map and the latin-ext file does (EXT_REST below).
-REST='U+A1-A6,U+A8-B6,U+B8-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303,U+309,U+323,U+2000-2012,U+2015-2017,U+201E-201F,U+2021-2025,U+2027-206F,U+20AC,U+2122,U+2212,U+2215,U+FEFF,U+FFFD'
+REST='U+A1-A6,U+A8-B6,U+B8-E8,U+EA-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303,U+309,U+323,U+2000-2012,U+2015-2017,U+201E-201F,U+2021-2025,U+2027-206F,U+20AC,U+2122,U+2212,U+2215,U+FEFF,U+FFFD'
 # The latin-ext cut, made for Source Sans 3 and carried over: OLD_EXT_COMMON is the range its common face declared, the
 # latin-ext letters names commonly carry (Luganda's eng; Kikuyu, Kamba and Meru i and u with tilde; Hausa hooked b and d;
 # Ewe and Yoruba letters; open e and open o; the macron vowels; Polish, Czech, Slovak, Hungarian, Turkish, Lithuanian and

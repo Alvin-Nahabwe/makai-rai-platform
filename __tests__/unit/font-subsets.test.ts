@@ -475,7 +475,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
    * file: the no-break space, the en dash, the curly quotes (iOS types U+2019 for an apostrophe), and the combining
    * macron, diaeresis and dot below, which decomposed (NFD) text puts after an ASCII letter; with the mark in the rest
    * file, no one face would hold the letter and its mark. Latin-1 letters stay in the rest file: in the preloaded
-   * files they cost about 12 KB on every page.
+   * files they cost about 12 KB on every page. U+00E9 alone is in the preloaded file, because the content's references use it.
    */
   const TYPED = [0xa0, 0x2013, 0x2018, 0x2019, 0x201a, 0x201b, 0x201c, 0x201d, 0x304, 0x308, 0x329];
   for (const family of FAMILIES) {
@@ -603,7 +603,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
     const f = 'lib/text/bidi.ts';
     const real = readFileSync(f, 'utf8');
     expect(restOnlyCopy([[f, real]])).toEqual([]);
-    expect(restOnlyCopy([[f, `${real}\nexport const label = 'Office document \u00e9';\n`]])).toEqual([`U+00E9 ${f}`]);
+    expect(restOnlyCopy([[f, `${real}\nexport const label = 'Office document \u00e8';\n`]])).toEqual([`U+00E8 ${f}`]);
     // The module that re-exports the regex is excused nothing: a control typed into it is reported.
     expect(restOnlyCopy([['lib/evidence/format.ts', "const name = 'Ev\\u202Eil';"]])).toEqual(['U+202E lib/evidence/format.ts']);
     // The same character outside the file's excused code points is reported for every other excluded file too.
