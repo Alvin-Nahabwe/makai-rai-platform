@@ -837,3 +837,62 @@ describe("MP-04 names a question's risk areas from the seal's own content (step 
     });
   });
 });
+
+import { DRAFT_PROJECT_MARK } from '@/lib/documents/copy';
+
+describe('DC-35 when the project form and the personal data question differ (step 0, R7)', () => {
+  // Written out here, not read from the copy module: a test that took its words from the code would accept any words.
+  const DRAFT_SENTENCE = 'The project form and the personal data question give different answers.';
+  const SEALED_SENTENCE = "These two answers differ. The project form's answer above is as it stood on the day this document was issued; the answer to the personal data question is the one sealed with the stage.";
+  const toDraft = (snap: DocumentSnapshot): DocumentSnapshot => {
+    const stages = Object.fromEntries(STAGES.map((s) => [s, {
+      ...snap.stages[s], seal: { kind: 'draft', key: `draft:${s}`, takenAt: '2026-11-19T14:05:09.000Z', enteredByPeople: 1, openReview: null, lastSealedReview: null },
+    }])) as unknown as DocumentSnapshot['stages'];
+    return { ...snap, stages, chosen: stages[snap.reviewStage] as DocumentSnapshot['chosen'],
+      provenance: { kind: 'draft', takenAt: '2026-11-19T14:05:09.000Z', omittedAnswers: 0, recordedQuestionWords: new Map() } };
+  };
+  /** The record with the form's answer as stored ('true', 'false' or none) and the personal data question's answer, if any. */
+  const record = (form: string | null, answer?: Spec, over: { sealed?: Stage[] } = {}): DocumentSnapshot => snapshot(
+    answer === undefined ? {} : { 'Q-PP-GATE-SENSITIVE': answer },
+    { project: { metadata: form === null ? {} : { processesPersonalData: form } }, sealed: over.sealed, reviewStage: over.sealed?.[0] },
+  );
+  const answered = (scopeAnswer: ScopeAnswer): Spec => decision({ v: 1, status: null, scopeAnswer, reason: 'x' });
+  const withdrawn = decision({ v: 2, status: 'withdrawn', scopeAnswer: null, reason: null });
+  const dc35 = (snap: DocumentSnapshot): string[] => (text(resolveFields(dataCardMap, snap, {}), 'DC-35') as string).split('\n');
+  const everyLine = (snap: DocumentSnapshot): string[] => [dataCardMap, modelCardMap]
+    .flatMap((map) => resolveFields(map, snap, {}).fields.flatMap((f) => (f.text ?? '').split('\n')));
+  const sentences = (lines: string[]): string[] => lines.filter((l) => l === DRAFT_SENTENCE || l === SEALED_SENTENCE);
+
+  it('A0-80: in a draft, Yes on the form and No to the question prints one added sentence after the form\'s statement, before the Q-PP-14 part', () => {
+    expect(dc35(toDraft(record('true', answered('no'))))).toEqual(
+      ['See DC-16', 'Yes', DRAFT_PROJECT_MARK, DRAFT_SENTENCE, noDecisionLine('Q-PP-14')]);
+  });
+
+  it('A0-80: in a draft, No on the form and Yes to the question prints the sentence too', () => {
+    expect(dc35(toDraft(record('false', answered('yes'))))).toEqual(
+      ['See DC-16', 'No', DRAFT_PROJECT_MARK, DRAFT_SENTENCE, noDecisionLine('Q-PP-14')]);
+  });
+
+  it('A0-80: from a seal, the sealed answer against a different present form prints the sealed sentence, once, in DC-35 only', () => {
+    const snap = record('true', answered('no'));
+    expect(dc35(snap)).toEqual(['See DC-16', 'Yes', PROJECT_MARK, SEALED_SENTENCE, noDecisionLine('Q-PP-14')]);
+    expect(sentences(everyLine(snap))).toEqual([SEALED_SENTENCE]);
+  });
+
+  it.each([
+    ['Yes on the form, answered Yes', 'true', answered('yes')],
+    ['No on the form, answered No', 'false', answered('no')],
+    ['Yes on the form, unanswered', 'true', undefined],
+    ['Yes on the form, answered Not sure', 'true', answered('not_sure')],
+    ['No on the form, answered Not sure', 'false', answered('not_sure')],
+    ['the form not chosen, answered Yes', null, answered('yes')],
+    ['Yes on the form, an answer of No withdrawn', 'true', withdrawn],
+  ] as const)('A0-34: %s: no document prints either sentence, draft or sealed', (_name, form, answer) => {
+    expect(sentences(everyLine(toDraft(record(form, answer))))).toEqual([]);
+    expect(sentences(everyLine(record(form, answer)))).toEqual([]);
+  });
+
+  it('A0-80: a sealed document whose pre-processing stage was never sealed holds no sealed answer and prints neither sentence', () => {
+    expect(sentences(everyLine(record('true', answered('no'), { sealed: ['in-processing'] })))).toEqual([]);
+  });
+});

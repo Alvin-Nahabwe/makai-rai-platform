@@ -107,6 +107,18 @@ export const PROJECT_COPY = Object.freeze({
     /** For a person who cannot unarchive, once, when an archived project is listed. */
     whoCanUnarchive: 'Owners and Admins can unarchive a project.',
   }),
+  /**
+   * Step 0 R7: the marker for a project form and a personal data question that contradict each other. It names the other
+   * statement by that statement's own words and says neither is wrong: the question page names the form's question, the
+   * project page the assessment question.
+   */
+  personalDataDiffers: Object.freeze({
+    differ: 'These two answers differ. Check both.',
+    otherIsForm: (formQuestion: string) => `The other is the project form's answer to "${formQuestion}"`,
+    seeProjectPage: 'See the project page',
+    otherIsQuestion: (question: string) => `The other is the answer to the question "${question}"`,
+    seeQuestion: 'See the question',
+  }),
   /** The words of a project's descriptive line (S-08, S-10, S-32). */
   descriptive: Object.freeze({
     other: 'Other',

@@ -7,7 +7,8 @@ import { listStageReviews } from '@/lib/data/reviews';
 import { ConflictError } from '@/lib/http/errors';
 import { NotFoundError, withOrg } from '@/lib/data/tenant';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
-import { stagesThatApply } from '@/lib/project/applicability';
+import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
+import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import type { LoadedContent } from '@/types/content';
 import { currentDecisionRows } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
@@ -204,6 +205,8 @@ export type ProjectOverviewData = {
   followUp: StageFollowUps;
   reviews: Record<Stage, StageReviewView[]>;
   can: ProjectActions;
+  /** Whether the project form and the personal data question's current answer contradict each other (step 0, R7). */
+  personalDataDiffers: boolean;
 };
 /** Active and archived projects of the organisation, most recently updated first (row-level security scopes them). */
 export async function listProjectRows(ctx: OrgContext): Promise<{ active: ProjectRow[]; archived: ProjectRow[] }> {
@@ -222,9 +225,15 @@ export async function listProjectRows(ctx: OrgContext): Promise<{ active: Projec
 export async function loadProjectOverview(
   ctx: OrgContext, opts: { orgSlug: string; projectId: string; today: CalendarDate; content?: LoadedContent },
 ): Promise<ProjectOverviewData | null> {
+  const content = opts.content ?? runningContent();
+  const gateId = gateQuestionId(content);
   const found = await withOrg(ctx, async (tx) => ({
     project: await tx.project.findUnique({ where: { id: opts.projectId }, include: { metadata: true } }),
     org: await tx.organization.findUniqueOrThrow({ where: { id: ctx.orgId }, select: { name: true } }),
+    // R7: the current version of the personal data question, for its scope answer alone.
+    gate: gateId === null ? null : await tx.decisionVersion.findFirst({
+      where: { projectId: opts.projectId, questionId: gateId }, select: { scopeAnswer: true }, orderBy: { versionNumber: 'desc' },
+    }),
   }));
   if (found.project === null) return null;
   const kept = { includeArchived: true };   // S-10 follows up an archived project's open mitigations too (FR-PRJ-03)
@@ -241,9 +250,15 @@ export async function loadProjectOverview(
   }])) as StageFollowUps;
   const reviewsByStage = Object.fromEntries(STAGES.map((s) => [s, reviews.filter((r) => r.stage === s)])) as Record<Stage, StageReviewView[]>;
   const archived = found.project.archivedAt !== null;
-  const reach = stagesThatApply(opts.content ?? runningContent(), found.project.metadata?.developmentStage ?? null);
+  const reach = stagesThatApply(content, found.project.metadata?.developmentStage ?? null);
   const applies = Object.fromEntries(STAGES.map((s) => [s, reach.has(s)])) as Record<Stage, boolean>;
+  // R7: the form's answer is the stored boolean, or null with no form details. The question's answer is the current
+  // version's scope answer, null with no version; a withdrawal is a version that holds none (the database allows one of
+  // status and scope answer, never both).
+  const personalDataDiffers = personalDataMismatch(found.project.metadata?.processesPersonalData ?? null,
+    (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
   return {
+    personalDataDiffers,
     orgSlug: opts.orgSlug, orgName: found.org.name, applies, canRecord: projectCanRecord(ctx.role, archived),
     project: { id: found.project.id, name: found.project.name, descriptiveLine: descriptiveLine(found.project.metadata), archived },
     counts, followUp, reviews: reviewsByStage, can: projectActions(ctx.role, archived),

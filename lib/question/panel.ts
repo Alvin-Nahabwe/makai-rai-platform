@@ -2,11 +2,13 @@ import type { OrgRole } from '@prisma/client';
 import { NotFoundError, withOrg, type OrgContext } from '@/lib/data/tenant';
 import type { Identity } from '@/lib/auth/identity';
 import type { DeclaredDate, DeclaredPrecision, ScopeAnswer, Stage } from '@/types/record';
-import type { LoadedContent, LoadedQuestion, ReasonCodeEntry } from '@/types/content';
+import type { LoadedQuestion, ReasonCodeEntry } from '@/types/content';
 import type { SealRef } from '@/types/seal';
 import type { DecisionVersionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
+import { gateQuestionId } from '@/lib/project/applicability';
+import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { decisionHistory } from '@/lib/data/decisions';
 import { areaFindingNameIn, earlierFindingClosable, questionFindingLink } from '@/lib/data/findings';
 import { primaryAreaName } from '@/lib/findings/lines';
@@ -62,7 +64,14 @@ export interface QuestionPanelData {
 }
 
 /**
- * The panel for one question of one project, with the project's name for the page title, or `NotFoundError` when the project or the question is not
+ * What the loader hands the page beside the panel, which the client form inside it never gets: the project's name for the
+ * page title, and whether, on the personal data question's own panel, the project form and the question's current answer
+ * contradict each other (step 0, R7; always false for any other question).
+ */
+export type QuestionPanelExtras = { projectName: string; personalDataDiffers: boolean };
+
+/**
+ * The panel for one question of one project, with the extras above, or `NotFoundError` when the project or the question is not
  * this organisation's (NFR-SEC-02: row-level security makes another organisation's project invisible, so
  * it reads as absent) or the question is not in the running content's `p.stage`.
  *
@@ -82,7 +91,7 @@ export interface QuestionPanelData {
  */
 export async function loadQuestionPanel(
   ctx: OrgContext, identity: Identity, p: { projectId: string; stage: Stage; questionId: string },
-): Promise<QuestionPanelData & { projectName: string }> {
+): Promise<QuestionPanelData & QuestionPanelExtras> {
   const running = runningContent();
   const runningQuestion = running.questions.get(p.questionId);
   if (runningQuestion === undefined || runningQuestion.stage !== p.stage) throw new NotFoundError();
@@ -91,7 +100,7 @@ export async function loadQuestionPanel(
   const read = await withOrg(ctx, async (tx) => {
     const project = await tx.project.findFirst({ where: { id: p.projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } } } });
     if (project === null) throw new NotFoundError();
-    const [memberships, lastOwn, gate] = await Promise.all([
+    const [memberships, lastOwn, gate, formDetails] = await Promise.all([
       tx.membership.findMany({ select: { userId: true } }),
       tx.decisionVersion.findFirst({
         where: { projectId: p.projectId, enteredById: identity.userId, OR: [{ status: null }, { status: { not: 'withdrawn' } }] },
@@ -100,9 +109,11 @@ export async function loadQuestionPanel(
       gateId === null ? null : tx.decisionVersion.findFirst({
         where: { projectId: p.projectId, questionId: gateId }, select: { status: true, scopeAnswer: true }, orderBy: { versionNumber: 'desc' },
       }),
+      // R7: the form's answer, read only for the personal data question's own panel, where the two are compared.
+      p.questionId !== gateId ? null : tx.projectMetadata.findFirst({ where: { projectId: p.projectId }, select: { processesPersonalData: true } }),
     ]);
     const names = await userRefs(tx, [identity.userId, ...memberships.map((m) => m.userId)]);
-    return { project, memberships, lastOwn, gate, names };
+    return { project, memberships, lastOwn, gate, formDetails, names };
   });
 
   // The link, its closability and the consequence data come from one transaction, so they cannot disagree.
@@ -136,7 +147,12 @@ export async function loadQuestionPanel(
   const archived = read.project.archivedAt !== null;
   const formerDeciders = formerDecidersOf(history.slice(1));
 
+  // R7: the form's answer is the stored boolean, or null with no form details (or on any other question, where they are not
+  // read). The question's answer is `gateAnswer`: the current version's scope answer, null with none or after a withdrawal.
+  const personalDataDiffers = personalDataMismatch(read.formDetails?.processesPersonalData ?? null, gateAnswer);
+
   return {
+    personalDataDiffers,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
     question: withoutGapSentence(answeredAgainst ?? runningQuestion), runningQuestion: withoutGapSentence(runningQuestion),
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
@@ -166,12 +182,6 @@ function formerDecidersOf(versions: readonly DecisionVersionView[]): Array<{ use
     out.push({ userId: d.user.userId, name: d.user.name });
   }
   return out;
-}
-
-/** The gate question the conditional questions name (FR-CNT-04), or null when the content has none. */
-function gateQuestionId(c: LoadedContent): string | null {
-  for (const q of c.questions.values()) if (q.condition !== undefined) return q.condition.questionId;
-  return null;
 }
 
 /** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' from the stored first day and its precision (W-3 note 7). */

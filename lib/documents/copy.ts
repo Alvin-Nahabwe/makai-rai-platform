@@ -36,6 +36,9 @@ export const TYPED_AT_ISSUE = 'Added when the document is issued';
 export const DRAFT_PROJECT_MARK = 'Made from the answers as they were at the time shown. This is a draft, not a sealed record.';
 /** The seals field of a draft (MP-10, DC-33, MC-31). */
 export const NOT_SEALED = 'Not sealed';
+/** DC-35, under the form's statement, when the form and the personal data question's answer contradict each other. */
+export const PERSONAL_DATA_DIFFERS_DRAFT = 'The project form and the personal data question give different answers.';
+export const PERSONAL_DATA_DIFFERS_SEALED = "These two answers differ. The project form's answer above is as it stood on the day this document was issued; the answer to the personal data question is the one sealed with the stage.";
 /** MP-04 in a draft while the running content's risk-area mapping is not approved. */
 export const CONTROLS_AFTER_APPROVAL =
   "Suggested controls are on each question's page. They are listed here once experts approve the new risk-area mapping, and the list may change then.";

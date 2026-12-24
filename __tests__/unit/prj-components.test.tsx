@@ -51,6 +51,7 @@ function overview(o: { role?: OrgRole; archived?: boolean; counts?: StageCounts 
     orgSlug: 'o', orgName: 'Org', project: { id: 'p1', name: 'Maternal-risk triage', descriptiveLine: 'Classification, health', archived },
     counts: perStage(o.counts ?? COUNTS), followUp: perStage({ items: [], cannotAct: [] }), reviews: perStage([]),
     can: projectActions(o.role ?? 'owner', archived),
+    personalDataDiffers: false,
   };
 }
 /** Each stage's row of marks as lib/project/routes.ts shapes it, from the counts: one stop per question. */

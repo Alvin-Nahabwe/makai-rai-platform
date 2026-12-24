@@ -76,6 +76,7 @@ function data(o: Over = {}): ProjectOverviewData {
     reviews: Object.fromEntries(STAGES.map((s) => [s, o.reviews?.[s] ?? []])) as ProjectOverviewData['reviews'],
     can: projectActions(o.role ?? 'owner', archived),
     canRecord: projectCanRecord(o.role ?? 'owner', archived),
+    personalDataDiffers: false,
   };
 }
 const routesOf = (d: ProjectOverviewData): ProjectRoutes => Object.fromEntries(STAGES.map((s) => [s, routeFor(s, d.counts[s])])) as ProjectRoutes;

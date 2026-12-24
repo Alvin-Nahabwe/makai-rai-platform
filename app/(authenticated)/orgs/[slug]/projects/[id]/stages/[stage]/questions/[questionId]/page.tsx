@@ -33,6 +33,9 @@ import { KEPT_DRAFT_COPY } from '@/lib/question/kept/copy';
 import { keptDraftProps, switchedOff } from '@/lib/question/switchedOff';
 import { DECISION_COPY } from '@/lib/decision/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
+import { PersonalDataDiffers } from '@/components/project/PersonalDataDiffers';
+import { PROJECT_COPY } from '@/lib/project/copy';
+import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import RememberProject from '@/components/layout/RememberProject';
@@ -99,8 +102,10 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  * The page itself renders no part of the decision for a person who may record: no "Current decision", no answer form, no
  * withdraw, no way on. Exported so a unit test renders the markup without the loader.
  */
-export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: {
+export function QuestionPanelRegions({ data, openWork, route, stage, arrival, differs }: {
   data: QuestionPanelData; openWork?: QuestionOpenWork | null; route?: ReactNode; stage: StagePageData; arrival?: ReactNode;
+  /** The personal data question's marker (step 0, R7), drawn under the code line; the page gives one only when the two answers differ. */
+  differs?: ReactNode;
 }) {
   const question = data.question;
   const doesNotApply = switchedOff(data);
@@ -145,6 +150,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival }: 
             {arrival ? null : <FocusOnArrival targetId="question-heading" />}
             {/* The practice's tier as a word on the code line, server markup only. */}
             <p className="question-frame__code">{DECISION_COPY.titles.question(question.id, question.moduleTitle)}{data.runningQuestion.tier === undefined ? null : <>{' '}<TierWord tier={data.runningQuestion.tier} /></>}</p>
+            {differs}
             {/* A state the reader must notice: the switched-off mark and the sentence in ink, semibold. */}
             {doesNotApply ? <p data-does-not-apply className="question-frame__does-not-apply"><MarkShape kind="does_not_apply" size={16} />{Q.doesNotApply}</p> : null}
             {/* FR-CNT-07: the disclosure holds the wording the current decision was answered against. */}
@@ -256,8 +262,9 @@ export default async function QuestionPage({
   stagePage.catch(() => {});
   const { panel, openWork } = await load(slug, id, stage, questionId);
   const stageData = await stagePage;
-  // The project's name is for the title only; the regions (and the client form inside them) get the panel as before.
-  const { projectName: _projectName, ...data } = panel;
+  // The project's name is for the title only, and the marker is drawn here on the server; the regions (and the client
+  // form inside them) get the panel as before.
+  const { projectName: _projectName, personalDataDiffers, ...data } = panel;
   // The project and stage the panel just found: the stage's load answers null only for a project it cannot see, which the
   // panel has already refused (notFound). A null here is a defect, not a page to show without its strips.
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
@@ -270,9 +277,13 @@ export default async function QuestionPage({
   }, saved);
   const arrival = arrivalData === null ? undefined : <SavedArrival key={arrivalData.version.id} {...arrivalData} viewerId={data.viewer.userId} />;
   const route = <RouteColumn data={stageData} currentQuestionId={data.question.id} nextQuestionId={data.position.nextId} show={show} />;
+  const differs = personalDataDiffers ? (
+    <PersonalDataDiffers other={PROJECT_COPY.personalDataDiffers.otherIsForm(PROJECT_FORM_COPY.labels.processesPersonalData)}
+      href={`/orgs/${data.orgSlug}/projects/${data.projectId}`} linkWords={PROJECT_COPY.personalDataDiffers.seeProjectPage} />
+  ) : undefined;
   return (
     <>
-      <QuestionPanelRegions data={data} openWork={openWork} route={route} stage={stageData} arrival={arrival} />
+      <QuestionPanelRegions data={data} openWork={openWork} route={route} stage={stageData} arrival={arrival} differs={differs} />
       <RememberProject userId={data.viewer.userId} orgSlug={slug} projectId={data.projectId} />
     </>
   );

@@ -20,6 +20,8 @@ import { isOverdue } from '@/lib/followup/overdue';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
 import { DATASET_SIZE_WORDS, PERSONAL_DATA_WORDS } from '@/lib/project/labels';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { gateQuestionId } from '@/lib/project/applicability';
+import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import { formatFingerprint } from '@/lib/seal/format';
 import {
@@ -39,7 +41,7 @@ export {
   STATEMENT, SEALED_NOTE, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, PROJECT_MARK, TYPED_MARK, NO_EVIDENCE, formatUtcDay, utcSecond,
 } from './copy';
 import {
-  DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE,
+  DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PERSONAL_DATA_DIFFERS_DRAFT, PERSONAL_DATA_DIFFERS_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE,
 } from './copy';
 
 /** One decision version of a seal's manifest with the people, evidence and erasure marks of its row. */
@@ -425,6 +427,25 @@ function projectValue(snap: DocumentSnapshot, field: string): string | null {
     if (option !== undefined) return option.label;
   }
   return v;
+}
+
+/**
+ * The line under the form's statement when the form and the personal data question's answer contradict each other
+ * (step 0, R7), else null. The sealed line or the draft line, by what the snapshot was made from.
+ */
+function personalDataMismatchLine(snap: DocumentSnapshot): string | null {
+  // The form's answer as the snapshot holds it, as text: 'true' or 'false'; with anything else there is no answer.
+  const stored = snap.project.metadata.processesPersonalData;
+  const form = stored === 'true' ? true : stored === 'false' ? false : null;
+  // The question's answer as the snapshot holds it: the sealed one, or in a draft the current one. There is none for a
+  // stage the snapshot does not hold, and a withdrawal holds no scope answer.
+  const gateId = gateQuestionId(running(snap));
+  const gate = gateId === null ? null : snap.stages[runningQuestion(snap, gateId).stage]?.decisions.get(gateId)?.row.scopeAnswer ?? null;
+  if (!personalDataMismatch(form, gate)) return null;
+  switch (snap.provenance.kind) {
+    case 'sealed': return PERSONAL_DATA_DIFFERS_SEALED;
+    case 'draft': return PERSONAL_DATA_DIFFERS_DRAFT;
+  }
 }
 
 const ETHICS_SUB = ['state', 'committee', 'reference', 'date', 'why', 'decidedBy'] as const;
@@ -1167,7 +1188,9 @@ export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> }
   record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(['reason', 'options']), s.option, snap, entry, seen),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
-    return v === null || v.trim() === '' ? part() : part({ text: `${v}\n${projectMark(snap)}` });
+    if (v === null || v.trim() === '') return part();
+    const differ = s.field === 'processesPersonalData' ? personalDataMismatchLine(snap) : null;
+    return part({ text: [v, projectMark(snap), ...(differ === null ? [] : [differ])].join('\n') });
   },
   typed: (s, _snap, typed, entry) => typedPart(entry, s.structured, typed),
   findings: (s, snap) => resolveFindings(s, snap),

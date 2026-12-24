@@ -13,10 +13,29 @@ import type { ProjectRoutes } from '@/lib/project/routes';
 import { ButtonLink } from '@/components/ui/Button';
 import type { ContinueTarget } from '@/lib/home/types';
 import { PROJECT_COPY } from '@/lib/project/copy';
+import { PersonalDataDiffers } from '@/components/project/PersonalDataDiffers';
+import { runningContent } from '@/lib/content/loader';
+import { gateQuestionId } from '@/lib/project/applicability';
 import { SHELL_COPY } from '@/lib/shell/copy';
 import { TERM_RISK_AREA, TERM_SEAL, TERM_STAGE_REVIEW, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 
 const P = PROJECT_COPY;
+
+/**
+ * The marker for a project form and a personal data question that contradict each other (step 0, R7): it names the question
+ * by its own words in the running content and links to its page. The loader says they differ only when that content holds
+ * the question, so content without it here is a defect.
+ */
+function DiffersFromTheQuestion({ base }: { base: string }): ReactElement {
+  const content = runningContent();
+  const gateId = gateQuestionId(content);
+  const question = gateId === null ? undefined : content.questions.get(gateId);
+  if (question === undefined) throw new Error('ProjectPage: the two answers differ, but the running content holds no personal data question');
+  return (
+    <PersonalDataDiffers other={PROJECT_COPY.personalDataDiffers.otherIsQuestion(question.text)}
+      href={`${base}/stages/${question.stage}/questions/${question.id}`} linkWords={PROJECT_COPY.personalDataDiffers.seeQuestion} />
+  );
+}
 
 /**
  * S-10, the project page: the header (breadcrumb "Projects › name", the name, the descriptive line and "You can work on
@@ -52,10 +71,13 @@ export function ProjectPage({ data, routes, continueTo, children }: {
         breadcrumb={[{ label: SHELL_COPY.items.projects, href: `/orgs/${orgSlug}/projects` }, { label: project.name }]}
         title={project.name}
         lead={(
-          <div className="project-page__sub">
-            {project.descriptiveLine !== '' ? <p className="project-page__facts">{project.descriptiveLine}</p> : null}
-            <p className="project-page__order"><span className="project-page__glyph" aria-hidden="true" />{P.overview.anyOrder}</p>
-          </div>
+          <>
+            <div className="project-page__sub">
+              {project.descriptiveLine !== '' ? <p className="project-page__facts">{project.descriptiveLine}</p> : null}
+              <p className="project-page__order"><span className="project-page__glyph" aria-hidden="true" />{P.overview.anyOrder}</p>
+            </div>
+            {data.personalDataDiffers ? <DiffersFromTheQuestion base={base} /> : null}
+          </>
         )}
       />
       <ArchivedBanner archived={project.archived} />

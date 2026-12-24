@@ -4054,5 +4054,13 @@
     "property": "FR-DOC-04: the stored row of an issued document names the template version that made it. The version of the three field maps went from 5.0.0 to 5.1.0 because what they print changes (step 0, R5).",
     "proof": "One line changed: the expected templateVersion went from '5.0.0' to '5.1.0', still an exact match on the stored row of a data card issued in the case. Before the maps changed it failed with '5.0.0' received. __tests__/content/fieldmaps.test.ts pins 5.1.0 on each of the three maps.",
     "task": "step 0, R5"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/prj-components.test.tsx::(module)",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::UX-06 FR-PRJ-02: to-do counts come before recorded counts in each stage column",
+    "property": "The S-10 cases render the project page from data the test builds. The page's data gained one required field, personalDataDiffers (step 0, R7: the marker shown when the project form and the personal data question contradict each other), so the helper that builds the data states it.",
+    "proof": "One line added to the test's own helper overview(): personalDataDiffers: false, so no case draws the marker and every case asserts what it did before. No case changed. The marker itself is covered by __tests__/unit/personal-data-marker.test.tsx (both values on both screens) and __tests__/integration/personal-data-marker.test.ts (what the loader puts in the field).",
+    "task": "step 0, R7"
   }
 ]
