@@ -7,7 +7,7 @@ import { termPattern } from '@/lib/vocabulary/firstUse';
 import type { ContentQuestion } from '@/types/content';
 import { formatDay } from '@/lib/format/dates';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { REVIEW_COPY } from '@/lib/review/copy';
+import { ROLE_WORDS } from '@/lib/review/roles/copy';
 import { stripBidiControls } from '@/lib/text/bidi';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 import { unknownFindingSource } from '@/lib/findings/source';
@@ -43,8 +43,8 @@ export function acceptedByName(d: AcceptedRiskView['acceptedBy']): string {
  */
 export function accepterClause(kind: AcceptedRiskView['acceptedBy']['kind'], storedRole: OrgRole | null): string {
   if (kind === 'outside_role' || storedRole === null) return '';
-  if (!Object.hasOwn(REVIEW_COPY.roleWords, storedRole)) throw new Error(`findings: no word for the accepter's role "${storedRole}"`);
-  return FINDINGS_COPY.labels.accepterRoleThen(REVIEW_COPY.roleWords[storedRole]);
+  if (!Object.hasOwn(ROLE_WORDS, storedRole)) throw new Error(`findings: no word for the accepter's role "${storedRole}"`);
+  return FINDINGS_COPY.labels.accepterRoleThen(ROLE_WORDS[storedRole]);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { ROLE_WORDS } from '@/lib/review/roles/copy';
 
 /**
  * The words of stage reviews and seals: the open form, the review, the seal page, the seal check, and the review
@@ -13,8 +14,8 @@ export const REVIEW_COPY = Object.freeze({
 
   /** The stage as the pages write it (the content's names). */
   stageNames: Object.freeze({ 'pre-processing': 'Pre-processing', 'in-processing': 'In-processing', 'post-processing': 'Post-processing' }),
-  /** A member's role as a sentence writes it (capitalised). */
-  roleWords: Object.freeze({ owner: 'Owner', admin: 'Admin', assessor: 'Assessor', reviewer: 'Reviewer', viewer: 'Viewer' }),
+  /** A member's role as a sentence writes it (capitalised); the words are in `lib/review/roles/copy.ts`. */
+  roleWords: ROLE_WORDS,
   /** The answer to the personal data question. */
   gateWords: Object.freeze({ yes: 'Yes', no: 'No', not_sure: 'Not sure' }),
 
