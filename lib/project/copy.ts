@@ -113,10 +113,10 @@ export const PROJECT_COPY = Object.freeze({
    * project page the assessment question.
    */
   personalDataDiffers: Object.freeze({
-    differ: 'These two answers differ. Check both.',
+    differ: 'Two answers about personal data differ. Check both.',
     otherIsForm: (formQuestion: string) => `The other is the project form's answer to "${formQuestion}"`,
     seeProjectPage: 'See the project page',
-    otherIsQuestion: (question: string) => `The other is the answer to the question "${question}"`,
+    otherIsQuestion: (question: string) => `This page shows the project form's answer. The other is the answer to the question "${question}"`,
     seeQuestion: 'See the question',
   }),
   /** The words of a project's descriptive line (S-08, S-10, S-32). */

@@ -41,11 +41,11 @@ const { ProjectPage } = await import('@/components/project/ProjectPage');
 
 const GATE = 'Q-PP-GATE-SENSITIVE';
 // Written out here, not read from the copy modules: a test that took its words from the code would accept any words.
-const DIFFER = 'These two answers differ. Check both.';
+const DIFFER = 'Two answers about personal data differ. Check both.';
 const FORM_QUESTION = 'Does the system use personal data?';
 const ON_QUESTION_PAGE = `The other is the project form's answer to "${FORM_QUESTION}" See the project page`;
 const gateText = () => runningContent().questions.get(GATE)!.text;
-const onProjectPage = () => `The other is the answer to the question "${gateText()}" See the question`;
+const onProjectPage = () => `This page shows the project form's answer. The other is the answer to the question "${gateText()}" See the question`;
 
 const text = (markup: string) => markup.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/\s+/g, ' ').trim();
 /** The marker's own markup: from its wrapper to the end of the callout's two nested blocks. */

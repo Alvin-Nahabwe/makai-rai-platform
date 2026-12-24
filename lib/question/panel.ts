@@ -148,8 +148,10 @@ export async function loadQuestionPanel(
   const formerDeciders = formerDecidersOf(history.slice(1));
 
   // R7: the form's answer is the stored boolean, or null with no form details (or on any other question, where they are not
-  // read). The question's answer is `gateAnswer`: the current version's scope answer, null with none or after a withdrawal.
-  const personalDataDiffers = personalDataMismatch(read.formDetails?.processesPersonalData ?? null, gateAnswer);
+  // read). The question's answer is the one this page shows, `current`'s (none with no version or after a withdrawal), not
+  // `gateAnswer`: that one was read in an earlier transaction, and a save between the two would make them disagree.
+  const shownAnswer = current !== null && current.status !== 'withdrawn' ? current.scopeAnswer : null;
+  const personalDataDiffers = personalDataMismatch(read.formDetails?.processesPersonalData ?? null, shownAnswer);
 
   return {
     personalDataDiffers,

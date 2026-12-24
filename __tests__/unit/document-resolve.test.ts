@@ -988,10 +988,12 @@ describe('DC-35 when the project form and the personal data question differ (ste
     return { ...snap, stages, chosen: stages[snap.reviewStage] as DocumentSnapshot['chosen'],
       provenance: { kind: 'draft', takenAt: '2026-11-19T14:05:09.000Z', omittedAnswers: 0, recordedQuestionWords: new Map() } };
   };
+  // Another project value a data card field prints (DC-03), so that "once, in DC-35 only" has a second place the sentence could appear.
+  const FUNDING = 'A research council grant';
   /** The record with the form's answer as stored ('true', 'false' or none) and the personal data question's answer, if any. */
   const record = (form: string | null, answer?: Spec, over: { sealed?: Stage[] } = {}): DocumentSnapshot => snapshot(
     answer === undefined ? {} : { 'Q-PP-GATE-SENSITIVE': answer },
-    { project: { metadata: form === null ? {} : { processesPersonalData: form } }, sealed: over.sealed, reviewStage: over.sealed?.[0] },
+    { project: { metadata: { fundingSource: FUNDING, ...(form === null ? {} : { processesPersonalData: form }) } }, sealed: over.sealed, reviewStage: over.sealed?.[0] },
   );
   const answered = (scopeAnswer: ScopeAnswer): Spec => decision({ v: 1, status: null, scopeAnswer, reason: 'x' });
   const withdrawn = decision({ v: 2, status: 'withdrawn', scopeAnswer: null, reason: null });
@@ -1013,6 +1015,7 @@ describe('DC-35 when the project form and the personal data question differ (ste
   it('A0-80: from a seal, the sealed answer against a different present form prints the sealed sentence, once, in DC-35 only', () => {
     const snap = record('true', answered('no'));
     expect(dc35(snap)).toEqual(['See DC-16', 'Yes', PROJECT_MARK, SEALED_SENTENCE, noDecisionLine('Q-PP-14')]);
+    expect(everyLine(snap)).toContain(FUNDING);
     expect(sentences(everyLine(snap))).toEqual([SEALED_SENTENCE]);
   });
 
