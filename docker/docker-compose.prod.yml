@@ -139,7 +139,7 @@ services:
     # the CVE-2025-68121 entry in .github/trivy/postgres.trivyignore.yaml still
     # describes this image; otherwise re-assess that entry, and delete it once
     # the image scan stops reporting the CVE.
-    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     # RL 2.3 / 7.12: no email address in any log. A unique-violation is logged with a
     # `DETAIL:` line, `Key (email)=(someone@example.org) already exists.`, and `terse`
     # drops DETAIL (and HINT, QUERY, CONTEXT) from every message. The first word is the
