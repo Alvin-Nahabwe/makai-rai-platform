@@ -16,4 +16,4 @@ export const EXPORT_COPY = Object.freeze({
 });
 
 /** The panel's sentence (M-37): what will be downloaded and about how big, `size` already written ("2.4 MB"). */
-export const recordsOf = (scopeName: string, size: string): string => `Records of ${scopeName}: about ${size}, as one ZIP file.`;
+export const recordsOf = (scopeName: string, size: string): string => `Records of ${scopeName}, as one ZIP file of about ${size} or more.`;

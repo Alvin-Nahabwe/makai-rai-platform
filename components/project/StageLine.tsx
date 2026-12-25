@@ -80,7 +80,7 @@ export function StageLine(p: StageLineProps): ReactElement {
       <div className="stage-line__stop stage-line__stop--recorded">
         <h3>{C.recorded}</h3>
         {/* What is recorded, as the tally in words with the kit's mark beside each count; no row of marks per question. The
-            no-decision questions are still open, so the tally leaves them out ("No decisions recorded yet", FR-PRJ-02);
+            no-decision questions are still open, so the tally leaves them out ("No question has a decision", FR-PRJ-02);
             Still open counts them and links to them. */}
         <div className="ui-route-row">
           <RouteTally tally={{ ...p.route.tally, no_decision: undefined }} define={tallyDefinitions(p.uses, p.stage)} />

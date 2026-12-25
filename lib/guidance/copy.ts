@@ -8,12 +8,11 @@ export const GUIDANCE_COPY = Object.freeze({
     heading: 'The question framework',
     /**
      * The lead's first sentence, then its two lines on risk areas and controls, each in three parts around its one defined
-     * term: the page marks the term with `Term` and follows the line with its `Definition`. The sentence "Each
-     * question links to a risk area, and each risk area to controls that reduce the risk." is split in two for that.
+     * term: the page marks the term with `Term` and follows the line with its `Definition`.
      */
     lead: (stages: number, topics: number) => `The questions are grouped into ${stages} stages and ${topics} topics.`,
-    areasLine: Object.freeze(['Each question links to a ', 'risk area', '.'] as const),
-    controlsLine: Object.freeze(['Each risk area links to ', 'controls', ' that reduce the risk.'] as const),
+    areasLine: Object.freeze(['Each question links to one or more ', 'risk areas', ', except the question about personal data.'] as const),
+    controlsLine: Object.freeze(['Each risk area links to ', 'controls', ' that your team can use.'] as const),
     counts: (stages: number, topics: number, areas: number, controls: number) =>
       `${stages} stages, ${topics} topics, ${areas} risk areas, ${controls} controls`,
     scope: Object.freeze({
@@ -29,14 +28,14 @@ export const GUIDANCE_COPY = Object.freeze({
         'generative',
         ' AI, such as chatbots or systems that write text or make images. If your system is generative, a record here does not cover its main risks.',
       ] as const),
-      bias: 'The questions look at bias in the data and the model: who is in the data, how labels were made, and whether errors fall more on some groups. They do not ask who chose the problem, who benefits from the system, or whose priorities set its goal. Your team may need to answer those questions in another place.',
+      bias: 'The questions look at bias in the data and the model: who is in the data, how labels were made, and whether errors fall more on some groups. They also ask which groups the system affects and which perspectives the problem needs. They do not ask who chose the problem or whose priorities set its goal. Your team may need to answer those questions in another place.',
       standards: Object.freeze({
         label: 'Standards.',
         text: 'Using this framework does not mean your organisation meets ISO/IEC 42001. Some controls mention articles of the EU AI Act for reference. This does not mean the Act applies to your system.',
       }),
       principles: Object.freeze({
         label: 'Principles.',
-        text: "The framework uses eight of UNESCO's ten principles. Privacy and human oversight are not separate principles here; they are risk areas (PP-06 and PO-02).",
+        text: "The framework has eight principles; UNESCO's Recommendation has ten. Seven of the eight are based on UNESCO's. The eighth, Reproducibility & Accountability, takes the place of UNESCO's Responsibility and Accountability. UNESCO's principles on privacy and on human oversight are not separate principles here; they are risk areas (PP-06 and PO-02).",
       }),
     }),
     topics: 'Topics',
@@ -59,7 +58,7 @@ export const GUIDANCE_COPY = Object.freeze({
      * in three parts around its one defined term, which the page marks with `Term` and follows with its `Definition`. The
      * line was "When your team closes a finding with a mitigation, …": "finding" is left out so each line holds one term.
      */
-    introLine: Object.freeze(['When your team adds a ', 'mitigation', ', it can follow one of these.'] as const),
+    introLine: Object.freeze(['When your team adds a ', 'mitigation', ', the platform may offer some of these to follow.'] as const),
     areasLine: Object.freeze(['Each control lists the ', 'risk areas', ' it addresses.'] as const),
     count: (n: number) => `${n} controls`,
     types: Object.freeze({

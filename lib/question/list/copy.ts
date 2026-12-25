@@ -36,10 +36,10 @@ export const STAGE_LIST_COPY = Object.freeze({
   }),
   /** Decisions whose Save was pressed in this browser and that have not reached the server. */
   unsent: (n: number): string =>
-    (n === 1 ? '1 decision saved in this browser has not reached the server.' : `${n} decisions saved in this browser have not reached the server.`),
+    (n === 1 ? '1 decision you tried to save in this browser is not confirmed as saved.' : `${n} decisions you tried to save in this browser are not confirmed as saved.`),
   saveAll: (n: number): string => `Save all ${n} now`,
   retryAllSummary: (saved: number, n: number): string =>
-    (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not saved: see each question.`),
+    (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not confirmed as saved: see each question.`),
   /** After a refused save's line, when the browser did not keep the answer either. */
   notKept: 'This browser no longer keeps your answer.',
   noMatch: (label: string): string => `No questions match '${label}'. `,

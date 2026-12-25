@@ -33,7 +33,7 @@ export const emptyFieldText = (kind: 'draft' | 'issued'): string => (kind === 'd
 /** A typed field in a draft, with no value beside it: typed fields are written when the document is issued. */
 export const TYPED_AT_ISSUE = 'Added when the document is issued';
 /** A project value in a draft, in place of PROJECT_MARK: a draft never calls itself a sealed record. */
-export const DRAFT_PROJECT_MARK = 'Made from the answers as they were at the time shown. This is a draft, not a sealed record.';
+export const DRAFT_PROJECT_MARK = 'From the project details as they were at the time shown. This is a draft, not a sealed record.';
 /** The seals field of a draft (MP-10, DC-33, MC-31). */
 export const NOT_SEALED = 'Not sealed';
 /** DC-35, under the form's statement, when the form and the personal data question's answer contradict each other. */
@@ -41,7 +41,7 @@ export const PERSONAL_DATA_DIFFERS_DRAFT = 'The project form and the personal da
 export const PERSONAL_DATA_DIFFERS_SEALED = "These two answers differ. The project form's answer above is as it stood on the day this document was issued; the answer to the personal data question is the one sealed with the stage.";
 /** MP-04 in a draft while the running content's risk-area mapping is not approved. */
 export const CONTROLS_AFTER_APPROVAL =
-  "Suggested controls are on each question's page. They are listed here once experts approve the new risk-area mapping, and the list may change then.";
+  'Suggested controls are listed here once experts approve the links between risk areas and controls.';
 /**
  * MP-01 in a draft: the stage, then its review's state. An open review not yet sealed is named first; else the last sealed review;
  * "no review yet" only when the stage has no review at all.
@@ -133,7 +133,7 @@ export const areaLineText = (questionId: string, gap: string, answer: string | n
 export const shortLineText = (gap: string): string => `- ${gap}`;
 export const earlierFindingTitle = (gap: string): string => `Earlier finding: ${gap}`;
 /** Page 1: the heading of open items whose question a release has since removed, so no area can be named for them. */
-export const REMOVED_QUESTION_GROUP = 'On questions no longer in the framework';
+export const REMOVED_QUESTION_GROUP = 'On questions with no risk area in the framework';
 /** The name of the whole draft PDF and of page 1 on its own (the document title and the footer's first line). */
 export const WORKING_REPORT_TITLE = 'Working report';
 /** 503 `report_busy` on a working-report download (lib/data/workingReportPdf.ts), and the report page's line when one comes back. */
@@ -147,7 +147,7 @@ export const PART_MESSAGE = 'Choose the whole report, the summary, the data card
 export const WORKING_REPORT_PAGE = Object.freeze({
   title: 'Where this project stands',
   nextSteps: 'Next steps',
-  riskAccepted: 'Risk accepted by the team',
+  riskAccepted: 'Risk accepted',
   inPlace: 'Already in place',
   doesNotApply: "Doesn't apply",
   nothingOpen: 'Nothing is open.',
@@ -168,8 +168,8 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   reason: 'Reason',
   /** Printed only when some current answers could not be shown because the running content no longer holds their question. */
   omitted: (n: number): string => (n === 1
-    ? '1 recorded answer is not shown here, because its question is no longer in the framework.'
-    : `${n} recorded answers are not shown here, because their questions are no longer in the framework.`),
+    ? '1 recorded answer is not shown here, because its question is no longer in the stage it was answered in.'
+    : `${n} recorded answers are not shown here, because their questions are no longer in the stages they were answered in.`),
 });
 /** A named item with a code, words first and the code after: "Techno-solutionist Bias (PP-01)". */
 export const wordsThenCode = (words: string, code: string): string => `${words} (${code})`;
@@ -234,15 +234,15 @@ export const MSG_PREVIEW_SERVER = 'Preview not shown. The server had a problem. 
  * issue twice" holds: Retry resends the same request id for the same body (GenerateDocumentForm `submitIssue`, `requestIdFor`), and the
  * route replays a stored id (lib/data/documents.ts `issueDocument`, `idempotentWrite`).
  */
-export const MSG_ISSUE_NO_REPLY = 'Not issued yet. We did not get a reply, so the document may already be issued. Select Retry. It will not issue twice.';
+export const MSG_ISSUE_NO_REPLY = 'We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.';
 export const MSG_ROLE_CHANGED = 'Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.';
-export const MSG_SEAL_CHECK_FAILED = 'This seal cannot be used because it no longer matches the record. Contact MAK-AI through Help and contact.';
+export const MSG_SEAL_CHECK_FAILED = 'A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.';
 /**
  * The PDF download's failure (app/api/v1/orgs/[slug]/documents/[documentId]/pdf/route.ts). The reference is its own field beside
  * the message in the answer (lib/http/toResponse.ts), which the browser shows as it is (the PDF link is a plain link), so the
  * sentence points at it rather than holding it.
  */
-export const MSG_DOCUMENT_CHECK_FAILED = 'This document failed its safety check, so it was not opened. Write to MAK-AI and give the reference shown with this message.';
+export const MSG_DOCUMENT_CHECK_FAILED = 'This document no longer matches its fingerprint, so it was not opened. Write to MAK-AI and give the reference shown with this message.';
 /**
  * Preview and issue: another stage's latest seal no longer matches its rows. The route answers it (500
  * integrity_failure); S-18 shows it with `OTHER_SEAL_NEXT_STEP` and no Retry (lib/documents/generate.ts), since a retry meets the
@@ -261,6 +261,8 @@ export function utcSecond(iso: string): string {
 export type DocumentPhase = 'generating' | 'issuing';
 /** A failure's first words: "Preview not shown." before anything is issued, "Not issued." while issuing. */
 const failed = (phase: DocumentPhase): string => (phase === 'issuing' ? 'Not issued.' : 'Preview not shown.');
+/** The opening of the two refusals that may not say "Not issued.": an earlier Issue may have made the document. */
+const notDone = (phase: DocumentPhase): string => (phase === 'issuing' ? 'This request to issue was refused.' : 'Preview not shown.');
 
 /**
  * The words of S-18 and of its S-16 slot ("Generate" is retired on this screen; a full stop, then a capital; "Owner or Admin").
@@ -278,7 +280,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     issuedHeading: 'Issued documents',
   }),
   form: Object.freeze({
-    neverSealed: 'Seal this review first. Documents are made from a sealed review.',
+    neverSealed: 'This review has not been sealed. Documents are made from a sealed review.',
     sealThisReview: 'Seal this review',
     legend: 'Choose a document',
     /** The stages are display names ("In-processing"); one stage keeps the singular sentence. */
@@ -290,7 +292,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     sealOptionUnusable: (n: number, day: string): string => `Seal ${n}, ${day}: ${SEAL_CHECK_FAILED.toLowerCase()}`,
     olderSeal: (chosen: number, latest: number): string => `Seal ${latest} is newer. This document will list seal ${chosen} as its source.`,
     typedHeading: (title: string): string => `${title}: fields to type in`,
-    typedNote: `Type these for this document only. They are not part of the sealed record. The platform keeps what you type for next time. Leave a field empty to print "${NOT_RECORDED}".`,
+    typedNote: `Type these for this document only. They are not part of the sealed record. When you issue the document, the platform keeps what you typed and fills it in next time. If you leave a field empty, the document prints what the record or the project details hold for it, or "${NOT_RECORDED}".`,
     printNotRecorded: `Print "${NOT_RECORDED}"`,
     committee: 'Committee',
     reference: 'Reference',
@@ -309,7 +311,7 @@ export const DOCUMENTS_COPY = Object.freeze({
   preview: Object.freeze({
     heading: (title: string): string => `Preview: ${title}`,
     nothingSaved: 'Nothing is saved until you select Issue this document.',
-    notRecordedCount: (n: number): string => `${n} ${n === 1 ? 'field reads' : 'fields read'} "${NOT_RECORDED}" or "${NOT_RECORDED_AT_ISSUE}".`,
+    notRecordedCount: (n: number): string => `${n} ${n === 1 ? 'field has' : 'fields have'} something not recorded.`,
     issue: 'Issue this document',
     back: 'Back to edit',
   }),
@@ -326,11 +328,11 @@ export const DOCUMENTS_COPY = Object.freeze({
     stillIssuing: 'Still issuing the document.',
   }),
   refusal: Object.freeze({
-    lost: 'Preview not shown. Connection lost. Nothing was issued.',
+    lost: 'Preview not shown. We did not get a usable reply. Making a preview does not issue anything.',
     archived: (phase: DocumentPhase): string => `${failed(phase)} This project is archived. Owners and Admins can unarchive it.`,
     role: (phase: DocumentPhase): string => `${failed(phase)} Your role in this organisation no longer allows this. Ask an Owner or Admin.`,
-    signedOut: (phase: DocumentPhase): string => `${failed(phase)} You are signed out. Sign in again, then come back. Nothing was issued.`,
-    other: (phase: DocumentPhase): string => `${failed(phase)} Something went wrong. Nothing was issued. Please try again.`,
+    signedOut: (phase: DocumentPhase): string => `${notDone(phase)} You are signed out. Sign in again in a new tab. If you selected Issue before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.`,
+    other: (phase: DocumentPhase): string => `${notDone(phase)} If you selected Issue before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.`,
     tooMany: (phase: DocumentPhase, minutes: number): string => `${failed(phase)} Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
     /** A server field message the screen knows, after the phase's first words. */
     field: (phase: DocumentPhase, message: string): string => `${failed(phase)} ${message}`,
@@ -361,15 +363,15 @@ export const DOCUMENTS_COPY = Object.freeze({
     reasonLabel: 'Reason (required)',
     objectName: (title: string, day: string): string => `${title} issued ${day}`,
     /** M-36; `document` is the lower-case name ("data card"). */
-    withdrawConsequence: (document: string): string => `Withdraw this ${document}? It will be marked Withdrawn in the list, with your reason. The PDF is kept and can still be downloaded.`,
+    withdrawConsequence: (document: string): string => `Withdraw this ${document}? It will be marked Withdrawn in the list, with your reason. Withdrawing does not delete the PDF: anyone who can download it now still can.`,
     withdrawn: 'Withdrawn.',
-    withdrawTaken: 'Not withdrawn by you. Someone else withdrew it first. Their reason is shown.',
+    withdrawTaken: 'This document was already withdrawn. The reason shown is the one recorded.',
     /** The pattern of MSG_ISSUE_NO_REPLY. A Retry resends the same request id for the same reason (DocumentActions `withdrawSend`), and a document is withdrawn once (409 already_withdrawn). */
-    withdrawLost: 'Not withdrawn yet. We did not get a reply, so the document may already be withdrawn. Select Retry. It will not withdraw twice.',
+    withdrawLost: 'We could not confirm the withdrawal. The document may already be withdrawn. Select Retry. It will not withdraw twice.',
     withdrawOther: 'Not withdrawn. Reload the page and try again.',
     withdrawSignedOut: 'Not withdrawn. You are signed out. Sign in again, then come back.',
     withdrawEarlier: 'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.',
-    withdrawUnconfirmed: 'Not confirmed. It may already have been withdrawn. Reload the page to see.',
+    withdrawUnconfirmed: 'Not confirmed. It may already have been withdrawn. Reload the page to see. You may have to sign in again first.',
     withdrawForbidden: 'Not withdrawn. Your role in this organisation no longer allows this. Ask an Owner or Admin.',
     withdrawArchived: 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
     retry: 'Retry',

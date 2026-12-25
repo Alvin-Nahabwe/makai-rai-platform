@@ -170,7 +170,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
       group({ count: 1 }), group({ kind: 'finding', count: 3, stage: 'post-processing' }), group({ who: user('u-x', 'Peter Ssemwogerere', true), kind: 'seal', count: 2 }),
     ] } });
     expect(textOf(h)).toContain(HOME_COPY.sinceDecisions(JOSEPH.name, 1, 'In-processing'));
-    expect(textOf(h)).toContain('Joseph Mugisha saved 1 decision in In-processing.');
+    expect(textOf(h)).toContain('Joseph Mugisha saved or withdrew 1 decision in In-processing.');
     expect(textOf(h)).toContain('Joseph Mugisha raised 3 findings in Post-processing.');
     expect(textOf(h)).toContain('Peter Ssemwogerere (former member) sealed 2 reviews of In-processing.');
   });

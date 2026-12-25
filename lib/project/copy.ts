@@ -45,8 +45,8 @@ export const PROJECT_COPY = Object.freeze({
    * "line": the last stop's label is "Next question".
    */
   nextLabel: 'Next question',
-  noDecisionYet: (n: number) => (n === 1 ? '1 question has no decision yet.' : `${n} questions have no decision yet.`),
-  allDecided: 'Every question in this stage has a decision.',
+  noDecisionYet: (n: number) => (n === 1 ? '1 question has no decision.' : `${n} questions have no decision.`),
+  allDecided: 'Every question in this stage that applies has a decision.',
   beforeSealing: 'Before sealing, look at:',
   nothingLeftOpen: 'Nothing is left open in this stage.',
   doneNoEvidence: (n: number) => (n === 1 ? '1 decision marked Done with no evidence attached' : `${n} decisions marked Done with no evidence attached`),
@@ -140,7 +140,7 @@ export const PROJECT_COPY = Object.freeze({
     nextQuestion: (n: number, canRecord: boolean): string => `Next: Question ${n} · ${canRecord ? 'Continue' : 'View'}`,
     /** A stage the project's development stage leaves out. It stays openable. */
     doesNotApply: "Doesn't apply to this project yet",
-    shareLine: 'To share your record outside the team, seal a stage review and create a document from it.',
+    shareLine: 'For a fixed copy to share outside the team, an Owner, Admin or Reviewer seals a stage review and creates a document from it.',
   }),
   /** Every page of an archived project (no link, the banner's props stay as they are). */
   archivedBanner: `${ARCHIVED_BANNER.before}${ARCHIVED_BANNER.link}${ARCHIVED_BANNER.after}`,
@@ -170,7 +170,7 @@ export const PROJECT_COPY = Object.freeze({
     nothingOpen: 'Nothing is open in this stage.',
     /** The tally's heading; the tally's own words are the kit's (tallyWords, lib/ui/copy.ts). */
     recorded: 'Recorded so far',
-    issued: (risks: string, documents: string) => `${risks}, ${documents} issued`,
+    issued: (risks: string, documents: string) => `${documents} issued, ${risks}`,
     /** The link to the stage page; three on the page share these words, so each is described by its stage's heading. */
     allQuestions: 'All questions in this stage',
   }),

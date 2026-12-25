@@ -53,8 +53,8 @@ describe('the withdrawal confirmation', () => {
   });
 
   it('M-36 (owner question B2): the confirmation reads the agreed text, with no code and no checking sentence', () => {
-    expect(withdrawText('data_card', '2026-11-04')).toBe('Withdraw this data card? It will be marked Withdrawn in the list, with your reason. The PDF is kept and can still be downloaded.');
-    expect(withdrawText('mitigation_plan', '2026-11-04')).toBe('Withdraw this mitigation plan? It will be marked Withdrawn in the list, with your reason. The PDF is kept and can still be downloaded.');
+    expect(withdrawText('data_card', '2026-11-04')).toBe('Withdraw this data card? It will be marked Withdrawn in the list, with your reason. Withdrawing does not delete the PDF: anyone who can download it now still can.');
+    expect(withdrawText('mitigation_plan', '2026-11-04')).toBe('Withdraw this mitigation plan? It will be marked Withdrawn in the list, with your reason. Withdrawing does not delete the PDF: anyone who can download it now still can.');
     const html = plain(confirm(doc({ documentType: 'model_card' })));
     expect(html).toContain(withdrawText('model_card', '2026-11-04'));
     expect(html).toContain('Reason (required)');

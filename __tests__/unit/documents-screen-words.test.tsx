@@ -42,12 +42,12 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(DOCUMENTS_COPY.page.heading).toBe('Create a document');
     expect(DOCUMENTS_COPY.page.chooseHeading).toBe('Choose a document');
     expect(DOCUMENTS_COPY.page.issuedHeading).toBe('Issued documents');
-    expect(MSG_SEAL_CHECK_FAILED).toBe('This seal cannot be used because it no longer matches the record. Contact MAK-AI through Help and contact.');
-    expect(renderToStaticMarkup(<NeverSealed orgSlug="o" projectId="p" reviewId="r" />)).toContain('Seal this review first. Documents are made from a sealed review.');
+    expect(MSG_SEAL_CHECK_FAILED).toBe('A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.');
+    expect(renderToStaticMarkup(<NeverSealed orgSlug="o" projectId="p" reviewId="r" />)).toContain('This review has not been sealed. Documents are made from a sealed review.');
     const html = renderToStaticMarkup(<GenerateDocumentForm {...form()} />);
     expect(html).toMatch(/<legend[^>]*>Choose a document<\/legend>/);
     expect(html).toContain('Data card: fields to type in');
-    expect(html).toContain('Type these for this document only. They are not part of the sealed record. The platform keeps what you type for next time. Leave a field empty to print &quot;Not recorded&quot;.');
+    expect(html).toContain('Type these for this document only. They are not part of the sealed record. When you issue the document, the platform keeps what you typed and fills it in next time. If you leave a field empty, the document prints what the record or the project details hold for it, or &quot;Not recorded&quot;.');
     expect(html).toContain('>Make it from seal<');
     expect(html).toMatch(/>Preview document</);
     expect(html).not.toMatch(/Generat/);
@@ -75,15 +75,15 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(issuing.message).toBe('Issuing the document...');
     expect(generateReducer(previewing, { kind: 'slow' }).message).toBe('Still making the preview.');
     expect(generateReducer(issuing, { kind: 'slow' }).message).toBe('Still issuing the document.');
-    expect(after(previewing, { kind: 'not_saved', reason: 'network' }).message).toBe('Preview not shown. Connection lost. Nothing was issued.');
+    expect(after(previewing, { kind: 'not_saved', reason: 'network' }).message).toBe('Preview not shown. We did not get a usable reply. Making a preview does not issue anything.');
     expect(after(previewing, rejected(500, 'internal_error')).message).toBe('Preview not shown. The server had a problem. Try again.');
     expect(MSG_PREVIEW_SERVER).toBe('Preview not shown. The server had a problem. Try again.');
     expect(after(previewing, rejected(409, 'project_archived')).message).toBe('Preview not shown. This project is archived. Owners and Admins can unarchive it.');
     expect(after(issuing, rejected(409, 'project_archived')).message).toBe('Not issued. This project is archived. Owners and Admins can unarchive it.');
     expect(after(issuing, rejected(403, 'forbidden')).message).toBe('Not issued. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
     expect(MSG_ROLE_CHANGED).toBe('Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
-    expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again, then come back. Nothing was issued.');
-    expect(after(issuing, rejected(409, 'x')).message).toBe('Not issued. Something went wrong. Nothing was issued. Please try again.');
+    expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again in a new tab. If you selected Issue before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.');
+    expect(after(issuing, rejected(409, 'x')).message).toBe('This request to issue was refused. If you selected Issue before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 60 } }).message).toBe('Preview not shown. Too many attempts. Try again in 1 minute.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 120 } }).message).toBe('Preview not shown. Too many attempts. Try again in 2 minutes.');
     expect(after(issuing, { kind: 'not_saved', reason: 'network' }).message).toBe(MSG_ISSUE_NO_REPLY);
@@ -116,14 +116,14 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
   });
 
   it('copy and withdraw', () => {
-    expect(A.withdrawText('data_card', '2026-11-04')).toBe('Withdraw this data card? It will be marked Withdrawn in the list, with your reason. The PDF is kept and can still be downloaded.');
+    expect(A.withdrawText('data_card', '2026-11-04')).toBe('Withdraw this data card? It will be marked Withdrawn in the list, with your reason. Withdrawing does not delete the PDF: anyone who can download it now still can.');
     expect([A.COPY_LOST, A.COPY_SIGNED_OUT, A.COPY_ERASED, A.COPY_TOO_MANY, A.COPY_OTHER]).toEqual([
       'Not copied. Connection lost.', 'Not copied. You are signed out. Sign in again, then come back.', "Not copied. This document's text was erased.",
       'Not copied. Too many requests. Wait a minute, then try again.', 'Not copied. Reload the page and try again.',
     ]);
     expect([A.WITHDRAW_TAKEN, A.WITHDRAW_SIGNED_OUT, A.WITHDRAW_EARLIER, A.WITHDRAW_UNCONFIRMED, A.WITHDRAW_FORBIDDEN, A.WITHDRAW_ARCHIVED]).toEqual([
-      'Not withdrawn by you. Someone else withdrew it first. Their reason is shown.', 'Not withdrawn. You are signed out. Sign in again, then come back.',
-      'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.', 'Not confirmed. It may already have been withdrawn. Reload the page to see.',
+      'This document was already withdrawn. The reason shown is the one recorded.', 'Not withdrawn. You are signed out. Sign in again, then come back.',
+      'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.', 'Not confirmed. It may already have been withdrawn. Reload the page to see. You may have to sign in again first.',
       'Not withdrawn. Your role in this organisation no longer allows this. Ask an Owner or Admin.', 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
     ]);
     expect(A.WITHDRAW_LOST).toBe(DOCUMENTS_COPY.actions.withdrawLost);

@@ -17,7 +17,7 @@ export const HOME_COPY = Object.freeze({
   /** Shown only when all three parts are on the page. */
   recorderLead: "Here is your next step, what others have done since your last saved change, and where your team's project stands.",
   nextStepHeading: 'Your next step',
-  reasonNextOpen: (stage: string, day: string) => `You last saved in ${stage} on ${day}. This is the next question there with no decision.`,
+  reasonNextOpen: (stage: string, day: string) => `You last saved or withdrew a decision in an active project on ${day}, in ${stage}. This question in the same stage has no decision.`,
   reasonLastSaved: (day: string) => `You last saved here on ${day}.`,
   reasonFirstOpen: 'You have not saved a decision in this organisation yet. This is the first question with no decision.',
   continueRecording: 'Continue recording',
@@ -25,9 +25,9 @@ export const HOME_COPY = Object.freeze({
   otherProjects: (n: number) => (n === 1 ? 'You have 1 other project.' : `You have ${n} other projects.`),
   allProjects: 'All projects',
   assignedHeading: 'Assigned to you',
-  assignedNone: 'No mitigations are assigned to you.',
+  assignedNone: 'You have no open mitigations in active projects.',
   sinceHeading: (day: string) => `Since your last saved change (${day})`,
-  sinceDecisions: (who: string, n: number, stage: string) => (n === 1 ? `${who} saved 1 decision in ${stage}.` : `${who} saved ${n} decisions in ${stage}.`),
+  sinceDecisions: (who: string, n: number, stage: string) => (n === 1 ? `${who} saved or withdrew 1 decision in ${stage}.` : `${who} saved or withdrew ${n} decisions in ${stage}.`),
   /** A group counts every finding that person raised in that stage that day. */
   sinceFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} raised a finding in ${stage}.` : `${who} raised ${n} findings in ${stage}.`),
   /**
@@ -37,7 +37,7 @@ export const HOME_COPY = Object.freeze({
   sinceAddedToFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} added to a finding in ${stage}.` : `${who} added to ${n} findings in ${stage}.`),
   sinceSeals: (who: string, n: number, stage: string) => (n === 1 ? `${who} sealed a review of ${stage}.` : `${who} sealed ${n} reviews of ${stage}.`),
   sinceNone: 'Nobody else has saved anything since then.',
-  sinceMore: 'Showing the 10 most recent changes.',
+  sinceMore: 'Only the 10 newest rows are shown.',
   /** A person who left: the vocabulary's "former member", as the question page writes it. */
   // "Deleted user" takes no suffix on Home either (the rule of lib/decision/copy.ts formerMemberName).
   formerMember: (name: string) => (name === 'Deleted user' ? name : `${name} (former member)`),
@@ -61,15 +61,15 @@ export const HOME_COPY = Object.freeze({
   leadNoMitigationAll: (n: number) => (n === 1 ? 'See the finding with no mitigation yet' : 'See all findings with no mitigation yet'),
   reviewerUnsealed: 'Reviews not sealed yet',
   reviewerChanged: 'Sealed reviews with changes since',
-  reviewerRaised: 'Findings you raised',
+  reviewerRaised: 'Open findings you raised',
   /** Each Reviewer list says so when it is empty, so the three headings always stand. */
-  reviewerUnsealedNone: 'No review is waiting to be sealed.',
-  reviewerChangedNone: 'No sealed review has changed since its seal.',
-  reviewerRaisedNone: 'No finding you raised is still open.',
+  reviewerUnsealedNone: 'No review is waiting to be sealed. This covers the newest review of each stage in active projects.',
+  reviewerChangedNone: 'No changes found since sealing. This covers the newest review of each stage in active projects, if its seal could be compared with the current record.',
+  reviewerRaisedNone: 'You have raised no finding that is still open in an active project.',
   viewerRecent: 'Recorded in the last 14 days',
   viewerRecentNone: 'Nobody has saved anything in the last 14 days.',
   viewerOpen: 'Still open',
-  /** "A place where your team records its decisions about one AI system, and why." */
+  /** "A place where your team records its decisions about each AI system, tracks what is open and makes documents." */
   firstTimeLead: TERM_PRODUCT.definition,
   /** The same sentence as the project page's, for a person with no project yet. */
   whatYouGet: PROJECT_COPY.overview.whatYouGet,

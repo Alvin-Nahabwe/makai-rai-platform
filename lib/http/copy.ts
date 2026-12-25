@@ -41,7 +41,7 @@ export const HTTP_COPY = Object.freeze({
    */
   exportBusy: 'Two exports are already being prepared. Try again when one has finished.',
   /** 410 `erased`: `erasedOn` is the body's own, written as "2 Nov 2026". */
-  erased: (erasedOn: CalendarDate): string => `This record was erased on ${formatDay(erasedOn)}.`,
+  erased: (erasedOn: CalendarDate): string => `The file or text you asked for was erased on ${formatDay(erasedOn)}.`,
   /** 403 `acceptances_required`. */
   acceptancesRequired: 'Accept the updated terms before you continue.',
   /** 403 `cross_origin`, and a `requestId` that is not a UUID: a page that is not the one this site served. */

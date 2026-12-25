@@ -97,7 +97,7 @@ describe('S-11 page', () => {
   it('FR-DEC-06 (screen): with a decision recorded the empty line goes and the row shows its status and version', async () => {
     await addDecision(fx, project.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId: c1.contentVersionId, status: 'partly', declaredDate: '2026-10' });
     const h = await renderS11('?show=all');
-    expect(h).not.toContain('Nothing is recorded for this stage yet.');
+    expect(h).not.toContain('No decision is recorded for this stage yet.');
     expect(h).toMatch(/data-question-id="Q-PP-01"[\s\S]*?class="status-label">Partly<\/span> · Oct 2026</);
   });
 

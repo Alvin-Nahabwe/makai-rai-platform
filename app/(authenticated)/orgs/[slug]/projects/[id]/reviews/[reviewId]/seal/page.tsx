@@ -84,7 +84,7 @@ export default async function SealConfirmationPage({ params }: PageProps) {
   const content = runningContent();
   const preview = await sealPreview(ctx, { userId: identity.userId, role: ctx.role }, reviewId);
   const labels = Object.fromEntries([...reasonCodesFor(content, 'not_applicable'), ...reasonCodesFor(content, 'not_yet')].map((c) => [c.code, c.label]));
-  const parts = previewParts(preview, sealNumber, labels);
+  const parts = previewParts(preview, labels);
   const contentLine = contentChangedLine(review.latestSeal, content.semver);
   const stageQuestions = questionsInStage(content, review.stage);
   const questionText = new Map(stageQuestions.map((q) => [q.id, q.text]));
@@ -92,7 +92,7 @@ export default async function SealConfirmationPage({ params }: PageProps) {
     <div className="page-content">
       {heading(terms.moreTerms)}
       <SealConfirm
-        orgSlug={slug} projectId={id} reviewId={reviewId} stage={review.stage} sealNumber={sealNumber}
+        orgSlug={slug} projectId={id} reviewId={reviewId} stage={review.stage}
         userId={identity.userId} orgId={ctx.orgId} questionIds={stageQuestions.map((q) => q.id)}
       >
         <SealPreviewBody

@@ -4062,5 +4062,93 @@
     "property": "The S-10 cases render the project page from data the test builds. The page's data gained one required field, personalDataDiffers (step 0, R7: the marker shown when the project form and the personal data question contradict each other), so the helper that builds the data states it.",
     "proof": "One line added to the test's own helper overview(): personalDataDiffers: false, so no case draws the marker and every case asserts what it did before. No case changed. The marker itself is covered by __tests__/unit/personal-data-marker.test.tsx (both values on both screens) and __tests__/integration/personal-data-marker.test.ts (what the loader puts in the field).",
     "task": "step 0, R7"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (SFH-3): the member's name in the closed-by sentence is inside <bdi>, so U+202E cannot reorder the time after it",
+    "replacedBy": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (SFH-3): the member's name in the closed-by sentence is inside <bdi>, so U+202E cannot reorder the time after it",
+    "property": "In the closed-by sentence the member's name sits inside <bdi>, so U+202E in it cannot reorder the time after it, and a sentence with no name is drawn as it is (NFR-SEC-11, SFH-3). Only the words changed (reviewed copy correction).",
+    "proof": "The case renders FailureText with the named sentence, which did not change, and the sentence with no name, which did, and compares the whole markup, as before.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: a new project shows \"Nothing recorded yet.\" in each stage",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: a new project shows \"No question has a decision\" in each stage",
+    "property": "A new project's page says in each of its three stages that nothing is recorded, with the kit's empty tally, UI_COPY.tally.none. The words are now \"No question has a decision\" (reviewed copy correction).",
+    "proof": "The case renders the page with ZERO counts and requires <p class=\"ui-route-row__tally\">No question has a decision</p> exactly three times (split length 4).",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/reminder-job.test.ts::(module)",
+    "replacedBy": "__tests__/integration/reminder-job.test.ts::FR-FUP-03: two runs on the due date send one E-04; day 7 one E-05; day 8 none",
+    "property": "The helper sends() tells the due email from the overdue one by the start of its subject. Both subjects changed (reviewed copy correction), so the two prefixes it matches changed with them.",
+    "proof": "One line changed, the two subject prefixes. The cases still require the same numbers of due and overdue sends.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/finding-counts.test.ts::an area finding is not listed under \"Findings you raised\", but stays in the project's findings and counts",
+    "replacedBy": "__tests__/integration/finding-counts.test.ts::an area finding is not listed under \"Open findings you raised\", but stays in the project's findings and counts",
+    "property": "An area finding is not in the Reviewer's list of findings they raised and is still in the project's counts. The heading that the title quotes is now \"Open findings you raised\". Only the words changed (reviewed copy correction).",
+    "proof": "Only the title changed. The case asserts what it did before; it is a database suite.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/documents-first-use.test.tsx::spec 6: a review with no seal defines seal before \"Seal this review first\", and defines no term it does not use",
+    "replacedBy": "__tests__/unit/documents-first-use.test.tsx::spec 6: a review with no seal defines seal before \"This review has not been sealed\", and defines no term it does not use",
+    "property": "A review with no seal defines \"seal\" before the sentence that first uses it, and defines no term it does not use. The sentence now begins \"This review has not been sealed\". Only the words changed (reviewed copy correction).",
+    "proof": "The case renders the component with the new sentence and makes the same first-use assertions.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/project-page.test.tsx::barely started: every line reads \"No decisions recorded yet\", with no row of marks",
+    "replacedBy": "__tests__/unit/project-page.test.tsx::barely started: every line reads \"No question has a decision\", with no row of marks",
+    "property": "A project that has barely started shows the empty tally on every line, with no row of marks. The empty tally now reads \"No question has a decision\". Only the words changed (reviewed copy correction).",
+    "proof": "The case renders the page with no decisions and requires the new tally and no marks.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/read-only-view.test.tsx::with no evidence the card says \"None yet\"",
+    "replacedBy": "__tests__/unit/read-only-view.test.tsx::with no evidence the card says \"None attached\"",
+    "property": "A card with no evidence says so in the fixed words, which are now \"None attached\". Only the words changed (reviewed copy correction).",
+    "proof": "The case requires R.noEvidence to be \"None attached\" and the card to hold it.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/ui/shell-route.test.tsx::R4: another stage with no saved decision is \"Not started\"",
+    "replacedBy": "__tests__/unit/ui/shell-route.test.tsx::R4: another stage with no saved decision is \"No decisions\"",
+    "property": "Another stage with no saved decision has its own state line, now \"No decisions\". Only the words changed (reviewed copy correction).",
+    "proof": "The case asserts stageStateLine returns \"No decisions\".",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/ui/shell-route.test.tsx::R4: a started stage gives its questions and those with no decision yet, or only its questions when none is open",
+    "replacedBy": "__tests__/unit/ui/shell-route.test.tsx::R4: a started stage gives its questions and those with no decision, or only its questions when none is open",
+    "property": "A started stage gives its questions and those with no decision, or only its questions when none is open. Only the words changed (reviewed copy correction).",
+    "proof": "The case asserts both forms of stageStateLine exactly.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/review-text.test.ts::UX-25 (C4 CR-1, CR-4, SF-5): S-17 says every refusal once, with Retry only where retrying can help",
+    "replacedBy": "__tests__/unit/review-text.test.ts::UX-25 (C4 CR-1, CR-4, SF-5): S-17 says every refusal once, with Retry only where retrying can help",
+    "property": "Each refusal of a seal request has its one message, and offers Retry only where retrying can help. sealRefusal no longer takes the seal's number, because the corrected message for a number already taken does not name it.",
+    "proof": "The same nine calls of sealRefusal are made without the second argument, and the same message, retry and refresh values are compared.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/review-text.test.ts::UX-25 (S-17 hunt H2, H3): a 2xx body that is not a seal or a review is not trusted, and only forbidden reads as a lowered role",
+    "replacedBy": "__tests__/unit/review-text.test.ts::UX-25 (S-17 hunt H2, H3): a 2xx body that is not a seal or a review is not trusted, and only forbidden reads as a lowered role",
+    "property": "A 2xx body that is not a seal or a review is not trusted, and only the forbidden code reads as a lowered role. sealRefusal no longer takes the seal's number.",
+    "proof": "The body checks did not change. The same three 403 codes are given to sealRefusal without the second argument, and only forbidden may give the role message.",
+    "task": "step 0, copy corrections"
   }
 ]

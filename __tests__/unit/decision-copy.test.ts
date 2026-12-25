@@ -56,8 +56,8 @@ describe('lib/decision/copy.ts', () => {
   it('FR-DEC-02: the three scope answers in order with the 7.5.6 helper texts', () => {
     expect(SCOPE_OPTIONS).toEqual([
       { value: 'yes', label: 'Yes', help: 'The data includes personal or sensitive information.' },
-      { value: 'no', label: 'No', help: 'It does not.' },
-      { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. The questions about consent and anonymisation still apply.' },
+      { value: 'no', label: 'No', help: 'The data includes no personal or sensitive information.' },
+      { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. With this answer, the questions about consent and anonymisation apply.' },
     ]);
   });
 
@@ -92,7 +92,7 @@ describe('lib/decision/copy.ts', () => {
       body: 'Something went wrong. Reload the page and try again.',
       requestId: 'Something went wrong. Reload the page and try again.',
       stage: 'This page is out of date. Reload it and try again.',
-      questionId: 'This question has changed. Reload the page.',
+      questionId: 'This question is not in use. Go back to the stage to see its questions.',
       baseVersionNumber: 'This page is out of date. Reload it and try again.',
       statusOnScope: 'This page is out of date. Reload it and try again.',
       scopeOnPractice: 'This page is out of date. Reload it and try again.',
@@ -111,7 +111,7 @@ describe('lib/decision/copy.ts', () => {
     expect(WITHDRAW_COPY.objectName(2, 'Q-PP-01')).toBe('Withdraw the decision on Q-PP-01?');
     expect([WITHDRAW_COPY.codeLabel, WITHDRAW_COPY.chooseOne, WITHDRAW_COPY.reasonLabel, WITHDRAW_COPY.more, WITHDRAW_COPY.retry])
       .toEqual(['What kind of mistake was it?', 'Choose one', 'Explain', 'More actions', 'Retry']);
-    expect(WITHDRAW_COPY.consequence).toBe('The question returns to "no decision". Every version stays in the history.');
+    expect(WITHDRAW_COPY.consequence).toBe('The question will have no current decision. Every version stays in the history. An open finding stays open until your team closes it.');
     expect(Object.values(WITHDRAWAL_CODE_LABELS)).toEqual(['Entered in error', 'Wrong project', 'Duplicate', 'Test entry']);
     expect(WITHDRAWAL_CODES).toEqual(['entered_in_error', 'wrong_project', 'duplicate', 'test_entry']);
   });
@@ -155,8 +155,8 @@ describe('lib/decision/outcome/copy.ts', () => {
     expect(DECISION_OUTCOME_COPY.withdraw).toEqual({
       withdrawing: 'Withdrawing...',
       withdrawn: 'Withdrawn. The question has no current decision.',
-      maybeArrived: 'Not withdrawn yet. We did not get a reply in time, so it may already be withdrawn. Select Retry. It will not withdraw twice.',
-      moved: 'Not withdrawn. Someone saved a newer version. Reload the page to see it.',
+      maybeArrived: 'We did not get a clear reply, so we do not know whether the decision was withdrawn. Select Retry. It will not withdraw twice.',
+      moved: 'Not withdrawn. This question has a newer version. Reload the page to see it.',
       forbidden: 'Not withdrawn. Your role no longer allows this. Ask an Owner or Admin.',
       terms: 'Not withdrawn. Accept the updated terms first.',
       password: 'Not withdrawn. Change your password first.',
@@ -167,8 +167,8 @@ describe('lib/decision/outcome/copy.ts', () => {
   });
 
   it('the kept-evidence line has a singular and a plural', () => {
-    expect(DECISION_OUTCOME_COPY.keptEvidence(1)).toBe('1 file or link you added earlier is still part of this decision. It will be attached when you save.');
-    expect(DECISION_OUTCOME_COPY.keptEvidence(2)).toBe('2 files or links you added earlier are still part of this decision. They will be attached when you save.');
+    expect(DECISION_OUTCOME_COPY.keptEvidence(1)).toBe('1 file or link you added earlier is still in your unsaved answer. It will be attached when you save.');
+    expect(DECISION_OUTCOME_COPY.keptEvidence(2)).toBe('2 files or links you added earlier are still in your unsaved answer. They will be attached when you save.');
   });
 });
 
@@ -194,7 +194,7 @@ describe('lib/decision/form/copy.ts', () => {
     expect(C.scope).toEqual({
       yes: 'Saving \u2018Yes\u2019 means the questions about consent and anonymisation apply to this project.',
       no: 'Saving \u2018No\u2019 means the questions about consent and anonymisation do not apply to this project.',
-      not_sure: 'Saving \u2018Not sure\u2019 means the questions about consent and anonymisation still apply.',
+      not_sure: 'Saving \u2018Not sure\u2019 means the questions about consent and anonymisation apply.',
     });
   });
 
@@ -214,8 +214,8 @@ describe('lib/decision/form/copy.ts', () => {
     expect([DECISION_FORM_COPY.removeKept(1), DECISION_FORM_COPY.removeKept(3)]).toEqual(['Remove it from this decision', 'Remove them from this decision']);
     expect([DECISION_FORM_COPY.saveWithout(1), DECISION_FORM_COPY.saveWithout(2)]).toEqual(['Save without this file', 'Save without these files']);
     // one file "add it", more than one "add them"
-    expect(`${DECISION_FORM_COPY.savedWithout.before}a.pdf${DECISION_FORM_COPY.savedWithout.after}`).toBe('Saved without a.pdf. When the upload has finished, save again to add it.');
-    expect(`${DECISION_FORM_COPY.savedWithout.before}a.pdf, b.pdf${DECISION_FORM_COPY.savedWithout.afterMany}`).toBe('Saved without a.pdf, b.pdf. When the upload has finished, save again to add them.');
+    expect(`${DECISION_FORM_COPY.savedWithout.before}a.pdf${DECISION_FORM_COPY.savedWithout.after}`).toBe('Saved without a.pdf. If the upload failed, upload the file again. When it has finished, save again to add it.');
+    expect(`${DECISION_FORM_COPY.savedWithout.before}a.pdf, b.pdf${DECISION_FORM_COPY.savedWithout.afterMany}`).toBe('Saved without a.pdf, b.pdf. If an upload failed, upload that file again. When the uploads have finished, save again to add them.');
   });
 
   it('B3: the line for a link that was not added while Save waited (the wait\'s own line is the evidence block\'s)', () => {
@@ -225,7 +225,7 @@ describe('lib/decision/form/copy.ts', () => {
   });
 
   it('the conflict view: the heading as its own sentence, and "my version" on the buttons', () => {
-    expect(DECISION_FORM_COPY.conflict.heading).toBe('Not saved. A newer version was saved while you worked.');
+    expect(DECISION_FORM_COPY.conflict.heading).toBe('Not saved. Another version has been saved for this question.');
     expect([DECISION_FORM_COPY.conflict.saveMine, DECISION_FORM_COPY.conflict.editMine, DECISION_FORM_COPY.conflict.discardMine])
       .toEqual(['Save my version', 'Edit my version', 'Discard my version']);
     expect([DECISION_FORM_COPY.conflict.saved(2), DECISION_FORM_COPY.conflict.mine]).toEqual(['Saved version (2)', 'Your version (not saved)']);

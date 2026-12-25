@@ -19,7 +19,7 @@ const M38 = 'You are the only owner of Makerere CAI Lab with an active account. 
 describe('S-20 TeamExportPanel', () => {
   it('M-37 FR-EXP-01: S-20 says what will be exported, about how big, as one ZIP file, and says it is preparing after the click', () => {
     const html = renderToStaticMarkup(<TeamExportPanel href="/api/v1/orgs/o/export" scopeName="Maternal-risk triage" aboutBytes={2_400_000} refused={null} />);
-    expect(html).toContain('Records of Maternal-risk triage: about 2.4 MB, as one ZIP file.');
+    expect(html).toContain('Records of Maternal-risk triage, as one ZIP file of about 2.4 MB or more.');
     expect(html).toMatch(/<a[^>]*href="\/api\/v1\/orgs\/o\/export"[^>]*>Download records<\/a>/);
     expect(html).toMatch(/role="status"/); // the region PREPARING is written into on click
     expect(html).not.toContain(PREPARING); // not before the click

@@ -137,7 +137,7 @@ describe('S-10 (Task 5)', () => {
 
   it('FR-PRJ-02: S-10 says how to share the record once, right after the stages and their reviews, before the findings link', () => {
     const html = renderPage({});
-    const line = 'To share your record outside the team, seal a stage review and create a document from it.';
+    const line = 'For a fixed copy to share outside the team, an Owner, Admin or Reviewer seals a stage review and creates a document from it.';
     expect(html.split(line)).toHaveLength(2);
     // The end of the stages (the jump links and the three lines), found by balancing their frame's <div>s.
     const start = html.indexOf('<div class="project-lines-frame">');
@@ -163,8 +163,8 @@ describe('S-10 (Task 5)', () => {
     expect(owner.slice(owner.indexOf('<nav class="project-actions"'))).toContain('class="archive-control"');
   });
 
-  it('FR-PRJ-02: a new project shows "No decisions recorded yet" in each stage', () => {
-    expect(renderPage({ counts: ZERO }).split('<p class="ui-route-row__tally">No decisions recorded yet</p>')).toHaveLength(4);
+  it('FR-PRJ-02: a new project shows "No question has a decision" in each stage', () => {
+    expect(renderPage({ counts: ZERO }).split('<p class="ui-route-row__tally">No question has a decision</p>')).toHaveLength(4);
   });
 
   it('UX-36: each stage is a plain block, named by its heading, that names its three to-do counts', () => {

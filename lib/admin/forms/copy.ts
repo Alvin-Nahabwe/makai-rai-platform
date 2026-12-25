@@ -124,7 +124,7 @@ export const ADMIN_FORMS_COPY = Object.freeze({
     missing: 'Enter the new name.',
     tooLong: TOO_LONG,
     unchanged: "This is already the organisation's name.",
-    saved: (next: string, old: string): string => `Saved. The name is now ${next}. It was ${old}. Documents made before this change still show the old name.`,
+    saved: (next: string, old: string): string => `Saved. The name is now ${next}. It was ${old}. Documents made before this change keep the name they were made with.`,
     lostReply: 'The connection was lost, so we do not know if the new name was saved. Reload the page to check before you try again.',
     signedOut: NOT_SAVED_SIGNED_OUT,
     other: NOT_SAVED_OTHER,

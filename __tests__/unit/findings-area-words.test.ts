@@ -23,8 +23,8 @@ describe('the refusals of area findings say what did not happen, why, and what t
     expect(F.failures.cannotWithdrawArea).toBe('A finding for a risk area cannot be withdrawn. If a decision was wrong, change it, then close the finding.');
     expect(F.failures.areaLinesStale).toBe('Not closed. A decision in this risk area changed after the page loaded. Reload the page to see it.');
     expect(F.failures.areaAlreadyOpen).toBe('Not reopened. This risk area already has an open finding. Use that one instead.');
-    expect(F.failures.areaNeedsNewSave).toBe('Not closed. This finding was reopened, so save a decision on one of its questions again, then close it.');
-    expect(F.fields.areaNeedsNewSave).toBe('Save a decision on one of this finding\'s questions again first.');
+    expect(F.failures.areaNeedsNewSave).toBe('Not closed. This finding was reopened, so it waits until a decision on one of its questions is saved again or withdrawn.');
+    expect(F.fields.areaNeedsNewSave).toBe('This finding waits until a decision on one of its questions is saved again or withdrawn.');
   });
   it('a save whose area line the database refuses names the decision, never an "answer"', () => {
     expect(AREA_LINE_REFUSED_TEXT).toBe('Your decision was not saved because its finding could not be recorded. Write to MAK-AI and give the reference shown with this message.');
@@ -37,8 +37,8 @@ describe('an area finding\'s labels and lines', () => {
     expect(F.labels.areaFinding(3)).toBe('Area finding: 3 questions');
   });
   it('a close by decision refused because a line still falls short says so in the page\'s own word, "missing"', () => {
-    expect(F.fields.closingLines).toBe('Not closed. One of this finding\'s questions still has something missing.');
-    expect(F.areas.closeAreaNow).toBe('Nothing in this finding is missing now. Close it when your team agrees.');
+    expect(F.fields.closingLines).toBe('Not closed. At least one question in this finding still keeps it open.');
+    expect(F.areas.closeAreaNow).toBe('Nothing keeps this finding open now: each of its questions is Done, does not apply, has a withdrawn decision or is no longer in the framework. You can close it when your team agrees.');
   });
   it('the history\'s first line says the platform raised it on a save, never that a person raised it', () => {
     expect(F.mitigation.openedBySave).toBe('Raised by the platform when this person saved a decision on one of its questions.');
@@ -74,7 +74,7 @@ describe('review round 1 (task-8-review.md Minors 1, 5, 6, 8; Important 1)', () 
     expect(README_TEXT).toContain('finding, area finding line (findingLines), mitigation version,');
   });
   it('the empty line and the finding note are active and name their antecedent (Minor 8)', () => {
-    expect(F.list.emptyProject).toBe('No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.');
+    expect(F.list.emptyProject).toBe('No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members other than Viewers can also raise one.');
     expect(FINDING_NOTE).toBe('If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in.');
   });
   it('T8-R7: the vocabulary retires "added" only for raising; adding a question to a finding is its own act', () => {
@@ -98,6 +98,6 @@ describe('the vocabulary\'s "raise" and "finding" cover area findings (F12, T8-R
     expect(TERM_FINDING.definition).toBe('A gap your team has noted for a question or a risk area, to deal with and close.');
   });
   it('a save of Partly or Not yet raises a finding for the question\'s risk area', () => {
-    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet raises a risk area\'s finding when none is open. Members can raise one too.');
+    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet can raise a risk area\'s finding. Anyone except a Viewer can raise one too.');
   });
 });

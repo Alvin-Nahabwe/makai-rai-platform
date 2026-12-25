@@ -234,11 +234,11 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const tally = (rec: string) => [...rec.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => text(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, ''))).join(', ');
     expect(tally(pre)).toBe('7 done (2 with no evidence attached), 3 partly, 2 not yet, 2 not applicable, 1 answered');
     expect(tally(stop(l['in-processing'], 'recorded'))).toBe('1 done, 1 does not apply');
-    expect(text(pre)).toContain('1 accepted risk, 1 document issued');
+    expect(text(pre)).toContain('1 document issued, 1 accepted risk');
     expect(render()).not.toMatch(/\b(total|overall|in all)\b|%|\b21 done\b/i);
   });
 
-  it('barely started: every line reads "No decisions recorded yet", with no row of marks', () => {
+  it('barely started: every line reads "No question has a decision", with no row of marks', () => {
     const html = render({ counts: { 'pre-processing': ZERO, 'in-processing': ZERO, 'post-processing': ZERO } });
     for (const line of Object.values(lines(html))) {
       const rec = stop(line, 'recorded');
@@ -617,8 +617,8 @@ describe('S-10 as three lines of stops (Route R5)', () => {
   it('copy: the new constants\' exact words, and no copy constant says "stop" or "line" (spec principle 4)', () => {
     expect(P.nextLabel).toBe('Next question');
     expect([P.whatMeans('Done'), P.whatMeans('Not yet')]).toEqual(['What does "Done" mean?', 'What does "Not yet" mean?']);
-    expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision yet.', '3 questions have no decision yet.']);
-    expect(P.allDecided).toBe('Every question in this stage has a decision.');
+    expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision.', '3 questions have no decision.']);
+    expect(P.allDecided).toBe('Every question in this stage that applies has a decision.');
     expect([P.beforeSealing, P.nothingLeftOpen]).toEqual(['Before sealing, look at:', 'Nothing is left open in this stage.']);
     expect([P.doneNoEvidence(1), P.doneNoEvidence(2)]).toEqual(['1 decision marked Done with no evidence attached', '2 decisions marked Done with no evidence attached']);
     expect([P.overdueMitigations(1), P.overdueMitigations(2)]).toEqual(['1 overdue mitigation', '2 overdue mitigations']);

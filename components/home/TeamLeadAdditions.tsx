@@ -12,7 +12,7 @@ import { MetaLine, OverdueDue, SLOT, StageName, TermHeading, findingLabel, perso
 
 const F = PROJECT_COPY.followUp;
 
-/** One finding as a plate (a Reviewer's "Findings you raised"): its name as the link, then its stage and project. */
+/** One finding as a plate (a Reviewer's "Open findings you raised"): its name as the link, then its stage and project. */
 export function FindingPlate({ base, finding }: { base: HomeBase; finding: FindingView }): ReactElement {
   const project = projectNameIfMany(base, finding.projectId);
   return (

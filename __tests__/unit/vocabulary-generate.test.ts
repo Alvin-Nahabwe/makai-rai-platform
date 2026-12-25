@@ -124,7 +124,7 @@ describe('the committed vocabulary', () => {
 
   it('dashboard is Home; the stages keep their names', () => {
     expect(byId('dashboard').term).toBe('Home');
-    expect(byId('dashboard').definition).toBe('Your starting page in this organisation: your next step and what is open.');
+    expect(byId('dashboard').definition).toBe('Your starting page in this organisation: what is open and, for those who record decisions, the next step.');
     expect(byId('dashboard').retired.map((r) => r.text)).toEqual(['Dashboard']);
     expect(byId('stage-1').term).toBe('Pre-processing');
     expect(byId('stage-2').term).toBe('In-processing');

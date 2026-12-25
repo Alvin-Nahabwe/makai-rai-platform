@@ -41,8 +41,8 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
     withdrawn: 'Withdrawn. The question has no current decision.',
     // True: the question withdrawal route (app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal/route.ts)
     // replays a repeated request id (lib/data/decisions.ts idempotentWrite), so Retry cannot withdraw twice.
-    maybeArrived: 'Not withdrawn yet. We did not get a reply in time, so it may already be withdrawn. Select Retry. It will not withdraw twice.',
-    moved: 'Not withdrawn. Someone saved a newer version. Reload the page to see it.',
+    maybeArrived: 'We did not get a clear reply, so we do not know whether the decision was withdrawn. Select Retry. It will not withdraw twice.',
+    moved: 'Not withdrawn. This question has a newer version. Reload the page to see it.',
     forbidden: 'Not withdrawn. Your role no longer allows this. Ask an Owner or Admin.',
     /** A 403 that is the identity gate, not the role: the save path's gate lines (gate.terms, gate.password) with the outcome changed. */
     terms: 'Not withdrawn. Accept the updated terms first.',
@@ -53,6 +53,6 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
   }),
   /** Evidence a restored draft holds that the evidence block cannot name: kept, and attached when the person saves. */
   keptEvidence: (n: number): string => (n === 1
-    ? '1 file or link you added earlier is still part of this decision. It will be attached when you save.'
-    : `${n} files or links you added earlier are still part of this decision. They will be attached when you save.`),
+    ? '1 file or link you added earlier is still in your unsaved answer. It will be attached when you save.'
+    : `${n} files or links you added earlier are still in your unsaved answer. They will be attached when you save.`),
 });

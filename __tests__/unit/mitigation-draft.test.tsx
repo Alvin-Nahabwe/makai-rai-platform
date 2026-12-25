@@ -139,7 +139,7 @@ describe('names in sentences (SFH-3, I-2, M-4)', () => {
     const name = 'Ev\u202Eil';
     expect(renderToStaticMarkup(<FailureText text={`This finding was closed by ${name} at 10:42 EAT.`} name={name} />))
       .toBe(`This finding was closed by <bdi>${name}</bdi> at 10:42 EAT.`);
-    expect(renderToStaticMarkup(<FailureText text="This finding is closed." />)).toBe('This finding is closed.');
+    expect(renderToStaticMarkup(<FailureText text="This finding is no longer open." />)).toBe('This finding is no longer open.');
   });
 });
 

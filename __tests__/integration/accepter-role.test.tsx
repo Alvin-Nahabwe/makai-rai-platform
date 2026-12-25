@@ -46,7 +46,7 @@ it.each(['the role changed', 'the member left'])('R4: a viewer reads the role st
   const list = renderToStaticMarkup(<FindingsPageView data={await loadFindingsPage(ctxFor(fx, 'viewer'), viewer, { projectId: p.id, stage: null, raise: null })} />);
   expect(list).toContain(`Closed by an accepted risk (${kato.name}${clause})</bdi>`);
   const page = renderToStaticMarkup(<FindingPageView data={await loadFindingPage(ctxFor(fx, 'viewer'), viewer, { projectId: p.id, findingId: f.id })} />);
-  expect(page).toContain(`Closed by an accepted risk (<bdi>${kato.name}</bdi>${clause}) on `);
+  expect(page).toContain(`Closed by an accepted risk (<bdi>${kato.name}</bdi>${clause}), last recorded on `);
   expect(page).toMatch(new RegExp(`Risk accepted by <bdi>${kato.name}[^<]*</bdi>${clause}`));
   expect(list + page).not.toContain('Reviewer in the organisation');
 });

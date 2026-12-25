@@ -108,7 +108,7 @@ export const QUESTION_COPY = Object.freeze({
     withdrawnNoBase: (who: string, day: string, kind: string | null): string =>
       (kind === null ? `The last decision was withdrawn by ${who} on ${day}.` : `The last decision was withdrawn by ${who} on ${day} (${kind}).`),
     evidence: 'Evidence',
-    noEvidence: 'None yet',
+    noEvidence: 'None attached',
     /** A file's line under its name: the size, a separator the page draws, then this. */
     added: (day: string): string => `added ${day}`,
     download: 'Download',
@@ -121,11 +121,11 @@ export const QUESTION_COPY = Object.freeze({
     linkOwn: (host: string): string => `(${host})`,
     /** After the name of a link that is not a web address (shown as text, not as a link): the address, cleaned. */
     notWebLink: Object.freeze({ before: ' (', after: ')' }),
-    stillOpen: (n: number): string => `Still open on this question: ${n} ${n === 1 ? 'finding' : 'findings'}`,
+    stillOpen: (n: number): string => `Open findings linked to this question: ${n}`,
     mitigation: (what: string): string => `Mitigation: ${what}`,
     noMitigationYet: 'No mitigation yet',
     /** Beside "No mitigation yet": a finding is assigned through its mitigations (vocabulary "Assigned to"). */
-    notAssignedYet: 'Not assigned yet',
+    notAssignedYet: 'Not assigned to anyone',
     /** After the word Overdue and a separator the page draws. */
     wasDue: (day: string): string => `was due ${day}`,
     /** The term before its definition in the reading view: the vocabulary's word, capitalised. */
@@ -147,7 +147,7 @@ export const QUESTION_COPY = Object.freeze({
   /** The stage page, All questions. */
   stage: Object.freeze({
     topics: (titles: readonly string[]): string => titles.join(' · '),
-    nothingRecorded: 'Nothing is recorded for this stage yet. Open any question to start. You can work on the stages in any order.',
+    nothingRecorded: 'No decision is recorded for this stage yet. You can open any question. You can work on the stages in any order.',
     reviewName: (name: string): string => `${name}:`,
     showMore: 'Show more' as const,
     /**

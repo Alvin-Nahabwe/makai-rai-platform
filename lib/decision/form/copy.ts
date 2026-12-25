@@ -70,8 +70,8 @@ export const DECISION_FORM_COPY = Object.freeze({
   signInAgain: 'Sign in again',
   /** "Saved without {files}. ...": `after` for one file, `afterMany` for more than one. */
   savedWithout: Object.freeze({
-    before: 'Saved without ', after: '. When the upload has finished, save again to add it.',
-    afterMany: '. When the upload has finished, save again to add them.',
+    before: 'Saved without ', after: '. If the upload failed, upload the file again. When it has finished, save again to add it.',
+    afterMany: '. If an upload failed, upload that file again. When the uploads have finished, save again to add them.',
   }),
   /** Under the form while the field holds text that is not saved. */
   unsaved: `${UNSAVED_SHORT} ${UNSAVED_MORE}`,
@@ -80,7 +80,7 @@ export const DECISION_FORM_COPY = Object.freeze({
   unsavedMore: UNSAVED_MORE,
   noStorage: 'This browser cannot keep a copy of your text. Save before you leave this page.',
   conflict: Object.freeze({
-    heading: 'Not saved. A newer version was saved while you worked.',
+    heading: 'Not saved. Another version has been saved for this question.',
     saved: (versionNumber: number): string => `Saved version (${versionNumber})`,
     mine: 'Your version (not saved)',
     status: 'Status',
@@ -150,7 +150,7 @@ export const DECISION_FORM_COPY = Object.freeze({
     scope: Object.freeze({
       yes: 'Saving \u2018Yes\u2019 means the questions about consent and anonymisation apply to this project.',
       no: 'Saving \u2018No\u2019 means the questions about consent and anonymisation do not apply to this project.',
-      not_sure: 'Saving \u2018Not sure\u2019 means the questions about consent and anonymisation still apply.',
+      not_sure: 'Saving \u2018Not sure\u2019 means the questions about consent and anonymisation apply.',
     }),
   }),
 });

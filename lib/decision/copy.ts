@@ -58,8 +58,8 @@ export const findingNote = (labels: { partly: string; notYet: string } | null): 
 
 export const SCOPE_OPTIONS: ReadonlyArray<{ value: ScopeAnswer; label: string; help: string }> = Object.freeze([
   { value: 'yes', label: 'Yes', help: 'The data includes personal or sensitive information.' },
-  { value: 'no', label: 'No', help: 'It does not.' },
-  { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. The questions about consent and anonymisation still apply.' },
+  { value: 'no', label: 'No', help: 'The data includes no personal or sensitive information.' },
+  { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. With this answer, the questions about consent and anonymisation apply.' },
 ]);
 
 export const REASON_HELP = 'Say what is in place, where it is recorded, and what is missing.';
@@ -127,7 +127,7 @@ export const M11: Readonly<{
 }> = Object.freeze({
   status: 'Choose a status.',
   scopeAnswer: 'Choose an answer.',
-  reasonMissing: 'Write a reason. Say what is in place, where it is recorded, and what is missing.',
+  reasonMissing: 'Write a reason. Say what the mistake was.',
   reasonMissingNotApplicable: 'Write a reason. Say why this does not apply, or which question answers it.',
   reasonTooLong: (n: number) => `The reason is ${count(n)} characters. The limit is 4,000.`,
   reasonNul: 'The reason contains a character that cannot be stored. Remove it and save again.',
@@ -154,7 +154,7 @@ export const REQUEST_MESSAGES = Object.freeze({
   body: 'Something went wrong. Reload the page and try again.',
   requestId: 'Something went wrong. Reload the page and try again.',
   stage: 'This page is out of date. Reload it and try again.',
-  questionId: 'This question has changed. Reload the page.',
+  questionId: 'This question is not in use. Go back to the stage to see its questions.',
   baseVersionNumber: 'This page is out of date. Reload it and try again.',
   statusOnScope: 'This page is out of date. Reload it and try again.',
   scopeOnPractice: 'This page is out of date. Reload it and try again.',
@@ -224,7 +224,7 @@ export const WITHDRAW_COPY: Readonly<{
   action: 'Withdraw decision',
   // The signature stays (versionNumber, questionId); the question names the decision.
   objectName: (_versionNumber: number, questionId: string) => `Withdraw the decision on ${questionId}?`,
-  consequence: 'The question returns to "no decision". Every version stays in the history.',
+  consequence: 'The question will have no current decision. Every version stays in the history. An open finding stays open until your team closes it.',
   codeLabel: 'What kind of mistake was it?',
   chooseOne: 'Choose one',
   reasonLabel: 'Explain',

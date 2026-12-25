@@ -67,14 +67,14 @@ describe('S-20', () => {
 
   it('M-37 FR-EXP-01: the organisation page names the organisation, its size, and links to route 20 for the whole organisation', async () => {
     const html = await orgPage();
-    expect(html).toContain(`Records of ${fxA.org.name}: about 2.4 MB, as one ZIP file.`);
+    expect(html).toContain(`Records of ${fxA.org.name}, as one ZIP file of about 2.4 MB or more.`);
     expect(html).toContain(`href="/api/v1/orgs/${fxA.org.slug}/export"`);
     expect(html).toMatch(/<h1[^>]*>Download records<\/h1>/);
   });
 
   it('M-37 FR-EXP-01: the project page names the project and links to route 20 for that project', async () => {
     const html = await projectPage(projectOfA);
-    expect(html).toContain('Records of Maternal-risk triage: about 2.4 MB, as one ZIP file.');
+    expect(html).toContain('Records of Maternal-risk triage, as one ZIP file of about 2.4 MB or more.');
     expect(html).toContain(`href="/api/v1/orgs/${fxA.org.slug}/export?projectId=${projectOfA}"`);
   });
 

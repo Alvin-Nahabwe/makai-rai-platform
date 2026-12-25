@@ -87,7 +87,7 @@ describe('S-18 form', () => {
     expect(html.match(/type="radio"/g)).toHaveLength(3);
     expect(html.match(/<input[^>]*type="radio"[^>]*aria-describedby="[^"]+"/g)).toHaveLength(3);
     expect(html).toMatch(/<select[^>]*>[\s\S]*Approval granted[\s\S]*<\/select>/);
-    expect(html).toContain('Leave a field empty to print &quot;Not recorded&quot;');
+    expect(html).toContain('If you leave a field empty, the document prints what the record or the project details hold for it, or &quot;Not recorded&quot;');
   });
 
   it('FR-DOC-05 UX-20: a document needing a stage never sealed says so before generating', () => {

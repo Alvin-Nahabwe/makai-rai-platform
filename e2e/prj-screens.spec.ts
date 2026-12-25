@@ -653,7 +653,7 @@ test('FR-PRJ-02: a new project\'s S-10 shows the 7.4.2 empty texts in each stage
   const empty = await addProject(fx, { name: `PRJ fresh ${RUN}` });
   const page = await signedIn(browser, fx.members.owner);
   await page.goto(path(`/projects/${empty.id}`));
-  await expect(page.getByText('No decisions recorded yet', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('No question has a decision', { exact: true })).toHaveCount(3);
   await expect(page.getByText(PROJECT_COPY.noOverdue)).toHaveCount(3);   // each line's Still open
   await expect(page.getByText('No stage review yet.')).toHaveCount(3);
 });

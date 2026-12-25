@@ -102,7 +102,7 @@ describe('S-18, the documents page: every checked term\'s first use is beside it
     expect(pair(html, TERM_FINGERPRINT.id)).toEqual([true, true]);
   });
 
-  it('spec 6: a review with no seal defines seal before "Seal this review first", and defines no term it does not use', () => {
+  it('spec 6: a review with no seal defines seal before "This review has not been sealed", and defines no term it does not use', () => {
     const html = s18({ sealed: false });
     expect(firstUseProblems(html)).toEqual([]);
     expect(pair(html, TERM_SEAL.id)).toEqual([true, true]);

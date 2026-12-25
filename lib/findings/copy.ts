@@ -74,7 +74,7 @@ const FIELDS = Object.freeze({
   eventReason: 'Write a reason.',
   closingDecisionVersionId: 'Choose the decision version that closes this finding.',
   /** The `close-by-decision` route on an area finding: the 422 on `lines` when a current line set still holds a line that falls short. */
-  closingLines: 'Not closed. One of this finding\'s questions still has something missing.',
+  closingLines: 'Not closed. At least one question in this finding still keeps it open.',
   /**
    * The `close-by-decision` route sent the other finding kind's close: one decision version for an area finding, or a set of lines for a
    * per-question one. A finding's kind never changes, so the person can only reload; the two stay apart for the code.
@@ -82,7 +82,7 @@ const FIELDS = Object.freeze({
   closeShapeArea: 'This finding could not be closed this way. Reload the page and try again.',
   closeShapeShortfall: 'This finding could not be closed this way. Reload the page and try again.',
   /** The `close-by-decision` route's 422 `area_needs_new_save`: reopened after a close by decision, it waits for a new save. */
-  areaNeedsNewSave: 'Save a decision on one of this finding\'s questions again first.',
+  areaNeedsNewSave: 'This finding waits until a decision on one of its questions is saved again or withdrawn.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   notStorable: 'This contains a character that cannot be stored. Remove it and save again.',
 } as const);
@@ -90,7 +90,7 @@ const FIELDS = Object.freeze({
 /** The close box's sentences: each cause once, and "You can close this finding now." once; the unblocked box joins them. */
 const CLOSE_NOW = 'You can close this finding now.';
 /** Why a finding with a Planned or In progress mitigation cannot be closed yet. */
-const CLOSE_BLOCKED = 'This finding stays open while it has a mitigation that is Planned or In progress. Mark the mitigation Done, or cancel it and say why.';
+const CLOSE_BLOCKED = 'This finding cannot be closed by a decision while a mitigation is Planned or In progress. Mark each one Done, or cancel it and say why.';
 const CAUSE_WITHDRAWN = 'The decision on this question was withdrawn.';
 const CAUSE_GATE = 'Your team answered No to the personal data question, so this question does not apply.';
 /**
@@ -168,11 +168,11 @@ export const FINDINGS_COPY = Object.freeze({
     forbidden: (kept: string): string => sentences('Not saved. Your role in this organisation no longer allows this.', kept, 'Ask an Owner or Admin.'),
     archived: 'Not saved. This project is archived. Owners and Admins can unarchive it.',
     closedBy: (name: string, time: string): string => `This finding was closed by ${name} at ${time}.`,
-    closed: 'This finding is closed.',
-    newerFirst: 'Someone saved a newer version first.',
-    alreadyOpen: 'This finding is already open.',
+    closed: 'This finding is no longer open.',
+    newerFirst: 'A newer version was saved first.',
+    alreadyOpen: 'This finding is already open, or another open finding covers its question.',
     withdrawn: 'This finding was withdrawn, so it cannot be changed.',
-    cannotWithdrawShortfall: 'A finding raised from a decision cannot be withdrawn. Withdraw the decision instead.',
+    cannotWithdrawShortfall: 'A finding raised from a decision cannot be withdrawn. If the decision was wrong, change it, then close the finding.',
     /** 409 `earlier_finding_open`: the server's message. */
     earlierFindingOpen: 'Close or accept the earlier finding in this area first.',
     /** 409 `cannot_withdraw_area`: withdrawing means a mistake, so it names the decision path. */
@@ -187,7 +187,7 @@ export const FINDINGS_COPY = Object.freeze({
     /** 409 `area_already_open`: only a reopen meets it. */
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
     /** 422 `area_needs_new_save`: the form's line; the field carries `fields.areaNeedsNewSave`. */
-    areaNeedsNewSave: 'Not closed. This finding was reopened, so save a decision on one of its questions again, then close it.',
+    areaNeedsNewSave: 'Not closed. This finding was reopened, so it waits until a decision on one of its questions is saved again or withdrawn.',
     /** The `close-by-decision` route's 409 `finding_has_open_work`: the server's message and the page's failure line, the close box's sentence. */
     openWork: CLOSE_BLOCKED,
     entry: (n: number): string => problems('entry', n, TYPED_IS_KEPT),
@@ -202,9 +202,9 @@ export const FINDINGS_COPY = Object.freeze({
     backTo: 'Back to',
     filter: 'Filter by stage',
     allStages: 'All stages',
-    emptyProject: 'No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members can also raise one.',
+    emptyProject: 'No findings yet. When your team saves a decision as Partly or Not yet, the platform adds its question to a finding. Members other than Viewers can also raise one.',
     emptyStage: 'No findings in this stage.',
-    decisionDone: 'Ready to close: the decision has changed',
+    decisionDone: 'Ready to close: no question keeps the finding open',
     decisionWithdrawn: 'Ready to close: the decision was withdrawn',
     gateNo: 'Ready to close: the question no longer applies',
     noMitigation: 'Open, no mitigation yet',
@@ -253,21 +253,21 @@ export const FINDINGS_COPY = Object.freeze({
     /** A team row's own state detail, now that team findings leave the stage's subgroups. */
     teamNoMitigation: 'No mitigation yet',
     earlierHistory: (n: number): string => `Closed earlier ${n === 1 ? 'finding' : 'findings'} (${n})`,
-    stageNotApplying: (stage: string): string => `${stage} does not apply to this project as it is now described. These findings come from earlier decisions.`,
+    stageNotApplying: (stage: string): string => `${stage} does not apply to this project as it is now described. Findings already raised for it are still listed.`,
     addMitigation: 'Add a mitigation',
     acceptRisk: 'Accept the risk',
     openFinding: 'Open the finding',
     /** A repeated control's accessible name: its visible words, then the area it acts on (WCAG 2.5.3, 2.4.4). */
     namedAction: (action: string, area: string): string => `${action}: ${area}`,
-    lines: 'What is missing',
+    lines: 'Questions in this finding, with your team\'s answers',
     lineQuestion: 'Open the question',
     unticked: 'Not ticked yet:',
     earlier: 'Earlier findings in this risk area',
     useControl: 'Use this control',
-    closeAreaNow: 'Nothing in this finding is missing now. Close it when your team agrees.',
+    closeAreaNow: 'Nothing keeps this finding open now: each of its questions is Done, does not apply, has a withdrawn decision or is no longer in the framework. You can close it when your team agrees.',
     removedLine: 'This question is no longer in the framework.',
     /** The S-14 lead line under the heading. */
-    lead: 'Must-have first. Each risk area lists what is missing.',
+    lead: 'In each list, Must-have risk areas come first. A risk area\'s finding lists questions your team answered Partly or Not yet, and how each one stands now.',
     /** S-15's one line when the address asked for a form it will not open; the control id follows in <bdi>. */
     controlRefusedStart: 'The mitigation form did not open with control',
     addRefusedStart: 'The mitigation form did not open.',
@@ -301,7 +301,7 @@ export const FINDINGS_COPY = Object.freeze({
     raisedBy: 'Raised by',
     on: 'on',
     acceptedHeaderStart: 'Closed by an accepted risk (',
-    acceptedHeaderOn: (date: string): string => `) on ${date}.`,
+    acceptedHeaderOn: (date: string): string => `), last recorded on ${date}.`,
     checkAgainOn: (date: string): string => ` To be checked again on ${date}.`,
     closeSection: 'Can be closed now',
     /** The box's cause sentences alone (a blocked box gives the cause without "You can close this finding now."). */
@@ -315,7 +315,7 @@ export const FINDINGS_COPY = Object.freeze({
     /** Shown in the close box, with no button, while a mitigation is Planned or In progress. */
     closeBlocked: CLOSE_BLOCKED,
     mitigations: 'Mitigations',
-    noMitigations: 'No mitigations yet. A mitigation says what the team will do about this finding. An Owner or Admin can accept the risk instead.',
+    noMitigations: 'No mitigations recorded. A mitigation says what the team will do about a finding.',
     addMitigation: 'Add a mitigation',
     updateMitigation: 'Update this mitigation',
     ways: 'Ways teams address this',
@@ -334,7 +334,7 @@ export const FINDINGS_COPY = Object.freeze({
     due: (date: string): string => `Due ${date}`,
     version: (n: number): string => `version ${n}`,
     cannotAct: 'The person this is assigned to can no longer update it. Assign it to someone else.',
-    controlUsed: 'Suggested control used:',
+    controlUsed: 'Control this mitigation follows:',
     cancelReason: 'Why it is cancelled:',
     /**
      * What the finding page shows for the reason an acceptance stores on each open mitigation. The stored
@@ -404,7 +404,7 @@ export const FINDINGS_COPY = Object.freeze({
     keepTrigger: 'Keep the risk accepted',
     keepHeading: 'Check this risk again',
     heading: 'Accept the risk',
-    intro: 'Accepting a risk closes this finding without a mitigation. It records who accepted the risk and why. It can be reopened later.',
+    intro: 'Accepting the risk closes this finding, or keeps it closed, and cancels any mitigation that is Planned or In progress. It records who accepted the risk, or their role if they have no platform account, and why. The finding can be reopened later, though another open finding on the same question or risk area may prevent that.',
     summary: (n: number): string => problems('form', n, TYPED_IS_KEPT),
     acceptedBy: 'Accepted by (required)',
     choose: 'Choose who accepted the risk',
@@ -436,7 +436,7 @@ export const FINDINGS_COPY = Object.freeze({
   mitigationForm: Object.freeze({
     doneNothingAttached: 'Done, nothing attached:',
     notAttached: 'Not attached:',
-    conflictHeading: 'Someone saved a newer version of this mitigation',
+    conflictHeading: 'There is a newer version of this mitigation',
     conflictYouSaved: (n: number): string => `You saved version ${n} at`,
     conflictOtherSaved: (n: number): string => `saved version ${n} at`,
     conflictYouRest: (next: number): string => `, perhaps from another tab or device. Compare it with yours below. Then save yours as version ${next}, or discard yours.`,
@@ -452,7 +452,7 @@ export const FINDINGS_COPY = Object.freeze({
     saving: 'Saving...',
     slow: (kept: string): string => sentences('Still saving. The connection is slow.', kept),
     savedAs: (n: number, time: string): string => `Saved as version ${n} of this mitigation at ${time}.`,
-    newerFirst: 'Someone saved a newer version first. Reload this page.',
+    newerFirst: 'A newer version was saved first. Reload this page.',
     replyNotShown: (kept: string): string => sentences('The reply could not be shown. Reload this page to see whether it saved.', kept),
     addHeading: 'Add a mitigation',
     updateHeading: 'Update this mitigation',
@@ -465,7 +465,7 @@ export const FINDINGS_COPY = Object.freeze({
     what: 'What will be done',
     follows: 'Suggested control this follows (optional)',
     noControl: 'None',
-    evidenceLegend: 'Evidence that it is done (required)',
+    evidenceLegend: 'Evidence that it is done, or why there is none (required)',
     noArtefact: 'We have no file or link to attach',
     noArtefactWhy: 'Why there is nothing to attach (required)',
     cancelReason: 'Why it is cancelled (required)',

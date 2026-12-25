@@ -100,7 +100,7 @@ describe('WithdrawConfirm.send outcomes', () => {
   it('UX-27 (N1): after an unknown outcome, a 401 or 403 says it is not confirmed and that the page should be reloaded', async () => {
     for (const reply of [json(401, errorBody('unauthenticated')), json(403, errorBody('forbidden'))]) {
       const r = await send(fakeFetch(reply), NO_RETRY, 'Wrong committee.', true);
-      expect(r.result).toEqual({ kind: 'refused', line: 'Not confirmed. It may already have been withdrawn. Reload the page to see.', retry: false });
+      expect(r.result).toEqual({ kind: 'refused', line: 'Not confirmed. It may already have been withdrawn. Reload the page to see. You may have to sign in again first.', retry: false });
     }
   });
 

@@ -56,7 +56,7 @@ test.describe('S-20 and S-21 by keyboard', () => {
     await signInPage(admin, fx.members.admin);
     await admin.goto(`/orgs/${fx.org.slug}/projects/${projectId}/export`);
     await expect(admin.getByRole('heading', { level: 1, name: 'Download records' })).toBeVisible();
-    await expect(admin.getByText('Records of Keyboard export: about 1 KB, as one ZIP file.')).toBeVisible();
+    await expect(admin.getByText('Records of Keyboard export, as one ZIP file of about 1 KB or more.')).toBeVisible();
     const link = admin.getByRole('link', { name: 'Download records' });
     await tabTo(admin, link);
     const [download] = await Promise.all([admin.waitForEvent('download'), admin.keyboard.press('Enter')]);

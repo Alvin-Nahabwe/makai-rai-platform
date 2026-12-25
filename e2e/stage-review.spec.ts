@@ -89,7 +89,7 @@ test('FR-REV-01 FR-REV-02 FR-REV-03 FR-REV-05 M-28 NFR-A11Y-02: J-08 by keyboard
   await tabTo(page, page.getByRole('link', { name: REVIEW_COPY.review.sealThis }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(REVIEW_COPY.titles.seal('Pre-processing review 1'));
-  await expect(page.getByText(REVIEW_COPY.sealPage.statement(1))).toBeVisible();
+  await expect(page.getByText(REVIEW_COPY.sealPage.statement)).toBeVisible();
   await expect(page.getByText(REVIEW_COPY.sealPage.noDecision(0).replace('(0)', '('))).toBeVisible();
   await tabTo(page, page.getByRole('button', { name: REVIEW_COPY.confirm.sealNow }));
   await page.keyboard.press('Enter');
