@@ -1,0 +1,16 @@
+Command block: d774bbd582a4f4f4
+Runbook: docs/runbooks/deployment.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the answer of 12.6-list-answer-versions.txt, three versions that hold text; REF and CODE set as the first commands of 12.6 set them; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Exit: 0
+Command:
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "ref=$REF" -v "code=$CODE" <<'SQL'
+select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+order by v."versionNumber";
+SQL
+Output:
+1|82ad852f-43c4-4fb5-8c82-66ed00d80998|
+2|42a5e872-5445-4529-aa3e-bd6b9d674505|
+3|851f3bcb-77e8-46d6-82a9-61ed6cd52d4e|

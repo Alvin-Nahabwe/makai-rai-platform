@@ -1,0 +1,9 @@
+Command block: f5279f5d32c8a9f6
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the list that the 12.6 run left in the home directory; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there; $SSH was a local shell, so no connection to a server was made
+Exit: 0
+Command:
+$SSH 'umask 077; cat >> /srv/makrai/erasures-before-restore.csv' < ~/makrai-erasures.csv
+Output:

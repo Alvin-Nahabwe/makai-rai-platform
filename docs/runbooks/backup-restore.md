@@ -275,6 +275,46 @@ cd /srv/makrai/app/docker
 docker compose --env-file ../.env -f docker-compose.prod.yml stop nextjs nginx
 ```
 
+### 4.1a Save the list of erasures
+
+The backup holds every text that was erased after it was taken (`deployment.md` 12.6), and restoring it
+puts that text back on members' pages. The list of what was erased is in the database you are about to
+drop, so save it first. It holds ids, field names, codes, references and dates, and no erased text:
+
+```bash
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+( umask 077; docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'copy (select "orgId", "targetTable", "targetId", "field", "erasureCode", "instructionReference", "at" from tombstones order by "at", "id") to stdout with (format csv, header)' >> /srv/makrai/erasures-before-restore.csv )
+wc -l /srv/makrai/erasures-before-restore.csv
+```
+
+The first time, it prints the number of erasures plus one, for the header. The command adds to the file
+and never replaces it, so if you start section 4 again the number grows. Do not delete the file until
+4.6 is done.
+
+If it prints an error or `0` and the old database is still running, stop: do not go to 4.2 until the
+list is saved. Only if the old database is lost, or was never on this server, go on: the next command
+brings the list that the owner keeps. When you start section 4 again after a restore that failed, the
+half-restored database may have no such table and give an error here. That is no reason to stop, as long
+as the number is not lower than the first time.
+
+Then add the owner's own copy, from a terminal on the owner's machine with `$SSH` of `deployment.md`
+12.2. Do this every time; 4.4b ignores a line that comes twice:
+
+```bash
+$SSH 'umask 077; cat >> /srv/makrai/erasures-before-restore.csv' < ~/makrai-erasures.csv
+```
+
+If the owner has no such file, look at the written instructions that the owner keeps. If none of them
+ever led to an erasure, go on.
+
+If there have been instructions and neither the old database nor the owner's copy can be had, make the
+list by hand from those instructions, before 4.5. Do not start the application without it. Write one line
+for each erasure, seven values with commas between them: organisation id, table, row id, field, erasure
+code, instruction reference, date. For a file leave the field empty and use the table `evidence`; for a
+typed field use the table `issued_documents` and the field `typedFields.` followed by the field id. Put
+double quotes round a value that holds a comma. No empty lines.
+
 ### 4.2 Drop and recreate the database
 
 ```bash
@@ -422,6 +462,116 @@ check again:
 
 ```bash
 docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'GRANT DELETE ON "memberships" TO makrai_app'
+```
+
+### 4.4b Repeat the erasures
+
+After **any** restore, and before 4.5: until this has run, the restored database holds text that MAK-AI
+has confirmed as erased. It erases again everything on the list of 4.1a that this backup still holds,
+with the same functions, codes and references, in one transaction:
+
+```bash
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+test -s /srv/makrai/erasures-before-restore.csv && {
+cat <<'SQL'
+create temp table listed (org text, tbl text, row_id text, field text, code text, ref text, at text);
+copy listed from stdin with (format csv);
+SQL
+sed -e '$a\' /srv/makrai/erasures-before-restore.csv
+printf '\\.\n'
+cat <<'SQL'
+do $$
+declare
+  w record;
+  n bigint;
+  total int := 0;
+  repeated int := 0;
+  already int := 0;
+  missing int := 0;
+begin
+  for w in select org, tbl, row_id, field, min(code) as code, min(ref) as ref from listed
+           where org <> 'orgId' group by org, tbl, row_id, field order by min(at) loop
+    total := total + 1;
+    if exists (select 1 from tombstones t where t."orgId" = w.org and t."targetTable" = w.tbl
+               and t."targetId" = w.row_id and t."field" is not distinct from w.field) then
+      already := already + 1;
+      continue;
+    end if;
+    execute format('select count(*) from public.%I where "orgId" = $1 and "id" = $2', w.tbl) into n using w.org, w.row_id;
+    if n = 0 then
+      missing := missing + 1;
+      raise notice 'not in this backup: table %, field %, row %, instruction %', w.tbl, w.field, w.row_id, w.ref;
+    elsif w.field is null then
+      perform erase_evidence_bytes(w.org, w.row_id, w.code, w.ref);
+      repeated := repeated + 1;
+    elsif w.field like 'typedFields.%' then
+      perform erase_typed_field(w.org, w.row_id, substr(w.field, 13), w.code, w.ref);
+      repeated := repeated + 1;
+    else
+      perform erase_text_field(w.org, w.tbl, w.row_id, w.field, w.code, w.ref);
+      repeated := repeated + 1;
+    end if;
+  end loop;
+  raise notice 'erasures listed %, repeated now %, already in the backup %, not in this backup %', total, repeated, already, missing;
+end
+$$;
+SQL
+} | docker exec -i docker-postgres-1 psql -q -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
+```
+
+An error means that nothing was repeated: find the cause before 4.5. The error names the line of the
+file when a line is malformed. If the error is `relation "tombstones" does not exist`, the release you
+returned to is older than v0.6.0 and has no erase functions; if the list holds any erasure, do not start
+the application, and ask the platform owner. No output at all means that the list is missing or empty.
+If 4.1a told you to go on because nothing was ever erased, that is right: go to "Look also through the
+written instructions" below. If not, go back to 4.1a.
+
+When the repeat has printed its last line, count the different erasures in the file:
+
+```bash
+grep -v '^orgId,' /srv/makrai/erasures-before-restore.csv | cut -d, -f1-4 | sort -u | wc -l
+```
+
+The last line that the repeat printed must hold `erasures listed` and the same number. If both are 0, go
+on only if no text was ever erased on this platform; otherwise the list was not saved: go back to 4.1a.
+
+- Check each row "not in this backup" that came from a hand-made list against the instruction: a
+  mistyped id looks the same, and then the text is back. Otherwise the row was written after the backup
+  was taken, so its text did not come back.
+- A row "not in this backup" for the table `issued_documents` has one exception: the project's draft of
+  that document, not yet issued, may hold the same words. The next command finds the drafts.
+- A repeated erasure carries today's date. The first date is in the list.
+
+For each such row of `issued_documents`, give the organisation id from the list and the part of the
+field name after `typedFields.`: for `typedFields.MC-19` type `MC-19`. It prints project ids and document
+types, not the text. If it prints nothing, read both answers again; if they are right, no draft holds
+that field. As soon as 4.5 has run, ask the organisation's owner to open each one and clear the field if it holds the erased words:
+
+```bash
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Field id: ' FIELD
+docker exec -i docker-postgres-1 psql -At -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -v "org=$ORG" -v "field=$FIELD" <<'SQL'
+select "projectId", "documentType" from document_draft_fields where "orgId" = :'org' and "fieldValues" ->> :'field' <> '';
+SQL
+```
+
+Look also through the written instructions for changes that an organisation's owner made in the
+application after this backup was taken (`deployment.md` 12.6, "The same words elsewhere"). They are not
+on the list, and the restore has undone them. As soon as 4.5 has run, ask that owner to make each change
+again.
+
+Then clear the old values from the dead rows:
+
+```bash
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'vacuum'
+```
+
+When 4.6 is done, bring the owner's list up to date (`deployment.md` 12.6, "Keep the list of erasures
+off the server"; it grows by the number repeated) and remove the file of 4.1a:
+
+```bash
+rm /srv/makrai/erasures-before-restore.csv
 ```
 
 ### 4.5a On a fresh cluster — give each role its password
@@ -665,3 +815,6 @@ with the backup. Re-run the test by hand after the next 00:00 backup to confirm.
 | Prune old backups     | `find /srv/makrai/backups -name "makrai-*.sql.gz" -mtime +30 -delete`                                                             |
 | Off-site copy         | `sudo -u <operator> /usr/local/bin/makrai-offsite-copy.sh; echo rc=$?`                                                  |
 | Restore test          | `sudo -u <operator> /usr/local/bin/makrai-restore-test.sh` then `tail -n 1 /srv/makrai/restore-test.log`                |
+
+The Restore line is step 4.3 alone. A real restore follows the whole of section 4, which stops the
+application first and repeats the erasures (4.4b) before it starts again.

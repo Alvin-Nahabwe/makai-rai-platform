@@ -1,0 +1,138 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resetDb, testDb } from '../helpers/db';
+import { useFixtureContent } from '../helpers/content';
+import { addAcceptedRisk, addDecision, addEvidence, addFinding, addMitigationVersion, addProject, addSealRow, addStageReview, buildOrg, type OrgFixture } from '../helpers/recordFixture';
+
+/**
+ * FR-REV-08 and NFR-PRIV-07: the SQL of two runbooks, read out of them and run. deployment.md 12.6 lists and erases
+ * every version of a text; backup-restore.md 4.4b repeats, after a restore, the erasures on a saved list. The shell
+ * around the SQL (psql, the pipe, the files) is not run here; docs/runbooks/runs/ holds a run of each whole command.
+ */
+
+const DEPLOYMENT = readFileSync('docs/runbooks/deployment.md', 'utf8');
+const RESTORE = readFileSync('docs/runbooks/backup-restore.md', 'utf8');
+
+/** The one SQL statement in `text` that begins with `start` and ends at the first line ending in `end`. */
+function sqlFrom(text: string, start: string, end = ';'): string {
+  expect(text.split(start), `one statement beginning ${start}`).toHaveLength(2);
+  const lines = text.slice(text.indexOf(start)).split('\n');
+  const last = lines.findIndex((l) => l.endsWith(end));
+  return lines.slice(0, last + 1).join('\n').replace(/;$/, '');
+}
+/** psql's `:'name'` and `:"name"`, filled in as psql fills them. */
+function fill(sql: string, vars: Record<string, string>): string {
+  const out = sql.replace(/:'(\w+)'/g, (_, k: string) => `'${vars[k]!.replace(/'/g, "''")}'`).replace(/:"(\w+)"/g, (_, k: string) => `"${vars[k]!}"`);
+  expect(out).not.toMatch(/'undefined'|"undefined"/);
+  return out;
+}
+
+const LIST_ANSWER = sqlFrom(DEPLOYMENT, 'select v."versionNumber", v."id" from decision_versions v');
+const ERASE_ANSWER = sqlFrom(DEPLOYMENT, `select v."versionNumber", v."id", erase_text_field(`);
+const LIST_FINDING = sqlFrom(DEPLOYMENT, 'select x.tbl, k.field, x.record, x.n, x.id');
+const ERASE_RECORD = sqlFrom(DEPLOYMENT, `select v."id", erase_text_field(v."orgId", :'table'`);
+const LISTED_TABLE = sqlFrom(RESTORE, 'create temp table listed');
+const REPEAT = sqlFrom(RESTORE, 'do $$\ndeclare', '$$;');
+
+type Listed = { org: string; tbl: string; row_id: string; field: string | null; code: string; ref: string; at: string };
+/** 4.4b: the list, loaded into its table, and the repeat, in one transaction. */
+const repeat = (list: Listed[]) => testDb.$transaction(async (tx) => {
+  await tx.$executeRawUnsafe(`${LISTED_TABLE} on commit drop`);
+  for (const l of list) await tx.$executeRaw`insert into listed values (${l.org}, ${l.tbl}, ${l.row_id}, ${l.field}, ${l.code}, ${l.ref}, ${l.at})`;
+  await tx.$executeRawUnsafe(REPEAT);
+});
+const tombstones = () => testDb.tombstone.findMany({ orderBy: [{ targetTable: 'asc' }, { targetId: 'asc' }, { field: 'asc' }] });
+
+let fx: OrgFixture;
+let p: { id: string };
+let contentVersionId: string;
+const answer = () => addDecision(fx, p.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, declaredDate: '2026-10-20' });
+const reasonOf = async (id: string) => (await testDb.decisionVersion.findUniqueOrThrow({ where: { id } })).reason;
+const line = (tbl: string, row_id: string, field: string | null, ref = 'INSTR-7'): Listed =>
+  ({ org: fx.org.id, tbl, row_id, field, code: 'ER-1', ref, at: '2026-12-01 10:00:00+00' });
+
+beforeEach(async () => {
+  await resetDb();
+  ({ contentVersionId } = await useFixtureContent('0.0.1-fixture'));
+  fx = await buildOrg();
+  p = await addProject(fx);
+});
+
+describe('deployment.md 12.6, every version of a text', () => {
+  it('FR-REV-08 D-580: the answer list names each version that holds text, and nothing of the text; the erase empties them all', async () => {
+    const [a, b] = [await answer(), await answer()];
+    const other = await addDecision(fx, p.id, { stage: 'pre-processing', questionId: 'Q-PP-02', contentVersionId, declaredDate: '2026-10-20' });
+    const kept = await reasonOf(other.id);
+    const elsewhere = await addDecision(fx, (await addProject(fx)).id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, declaredDate: '2026-10-20' });
+    const keptElsewhere = await reasonOf(elsewhere.id); // the same question in another project of the organisation
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', code: 'ER-1', ref: "O'Hara $7" };
+    expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, vars))).toEqual([{ versionNumber: 1, id: a.id }, { versionNumber: 2, id: b.id }]);
+    await testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
+    expect([await reasonOf(a.id), await reasonOf(b.id)].filter(Boolean)).toEqual([]);
+    expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, vars))).toEqual([]);
+    expect(await reasonOf(other.id)).toBe(kept);
+    expect(await reasonOf(elsewhere.id)).toBe(keptElsewhere);
+    expect((await tombstones()).map((t) => [t.targetTable, t.field, t.erasureCode, t.instructionReference]))
+      .toEqual([1, 2].map(() => ['decision_versions', 'reason', 'ER-1', "O'Hara $7"]));
+  });
+
+  it('FR-REV-08 D-580: the finding list names every text on the finding by id; one field of one mitigation is erased in all its versions and nowhere else', async () => {
+    const f = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team' });
+    const m = { status: 'planned' as const, owner: 'assessor' as const, dueDate: '2027-01-10' as const };
+    const m1 = await addMitigationVersion(fx, f.id, m);
+    const m2 = await addMitigationVersion(fx, f.id, { ...m, mitigationId: m1.mitigationId });
+    const separate = await addMitigationVersion(fx, f.id, m);
+    const risk = await addAcceptedRisk(fx, f.id, {});
+    const vars = { org: fx.org.id, finding: f.id, table: 'mitigation_versions', field: 'what', record: m1.mitigationId, code: 'ER-1', ref: 'INSTR-7' };
+    const list = async () => testDb.$queryRawUnsafe<Record<string, unknown>[]>(fill(LIST_FINDING, vars));
+    const before = await list();
+    for (const row of before) expect(Object.keys(row).sort()).toEqual(['field', 'id', 'n', 'record', 'tbl']);
+    const named = (rows: Record<string, unknown>[]) => rows.map((x) => `${x.tbl}.${x.field} ${x.id}`);
+    expect(named(before)).toEqual(expect.arrayContaining([`findings.title ${f.id}`, `findings.description ${f.id}`, `accepted_risks.reason ${risk.id}`,
+      ...[m1, m2, separate].map((x) => `mitigation_versions.what ${x.id}`)]));
+    await testDb.$executeRawUnsafe(fill(ERASE_RECORD, vars));
+    const gone = [m1, m2].map((x) => `mitigation_versions.what ${x.id}`);
+    expect(named(await list())).toEqual(named(before).filter((x) => !gone.includes(x)));
+    expect((await tombstones()).map((t) => t.targetId).sort()).toEqual([m1.id, m2.id].sort());
+  });
+});
+
+describe('backup-restore.md 4.4b, the erasures repeated after a restore', () => {
+  it('FR-REV-08 NFR-PRIV-07 D-581: a text, a file and a typed field that the backup still holds are erased with the listed code and reference, once', async () => {
+    const a = await answer();
+    const kept = await answer();
+    const ev = await addEvidence(fx, p.id, { kind: 'file', bytes: Buffer.from('%PDF-1.4 made up') });
+    const review = await addStageReview(fx, p.id, { stage: 'pre-processing' });
+    const seal = await addSealRow(fx, review.id);
+    const doc = await testDb.issuedDocument.create({ data: {
+      orgId: fx.org.id, projectId: p.id, stageReviewId: review.id, sealId: seal.id, documentType: 'data_card', templateVersion: '1',
+      typedFields: [{ fieldId: 'DC-05', value: 'made-up words', salt: randomBytes(16).toString('hex') }], pdf: Uint8Array.from(Buffer.from('%PDF-1.4 x')),
+      plainText: 'made-up words', sha256: '0'.repeat(64), byteSize: 10, issuedById: fx.members.owner.userId, issuedAt: new Date(Math.floor(Date.now() / 1000) * 1000 - 60_000),
+      requestId: randomUUID(), requestDigest: '1'.repeat(64),
+    } });
+    const list = [line('decision_versions', a.id, 'reason'), line('evidence', ev.id, null, 'INSTR-8'), line('issued_documents', doc.id, 'typedFields.DC-05'),
+      line('decision_versions', randomUUID(), 'reason'), // written after the backup: not in it
+      line('decision_versions', a.id, 'reason'), { ...line('targetTable', 'targetId', 'field'), org: 'orgId' }]; // the owner's copy: a line and a header again
+    await repeat(list);
+    expect(await reasonOf(a.id)).toBeFalsy();
+    expect(await reasonOf(kept.id)).toBeTruthy();
+    expect(await testDb.evidenceBlob.count({ where: { evidenceId: ev.id } })).toBe(0);
+    const after = await testDb.issuedDocument.findUniqueOrThrow({ where: { id: doc.id } });
+    expect([after.pdf, after.plainText, JSON.stringify(after.typedFields).includes('made-up')]).toEqual([null, null, false]);
+    const rows = await tombstones();
+    expect(rows.map((t) => [t.targetTable, t.targetId, t.field, t.erasureCode, t.instructionReference])).toEqual([
+      ['decision_versions', a.id, 'reason', 'ER-1', 'INSTR-7'], ['evidence', ev.id, null, 'ER-1', 'INSTR-8'],
+      ['issued_documents', doc.id, 'typedFields.DC-05', 'ER-1', 'INSTR-7']]);
+    await repeat(list); // a second run repeats nothing
+    expect(await tombstones()).toEqual(rows);
+  });
+
+  it('FR-REV-08 D-581: one line that cannot be repeated stops the whole step, and nothing is erased', async () => {
+    const a = await answer();
+    const text = await reasonOf(a.id);
+    await expect(repeat([line('decision_versions', a.id, 'reason'), { ...line('decision_versions', a.id, 'optionsInPlace'), at: '2026-12-02 10:00:00+00' }])).rejects.toThrow(/not an erasable field/);
+    expect(await reasonOf(a.id)).toBe(text);
+    expect(await tombstones()).toEqual([]);
+  });
+});

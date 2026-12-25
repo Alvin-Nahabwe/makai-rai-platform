@@ -1,0 +1,9 @@
+Command block: 1d64d22e7e06040f
+Runbook: docs/runbooks/deployment.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the two files of the command before it; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there; $SSH was a local shell, so no connection to a server was made
+Exit: 0
+Command:
+mv "$LIST.new" "$LIST" && rm "$NEW"
+Output:
