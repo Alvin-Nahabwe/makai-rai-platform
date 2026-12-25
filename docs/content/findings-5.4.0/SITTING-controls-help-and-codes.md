@@ -242,7 +242,7 @@ No text changed in C-13, C-14, C-24, C-26, C-28.
 
 ## Description of the platform
 
-No page of the application shows this text. It says the same as the definition of the platform's name in `data/vocabulary.json`, which Home shows.
+No page reads this value. The same words are the definition of the platform's name in `data/vocabulary.json`, and Home shows them from there.
 
 - **Description** (`projectConfig.json`)
   - 5.3.0: A structured assessment for evaluating AI systems across the development lifecycle against established responsible AI principles.
