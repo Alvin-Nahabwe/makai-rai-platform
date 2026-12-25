@@ -50,11 +50,11 @@ const FIELDS = Object.freeze({
   description: 'Write a description.',
   stage: 'Choose a stage.',
   riskArea: 'Choose a risk area of this stage, or none.',
-  questionId: 'Choose a question of this stage, or none.',
+  questionId: 'The question this form was opened from is not in this stage now. Copy anything you typed, then reload the page and raise the finding there.',
   decisionVersionId: 'Choose a decision version of this question, or none.',
   what: 'Write what will be done.',
-  ownerUserId: 'Choose who it is assigned to.',
-  dueDate: 'Enter a due date.',
+  ownerUserId: 'Choose who it is assigned to. If someone is already chosen, they can no longer be assigned: choose another person.',
+  dueDate: 'Enter a real due date, with a day, a month and a four-digit year.',
   status: 'Choose a status.',
   followsControl: 'Choose a control from the suggested controls, or none.',
   /** The 422 on `followsControl` when the finding offers no control because every open line is flagged (lost race). */
@@ -84,7 +84,7 @@ const FIELDS = Object.freeze({
   /** The `close-by-decision` route's 422 `area_needs_new_save`: reopened after a close by decision, it waits for a new save. */
   areaNeedsNewSave: 'This finding waits until a decision on one of its questions is saved again or withdrawn.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
-  notStorable: 'This contains a character that cannot be stored. Remove it and save again.',
+  notStorable: 'This contains a character that cannot be stored. Remove it and try again.',
 } as const);
 
 /** The close box's sentences: each cause once, and "You can close this finding now." once; the unblocked box joins them. */
@@ -191,9 +191,9 @@ export const FINDINGS_COPY = Object.freeze({
     /** The `close-by-decision` route's 409 `finding_has_open_work`: the server's message and the page's failure line, the close box's sentence. */
     openWork: CLOSE_BLOCKED,
     entry: (n: number): string => problems('entry', n, TYPED_IS_KEPT),
-    outOfDate: 'Not saved. This page is out of date, or you no longer have access to it. Reload the page.',
+    outOfDate: 'Not saved. This page is out of date, or you no longer have access to it. Copy anything you typed, then reload the page.',
     tooMany: (kept: string, again?: string): string => sentences('Not saved. Too many requests.', kept, again === undefined ? 'Wait a minute, then select Retry.' : `Wait a minute, then select ${again} again.`),
-    refused: (kept: string): string => sentences('Not saved.', kept, 'Reload the page and try again.'),
+    refused: (kept: string): string => sentences('Not saved.', kept, 'Copy anything you typed, then reload the page and try again.'),
     server: (kept: string, again?: string): string => sentences('Not saved. The server had a problem.', kept, selectAgain(again)),
   }),
 
@@ -275,7 +275,7 @@ export const FINDINGS_COPY = Object.freeze({
       not_offered: 'This finding does not offer it. Choose one of its controls instead.',
       none_covered: NONE_COVERED,
       no_open_line: NO_OPEN_LINE,
-      cannot_add: 'Your role cannot add a mitigation in this project.',
+      cannot_add: 'You cannot add a mitigation here: your role does not allow it, or the project is archived.',
       not_open: 'You can add a mitigation only while the finding is open.',
       malformed: 'The link must name one control. Choose a control from this page.',
     } as const),
@@ -319,7 +319,7 @@ export const FINDINGS_COPY = Object.freeze({
     addMitigation: 'Add a mitigation',
     updateMitigation: 'Update this mitigation',
     ways: 'Ways teams address this',
-    otherWays: 'Accept the risk, withdraw or reopen',
+    otherWays: 'Other ways to change this finding',
     history: 'History',
     /** The closure line under the status, "Closed by <name> on <date>." then the cause sentence, when there is one. */
     closedBy: 'Closed by',
@@ -375,7 +375,7 @@ export const FINDINGS_COPY = Object.freeze({
     pressedWhileOpen: 'Close finding was pressed while a mitigation was still open, so the finding stayed open.',
   }),
 
-  /** "Accept the risk, withdraw or reopen": withdraw and reopen. */
+  /** "Other ways to change this finding": withdraw and reopen. */
   actions: Object.freeze({
     withdrawnDone: 'Withdrawn.',
     reopenedDone: 'Reopened.',
@@ -453,7 +453,7 @@ export const FINDINGS_COPY = Object.freeze({
     slow: (kept: string): string => sentences('Still saving. The connection is slow.', kept),
     savedAs: (n: number, time: string): string => `Saved as version ${n} of this mitigation at ${time}.`,
     newerFirst: 'A newer version was saved first. Reload this page.',
-    replyNotShown: (kept: string): string => sentences('The reply could not be shown. Reload this page to see whether it saved.', kept),
+    replyNotShown: (kept: string): string => sentences('The reply could not be shown, so this may or may not be saved.', kept, 'Copy anything you typed, then reload the page to see.'),
     addHeading: 'Add a mitigation',
     updateHeading: 'Update this mitigation',
     status: 'Status (required)',
@@ -478,7 +478,10 @@ export const FINDINGS_COPY = Object.freeze({
     cancel: 'Cancel',
     save: 'Save mitigation',
     close: 'Close',
-    unsaved: 'Not saved yet. Your text is kept in this browser for up to 7 days. Signing out here, or another person signing in on this browser, removes it.',
+    /** `cannotKeep`: this browser keeps no draft of the form, so the line may not say that the text is kept. */
+    unsaved: (cannotKeep: boolean): string => (cannotKeep
+      ? 'Not saved yet.'
+      : 'Not saved yet. Your text is kept in this browser for up to 7 days. Signing out here, or another person signing in on this browser, removes it.'),
     cannotKeep: 'This browser cannot keep drafts. Save before leaving this page.',
     retry: 'Retry',
   }),

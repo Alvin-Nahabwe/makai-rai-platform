@@ -39,7 +39,7 @@ const after = (s: GenerateState, o: SendOutcome<unknown>) => generateReducer(s, 
 
 describe('S-18 words (plan 1A Task 18c (c))', () => {
   it('the page, the form and the preview', () => {
-    expect(DOCUMENTS_COPY.page.heading).toBe('Create a document');
+    expect(DOCUMENTS_COPY.page.heading).toBe('Documents');
     expect(DOCUMENTS_COPY.page.chooseHeading).toBe('Choose a document');
     expect(DOCUMENTS_COPY.page.issuedHeading).toBe('Issued documents');
     expect(MSG_SEAL_CHECK_FAILED).toBe('A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.');
@@ -80,10 +80,10 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(MSG_PREVIEW_SERVER).toBe('Preview not shown. The server had a problem. Try again.');
     expect(after(previewing, rejected(409, 'project_archived')).message).toBe('Preview not shown. This project is archived. Owners and Admins can unarchive it.');
     expect(after(issuing, rejected(409, 'project_archived')).message).toBe('Not issued. This project is archived. Owners and Admins can unarchive it.');
-    expect(after(issuing, rejected(403, 'forbidden')).message).toBe('Not issued. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
+    expect(after(issuing, rejected(403, 'forbidden')).message).toBe('This request to issue was refused. Your role in this organisation no longer allows this. Ask an Owner or Admin. If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents.');
     expect(MSG_ROLE_CHANGED).toBe('Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
-    expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again in a new tab. If you selected Issue before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.');
-    expect(after(issuing, rejected(409, 'x')).message).toBe('This request to issue was refused. If you selected Issue before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.');
+    expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again in a new tab. If you selected Issue this document before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.');
+    expect(after(issuing, rejected(409, 'x')).message).toBe('This request to issue was refused. If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 60 } }).message).toBe('Preview not shown. Too many attempts. Try again in 1 minute.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 120 } }).message).toBe('Preview not shown. Too many attempts. Try again in 2 minutes.');
     expect(after(issuing, { kind: 'not_saved', reason: 'network' }).message).toBe(MSG_ISSUE_NO_REPLY);

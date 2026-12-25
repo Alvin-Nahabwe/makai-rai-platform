@@ -287,7 +287,7 @@ describe('route 20, GET team export', () => {
     expect(res.status).toBe(500);
     expect(res.headers.get('content-type')).toMatch(/json/);
     expect(await res.json()).toMatchObject({
-      error: 'The export stopped because a stored file failed its safety check. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.',
+      error: 'The export stopped because a stored file is missing or no longer matches its fingerprint. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.',
       code: 'integrity_failure', reference: expect.any(String),
     });
   });

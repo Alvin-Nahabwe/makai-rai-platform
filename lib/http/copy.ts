@@ -7,7 +7,7 @@ import type { CalendarDate } from '@/types/record';
 /** The texts of `lib/validate.ts`, shown under a form's field or at its top. */
 export const VALIDATION_COPY = Object.freeze({
   emailRequired: 'Enter an email address.',
-  emailShape: 'Enter the email address in the form name@example.org.',
+  emailShape: 'We cannot use this email address. Enter one in the form name@example.org, with only the letters A to Z, digits and . _ % + - before the @.',
   passwordRequired: 'Enter a password.',
   passwordTooShort: (min: number): string => `Use at least ${min} characters.`,
   /** The longest a text may be: an email, a password, a name or a description. */
@@ -43,9 +43,9 @@ export const HTTP_COPY = Object.freeze({
   /** 410 `erased`: `erasedOn` is the body's own, written as "2 Nov 2026". */
   erased: (erasedOn: CalendarDate): string => `The file or text you asked for was erased on ${formatDay(erasedOn)}.`,
   /** 403 `acceptances_required`. */
-  acceptancesRequired: 'Accept the updated terms before you continue.',
+  acceptancesRequired: 'Accept the current legal texts before you continue.',
   /** 403 `cross_origin`, and a `requestId` that is not a UUID: a page that is not the one this site served. */
-  outOfDate: 'This page is out of date. Reload it and try again.',
+  outOfDate: 'The request was refused. Reload the page and try again.',
   /** 422 on `body`: not JSON in UTF-8, or not a JSON object. A form always sends both, so a person meets it only through a broken page. */
   unreadable: 'The request could not be read. Reload the page and try again.',
 });

@@ -7,7 +7,7 @@ export const EXPORT_COPY = Object.freeze({
   }),
   panel: Object.freeze({
     download: 'Download records',
-    preparing: 'Preparing the export. Large projects can take a few minutes.',
+    preparing: 'Export requested. Large projects can take a few minutes.',
     refused: Object.freeze({
       export_busy: 'Two exports are already being prepared. Try again when one has finished.',
       rate_limited: 'You can start 3 exports an hour. Try again later.',

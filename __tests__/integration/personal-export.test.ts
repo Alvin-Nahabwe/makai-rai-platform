@@ -47,7 +47,7 @@ describe('route 38, GET /api/users/me/export', () => {
     await fourItems(fx);
     const { status, body, disposition, cacheControl } = await exportOf(fx.members.assessor.userId);
     expect(status).toBe(200);
-    expect(disposition).toMatch(/^attachment; filename="makrai-export-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(disposition).toMatch(/^attachment; filename="makrai-my-data-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(cacheControl).toBe('no-store'); // personal data is not kept by a browser or proxy cache (C4 SF-6)
     expect(body.format).toBe('makrai.personal-export/1');
     expect(body.items).toHaveLength(4);

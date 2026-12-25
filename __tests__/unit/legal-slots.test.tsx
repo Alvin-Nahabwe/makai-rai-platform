@@ -118,7 +118,7 @@ describe('My acceptances on S-21 (FR-ACC-03, FR-ACC-04)', () => {
     const markup = html(await MyAcceptances({ userId: 'u1' }));
     expect(markup).not.toMatch(/href="\/legal\/[^"]*\/1\.0"/);
     expect(text(markup)).toContain(`${MY_ACCEPTANCES_COPY.accepted('Privacy notice', '1.0', '4 May 2026')} ${MY_ACCEPTANCES_COPY.olderVersion}`);
-    expect(MY_ACCEPTANCES_COPY.olderVersion).toBe('This was an older version. Accept the current version.');
+    expect(MY_ACCEPTANCES_COPY.olderVersion).toBe('This does not count as accepting a published version. Accept the current version.');
     expect(markup).toMatch(/<a[^>]*href="\/acceptances"[^>]*>Read and accept<\/a>/);
     expect(markup).toMatch(/<a[^>]*href="\/legal\/terms\/1"[^>]*>Read<\/a>/);   // the counting row is as before
   });

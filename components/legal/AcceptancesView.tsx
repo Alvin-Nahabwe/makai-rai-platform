@@ -51,7 +51,7 @@ function ChangeSummary({ item }: { item: AcceptanceChange & { lastAccepted: stri
  * S-05's body: the texts the person must accept (mode `required`) or may accept (`offer`), each
  * with its box. A text accepted before at an older version first says which text changed, from which version to which,
  * the plain summary of what changed (LEGAL_CHANGE_SUMMARIES, server-only), and links its full words; a
- * first acceptance shows none of that. When a required text changed, the heading is "The terms have changed". Each text's
+ * first acceptance shows none of that. When a required text changed, the heading is "Changes to legal texts you accepted". Each text's
  * words are stripped before anything reaches the client: the form posts only kind and version.
  * A version with no summary still names the text and its versions and links its words, so the person can read and accept.
  */

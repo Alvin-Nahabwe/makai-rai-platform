@@ -168,7 +168,7 @@ describe('the acceptance form', () => {
   });
 
   const NOT_SHOWN = `<p role="alert" class="finding-alert">${FINDINGS_COPY.mitigationForm.replyNotShown(KEPT_IN_FORM)}</p>`;
-  const NOT_SHOWN_OUTCOME = 'The reply could not be shown. Reload this page to see whether it saved.';
+  const NOT_SHOWN_OUTCOME = 'The reply could not be shown, so this may or may not be saved. Copy anything you typed, then reload the page to see.';
   const filled = (props: Partial<AcceptRiskFormProps> = {}) => {
     const f = mounted(props);
     if (props.mode === 'keep_accepted') { f.open(); f.note('Read the minutes.'); }

@@ -236,7 +236,7 @@ describe('S-25 and S-24 words no other case pins (copy review 7, answer Q6)', ()
     expect(lineOf('pending')).toBe('q6@fixture.test · Pending · link expires 3 Nov 2026');
     for (const state of ['accepted', 'expired', 'revoked'] as const) {
       expect(lineOf(state), state).not.toContain('link expires');
-      expect(lineOf(state), state).toMatch(/^q6@fixture\.test · (Accepted|Expired|Cancelled)$/);
+      expect(lineOf(state), state).toMatch(/^q6@fixture\.test · (Accepted|Expired|Cancelled or replaced)$/);
     }
   });
 });
@@ -403,10 +403,10 @@ describe('S-24, creating and recovering an organisation', () => {
     if (created.kind !== 'created') throw new Error('expected created');
     const refusedWith = (out: Parameters<typeof resentResult>[1]) => resentResult(created.response, out).status;
     const R = ADMIN_FORMS_COPY.create.resendRefusals;
-    expect(refusedWith({ kind: 'not_saved', reason: 'network' })).toBe('The connection was lost, so we do not know if this worked. Open the organisation to check before you try again.');
+    expect(refusedWith({ kind: 'not_saved', reason: 'network' })).toBe('We did not get a clear reply, so we do not know if this worked. Open the organisation to check before you try again.');
     expect(refusedWith({ kind: 'not_saved', reason: 'network' })).toBe(R.lostReply);
     expect(refusedWith({ kind: 'rejected', status: 500, body: { error: 'x', code: 'internal' } })).toBe('Not done. The server had a problem. Open the organisation and try again.');
-    expect(refusedWith({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation was already accepted, cancelled or expired. Open the organisation to see its state.');
+    expect(refusedWith({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation is no longer open. It was accepted, cancelled or replaced by a newer one, or it has expired. Open the organisation to see its state.');
     expect(refusedWith({ kind: 'rejected', status: 404, body: { error: 'x', code: 'not_found' } })).toBe('That invitation no longer exists. Open the organisation.');
     expect(refusedWith({ kind: 'rejected', status: 409, body: { error: 'x', code: 'something_else' } })).toBe('Not done. Open the organisation and try again.');
     // Each names the link that is on the screen, by its own words.
@@ -423,9 +423,9 @@ describe('S-24, creating and recovering an organisation', () => {
 
   it('UX-23 (answer Q22): the organisation page keeps its refusals of an owner invitation write, which say "Reload the page"', async () => {
     const { invitationRefusal } = await import('@/components/admin/CreateOrganisationForm');
-    expect(invitationRefusal({ kind: 'not_saved', reason: 'network' })).toBe('The connection was lost, so we do not know if this worked. Reload the page to check before you try again.');
+    expect(invitationRefusal({ kind: 'not_saved', reason: 'network' })).toBe('We did not get a clear reply, so we do not know if this worked. Reload the page to check before you try again.');
     expect(invitationRefusal({ kind: 'rejected', status: 500, body: { error: 'x', code: 'internal' } })).toBe('Not done. The server had a problem. Reload the page and try again.');
-    expect(invitationRefusal({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation was already accepted, cancelled or expired. Reload the page to see its state.');
+    expect(invitationRefusal({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation is no longer open. It was accepted, cancelled or replaced by a newer one, or it has expired. Reload the page to see its state.');
     expect(invitationRefusal({ kind: 'rejected', status: 404, body: { error: 'x', code: 'not_found' } })).toBe('That invitation no longer exists. Reload the page.');
     expect(invitationRefusal({ kind: 'rejected', status: 409, body: { error: 'x', code: 'something_else' } })).toBe('Not done. Reload the page and try again.');
   });

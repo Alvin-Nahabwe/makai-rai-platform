@@ -80,7 +80,7 @@ describe('the failure lines', () => {
     expect(WITHDRAW_LOST).toBe(DOCUMENTS_COPY.actions.withdrawLost);
     expect(WITHDRAW_LOST).toContain('It will not withdraw twice.');
     expect(WITHDRAW_LOST).not.toContain('Nothing was changed');
-    expect(WITHDRAW_OTHER).toBe('Not withdrawn. Reload the page and try again.');
+    expect(WITHDRAW_OTHER).toBe('We could not withdraw this document just now. Copy your reason, then reload the page to see whether it is withdrawn. If it is not, try again in a minute.');
     expect(COPY_LOST).toBe('Not copied. Connection lost.');
   });
 });

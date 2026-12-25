@@ -35,11 +35,11 @@ export const REVIEW_COPY = Object.freeze({
     noteInvalid: 'This note cannot be saved. Check it and try again.',
     noteTooLong: 'The note can have at most 120 characters.',
     numberTaken: 'Not opened. Another review of this stage was opened at the same moment. Look at it first. The name above will update. Select Open a stage review again if you still need another.',
-    signedOut: 'Not opened. You have been signed out. Sign in again.',
-    rateLimited: (wait: string): string => `Not opened. Too many requests. ${wait}`,
+    signedOut: 'This request was refused: you have been signed out. Sign in again, then look for the review on the project page.',
+    rateLimited: (wait: string): string => `This request was refused: too many requests. ${wait}`,
     archived: 'Not opened. This project is archived. Owners and Admins can unarchive it.',
-    roleChanged: 'Not opened. Your role changed. Ask an Owner or Admin.',
-    server: 'Not opened. The server had a problem. Select Open a stage review again.',
+    roleChanged: 'This request was refused: your role changed. Ask an Owner or Admin.',
+    server: 'We could not confirm that a review was opened. The project page lists the reviews of every stage. Select Open a stage review again if it is not there.',
     lost: 'We did not get a clear reply, so the review may already be open. Select Open a stage review again. If you have not changed the form, it will not open twice.',
   }),
 
@@ -113,10 +113,10 @@ export const REVIEW_COPY = Object.freeze({
     slow: 'Still sealing. The connection is slow.',
     lost: 'We did not get a clear reply, so this review may already be sealed. Select Retry. It will not seal twice.',
     numberTaken: 'Not sealed. Another seal of this review was made at the same moment. Look at that seal first. Then seal again if you still need to.',
-    signedOut: 'Not sealed. You have been signed out. Sign in again to seal.',
-    rateLimited: (wait: string): string => `Not sealed. Too many requests. ${wait}`,
+    signedOut: 'This request to seal was refused: you have been signed out. Sign in again and look at the seals of this review before you seal.',
+    rateLimited: (wait: string): string => `This request to seal was refused: too many requests. ${wait}`,
     archived: 'Not sealed. This project is archived. Owners and Admins can unarchive it.',
-    roleChanged: 'Not sealed. Your role changed. Ask an Owner or Admin.',
+    roleChanged: 'This request to seal was refused: your role changed. Ask an Owner or Admin. The review page lists every seal of this review.',
     server: 'We could not confirm that a new seal was made. The review page lists every seal of this review.',
   }),
 
@@ -126,7 +126,7 @@ export const REVIEW_COPY = Object.freeze({
     hideFull: 'Hide full fingerprint',
     copy: 'Copy fingerprint',
     copied: 'Copied.',
-    notCopied: 'Not copied. The full fingerprint is shown; select it to copy.',
+    notCopied: 'Not copied. To copy it yourself, select the full fingerprint.',
   }),
 
   check: Object.freeze({
@@ -138,7 +138,7 @@ export const REVIEW_COPY = Object.freeze({
     mismatch: "Checked: something does not match. This seal may not agree with its fingerprint, or with the records it was made from. Contact MAK-AI through Help and contact, and give them this seal's fingerprint.",
     technicalDetails: 'Technical details',
     firstDifference: (path: string): string => `First difference: ${path}.`,
-    didNotRun: 'The check did not run. Try again.',
+    didNotRun: 'The check gave no result. Try again. If you have been signed out, sign in first.',
     tooMany: (wait: string): string => `Too many checks. Try again in ${wait}.`,
   }),
 
@@ -150,11 +150,11 @@ export const REVIEW_COPY = Object.freeze({
     ask: 'Ask a reviewer to seal this stage',
     waiting: 'Review opened · waiting for an Owner, Admin or Reviewer to seal',
     seal: 'Seal this stage',
-    openAndSeal: 'Open and seal this stage',
+    openAndSeal: 'Open a review to seal this stage',
     sealed: 'This stage is sealed.',
     /** The request is idempotent per stage (clause 10), so pressing again returns the review it may already have opened. */
     lost: (button: string): string => `We did not get a clear reply, so the review may already be open. Select ${button} again. It will not open twice.`,
-    server: (button: string): string => `Not opened. The server had a problem. Select ${button} again.`,
+    server: (button: string): string => `We could not confirm that a review was opened. Select ${button} again. It will not open twice.`,
     /** A number another open took on both of the service's tries: pressing again returns the review that open made. */
     numberTaken: (button: string): string => `Not opened. Another review of this stage was opened at the same moment. Select ${button} again.`,
     /** The name of the (i) button beside the step's first use of "seal", as the project page's (lib/project/copy.ts whatMeans). */

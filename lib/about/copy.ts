@@ -110,7 +110,7 @@ export const ABOUT_COPY = Object.freeze({
     pending: 'For help, ask the Owner of your organisation.',
     writeTo: 'Write to',
     reference:
-      'Tell us what you were doing and which page you were on. If an error page appeared, give the support reference shown on it. The reference lets us find what happened without screenshots of your records.',
+      'Tell us what you were doing and which page you were on. If an error page showed a support reference, give it. The reference lets us find what happened without screenshots of your records.',
     noRecords: 'Do not put your records in the email: no decisions, findings, file names or file contents.',
   }),
 });

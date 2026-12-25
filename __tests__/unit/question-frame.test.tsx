@@ -409,7 +409,7 @@ describe('the frame states', () => {
       draftKey: { userId: 'u1', orgId: 'o1', projectId: 'p1', target: { kind: 'question', questionId: 'Q-PP-13' } }, canSave: true, currentVersionNumber: 2, currentEvidenceIds: ['e1'],
       labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable', ...Q13.answerLabels }, reasonCode: { ny_time: 'No time yet' }, person: { u1: 'Amina N.' } },
     });
-    expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but the page could not show it. Reload the page to try again.</p>');
+    expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but this page is not showing it. Reload the page to try again.</p>');
     // The words of My account: it lists each unsaved change, and its one button deletes them all.
     expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but this page cannot read it. My account lists it. There you can delete all your unsaved changes in this browser.</p>');
     const reader = await render({ ...q13('no'), members: [...PANEL.members, { userId: 'u2', name: 'Joseph K.' }], canWrite: false, canRaiseFinding: false, viewer: { ...PANEL.viewer, role: 'viewer' } });

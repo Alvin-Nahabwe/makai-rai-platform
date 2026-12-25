@@ -3,9 +3,9 @@
 import { useSyncExternalStore } from 'react';
 import { Banner } from '@/components/ui/Banner';
 
-/** M-40, copied exactly from SRS 7.5 (the offline message). */
+/** The offline message: M-40 of SRS 7.5, reworded. */
 export const OFFLINE_MESSAGE =
-  'You are offline. Pages already open stay readable. Answers you type are kept on this device until you are back online and press Save or Retry. Opening another question needs a connection. Your answer on this page is kept.';
+  'You are offline. Pages already open stay readable. If you are typing a decision or a mitigation, this browser keeps your text unless its storage is off or full. Opening another page needs a connection. When you are back online, save anything you have not saved.';
 
 /** True when the browser says it has no connection. Read only in the browser. */
 export function readOffline(): boolean {

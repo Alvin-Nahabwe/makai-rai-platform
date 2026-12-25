@@ -197,7 +197,7 @@ const FIRST_PAGE = [
   'Project: Project',
   '',
   'Next steps',
-  'Nothing is open.',
+  'No finding is open.',
   '',
   'Risk accepted',
   '',

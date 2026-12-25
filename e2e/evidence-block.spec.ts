@@ -143,7 +143,7 @@ test('NFR-A11Y-02 NFR-A11Y-05 UX-30: the block works by keyboard alone, at 320 p
   await page.keyboard.press('Tab');
   await page.keyboard.type('ftp://x');
   await page.keyboard.press('Enter');   // Enter adds the link; it must not submit the decision form
-  await expect(page.getByText('Enter a web address that starts with http:// or https://.')).toBeVisible();
+  await expect(page.getByText('Enter a web address that starts with http:// or https:// and has at most 2,048 characters.')).toBeVisible();
   expect(posted()).toBe(0);
   await expectFocusVisibleAndUncovered(page);
   await expectNoSeriousA11yViolations(page, 'S-12 evidence block with a link error at 320 px');

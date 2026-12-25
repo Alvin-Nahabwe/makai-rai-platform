@@ -193,8 +193,8 @@ describe('the evidence block and the version evidence list', () => {
     expect(EVIDENCE_COPY.link.waiting).toBe('Waiting for the link to be added.');
   });
   it('NFR-A11Y-02: a link error is announced and tied to the address input', () => {
-    const html = view({ linkFormOpen: true, linkUrl: 'ftp://x', linkError: 'Enter a web address that starts with http:// or https://.' });
-    expect(html).toMatch(/role="alert"[^>]*>(?:(?!<\/div>)[\s\S])*Enter a web address that starts with http:\/\/ or https:\/\/\./);
+    const html = view({ linkFormOpen: true, linkUrl: 'ftp://x', linkError: 'Enter a web address that starts with http:// or https:// and has at most 2,048 characters.' });
+    expect(html).toMatch(/role="alert"[^>]*>(?:(?!<\/div>)[\s\S])*Enter a web address that starts with http:\/\/ or https:\/\/ and has at most 2,048 characters\./);
     expect(html).toMatch(/aria-describedby="evidence-help evidence-link-error"/);
     expect(html).toMatch(/id="evidence-link-error">Enter a web address/);
     expect(html).toMatch(/aria-invalid="true"/);
@@ -268,11 +268,11 @@ describe('the evidence block and the version evidence list', () => {
     expect(source).toContain("import './EvidenceBlock.css';");
   });
   it('B#252 B#262 Q9: the help is one element in two lines, and a link refusal is announced under the address', () => {
-    const html = view({ linkFormOpen: true, linkError: 'Not added. The connection was lost. Try again.' });
+    const html = view({ linkFormOpen: true, linkError: 'We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.' });
     expect(text(html)).toContain('Do not upload datasets or files about the people your system affects. Add a link to where they are kept instead.');
     expect(text(html)).toContain('PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP. Up to 10 MB each.');
     expect(html.match(/id="evidence-help"/g)).toHaveLength(1);
-    expect(html).toMatch(/role="alert"[\s\S]*Not added\. The connection was lost\. Try again\./);
+    expect(html).toMatch(/role="alert"[\s\S]*We could not confirm that this link was added\. Try again\. If you change nothing, it will not be added twice\./);
     expect(html).toContain('>Name for the link (optional)</label>');
   });
   it('UX-30 W-4: the attached items are the carried ones not removed, then the finished uploads; onChange gets their ids', () => {

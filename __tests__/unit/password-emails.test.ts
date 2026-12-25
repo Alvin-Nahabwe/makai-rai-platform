@@ -61,7 +61,7 @@ describe('E-02 and E-03', () => {
     const c = passwordChangedEmail({ changedAt: new Date('2026-11-02T07:05:00Z') });
     expect(c.text).toBe(
       'The password for your MAK-AI RAI Platform account was changed on 2 Nov 2026 at 07:05 UTC. If you did not change it, reset your password now:\n' +
-        'https://makrai.example/forgot-password\n\nThen tell the Owner of your organisation.',
+        'https://makrai.example/forgot-password\n\nThen tell an Owner of your organisation. If there is none you can tell, contact MAK-AI through Help and contact on the platform.',
     );
     const r = passwordResetEmail({ resetUrl: 'https://makrai.example/reset-password#token=t' });
     expect(r.text).toBe(

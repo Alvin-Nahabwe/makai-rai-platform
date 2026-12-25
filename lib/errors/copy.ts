@@ -9,12 +9,15 @@
 const KEPT = 'If you were typing a decision or a mitigation, your text is kept in this browser.';
 
 export const ERRORS_COPY = Object.freeze({
-  titles: Object.freeze({ error: 'This page could not be loaded' }),
+  titles: Object.freeze({ error: 'This page could not be shown' }),
   error: Object.freeze({
-    heading: 'This page could not be loaded',
+    heading: 'This page could not be shown',
     tryAgain: 'Try again',
   }),
 });
+
+/** A save may have gone through before the page failed, so the paragraph does not say that nothing changed. */
+const CHECK_SAVED = 'If you just saved something, check that it was saved before you save it again.';
 
 /**
  * The paragraph of the error page. `hasReference` is true for a failure on the server, whose support reference
@@ -22,12 +25,10 @@ export const ERRORS_COPY = Object.freeze({
  * error), where there is no footer to point at.
  */
 export function errorBody(hasReference: boolean, footer: boolean): string {
-  if (hasReference) {
-    const where = footer ? 'through Help and contact at the bottom of the page.' : 'through Help and contact.';
-    return `Something went wrong on our side. Nothing on this page was changed. ${KEPT} Wait a minute, then select Try again. If this keeps happening, contact MAK-AI ${where} Give them the support reference below.`;
-  }
-  const where = footer ? 'contact MAK-AI. Use the Help and contact link at the bottom of the page.' : 'contact MAK-AI through Help and contact.';
-  return `This page did not load. ${KEPT} Select Try again. If this keeps happening, ${where}`;
+  const [lead, retry, give] = hasReference
+    ? ['Something went wrong on our side.', 'Wait a minute, then select', ' Give them the support reference below.']
+    : ['This page did not load.', 'Select', ''];
+  return `${lead} ${CHECK_SAVED} ${KEPT} ${retry} Try again. If this keeps happening, contact MAK-AI through Help and contact${footer ? ' at the bottom of the page' : ''}.${give}`;
 }
 
 /** The reference line. */

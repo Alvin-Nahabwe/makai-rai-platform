@@ -137,7 +137,7 @@ export const REMOVED_QUESTION_GROUP = 'On questions with no risk area in the fra
 /** The name of the whole draft PDF and of page 1 on its own (the document title and the footer's first line). */
 export const WORKING_REPORT_TITLE = 'Working report';
 /** 503 `report_busy` on a working-report download (lib/data/workingReportPdf.ts), and the report page's line when one comes back. */
-export const WORKING_REPORT_BUSY_MESSAGE = 'Many reports are being prepared right now. Try again in a few seconds.';
+export const WORKING_REPORT_BUSY_MESSAGE = 'The report could not be prepared just now. Try again in a few seconds.';
 /** 429 on a working-report download (lib/rate-limit.ts, 10 a minute per person), and the report page's line when one comes back. */
 export const WORKING_REPORT_RATE_LIMITED_MESSAGE = 'You can download 10 reports or parts a minute. Wait a minute, then try again.';
 /** 422 on `?part=` of a working-report download, and the report page's line when one comes back. */
@@ -150,7 +150,7 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   riskAccepted: 'Risk accepted',
   inPlace: 'Already in place',
   doesNotApply: "Doesn't apply",
-  nothingOpen: 'Nothing is open.',
+  nothingOpen: 'No finding is open.',
   /** Over a stage's must-have questions that have no answer, on screen and in the PDF alike. */
   mustHaves: (stageName: string): string => `Must-have questions with no answer: ${stageName}`,
   nothingInPlace: 'No question is recorded as done yet.',
@@ -261,8 +261,10 @@ export function utcSecond(iso: string): string {
 export type DocumentPhase = 'generating' | 'issuing';
 /** A failure's first words: "Preview not shown." before anything is issued, "Not issued." while issuing. */
 const failed = (phase: DocumentPhase): string => (phase === 'issuing' ? 'Not issued.' : 'Preview not shown.');
-/** The opening of the two refusals that may not say "Not issued.": an earlier Issue may have made the document. */
+/** The opening of the refusals that may not say "Not issued.": an earlier Issue may have made the document. */
 const notDone = (phase: DocumentPhase): string => (phase === 'issuing' ? 'This request to issue was refused.' : 'Preview not shown.');
+/** Ends the refusals that an Issue already made can meet; a preview issues nothing. */
+const maybeIssued = (phase: DocumentPhase): string => (phase === 'issuing' ? ' If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents.' : '');
 
 /**
  * The words of S-18 and of its S-16 slot ("Generate" is retired on this screen; a full stop, then a capital; "Owner or Admin").
@@ -275,7 +277,7 @@ export const DOCUMENTS_COPY = Object.freeze({
   /** The words that introduce a term under the page heading, each followed by its definition. */
   terms: Object.freeze({ seal: 'Seal', finding: 'Finding' }),
   page: Object.freeze({
-    heading: 'Create a document',
+    heading: 'Documents',
     chooseHeading: 'Choose a document',
     issuedHeading: 'Issued documents',
   }),
@@ -330,10 +332,10 @@ export const DOCUMENTS_COPY = Object.freeze({
   refusal: Object.freeze({
     lost: 'Preview not shown. We did not get a usable reply. Making a preview does not issue anything.',
     archived: (phase: DocumentPhase): string => `${failed(phase)} This project is archived. Owners and Admins can unarchive it.`,
-    role: (phase: DocumentPhase): string => `${failed(phase)} Your role in this organisation no longer allows this. Ask an Owner or Admin.`,
-    signedOut: (phase: DocumentPhase): string => `${notDone(phase)} You are signed out. Sign in again in a new tab. If you selected Issue before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.`,
-    other: (phase: DocumentPhase): string => `${notDone(phase)} If you selected Issue before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.`,
-    tooMany: (phase: DocumentPhase, minutes: number): string => `${failed(phase)} Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+    role: (phase: DocumentPhase): string => `${notDone(phase)} Your role in this organisation no longer allows this. Ask an Owner or Admin.${maybeIssued(phase)}`,
+    signedOut: (phase: DocumentPhase): string => `${notDone(phase)} You are signed out. Sign in again in a new tab. If you selected Issue this document before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.`,
+    other: (phase: DocumentPhase): string => `${notDone(phase)} If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.`,
+    tooMany: (phase: DocumentPhase, minutes: number): string => `${notDone(phase)} Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.${maybeIssued(phase)}`,
     /** A server field message the screen knows, after the phase's first words. */
     field: (phase: DocumentPhase, message: string): string => `${failed(phase)} ${message}`,
     /** A server field message the screen does not know: never shown. */
@@ -368,7 +370,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     withdrawTaken: 'This document was already withdrawn. The reason shown is the one recorded.',
     /** The pattern of MSG_ISSUE_NO_REPLY. A Retry resends the same request id for the same reason (DocumentActions `withdrawSend`), and a document is withdrawn once (409 already_withdrawn). */
     withdrawLost: 'We could not confirm the withdrawal. The document may already be withdrawn. Select Retry. It will not withdraw twice.',
-    withdrawOther: 'Not withdrawn. Reload the page and try again.',
+    withdrawOther: 'We could not withdraw this document just now. Copy your reason, then reload the page to see whether it is withdrawn. If it is not, try again in a minute.',
     withdrawSignedOut: 'Not withdrawn. You are signed out. Sign in again, then come back.',
     withdrawEarlier: 'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.',
     withdrawUnconfirmed: 'Not confirmed. It may already have been withdrawn. Reload the page to see. You may have to sign in again first.',

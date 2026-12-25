@@ -63,7 +63,7 @@ test.describe('S-20 and S-21 by keyboard', () => {
     expect(download.suggestedFilename()).toBe(`makrai-export-${fx.org.slug}-${projectId.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.zip`);
     const files = unzipSync(new Uint8Array(readFileSync(await download.path())));
     expect(Object.keys(files)).toEqual(expect.arrayContaining(['export.json', 'README.txt']));
-    await expect(admin.getByRole('status').filter({ hasText: 'Preparing the export.' })).toBeVisible();
+    await expect(admin.getByRole('status').filter({ hasText: 'Export requested.' })).toBeVisible();
 
     const assessor = fx.members.assessor;
     const page = await newPage(browser);
@@ -110,7 +110,7 @@ test.describe('S-20 and S-21 by keyboard', () => {
     const page = await newPage(browser);
     await signInPage(page, fx.members.owner);
     await page.goto('/account');
-    await expect(page.getByText(`You are the only owner of ${fx.org.name} with an active account. Make someone else an owner first, then delete your account.`)).toBeVisible();
+    await expect(page.getByText(`You are the only Owner of ${fx.org.name} with an active account. Make someone else an Owner first, then delete your account.`)).toBeVisible();
     await expect(page.getByRole('button', { name: PERSONAL_DATA_COPY.deleteTrigger })).toHaveCount(0);
     await expect(page.getByRole('link', { name: PERSONAL_DATA_COPY.download })).toBeVisible();
   });

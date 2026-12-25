@@ -21,7 +21,7 @@ function listOf(names: readonly string[]): string {
 
 export const ACCEPTANCES_COPY = Object.freeze({
   /** The page's heading in modes `required` and `invitation`. Offer mode's heading is `offerLegend`. */
-  legend: 'Accept the terms to continue',
+  legend: 'Accept the following to continue',
   offerLegend: (names: readonly string[]): string => `A new version of the ${listOf(names)}`,
   lead: 'Read each text. Then tick each box.',
   version: (version: string, date: string): string => `Version ${version}, published ${date}.`,
@@ -51,9 +51,9 @@ export const ACCEPTANCES_COPY = Object.freeze({
    * controls. The last sentence is for a page older than a new release: its code can no longer be loaded, and a reload
    * is what works.
    */
-  stillSignedIn: 'You are still signed in. Check your internet connection and try again. If that does not work, reload the page.',
+  stillSignedIn: 'We could not confirm that you were signed out. You may still be signed in. Check your internet connection and try again. If that does not work, reload the page.',
   /** Mode `invitation`. */
-  closePage: 'If you do not want to accept, close this page. Your account will not be created.',
+  closePage: 'If you do not want to accept, close this page before you send it. Your account will not be created.',
   notNow: 'Not now',
   tryAgain: 'Try again',
   /** The wait in a 429: two sentences, one for a single minute. */
@@ -64,11 +64,11 @@ export const ACCEPTANCES_COPY = Object.freeze({
     account: Object.freeze({
       /** No reply: the account may have been created all the same. */
       lost: 'We did not get a reply, so your account may already be created. Select Try again. If the link no longer works, sign in with the password you chose.',
-      refused: 'Your account was not created because of a problem on our side. Try again.',
+      refused: 'Something went wrong, so your account may not have been created. Try again. If that does not work, try signing in.',
     }),
     choice: Object.freeze({
-      lost: 'Your choice was not saved. Check your internet connection and try again.',
-      refused: 'Your choice was not saved because of a problem on our side. Try again.',
+      lost: 'We did not get a reply, so your choice may already be saved. Check your internet connection and try again.',
+      refused: 'We could not confirm that your choice was saved. Try again.',
     }),
   }),
 });

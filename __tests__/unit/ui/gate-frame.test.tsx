@@ -372,11 +372,11 @@ describe('the gate pages pass a route of true stops', () => {
     }
   });
 
-  it('/acceptances: Sign in done, Accept the terms current, in the wide card', async () => {
+  it('/acceptances: Sign in done, Accept legal texts current, in the wide card', async () => {
     data.missing.mockResolvedValue(['terms']);
     const Page = (await import('@/app/(gate)/acceptances/page')).default;
     const p = frameOf(await Page());
-    expect(p.route).toEqual([{ label: 'Sign in', state: 'done' }, { label: 'Accept the terms', state: 'current' }]);
+    expect(p.route).toEqual([{ label: 'Sign in', state: 'done' }, { label: 'Accept legal texts', state: 'current' }]);
     expect(p.wide).toBe(true);
     expect(p.accountReachable).toBe(true);   // gate 3 lets My account through (ACCEPTANCE_EXEMPT_PATHS)
   });

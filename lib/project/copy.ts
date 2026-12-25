@@ -48,7 +48,7 @@ export const PROJECT_COPY = Object.freeze({
   noDecisionYet: (n: number) => (n === 1 ? '1 question has no decision.' : `${n} questions have no decision.`),
   allDecided: 'Every question in this stage that applies has a decision.',
   beforeSealing: 'Before sealing, look at:',
-  nothingLeftOpen: 'Nothing is left open in this stage.',
+  nothingLeftOpen: 'In this stage, every question that applies has a decision, each of those decisions marked Done has evidence attached, and no mitigation is overdue.',
   doneNoEvidence: (n: number) => (n === 1 ? '1 decision marked Done with no evidence attached' : `${n} decisions marked Done with no evidence attached`),
   overdueMitigations: (n: number) => (n === 1 ? '1 overdue mitigation' : `${n} overdue mitigations`),
   /** A review's one line, after its date: how many decisions and findings changed since the seal. */
@@ -86,7 +86,7 @@ export const PROJECT_COPY = Object.freeze({
     heading: 'Projects',
     newProject: 'New project',
     /** The table's caption, which also names its region: what the list holds and its fixed order (no sorting). */
-    caption: 'Active projects first, then archived ones',
+    caption: 'Projects, with any archived ones last',
     columns: Object.freeze({ project: 'Project', actions: 'Actions' }),
     /** A plate's line of state: the word, and for an archived project the archive icon before it. */
     active: 'Active',
@@ -193,7 +193,7 @@ export const PROJECT_COPY = Object.freeze({
     wasDue: (day: string) => `: was due ${day}`,
     due: (day: string) => `Due ${day}`,
     cannotAct: (name: string) => `${name} can no longer work on this.`,
-    reassign: 'Assign it to someone else.',
+    reassign: 'It needs to be assigned to someone else.',
     /** The link to the mitigation's finding. */
     view: 'View the finding',
   }),

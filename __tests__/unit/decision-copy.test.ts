@@ -43,9 +43,9 @@ describe('lib/decision/copy.ts', () => {
 
   it('the finding note names the question\'s own Partly and Not yet labels after the shared words (owner, 27 Nov 2026, M-2)', () => {
     expect(findingNote({ partly: 'Some of the measures our setting needs', notYet: 'None yet' })).toBe(
-      'If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in. This question names them ‘Some of the measures our setting needs’ and ‘None yet’.');
+      'If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in. This question names them ‘Some of the measures our setting needs’ and ‘None yet’. After an accepted risk, the platform may add nothing.');
     // A question with no labels of its own: today's sentence alone.
-    expect(findingNote(null)).toBe(FINDING_NOTE);
+    expect(findingNote(null)).toBe(`${FINDING_NOTE} After an accepted risk, the platform may add nothing.`);
   });
 
   it('countsAs names the generic word an answer counts as', () => {
@@ -139,9 +139,9 @@ describe('lib/decision/outcome/copy.ts', () => {
     });
     expect(DECISION_OUTCOME_COPY.alreadySaved('10:42 EAT', 1)).toBe('This was already saved at 10:42 EAT (version 1).');
     expect(DECISION_OUTCOME_COPY.gate).toEqual({
-      terms: 'Not saved. Accept the updated terms first. Copy your text before you go: this browser cannot keep it.',
+      terms: 'Not saved. You have terms or privacy texts to read and accept first. Copy what you typed before you go: this browser cannot keep it.',
       password: 'Not saved. Change your password first. Copy your text before you go: this browser cannot keep it.',
-      termsLink: 'Go to the terms', passwordLink: 'Change password',
+      termsLink: 'Read and accept', passwordLink: 'Change password',
     });
   });
 
@@ -158,11 +158,11 @@ describe('lib/decision/outcome/copy.ts', () => {
       maybeArrived: 'We did not get a clear reply, so we do not know whether the decision was withdrawn. Select Retry. It will not withdraw twice.',
       moved: 'Not withdrawn. This question has a newer version. Reload the page to see it.',
       forbidden: 'Not withdrawn. Your role no longer allows this. Ask an Owner or Admin.',
-      terms: 'Not withdrawn. Accept the updated terms first.',
+      terms: 'Not withdrawn. You have terms or privacy texts to read and accept first.',
       password: 'Not withdrawn. Change your password first.',
       archived: 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
       signedOut: 'Not withdrawn. You have been signed out. Sign in again to withdraw it.',
-      server: 'Not withdrawn. Something went wrong on our side. Select Retry.',
+      server: 'We could not confirm that the decision was withdrawn. Select Retry. It will not withdraw twice.',
     });
   });
 

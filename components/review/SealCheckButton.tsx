@@ -55,7 +55,7 @@ function isResult(b: unknown): b is SealCheckResult {
 
 /**
  * The status line for a reply of the seal check: M-29 for a result; on 429 the wait the seal-check
- * limit gives; otherwise, or for a reply that is not a result, that the check did not run,
+ * limit gives; otherwise, or for a reply that is not a result, that the check gave no result,
  * which is never shown as a match.
  */
 export function checkResponseMessage(status: number, body: unknown): string {
@@ -91,7 +91,7 @@ export function SealCheckButton(props: SealCheckButtonProps): ReactElement {
     setResult({ message: '', detail: null });
     try {
       const res = await fetch(sealCheckPath(props), { method: 'GET', headers: { accept: 'application/json' }, cache: 'no-store' });
-      // A body that is not JSON is read as no result: the line then says the check did not run.
+      // A body that is not JSON is read as no result: the line then says the check gave no result.
       const body: unknown = await res.json().catch(() => null);
       setResult({ message: checkResponseMessage(res.status, body), detail: checkResponseDetail(res.status, body) });
     } catch {

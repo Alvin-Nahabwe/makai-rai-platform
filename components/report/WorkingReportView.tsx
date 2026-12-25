@@ -15,7 +15,7 @@ import { resolveFields } from '@/lib/documents/resolve';
 import { firstControlsAt, groupKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPageOne, type WorkingReportPart } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
-import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
+import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import type { Stage } from '@/types/record';
 import './report.css';
@@ -128,7 +128,7 @@ export function Summary({ summary: s, base, headingId }: { summary: WorkingRepor
             heading={<>{before}<Term of={stageTerm(stage)}>{name}</Term>{after}</>} headingTip={tip(stageTerm(stage))} />
         );
       })}
-      {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p>{W.nothingOpen}</p> : null) : !s.controlsShown ? <p className="report-muted"><Term of={TERM_CONTROL}>{CONTROLS_AFTER_APPROVAL}</Term>{tip(TERM_CONTROL)}</p> : null}
+      {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p><Term of={TERM_FINDING}>{W.nothingOpen}</Term>{tip(TERM_FINDING)}</p> : null) : !s.controlsShown ? <p className="report-muted"><Term of={TERM_CONTROL}>{CONTROLS_AFTER_APPROVAL}</Term>{tip(TERM_CONTROL)}</p> : null}
       {s.nextSteps.map((g) => (
         <div key={g.areaId ?? g.areaName} className="report-group">
           <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>

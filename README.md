@@ -26,7 +26,7 @@ decision, to preview or seal a review, and to build the working report, until th
 published; the API answers 503 `content_not_published` (`resolveRunningContentVersion`,
 `lib/data/framework.ts`). Pages that compare a sealed review with the present state make the same
 check (`reviewStates`, `lib/data/reviews.ts`), and where it fails they show the application's error
-page, "This page could not be loaded", in place of their content. The API route that issues a
+page, "This page could not be shown", in place of their content. The API route that issues a
 document does not make the check: it reads the content versions that the sealed record names. The
 published legal texts under `data/legal/` are versioned the same way: a change is a new version,
 never an edit.

@@ -141,12 +141,12 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
     return { text: join(d.scopeAnswer === null ? '' : C.scope[d.scopeAnswer]), finding: false, tips: [] };
   }
   // The first-use rule: with no status chosen no card's definition shows, so the line gives Partly, Not
-  // yet and "version" each its (i); "finding" has its definition after the line. "accepted risk" in the sentence too.
+  // yet, "accepted risk" and "version" each its (i); "finding" has its definition after the line.
   if (d.status === null) {
     // A question with its own labels names the two that count as Partly and Not yet.
     const rq = data.runningQuestion;
     const note = findingNote(rq.answerLabels === undefined ? null : { partly: answerLabel(rq, 'partly'), notYet: answerLabel(rq, 'not_yet') });
-    return { text: join(note), finding: true, tips: version === '' ? [TERM_PARTLY, TERM_NOT_YET] : [TERM_PARTLY, TERM_NOT_YET, TERM_VERSION_OF_A_DECISION] };
+    return { text: join(note), finding: true, tips: version === '' ? [TERM_PARTLY, TERM_NOT_YET, TERM_ACCEPTED_RISK] : [TERM_PARTLY, TERM_NOT_YET, TERM_ACCEPTED_RISK, TERM_VERSION_OF_A_DECISION] };
   }
   if (behind) return { text: version, finding: false, tips: [] };
   const label = answerLabel(data.runningQuestion, d.status);
@@ -230,8 +230,8 @@ export function saveControlIsRetry(s: {
 
 /**
  * The wait card's lines (UX-30): "Waiting for {files} to finish uploading." for the files still uploading, and
- * "{name} did not upload. Retry it, remove it, or save without it." for each
- * failed or refused file, which will not finish by itself.
+ * "{name} did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again."
+ * for each failed or refused file, which will not finish by itself.
  */
 export function WaitLines({ uploading, failed }: { uploading: readonly string[]; failed: readonly string[] }): ReactElement | null {
   if (uploading.length === 0 && failed.length === 0) return null;

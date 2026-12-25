@@ -56,7 +56,7 @@ export const DECISION_FORM_COPY = Object.freeze({
   waiting: Object.freeze({
     before: 'Waiting for ', after: ' to finish uploading.',
     /** After a failed or refused file's name in the wait card. */
-    failed: ' did not upload. Retry it, remove it, or save without it.',
+    failed: ' did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.',
   }),
   /**
    * The link's request ended without the link while Save waited. Nothing was sent; the summary shows this.

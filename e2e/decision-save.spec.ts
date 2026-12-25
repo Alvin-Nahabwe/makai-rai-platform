@@ -244,7 +244,7 @@ for (const [code, text, label, target] of [
     // The gate's line alone: "Save before leaving this page" is wrong where the person cannot save yet.
     await expect(saveAlert(page)).toHaveText(text);
     await expect(page.locator('[data-region="answer-form"] .save-status')).not.toContainText(NO_STORAGE_LINE);
-    await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', `${target}?callbackUrl=${encodeURIComponent(questionPath(projectId, Q))}`);
+    await expect(page.locator('[data-region="answer-form"]').getByRole('link', { name: label })).toHaveAttribute('href', `${target}?callbackUrl=${encodeURIComponent(questionPath(projectId, Q))}`);
     await page.waitForTimeout(1_000);
     expect(left).toEqual([]);
     await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('The only copy is in the field');
@@ -273,7 +273,7 @@ test('CR-2 rr2: a draft write refused while the save is out leaves nothing on th
   expect(await draftKeys(page)).toHaveLength(0);
   release();
   await expect(saveAlert(page)).toHaveText(DECISION_OUTCOME_COPY.gate.terms);
-  await expect(page.getByRole('link', { name: DECISION_OUTCOME_COPY.gate.termsLink })).toHaveAttribute('href', `/acceptances?callbackUrl=${encodeURIComponent(questionPath(projectId, Q))}`);
+  await expect(page.locator('[data-region="answer-form"]').getByRole('link', { name: DECISION_OUTCOME_COPY.gate.termsLink })).toHaveAttribute('href', `/acceptances?callbackUrl=${encodeURIComponent(questionPath(projectId, Q))}`);
   await page.waitForTimeout(1_000);
   expect(left).toEqual([]);
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('A longer reason pasted while it was saving');
@@ -588,7 +588,7 @@ test('UX-30: a failed upload is never waited out by itself; Save without it leav
   await expect(page.getByText(CONNECTION_LOST_TEXT)).toBeVisible();
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Save decision' }).click();
-  await expect(page.getByText('kept-eight-bad.pdf did not upload. Retry it, remove it, or save without it.')).toBeVisible();
+  await expect(page.getByText('kept-eight-bad.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.')).toBeVisible();
   expect(bodies).toEqual([]);
   const sent = page.waitForRequest(isDecisionPost);
   await page.getByRole('button', { name: DECISION_FORM_COPY.saveWithout(1) }).click();

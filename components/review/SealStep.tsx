@@ -25,7 +25,7 @@ const NO_ID: RetryState = { requestId: null, sentBody: null };
  * The seal step under a stage page's heading (SRS FR-DOC-09 clause 10). `state` is the server's answer
  * (lib/review/sealStep.ts), so a role never sees a control it cannot use. "Ask a reviewer to
  * seal this stage" posts the seal request and then shows the waiting line in place of the button, with focus moved to it
- * so a keyboard or screen reader user is not left on a control that is gone. "Open and seal this stage" posts the same
+ * so a keyboard or screen reader user is not left on a control that is gone. "Open a review to seal this stage" posts the same
  * request and goes to the review's seal page; "Seal this stage" is a link to that page, the existing seal flow. A damaged
  * latest seal says so first, then offers the role's control, if it has one.
  *

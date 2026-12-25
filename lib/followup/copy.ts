@@ -5,7 +5,7 @@ export const REMINDER_SETTING_COPY = {
   saving: 'Saving...',
   turnedOff: 'Reminder emails turned off.',
   turnedOn: 'Reminder emails turned on.',
-  failed: 'Not saved. Try again.',
+  failed: 'We could not confirm that this was saved. Reload the page to see the setting.',
 } as const;
 
 /** What the status line says once the change is saved: the SRS gives text for turning them off only. */

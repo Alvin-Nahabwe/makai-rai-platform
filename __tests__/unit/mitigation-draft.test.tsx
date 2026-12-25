@@ -162,4 +162,11 @@ describe('B6 and the status line (UX-26, NFR-PRIV-06, UX-30)', () => {
     for (const status of ['planned', 'done', 'cancelled'] as const) expect(renderToStaticMarkup(<MitigationStatusWord status={status} />)).not.toContain('data-claims-allowed');
     expect(renderToStaticMarkup(<MitigationStatusWord status="done" noArtefactNote="Deployment stopped" />)).toContain('Done, nothing attached: <bdi>Deployment stopped</bdi>');
   });
+
+  it('the line under an unsaved form says the text is kept in this browser only when the browser can keep drafts', () => {
+    expect(FINDINGS_COPY.mitigationForm.unsaved(true)).toBe('Not saved yet.');
+    expect(FINDINGS_COPY.mitigationForm.unsaved(false)).toBe('Not saved yet. Your text is kept in this browser for up to 7 days. Signing out here, or another person signing in on this browser, removes it.');
+    // The form's state is set by effects, which a static render does not run, so the wiring is read in the source.
+    expect(readFileSync('components/findings/MitigationForm.tsx', 'utf8')).toContain('{MF.unsaved(cannotKeep)}');
+  });
 });

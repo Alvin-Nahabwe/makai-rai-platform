@@ -23,7 +23,7 @@ export const INVITATION_COPY = Object.freeze({
   saving: 'Saving...',
   createHeading: 'Create your account',
   email: 'Email',
-  emailHint: 'This is the email your invitation was sent to. You cannot change it.',
+  emailHint: 'This is the email the invitation is for. You cannot change it.',
   name: 'Your name',
   nameHint: 'Your colleagues will see this name. You cannot change it later.',
   password: 'Password',

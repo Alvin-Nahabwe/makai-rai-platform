@@ -40,7 +40,7 @@ export async function setNewPassword(fetchImpl: typeof fetch, token: string, new
       body: JSON.stringify({ token, newPassword }),
     });
   } catch {
-    // fetch rejects only when no answer came back; nothing was changed, and the link is unused.
+    // fetch rejects when no answer came back; the request may still have reached the server, so neither the password nor the link is known.
     return { kind: 'error', message: RESET_COPY.notReached };
   }
   if (res.status === 204) return { kind: 'done' };

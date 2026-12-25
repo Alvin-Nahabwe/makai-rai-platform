@@ -258,7 +258,13 @@ describe('the consequence line: what this save will do, and its version (R2)', (
   });
 
   it('no status chosen keeps the meaning of the old note; a first decision becomes version 1', () => {
-    expect(line({})).toContain(`${FINDING_NOTE} ${C.version(1)}`);
+    expect(line({})).toContain(`${FINDING_NOTE} After an accepted risk, the platform may add nothing. ${C.version(1)}`);
+  });
+
+  it('with no status chosen "accepted risk" is first used in this line, so its definition is offered there', () => {
+    const h = card();
+    expect(h).toMatch(/data-consequence[\s\S]*data-term="accepted-risk"/);
+    expect(h).toMatch(/data-consequence[\s\S]*data-definition="accepted-risk"/);
   });
 
   it('every status, with and without an open finding, ends with this save\'s version once the answer differs', async () => {
@@ -621,10 +627,10 @@ describe('T3b: one Save/Retry control, the unsaved line, the way on during a sav
     const both = renderToStaticMarkup(<WaitLines uploading={['a.pdf', 'c.pdf']} failed={['b.pdf', 'd.pdf']} />);
     expect(both.match(/<p>[\s\S]*?<\/p>/g)!.map(words)).toEqual([
       'Waiting for a.pdf, c.pdf to finish uploading.',
-      'b.pdf did not upload. Retry it, remove it, or save without it.',
-      'd.pdf did not upload. Retry it, remove it, or save without it.',
+      'b.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.',
+      'd.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.',
     ]);
-    expect(words(renderToStaticMarkup(<WaitLines uploading={[]} failed={['b.pdf']} />))).toBe('b.pdf did not upload. Retry it, remove it, or save without it.');
+    expect(words(renderToStaticMarkup(<WaitLines uploading={[]} failed={['b.pdf']} />))).toBe('b.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.');
     expect(renderToStaticMarkup(<WaitLines uploading={[]} failed={['b.pdf']} />)).toMatch(/<bdi>b\.pdf<\/bdi>/);
     expect(renderToStaticMarkup(<WaitLines uploading={['a.pdf']} failed={[]} />)).toMatch(/<bdi>a\.pdf<\/bdi>/);
     expect(renderToStaticMarkup(<WaitLines uploading={[]} failed={[]} />)).toBe('');

@@ -23,7 +23,7 @@ import * as identityReads from '../../lib/data/identityReads';
  */
 
 const PHRASE = 'DELETE MY ACCOUNT';
-const m38 = (org: string) => `You are the only owner of ${org} with an active account. Make someone else an owner first, then delete your account.`;
+const m38 = (org: string) => `You are the only Owner of ${org} with an active account. Make someone else an Owner first, then delete your account.`;
 let contentVersionId: string;
 
 function req(body: unknown, origin?: string): NextRequest {

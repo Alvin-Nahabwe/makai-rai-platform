@@ -928,7 +928,7 @@
       "group": "Recording a decision",
       "concept": "Unsaved changes (draft)",
       "term": "unsaved changes",
-      "definition": "What you typed but did not save. This browser keeps it for 7 days or until you sign out.",
+      "definition": "Typed but not saved. This browser keeps it 7 days, unless you sign out or another person signs in.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [

@@ -675,7 +675,7 @@ for (const width of [1280, 360, 320]) {
 }
 
 test('NFR-SEC-11 FR-PRJ-01: hostile project text shows as text on S-08, S-10 and S-32', async ({ browser }) => {
-  // A Viewer: Home names every active project only in a Viewer's "Still open"; a person who records
+  // A Viewer: Home names every active project only in a Viewer's "Where each project stands"; a person who records
   // sees one project's stages, which need not be this one. S-10 and S-32 read the same for every role.
   const page = await signedIn(browser, fx.members.viewer);
   failOnDialog(page);

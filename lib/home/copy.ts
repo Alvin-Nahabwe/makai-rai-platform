@@ -22,7 +22,7 @@ export const HOME_COPY = Object.freeze({
   reasonFirstOpen: 'You have not saved a decision in this organisation yet. This is the first question with no decision.',
   continueRecording: 'Continue recording',
   chooseAnother: 'Choose another question',
-  otherProjects: (n: number) => (n === 1 ? 'You have 1 other project.' : `You have ${n} other projects.`),
+  otherProjects: (n: number) => (n === 1 ? 'You have 1 other active project.' : `You have ${n} other active projects.`),
   allProjects: 'All projects',
   assignedHeading: 'Assigned to you',
   assignedNone: 'You have no open mitigations in active projects.',
@@ -35,8 +35,8 @@ export const HOME_COPY = Object.freeze({
    * same way). The count is of findings, so the sentence names no number of questions.
    */
   sinceAddedToFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} added to a finding in ${stage}.` : `${who} added to ${n} findings in ${stage}.`),
-  sinceSeals: (who: string, n: number, stage: string) => (n === 1 ? `${who} sealed a review of ${stage}.` : `${who} sealed ${n} reviews of ${stage}.`),
-  sinceNone: 'Nobody else has saved anything since then.',
+  sinceSeals: (who: string, n: number, stage: string) => (n === 1 ? `${who} sealed a review of ${stage}.` : `${who} made ${n} seals on reviews of ${stage}.`),
+  sinceNone: 'Since then, nobody else has saved or withdrawn a decision, raised a finding or sealed a review in an active project.',
   sinceMore: 'Only the 10 newest rows are shown.',
   /** A person who left: the vocabulary's "former member", as the question page writes it. */
   // "Deleted user" takes no suffix on Home either (the rule of lib/decision/copy.ts formerMemberName).
@@ -67,8 +67,8 @@ export const HOME_COPY = Object.freeze({
   reviewerChangedNone: 'No changes found since sealing. This covers the newest review of each stage in active projects, if its seal could be compared with the current record.',
   reviewerRaisedNone: 'You have raised no finding that is still open in an active project.',
   viewerRecent: 'Recorded in the last 14 days',
-  viewerRecentNone: 'Nobody has saved anything in the last 14 days.',
-  viewerOpen: 'Still open',
+  viewerRecentNone: 'In the last 14 days nobody has saved or withdrawn a decision, raised a finding or sealed a review in an active project.',
+  viewerOpen: 'Where each project stands',
   /** "A place where your team records its decisions about each AI system, tracks what is open and makes documents." */
   firstTimeLead: TERM_PRODUCT.definition,
   /** The same sentence as the project page's, for a person with no project yet. */

@@ -17,7 +17,7 @@ export const ADMIN_COPY = Object.freeze({
   }),
   /** S-25. */
   accounts: Object.freeze({
-    caption: 'Every account on the platform, oldest first',
+    caption: 'Accounts on the platform, oldest first',
     columns: Object.freeze({
       name: 'Name', email: 'Email', type: 'Account type', status: 'Status', created: 'Created', actions: 'Actions',
     }),
@@ -50,7 +50,7 @@ export const ADMIN_COPY = Object.freeze({
   organisations: Object.freeze({
     create: 'Create organisation',
     empty: 'No organisations yet.',
-    caption: 'Every organisation on the platform, by name',
+    caption: 'Organisations on the platform, by name',
     columns: Object.freeze({
       organisation: 'Organisation', created: 'Created', legalName: 'Legal name', members: 'Members', invitation: 'Owner invitation',
     }),

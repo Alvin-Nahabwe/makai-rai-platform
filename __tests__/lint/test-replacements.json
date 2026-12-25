@@ -3712,6 +3712,22 @@
     "task": "skills redo Task 5"
   },
   {
+    "kind": "wording",
+    "changed": "e2e/decision-save.spec.ts::CR-2 UX-26: with no storage, a 403 ",
+    "replacedBy": "e2e/decision-save.spec.ts::CR-2 UX-26: with no storage, a 403 ",
+    "property": "With no storage, a save refused with 403 stays on the page, says why, and offers a link to the page that settles it, which leads back to the question. For the code about terms the link's label is now \"Read and accept\", the label the newer-legal-text notice also uses, so the case looks for the link inside the answer form.",
+    "proof": "The case requires a link of that name inside [data-region=\"answer-form\"] whose href is the target with the question's address as callbackUrl. A link outside the form no longer satisfies it; the other steps are unchanged.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/decision-save.spec.ts::CR-2 rr2: a draft write refused while the save is out leaves nothing on the device, so the 403 gate stays on the page",
+    "replacedBy": "e2e/decision-save.spec.ts::CR-2 rr2: a draft write refused while the save is out leaves nothing on the device, so the 403 gate stays on the page",
+    "property": "When storage refuses the draft while a save is out and the reply is 403, the page stays, says why, and offers the link to /acceptances with the question as callbackUrl. The link's label is now DECISION_OUTCOME_COPY.gate.termsLink (\"Read and accept\"), the label the newer-legal-text notice also uses, so the case looks for it inside the answer form.",
+    "proof": "The case requires a link of that name inside [data-region=\"answer-form\"] with that href. A link outside the form no longer satisfies it; the other steps are unchanged.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
     "kind": "rule",
     "changed": "e2e/fix7-draft-purge.spec.ts::NFR-PRIV-06 FR-EXP-03 FIX-7: deleting the account removes its drafts from this browser",
     "replacedBy": "e2e/fix7-draft-purge.spec.ts::NFR-PRIV-06 FR-EXP-03 FIX-7: deleting the account removes its drafts from this browser",
@@ -4150,5 +4166,149 @@
     "property": "A 2xx body that is not a seal or a review is not trusted, and only the forbidden code reads as a lowered role. sealRefusal no longer takes the seal's number.",
     "proof": "The body checks did not change. The same three 403 codes are given to sealRefusal without the second argument, and only forbidden may give the role message.",
     "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/account-page.test.tsx::A 79 to 82, 86, 88, 92, 93, 95, 97, 98 KEEP: unchanged words, moved",
+    "replacedBy": "__tests__/unit/account-page.test.tsx::A 79 to 82, 86, 88, 92, 93, 95, 97, 98 KEEP: unchanged words, moved (the download line as corrected)",
+    "property": "The My account and My data words that the move kept are the same, except the line shown after Download my data is pressed, now \"Download requested.\" Only the words changed (reviewed copy correction).",
+    "proof": "The same two arrays are compared word for word; one string in them changed.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/export-screens.test.tsx::FR-EXP-02 (7.4.2 S-21): Export my data says Preparing your file... once pressed",
+    "replacedBy": "__tests__/unit/export-screens.test.tsx::FR-EXP-02 (7.4.2 S-21): Export my data says Download requested. once pressed",
+    "property": "Once Export my data is pressed, S-21 shows its one line, now \"Download requested.\" Only the words changed (reviewed copy correction).",
+    "proof": "The same constant is compared with the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/home/home-view.test.tsx::several projects: \"You have N other projects.\" and All projects; an item names its project when there is more than one",
+    "replacedBy": "__tests__/unit/home/home-view.test.tsx::several projects: \"You have N other active projects.\" and All projects; an item names its project when there is more than one",
+    "property": "With several projects Home says how many other active ones there are, links to All projects, and names an item's project. Only the words changed (reviewed copy correction).",
+    "proof": "The same renders and assertions, with the corrected sentence in its two forms.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/save-outcome.test.ts::a kept draft's row: \"not saved yet\" while the question applies, and that it cannot be saved once it does not",
+    "replacedBy": "__tests__/unit/save-outcome.test.ts::a kept draft's row: \"changes kept\" while the question applies, and that it cannot be saved once it does not",
+    "property": "A kept draft's row says that the browser keeps changes until a date, or that the answer cannot be saved once the question does not apply. Only the words changed (reviewed copy correction).",
+    "proof": "The same two calls, compared with the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/stage-route.test.tsx::the no-storage line is the decision form's ruled sentence, word for word",
+    "replacedBy": "__tests__/unit/stage-route.test.tsx::the no-storage line says what this browser cannot keep, and gives a reader who may not write no order to save",
+    "property": "The stage list's no-storage line says what this browser cannot keep and gives no order to save. It is no longer the decision form's sentence, because a reader who may not write sees it.",
+    "proof": "The old case held the two constants equal. The corrections give the list its own sentence, so the case now compares STAGE_LIST_COPY.noStorage with that sentence exactly. The decision form's sentence is pinned by __tests__/unit/decision-copy.test.ts.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/ui/gate-frame.test.tsx::/acceptances: Sign in done, Accept the terms current, in the wide card",
+    "replacedBy": "__tests__/unit/ui/gate-frame.test.tsx::/acceptances: Sign in done, Accept legal texts current, in the wide card",
+    "property": "The acceptances page draws Sign in as done and the acceptance step as current, in the wide card. Only the words changed (reviewed copy correction).",
+    "proof": "The same route is compared, with the corrected label of its current stop.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/account-deletion.test.ts::(module)",
+    "replacedBy": "__tests__/integration/account-deletion.test.ts::FR-EXP-03 M-38: a last owner gets 409 naming the organisation",
+    "property": "A last Owner is told which organisation needs another Owner before the account can be deleted. Only the words changed (reviewed copy correction).",
+    "proof": "One helper string outside the cases, the message the cases compare with, has \"Owner\" capitalised. It is a database suite and was not run.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/reviews-open.test.ts::FR-REV-01 NFR-INT-04: a note the database cannot store as sent (a NUL, a lone surrogate) is refused with 422, not stored altered",
+    "replacedBy": "__tests__/integration/reviews-open.test.ts::FR-REV-01 NFR-INT-04: a note the database cannot store as sent (a NUL, a lone surrogate) is refused with 422, not stored altered",
+    "property": "A note the database cannot store as sent is refused with 422 on preparedFor and is not stored. Only the words changed (reviewed copy correction).",
+    "proof": "The same status, field and whole message are compared. It is a database suite and was not run.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/export-screens.test.tsx::FR-EXP-03 UX-29: each answer of route 39 maps to what S-21 shows",
+    "replacedBy": "__tests__/unit/export-screens.test.tsx::FR-EXP-03 UX-29: each answer of route 39 maps to what S-21 shows",
+    "property": "Each answer of route 39 maps to one outcome on S-21, with its message. Only the words changed (reviewed copy correction).",
+    "proof": "The same calls and whole-object comparisons, with the corrected message.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/export-screens.test.tsx::(module)",
+    "replacedBy": "__tests__/unit/export-screens.test.tsx::M-38 FR-EXP-03: for a last owner the delete button is replaced by the message naming the organisation",
+    "property": "For a last Owner S-21 shows the message naming the organisation. Only the words changed (reviewed copy correction).",
+    "proof": "One constant outside the cases, M38, has \"Owner\" capitalised; the cases compare with it as before.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/export-and-deletion.spec.ts::M-38 FR-EXP-03: a last owner sees which organisation needs another owner, and no delete button",
+    "replacedBy": "e2e/export-and-deletion.spec.ts::M-38 FR-EXP-03: a last owner sees which organisation needs another owner, and no delete button",
+    "property": "A last Owner sees which organisation needs another Owner, and no delete button. Only the words changed (reviewed copy correction).",
+    "proof": "The same two assertions, with \"Owner\" capitalised. It is a browser case and was not run.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/must-have-lists.test.tsx::a stage that does not apply to the project yet says so, once, in place of \"Nothing is open in this stage.\"",
+    "replacedBy": "__tests__/unit/must-have-lists.test.tsx::a stage that does not apply to the project yet says so, once, in place of \"This stage has no open finding.\"",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and a good-practice question not, it says \"Nothing is open in this stage.\" and draws no list",
+    "replacedBy": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and a good-practice question not, it says \"This stage has no open finding.\" and draws no list",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and good practice not, it says \"Nothing is open.\" and draws no list and no heading for one",
+    "replacedBy": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and good practice not, it says \"No finding is open.\" and draws no list and no heading for one",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/seal-step.test.ts::G2: each state reads the design's words, verbatim; hidden reads nothing",
+    "replacedBy": "__tests__/unit/seal-step.test.ts::G2: each state reads its words, verbatim; hidden reads nothing",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-page.test.tsx::FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list",
+    "property": "S-18 for a sealed review renders its h1, the data card and model card choices, the draft value, the summary line and the seal option. Only the h1 changes: \"Create a document\" becomes \"Documents\".",
+    "proof": "The same case: toMatch(/<h1[^>]*>Documents<\\/h1>/) asserts the h1 as before with the new word, and no other assertion changed. It is a database suite and was not run.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-page.test.tsx::FR-DOC-01: S-18 shows no UNCST or Uganda-only table, for a sealed or never-sealed review and every role",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::FR-DOC-01: S-18 shows no UNCST or Uganda-only table, for a sealed or never-sealed review and every role",
+    "property": "The Documents page renders its heading for the role under test.",
+    "proof": "The same case and the same check, with the corrected heading. It is a database suite and was not run.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/personal-export.test.ts::FR-EXP-02: given 3 decisions entered and 1 mitigation owned, the export lists 4 items with ids and dates and no reason text",
+    "replacedBy": "__tests__/integration/personal-export.test.ts::FR-EXP-02: given 3 decisions entered and 1 mitigation owned, the export lists 4 items with ids and dates and no reason text",
+    "property": "The personal export lists the person's four items with ids and dates and no reason text, as an attachment that is not cached.",
+    "proof": "The same case: the file name pattern is now makrai-my-data-<day>.json, and no other assertion changed. It is a database suite and was not run.",
+    "task": "step 0, copy corrections, second set"
   }
 ]

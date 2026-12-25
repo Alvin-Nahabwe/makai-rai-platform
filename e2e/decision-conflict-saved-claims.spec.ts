@@ -7,7 +7,7 @@ import { testDb } from '../__tests__/helpers/db';
 import { escapeRe } from '../__tests__/helpers/escapeRe';
 import { currentAcceptances } from '../__tests__/helpers/legalStub';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
-import { FINDING_NOTE, REASON_OPTIONAL, WHO_WHEN_COPY, WITHDRAW_COPY, savedLine, whoWhenSummary } from '../lib/decision/copy';
+import { REASON_OPTIONAL, WHO_WHEN_COPY, WITHDRAW_COPY, savedLine, whoWhenSummary } from '../lib/decision/copy';
 import { DELETE_PHRASE } from '../lib/export/messages';
 import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { EVIDENCE_COPY } from '../lib/evidence/copy';
@@ -649,7 +649,7 @@ const ownVersion = (variant: Variant, n: Newer, held: boolean) => ({
  * form. The note "Starting from version N." (N the newer version) comes with the page's data, not before it.
  */
 const newerVersion = (variant: Variant, n: Newer, held: boolean) => (variant === 'withdrawn'
-  ? { note: false as const, open: false, newerDate: false, consequence: [FINDING_NOTE.slice(FINDING_NOTE.indexOf(', a finding')), C.version(n.number + 1).replace(/\.$/, '')] }
+  ? { note: false as const, open: false, newerDate: false, consequence: [', or keeps it in the finding it is already in.', C.version(n.number + 1).replace(/\.$/, '')] }
   : { note: held ? (false as const) : n.number, open: true, newerDate: true, consequence: held ? null : C.keepsOpen('Partly') });
 
 test('evidence the person\'s own version carries is not called evidence "from the current decision" once a newer version is known, before and after the reload', async ({ page, baseURL }) => {

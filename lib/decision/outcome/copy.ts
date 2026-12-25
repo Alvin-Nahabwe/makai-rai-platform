@@ -25,9 +25,9 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
   /** M-04: the request id was seen before, and the version it made is replayed. */
   alreadySaved: (time: string, versionNumber: number): string => `This was already saved at ${time} (version ${versionNumber}).`,
   gate: Object.freeze({
-    terms: 'Not saved. Accept the updated terms first. Copy your text before you go: this browser cannot keep it.',
+    terms: 'Not saved. You have terms or privacy texts to read and accept first. Copy what you typed before you go: this browser cannot keep it.',
     password: 'Not saved. Change your password first. Copy your text before you go: this browser cannot keep it.',
-    termsLink: 'Go to the terms',
+    termsLink: 'Read and accept',
     passwordLink: 'Change password',
   }),
   /** M-10: someone, or this same account, saved a newer version after the person started. */
@@ -45,11 +45,11 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
     moved: 'Not withdrawn. This question has a newer version. Reload the page to see it.',
     forbidden: 'Not withdrawn. Your role no longer allows this. Ask an Owner or Admin.',
     /** A 403 that is the identity gate, not the role: the save path's gate lines (gate.terms, gate.password) with the outcome changed. */
-    terms: 'Not withdrawn. Accept the updated terms first.',
+    terms: 'Not withdrawn. You have terms or privacy texts to read and accept first.',
     password: 'Not withdrawn. Change your password first.',
     archived: 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
     signedOut: 'Not withdrawn. You have been signed out. Sign in again to withdraw it.',
-    server: 'Not withdrawn. Something went wrong on our side. Select Retry.',
+    server: 'We could not confirm that the decision was withdrawn. Select Retry. It will not withdraw twice.',
   }),
   /** Evidence a restored draft holds that the evidence block cannot name: kept, and attached when the person saves. */
   keptEvidence: (n: number): string => (n === 1

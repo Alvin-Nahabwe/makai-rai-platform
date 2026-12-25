@@ -5,8 +5,8 @@
  * UnarchiveProjectButton.tsx.
  */
 export const PROJECT_WRITE_COPY = Object.freeze({
-  forbidden: 'You can no longer change this project. Ask an Owner or Admin if you need to.',
-  gone: 'This project no longer exists.',
+  forbidden: 'This change was refused. Copy anything you typed, then reload the page. If you still cannot make it, ask an Owner or Admin.',
+  gone: 'This project is no longer here, or you no longer have access to it.',
   archivedForm: 'This project is archived. Nothing in it can be changed.',
   tryAgain: 'Something went wrong. Please try again.',
   /** The form's error summary: one problem, or n of them. */
@@ -23,7 +23,7 @@ export const PROJECT_WRITE_COPY = Object.freeze({
     slow: 'Still archiving. The connection is slow.',
     archived: 'Archived. Nothing in this project can be changed until it is unarchived.',
     /** No reply in time, or no usable reply: the outcome is not known. Retry keeps the request id, which the route answers again. */
-    lost: 'Not archived yet. We did not get a reply in time, so it may already be archived. Select Retry. It will not archive twice.',
+    lost: 'We did not get a clear reply, so it may already be archived. Select Retry. It will not archive twice.',
     failed: 'Not archived. Something went wrong. Please try again.',
     retry: 'Retry',
   }),
@@ -34,7 +34,7 @@ export const PROJECT_WRITE_COPY = Object.freeze({
     named: (project: string) => `Unarchive ${project}`,
     slow: 'Still unarchiving. The connection is slow.',
     /** No reply in time, or no usable reply: the outcome is not known. Retry keeps the request id, which the route answers again. */
-    lost: 'Not unarchived yet. We did not get a reply in time, so it may already be unarchived. Select Retry. It will not unarchive twice.',
+    lost: 'We did not get a clear reply, so it may already be unarchived. Select Retry. It will not unarchive twice.',
     failed: 'Not unarchived. Something went wrong. Please try again.',
     retry: 'Retry',
     /** After a 204, or a 409 that means another person unarchived it first: said in the list's status line. */

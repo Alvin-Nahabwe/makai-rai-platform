@@ -10,7 +10,7 @@ import { TermTip } from '@/components/ui/TermTip';
 import { STATUS_WORD } from '@/components/followup/StageFollowUp';
 import { DeviceDateTime } from '@/components/review/DeviceTime';
 import { plural } from '@/components/project/StageColumn';
-import { hasOpenWork, sealDamaged, type FirstUses } from '@/components/project/firstUse';
+import { hasOpenWork, nothingLeftBeforeSealing, sealDamaged, type FirstUses } from '@/components/project/firstUse';
 import { compareFollowUp } from '@/lib/followup/rules';
 import { formatDay } from '@/lib/format/dates';
 import { PROJECT_COPY } from '@/lib/project/copy';
@@ -214,7 +214,7 @@ function Reviews(p: StageLineProps): ReactElement {
               {r.preparedForErased !== null ? <p className="review-list__meta">{REVIEW_COPY.review.facts.preparedFor}: {REVIEW_COPY.mounted.noteErased(formatDay(r.preparedForErased.erasedOn))}</p>
                 // The note is team-typed: only it sits in <bdi>, so right-to-left text cannot reorder the line.
                 : r.preparedFor !== null ? <p className="review-list__meta">{REVIEW_COPY.review.facts.preparedFor}: <bdi>{r.preparedFor}</bdi></p> : null}
-              {r.latestSeal === null ? <BeforeSealing counts={p.counts} base={p.base} stage={p.stage} /> : null}
+              {r.latestSeal === null ? <BeforeSealing counts={p.counts} base={p.base} stage={p.stage} first={p.uses.nothingLeft?.reviewId === r.id ? p.uses.nothingLeft : undefined} /> : null}
             </li>
           ))}
         </ul>
@@ -251,13 +251,23 @@ function ReviewState({ review: r, base, uses }: { review: StageReviewView; base:
 }
 
 /** For a review not sealed yet, what is still open in its stage, each above zero and each a link; or that nothing is. */
-function BeforeSealing({ counts: c, base, stage }: { counts: StageCounts; base: string; stage: Stage }): ReactElement {
+function BeforeSealing({ counts: c, base, stage, first }: { counts: StageCounts; base: string; stage: Stage; first: FirstUses['nothingLeft'] }): ReactElement {
   const stageHref = stagePath(base, stage);
   const items: Array<{ key: string; href: string; words: string }> = [];
   if (c.noDecision > 0) items.push({ key: 'no-decision', href: `${stageHref}?show=no_decision`, words: C.noDecisionQuestions(c.noDecision) });
   if (c.doneWithoutEvidence > 0) items.push({ key: 'no-evidence', href: `${stageHref}?show=done_without_evidence`, words: P.doneNoEvidence(c.doneWithoutEvidence) });
   if (c.overdueMitigations > 0) items.push({ key: 'overdue', href: `${base}/findings?stage=${stage}`, words: P.overdueMitigations(c.overdueMitigations) });
-  if (items.length === 0) return <p className="review-list__before">{P.nothingLeftOpen}</p>;
+  if (nothingLeftBeforeSealing(c)) {
+    const done = first?.done === true;
+    const mitigation = first?.mitigation === true;
+    return (
+      <p className="review-list__before">
+        {used(mitigation, TERM_MITIGATION, used(done, TERM_DONE, P.nothingLeftOpen))}
+        {defined(done, TERM_DONE)}
+        {defined(mitigation, TERM_MITIGATION)}
+      </p>
+    );
+  }
   return (
     <p className="review-list__before">
       {P.beforeSealing}

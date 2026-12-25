@@ -157,7 +157,7 @@ describe('S-29 and S-21\'s password change', () => {
 
 describe('1A-16c: the words of My account, word for word (audit A 78 to 87)', () => {
   it('A 84, 85, 87: the three sentences of Sign out everywhere', () => {
-    expect(SIGN_OUT_EVERYWHERE_COPY.notDone).toBe('You are still signed in on your other devices. Check your internet connection and try again.');
+    expect(SIGN_OUT_EVERYWHERE_COPY.notDone).toBe('We could not confirm that you were signed out everywhere. You may still be signed in on other devices. Try again.');
     expect(SIGN_OUT_EVERYWHERE_COPY.signedOutHere).toBe('You are signed out in this browser. You may still be signed in on other devices. Sign in again, then select Sign out everywhere.');
     expect(SIGN_OUT_EVERYWHERE_COPY.explains).toBe('Signs you out on every device, including this one.');
   });
@@ -196,10 +196,10 @@ describe('1A-16c: the words of My data and Delete my account, word for word (aud
     expect(phraseLabel('DELETE MY ACCOUNT')).toBe('Type DELETE MY ACCOUNT to confirm');
   });
 
-  it('A 79 to 82, 86, 88, 92, 93, 95, 97, 98 KEEP: unchanged words, moved', () => {
+  it('A 79 to 82, 86, 88, 92, 93, 95, 97, 98 KEEP: unchanged words, moved (the download line as corrected)', () => {
     expect([ACCOUNT_COPY.page.name, ACCOUNT_COPY.page.email, ACCOUNT_COPY.page.passwordHeading, ACCOUNT_COPY.page.changePassword]).toEqual(['Name', 'Email', 'Password', 'Change password']);
     expect([PERSONAL_DATA_COPY.dataHeading, PERSONAL_DATA_COPY.preparing, PERSONAL_DATA_COPY.objectName, PERSONAL_DATA_COPY.deleteAction, PERSONAL_DATA_COPY.deleteHeading, PERSONAL_DATA_COPY.deleteTrigger])
-      .toEqual(['My data', 'Preparing your file...', 'Your account', 'Delete my account', 'Delete my account', 'Delete my account...']);
+      .toEqual(['My data', 'Download requested.', 'Your account', 'Delete my account', 'Delete my account', 'Delete my account...']);
   });
 });
 
@@ -208,7 +208,7 @@ describe('1A-16c: the chooser and the welcome line, word for word (audit A 3 to 
     expect(ORG_COPY.chooser.heading).toBe('Choose an organisation');
     expect(ORG_COPY.chooser.listLabel).toBe('Your organisations');
     expect(ORG_COPY.chooser.emptyHeading).toBe('Welcome');
-    expect(ORG_COPY.chooser.emptyBody).toBe("You are not a member of any organisation yet. Ask the Owner of your team's organisation to invite you. You will get the invitation by email.");
+    expect(ORG_COPY.chooser.emptyBody).toBe("You are not a member of any active organisation. Ask an Owner or Admin of your team's organisation to invite you. They will send you an invitation link.");
   });
 
   it('A 100: the welcome names the role with its article, from the vocabulary, never the raw value', () => {

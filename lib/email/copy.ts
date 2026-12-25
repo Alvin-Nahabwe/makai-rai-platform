@@ -40,7 +40,7 @@ export const EMAIL_COPY = Object.freeze({
     subject: 'Your MAK-AI RAI Platform password was changed',
     intro: (date: string, time: string): string =>
       `The password for your MAK-AI RAI Platform account was changed on ${date} at ${time} UTC. If you did not change it, reset your password now:`,
-    closing: 'Then tell the Owner of your organisation.',
+    closing: 'Then tell an Owner of your organisation. If there is none you can tell, contact MAK-AI through Help and contact on the platform.',
   }),
   /** E-04 and E-05, the mitigation reminders (subjects keep today's words). */
   reminder: Object.freeze({
