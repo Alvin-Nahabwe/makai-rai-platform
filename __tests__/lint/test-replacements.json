@@ -4220,7 +4220,7 @@
     "changed": "__tests__/integration/account-deletion.test.ts::(module)",
     "replacedBy": "__tests__/integration/account-deletion.test.ts::FR-EXP-03 M-38: a last owner gets 409 naming the organisation",
     "property": "A last Owner is told which organisation needs another Owner before the account can be deleted. Only the words changed (reviewed copy correction).",
-    "proof": "One helper string outside the cases, the message the cases compare with, has \"Owner\" capitalised. It is a database suite and was not run.",
+    "proof": "One helper string outside the cases, the message the cases compare with, has \"Owner\" capitalised. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
   },
   {
@@ -4228,7 +4228,7 @@
     "changed": "__tests__/integration/reviews-open.test.ts::FR-REV-01 NFR-INT-04: a note the database cannot store as sent (a NUL, a lone surrogate) is refused with 422, not stored altered",
     "replacedBy": "__tests__/integration/reviews-open.test.ts::FR-REV-01 NFR-INT-04: a note the database cannot store as sent (a NUL, a lone surrogate) is refused with 422, not stored altered",
     "property": "A note the database cannot store as sent is refused with 422 on preparedFor and is not stored. Only the words changed (reviewed copy correction).",
-    "proof": "The same status, field and whole message are compared. It is a database suite and was not run.",
+    "proof": "The same status, field and whole message are compared. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
   },
   {
@@ -4252,7 +4252,7 @@
     "changed": "e2e/export-and-deletion.spec.ts::M-38 FR-EXP-03: a last owner sees which organisation needs another owner, and no delete button",
     "replacedBy": "e2e/export-and-deletion.spec.ts::M-38 FR-EXP-03: a last owner sees which organisation needs another owner, and no delete button",
     "property": "A last Owner sees which organisation needs another Owner, and no delete button. Only the words changed (reviewed copy correction).",
-    "proof": "The same two assertions, with \"Owner\" capitalised. It is a browser case and was not run.",
+    "proof": "The same two assertions, with \"Owner\" capitalised. It is a browser case and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
   },
   {
@@ -4292,7 +4292,7 @@
     "changed": "__tests__/integration/documents-page.test.tsx::FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list",
     "replacedBy": "__tests__/integration/documents-page.test.tsx::FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list",
     "property": "S-18 for a sealed review renders its h1, the data card and model card choices, the draft value, the summary line and the seal option. Only the h1 changes: \"Create a document\" becomes \"Documents\".",
-    "proof": "The same case: toMatch(/<h1[^>]*>Documents<\\/h1>/) asserts the h1 as before with the new word, and no other assertion changed. It is a database suite and was not run.",
+    "proof": "The same case: toMatch(/<h1[^>]*>Documents<\\/h1>/) asserts the h1 as before with the new word, and no other assertion changed. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
   },
   {
@@ -4300,7 +4300,7 @@
     "changed": "__tests__/integration/documents-page.test.tsx::FR-DOC-01: S-18 shows no UNCST or Uganda-only table, for a sealed or never-sealed review and every role",
     "replacedBy": "__tests__/integration/documents-page.test.tsx::FR-DOC-01: S-18 shows no UNCST or Uganda-only table, for a sealed or never-sealed review and every role",
     "property": "The Documents page renders its heading for the role under test.",
-    "proof": "The same case and the same check, with the corrected heading. It is a database suite and was not run.",
+    "proof": "The same case and the same check, with the corrected heading. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
   },
   {
@@ -4308,7 +4308,7 @@
     "changed": "__tests__/integration/personal-export.test.ts::FR-EXP-02: given 3 decisions entered and 1 mitigation owned, the export lists 4 items with ids and dates and no reason text",
     "replacedBy": "__tests__/integration/personal-export.test.ts::FR-EXP-02: given 3 decisions entered and 1 mitigation owned, the export lists 4 items with ids and dates and no reason text",
     "property": "The personal export lists the person's four items with ids and dates and no reason text, as an attachment that is not cached.",
-    "proof": "The same case: the file name pattern is now makrai-my-data-<day>.json, and no other assertion changed. It is a database suite and was not run.",
+    "proof": "The same case: the file name pattern is now makrai-my-data-<day>.json, and no other assertion changed. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
   },
   {

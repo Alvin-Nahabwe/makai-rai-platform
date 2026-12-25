@@ -4,6 +4,7 @@ import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
 import { isDraftValue, isStamped, keepsStoredDate, type StoredDecisionDraft } from '@/lib/question/draft';
 import { KEPT_DRAFT_COPY as K } from '@/lib/question/kept/copy';
+import { stripBidiControls } from '@/lib/text/bidi';
 import type { DraftKey, DraftStore, StoredDraft } from '@/lib/client/drafts';
 import type { AnswerKey } from '@/types/content';
 
@@ -47,12 +48,12 @@ function choices(draft: StoredDraft<unknown>, v: StoredDecisionDraft, { labels, 
     v.optionsInPlace.length === 0 ? null : K.options(v.optionsInPlace.join('; ')),
     v.reasonCode === null ? null : K.reasonCode(labels.reasonCode[v.reasonCode] ?? v.reasonCode),
     !whoWhen || who === null ? null
-      : K.decidedBy(who.kind === 'member' ? labels.person[who.userId] ?? K.someone : deciderLabel({ kind: 'outside_role', role: who.role }, '', 'record')),
+      : K.decidedBy(who.kind === 'member' ? stripBidiControls(labels.person[who.userId] ?? K.someone) : deciderLabel({ kind: 'outside_role', role: who.role }, '', 'record')),
     !keepsStoredDate(v, isStamped(draft), whoWhen) || date === '' ? null : K.decidedOn(date),
     sameBase || held === 0 ? null : K.evidenceHeld(held),
     !sameBase || added === 0 ? null : K.evidence(added),
     !sameBase || removed === 0 ? null : K.evidenceRemoved(removed),
-    v.notUploaded.length === 0 ? null : K.notUploaded(v.notUploaded.join(', ')),
+    v.notUploaded.length === 0 ? null : K.notUploaded(v.notUploaded.map(stripBidiControls).join(', ')),
   ].filter((line) => line !== null);
 }
 

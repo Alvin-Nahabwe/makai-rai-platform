@@ -12,7 +12,8 @@ export const END_ITEMS_SHOWN = 3;
 /**
  * The stage's open items for the end screen, as page 1 of the working report groups them: its groups in its order,
  * kept to the items of this stage, the first `limit` items in all, and a group with none left dropped. `more` is how many of this
- * stage's items the screen does not list. Not a second grouping: it only filters and cuts what the summary already grouped.
+ * stage's items the screen does not list. An area with no listed item that shows its controls loses them: they answer an item that was
+ * left out. Not a second grouping: it only filters and cuts what the summary already grouped.
  */
 export function endItems(summary: Pick<WorkingReportSummary, 'nextSteps'>, stage: Stage, limit = END_ITEMS_SHOWN): { groups: AreaGroup[]; more: number } {
   const own = summary.nextSteps
@@ -25,7 +26,7 @@ export function endItems(summary: Pick<WorkingReportSummary, 'nextSteps'>, stage
     if (room === 0) break;
     const items = g.items.slice(0, room);
     room -= items.length;
-    groups.push({ ...g, items });
+    groups.push({ ...g, items, controls: items.some((i) => i.covers) ? g.controls : [] });
   }
   return { groups, more: total - (limit - room) };
 }

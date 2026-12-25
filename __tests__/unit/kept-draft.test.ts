@@ -72,6 +72,12 @@ describe('the kept answer on a switched-off question', () => {
     expect(h).not.toContain('does not apply');
   });
 
+  it('a name that holds text direction controls cannot turn the rest of its line around', () => {
+    const h = html({ ...VALUE, decidedBy: { kind: 'member', userId: 'u2' }, whoWhenChanged: true, notUploaded: ['a\u202Efdp.exe'] }, {}, { ...PROPS, labels: { ...PROPS.labels, person: { u2: '\u2067Joseph K.\u202E' } } });
+    expect(h).toContain('<p>Decided by: Joseph K.</p>');
+    expect(h).toContain('<p>Files that did not upload: afdp.exe</p>');
+  });
+
   it('gives the date only when it is the person\'s own, by the rule a restored form keeps it by', () => {
     const who = { ...VALUE, decidedBy: { kind: 'member', userId: 'u2' }, whoWhenChanged: true };
     const date = '<p>Decided on: 12 Oct 2026</p>';
