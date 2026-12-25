@@ -466,7 +466,7 @@ Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19
   - 5.3.0: Documentation templates (model cards, datasheets, codebooks), automated documentation generation, and documentation reviews.
   - 5.4.0: A model card, a datasheet for each dataset, notes on how to install, run and repair the system, and a person in a set role who keeps them up to date.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.; doi: 10.48550/arXiv.1803.09010; url: https://arxiv.org/abs/1803.09010; relevance: Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for.
+  - 5.4.0: citation: Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.; doi: 10.48550/arXiv.1803.09010; url: https://arxiv.org/abs/1803.09010; relevance: Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for.
 
 ## Batch hashes
 

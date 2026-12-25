@@ -464,7 +464,7 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
   - 5.3.0: citation: Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21.; doi: 10.1145/3465416.3483305; url: https://doi.org/10.1145/3465416.3483305; relevance: Formalizes sampling bias by distinguishing target, use, and development populations — explains how sampling bias enters the pipeline.
   - 5.4.0: citation: Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21.; doi: 10.1145/3465416.3483305; url: https://doi.org/10.1145/3465416.3483305; relevance: Separates the people a dataset aims to describe, the people actually sampled and the people the system is used on, and shows how limited or uneven sampling can leave some of them poorly covered.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.; doi: 10.48550/arXiv.1803.09010; url: https://arxiv.org/abs/1803.09010; relevance: Lists the questions a record of a dataset should answer, including how the data was collected, who collected it and how the sample was chosen.
+  - 5.4.0: citation: Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.; doi: 10.48550/arXiv.1803.09010; url: https://arxiv.org/abs/1803.09010; relevance: Lists the questions a record of a dataset should answer, including how the data was collected, who collected it and how the sample was chosen.
 
 ### PP-06 Privacy, Consent and Data Rules
 

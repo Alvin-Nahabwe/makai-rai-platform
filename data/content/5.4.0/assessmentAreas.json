@@ -175,7 +175,7 @@
           "relevance": "Separates the people a dataset aims to describe, the people actually sampled and the people the system is used on, and shows how limited or uneven sampling can leave some of them poorly covered."
         },
         {
-          "citation": "Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
+          "citation": "Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
           "doi": "10.48550/arXiv.1803.09010",
           "url": "https://arxiv.org/abs/1803.09010",
           "relevance": "Lists the questions a record of a dataset should answer, including how the data was collected, who collected it and how the sample was chosen."
@@ -642,7 +642,7 @@
           "relevance": "Most widely adopted AI documentation standard covering intended use, performance metrics, limitations, and ethical considerations."
         },
         {
-          "citation": "Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
+          "citation": "Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
           "doi": "10.48550/arXiv.1803.09010",
           "url": "https://arxiv.org/abs/1803.09010",
           "relevance": "Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for."
