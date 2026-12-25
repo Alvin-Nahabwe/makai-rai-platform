@@ -167,10 +167,10 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(stop(l['post-processing'], 'open')).not.toContain('with no decision');
   });
 
-  it('9.2 FR-PRJ-02: open findings link to the stage\'s findings, keep "(k of them with no mitigation yet)"; nothing open reads "Nothing is open in this stage."', () => {
+  it('9.2 FR-PRJ-02: open findings link to the stage\'s findings, keep "(k of them with no open mitigation)"; nothing open reads "Nothing is open in this stage."', () => {
     const l = lines(render({ counts: { 'post-processing': { ...ALL_DECIDED } } }));
     expect(stop(l['pre-processing'], 'open')).toContain(`<a href="/orgs/o/projects/p1/findings?stage=pre-processing">${S.openFindings}`.replace(S.openFindings, '3 open findings'));
-    expect(text(stop(l['pre-processing'], 'open'))).toContain('3 open findings (1 of them with no mitigation yet)');
+    expect(text(stop(l['pre-processing'], 'open'))).toContain('3 open findings (1 of them with no open mitigation)');
     expect(stop(l['post-processing'], 'open')).toContain(`<p>${S.nothingOpen}</p>`);
     expect(stop(l['pre-processing'], 'open')).not.toContain(S.nothingOpen);
   });
@@ -232,7 +232,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const items = [...pre.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => m[1]);
     for (const it of items) expect(it).toMatch(/^<svg class="ui-mark__shape"[^>]*aria-hidden="true"/);
     const tally = (rec: string) => [...rec.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => text(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, ''))).join(', ');
-    expect(tally(pre)).toBe('7 done (2 with no evidence attached), 3 partly, 2 not yet, 2 not applicable, 1 answered');
+    expect(tally(pre)).toBe('7 done (2 with no evidence attached), 3 partly, 2 not yet, 2 not applicable, 1 personal data question answered');
     expect(tally(stop(l['in-processing'], 'recorded'))).toBe('1 done, 1 does not apply');
     expect(text(pre)).toContain('1 document issued, 1 accepted risk');
     expect(render()).not.toMatch(/\b(total|overall|in all)\b|%|\b21 done\b/i);
@@ -389,7 +389,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       const html = render(o);
       expect(html.match(/ui-button--primary/g), JSON.stringify(o)).toHaveLength(1);
       expect(html, JSON.stringify(o)).toContain(`<a class="ui-button ui-button--primary" href="/orgs/o/projects/p1/report">${P.overview.openReport}</a>`);
-      const line = html.indexOf(P.overview.whatYouGet);
+      const line = html.indexOf(P.overview.whatYouGet.replace(/'/g, '&#x27;'));
       expect(line, JSON.stringify(o)).toBeGreaterThan(-1);
       expect(line).toBeLessThan(html.indexOf('<section class="stage-line"'));
       // The primary and the line are in the page body, not the header, which has no actions wrapper (prj-components).
@@ -399,7 +399,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       expect(html).not.toContain(P.continue);
       expect(html).not.toContain(P.start);
     }
-    expect(P.overview.whatYouGet).toBe('Answer the questions that apply. At any point you can open a working report: next steps by risk area, plus draft data card, model card and mitigation plan. About 5 minutes a question.');
+    expect(P.overview.whatYouGet).toBe("Your team answers the questions that apply. At any point you can open a project's working report: next steps by risk area, a draft data card and a draft model card, and a draft mitigation plan for each stage with answers.");
     expect(P.overview.openReport).toBe('Open the working report');
   });
 
@@ -414,21 +414,21 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(html.match(/data-term="working-report"/g)).toHaveLength(1);
   });
 
-  it('G7 display: a stage with applies false reads "Doesn\'t apply to this project yet" and still links to the stage', () => {
+  it('G7 display: a stage with applies false reads "By its development status, this project has not reached this stage yet." and still links to the stage', () => {
     const d = { ...data(), applies: { 'pre-processing': true, 'in-processing': false, 'post-processing': true } };
     const html = renderToStaticMarkup(<ProjectPage data={d} routes={routesOf(d)} continueTo={null} />);
     const l = lines(html);
-    expect(l['in-processing']).toContain('Doesn&#x27;t apply to this project yet');
+    expect(l['in-processing']).toContain('By its development status, this project has not reached this stage yet.');
     expect(l['in-processing']).toContain('href="/orgs/o/projects/p1/stages/in-processing"');
-    expect(text(l['pre-processing'])).not.toContain('apply to this project yet');
-    expect(text(l['post-processing'])).not.toContain('apply to this project yet');
+    expect(text(l['pre-processing'])).not.toContain('has not reached this stage');
+    expect(text(l['post-processing'])).not.toContain('has not reached this stage');
     // No answers recorded for it: the empty bar is not shown for a stage that does not apply.
     const gone = renderToStaticMarkup(<ProjectPage data={{ ...d, counts: { ...d.counts, 'in-processing': ZERO } }} routes={routesOf({ ...d, counts: { ...d.counts, 'in-processing': ZERO } })} continueTo={null} />);
     expect(lines(gone)['in-processing']).not.toContain('<progress');
     // Answers already given are never hidden: with some recorded, the bar shows too.
     expect(l['in-processing']).toContain('<progress');
     // Absent applies means every stage applies.
-    expect(text(render())).not.toContain('apply to this project yet');
+    expect(text(render())).not.toContain('has not reached this stage');
   });
 
   it('D-418 (design §7 Project page, AC 9): a stage that does not apply but holds answers keeps its next-question link; one with no answers shows none', () => {
@@ -478,7 +478,9 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       expect(pre, term.id).toContain(`data-definition="${term.id}"`);
       expect(pre, term.id).toContain(`data-term="${term.id}"`);
     }
-    expect(firstUseProblems(html).filter((p) => p.id === 'done' || p.id === 'mitigation')).toEqual([]);
+    // The page's lead says "The stages can be done in any order." above the stages. The rule reads its "done" as the decision
+    // status Done; it is not that status, so the lead defines nothing. That one report is expected, and no other.
+    expect(firstUseProblems(html).filter((p) => p.id === 'done' || p.id === 'mitigation')).toEqual([{ id: 'done', text: P.overview.anyOrder }]);
   });
 
   it('a stage whose tally already says "Done" leaves the sentence to define "mitigation" only', () => {

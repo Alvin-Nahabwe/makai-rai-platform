@@ -434,7 +434,7 @@ test('UX-27 NFR-INT-02: S-09 keeps its request id when the same form is sent aga
   expect(ids[2]).not.toBe(ids[0]);
 });
 
-test('UX-27 (M-02): create, archive and unarchive each say "Still saving. The connection is slow." when the server is held past 10 seconds', async ({ browser }) => {
+test('UX-27 (M-02): create, archive and unarchive each say "Still saving. No reply yet." when the server is held past 10 seconds', async ({ browser }) => {
   test.setTimeout(150_000);
   const SLOW = PROJECT_FORM_COPY.slow;   // the form's line; Archive and Unarchive say their own (archive.slow, unarchive.slow)
   const hold = async (route: import('@playwright/test').Route) => { await new Promise((ok) => setTimeout(ok, 11_500)); await route.continue(); };

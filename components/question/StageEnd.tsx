@@ -19,7 +19,7 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 import type { SealStepState } from '@/lib/review/sealStep';
 import { firstControlAt, groupKey, noteKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
+import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_STAGE_REVIEW, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
 import type { Stage, UtcInstant } from '@/types/record';
 import './StageEnd.css';
@@ -48,7 +48,7 @@ export type StageEndProps = {
   summary: WorkingReportPageOne;
   /** The stages that apply to this project. The next stage offered is the first that applies after this one. */
   applies: ReadonlySet<Stage>;
-  /** Whether the viewer may record: "Start <next stage>" for them, "View <next stage>" at the same address for everyone else. */
+  /** Whether the viewer may record: "Go to <next stage>" for them, "View <next stage>" at the same address for everyone else. */
   canWrite: boolean;
   /** Whether the running content holds the question in the stage; an item on one it does not hold is text, as its page would be not-found. */
   hasQuestion: (stage: Stage, questionId: string) => boolean;
@@ -79,16 +79,18 @@ export function StageEnd(p: StageEndProps): ReactElement {
   const firstControl = firstControlAt(groups, p.summary.controlsShown);
   const note = FINDINGS_COPY.areas.noControlCovers;
   const definesArea = groups.find((g) => g.areaId === null);
-  // `ofArea`: the area's own list, after its items, in a block under its own heading.
-  const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => (
-    <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
-      {ofArea ? <h4 className="stage-end__ways">{FINDINGS_COPY.finding.ways}</h4> : null}
-      {key === firstControl
-        ? <p><Term of={TERM_CONTROL}>{WORKING_REPORT_PAGE.controls}</Term>{tip(TERM_CONTROL)}</p>
-        : <p>{WORKING_REPORT_PAGE.controls}</p>}
-      <ul role="list">{controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>
-    </div>
-  );
+  // `ofArea`: the area's own list, after its items, in a block under its own heading. The words stand once: as that heading, or
+  // as a line above an item's own list.
+  const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => {
+    const words = ofArea ? FINDINGS_COPY.finding.ways : WORKING_REPORT_PAGE.controls;
+    const label = key === firstControl ? <><Term of={TERM_CONTROL}>{words}</Term>{tip(TERM_CONTROL)}</> : words;
+    return (
+      <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
+        {ofArea ? <h4 className="stage-end__ways">{label}</h4> : <p>{label}</p>}
+        <ul role="list">{controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>
+      </div>
+    );
+  };
   const reportInMore = more > 0;
   const reportLabel = reportInMore ? null : marked(E.openReport, 'working report', TERM_WORKING_REPORT);
   return (
@@ -152,7 +154,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
             {' '}<Definition of={stageTerm(next)} />
           </p>
         )}
-        <SealStep orgSlug={p.orgSlug} projectId={p.projectId} stage={p.stage} state={p.sealStep} />
+        <SealStep orgSlug={p.orgSlug} projectId={p.projectId} stage={p.stage} state={p.sealStep} reviewTerm={TERM_STAGE_REVIEW} />
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ const F = FINDINGS_COPY;
 
 describe('the refusals of area findings say what did not happen, why, and what to do (CONSOLIDATED §3 rule 3)', () => {
   it('the design\'s earlier_finding_open sentence is kept as the design wrote it', () => {
-    expect(F.failures.earlierFindingOpen).toBe('Close or accept the earlier finding in this area first.');
+    expect(F.failures.earlierFindingOpen).toBe('First close every open earlier finding in this risk area, or accept its risk.');
   });
   it('cannot_withdraw_area, area_lines_stale, area_already_open and area_needs_new_save', () => {
     expect(F.failures.cannotWithdrawArea).toBe('A finding for a risk area cannot be withdrawn. If a decision was wrong, change it, then close the finding.');
@@ -59,10 +59,10 @@ describe('review round 1 (task-8-review.md Minors 1, 5, 6, 8; Important 1)', () 
     expect(F.areas.formRefused.not_offered).toBe('This finding does not offer it. Choose one of its controls instead.');
   });
   it('a refused control on an area finding whose open lines no control covers points to writing one (the owner, 1 Dec 2026)', () => {
-    expect(F.areas.formRefused.none_covered).toBe('This finding does not offer it. No control covers its open lines, so describe your own mitigation.');
+    expect(F.areas.formRefused.none_covered).toBe('This finding does not offer it. No control covers what is still open in this finding, so describe your own mitigation.');
   });
   it('the owner, 2 Dec 2026: a refused control on a finding with no open line has its own sentence, and the server\'s refusals say the same', () => {
-    expect(F.areas.formRefused.no_open_line).toBe('This finding does not offer it. None of its lines is still open.');
+    expect(F.areas.formRefused.no_open_line).toBe('This finding does not offer it. None of its questions still keeps it open.');
     expect(F.fields.followsControlNoneCovered).toBe(F.areas.formRefused.none_covered);
     expect(F.fields.followsControlNoOpenLine).toBe(F.areas.formRefused.no_open_line);
   });
@@ -88,14 +88,14 @@ describe('review round 1 (task-8-review.md Minors 1, 5, 6, 8; Important 1)', () 
 describe('who checked the suggestions (owner ruling F4: the owner signs alone)', () => {
   it('both "checked by" labels keep design §7\'s "checked by the product owner" and never name experts (T8-R4)', () => {
     expect(SUGGESTIONS_COPY.card.reviewed('Product owner, MAK-AI', '2 Nov 2026')).toBe('Checked by the product owner on 2 Nov 2026.');
-    expect(F.areas.ways(3)).toBe('Ways teams address this (3, checked by the product owner)');
+    expect(F.areas.ways(3)).toBe('Suggested controls (3, checked by the product owner)');
     for (const s of [SUGGESTIONS_COPY.card.reviewed('x', 'd'), F.areas.ways(1)]) expect(s).not.toMatch(/expert|verified/i);
   });
 });
 
 describe('the vocabulary\'s "raise" and "finding" cover area findings (F12, T8-R1)', () => {
   it('a finding is a gap for a question or for a risk area', () => {
-    expect(TERM_FINDING.definition).toBe('A gap your team has noted for a question or a risk area, to deal with and close.');
+    expect(TERM_FINDING.definition).toBe('Something to deal with: practices in a risk area recorded Partly or Not yet, or a concern a member raised.');
   });
   it('a save of Partly or Not yet raises a finding for the question\'s risk area', () => {
     expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet can raise a risk area\'s finding. Anyone except a Viewer can raise one too.');

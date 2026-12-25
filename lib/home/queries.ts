@@ -73,7 +73,7 @@ export function lastSavedInSql(projectId: string, userId: string): Prisma.Sql {
 }
 
 /**
- * The organisation's saved changes after `since` ("Since your last saved change" and the Viewer's last 14 days):
+ * The organisation's saved changes after `since` ("Since you last saved or withdrew a decision in an active project" and the Viewer's last 14 days):
  * decision versions entered (a withdrawal included), team and earlier findings raised, area findings added to (every line, its
  * first included, by the person who entered the line's decision version: no person raises an area finding) and seals made,
  * grouped by day, person, kind, project and stage, newest first, at most `limitGroups` groups, with `more` when there are

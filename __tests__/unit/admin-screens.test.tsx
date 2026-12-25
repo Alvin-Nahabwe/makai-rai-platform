@@ -494,9 +494,9 @@ describe('S-24, creating and recovering an organisation', () => {
     for (const text of [ADMIN_FORMS_COPY.invitation.resend, ADMIN_FORMS_COPY.invitation.resendHint, ADMIN_FORMS_COPY.invitation.cancelTrigger, 'Pending']) expect(pending).toContain(text);
     expect(statusText(pending)).toBe('');   // the box's region is mounted before any result
     const accepted = renderBox({ hasActiveOwner: true, invitations: [{ ...inv, state: 'accepted', linkShown: true, createdFromShownLink: true }] });
-    expect(accepted).toContain('account created from a copied link');
+    expect(accepted).toContain('account created after the inviter asked to see the invitation link');
     expect(accepted).toContain('Accepted');
-    expect(renderBox({ hasActiveOwner: true, invitations: [{ ...inv, state: 'accepted', createdFromShownLink: false }] })).not.toContain('copied link');
+    expect(renderBox({ hasActiveOwner: true, invitations: [{ ...inv, state: 'accepted', createdFromShownLink: false }] })).not.toContain('asked to see the invitation link');
   });
 
   it('UX-23: every S-24 link box is keyed by its invitation and leaves the email-failure sentence to the screen (MEM CR-1, R-6)', () => {

@@ -312,7 +312,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
 }
 
 /**
- * The summary line under the form: how many fields, how many questions they come from, and how many will read "Not recorded". A document
+ * The summary line under the form: how many fields, how many questions they come from, and how many have something not recorded. A document
  * whose fields take no question (the mitigation plan reads findings and mitigations) says "<n> fields" and leaves the questions out.
  */
 export function fromRecordLine(r: { fields: number; questions: number; notRecorded: number }): string {

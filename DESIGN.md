@@ -227,7 +227,7 @@ Status is a shape and its words, in ink, never a colour code (spec 7.2). The kin
 | `partly` | A ring with its right half filled | Partly |
 | `not_yet` | A ring with a short stroke from its centre to the top (owner, 27 November 2026: never a plain ring, which reads as an unchosen radio) | Not yet |
 | `not_applicable` | A ring with a slash | Not applicable |
-| `does_not_apply` | A dashed ring with a slash | Does not apply (from your answer to the personal data question) |
+| `does_not_apply` | A dashed ring with a slash | Does not apply (your team answered No to the personal data question) |
 | `scope_answered` | A filled square | Answer: Yes, No or Not sure ("Answered" where no answer is at hand, `lib/ui/copy.ts`) |
 | `no_decision` | A small dot | No decision |
 

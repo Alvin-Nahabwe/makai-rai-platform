@@ -27,7 +27,7 @@ const R = QUESTION_COPY.reading;
  * for each open mitigation, "Mitigation: <what>" on one line (cut with an ellipsis; the finding's page shows it whole),
  * then who it is assigned to, the status word and the due phrase as separate elements. The overdue phrase alone is red,
  * with the clock: the word Overdue and "was due <date>" (red on an overdue date and the word, never a name). A
- * finding with no open mitigation says "No mitigation yet" and "Not assigned to anyone". A server component: every value is a
+ * finding with no open mitigation says "No open mitigation" and "Not assigned to anyone". A server component: every value is a
  * React child, so it is text, never markup (NFR-SEC-11).
  */
 export function OpenWorkList({ work, orgSlug, projectId }: OpenWorkListProps): ReactElement {

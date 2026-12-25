@@ -31,7 +31,7 @@ export const NOT_RECORDED_YET = 'Not recorded yet';
  */
 export const emptyFieldText = (kind: 'draft' | 'issued'): string => (kind === 'draft' ? NOT_RECORDED_YET : NOT_RECORDED);
 /** A typed field in a draft, with no value beside it: typed fields are written when the document is issued. */
-export const TYPED_AT_ISSUE = 'Added when the document is issued';
+export const TYPED_AT_ISSUE = 'For the team to type when it creates this document';
 /** A project value in a draft, in place of PROJECT_MARK: a draft never calls itself a sealed record. */
 export const DRAFT_PROJECT_MARK = 'From the project details as they were at the time shown. This is a draft, not a sealed record.';
 /** The seals field of a draft (MP-10, DC-33, MC-31). */
@@ -148,7 +148,7 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   title: 'Where this project stands',
   nextSteps: 'Next steps',
   riskAccepted: 'Risk accepted',
-  inPlace: 'Already in place',
+  inPlace: 'Recorded as done',
   doesNotApply: "Doesn't apply",
   nothingOpen: 'No finding is open.',
   /** Over a stage's must-have questions that have no answer, on screen and in the PDF alike. */
@@ -181,10 +181,10 @@ export const assignedToLine = (name: string): string => `Assigned to: ${name}`;
 export const doneEvidenceLine = (items: string): string => `Evidence that it is done: ${items}`;
 /** FR-DOC-02 / D7: the sentence that stops a team's entry reading as the outside body's own record. `role` is the role's label. */
 export const outsideRoleLine = (member: string, role: string): string =>
-  `Recorded by ${member} as a decision of the ${role.toLowerCase()}. The ${role.toLowerCase()} did not enter it in the platform.`;
+  `Entered by ${member} as a decision of the ${role.toLowerCase()}. The platform does not record whether the ${role.toLowerCase()} saw this entry.`;
 /** The same sentence for the outside role `other`: it names no body. */
 export const outsideOtherBodyLine = (member: string): string =>
-  `Recorded by ${member} as a decision of another body. That body did not enter it in the platform.`;
+  `Entered by ${member} as a decision of another person or body. The platform does not record whether they saw this entry.`;
 /** An evidence file, with the short form of its fingerprint. */
 export const evidenceFileLine = (name: string, fingerprint: string | null): string => `file ${name}${fingerprint === null ? '' : ` (fingerprint ${fingerprint})`}`;
 /** A finding's state, in its block. */
@@ -305,7 +305,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     fromRecord: (r: { fields: number; questions: number; notRecorded: number }): string => {
       const fields = (n: number) => `${n} ${n === 1 ? 'field' : 'fields'}`;
       const from = r.questions === 0 ? fields(r.fields) : `${fields(r.fields)} from ${r.questions} ${r.questions === 1 ? 'question' : 'questions'}`;
-      return `${from}\u00a0· ${fields(r.notRecorded)} will read "${NOT_RECORDED}"`;
+      return `${from}\u00a0· ${fields(r.notRecorded)} with something not recorded, going by the newest seal that can be used and what was typed last time`;
     },
     previewButton: 'Preview document',
     retry: 'Retry',

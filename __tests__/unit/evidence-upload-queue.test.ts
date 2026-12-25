@@ -20,7 +20,7 @@ describe('upload states', () => {
     expect(statusLine(item({ state: 'failed', failure: 'wrong_type' })).text).toBe('Not uploaded. costing.xlsx was not recognised as a PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP file. A Word, Excel or PowerPoint file locked with a password is not recognised.');
     expect(statusLine(item({ state: 'failed', failure: 'cut_off' }))).toMatchObject({ text: 'We could not confirm that this file was uploaded. Select Retry upload. It will not be added twice.', retry: true });
     expect(statusLine(item({ state: 'failed', failure: 'rate_limited' }))).toMatchObject({ text: 'Not uploaded. You can add 10 files or links a minute. Wait a minute, then retry.', retry: true });
-    expect(statusLine(item({ state: 'failed', failure: 'storage_full' })).text).toBe("Your organisation's storage is full. Add a link instead.");
+    expect(statusLine(item({ state: 'failed', failure: 'storage_full' })).text).toBe("Not uploaded. This file would go over your organisation's storage limit, or over your own limit for 24 hours. Add a link instead.");
     expect(statusLine(item({ state: 'failed', failure: 'archived' })).text).toBe('Not uploaded. This project is archived. An Owner or Admin can unarchive it.');
   });
   it('NFR-SEC-11 E14: a status line returns the name apart from the words around it, so the view can put it in bdi', () => {

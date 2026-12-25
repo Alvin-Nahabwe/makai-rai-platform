@@ -204,7 +204,7 @@ const FIRST_PAGE = [
   'Labels drift',
   'Reason: Low impact.',
   '',
-  'Already in place',
+  'Recorded as done',
   'No question is recorded as done yet.',
   '',
   'Doesn\'t apply',

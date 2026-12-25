@@ -1,6 +1,6 @@
 import type { LoadedQuestion } from '@/types/content';
 import type { ReactElement, ReactNode } from 'react';
-import { TermLine } from '@/components/review/TermList';
+import { TermLeadLine, TermLine } from '@/components/review/TermList';
 import { Definition, Term } from '@/components/ui/Definition';
 import { Icon } from '@/components/ui/Icon';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -10,13 +10,13 @@ import './QuestionContent.css';
 
 export type QuestionContentProps = {
   question: LoadedQuestion;
-  /** n in "Ways teams address this (n)": `suggestionCount`. At 0 there is no folded list. */
+  /** n in "Suggested controls (n)": `suggestionCount`. At 0 there is no folded list. */
   suggestionCount: number;
   /** True where the list would stand but no control covers the practice: the finding page's sentence stands there. */
   showNoControlSentence: boolean;
   /** The question's risk areas (lib/content/riskAreas.ts `riskAreasOf`), in order; none for the personal data question. */
   riskAreas: ReadonlyArray<{ id: string; name: string; href: string }>;
-  /** The list of ways teams address this (SuggestedControls), shown only inside the folded control. */
+  /** The list of suggested controls (SuggestedControls), shown only inside the folded control. */
   children?: ReactNode;
 };
 
@@ -27,7 +27,7 @@ const C = QUESTION_COPY.content;
 /**
  * The guidance of the question page (UX-08, FR-CNT-02): "What good looks like", "Why this is
  * asked" with, directly under it, the question's risk areas as linked labels (each the area's
- * name in words, its code after it in small type, to its card on the framework page), then "Ways teams address this (n)"
+ * name in words, its code after it in small type, to its card on the framework page), then "Suggested controls (n)"
  * as ONE `<details>`, folded by default, whose summary is the link-styled control with the book icon and whose content is
  * the list, opening in place; for a question no control covers, one sentence that says so, in place of the folded list. It is the
  * page's `<aside>`, named by its first heading.
@@ -59,10 +59,14 @@ export function QuestionContent({ question, suggestionCount, showNoControlSenten
           <TermLine of={TERM_CONTROL} />
         </>
       ) : suggestionCount > 0 ? (
-        <details className="question-content__ways" id="suggestions">
-          <summary className="question-content__ways-summary"><Icon name="book-open" size={18} />{C.jump(suggestionCount)}</summary>
-          <div className="question-content__ways-list">{children}</div>
-        </details>
+        <>
+          {/* The summary says "controls", the region's first use of the term, so the term and its definition stand before it. */}
+          <TermLeadLine of={TERM_CONTROL} />
+          <details className="question-content__ways" id="suggestions">
+            <summary className="question-content__ways-summary"><Icon name="book-open" size={18} />{C.jump(suggestionCount)}</summary>
+            <div className="question-content__ways-list">{children}</div>
+          </details>
+        </>
       ) : null}
     </aside>
   );

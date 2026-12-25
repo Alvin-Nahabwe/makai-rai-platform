@@ -79,7 +79,7 @@ describe('how to try again after a lost reply or a server fault', () => {
     view!.onSaveMine();
     await new Promise((done) => setTimeout(done, 0));
     const after = find(draw(), MitigationConflictView) as { alert: { text: string } | null };
-    expect(after.alert?.text).toMatch(/ Select Save my version again\.( It will not save twice\.)?$/);
+    expect(after.alert?.text).toMatch(/ Select Save my version again\. If you have not changed anything, it will not save twice\.$/);
     expect(after.alert?.text).not.toContain('Select Retry');
     expect(harness.outcomes).toEqual([]);
   });
@@ -93,7 +93,7 @@ describe('how to try again after a lost reply or a server fault', () => {
       (find(draw(), MitigationConflictView) as Record<typeof press, () => void>)[press]();
       const tree = draw();
       expect(find(tree, MitigationConflictView)).toBeNull();
-      expect(find(tree, FailureText)?.text).toMatch(/ Select Retry\.( It will not save twice\.)?$/);
+      expect(find(tree, FailureText)?.text).toMatch(/ Select Retry\. If you have not changed anything, it will not save twice\.$/);
     }
   });
 
@@ -102,6 +102,6 @@ describe('how to try again after a lost reply or a server fault', () => {
     await submit();
     const tree = draw();
     expect(find(tree, MitigationConflictView)).toBeNull();
-    expect(find(tree, FailureText)?.text).toMatch(/ Select Retry\.( It will not save twice\.)?$/);
+    expect(find(tree, FailureText)?.text).toMatch(/ Select Retry\. If you have not changed anything, it will not save twice\.$/);
   });
 });

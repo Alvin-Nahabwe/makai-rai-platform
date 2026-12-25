@@ -29,7 +29,7 @@ export const REVIEW_COPY = Object.freeze({
     count: (n: number, max: number): string => `${n} of ${max} characters`,
     submit: 'Open a stage review',
     sending: 'Opening...',
-    slow: 'Still opening. The connection is slow.',
+    slow: 'Still opening. No reply yet.',
     /** The field texts the server sends (`POST /api/v1/orgs/[slug]/projects/[id]/reviews` and lib/data/reviews.ts). */
     stageInvalid: 'Choose a stage.',
     noteInvalid: 'This note cannot be saved. Check it and try again.',
@@ -110,7 +110,7 @@ export const REVIEW_COPY = Object.freeze({
     sealed: (sealNumber: number, day: string, time: string, shortFingerprint: string): string =>
       `Sealed as seal ${sealNumber} on ${day} at ${time}. Fingerprint ${shortFingerprint}.`,
     sending: 'Sealing...',
-    slow: 'Still sealing. The connection is slow.',
+    slow: 'Still sealing. No reply yet.',
     lost: 'We did not get a clear reply, so this review may already be sealed. Select Retry. It will not seal twice.',
     numberTaken: 'Not sealed. Another seal of this review was made at the same moment. Look at that seal first. Then seal again if you still need to.',
     signedOut: 'This request to seal was refused: you have been signed out. Sign in again and look at the seals of this review before you seal.',
@@ -147,8 +147,8 @@ export const REVIEW_COPY = Object.freeze({
    * `openAndSeal` are the step's own words. The refusals that name no button are the open form's (`open`).
    */
   sealStep: Object.freeze({
-    ask: 'Ask a reviewer to seal this stage',
-    waiting: 'Review opened · waiting for an Owner, Admin or Reviewer to seal',
+    ask: 'Open a stage review',
+    waiting: 'This stage has a stage review to seal. The platform does not tell anyone, so ask an Owner, an Admin or a Reviewer to seal it.',
     seal: 'Seal this stage',
     openAndSeal: 'Open a review to seal this stage',
     sealed: 'This stage is sealed.',

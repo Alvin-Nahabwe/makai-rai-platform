@@ -122,8 +122,8 @@ describe('names in sentences (SFH-3, I-2, M-4)', () => {
   it('NFR-SEC-11 (I-2): the conflict view\'s closed-by alert puts the closer\'s name inside <bdi>', () => {
     const name = 'Ev\u202Eil';
     const html = renderToStaticMarkup(<MitigationConflictView newer={V(3)} mine={MINE} userId="u1" busy={false} status={null}
-      alert={{ text: `This finding was closed by ${name} at 10:42 EAT.`, name }} onSaveMine={() => {}} onEditFirst={() => {}} onDiscard={() => {}} />);
-    expect(html).toContain(`This finding was closed by <bdi>${name}</bdi> at 10:42 EAT.`);
+      alert={{ text: `This finding is no longer open: ${name} closed or withdrew it at 10:42 EAT.`, name }} onSaveMine={() => {}} onEditFirst={() => {}} onDiscard={() => {}} />);
+    expect(html).toContain(`This finding is no longer open: <bdi>${name}</bdi> closed or withdrew it at 10:42 EAT.`);
   });
 
   it('NFR-SEC-11 (M-4): the accepter in the two acceptance sentences sits inside <bdi>', () => {
@@ -137,8 +137,8 @@ describe('names in sentences (SFH-3, I-2, M-4)', () => {
 
   it('NFR-SEC-11 (SFH-3): the member\'s name in the closed-by sentence is inside <bdi>, so U+202E cannot reorder the time after it', () => {
     const name = 'Ev\u202Eil';
-    expect(renderToStaticMarkup(<FailureText text={`This finding was closed by ${name} at 10:42 EAT.`} name={name} />))
-      .toBe(`This finding was closed by <bdi>${name}</bdi> at 10:42 EAT.`);
+    expect(renderToStaticMarkup(<FailureText text={`This finding is no longer open: ${name} closed or withdrew it at 10:42 EAT.`} name={name} />))
+      .toBe(`This finding is no longer open: <bdi>${name}</bdi> closed or withdrew it at 10:42 EAT.`);
     expect(renderToStaticMarkup(<FailureText text="This finding is no longer open." />)).toBe('This finding is no longer open.');
   });
 });

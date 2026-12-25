@@ -346,7 +346,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
     expect(savedLabelled.answer).toBe('Partly compared');
   });
 
-  // An "Already in place" item prints the label of the version it was saved under, as the open and the
+  // An "Recorded as done" item prints the label of the version it was saved under, as the open and the
   // "Doesn't apply" items do. Saved under a version whose Done label differs from the running version's.
   const inPlaceSummary = () => {
     const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, answerLabels: { ...LABELS, done: 'Yes, today\'s words' } } : q])) };
@@ -355,30 +355,30 @@ describe('per-question wording in the working report and the documents (D4)', ()
   };
   const inPlaceLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.done}`;
 
-  it('walk I-1, ruling P112: an "Already in place" item carries the label of the version it was saved under', () => {
+  it('walk I-1, ruling P112: a "Recorded as done" item carries the label of the version it was saved under', () => {
     expect(inPlaceSummary().inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')!.text, questionWhenAnswered: false, answer: LABELS.done }]);
   });
 
-  it('ruling P113: an "Already in place" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
+  it('ruling P113: a "Recorded as done" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
     const older = { ...plain, questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
     const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', older]]) });
     expect(buildWorkingReportSummary(r, plain).inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording of Q-PP-12?', questionWhenAnswered: true, answer: 'Done' }]);
   });
 
-  it('walk I-1, ruling P112: the screen prints an "Already in place" item\'s saved-under label', () => {
+  it('walk I-1, ruling P112: the screen prints a "Recorded as done" item\'s saved-under label', () => {
     const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(inPlaceLine);
     expect(html).not.toContain('Yes, today&#x27;s words');
   });
 
-  it('walk I-1, ruling P112: the PDF prints an "Already in place" item\'s saved-under label', () => {
+  it('walk I-1, ruling P112: the PDF prints a "Recorded as done" item\'s saved-under label', () => {
     const text = summaryPage(inPlaceSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
     expect(text).toContain(inPlaceLine);
     expect(text).not.toContain('Yes, today\'s words');
   });
 
   // A "Doesn't apply" item carries the same Answer line, from the version it
-  // was saved under, and the same saved-under marker, as the open and "Already in place" items do.
+  // was saved under, and the same saved-under marker, as the open and "Recorded as done" items do.
   const naSummary = () => {
     const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, answerLabels: { ...LABELS, not_applicable: 'No longer applies, today\'s words' } } : q])) };
     const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', labelled('Q-PP-08', '0.0.1-fixture')]]) });

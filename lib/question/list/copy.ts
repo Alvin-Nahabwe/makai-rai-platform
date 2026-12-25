@@ -27,7 +27,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     /** The filter names what changed and since when. */
     reworded: 'Good practice changed since the decision',
     /** Where the unsaved text is kept. */
-    drafts: 'Not saved in this browser',
+    drafts: 'Unsaved changes in this browser',
   }),
   form: Object.freeze({
     label: 'Show questions',
@@ -85,7 +85,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     notSavable: (date: string): string => `your unsaved answer cannot be saved while this does not apply (kept in this browser until ${date} at the latest)`,
   }),
   /**
-   * Under the filter group, once storage has been read and this browser keeps none: the "Not saved in this browser"
+   * Under the filter group, once storage has been read and this browser keeps none: the "Unsaved changes in this browser"
    * option then shows no count. Not the decision form's noStorage line: a reader who may not write sees this one, so it
    * gives no order to save.
    */

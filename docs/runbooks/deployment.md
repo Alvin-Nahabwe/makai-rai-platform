@@ -1380,8 +1380,9 @@ steps 4 and 5. The migrator marks the earlier content version as no longer publi
 the app still serving was built for that version, so from the moment step 4 ends until the
 swap in step 5 it refuses three actions: saving a decision, withdrawing a decision and
 sealing a review. A person who presses Save sees "Not saved. Something went wrong on our side.
-Your text is still here. Select Retry." (the words of v0.11.0 and v0.12.0,
-`lib/decision/outcome/copy.ts:16`; v0.6.x showed "Not saved: the server had a problem. Your answer
+Your text is still here. Select Retry." (the words of v0.11.0 to v0.14.0; an app built from the copy
+after v0.14.0 says "We could not confirm that this was saved. Your text is still here. Select Retry. It
+will not save twice.", `lib/decision/outcome/copy.ts:16`; v0.6.x showed "Not saved: the server had a problem. Your answer
 is kept on this device. Retry."). Some pages also fail in that interval: with a 500
 `content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8), and with a 503
 under v0.6.0 (9.6). The working report page also answered 500 and only its download 503: seen under

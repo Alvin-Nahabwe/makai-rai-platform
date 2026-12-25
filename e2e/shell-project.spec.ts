@@ -445,7 +445,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       expect(Math.abs(t.y - out.y), 'one row').toBeLessThanOrEqual(0.5);
       expect(t.x).toBeGreaterThan(out.x + out.width);
       for (const b of [out, t]) expect(Math.min(b.width, b.height), 'a 44 px target').toBeGreaterThanOrEqual(44);
-      await expect(block(page)).not.toContainText('You can work on the stages in any order.');
+      await expect(block(page)).not.toContainText(/stages .*in any order/i);   // the project page's sentence and Home's
     }
     // The 70-character name wraps to several lines: measured and recorded, not held to the first view.
     for (const path of [projectPath(), questionPath()]) {

@@ -8,7 +8,7 @@
  */
 
 /** NFR-REL-09: the organisation's or the account's storage cap refused the file. */
-export const STORAGE_FULL_TEXT = "Your organisation's storage is full. Add a link instead.";
+export const STORAGE_FULL_TEXT = "Not uploaded. This file would go over your organisation's storage limit, or over your own limit for 24 hours. Add a link instead.";
 /** M-08: the session ended before the upload. */
 export const SIGNED_OUT_TEXT = 'Not uploaded. You have been signed out. Sign in again, then add the file again.';
 /** M-09: the role changed before the upload. */

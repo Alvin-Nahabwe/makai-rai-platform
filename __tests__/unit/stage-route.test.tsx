@@ -68,7 +68,7 @@ describe('All questions: a row per question on one line', () => {
     expect(rows.get('Q-PP-GATE-SENSITIVE')).toContain(`class="status-label">${STATUS_MARK_COPY.scope_answered('yes')}<`);
   });
 
-  it('a gated question reads the kit\'s "Does not apply (from your answer to the personal data question)"', () => {
+  it('a gated question reads the kit\'s "Does not apply (your team answered No to the personal data question)"', () => {
     const rows = rowsOf(render(data([row('Q-PP-13', { kind: 'not_applicable_by_gate', statusText: 'Does not apply' })])));
     expect(rows.get('Q-PP-13')).toContain(`class="status-label">${STATUS_MARK_COPY.does_not_apply}<`);
   });
@@ -173,9 +173,10 @@ describe('All questions: the page\'s head', () => {
     const defs: Record<string, string> = { done: TERM_DONE.definition, partly: TERM_PARTLY.definition, scope_answered: TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION.definition };
     const parts = tallyParts(tallyOfRows(ROWS, d.marks));
     expect(raw).toEqual(parts.map((p) => `${p.n} ${p.word}${defs[p.kind] ?? ''}${p.extra === null ? '' : ` ${p.extra}`}`));
-    // One source for the personal data question's words: the list copy.
-    expect(parts.map((p) => `${p.n} ${p.word}${p.extra === null ? '' : ` ${p.extra}`}`).join(', '))
-      .toBe(tallyWords(tallyOfRows(ROWS, d.marks)).replace(/\b1 answered\b/, STAGE_LIST_COPY.line.personalDataAnswered(1)));
+    // The kit's tally says the personal data question in the list copy's words.
+    const said = parts.map((p) => `${p.n} ${p.word}${p.extra === null ? '' : ` ${p.extra}`}`).join(', ');
+    expect(said).toBe(tallyWords(tallyOfRows(ROWS, d.marks)));
+    expect(said).toContain(STAGE_LIST_COPY.line.personalDataAnswered(1));
     // Each part's mark is the kit's shape alone at 16 px, beside its words; no hidden words.
     expect([...h.matchAll(/<li class="stage-route__tally-part">(<span data-term="[^"]+">)?<span class="stage-route__keep stage-route__lead"><svg class="ui-mark__shape" data-shape-kind="[a-z_]+" width="16"/g)]).toHaveLength(parts.length);
     expect(h.split('stage-route__tally-parts')[1].split('</ul>')[0]).not.toContain('ui-mark__words');
@@ -246,7 +247,7 @@ describe('All questions: the Show filter', () => {
     const labels = (h: string) => [...h.matchAll(/<input type="radio" name="show"[^>]*value="([a-z_]+)"[^>]*\/>([^<]*)<\/label>/g)].map((m) => [m[1], m[2]]);
     expect(labels(render(data(ROWS)))).toEqual([
       ['all', ' All 5'], ['no_decision', ' No decision 1'], ['shortfalls', ' Partly or not yet 1'], ['done_without_evidence', ' Done, no evidence attached 1'],
-      ['reworded', ' Good practice changed since the decision 1'], ['drafts', ' Not saved in this browser '],
+      ['reworded', ' Good practice changed since the decision 1'], ['drafts', ' Unsaved changes in this browser '],
     ]);
     const sealed = labels(render(data(ROWS, { changed: { sealNumber: 2, changedQuestions: ['Q-PP-16'], changedFindings: [] } })));
     expect(sealed.map((l) => l[0])).toContain('changed_since_seal');

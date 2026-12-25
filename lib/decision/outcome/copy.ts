@@ -7,13 +7,13 @@
 export const DECISION_OUTCOME_COPY = Object.freeze({
   save: Object.freeze({
     saving: 'Saving...',
-    slow: 'Still saving. The connection is slow. A copy of your text is kept in this browser.',
+    slow: 'Still saving. No reply yet. A copy of your text is kept in this browser.',
     /** M-02 when this browser can keep nothing (`storageUnavailable`): the sentence about the kept copy is dropped. */
-    slowNoStorage: 'Still saving. The connection is slow.',
-    connection: 'Not saved. The connection was lost. Your text is still here. Select Retry.',
+    slowNoStorage: 'Still saving. No reply yet.',
+    connection: 'We could not confirm that this was saved. Your text is still here. Select Retry. It will not save twice.',
     // True: a repeated request id is answered with the version it saved, never saved again (lib/data/decisions.ts idempotentWrite).
-    noReply: 'Not saved yet. We did not get a reply in time, so your decision may already be saved. Select Retry. It will not save twice.',
-    server: 'Not saved. Something went wrong on our side. Your text is still here. Select Retry.',
+    noReply: 'We did not get a reply in time, so we do not know whether your decision was saved. Select Retry. It will not save twice.',
+    server: 'We could not confirm that this was saved. Your text is still here. Select Retry. It will not save twice.',
     signedOut: 'Not saved. You have been signed out. Your text is kept in this browser. Sign in again to save it.',
     /** M-08 when this browser can keep nothing: the gate lines' shape, never "kept". */
     signedOutNoStorage: 'Not saved. You have been signed out. Copy your text before you sign in again: this browser cannot keep it.',

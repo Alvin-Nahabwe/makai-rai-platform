@@ -111,7 +111,7 @@ async function decide(baseURL: string, projectId: string, questionId: string, st
  * The full tally, at two digits: the project gets one real
  * decision of every kind (done, partly, not yet, not applicable, the personal data question at No, so two do not apply),
  * which raises real open findings; then, because the fixture stage has 24 questions, the counts are set in the page to
- * the two-digit numbers (9 done, 16 partly, 12 not yet, 1 not applicable, 2 do not apply, 1 answered, 13 no decision,
+ * the two-digit numbers (9 done, 16 partly, 12 not yet, 1 not applicable, 2 do not apply, 1 personal data question answered, 13 no decision,
  * 11 open findings) and, since the fixture has no overdue mitigation, an "1 overdue mitigation" count with its (i) is
  * cloned from the open-findings one. Returns the strip's measures.
  */
@@ -273,7 +273,7 @@ test('R4: the top strip at 1280 is one line of breadcrumb and one of tally, with
   await expect(def).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(def, 'focus leaving closes it').toBeHidden();
-  await expect(findings).toHaveAccessibleDescription(/A gap your team has noted/);
+  await expect(findings).toHaveAccessibleDescription(/Something to deal with: practices in a risk area/);
   // A status word's (i): "Partly" is defined, so it has one; a press opens its sentence.
   const partly = strip.getByRole('button', { name: QUESTION_COPY.frame.whatMeans('Partly') });
   await partly.click();
@@ -340,7 +340,7 @@ test('reflow: nothing scrolls sideways at 320 by 640 with a 27-word heading, bot
   await shot(page, info, 'frame-320x640');
 });
 
-test('guidance: the risk areas sit under Why this is asked as links to their cards, and Ways teams address this opens in place from one folded control', async ({ page, baseURL }) => {
+test('guidance: the risk areas sit under Why this is asked as links to their cards, and Suggested controls opens in place from one folded control', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openQuestion(page, 'assessor', Q, baseURL!);
   const aside = page.locator('aside[data-region="guidance"]');
@@ -348,7 +348,7 @@ test('guidance: the risk areas sit under Why this is asked as links to their car
   const ways = aside.locator('details.question-content__ways');
   await expect(ways).not.toHaveAttribute('open', /.*/);
   await expect(page.locator('.suggested-controls__group').first()).toBeHidden();
-  await aside.locator('summary', { hasText: /^Ways teams address this \(\d+\)$/ }).click();
+  await aside.locator('summary', { hasText: /^Suggested controls \(\d+\)$/ }).click();
   await expect(ways).toHaveAttribute('open', '');
   await expect(ways.locator('.suggested-controls__group').first()).toBeVisible();
   await expect(page.locator('.suggested-controls__group')).toHaveCount(await ways.locator('.suggested-controls__group').count());

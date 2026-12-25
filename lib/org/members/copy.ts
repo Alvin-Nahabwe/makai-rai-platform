@@ -16,7 +16,7 @@ export type MemberRoleWords = Readonly<Record<OrgRole, MemberRoleWord>>;
 
 export const MEMBERS_COPY = Object.freeze({
   /** Shown while any write waits longer than usual. */
-  stillSaving: 'Still saving. The connection is slow.',
+  stillSaving: 'Still saving. No reply yet.',
   /**
    * A lost reply or no reply in time: one sentence per action, the same for both kinds. Each of
    * the first five is sent again with the same request id when pressed again unchanged, so "twice" is true of it.
@@ -47,7 +47,7 @@ export const MEMBERS_COPY = Object.freeze({
     /** The person leaving is the last Owner. */
     lastOwnerLeaving: 'You are the only Owner with an active account. Make someone else an Owner before you leave.',
     rateLimited: 'Not saved. Too many requests or invitations. Try again later.',
-    forbidden: 'Not saved. Your role in this organisation no longer allows this. Ask an Owner or Admin.',
+    forbidden: 'Not saved. Your role in this organisation does not allow this. Ask an Owner.',
     notFound: 'Not saved. That member or invitation is no longer here, or you no longer have access to this organisation. Reload the page.',
     alreadyMember: 'This person is already a member of this organisation.',
     notPending: 'That invitation is no longer open. It was accepted, cancelled or replaced by a newer one, or it has expired. Reload the page.',
@@ -58,7 +58,7 @@ export const MEMBERS_COPY = Object.freeze({
     caption: 'Members',
     columns: Object.freeze({ name: 'Name', role: 'Role', actions: 'Actions' }),
     you: ' (you)',
-    copiedLink: ' account created from a copied link',
+    copiedLink: ' account created after the inviter asked to see the invitation link',
     roleFor: (name: string): string => `Role for ${name}`,
     changeRole: 'Change role',
     changeRoleFor: (name: string): string => `Change role for ${name}`,

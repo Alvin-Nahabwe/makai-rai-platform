@@ -76,7 +76,7 @@
   line-height: var(--line-height-body);
 }
 
-/* "Ways teams address this (n)": one folded control, the list opening in place. */
+/* "Suggested controls (n)": one folded control, the list opening in place. */
 .question-content__ways {
   border-block-start: 1px solid var(--color-border-container);
 }

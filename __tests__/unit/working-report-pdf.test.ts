@@ -202,7 +202,7 @@ describe('page 1, "Where this project stands"', () => {
     expect(WORKING_REPORT_PAGE.questionWhenAnswered).toBe('Question as worded when answered');
   });
 
-  it('ruling P113: an "Already in place" item saved under other wording is marked on its title line, with the saved-under stem; one saved under today\'s wording is not', () => {
+  it('ruling P113: a "Recorded as done" item saved under other wording is marked on its title line, with the saved-under stem; one saved under today\'s wording is not', () => {
     const today = running.questions.get('Q-PP-12')!.text;
     const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
     const done = (contents?: Map<string, typeof running>) => composeWorkingReport(

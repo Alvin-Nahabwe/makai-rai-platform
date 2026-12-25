@@ -323,7 +323,7 @@ describe('fix round 3', () => {
 });
 
 describe('the guidance aside', () => {
-  it('What good looks like, Why this is asked, the risk areas under it as linked labels (name, then code in small type), then Ways teams address this as one folded details with the list inside', async () => {
+  it('What good looks like, Why this is asked, the risk areas under it as linked labels (name, then code in small type), then Suggested controls as one folded details with the list inside', async () => {
     const html = await render();
     const aside = between(html, '<aside', '</aside>');
     const at = (s: string) => aside.indexOf(s);
@@ -336,7 +336,7 @@ describe('the guidance aside', () => {
     expect(aside).not.toContain('Principle:');
     const details = between(aside, '<details class="question-content__ways"', '</details>');
     expect(details).not.toMatch(/<details[^>]*\bopen\b/);
-    expect(details).toMatch(/<summary class="question-content__ways-summary"><svg class="ui-icon"[\s\S]*?<\/svg>Ways teams address this \(\d+\)<\/summary>/);
+    expect(details).toMatch(/<summary class="question-content__ways-summary"><svg class="ui-icon"[\s\S]*?<\/svg>Suggested controls \(\d+\)<\/summary>/);
     expect(details).toContain('the list');
     // No second copy of the list, and no section of its own outside the aside.
     expect(html.split('the list')).toHaveLength(2);
@@ -349,7 +349,7 @@ describe('the guidance aside', () => {
     const aside = between(html, '<aside', '</aside>');
     expect(aside).not.toContain('Risk areas');
     expect(aside).not.toContain('<details');
-    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('Suggested controls');
   });
 
   it('coordinator\'s ruling on review S1a-4: the writer\'s finding link is in the decision card\'s foot, after the form; none in the guidance column and no separate Findings section for a writer', async () => {
@@ -377,7 +377,7 @@ describe('the frame states', () => {
     expect(html).toMatch(new RegExp(`<p class="question-frame__code">${id} · [^<]*</p><p data-does-not-apply="true" class="question-frame__does-not-apply"><svg class="ui-mark__shape"[^>]*>[\\s\\S]*?</svg>${sentence}</p>`));
     const css = readFileSync('components/question/workspace.css', 'utf8');
     expect(css).toMatch(/\.question-frame__does-not-apply \{[^}]*color: var\(--color-ink\);[^}]*font-weight: var\(--font-weight-semibold\);/);
-    for (const gone of ['<form', 'data-region="answer-form"', 'data-region="current-decision"', 'data-suggested-controls', 'Ways teams address this']) expect(html, gone).not.toContain(gone);
+    for (const gone of ['<form', 'data-region="answer-form"', 'data-region="current-decision"', 'data-suggested-controls', 'Suggested controls']) expect(html, gone).not.toContain(gone);
     expect(html.indexOf('data-does-not-apply')).toBeLessThan(html.indexOf('data-region="way-on"'));
     const open = await render(at('yes'));
     for (const back of ['<form', 'data-suggested-controls']) expect(open, back).toContain(back);
@@ -490,7 +490,7 @@ describe('a question no control covers', () => {
     const html = await renderOn('Q-PP-02');
     expect(sentences(html)).toBe(1);
     expect(between(html, '<aside', '</aside>')).toContain(FINDINGS_COPY.areas.noControlCovers);
-    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('Suggested controls');
     expect(html).not.toContain('data-suggested-controls');
   });
 
@@ -505,7 +505,7 @@ describe('a question no control covers', () => {
               const html = await renderOn('Q-PP-02', { current, historyCount: 2, ...viewer, openFinding, gateAnswer });
               const at = `${status}, answered on ${semver}, ${JSON.stringify(viewer)}, open finding ${openFinding !== null}, gate ${gateAnswer}`;
               expect(sentences(html), at).toBe(1);
-              expect(html, at).not.toContain('Ways teams address this');
+              expect(html, at).not.toContain('Suggested controls');
             }
           }
         }
@@ -516,7 +516,7 @@ describe('a question no control covers', () => {
   it('the page of a question a control covers keeps the list and has no sentence', async () => {
     const html = await renderOn('Q-PP-01');
     expect(sentences(html)).toBe(0);
-    expect(html).toContain('Ways teams address this (');
+    expect(html).toContain('Suggested controls (');
     expect(html).toContain('data-suggested-controls');
   });
 
@@ -525,6 +525,6 @@ describe('a question no control covers', () => {
     const html = await renderOn('Q-PP-02');
     expect(html).toContain('data-does-not-apply');
     expect(sentences(html)).toBe(0);
-    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('Suggested controls');
   });
 });

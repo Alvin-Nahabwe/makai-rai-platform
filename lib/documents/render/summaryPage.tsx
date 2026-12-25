@@ -118,7 +118,6 @@ export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: s
       case 'controls': return (
         <View key={n} style={local.areaControls} wrap={false}>
           <Text style={local.ways}>{print(FINDINGS_COPY.finding.ways)}</Text>
-          <Text style={local.fact}>{`${W.controls}:`}</Text>
           {b.controls.map((c, k) => (
             <Text key={`c${k}`} style={local.control}>
               {print(c.label)}
@@ -158,7 +157,7 @@ export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: s
         if (b.place !== '') lines.push(b.place);
         break;
       case 'controls':
-        lines.push('', FINDINGS_COPY.finding.ways, `${W.controls}:`);
+        lines.push('', FINDINGS_COPY.finding.ways);
         for (const c of b.controls) lines.push(c.label, ...(c.notebookUrl === null ? [] : [`${W.hasNotebook}: ${c.notebookUrl}`]));
         break;
     }

@@ -7,7 +7,7 @@ import { QUESTION_COPY } from '@/lib/question/copy';
  * block and the bar context are server components (components/layout/ShellProject.tsx), so none of these words reach a
  * browser bundle; lib/shell/copy.ts holds the words the client shell shows.
  *
- * The block carries no stage sentence: the project page's own ("You can work on the stages in any order.") stays on that
+ * The block carries no stage sentence: the project page's own ("The stages can be done in any order.") stays on that
  * page, so the three stage lines fit a laptop's first view. The stage names are
  * the stage list's; "All questions" is the question page's link. The state lines give counts in words, no percentage,
  * no total across stages.

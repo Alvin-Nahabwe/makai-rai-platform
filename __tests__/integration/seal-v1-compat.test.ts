@@ -26,7 +26,8 @@ interface ChangedField { output: number; fieldId: string; label: string; text: s
  * it here; a field that prints what v0.12.0 printed fails the test, so an entry cannot stay after its reason is gone.
  */
 const CHANGED_SINCE: readonly ChangedField[] = [
-  // Step 0, R4: a member who accepted a risk is named with the organisation role stored at the time. Outputs 2 and 3 name an outside role alone.
+  // Step 0, R4: a member who accepted a risk is named with the organisation role stored at the time. Outputs 2 and 3 name an outside
+  // role alone; they change with output 0 in the sentence that says who entered an outside body's decision (the owner's approved wordings, item 17).
   { output: 0, fieldId: 'MP-06', label: 'Accepted risks', text: [
     '1. Finding on the question: Have you identified all stakeholders who are directly or indirectly affected by the AI system? (Q-PP-03)',
     'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time',
@@ -35,8 +36,20 @@ const CHANGED_SINCE: readonly ChangedField[] = [
     '',
     '2. Fixture title 7',
     'Accepted by: Ethics committee',
-    'Recorded by Fixture seal1 owner 0 as a decision of the ethics committee. The ethics committee did not enter it in the platform.',
+    'Entered by Fixture seal1 owner 0 as a decision of the ethics committee. The platform does not record whether the ethics committee saw this entry.',
     'Reason: Fixture reason 8',
+  ].join('\n') },
+  { output: 3, fieldId: 'MP-06', label: 'Accepted risks', text: [
+    '1. Fixture title 14',
+    'Accepted by: Ethics committee',
+    'Entered by Fixture seal1 owner 0 as a decision of the ethics committee. The platform does not record whether the ethics committee saw this entry.',
+    'Reason: Fixture reason 15',
+  ].join('\n') },
+  { output: 2, fieldId: 'MC-25', label: 'Risks the team accepted', text: [
+    '1. Fixture title 14',
+    'Accepted by: Ethics committee',
+    'Entered by Fixture seal1 owner 0 as a decision of the ethics committee. The platform does not record whether the ethics committee saw this entry.',
+    'Reason: Fixture reason 15',
   ].join('\n') },
   // Step 0, R5: the findings part opens with a sentence, and MC-23 has a new label.
   { output: 1, fieldId: 'DC-23', label: "Could the dataset's make-up harm future uses? Which bias checks were run, and what did they show?", text: [
@@ -54,18 +67,29 @@ const CHANGED_SINCE: readonly ChangedField[] = [
   ].join('\n') },
 ];
 
+type ChangedLine = { page: number; line: number; was: string; is: string };
 /**
- * The one PDF line a changed field alters where it moves nothing else: every other line of every page is compared exactly. Keyed as `output` above.
+ * The PDF lines a changed field alters where it moves nothing else: every other line of every page is compared exactly. Keyed as `output` above.
  */
-const CHANGED_LINE: Readonly<Record<number, { page: number; line: number; was: string; is: string }>> = {
-  0: { page: 1, line: 11, was: 'Accepted by: Fixture seal1 owner 0', is: 'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time' },
+const CHANGED_LINES: Readonly<Record<number, readonly ChangedLine[]>> = {
+  0: [
+    { page: 1, line: 11, was: 'Accepted by: Fixture seal1 owner 0', is: 'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time' },
+    { page: 1, line: 17, was: 'Recorded by Fixture seal1 owner 0 as a decision of the ethics committee. The ethics committee did not enter it in ', is: 'Entered by Fixture seal1 owner 0 as a decision of the ethics committee. The platform does not record whether the ' },
+    { page: 1, line: 18, was: 'the platform.', is: 'ethics committee saw this entry.' },
+  ],
+  3: [
+    { page: 0, line: 33, was: 'Recorded by Fixture seal1 owner 0 as a decision of the ethics committee. The ethics committee did not enter it in ', is: 'Entered by Fixture seal1 owner 0 as a decision of the ethics committee. The platform does not record whether the ' },
+    { page: 0, line: 34, was: 'the platform.', is: 'ethics committee saw this entry.' },
+  ],
 };
 
-/** The v0.12.0 pages of `o` with `change`'s one line put in place of the old, which must stand there and nowhere else. */
-function expectedPages(o: Seal1Output, change: { page: number; line: number; was: string; is: string }): string[][] {
-  const at = o.pages.flatMap((runs, page) => runs.flatMap((run, line) => (run === change.was ? [{ page, line }] : [])));
-  expect(at, 'the changed line stands once in the v0.12.0 pages').toEqual([{ page: change.page, line: change.line }]);
-  return o.pages.map((runs) => runs.map((run) => (run === change.was ? change.is : run)));
+/** The v0.12.0 pages of `o` with each of `changes` put in place of the old line, which must stand there and nowhere else. */
+function expectedPages(o: Seal1Output, changes: readonly ChangedLine[]): string[][] {
+  return changes.reduce<string[][]>((pages, change) => {
+    const at = pages.flatMap((runs, page) => runs.flatMap((run, line) => (run === change.was ? [{ page, line }] : [])));
+    expect(at, 'the changed line stands once in the v0.12.0 pages').toEqual([{ page: change.page, line: change.line }]);
+    return pages.map((runs) => runs.map((run) => (run === change.was ? change.is : run)));
+  }, o.pages);
 }
 
 /**
@@ -170,7 +194,7 @@ describe.each<FixtureSemver>(['0.0.1-fixture', '0.0.3-fixture'])('a v0.12.0 /1 s
       expect(got.resolved, at).toEqual(expected.resolved);
       expect(got.plainText, at).toBe(expected.plainText);
       if (changes.length === 0) expect(got.pages, at).toEqual(o.pages);
-      else if (CHANGED_LINE[i] !== undefined) expect(got.pages, at).toEqual(expectedPages(o, CHANGED_LINE[i]));
+      else if (CHANGED_LINES[i] !== undefined) expect(got.pages, at).toEqual(expectedPages(o, CHANGED_LINES[i]));
       else {
         expect(pdfWords(got.pages), at).toEqual(expectedPdfWords(o, changes));
         expect(got.pages.map((page) => page[0]), `${at}: the first line of each page`).toEqual(PAGE_STARTS[i]);

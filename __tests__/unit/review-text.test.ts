@@ -62,7 +62,7 @@ describe('review text', () => {
   });
 
   it('UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS', () => {
-    expect(SEAL_STATUS).toEqual({ sending: 'Sealing...', slow: 'Still sealing. The connection is slow.', lost: REVIEW_COPY.confirm.lost });   // C4 ruling on hunter H1 (M-06 pattern)
+    expect(SEAL_STATUS).toEqual({ sending: 'Sealing...', slow: 'Still sealing. No reply yet.', lost: REVIEW_COPY.confirm.lost });   // C4 ruling on hunter H1 (M-06 pattern)
     expect(sealAgainLabel(3)).toBe('Seal again as seal 3');
   });
 

@@ -426,7 +426,7 @@ describe('S-12 status line and conflict view', () => {
   it('C4 (Q18 (a)): when this browser can keep nothing, the slow line drops "A copy of your text is kept in this browser."', () => {
     const S = DECISION_OUTCOME_COPY.save;
     const h = renderToStaticMarkup(<SaveStatus status={{ id: 'M-02', text: S.slow, live: 'polite', next: 'none' }} draftSavedAt={null} storageUnavailable />);
-    expect(/role="status"[^>]*>([^<]*)</.exec(h)?.[1]).toBe('Still saving. The connection is slow.');
+    expect(/role="status"[^>]*>([^<]*)</.exec(h)?.[1]).toBe('Still saving. No reply yet.');
     expect(h).not.toContain('kept');
     expect(h).toContain(DECISION_FORM_COPY.noStorage);   // the no-storage line beside it, as before
   });
@@ -436,7 +436,7 @@ describe('S-12 status line and conflict view', () => {
     const out = renderToStaticMarkup(<SaveStatus status={{ id: 'M-08', text: S.signedOut, live: 'assertive', next: 'sign_in' }} draftSavedAt={null} storageUnavailable={false} />);
     expect(/role="alert"[^>]*>([^<]*)</.exec(out)?.[1]).toBe('Not saved. You have been signed out. Your text is kept in this browser. Sign in again to save it.');
     const slow = renderToStaticMarkup(<SaveStatus status={{ id: 'M-02', text: S.slow, live: 'polite', next: 'none' }} draftSavedAt={null} storageUnavailable={false} />);
-    expect(/role="status"[^>]*>([^<]*)</.exec(slow)?.[1]).toBe('Still saving. The connection is slow. A copy of your text is kept in this browser.');
+    expect(/role="status"[^>]*>([^<]*)</.exec(slow)?.[1]).toBe('Still saving. No reply yet. A copy of your text is kept in this browser.');
   });
 
   it('UX-28 M-10: the conflict view shows both reasons, who saved, and the three actions', () => {

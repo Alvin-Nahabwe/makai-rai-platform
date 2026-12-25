@@ -55,8 +55,8 @@ function listedGroups(props: SuggestedControlsProps): ReturnType<typeof controls
 }
 
 /**
- * The number n of cards `SuggestedControls` shows for these props. The S-12 page calls it for the in-page link "Ways teams
- * address this (n)" and to leave the section out at 0 (the gate). The slot itself shows no count line: the link carries the number.
+ * The number n of cards `SuggestedControls` shows for these props. The S-12 page calls it for the in-page link "Suggested
+ * controls (n)" and to leave the section out at 0 (the gate). The slot itself shows no count line: the link carries the number.
  */
 export function suggestionCount({ contentSemver, questionId, tickedOptions }: SuggestedControlsProps): number {
   const { first, rest } = listedGroups({ contentSemver, questionId, tickedOptions });
@@ -64,11 +64,11 @@ export function suggestionCount({ contentSemver, questionId, tickedOptions }: Su
 }
 
 /**
- * "Ways teams address this" on S-12 (UX-08, UX-13): the controls mapped to the question, shown before any answer. A
+ * "Suggested controls" on S-12 (UX-08, UX-13): the controls mapped to the question, shown before any answer. A
  * slot of its screen: the screen's owner renders it. A server component
- * with no script. The gate shows none (FR-SUG-02), nor does a question no control covers. The shell names its region with its own heading, "Ways teams address
- * this", with no count (the "(8)" beside it in the wireframe is a note marker), so the slot starts with its one line of
- * introduction; the number of cards is in the content region's link "Ways teams address this (n)".
+ * with no script. The gate shows none (FR-SUG-02), nor does a question no control covers. The shell names its region with its own heading, "Suggested
+ * controls", with no count (the "(8)" beside it in the wireframe is a note marker), so the slot starts with its one line of
+ * introduction; the number of cards is in the content region's link "Suggested controls (n)".
  */
 export function SuggestedControls({ contentSemver, questionId, tickedOptions }: SuggestedControlsProps): ReactElement | null {
   const c = loadContent(contentSemver);

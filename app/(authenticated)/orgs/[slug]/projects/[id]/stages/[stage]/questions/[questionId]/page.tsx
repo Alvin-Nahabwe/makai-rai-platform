@@ -55,7 +55,7 @@ function openFindingsOf(stage: StagePageData, questionId: string): number {
   return row.openFindings;
 }
 
-/** n in "Ways teams address this (n)": `suggestionCount`. At 0 (the personal data question, or one no control covers) there is no list. */
+/** n in "Suggested controls (n)": `suggestionCount`. At 0 (the personal data question, or one no control covers) there is no list. */
 function countFor(data: QuestionPanelData): number {
   return suggestionCount({ contentSemver: data.contentSemver, questionId: data.question.id, tickedOptions: data.current?.optionsInPlace ?? [] });
 }
@@ -95,7 +95,7 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  *  4. a reader's reading regions; the seal note (only for a question in a seal); the decision slot (components/question/
  *     DecisionSlot.tsx: the decision card for a person who may record, nothing for a reader; on a switched-off question no
  *     form, only the stored answer and the way on); a reader's way on;
- *  5. the guidance aside (with the risk areas and the folded list of ways teams address this, or, for a question no
+ *  5. the guidance aside (with the risk areas and the folded list of suggested controls, or, for a question no
  *     control covers, the sentence that says so); the finding link is no longer here: a writer's is in the decision card,
  *     a Reviewer's under the reading view's decision;
  *  6. the route column (`route`).

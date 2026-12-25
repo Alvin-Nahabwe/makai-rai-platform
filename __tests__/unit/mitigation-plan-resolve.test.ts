@@ -331,7 +331,7 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
   it('FR-DOC-02 FR-DOC-05 (C#273, C#274, C#328, C#331, C#347, C#359, C#360, C#362): the other settled lines of a new document', () => {
     expect(NOT_RECORDED_AT_ISSUE).toBe('Not recorded: this stage had no seal when the document was issued');
     expect(PROJECT_MARK).toBe('From the project details on the day of issue. Not part of the sealed record.');
-    expect(outsideRoleLine('Amina N.', 'Ethics committee')).toBe('Recorded by Amina N. as a decision of the ethics committee. The ethics committee did not enter it in the platform.');
+    expect(outsideRoleLine('Amina N.', 'Ethics committee')).toBe('Entered by Amina N. as a decision of the ethics committee. The platform does not record whether the ethics committee saw this entry.');
     const r = resolve({
       findings: [
         { title: 'Open one' },
@@ -351,7 +351,7 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
     const mp6 = text(r, 'MP-06') as string;
     expect(mp6).toContain('To be checked again on: 15 Jan 2027');
     expect(mp6).toContain('Notes from the last check: Check the new register.');
-    expect(mp6).toContain('Recorded by Owen O. as a decision of the data-access committee. The data-access committee did not enter it in the platform.');
+    expect(mp6).toContain('Entered by Owen O. as a decision of the data-access committee. The platform does not record whether the data-access committee saw this entry.');
     expect(mp6).not.toMatch(/Look again on|\nNote:/);
     expect(text(r, 'MP-05')).toContain('Evidence that it is done: file audit.pdf (fingerprint abab abab ... abab)');
   });
@@ -371,8 +371,8 @@ describe('the two lines the coordinator ruled after the review of part (b) (14 N
 
   it('FR-DOC-02 D7: an outside role of "other" is "another body"; every other role keeps its name', () => {
     const risk = (role: 'other' | 'supervisor') => text(resolve({ findings: [{ state: 'closed_accepted_risk', risk: { acceptedBy: { kind: 'outside_role', role } } }] }), 'MP-06') as string;
-    expect(risk('other')).toContain('Recorded by Owen O. as a decision of another body. That body did not enter it in the platform.');
-    expect(risk('supervisor')).toContain('Recorded by Owen O. as a decision of the supervisor. The supervisor did not enter it in the platform.');
+    expect(risk('other')).toContain('Entered by Owen O. as a decision of another person or body. The platform does not record whether they saw this entry.');
+    expect(risk('supervisor')).toContain('Entered by Owen O. as a decision of the supervisor. The platform does not record whether the supervisor saw this entry.');
   });
 });
 

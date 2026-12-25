@@ -7,7 +7,8 @@ import { MANIFEST_PATH, type FixtureManifest } from './fixtures/manifest';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { REVIEW_COPY } from '../lib/review/copy';
 import { termPattern } from '../lib/vocabulary/firstUse';
-import { TERM_SEAL } from '../lib/vocabulary/terms';
+import { TERM_SEAL, TERM_STAGE_REVIEW } from '../lib/vocabulary/terms';
+import type { DefinedEntry } from '../lib/vocabulary/types';
 
 /**
  * SRS FR-DOC-09 clause 10: the seal step on the stage page (S-11), for the fixture organisation's seats of
@@ -46,11 +47,11 @@ const step = (page: Page) => page.locator('.seal-step');
 
 /**
  * The vocabulary rule (lib/vocabulary/firstUse.ts; e2e/vocabulary-first-use.spec.ts): the stage
- * page's first visible whole-word use of "seal" in `main` outside `nav` is the seal step's, marked as the term, with the
- * vocabulary's own sentence in a toggletip in the same line.
+ * page's first visible whole-word use of the term ("seal" unless another is given) in `main` outside `nav` is the seal step's,
+ * marked as the term, with the vocabulary's own sentence in a toggletip in the same line.
  */
-async function expectSealDefinedAtFirstUse(page: Page, label: string): Promise<void> {
-  const first = await page.evaluate(({ source, definition }) => {
+async function expectTermDefinedAtFirstUse(page: Page, label: string, of: DefinedEntry = TERM_SEAL): Promise<void> {
+  const first = await page.evaluate(({ id, source, definition }) => {
     const re = new RegExp(source, 'iu');
     const main = document.querySelector('main');
     if (main === null) return 'no main';
@@ -60,15 +61,15 @@ async function expectSealDefinedAtFirstUse(page: Page, label: string): Promise<v
       if (el === null || el.closest('nav, [data-definition]') !== null || !el.checkVisibility({ visibilityProperty: true })) continue;
       if (!re.test(n.textContent ?? '')) continue;
       const line = el.closest('p');
-      const tips = line === null ? [] : [...line.querySelectorAll('.ui-term-tip [data-definition="seal"]')];
-      return { inStep: el.closest('.seal-step') !== null, termed: el.closest('[data-term="seal"]') !== null, defined: tips.some((d) => d.textContent === definition) };
+      const tips = line === null ? [] : [...line.querySelectorAll(`.ui-term-tip [data-definition="${id}"]`)];
+      return { inStep: el.closest('.seal-step') !== null, termed: el.closest(`[data-term="${id}"]`) !== null, defined: tips.some((d) => d.textContent === definition) };
     }
-    return 'no use of seal';
-  }, { source: termPattern(TERM_SEAL.term).source, definition: TERM_SEAL.definition });
+    return `no use of ${id}`;
+  }, { id: of.id, source: termPattern(of.term).source, definition: of.definition });
   expect(first, label).toEqual({ inStep: true, termed: true, defined: true });
 }
 
-test('G2: an Assessor asks on the stage page; the step reads Review opened · waiting for an Owner, Admin or Reviewer to seal; a Reviewer then sees Seal this stage', async ({ page, baseURL }) => {
+test('G2: an Assessor asks on the stage page; the step reads This stage has a stage review to seal; a Reviewer then sees Seal this stage', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const p = await newProject(baseURL!);
 
@@ -83,7 +84,7 @@ test('G2: an Assessor asks on the stage page; the step reads Review opened · wa
   const ask = page.getByRole('button', { name: C.ask });
   await expect(ask).toBeVisible();
   await expectNoSeriousA11yViolations(page, 'S-11 seal step, assessor before asking');
-  await expectSealDefinedAtFirstUse(page, 'assessor, ask');
+  await expectTermDefinedAtFirstUse(page, 'assessor, ask', TERM_STAGE_REVIEW);
   // By keyboard: focus the button and press Enter.
   await ask.focus();
   await page.keyboard.press('Enter');
@@ -96,14 +97,14 @@ test('G2: an Assessor asks on the stage page; the step reads Review opened · wa
   await page.reload();
   await expect(step(page).getByText(C.waiting, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: C.ask })).toHaveCount(0);
-  await expectSealDefinedAtFirstUse(page, 'assessor, waiting');
+  for (const of of [TERM_SEAL, TERM_STAGE_REVIEW]) await expectTermDefinedAtFirstUse(page, 'assessor, waiting', of);
 
   await signIn(page, 'reviewer');
   await page.goto(stagePage(p.id));
   const seal = page.getByRole('link', { name: C.seal });
   await expect(seal).toBeVisible();
   await expect(step(page).getByText(C.waiting)).toHaveCount(0);
-  await expectSealDefinedAtFirstUse(page, 'reviewer, seal');
+  await expectTermDefinedAtFirstUse(page, 'reviewer, seal');
   await seal.click();
   await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}\/seal$/);
 });
@@ -126,9 +127,9 @@ test('a Viewer sees no seal action on the stage page', async ({ page, baseURL })
   }
   await page.reload();
   await expect(step(page).getByText(C.waiting, { exact: true })).toBeVisible();
-  // No control: the only button is the (i) beside "seal", which opens the word's definition.
+  // No control: the only buttons are the (i) of "seal" and of "stage review", which open the words' definitions.
   await expect(step(page).locator('button:not(.ui-term-tip__button)')).toHaveCount(0);
-  await expectSealDefinedAtFirstUse(page, 'viewer, waiting');
+  await expectTermDefinedAtFirstUse(page, 'viewer, waiting');
   await expect(step(page).getByRole('link')).toHaveCount(0);
   for (const name of [C.ask, C.seal, C.openAndSeal]) await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 });
@@ -138,11 +139,11 @@ test('design §8: an Owner opens and seals in one step, landing on the review\'s
   const p = await newProject(baseURL!);
   await signIn(page, 'owner');
   await page.goto(stagePage(p.id));
-  await expectSealDefinedAtFirstUse(page, 'owner, open and seal');
+  await expectTermDefinedAtFirstUse(page, 'owner, open and seal');
   await page.getByRole('button', { name: C.openAndSeal }).click();
   await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}\/seal$/);
   // Back on the stage page, the review is open: the Owner now sees Seal this stage.
   await page.goto(stagePage(p.id));
   await expect(page.getByRole('link', { name: C.seal })).toBeVisible();
-  await expectSealDefinedAtFirstUse(page, 'owner, seal');
+  await expectTermDefinedAtFirstUse(page, 'owner, seal');
 });

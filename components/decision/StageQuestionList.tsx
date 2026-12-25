@@ -42,7 +42,7 @@ export type StageQuestionListProps = {
  * S-11's filter group and question list (W-2 notes 2 to 5; UX-26; 7.4.1 "Offline or slow"), drawn as the route's line. The
  * server renders the rows of the chosen filter, so the page works without scripts; here the filter changes without a page
  * load, and this account's drafts in this browser are read from storage to mark their rows ("not saved yet", "kept in this
- * browser until <date>") and to fill the "Not saved in this browser" filter. Those whose Save was pressed go to `SaveAll`,
+ * browser until <date>") and to fill the "Unsaved changes in this browser" filter. Those whose Save was pressed go to `SaveAll`,
  * where one is given: it sends them (lib/question/saveAll.ts), and each result shows on its row here. Filter
  * addresses carry only the filter key (NFR-PRIV-04). Each question is a row of components/question/RouteLine.tsx, its
  * status in words beside its mark, never colour alone (UX-06); on the page each filter is a native radio styled as a chip
@@ -99,7 +99,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
   const activeLabel = p.filters.find((f) => f.key === show)?.label ?? L.filters.all;
   // Display only: storage has been read (drafts is set) and this browser keeps no draft store, so no count is shown.
   const noStorage = drafts !== null && store === null;
-  // Display only: a filter's count, or none on "Not saved in this browser" until storage is read or where there is none.
+  // Display only: a filter's count, or none on "Unsaved changes in this browser" until storage is read or where there is none.
   const countOf = (f: StageFilter): string => (f === 'drafts' && (drafts === null || noStorage) ? '' : String(counts[f]));
 
   // One question as the line shows it (markup only). In the column, the open question is "You are here" and the next one

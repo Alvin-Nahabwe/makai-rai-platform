@@ -51,7 +51,7 @@ const render = (over: Over = {}): string => renderToStaticMarkup(
 describe('StageEnd (design G3)', () => {
   it('a button whose words mark a term holds them in one element, so the button\'s flex gap does not double the spaces round the term (Task 5 plain fix)', () => {
     const h = render();
-    for (const words of ['Open the working report', 'Start In-processing']) {
+    for (const words of ['Open the working report', 'Go to In-processing']) {
       const at = h.indexOf(words.split(' ')[0]);
       const button = /<a[^>]*class="[^"]*ui-button[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
       const found = [...h.matchAll(button)].map((m) => m[1]).find((inner) => inner.replace(/<[^>]+>/g, '') === words);
@@ -63,9 +63,9 @@ describe('StageEnd (design G3)', () => {
 
   it('leads with where the project stands and the draft line, then the stage\'s tally in words', () => {
     const h = render();
-    expect(h).toMatch(/<h1[^>]*>Here is where your project stands<\/h1>/);
+    expect(h).toMatch(/<h1[^>]*>Here is where this stage stands<\/h1>/);
     expect(h).toContain(draftLine(TAKEN));
-    expect(h.indexOf(draftLine(TAKEN))).toBeGreaterThan(h.indexOf('Here is where your project stands'));
+    expect(h.indexOf(draftLine(TAKEN))).toBeGreaterThan(h.indexOf('Here is where this stage stands'));
     expect(h).toContain('3 questions');
     expect(h).toContain('2\u00A0done');
     expect(h).toContain('1\u00A0no');
@@ -78,37 +78,37 @@ describe('StageEnd (design G3)', () => {
     expect(h.match(/ui-button--primary/g)).toHaveLength(1);
   });
 
-  it('a person who may record is offered Start <next stage>, the next stage in order', () => {
+  it('a person who may record is offered Go to <next stage>, the next stage in order', () => {
     const h = render();
-    expect(h).toMatch(/<a class="ui-button ui-button--secondary" href="\/orgs\/acme\/projects\/p1\/stages\/in-processing"><span class="stage-end__label">Start <span data-term="stage-2">In-processing<\/span><\/span><\/a>/);
+    expect(h).toMatch(/<a class="ui-button ui-button--secondary" href="\/orgs\/acme\/projects\/p1\/stages\/in-processing"><span class="stage-end__label">Go to <span data-term="stage-2">In-processing<\/span><\/span><\/a>/);
     // The vocabulary defines the stage's name at first use, in the same line as the link.
     expect(h).toMatch(/<\/a> <span class="ui-definition" data-definition="stage-2">Training and testing the model/);
     expect(render({ stage: 'in-processing' })).toContain('href="/orgs/acme/projects/p1/stages/post-processing"');
   });
 
-  it('ruling O1: a role that cannot record is offered View <next stage> at the same address, never Start', () => {
+  it('ruling O1: a role that cannot record is offered View <next stage> at the same address, never Go to', () => {
     const h = render({ canWrite: false });
     expect(h).toContain('href="/orgs/acme/projects/p1/stages/in-processing"');
     expect(h).toMatch(/>View <span data-term="stage-2">In-processing<\/span><\/span><\/a>/);
-    expect(h).not.toMatch(/>Start /);
+    expect(h).not.toMatch(/>(Start|Go to) /);
   });
 
   it('after the last stage there is no next-stage link', () => {
     const h = render({ stage: 'post-processing' });
-    expect(h).not.toMatch(/>(Start|View) /);
+    expect(h).not.toMatch(/>(Start|View|Go to) /);
   });
 
   it('G7 active: for a concept project nothing follows Pre-processing, and Post-processing is never offered after In-processing for a development project', () => {
     const active = contentWith({ stageApplicability: OWNER_TABLE });
     const concept = stagesThatApply(active, 'concept');
-    expect(render({ applies: concept })).not.toMatch(/>(Start|View) /);
-    expect(render({ applies: concept, stage: 'in-processing' })).not.toMatch(/>(Start|View) /);
+    expect(render({ applies: concept })).not.toMatch(/>(Start|View|Go to) /);
+    expect(render({ applies: concept, stage: 'in-processing' })).not.toMatch(/>(Start|View|Go to) /);
     const development = stagesThatApply(active, 'development');
-    expect(render({ applies: development })).toContain('Start <span data-term="stage-2">In-processing</span>');
+    expect(render({ applies: development })).toContain('Go to <span data-term="stage-2">In-processing</span>');
     expect(render({ applies: development, stage: 'in-processing' })).not.toContain('Post-processing');
   });
 
-  it('StageEnd offers no Start Post-processing for a concept project when G7 is active', () => {
+  it('StageEnd offers no Go to Post-processing for a concept project when G7 is active', () => {
     const concept = stagesThatApply(contentWith({ stageApplicability: OWNER_TABLE }), 'concept');
     for (const stage of ['pre-processing', 'in-processing'] as const) expect(render({ applies: concept, stage })).not.toContain('Post-processing');
   });
@@ -179,18 +179,24 @@ describe('StageEnd (design G3)', () => {
     expect(render({ summary: summary([{ ...group('Bias (PP-01)', [uncovered, item(4, 'pre-processing')]), controls }], true) })).toContain('Check the sampling');
   });
 
-  // The owner, 2 Dec 2026 ("Match both"): as on the working report, the area's list opens with its own heading, "Ways teams
-  // address this", inside its block; an item's own list has none.
-  it('with area findings: the area\'s list has its own heading, "Ways teams address this", inside its block', async () => {
+  // The owner, 2 Dec 2026 ("Match both"): as on the working report, the area's list opens with its own heading, "Suggested
+  // controls", inside its block, and no second line with those words; an item's own list has no heading.
+  it('with area findings: the area\'s list has its own heading, "Suggested controls", inside its block, once', async () => {
     const WAYS = FINDINGS_COPY.finding.ways;
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const a: AreaGroup = { ...group('Bias (PP-01)', [item(1, 'pre-processing'), item(2, 'pre-processing')]), controls };
     const h = render({ summary: summary([a], true) });
-    expect(h.split(`<h4 class="stage-end__ways">${WAYS}</h4>`).length - 1).toBe(1);
-    expect(h).toContain(`<div class="stage-end__controls stage-end__controls--area"><h4 class="stage-end__ways">${WAYS}</h4>`);
+    const b: AreaGroup = { ...group('Fairness (PP-02)', [item(3, 'pre-processing')]), controls };
+    // The screen's first heading holds the term with its definition beside it; the list follows with no line between.
+    expect(h.split('<h4 class="stage-end__ways">').length - 1).toBe(1);
+    expect(h.split(WAYS).length - 1).toBe(1);
+    expect(h).toMatch(new RegExp(`<div class="stage-end__controls stage-end__controls--area"><h4 class="stage-end__ways"><span data-term="control">${WAYS}</span><span class="ui-term-tip">.*?</span></h4><ul`));
+    // A later area's heading is plain.
+    expect(render({ summary: summary([a, b], true) })).toContain(`<div class="stage-end__controls stage-end__controls--area"><h4 class="stage-end__ways">${WAYS}</h4><ul`);
     expect(h.indexOf(WAYS)).toBeGreaterThan(h.indexOf('Open item 2'));
     const own = render({ summary: summary([group('Bias (PP-01)', [item(1, 'pre-processing', controls)])], true) });
-    expect(own).not.toContain(WAYS);
+    expect(own).not.toContain('stage-end__ways');
+    expect(own.split(WAYS).length - 1).toBe(1);
   });
 
   it('controls show only when page 1 shows them (controlsShown), each item with its own', () => {

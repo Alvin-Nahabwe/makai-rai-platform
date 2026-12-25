@@ -8,11 +8,11 @@ import { QUESTION_COPY } from '@/lib/question/copy';
  * import this module.
  */
 export const STAGE_END_COPY = Object.freeze({
-  title: 'Where your project stands',
+  title: 'Where this stage stands',
   link: QUESTION_COPY.end.link,
-  heading: 'Here is where your project stands',
+  heading: 'Here is where this stage stands',
   openReport: 'Open the working report',
-  start: (stage: string): string => `Start ${stage}`,
+  start: (stage: string): string => `Go to ${stage}`,
   view: (stage: string): string => `View ${stage}`,
   openHeading: 'Next steps in this stage',
   nothingOpen: 'This stage has no open finding.',

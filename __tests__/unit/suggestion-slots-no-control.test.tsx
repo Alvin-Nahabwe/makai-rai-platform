@@ -4,7 +4,9 @@ import { noControlCovers, SuggestedControls, suggestionCount } from '@/component
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { controlsForQuestion } from '@/lib/content/suggestions';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { QUESTION_COPY } from '@/lib/question/copy';
 import type { QuestionPanelData } from '@/lib/question/panel';
+import { TERM_CONTROL } from '@/lib/vocabulary/terms';
 import type { DecisionVersionView } from '@/types/api';
 import type { LoadedQuestion } from '@/types/content';
 import { collectTextNodes, firstUseProblems } from '../helpers/firstUseMarkup';
@@ -115,6 +117,27 @@ describe('the word "control" on the pages of the flagged questions (the first-us
         expect(sentence[0].definitionIdsInBlock, at).toContain('control');
         // The rule accepts a definition anywhere in the block; this page puts it in the line after the sentence.
         expect(html, at).toContain(SENTENCE_THEN_DEFINITION);
+      }
+    }
+  });
+});
+
+describe('the word "control" on the pages of the questions that list controls', () => {
+  it('the term and its definition stand once, directly before the folded "Suggested controls (n)", for every such question', async () => {
+    for (const q of others) {
+      for (const canWrite of [true, false]) {
+        const html = await pageOf(q, canWrite);
+        const at = `${q.id}, canWrite ${canWrite}`;
+        const n = suggestionCount({ contentSemver: V, questionId: q.id, tickedOptions: [] });
+        const aside = /<aside class="question-content"[\s\S]*?<\/aside>/.exec(html)?.[0] ?? '';
+        const line = `<p class="term-line"><span data-term="control">Control</span>. <span class="ui-definition" data-definition="control">${TERM_CONTROL.definition}</span></p>`;
+        expect(aside, at).toContain(`${line}<details class="question-content__ways" id="suggestions"><summary`);
+        expect(aside.split('data-definition="control"'), at).toHaveLength(2);
+        expect(aside, at).toContain(`${QUESTION_COPY.content.jump(n)}</summary>`);
+        // The question "Have you used version control…" (Q-IP-21) uses the word in its own text, above the aside, and Q-IP-20's
+        // page names it as the next question. As with Q-PO-11 above, that report is left out and any other fails.
+        const reports = firstUseProblems(html).filter((p) => p.id === 'control' && !(['Q-IP-20', 'Q-IP-21'].includes(q.id) && /version control/i.test(p.text)));
+        expect(reports, at).toEqual([]);
       }
     }
   });

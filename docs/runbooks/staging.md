@@ -338,7 +338,8 @@ Section 6.6 curls `https://makrai.org`. On staging use the check in step 9 inste
 ### Step 9. The bring-up check
 
 Run this from your workstation, not the host. It goes through Cloudflare and Access with the service token,
-reads the sign-in page and looks for the staging banner's exact text. Every route renders per request (the
+reads the sign-in page and looks for the staging banner's first two sentences (the page's HTML writes the apostrophe
+of the third as a code, so a search for the whole text would miss). Every route renders per request (the
 build marks all of them as dynamic), so the banner is on every page except the global error page, and the
 sign-in page serves the check.
 
@@ -348,7 +349,7 @@ read -rs -p 'Access client secret: ' CF_SECRET; echo
 OUT=$(mktemp)
 printf 'header = "CF-Access-Client-Id: %s"\nheader = "CF-Access-Client-Secret: %s"\n' "$CF_ID" "$CF_SECRET" \
   | curl -sS -K - -o "$OUT" -w '%{http_code}\n' https://staging.makrai.org/login
-grep -qF 'Staging. This copy holds test data only, and nothing here reaches real users.' "$OUT" && echo banner-ok || echo banner-missing
+grep -qF 'Staging. This copy is for test data only.' "$OUT" && echo banner-ok || echo banner-missing
 rm -f "$OUT"; unset CF_ID CF_SECRET
 ```
 

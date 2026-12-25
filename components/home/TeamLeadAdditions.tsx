@@ -72,7 +72,7 @@ function WholeList({ base, total, words }: { base: HomeBase; total: number; word
 
 /**
  * An Owner's or Admin's addition, above the stages: the overdue mitigations, each with who it is assigned to in
- * ink and its due date (the word "Overdue" and the date red), and the findings with no mitigation yet. Each list is
+ * ink and its due date (the word "Overdue" and the date red), and the findings with no open mitigation. Each list is
  * compact rows, its first LEAD_CAP, then one link to the whole list. A list with nothing
  * in it is not shown: no heading stands over nothing.
  */

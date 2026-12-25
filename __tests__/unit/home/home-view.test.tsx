@@ -153,7 +153,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(home({ ...RECORDER, assigned: [] }))).toContain(HOME_COPY.assignedNone);
   });
 
-  it('gap 4: "Since your last saved change (date)" lists the dated changes of others, in words', () => {
+  it('gap 4: "Since you last saved or withdrew a decision in an active project (date)" lists the dated changes of others, in words', () => {
     const h = home(RECORDER);
     expect(textOf(h)).toContain(HOME_COPY.sinceHeading('3 Nov 2026'));
     expect(textOf(h)).toContain(HOME_COPY.sinceDecisions(JOSEPH.name, 2, 'In-processing'));
@@ -162,7 +162,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(home({ ...RECORDER, since: { from: '2026-11-03T09:15:00.000Z', groups: [], more: false } }))).toContain(HOME_COPY.sinceNone);
     expect(textOf(home({ ...RECORDER, since: { ...RECORDER.since!, more: true } }))).toContain(HOME_COPY.sinceMore);
     // A person with no saved entry has no "since": the section is absent, not empty.
-    expect(textOf(home({ ...RECORDER, since: null }))).not.toContain('Since your last saved change');
+    expect(textOf(home({ ...RECORDER, since: null }))).not.toContain('Since you last saved or withdrew a decision in an active project');
   });
 
   it('counts agree in number in every change sentence; a former member is marked', () => {
@@ -234,7 +234,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(erased)).not.toContain('Untitled');
     // An assessor's Home has no lead lists; an empty list is never shown as a heading over nothing.
     expect(textOf(home(RECORDER))).not.toContain(HOME_COPY.leadOverdueHeading);
-    expect(textOf(home({ ...RECORDER_WITH_LEAD, lead: { overdue: [], withoutMitigation: [], multiProject: false } }))).not.toMatch(/Overdue mitigations|Findings with no mitigation yet/);
+    expect(textOf(home({ ...RECORDER_WITH_LEAD, lead: { overdue: [], withoutMitigation: [], multiProject: false } }))).not.toMatch(/Overdue mitigations|Findings with no open mitigation/);
   });
 
   it('several projects: "You have N other active projects." and All projects; an item names its project when there is more than one', () => {
@@ -250,7 +250,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
   it('a recorder with nothing saved yet: the first open question with its reason; no "since"', () => {
     const h = home({ ...RECORDER, next: { ...NEXT, rule: 'first-open', lastSavedOn: null }, since: null });
     expect(textOf(h)).toContain(HOME_COPY.reasonFirstOpen);
-    expect(textOf(h)).not.toContain('Since your last saved change');
+    expect(textOf(h)).not.toContain('Since you last saved or withdrew a decision in an active project');
     // An Owner with no saved entry has no next step at all, and no recording control.
     const owner = home({ ...RECORDER_WITH_LEAD, next: null, since: null });
     expect(textOf(owner)).not.toContain(HOME_COPY.nextStepHeading);
@@ -319,7 +319,7 @@ describe('reviewer, viewer, first visit (spec 9.1, review M13, T9.5)', () => {
       expect(linksNamed(h, [HOME_COPY.firstTimeCreate])).toHaveLength(0);
     }
     // No section of nothing: no "Assigned to you", no "Since", no stage plates.
-    expect(textOf(home(firstTime('owner', true)))).not.toMatch(/Assigned to you|Since your last|Where each project stands/);
+    expect(textOf(home(firstTime('owner', true)))).not.toMatch(/Assigned to you|Since you last|Where each project stands/);
   });
 
   it('G5: the first visit says what you get, for a role that can create and for one that cannot; the line is the project page\'s', () => {
@@ -328,7 +328,7 @@ describe('reviewer, viewer, first visit (spec 9.1, review M13, T9.5)', () => {
       expect(html).toContain(HOME_COPY.whatYouGet);
       expect(html.indexOf(HOME_COPY.whatYouGet)).toBeGreaterThan(html.indexOf(TERM_PRODUCT.definition));
     }
-    expect(HOME_COPY.whatYouGet).toBe('Answer the questions that apply. At any point you can open a working report: next steps by risk area, plus draft data card, model card and mitigation plan. About 5 minutes a question.');
+    expect(HOME_COPY.whatYouGet).toBe("Your team answers the questions that apply. At any point you can open a project's working report: next steps by risk area, a draft data card and a draft model card, and a draft mitigation plan for each stage with answers.");
   });
 
   it('final review M3 (fix wave item 12): the first visit\'s G5 line marks "working report" and "risk area" at their first use, as the project page does', async () => {
@@ -391,7 +391,7 @@ describe('fix round 1 (lane lead, 15 November)', () => {
       [HOME_COPY.leadOverdueAll(7), `/orgs/${ORG}/projects/${P1}/findings`],
       [HOME_COPY.leadNoMitigationAll(82), `/orgs/${ORG}/projects/${P1}/findings`],
     ]);
-    expect(HOME_COPY.leadNoMitigationAll(82)).toBe('See all findings with no mitigation yet'); // FR-RM-04: no cross-stage total
+    expect(HOME_COPY.leadNoMitigationAll(82)).toBe('See all findings with no open mitigation'); // FR-RM-04: no cross-stage total
     expect(HOME_COPY.leadOverdueAll(1)).toBe('See the overdue mitigation');
     // Several projects: the link is the rail's Findings entry, in its own words (no count it cannot show).
     const many = base({ role: 'owner', projects: [{ id: P1, name: 'Antenatal Risk Triage Model' }, { id: 'p2', name: 'Maize' }] });
@@ -460,7 +460,7 @@ describe('definitions (fix round 2 ruling)', () => {
     // With nothing assigned, the first use moves on: here the stages' open findings and overdue mitigations.
     expect(termLists(empty).flat().map(([, id]) => id)).toEqual(expect.arrayContaining([TERM_FINDING.id, TERM_MITIGATION.id]));
     const since = home(RECORDER);
-    const sinceList = since.slice(since.indexOf('Since your last saved change'));
+    const sinceList = since.slice(since.indexOf('Since you last saved or withdrew a decision in an active project'));
     expect(termLists(sinceList)[0]).toEqual([['Seal', TERM_SEAL.id]]);
     for (const id of [TERM_FINDING.id, TERM_MITIGATION.id, TERM_SEAL.id]) expect(defs(since, id)).toBeLessThanOrEqual(1);
   });
@@ -544,7 +544,7 @@ describe('S-08\'s protected cases, on the rebuilt Home (plan 1B Task 10; ledger 
 
   it('UX-06 (spec 7.1, 9.1): in a mitigation line the word Overdue and the overdue date are red, outside any status word; a due one is plain text; no status word carries a warning class', () => {
     const page = home({ ...RECORDER, assigned: [item({ overdue: true, dueDate: '2026-10-28' }), item({ mitigationId: 'm2', what: 'Re-run check', dueDate: '2026-11-20', status: 'in_progress' })] });
-    const h = page.slice(page.indexOf(HOME_COPY.assignedHeading), page.indexOf('Since your last saved change'));   // the "Assigned to you" section
+    const h = page.slice(page.indexOf(HOME_COPY.assignedHeading), page.indexOf('Since you last saved or withdrew a decision in an active project'));   // the "Assigned to you" section
     expect(textOf(h)).toContain(`${PROJECT_COPY.followUp.overdue}${PROJECT_COPY.followUp.wasDue('28 Oct 2026')}`);
     // Two red spans, the word and then the date: only those two are red, and ": was due " between them is plain text.
     expect([...h.matchAll(/<span class="home-overdue">([\s\S]*?)<\/span>([^<]*)/g)].map((m) => [textOf(m[1]), m[2]])).toEqual([

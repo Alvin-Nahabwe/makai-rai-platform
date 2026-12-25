@@ -34,7 +34,7 @@ const content = loadContent('5.3.0');
 const BASE = '/orgs/acme/projects/p1';
 const NOTHING_OPEN_STAGE = 'This stage has no open finding.';
 const NOTHING_OPEN_REPORT = 'No finding is open.';
-const DOES_NOT_APPLY = "Doesn't apply to this project yet";
+const DOES_NOT_APPLY = 'By its development status, this project has not reached this stage yet.';
 const inStage = (st: Stage, pick: (q: LoadedQuestion) => boolean = () => true) => questionsInStage(content, st).filter(pick);
 const mustHave = (q: LoadedQuestion): boolean => q.tier === 'must-have';
 const listOf = (st: Stage): UnansweredMustHave[] => unansweredMustHaves(content, st, new Map(), null);

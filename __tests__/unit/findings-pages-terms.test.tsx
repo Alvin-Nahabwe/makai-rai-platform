@@ -42,7 +42,7 @@ const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
 const page = (d: FindingsPageData) => renderToStaticMarkup(<FindingsPageView data={d} />);
 
 describe('S-14 first-use definitions', () => {
-  it('the heading holds "Findings"; finding and mitigation are defined under it, mitigation before "Open, no mitigation yet"', () => {
+  it('the heading holds "Findings"; finding and mitigation are defined under it, mitigation before "Open, with no open mitigation"', () => {
     const out = page(data());
     expect(out).toContain(`<h1 class="ui-page-header__title" aria-describedby="findings-term-finding"><span data-term="finding">${FINDINGS_COPY.titles.findings}</span></h1>`);
     expect(out).toContain(`<dt>Finding</dt><dd><span class="ui-definition" id="findings-term-finding" data-definition="finding">${esc(TERM_FINDING.definition)}</span></dd>`);
@@ -85,6 +85,22 @@ describe('S-14 first-use definitions', () => {
     expect(out).toContain(`<dt><span data-term="accepted-risk">Accepted risk</span></dt>`);
     expect(firstUseProblems(out)).toEqual([]);
     expect(page(data())).not.toContain('data-definition="accepted-risk"');
+  });
+
+  it('defines control when an area\'s "Suggested controls" line shows, and not when none does', () => {
+    const area = row({ id: 'a1', kind: 'area', area: { id: 'PP-01', name: 'Selection', retired: false }, title: 'Selection' });
+    const withArea = (over: Partial<FindingListItem>) => page(data({
+      usesAreas: true,
+      areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-01', name: 'Selection', retired: false, tier: null, controls: [{ id: 'C-1', name: 'Check the sampling' }], findingIds: ['a1'], areaFindingId: 'a1', areaActions: false }],
+      stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [{ ...area, ...over }], overdue: [], other: [] }],
+    }));
+    const shown = withArea({});
+    expect(shown).toContain(FINDINGS_COPY.areas.ways(1));
+    expect(shown).toContain('<dt><span data-term="control">Control</span></dt>');
+    expect(firstUseProblems(shown).filter((p) => p.id === 'control')).toEqual([]);
+    const none = withArea({ coverage: 'none_covered' });
+    expect(none).not.toContain(FINDINGS_COPY.areas.ways(1));
+    expect(none).not.toContain('data-definition="control"');
   });
 
   it('an empty project names Partly and Not yet in its sentence, so both are defined', () => {
@@ -151,6 +167,17 @@ describe('S-15 first-use definitions', () => {
     const out = findingPage(finding({ stateLabel: FINDINGS_COPY.labels.closedByAcceptedRiskBy('Grace A.') }, { state: 'closed_accepted_risk', acceptedRisk: accepted, acceptedRisks: [accepted] }));
     expect(out).toContain('<dt><span data-term="accepted-risk">Accepted risk</span></dt>');
     expect(firstUseProblems(out, [...TEAM, 'Committee minutes'])).toEqual([]);
+  });
+
+  it('a finding whose page lists its area\'s suggested controls defines control under the heading, and one that lists none does not', () => {
+    const inArea = (controlCoverage: FindingPageData['controlCoverage']) => findingPage(finding({ controlCoverage, riskAreaName: 'Historical & Societal Bias' }, { riskArea: 'PP-03' }));
+    const shown = inArea('covered');
+    expect(shown).toContain(`<h2 id="f-ways">${FINDINGS_COPY.finding.ways}</h2>`);
+    expect(shown).toContain('<dt><span data-term="control">Control</span></dt>');
+    expect(firstUseProblems(shown, TEAM).filter((p) => p.id === 'control')).toEqual([]);
+    const none = inArea('none_covered');
+    expect(none).not.toContain('id="f-ways"');
+    expect(none).not.toContain('data-definition="control"');
   });
 
   // The gate cause sentences. A gate's version stores a scope answer and no status (decision_versions_answer_check),
