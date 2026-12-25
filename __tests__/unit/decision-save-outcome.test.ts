@@ -137,7 +137,7 @@ describe('decision save outcome', () => {
       kind: 'failed', text: WITHDRAW_TEXT.terms, retry: false,
       action: { label: DECISION_OUTCOME_COPY.gate.termsLink, href: `/acceptances?callbackUrl=${encodeURIComponent(at)}` },
     });
-    expect(WITHDRAW_TEXT.terms).toBe('Not withdrawn. Accept the updated terms first.');
+    expect(WITHDRAW_TEXT.terms).toBe('Not withdrawn. You have terms or privacy texts to read and accept first.');
   });
 
   it('FR-DEC-08 (Q18 (b)): a withdrawal\'s 403 must_change_password says to change the password first, with the save path\'s password link', () => {

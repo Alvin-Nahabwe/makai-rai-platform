@@ -169,7 +169,7 @@ test('UX-17 FR-FND-05: the admin accepts a risk and the sentence follows the cho
   await page.getByLabel(AR.reason).fill('Minutes of 30 Oct 2026, item 4.');
   await page.getByRole('button', { name: AR.submit }).click();
   // The header names the role alone, exactly as the form's sentence said it would.
-  await expect(page.getByText(new RegExp(`^${literal(FINDINGS_COPY.finding.acceptedHeaderStart)}Ethics committee\\) on `))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${literal(FINDINGS_COPY.finding.acceptedHeaderStart)}Ethics committee\\), last recorded on `))).toBeVisible();
 });
 
 test('FR-FND-07 (screen): reopening a closed finding with a reason shows Reopened.', async ({ browser }) => {

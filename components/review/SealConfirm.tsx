@@ -15,7 +15,7 @@ import './review.css';
 import { clearRetry, loadRetry, retryAfter, saveRetry, sealRetryKey, sessionRetryStorage } from './retryStore';
 
 export type SealConfirmProps = {
-  orgSlug: string; projectId: string; reviewId: string; stage: Stage; sealNumber: number;
+  orgSlug: string; projectId: string; reviewId: string; stage: Stage;
   /** The signed-in account and its organisation: only this account's drafts are counted (UX-26). */
   userId: string; orgId: string;
   /** The question ids of the stage, so a draft of another stage is not counted (DraftKey holds the question only). */
@@ -105,7 +105,7 @@ export function SealConfirm(props: SealConfirmProps): ReactElement {
     if (out.kind === 'saved' && ok) { setPhase({ kind: 'sealed', seal: out.body as SealView }); return; }
     // A 2xx that is not a seal says nothing sure: the same id is kept, so Retry replays whatever was written.
     if (out.kind === 'saved' || out.kind === 'not_saved') { setPhase({ kind: 'refused', message: SEAL_STATUS.lost, retry: true }); return; }
-    const refusal = sealRefusal(out, props.sealNumber);
+    const refusal = sealRefusal(out);
     setPhase({ kind: 'refused', message: refusal.message, retry: refusal.retry });
     // Another seal took the number: the page reloads so the button and the preview show the next seal.
     if (refusal.refresh) router.refresh();

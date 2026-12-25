@@ -6,8 +6,8 @@ import { StatusRegion } from '@/components/ui/StatusRegion';
 import '@/components/ui/buttonStyles';
 
 /**
- * A plain download link, and a status region that says the file is being prepared once the link is pressed
- * (S-20's M-37 second sentence, S-21's "Preparing your file..."). The browser does the download; without
+ * A plain download link, and a status region that says the file was asked for once the link is pressed
+ * (S-20's M-37 second sentence, S-21's "Download requested."). The browser does the download; without
  * scripts the link still works and only the sentence is missing. The link is a native <a> in the kit's primary button
  * classes, since the kit's ButtonLink takes no onClick; the status line is the kit's StatusRegion, in
  * the page and empty before the press.

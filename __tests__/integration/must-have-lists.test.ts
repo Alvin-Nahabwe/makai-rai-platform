@@ -62,6 +62,8 @@ const stageHtml = async (st: Stage): Promise<string> => renderToStaticMarkup(awa
 const endHtml = async (st: Stage): Promise<string> => renderToStaticMarkup(await StageEndPage(at(st)));
 const reportHtml = async (): Promise<string> =>
   renderToStaticMarkup(await ReportPage({ params: Promise.resolve({ slug: fx.org.slug, id: project.id }), searchParams: Promise.resolve({}) }));
+/** A page's words without its markup: a defined term sits in its own element inside a sentence. */
+const wordsOf = (html: string): string => html.replace(/<[^>]*>/g, '');
 const findingsHtml = async (): Promise<string> =>
   renderToStaticMarkup(await FindingsPage({ params: Promise.resolve({ slug: fx.org.slug, id: project.id }), searchParams: Promise.resolve({}) }));
 const pdfText = async (): Promise<string> => {
@@ -88,9 +90,9 @@ describe('the must-have lists on the pages themselves', () => {
   it('a new project: every must-have of every stage, on each page and in the PDF; neither screen says nothing is open', async () => {
     for (const st of STAGES) {
       await expectEverywhere(st, mustHaves(st));
-      expect(await endHtml(st)).not.toContain('Nothing is open in this stage.');
+      expect(wordsOf(await endHtml(st))).not.toContain('This stage has no open finding.');
     }
-    expect(await reportHtml()).not.toContain('Nothing is open.');
+    expect(wordsOf(await reportHtml())).not.toContain('No finding is open.');
     expect(listedInPdf(await pdfText())).toEqual(STAGES.map(mustHaves));
   });
 
@@ -125,7 +127,7 @@ describe('the must-have lists on the pages themselves', () => {
       expect(await stageHtml(st)).not.toContain('must-haves');
       expect(await endHtml(st)).not.toContain('must-haves');
       expect(await endHtml(st)).toContain('<p>Doesn&#x27;t apply to this project yet</p>');
-      expect(await endHtml(st)).not.toContain('Nothing is open in this stage.');
+      expect(wordsOf(await endHtml(st))).not.toContain('This stage has no open finding.');
     }
     expect(listedInPdf(await pdfText())).toEqual([mustHaves('pre-processing')]);
   });
@@ -134,10 +136,10 @@ describe('the must-have lists on the pages themselves', () => {
     for (const st of STAGES) for (const id of mustHaves(st)) await decide(id);
     for (const st of STAGES) {
       await expectEverywhere(st, []);
-      expect(await endHtml(st)).toContain('<p>Nothing is open in this stage.</p>');
+      expect(wordsOf(await endHtml(st))).toContain('This stage has no open finding.');
     }
-    expect(await reportHtml()).toContain('<p>Nothing is open.</p>');
-    expect(await pdfText()).toContain('\nNothing is open.\n');
+    expect(wordsOf(await reportHtml())).toContain('No finding is open.');
+    expect(await pdfText()).toContain('\nNo finding is open.\n');
   });
 
   it('a person who may only read sees the same lists, and an archived project still shows them', async () => {
@@ -216,9 +218,9 @@ describe('the lists raise nothing, block nothing and change no seal', () => {
     for (const st of STAGES) for (const id of mustHaves(st)) if (id !== missing) await decide(id);
     for (const { id } of questionsInStage(content, 'in-processing')) if (id !== missing && !mustHaves('in-processing').includes(id)) await decide(id);
     await expectEverywhere('in-processing', [missing]);
-    expect(await endHtml('in-processing')).not.toContain('Nothing is open in this stage.');
-    expect(await endHtml('pre-processing')).toContain('Nothing is open in this stage.');
-    expect(await reportHtml()).not.toContain('Nothing is open.');
+    expect(wordsOf(await endHtml('in-processing'))).not.toContain('This stage has no open finding.');
+    expect(wordsOf(await endHtml('pre-processing'))).toContain('This stage has no open finding.');
+    expect(wordsOf(await reportHtml())).not.toContain('No finding is open.');
     expect(listedInPdf(await pdfText())).toEqual([[missing]]);
   });
 
@@ -231,15 +233,15 @@ describe('the lists raise nothing, block nothing and change no seal', () => {
     for (const [i, id] of all.entries()) await decide(id, answers[i % 4]);
     for (const st of STAGES) await expectEverywhere(st, []);
     for (const id of all) await decide(id);
-    expect(await endHtml('post-processing')).toContain('Nothing is open in this stage.');
-    expect(await reportHtml()).toContain('<p>Nothing is open.</p>');
+    expect(wordsOf(await endHtml('post-processing'))).toContain('This stage has no open finding.');
+    expect(wordsOf(await reportHtml())).toContain('No finding is open.');
     const [gone] = mustHaves('post-processing');
     await withdraw(gone);
     await expectEverywhere('post-processing', [gone]);
     expect(listedInPdf(await pdfText())).toEqual([[gone]]);
-    expect(await endHtml('post-processing')).not.toContain('Nothing is open in this stage.');
-    expect(await reportHtml()).not.toContain('Nothing is open.');
-    expect(await pdfText()).not.toContain('Nothing is open.');
+    expect(wordsOf(await endHtml('post-processing'))).not.toContain('This stage has no open finding.');
+    expect(wordsOf(await reportHtml())).not.toContain('No finding is open.');
+    expect(await pdfText()).not.toContain('No finding is open.');
   });
 
   it('a good-practice answer in a stage that does not apply yet brings no list there either', async () => {

@@ -4,7 +4,7 @@ import type { AcceptedKind } from '@/types/legal';
 export const LEGAL_COPY = Object.freeze({
   /** S-05 when a text the person accepted before has a newer version. */
   changes: Object.freeze({
-    heading: 'The terms have changed',
+    heading: 'Changes to legal texts you accepted',
     /** "Terms of service: version 1 is now version 2"; `name` is LEGAL_KIND_NAMES' lower-case name. */
     title: (name: string, from: string, to: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}: version ${from} is now version ${to}`,
     whatChanged: 'What changed',
@@ -43,7 +43,7 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
   empty: 'You have not accepted any legal texts yet.',
   accepted: (name: string, version: string, date: string): string => `${name}, version ${version}. Accepted on ${date}.`,
   /** After a row that no longer counts as an acceptance. */
-  olderVersion: 'This was an older version. Accept the current version.',
+  olderVersion: 'This does not count as accepting a published version. Accept the current version.',
   newerAvailable: (version: string): string => `Version ${version} is now available.`,
   read: 'Read',
   readAndAccept: 'Read and accept',

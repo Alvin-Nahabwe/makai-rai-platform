@@ -52,6 +52,18 @@ vi.mock('@/lib/data/tenant', async (importOriginal) => {
   });
   return { ...real, withOrg: ((ctx, cb, options) => real.withOrg(ctx, (tx) => cb(wrap(tx)), options)) as typeof real.withOrg };
 });
+// Run once, just before the question page's loader reads the question's history: a save that lands between its two reads.
+const between = vi.hoisted(() => ({ save: null as null | (() => Promise<unknown>) }));
+vi.mock('@/lib/data/decisions', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/data/decisions')>();
+  const decisionHistory: typeof real.decisionHistory = async (...args) => {
+    const save = between.save;
+    between.save = null;
+    await save?.();
+    return real.decisionHistory(...args);
+  };
+  return { ...real, decisionHistory };
+});
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()), useRouter: () => ({ refresh() {} }), usePathname: () => '/x',
 }));
@@ -130,6 +142,16 @@ describe('R7: the loaders compare the form with the personal data question', () 
     expect(await said()).toEqual([true, true]);
   });
 
+  it.each([['no', 'yes', false], ['yes', 'no', true]] as const)(
+    'an answer of %s replaced by %s between the question page\'s two reads: the form is compared with the answer the page shows', async (first, second, expected) => {
+      await form(project.id, true);
+      await answer(project.id, first);
+      between.save = () => answer(project.id, second);
+      const data = await panel('viewer');
+      expect(data.current?.scopeAnswer).toBe(second);
+      expect(data.personalDataDiffers).toBe(expected);
+    });
+
   it('A0-34: a withdrawn answer holds no scope answer in its row, and neither page says the two differ', async () => {
     await form(project.id, true);
     await answer(project.id, 'no');
@@ -195,6 +217,6 @@ describe('R7: the loaders compare the form with the personal data question', () 
     }));
     expect(html).toContain('Uses personal data');
     expect(html).not.toContain('data-personal-data-differs');
-    expect(html).not.toContain('These two answers differ');
+    expect(html).not.toContain('Two answers about personal data differ');
   });
 });

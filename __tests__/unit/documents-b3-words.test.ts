@@ -84,7 +84,7 @@ describe('B3 rows A1, A2: erased text and files, at the organisation\'s request 
 
 describe('B3 rows A3, A4: a lost reply says what did not happen, why, and what to do (CONSOLIDATED rule 3; section 8 rows 1 and 7)', () => {
   it('A3: an Issue with no reply, or a 5xx, gives the rewritten line; Retry replays the same request id, so "It will not issue twice" stays', () => {
-    expect(MSG_ISSUE_NO_REPLY).toBe('Not issued yet. We did not get a reply, so the document may already be issued. Select Retry. It will not issue twice.');
+    expect(MSG_ISSUE_NO_REPLY).toBe('We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.');
     const issuing = { phase: 'issuing' as const, typed: {}, message: null, retry: false };
     expect(generateReducer(issuing, { kind: 'outcome', outcome: { kind: 'not_saved', reason: 'network' } }).message).toBe(MSG_ISSUE_NO_REPLY);
     expect(generateReducer(issuing, { kind: 'outcome', outcome: { kind: 'rejected', status: 503, body: { error: 'x', code: 'document_issue_busy' } } }).message).toBe(MSG_ISSUE_NO_REPLY);
@@ -99,7 +99,7 @@ describe('B3 rows A3, A4: a lost reply says what did not happen, why, and what t
     }
   });
   it('A4: a withdrawal with no reply gives the same pattern', () => {
-    expect(DOCUMENTS_COPY.actions.withdrawLost).toBe('Not withdrawn yet. We did not get a reply, so the document may already be withdrawn. Select Retry. It will not withdraw twice.');
+    expect(DOCUMENTS_COPY.actions.withdrawLost).toBe('We could not confirm the withdrawal. The document may already be withdrawn. Select Retry. It will not withdraw twice.');
   });
 });
 
@@ -148,7 +148,7 @@ describe('B3 row C12 and D18: words before codes; a source line that says its le
 
 describe('B3 rows F3 and E13: the integrity and body messages of lib/data/documents.ts', () => {
   it('F3: the PDF route\'s failure gives LD-12\'s words with the reference shown beside them; a document not made says why', () => {
-    expect(MSG_DOCUMENT_CHECK_FAILED).toBe('This document failed its safety check, so it was not opened. Write to MAK-AI and give the reference shown with this message.');
+    expect(MSG_DOCUMENT_CHECK_FAILED).toBe('This document no longer matches its fingerprint, so it was not opened. Write to MAK-AI and give the reference shown with this message.');
     expect(MSG_OTHER_SEAL_CHECK_FAILED).toBe('This document was not made because a seal of another stage no longer matches the record.');
   });
   it('E13: a body that is not a JSON object is refused with the sweep\'s sentence', () => {
@@ -171,7 +171,7 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
     expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/3.');
     expect(README_TEXT).toContain('every decision version, evidence item, finding, area finding line (findingLines), mitigation version,');
     expect(README_TEXT).not.toContain('docs/formats');
-    expect(README_TEXT).toContain('Some characters are removed from the names, and long names are shortened. The original name is in export.json under fileName.');
+    expect(README_TEXT).toContain('Some characters are removed from the names, and long names are shortened. If a file name was erased, or no character of it can be kept, the word "file" stands in its place. The original name is in export.json under fileName, unless it was erased.');
     expect(README_TEXT).toContain('- documents/: the PDF of every issued document still held, named with its document id and .pdf.');
   });
   it('C 408: erased items without "operator", "controller" or "tombstone"; links name the ZIP file, not "the archive"', () => {

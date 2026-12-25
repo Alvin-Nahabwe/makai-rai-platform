@@ -116,7 +116,7 @@ describe('S-26 framework page', () => {
       `${escape(words[0])}<span data-term="${t.id}">${words[1]}</span>${escape(words[2])}</p><p class="ui-definition" data-definition="${t.id}">${escape(t.definition)}</p>`;
     expect(html).toContain(`<p>${escape(F.lead(3, 6))} ${pair(TERM_RISK_AREA, F.areasLine)}<p>${pair(TERM_CONTROL, F.controlsLine)}`);
     expect(`${F.lead(3, 6)} ${F.areasLine.join('')} ${F.controlsLine.join('')}`).toBe(
-      'The questions are grouped into 3 stages and 6 topics. Each question links to a risk area. Each risk area links to controls that reduce the risk.',
+      'The questions are grouped into 3 stages and 6 topics. Each question links to one or more risk areas, except the question about personal data. Each risk area links to controls that your team can use.',
     );
   });
 

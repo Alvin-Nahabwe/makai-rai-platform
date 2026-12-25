@@ -23,12 +23,14 @@ function wordsOf(g: ChangeGroup): string {
 
 /**
  * One group of changes as a sentence: who did what, how many, in which stage (the count agrees in number). The stage is
- * marked as a use of its term; a sentence about findings (raised or added to) is a use of "finding".
+ * marked as a use of its term; a sentence about findings (raised or added to) is a use of "finding", a count of seals one of "seal".
  */
 function sentenceOf(g: ChangeGroup): ReactNode {
   if (!STAGES.includes(g.stage)) throw new Error(`Home: a change names stage ${String(g.stage)}, which is not a stage`);
   const sentence = withSlots(wordsOf(g), [personName(g.who), <StageName key="stage" stage={g.stage} />]);
-  return g.kind === 'finding' || g.kind === 'added_to_finding' ? <Term of={TERM_OF.finding}>{sentence}</Term> : sentence;
+  if (g.kind === 'finding' || g.kind === 'added_to_finding') return <Term of={TERM_OF.finding}>{sentence}</Term>;
+  // "made 2 seals" is a use of "seal"; "sealed a review" is not.
+  return g.kind === 'seal' && g.count > 1 ? <Term of={TERM_OF.seal}>{sentence}</Term> : sentence;
 }
 
 /**
@@ -45,7 +47,7 @@ export function ChangesSince({ base, heading, groups, more, none, uses, terms }:
     <section className="home-section home-changes">
       <h2>{heading}</h2>
       <TermList uses={uses} where={terms} />
-      {groups.length === 0 ? <p className="home-empty">{none}</p> : (
+      {groups.length === 0 ? <p className="home-empty"><Term of={TERM_OF.finding}>{none}</Term></p> : (
         <ol className="home-changes__list" role="list">
           {groups.map((g) => {
             const project = base.projects.length > 1 ? g.projectName : null;

@@ -21,7 +21,7 @@ describe('tallyWords', () => {
   it('tallyWords: plural rules, zero omitted, no total', () => {
     expect(tallyWords({ done: 9, partly: 6, not_yet: 2, no_decision: 1, doneNoEvidence: 2 })).toBe('9 done (2 with no evidence attached), 6 partly, 2 not yet, 1 no decision');
     expect(tallyWords({ done: 1 })).toBe('1 done');
-    expect(tallyWords({})).toBe('No decisions recorded yet');
+    expect(tallyWords({})).toBe('No question has a decision');
     expect(tallyWords({ done: 3, partly: 2 })).not.toMatch(/total|overall|%|of \d/i);
   });
 

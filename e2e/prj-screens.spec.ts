@@ -653,7 +653,7 @@ test('FR-PRJ-02: a new project\'s S-10 shows the 7.4.2 empty texts in each stage
   const empty = await addProject(fx, { name: `PRJ fresh ${RUN}` });
   const page = await signedIn(browser, fx.members.owner);
   await page.goto(path(`/projects/${empty.id}`));
-  await expect(page.getByText('No decisions recorded yet', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('No question has a decision', { exact: true })).toHaveCount(3);
   await expect(page.getByText(PROJECT_COPY.noOverdue)).toHaveCount(3);   // each line's Still open
   await expect(page.getByText('No stage review yet.')).toHaveCount(3);
 });
@@ -675,7 +675,7 @@ for (const width of [1280, 360, 320]) {
 }
 
 test('NFR-SEC-11 FR-PRJ-01: hostile project text shows as text on S-08, S-10 and S-32', async ({ browser }) => {
-  // A Viewer: Home names every active project only in a Viewer's "Still open"; a person who records
+  // A Viewer: Home names every active project only in a Viewer's "Where each project stands"; a person who records
   // sees one project's stages, which need not be this one. S-10 and S-32 read the same for every role.
   const page = await signedIn(browser, fx.members.viewer);
   failOnDialog(page);

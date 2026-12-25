@@ -1,6 +1,6 @@
 # Sitting: content 5.4.0, controls, help lines and reason codes (draft of 25 Dec 2026, not yet decided)
 
-This file shows every control text, document help line, reason code and stage description that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
+This file shows every control text, document help line, reason code, stage description and description of the platform that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
 ## Controls
 
@@ -240,7 +240,15 @@ No text changed in C-13, C-14, C-24, C-26, C-28.
   - 5.3.0: Deployment, monitoring, accountability, and user engagement — sustaining responsible AI in production.
   - 5.4.0: Approvals, deployment, human oversight, monitoring, accountability, documentation, work with users and affected communities, barriers to access, and retirement.
 
-No batch covers the stage descriptions, or an area's description, context, introduced, exposed, mitigated and references: the hashes below do not change with them.
+## Description of the platform
+
+No page of the application shows this text. It says the same as the definition of the platform's name in `data/vocabulary.json`, which Home shows.
+
+- **Description** (`projectConfig.json`)
+  - 5.3.0: A structured assessment for evaluating AI systems across the development lifecycle against established responsible AI principles.
+  - 5.4.0: A place where your team records its decisions about each AI system, tracks what is open and makes documents.
+
+No batch covers the description of the platform, the stage descriptions, or an area's description, context, introduced, exposed, mitigated and references: the hashes below do not change with them.
 
 ## Document help lines
 
@@ -282,7 +290,7 @@ No batch covers the stage descriptions, or an area's description, context, intro
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
 
-**Not covered by any signature:** the three stage descriptions in this file. No batch holds them, in this version or an earlier one. Read them as part of deciding whether to release the version.
+**Not covered by any signature:** the three stage descriptions and the description of the platform in this file. No batch holds them, in this version or an earlier one. Read them as part of deciding whether to release the version.
 
 | Batch | Hash |
 |---|---|

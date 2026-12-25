@@ -190,7 +190,7 @@ test('UX-27 M-06 FR-DOC-06: a withdrawal whose reply is lost says it may have ar
   await page.getByRole('button', { name: 'Withdraw document' }).click();
   await page.getByLabel('Reason (required)').fill('Sent to the wrong committee.');
   await page.getByRole('button', { name: 'Withdraw document' }).click();
-  const alert = page.getByRole('alert').filter({ hasText: 'Not withdrawn yet' });
+  const alert = page.getByRole('alert').filter({ hasText: 'We could not confirm the withdrawal' });
   await expect(alert).toContainText(LOST);
   expect(await testDb.documentEvent.count({ where: { documentId: card.documentId } })).toBe(0);
   const retryButton = page.getByRole('button', { name: 'Retry' });
@@ -228,7 +228,7 @@ test('FR-DOC-06: a 409 already_withdrawn says someone else withdrew it first, an
   await page.getByRole('button', { name: 'Withdraw document' }).click();
   await page.getByLabel('Reason (required)').fill('Second try.');
   await page.getByRole('button', { name: 'Withdraw document' }).click();
-  const alert = page.getByRole('alert').filter({ hasText: 'Not withdrawn yet' });
+  const alert = page.getByRole('alert').filter({ hasText: 'We could not confirm the withdrawal' });
   await expect(alert).toContainText(LOST);
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByRole('status').filter({ hasText: DOCUMENTS_COPY.actions.withdrawEarlier })).toBeVisible();

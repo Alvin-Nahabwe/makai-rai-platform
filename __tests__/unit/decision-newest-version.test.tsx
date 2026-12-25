@@ -7,6 +7,8 @@ import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { FINDING_NOTE } from '@/lib/decision/copy';
 import { decode, textOf } from '@/__tests__/helpers/markup';
 
+const AFTER = 'After an accepted risk, the platform may add nothing.';
+
 /**
  * A save's reply can name a version the page does not hold yet (a conflict's current version, the version the save made);
  * `panelWithNewest` gives the form the page's panel with that version as its current one. These cases prove two things:
@@ -157,7 +159,7 @@ describe('what the form states from that panel', () => {
   it('the sentences that read no finding state stay while the page is behind: no status chosen yet, and the personal data answer', () => {
     const afterWithdrawal = panelWithNewest(PAGE, WITHDRAWN);
     const empty = consequenceOf(draftFromCurrent(afterWithdrawal, null), afterWithdrawal, 2, true);
-    expect(empty.text).toBe(`${FINDING_NOTE} ${C.version(3)}`);
+    expect(empty.text).toBe(`${FINDING_NOTE} ${AFTER} ${C.version(3)}`);
     expect(empty.finding).toBe(true);
     const gate = { ...PAGE, question: { ...RUNNING, type: 'gate' } as LoadedQuestion, current: null };
     expect(consequenceOf({ ...draftFromCurrent(gate, null), scopeAnswer: 'no' }, gate, null, true).text).toBe(`${C.scope.no} ${C.version(1)}`);
@@ -167,12 +169,12 @@ describe('what the form states from that panel', () => {
     const labels = { done: 'Yes, we compared them', partly: 'Some of the measures our setting needs', not_yet: 'None yet', not_applicable: 'Not for this project' };
     const page = { ...PAGE, current: null, runningQuestion: { ...RUNNING, answerLabels: labels } as LoadedQuestion };
     const note = consequenceOf(draftFromCurrent(page, null), page, null);
-    expect(note.text.startsWith(`${FINDING_NOTE} This question names them ‘Some of the measures our setting needs’ and ‘None yet’.`)).toBe(true);
+    expect(note.text.startsWith(`${FINDING_NOTE} This question names them ‘Some of the measures our setting needs’ and ‘None yet’. ${AFTER}`)).toBe(true);
     // The (i) of Partly and Not yet anchor on their first use: the shared words of the first sentence.
     const html = renderToStaticMarkup(<ConsequenceWords {...note} />);
     expect(html.indexOf('Partly')).toBeLessThan(html.indexOf('‘'));
     // Unlabelled: today's sentence alone.
     const plain = { ...PAGE, current: null };
-    expect(consequenceOf(draftFromCurrent(plain, null), plain, null).text).toBe(`${FINDING_NOTE} ${C.version(1)}`);
+    expect(consequenceOf(draftFromCurrent(plain, null), plain, null).text).toBe(`${FINDING_NOTE} ${AFTER} ${C.version(1)}`);
   });
 });

@@ -17,12 +17,12 @@ This ZIP file holds your organisation's records, or one project's, as they stood
 
 Files
 - export.json: every record in this ZIP file, in the format makrai.team-export/3. It lists the organisation and its members, with their names and roles. For each project it lists the project's details and every decision version, evidence item, finding, area finding line (findingLines), mitigation version, accepted risk, stage review, seal and issued document. It also records when a finding was reopened or withdrawn, and when a document was withdrawn and why. Evidence that was uploaded but never attached to a saved version is listed under unattachedEvidence. answerLabel is each decision version's answer in the words its question used when the answer was saved. It is empty for a withdrawal and for an answer to the personal data question. All times are UTC.
-- evidence/: every evidence file still held, named with its evidence id, a hyphen and its file name. Some characters are removed from the names, and long names are shortened. The original name is in export.json under fileName.
+- evidence/: every evidence file still held, named with its evidence id, a hyphen and its file name. Some characters are removed from the names, and long names are shortened. If a file name was erased, or no character of it can be kept, the word "file" stands in its place. The original name is in export.json under fileName, unless it was erased.
 - documents/: the PDF of every issued document still held, named with its document id and .pdf.
 - README.txt: this file.
 
 How to check a seal
-Each seal in export.json carries its manifest as base64 and its fingerprint. Decode the manifest to bytes, compute the SHA-256 of the manifest bytes, and compare it with the fingerprint written in lowercase hexadecimal. If the two are equal, the manifest is the one the platform sealed. You can check an evidence file or an issued PDF the same way, against its sha256.
+Each seal in export.json carries its manifest as base64 and its fingerprint. Decode the manifest to bytes, compute the SHA-256 of the manifest bytes, and compare it with the fingerprint written in lowercase hexadecimal. If the two are equal, the manifest matches the fingerprint in export.json. That alone does not rule out that both were changed after the seal was made. To check that, compare the fingerprint with the one the platform shows for the same seal. You can check an evidence file or an issued PDF the same way, against its sha256.
 
 Links
 Link evidence is listed in export.json with its address, but no file for it is in the ZIP file, because the platform never fetched what a link points to.

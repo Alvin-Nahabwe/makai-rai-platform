@@ -16,7 +16,7 @@ export const SHELL_PROJECT_COPY = Object.freeze({
   stageTitle: STAGE_LIST_COPY.stageTitle,
   allQuestions: QUESTION_COPY.nav.allQuestions,
   youAreHere: 'You are here',
-  notStarted: 'Not started',
+  notStarted: 'No decisions',
   separator: ' · ',
 });
 
@@ -25,14 +25,14 @@ export function questionCount(n: number): string {
   return n === 1 ? '1 question' : `${n} questions`;
 }
 
-/** "3 no decision yet". */
+/** "3 with no decision". */
 export function noDecisionYet(n: number): string {
-  return `${n} no decision yet`;
+  return `${n} with no decision`;
 }
 
 /**
  * The one line of state under a stage's name: "You are here · 22 questions" for the stage in the address; otherwise
- * "Not started" while every question has no decision, else "22 questions · 3 no decision yet", or "22 questions" when
+ * "No decisions" while every question has no decision, else "22 questions · 3 with no decision", or "22 questions" when
  * none is left without one.
  */
 export function stageStateLine(s: ShellProjectStage, current: boolean): string {

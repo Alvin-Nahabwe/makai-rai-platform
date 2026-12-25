@@ -64,7 +64,7 @@ describe('S-18', () => {
 
   it('FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list', async () => {
     const html = await render(reviewOfA);
-    expect(html).toMatch(/<h1[^>]*>Create a document<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Documents<\/h1>/);
     expect(['>Data card<', '>Model card<'].map((t) => html.indexOf(t)).every((x) => x > 0)).toBe(true);
     expect(html).toContain('value="Draft licence text"');
     expect(html).toContain('They are not part of the sealed record.');
@@ -188,7 +188,7 @@ describe('S-18', () => {
       sessionFor(fxA.members[role].userId);
       for (const review of [reviewOfA, unsealedReviewOfA]) {
         const html = await render(review);
-        expect(html, role).toMatch(/<h1[^>]*>Create a document<\/h1>/);   // not vacuous: the page rendered
+        expect(html, role).toMatch(/<h1[^>]*>Documents<\/h1>/);   // not vacuous: the page rendered
         expect(html, role).not.toMatch(/UNCST|AI protocol|<table[\s>]/i);
       }
       const sealed = await render(reviewOfA);

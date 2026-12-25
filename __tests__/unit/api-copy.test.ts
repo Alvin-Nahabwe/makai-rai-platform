@@ -31,10 +31,10 @@ import { join } from 'node:path';
  */
 describe('the fixed texts of API answers (E-API-1 to E-API-7)', () => {
   it('each text is the audit row, word for word', () => {
-    expect(API_COPY.unauthenticated).toBe('You have been signed out. Sign in again.');
+    expect(API_COPY.unauthenticated).toBe('You are not signed in. Sign in, then try again.');
     expect(API_COPY.mustChangePassword).toBe('Change your password before you continue.');
     expect(API_COPY.notFound).toBe('This page or file is not available. It may have been removed, or you may not have access.');
-    expect(API_COPY.forbidden).toBe('Your role does not allow this. Ask an Owner or Admin.');
+    expect(API_COPY.forbidden).toBe('Your role does not allow this. Ask an Owner.');
     expect(API_COPY.databaseUnavailable).toBe('The platform is not answering. Try again in a few minutes.');
     expect(API_COPY.internalError('0a1b2c3d')).toBe('Something went wrong on our side. Try again. If it happens again, give us this reference: 0a1b2c3d');
     expect(VALIDATION_COPY.failed).toBe('Some answers need fixing.');

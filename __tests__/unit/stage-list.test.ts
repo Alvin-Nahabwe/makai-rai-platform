@@ -89,8 +89,8 @@ describe('S-11 rows', () => {
 
   it('F6 7.4.1: Retry all says how many were saved and how many were not', () => {
     expect(retryAllSummary(['M-03', 'M-04'])).toBe('2 saved.');
-    expect(retryAllSummary(['M-03', 'M-05', 'M-09'])).toBe('1 of 3 saved. 2 not saved: see each question.');
-    expect(retryAllSummary(['M-05'])).toBe('0 of 1 saved. 1 not saved: see each question.');
+    expect(retryAllSummary(['M-03', 'M-05', 'M-09'])).toBe('1 of 3 saved. 2 not confirmed as saved: see each question.');
+    expect(retryAllSummary(['M-05'])).toBe('0 of 1 saved. 1 not confirmed as saved: see each question.');
   });
 
   it('SPEC-4 W-2: rows are grouped by module, each with its question count and to-do count', () => {

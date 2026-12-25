@@ -36,10 +36,10 @@ export const STAGE_LIST_COPY = Object.freeze({
   }),
   /** Decisions whose Save was pressed in this browser and that have not reached the server. */
   unsent: (n: number): string =>
-    (n === 1 ? '1 decision saved in this browser has not reached the server.' : `${n} decisions saved in this browser have not reached the server.`),
+    (n === 1 ? '1 decision you tried to save in this browser is not confirmed as saved.' : `${n} decisions you tried to save in this browser are not confirmed as saved.`),
   saveAll: (n: number): string => `Save all ${n} now`,
   retryAllSummary: (saved: number, n: number): string =>
-    (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not saved: see each question.`),
+    (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not confirmed as saved: see each question.`),
   /** After a refused save's line, when the browser did not keep the answer either. */
   notKept: 'This browser no longer keeps your answer.',
   noMatch: (label: string): string => `No questions match '${label}'. `,
@@ -80,14 +80,14 @@ export const STAGE_LIST_COPY = Object.freeze({
     openFindings: (n: number): string => `${n} open ${n === 1 ? 'finding' : 'findings'}`,
     changedSinceSeal: (n: number | null): string => `changed since seal ${n ?? ''}`,
     reworded: 'good practice changed',
-    notSaved: (date: string): string => `not saved yet (kept in this browser until ${date})`,
+    notSaved: (date: string): string => `changes kept in this browser until ${date} at the latest`,
     /** The same draft on a question that does not apply; true on the stage page and in the question page's own column. */
-    notSavable: (date: string): string => `your unsaved answer cannot be saved while this does not apply (kept in this browser until ${date})`,
+    notSavable: (date: string): string => `your unsaved answer cannot be saved while this does not apply (kept in this browser until ${date} at the latest)`,
   }),
   /**
-   * Under the filter group, once storage has been read and this browser keeps none: the "Not saved yet" option then shows
-   * no count. The text is DECISION_FORM_COPY.noStorage in lib/decision/form/copy.ts, repeated here, word for word, because this
-   * list imports only its own copy module, and __tests__/unit/stage-route.test.tsx holds the two equal.
+   * Under the filter group, once storage has been read and this browser keeps none: the "Not saved in this browser"
+   * option then shows no count. Not the decision form's noStorage line: a reader who may not write sees this one, so it
+   * gives no order to save.
    */
-  noStorage: 'This browser cannot keep a copy of your text. Save before you leave this page.',
+  noStorage: 'This browser cannot keep a copy of text that is not saved.',
 });

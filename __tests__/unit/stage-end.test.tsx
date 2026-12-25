@@ -126,7 +126,7 @@ describe('StageEnd (design G3)', () => {
   });
 
   it('with nothing open in the stage it says so, and with no more items it adds no "more" line', () => {
-    expect(render()).toContain(E.nothingOpen);
+    expect(render().replace(/<span[^>]*data-definition="[^"]*">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '')).toContain(E.nothingOpen);
     const h = render({ summary: summary([group('Bias (PP-01)', [item(1, 'pre-processing')])]) });
     expect(h).not.toContain(E.nothingOpen);
     expect(h).not.toContain('more.');

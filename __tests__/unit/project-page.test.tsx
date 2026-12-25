@@ -234,11 +234,11 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const tally = (rec: string) => [...rec.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => text(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, ''))).join(', ');
     expect(tally(pre)).toBe('7 done (2 with no evidence attached), 3 partly, 2 not yet, 2 not applicable, 1 answered');
     expect(tally(stop(l['in-processing'], 'recorded'))).toBe('1 done, 1 does not apply');
-    expect(text(pre)).toContain('1 accepted risk, 1 document issued');
+    expect(text(pre)).toContain('1 document issued, 1 accepted risk');
     expect(render()).not.toMatch(/\b(total|overall|in all)\b|%|\b21 done\b/i);
   });
 
-  it('barely started: every line reads "No decisions recorded yet", with no row of marks', () => {
+  it('barely started: every line reads "No question has a decision", with no row of marks', () => {
     const html = render({ counts: { 'pre-processing': ZERO, 'in-processing': ZERO, 'post-processing': ZERO } });
     for (const line of Object.values(lines(html))) {
       const rec = stop(line, 'recorded');
@@ -466,6 +466,29 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(post).not.toContain(P.beforeSealing);
   });
 
+  it('the empty "Before sealing" sentence, when it is the first use of "Done" and "mitigation", marks and defines each once', async () => {
+    const { firstUseProblems } = await import('../helpers/firstUseHtml');
+    const nothingOpen: StageCounts = { ...ZERO, noDecision: 0 };
+    const unsealed = (id: string, stage: Stage): StageReviewView => ({ ...REVIEW, id, stage });
+    const html = render({ counts: { 'pre-processing': nothingOpen, 'in-processing': nothingOpen, 'post-processing': nothingOpen },
+      reviews: { 'pre-processing': [unsealed('r1', 'pre-processing'), unsealed('r2', 'pre-processing')], 'post-processing': [unsealed('r3', 'post-processing')] } });
+    const pre = stop(lines(html)['pre-processing'], 'reviews');
+    for (const term of [TERM_DONE, TERM_MITIGATION]) {
+      expect(html.split(`data-definition="${term.id}"`), term.id).toHaveLength(2);
+      expect(pre, term.id).toContain(`data-definition="${term.id}"`);
+      expect(pre, term.id).toContain(`data-term="${term.id}"`);
+    }
+    expect(firstUseProblems(html).filter((p) => p.id === 'done' || p.id === 'mitigation')).toEqual([]);
+  });
+
+  it('a stage whose tally already says "Done" leaves the sentence to define "mitigation" only', () => {
+    const html = render({ counts: { 'pre-processing': ALL_DECIDED }, reviews: { 'pre-processing': [REVIEW] } });
+    const pre = lines(html)['pre-processing'];
+    expect(stop(pre, 'reviews')).toContain('data-definition="mitigation"');
+    expect(stop(pre, 'reviews')).not.toContain('data-definition="done"');
+    expect(stop(pre, 'reviews')).not.toContain('data-term="done"');
+  });
+
   it('9.2: a sealed review says when, and how many decisions changed since, linking to them on the newest review only; its purpose; no Before sealing', () => {
     const sealed: StageReviewView = { ...REVIEW, preparedFor: 'Ethics committee', latestSeal: SEAL, changedSinceLatestSeal: true,
       changed: { sealNumber: 1, changedQuestions: ['Q-PP-01', 'Q-PP-02'], changedFindings: [] } };
@@ -617,9 +640,9 @@ describe('S-10 as three lines of stops (Route R5)', () => {
   it('copy: the new constants\' exact words, and no copy constant says "stop" or "line" (spec principle 4)', () => {
     expect(P.nextLabel).toBe('Next question');
     expect([P.whatMeans('Done'), P.whatMeans('Not yet')]).toEqual(['What does "Done" mean?', 'What does "Not yet" mean?']);
-    expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision yet.', '3 questions have no decision yet.']);
-    expect(P.allDecided).toBe('Every question in this stage has a decision.');
-    expect([P.beforeSealing, P.nothingLeftOpen]).toEqual(['Before sealing, look at:', 'Nothing is left open in this stage.']);
+    expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision.', '3 questions have no decision.']);
+    expect(P.allDecided).toBe('Every question in this stage that applies has a decision.');
+    expect([P.beforeSealing, P.nothingLeftOpen]).toEqual(['Before sealing, look at:', 'In this stage, every question that applies has a decision, each of those decisions marked Done has evidence attached, and no mitigation is overdue.']);
     expect([P.doneNoEvidence(1), P.doneNoEvidence(2)]).toEqual(['1 decision marked Done with no evidence attached', '2 decisions marked Done with no evidence attached']);
     expect([P.overdueMitigations(1), P.overdueMitigations(2)]).toEqual(['1 overdue mitigation', '2 overdue mitigations']);
     expect([P.changedSince(1), P.changedSince(5)]).toEqual(['1 changed since', '5 changed since']);

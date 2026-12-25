@@ -151,12 +151,12 @@ describe('the seal step (design G2, FR-DOC-09 clause 10)', () => {
     }
   });
 
-  it('G2: each state reads the design\'s words, verbatim; hidden reads nothing', () => {
+  it('G2: each state reads its words, verbatim; hidden reads nothing', () => {
     const C = REVIEW_COPY.sealStep;
     expect(C.ask).toBe('Ask a reviewer to seal this stage');
     expect(C.waiting).toBe('Review opened · waiting for an Owner, Admin or Reviewer to seal');
     expect(C.seal).toBe('Seal this stage');
-    expect(C.openAndSeal).toBe('Open and seal this stage');
+    expect(C.openAndSeal).toBe('Open a review to seal this stage');
     expect(sealStepTexts({ kind: 'hidden' })).toEqual([]);
     expect(sealStepTexts({ kind: 'ask' })).toEqual([C.ask]);
     expect(sealStepTexts({ kind: 'waiting', reviewId: 'r1' })).toEqual([C.waiting]);

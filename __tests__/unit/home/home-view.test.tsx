@@ -170,9 +170,9 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
       group({ count: 1 }), group({ kind: 'finding', count: 3, stage: 'post-processing' }), group({ who: user('u-x', 'Peter Ssemwogerere', true), kind: 'seal', count: 2 }),
     ] } });
     expect(textOf(h)).toContain(HOME_COPY.sinceDecisions(JOSEPH.name, 1, 'In-processing'));
-    expect(textOf(h)).toContain('Joseph Mugisha saved 1 decision in In-processing.');
+    expect(textOf(h)).toContain('Joseph Mugisha saved or withdrew 1 decision in In-processing.');
     expect(textOf(h)).toContain('Joseph Mugisha raised 3 findings in Post-processing.');
-    expect(textOf(h)).toContain('Peter Ssemwogerere (former member) sealed 2 reviews of In-processing.');
+    expect(textOf(h)).toContain('Peter Ssemwogerere (former member) made 2 seals on reviews of In-processing.');
   });
 
   it('gap 5: the project\'s three stage plates, open items first, then the tally in words with a mark per kind, then "Next:"', () => {
@@ -237,14 +237,14 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(home({ ...RECORDER_WITH_LEAD, lead: { overdue: [], withoutMitigation: [], multiProject: false } }))).not.toMatch(/Overdue mitigations|Findings with no mitigation yet/);
   });
 
-  it('several projects: "You have N other projects." and All projects; an item names its project when there is more than one', () => {
+  it('several projects: "You have N other active projects." and All projects; an item names its project when there is more than one', () => {
     const many = base({ projects: [{ id: P1, name: 'Antenatal Risk Triage Model' }, { id: 'p2', name: 'Maize Disease Image Classifier' }, { id: 'p3', name: 'Third' }] });
     const h = home({ ...RECORDER, base: many, otherProjects: 2, assigned: [item({ projectId: 'p2' })] });
     expect(textOf(h)).toContain(HOME_COPY.otherProjects(2));
-    expect(textOf(home({ ...RECORDER, base: many, otherProjects: 1 }))).toContain('You have 1 other project.');
+    expect(textOf(home({ ...RECORDER, base: many, otherProjects: 1 }))).toContain('You have 1 other active project.');
     expect(linksNamed(h, [HOME_COPY.allProjects])).toEqual([[HOME_COPY.allProjects, `/orgs/${ORG}/projects`]]);
     expect(textOf(h)).toContain('Maize Disease Image Classifier');
-    expect(textOf(home(RECORDER))).not.toContain('other project');
+    expect(textOf(home(RECORDER))).not.toContain('other active project');
   });
 
   it('a recorder with nothing saved yet: the first open question with its reason; no "since"', () => {
@@ -295,6 +295,7 @@ describe('reviewer, viewer, first visit (spec 9.1, review M13, T9.5)', () => {
   it('viewer: recent and open, no next step; stage plates link to the reading view, with no "Next:"', () => {
     const h = home(VIEWER);
     expect(headings(h)).toEqual(expect.arrayContaining([`h2 ${HOME_COPY.viewerRecent}`, `h2 ${HOME_COPY.viewerOpen}`]));
+    expect(headings(h)).toContain('h2 Where each project stands');
     expect(textOf(h)).toContain(HOME_COPY.sinceDecisions(JOSEPH.name, 2, 'In-processing'));
     expect(textOf(h)).toContain(HOME_COPY.sinceMore);
     expect(textOf(h)).not.toMatch(/Your next step|Continue recording|Next:/);
@@ -318,7 +319,7 @@ describe('reviewer, viewer, first visit (spec 9.1, review M13, T9.5)', () => {
       expect(linksNamed(h, [HOME_COPY.firstTimeCreate])).toHaveLength(0);
     }
     // No section of nothing: no "Assigned to you", no "Since", no stage plates.
-    expect(textOf(home(firstTime('owner', true)))).not.toMatch(/Assigned to you|Since your last|Still open/);
+    expect(textOf(home(firstTime('owner', true)))).not.toMatch(/Assigned to you|Since your last|Where each project stands/);
   });
 
   it('G5: the first visit says what you get, for a role that can create and for one that cannot; the line is the project page\'s', () => {
@@ -462,6 +463,29 @@ describe('definitions (fix round 2 ruling)', () => {
     const sinceList = since.slice(since.indexOf('Since your last saved change'));
     expect(termLists(sinceList)[0]).toEqual([['Seal', TERM_SEAL.id]]);
     for (const id of [TERM_FINDING.id, TERM_MITIGATION.id, TERM_SEAL.id]) expect(defs(since, id)).toBeLessThanOrEqual(1);
+  });
+
+  it('the empty line of the changes uses "finding" and "seal", so both are offered under its heading', async () => {
+    const { firstUseProblems } = await import('../../helpers/firstUseHtml');
+    const nothing = { groups: [], more: false };
+    const quiet: Array<[HomeData, string]> = [
+      [{ ...RECORDER, assigned: [], focus: null, since: { from: '2026-11-03T09:15:00.000Z', ...nothing } }, HOME_COPY.sinceNone],
+      [{ ...VIEWER, open: [], recent: nothing }, HOME_COPY.viewerRecentNone],
+    ];
+    for (const [data, line] of quiet) {
+      const h = home(data);
+      expect(termLists(h), line).toEqual([[['Finding', TERM_FINDING.id], ['Seal', TERM_SEAL.id]]]);
+      expect(h, line).toContain(`<p class="home-empty"><span data-term="finding">${line}</span></p>`);
+      expect(firstUseProblems(h).filter((p) => p.id === 'finding' || p.id === 'seal'), line).toEqual([]);
+    }
+  });
+
+  it('a count of seals is a use of "seal" and is marked; one sealed review is not', () => {
+    const sealed = (count: number) => home({ ...RECORDER, assigned: [], focus: null, since: { from: '2026-11-03T09:15:00.000Z', more: false, groups: [group({ kind: 'seal', count, stage: 'pre-processing' })] } });
+    const sentence = (h: string) => /<div class="home-changes__what"><p>([\s\S]*?)<\/p>/.exec(h)?.[1] ?? '';
+    expect(sentence(sealed(2))).toMatch(/^<span data-term="seal">/);
+    expect(textOf(sentence(sealed(2)))).toBe(HOME_COPY.sinceSeals(JOSEPH.name, 2, 'Pre-processing'));
+    expect(sentence(sealed(1))).not.toContain('data-term="seal"');
   });
 
   it('a Reviewer gets the three stage definitions once, as one named list at the first section naming a stage', () => {

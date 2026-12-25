@@ -97,10 +97,11 @@ it('1A spec 7.5 (WCAG 2.4.2): the error page names itself in the tab, because a 
 
 it('1A-16c (A 8, 9 and the plan\'s note): the four sentences, word for word, by whether there is a reference and a footer', () => {
   const kept = 'If you were typing a decision or a mitigation, your text is kept in this browser.';
-  expect(errorBody(false, true)).toBe(`This page did not load. ${kept} Select Try again. If this keeps happening, contact MAK-AI. Use the Help and contact link at the bottom of the page.`);
-  expect(errorBody(false, false)).toBe(`This page did not load. ${kept} Select Try again. If this keeps happening, contact MAK-AI through Help and contact.`);
-  expect(errorBody(true, true)).toBe(`Something went wrong on our side. Nothing on this page was changed. ${kept} Wait a minute, then select Try again. If this keeps happening, contact MAK-AI through Help and contact at the bottom of the page. Give them the support reference below.`);
-  expect(errorBody(true, false)).toBe(`Something went wrong on our side. Nothing on this page was changed. ${kept} Wait a minute, then select Try again. If this keeps happening, contact MAK-AI through Help and contact. Give them the support reference below.`);
+  const saved = 'If you just saved something, check that it was saved before you save it again.';
+  expect(errorBody(false, true)).toBe(`This page did not load. ${saved} ${kept} Select Try again. If this keeps happening, contact MAK-AI through Help and contact at the bottom of the page.`);
+  expect(errorBody(false, false)).toBe(`This page did not load. ${saved} ${kept} Select Try again. If this keeps happening, contact MAK-AI through Help and contact.`);
+  expect(errorBody(true, true)).toBe(`Something went wrong on our side. ${saved} ${kept} Wait a minute, then select Try again. If this keeps happening, contact MAK-AI through Help and contact at the bottom of the page. Give them the support reference below.`);
+  expect(errorBody(true, false)).toBe(`Something went wrong on our side. ${saved} ${kept} Wait a minute, then select Try again. If this keeps happening, contact MAK-AI through Help and contact. Give them the support reference below.`);
   expect(supportReferenceLine('abc-123')).toBe('Support reference: abc-123');
 });
 

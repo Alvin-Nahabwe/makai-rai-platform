@@ -40,16 +40,16 @@ export const EMAIL_COPY = Object.freeze({
     subject: 'Your MAK-AI RAI Platform password was changed',
     intro: (date: string, time: string): string =>
       `The password for your MAK-AI RAI Platform account was changed on ${date} at ${time} UTC. If you did not change it, reset your password now:`,
-    closing: 'Then tell the Owner of your organisation.',
+    closing: 'Then tell an Owner of your organisation. If there is none you can tell, contact MAK-AI through Help and contact on the platform.',
   }),
   /** E-04 and E-05, the mitigation reminders (subjects keep today's words). */
   reminder: Object.freeze({
-    dueSubject: (organisation: string): string => `A mitigation is due today in ${organisation}`,
-    overdueSubject: (organisation: string): string => `A mitigation is 7 days overdue in ${organisation}`,
+    dueSubject: (organisation: string): string => `A mitigation has reached its due date in ${organisation}`,
+    overdueSubject: (organisation: string): string => `A mitigation is overdue in ${organisation}`,
     dueIntro: (organisation: string, date: string): string =>
-      `A mitigation assigned to you in ${organisation} is due today, ${date}.`,
+      `A mitigation assigned to you in ${organisation} reached its due date on ${date}.`,
     overdueIntro: (organisation: string, date: string): string =>
-      `A mitigation assigned to you in ${organisation} was due on ${date}. It is now 7 days overdue.`,
+      `A mitigation assigned to you in ${organisation} was due on ${date}.`,
     linkLead: 'Open Home to see it:',
     closing:
       'You get this email because this mitigation is assigned to you. You can turn these emails off in My account.',

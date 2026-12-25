@@ -144,7 +144,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     const html = await render(REVIEWER);
     const m = main(html);
     expect(m).toContain('<section data-region="current-decision" aria-labelledby="s12-current-decision" class="reading-decision"><div class="reading-decision__head"><h2 id="s12-current-decision">What the team decided</h2>');
-    expect(m).toContain('<section data-region="open-work" aria-labelledby="s12-open-work" class="still-open"><h2 id="s12-open-work">Still open on this question: 2 findings</h2>');
+    expect(m).toContain('<section data-region="open-work" aria-labelledby="s12-open-work" class="still-open"><h2 id="s12-open-work">Open findings linked to this question: 2</h2>');
     // The main column holds the question, the card, what is still open (directly under the decision) and a Reviewer's
     // raise link after it, in that order and nothing else:
     // the seal note (a sentence about saving) and the foot's way on are the writer's; the reader's way on is in the aside.
@@ -161,7 +161,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(aside(html)).toContain(AUTHZ_COPY.decisionFormNote.reviewer);
     expect(aside(await render(VIEWER))).toContain(AUTHZ_COPY.decisionFormNote.viewer);
     // One finding is counted in the singular.
-    expect(await render(VIEWER, { findings: [WORK.findings[1]] })).toContain('<h2 id="s12-open-work">Still open on this question: 1 finding</h2>');
+    expect(await render(VIEWER, { findings: [WORK.findings[1]] })).toContain('<h2 id="s12-open-work">Open findings linked to this question: 1</h2>');
   });
 
   it('spec 9.3: the status mark and its word sit in the card\'s top right, a text node apart from the version', async () => {
@@ -311,10 +311,10 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     }
   });
 
-  it('with no evidence the card says "None yet"', async () => {
+  it('with no evidence the card says "None attached"', async () => {
     const c = card(await render({ ...VIEWER, current: { ...CURRENT, evidence: [] } }));
     expect(c).toContain(`<p>${R.noEvidence}</p>`);
-    expect(R.noEvidence).toBe('None yet');
+    expect(R.noEvidence).toBe('None attached');
   });
 
   it('spec 9.7: a withdrawn decision is struck through with who withdrew it, when and why, never removed', async () => {
@@ -372,7 +372,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
   it('with no open finding there is no open-work section and no heading', async () => {
     for (const html of [await render(VIEWER, { findings: [] }), await render(VIEWER, null)]) {
       expect(html).not.toContain('open-work');
-      expect(html).not.toContain('Still open on this question');
+      expect(html).not.toContain('Open findings linked to this question');
     }
   });
 
@@ -551,7 +551,7 @@ describe('the page loads the open work only for a reader (R3)', () => {
     expect(loadQuestionOpenWork).toHaveBeenCalledWith({ orgId: 'o1', role: 'viewer' },
       { projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     expect(loadQuestionPanel.mock.invocationCallOrder[0]).toBeLessThan(loadQuestionOpenWork.mock.invocationCallOrder[0]);
-    expect(html).toContain('Still open on this question: 2 findings');
+    expect(html).toContain('Open findings linked to this question: 2');
   });
 
   it('canWrite true: openWork is not loaded', async () => {

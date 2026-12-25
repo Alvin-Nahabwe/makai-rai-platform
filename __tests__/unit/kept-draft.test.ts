@@ -44,7 +44,7 @@ describe('the kept answer on a switched-off question', () => {
   it('says it cannot be saved and until when it is kept, under its own heading, and offers no control', () => {
     const h = html({ ...VALUE, reason: 'Half of the records.' });
     expect(h).toMatch(/<section data-region="kept-draft" aria-labelledby="s12-kept-draft"[^>]*><div[^>]*><h2 id="s12-kept-draft">Your unsaved answer<\/h2><\/div>/);
-    expect(h).toContain('<p>You cannot save it while this question does not apply. This browser keeps it until 19 Oct 2026, so copy anything you need before then.</p>');
+    expect(h).toContain('<p>You cannot save it while this question does not apply. This browser keeps it until 19 Oct 2026 at the latest. Signing out here, or another person signing in on this browser, removes it. Copy anything you need now.</p>');
     expect(h).not.toMatch(/<(button|input|textarea|select|form|a)\b/);
   });
 
@@ -68,7 +68,7 @@ describe('the kept answer on a switched-off question', () => {
 
   it('a person who could not save here anyway (a reader, an archived project) is not told that it depends on the question', () => {
     const h = html(VALUE, {}, { ...PROPS, canSave: false });
-    expect(h).toContain('<p>You cannot save it. This browser keeps it until 19 Oct 2026, so copy anything you need before then.</p>');
+    expect(h).toContain('<p>You cannot save it. This browser keeps it until 19 Oct 2026 at the latest. Signing out here, or another person signing in on this browser, removes it. Copy anything you need now.</p>');
     expect(h).not.toContain('does not apply');
   });
 

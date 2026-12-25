@@ -49,12 +49,12 @@ describe('the stage state lines (R4; spec 5 principle 7)', () => {
     expect(stageStateLine({ stage: 'pre-processing', questions: 22, noDecision: 3 }, true)).toBe('You are here · 22 questions');
   });
 
-  it('R4: another stage with no saved decision is "Not started"', () => {
-    expect(stageStateLine({ stage: 'in-processing', questions: 19, noDecision: 19 }, false)).toBe('Not started');
+  it('R4: another stage with no saved decision is "No decisions"', () => {
+    expect(stageStateLine({ stage: 'in-processing', questions: 19, noDecision: 19 }, false)).toBe('No decisions');
   });
 
-  it('R4: a started stage gives its questions and those with no decision yet, or only its questions when none is open', () => {
-    expect(stageStateLine({ stage: 'pre-processing', questions: 22, noDecision: 3 }, false)).toBe('22 questions · 3 no decision yet');
+  it('R4: a started stage gives its questions and those with no decision, or only its questions when none is open', () => {
+    expect(stageStateLine({ stage: 'pre-processing', questions: 22, noDecision: 3 }, false)).toBe('22 questions · 3 with no decision');
     expect(stageStateLine({ stage: 'post-processing', questions: 15, noDecision: 0 }, false)).toBe('15 questions');
     expect(stageStateLine({ stage: 'post-processing', questions: 1, noDecision: 0 }, true)).toBe('You are here · 1 question');
   });
@@ -71,7 +71,7 @@ describe('the rail project block (R4)', () => {
     expect(links.map((l) => l.text)).toEqual([
       'Antenatal Risk Triage Model',
       'Pre-processing You are here · 22 questions',
-      'In-processing Not started',
+      'In-processing No decisions',
       'Post-processing 15 questions',
       'Working report',
     ]);
@@ -101,7 +101,7 @@ describe('the rail project block (R4)', () => {
     expect(html).not.toContain('aria-current');
     expect(stripTags(html)).not.toContain('You are here');
     expect(linksOf(html).slice(1).map((l) => l.text)).toEqual([
-      'Pre-processing 22 questions · 3 no decision yet', 'In-processing Not started', 'Post-processing 15 questions',
+      'Pre-processing 22 questions · 3 with no decision', 'In-processing No decisions', 'Post-processing 15 questions',
       'Working report',
     ]);
   });

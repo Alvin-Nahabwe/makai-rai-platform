@@ -86,7 +86,7 @@ describe('S-27, the controls page', () => {
       + `<p class="controls-page__intro">${before}<span data-term="${TERM_MITIGATION.id}">${term}</span>${after}</p>`
       + `<p class="ui-definition" data-definition="${TERM_MITIGATION.id}">${esc(TERM_MITIGATION.definition)}</p>`,
     );
-    expect(GUIDANCE_COPY.controls.introLine.join('')).toBe('When your team adds a mitigation, it can follow one of these.');
+    expect(GUIDANCE_COPY.controls.introLine.join('')).toBe('When your team adds a mitigation, the platform may offer some of these to follow.');
     // "Risk areas:" under each card would be the first use of "risk area"; the header names it first, with its Definition.
     const [aBefore, aTerm, aAfter] = GUIDANCE_COPY.controls.areasLine;
     const areas = `<p class="controls-page__intro">${aBefore}<span data-term="${TERM_RISK_AREA.id}">${aTerm}</span>${aAfter}</p>`

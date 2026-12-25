@@ -270,7 +270,7 @@ describe('Home (rulings T5-R1, T5-R2)', () => {
     expect(of('added_to_finding').sort()).toEqual([[fx.members.assessor.userId, 1], [fx.members.owner.userId, 1]].sort());
   });
 
-  it('an area finding is not listed under "Findings you raised", but stays in the project\'s findings and counts', async () => {
+  it('an area finding is not listed under "Open findings you raised", but stays in the project\'s findings and counts', async () => {
     const v = await addDecision(fx, project.id, { stage, questionId: 'Q-PP-04', contentVersionId: cv, status: 'partly', by: 'reviewer' });
     // An area finding whose first line's saver is the reviewer, written directly (a reviewer cannot save decisions).
     const area = await testDb.finding.create({ data: {

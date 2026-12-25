@@ -64,7 +64,7 @@ export function StageDefinition({ stage }: { stage: Stage }): ReactElement {
 }
 
 /**
- * A section heading that itself uses terms ("Findings you raised", "Overdue mitigations"): when its section is a term's
+ * A section heading that itself uses terms ("Open findings you raised", "Overdue mitigations"): when its section is a term's
  * first use, the heading's words are marked with each such term and the named term list follows it.
  */
 export function TermHeading({ uses, where, text, also = [] }: { uses: FirstUses; where: string; text: string; also?: readonly string[] }): ReactElement {

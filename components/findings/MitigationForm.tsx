@@ -127,7 +127,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<ReactNode>('');
-  const [alert, setAlert] = useState<{ text: string; retry: boolean; name?: string } | null>(null);
+  const [alert, setAlert] = useState<{ text: string; inView?: string; retry: boolean; name?: string } | null>(null);
   const [conflict, setConflict] = useState<MitigationVersionView | null>(null);
   const [rawUpload, setUpload] = useState<{ uploading: string[]; failed: string[]; linkAdding?: boolean; linkNotAdded?: boolean; linkTyped?: boolean }>({ uploading: [], failed: [] });
   const [held, setHeld] = useState(false);
@@ -238,7 +238,9 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       } else if (failed !== null && failed.fields.length > 0) {
         setConflict(null); setErrors(failed.fields); setAttempt((n) => n + 1);
       } else if (failed !== null) {
-        setAlert({ text: failed.text, retry: failed.retry, name: failed.nameInText }); setAnswers((n) => n + 1);
+        // The view of two versions has no Retry button, so there the line names its own button. Both wordings are kept:
+        // the view can be closed with the line still showing, and the form has Retry.
+        setAlert({ text: failed.text, inView: writeFailure(outcome, kept, undefined, MF.saveMine)?.text, retry: failed.retry, name: failed.nameInText }); setAnswers((n) => n + 1);
         if (retrying && !failed.retry) setFocusAlert((n) => n + 1);
       }
     } catch (e) {
@@ -306,7 +308,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   if (conflict !== null) {
     return (
       <MitigationConflictView
-        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: alert.text, name: alert.name }} status={status}
+        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: alert.inView ?? alert.text, name: alert.name }} status={status}
         onSaveMine={() => choose('save_mine', conflict)} onEditFirst={() => choose('edit_first', conflict)} onDiscard={() => choose('discard', conflict)}
       />
     );
@@ -391,7 +393,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       <div className="finding-actions">
         <Button variant="primary" type="submit" busy={busy}>{MF.save}</Button>
         {p.onClose ? <Button variant="secondary" disabled={busy} onClick={p.onClose}>{MF.close}</Button> : null}
-        {dirty ? <span className="finding-unsaved">{MF.unsaved}</span> : null}
+        {dirty ? <span className="finding-unsaved">{MF.unsaved(cannotKeep)}</span> : null}
       </div>
       {cannotKeep ? <p>{MF.cannotKeep}</p> : null}
       {alert === null ? null : (

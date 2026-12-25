@@ -32,8 +32,8 @@ const { Summary, WorkingReportView } = await import('@/components/report/Working
 
 const content = loadContent('5.3.0');
 const BASE = '/orgs/acme/projects/p1';
-const NOTHING_OPEN_STAGE = 'Nothing is open in this stage.';
-const NOTHING_OPEN_REPORT = 'Nothing is open.';
+const NOTHING_OPEN_STAGE = 'This stage has no open finding.';
+const NOTHING_OPEN_REPORT = 'No finding is open.';
 const DOES_NOT_APPLY = "Doesn't apply to this project yet";
 const inStage = (st: Stage, pick: (q: LoadedQuestion) => boolean = () => true) => questionsInStage(content, st).filter(pick);
 const mustHave = (q: LoadedQuestion): boolean => q.tier === 'must-have';
@@ -136,7 +136,7 @@ describe('the end-of-stage screen', () => {
     for (const st of STAGES) expect(lists(endScreen(st, [], undefined, { summary })).map(linksOf), st).toEqual([expected(st, listOf(st))]);
   });
 
-  it('a stage that does not apply to the project yet says so, once, in place of "Nothing is open in this stage."', () => {
+  it('a stage that does not apply to the project yet says so, once, in place of "This stage has no open finding."', () => {
     const h = decode(endScreen('post-processing', [], recordOf(content, {}, { developmentStage: 'concept' })));
     expect(h.replace(/<[^>]+>/g, ' ')).toMatch(new RegExp(`${inStage('post-processing').length}\\s+no\\s+decision`));   // the tally above it: the sentence would tell the reader the opposite
     expect(h).toContain(`<p>${DOES_NOT_APPLY}</p>`);
@@ -160,9 +160,13 @@ describe('the end-of-stage screen', () => {
     expect(endScreen('pre-processing', listOf('pre-processing').slice(0, 1))).not.toContain(NOTHING_OPEN_STAGE);
   });
 
-  it('with every must-have answered and a good-practice question not, it says "Nothing is open in this stage." and draws no list', () => {
+  it('with every must-have answered and a good-practice question not, it says "This stage has no open finding." and draws no list', () => {
     const h = endScreen('pre-processing', [], recordOf(content, mustHavesDone()));
-    expect(h).toContain(`<p>${NOTHING_OPEN_STAGE}</p>`);
+    // "finding" is marked and defined here, so the words are read without the markup.
+    expect(wordsOf(h.replace(/<span[^>]*data-definition="[^"]*">[^<]*<\/span>/g, ''))).toContain(NOTHING_OPEN_STAGE);
+    expect(h).toContain('data-term="finding"');
+    expect(h).toContain('data-definition="finding"');
+    expect(firstUseProblems(h).filter((p) => p.id === 'finding')).toEqual([]);
     expect(h).not.toContain('must-haves');
     expect(h).not.toContain(E.mustHaves);
   });
@@ -221,7 +225,7 @@ describe('page 1 of the working report', () => {
     const r = recordOf(content, { ...mustHavesDone(['pre-processing']), 'post-processing': { decisions: [answered] } }, { developmentStage: 'concept' });
     expect(pageOne(r)).toContain(answered.row.questionId);   // the answer itself is still in the report
     expect(lists(pageOne(r))).toEqual([]);
-    expect(pageOne(r)).toContain(`<p>${NOTHING_OPEN_REPORT}</p>`);
+    expect(wordsOf(pageOne(r).replace(/<span[^>]*data-definition="[^"]*">[^<]*<\/span>/g, ''))).toContain(NOTHING_OPEN_REPORT);
     expect(pdfLines(r).filter((l) => l.startsWith(W.mustHaves('')))).toEqual([]);
     expect(pdfLines(r)).toContain(NOTHING_OPEN_REPORT);
   });
@@ -235,10 +239,14 @@ describe('page 1 of the working report', () => {
     }
   });
 
-  it('with every must-have answered and good practice not, it says "Nothing is open." and draws no list and no heading for one', () => {
+  it('with every must-have answered and good practice not, it says "No finding is open." and draws no list and no heading for one', () => {
     const r = recordOf(content, mustHavesDone());
-    expect(pageOne(r)).toContain(`<h3>${W.nextSteps}</h3><p>${NOTHING_OPEN_REPORT}</p>`);
-    expect(pageOne(r)).not.toContain('must-haves');
+    const h = pageOne(r);
+    expect(wordsOf(h.replace(/<span[^>]*data-definition="[^"]*">[^<]*<\/span>/g, ''))).toContain(`${W.nextSteps}${NOTHING_OPEN_REPORT}`);
+    expect(h).toContain('data-term="finding"');
+    expect(h).toContain('data-definition="finding"');
+    expect(firstUseProblems(h).filter((p) => p.id === 'finding')).toEqual([]);
+    expect(h).not.toContain('must-haves');
     const lines = pdfLines(r);
     expect(lines[lines.indexOf(W.nextSteps) + 1]).toBe(NOTHING_OPEN_REPORT);
     expect(lines.filter((l) => l.startsWith(W.mustHaves('')))).toEqual([]);

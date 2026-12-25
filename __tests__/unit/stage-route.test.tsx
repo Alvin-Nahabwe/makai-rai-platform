@@ -6,7 +6,6 @@ import type { StatusMarkKind } from '@/components/ui/types';
 import type { StageRow } from '@/lib/question/stageList';
 import type { StagePageData } from '@/lib/question/stagePage';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { STATUS_MARK_COPY, tallyWords } from '@/lib/ui/copy';
 import { TERM_DONE, TERM_PARTLY, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_STAGE_1 } from '@/lib/vocabulary/terms';
 import { tallyOfRows, tallyParts } from '@/lib/question/route';
@@ -260,7 +259,7 @@ describe('All questions: the Show filter', () => {
     expect([...h.matchAll(/<label class="stage-route__chip">/g)]).toHaveLength(6);
   });
 
-  it('the no-storage line is the decision form\'s ruled sentence, word for word', () => {
-    expect(STAGE_LIST_COPY.noStorage).toBe(DECISION_FORM_COPY.noStorage);
+  it('the no-storage line says what this browser cannot keep, and gives a reader who may not write no order to save', () => {
+    expect(STAGE_LIST_COPY.noStorage).toBe('This browser cannot keep a copy of text that is not saved.');
   });
 });

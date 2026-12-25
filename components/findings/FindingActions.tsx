@@ -161,14 +161,14 @@ export type FindingActionsProps = {
   canReopen: boolean; canWithdraw: boolean;
   /** M-26: shown where an action is absent for the role (UX-17); null where the role holds it. */
   cannotAccept: string | null; cannotReopen: string | null;
-  /** The accepted-risk form (a client component), rendered here so it sits in "Accept the risk, withdraw or reopen". */
+  /** The accepted-risk form (a client component), rendered here so it sits in "Other ways to change this finding". */
   acceptForm: ReactNode;
 };
 
 const C = FINDINGS_COPY.actions;
 
 /**
- * "Accept the risk, withdraw or reopen" (W-5 note 6): the accept form, Withdraw for a team finding's raiser, owners and
+ * "Other ways to change this finding" (W-5 note 6): the accept form, Withdraw for a team finding's raiser, owners and
  * admins, and, once the finding is closed, Reopen this finding. One client component keeps all three and the page's
  * status, so "Reopened." survives the refresh that turns the finding open again. Every control only asks: each write is
  * re-checked by its route.

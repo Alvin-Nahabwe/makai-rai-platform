@@ -15,7 +15,7 @@ export const STAGE_END_COPY = Object.freeze({
   start: (stage: string): string => `Start ${stage}`,
   view: (stage: string): string => `View ${stage}`,
   openHeading: 'Next steps in this stage',
-  nothingOpen: 'Nothing is open in this stage.',
+  nothingOpen: 'This stage has no open finding.',
   /** Over the stage's must-have questions that have no decision, on this screen and on the stage page: the tally's own words. */
   mustHaves: 'Must-have questions with no decision',
   more: (n: number): string => (n === 1 ? '1 more is listed in the working report.' : `${n} more are listed in the working report.`),

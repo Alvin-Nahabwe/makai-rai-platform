@@ -59,10 +59,10 @@ export const AUTH_COPY = Object.freeze({
   /** S-01 after the 7-day limit: the in-page notice's sentence, one sentence per fact. */
   signedOutAbsolute: IDLE_TEXTS.endedAbsolute,
   /** Under either signed-out line. */
-  signedOutKept: 'Sign in again to carry on. Unsaved decisions and mitigations you typed in this browser come back when you open them again.',
+  signedOutKept: 'Sign in again to carry on. Any unsaved decisions and mitigations still kept in this browser come back when you open them again.',
   tooManyAttempts: TOO_MANY_SIGN_INS,
   /** S-02's lead. */
-  forgotLead: 'Enter the email you use to sign in. We will send you a link to set a new password.',
+  forgotLead: 'Enter the email you use to sign in. If we can reset the account, we will send a link to set a new password.',
   /**
    * After a sign-in, text another account left in this browser.
    * Nothing here names the other person, says how much there is or where it was typed.
@@ -88,11 +88,11 @@ export const AUTH_COPY = Object.freeze({
  */
 export const AUTH_MESSAGE_COPY = Object.freeze({
   /** M-20: one text for a wrong password, a locked account and an unknown email. */
-  wrongCredentials: 'The email or password is wrong. Check them and try again. After five wrong tries an account is locked for 15 minutes. You can also reset your password.',
+  wrongCredentials: 'We could not sign you in with this email and password. Check them and try again. After five wrong tries an account is locked for 15 minutes. You can also reset your password.',
   /** M-21: one answer whatever the address. */
   resetLinkSent: 'If an account exists for this email, we have sent a link. It works once and expires in 30 minutes.',
   /** M-22: a reset link that is used, expired, voided or unknown. */
-  resetLinkUnusable: 'This link has expired or has already been used. Ask for a new one.',
+  resetLinkUnusable: 'The link may have expired, been used already, or been replaced by a newer one. Ask for a new one.',
 });
 
 /** Sign in (S-01), read by LoginClient. */
@@ -107,7 +107,7 @@ export const SIGN_IN_COPY = Object.freeze({
   passwordChanged: PASSWORD_CHANGED,
   signedOut: 'You are signed out. Sign in, then start the download again.',
   busy: 'Too many people are signing in right now. Wait a minute, then try again.',
-  serverProblem: 'We could not sign you in because of a problem on our side. Wait a few minutes, then try again.',
+  serverProblem: 'We could not sign you in. Check that your browser accepts cookies from this site, wait a few minutes, then try again.',
   connectionLost: 'We could not sign you in. Check your internet connection and try again.',
   /** The admission's 429, with the wait in whole minutes rounded up (one sentence for 1, one for more). */
   rateLimited: TOO_MANY_SIGN_INS,
@@ -117,8 +117,8 @@ export const SIGN_IN_COPY = Object.freeze({
 export const FORGOT_COPY = Object.freeze({
   email: 'Email',
   submit: 'Send reset link',
-  notReached: 'The link was not sent. Check your internet connection and try again.',
-  serverProblem: 'The link was not sent because of a problem on our side. Wait a few minutes, then try again.',
+  notReached: 'We did not get a reply, so we do not know if the link was sent. Check your internet connection and your email, then try again.',
+  serverProblem: 'We could not confirm that the link was sent. Wait a few minutes, check your email, then try again.',
 });
 
 /** Set a new password (S-03), read by ResetPasswordClient. */
@@ -130,8 +130,8 @@ export const RESET_COPY = Object.freeze({
   askNewLink: 'Ask for a new link',
   loading: 'Loading...',
   passwordChanged: PASSWORD_CHANGED,
-  notReached: 'Your password was not changed. Check your internet connection and try again. Your link still works.',
-  serverProblem: 'Your password was not changed because of a problem on our side. Try again. If the link no longer works, ask for a new one.',
+  notReached: 'We did not get a reply, so your password may already be changed. Check your internet connection and try again. If the link no longer works, try signing in with the new password, or ask for a new link.',
+  serverProblem: 'We could not confirm that your password was changed. Try again. If the link no longer works, try signing in with the new password, or ask for a new link.',
 });
 
 /** Change password (S-29 and S-21's link), read by ChangePasswordForm. */
@@ -144,7 +144,7 @@ export const CHANGE_PASSWORD_COPY = Object.freeze({
   submitting: 'Saving...',
   /** S-21's change only: the way back to My account (never on S-29, which gate 2 holds the account on). */
   backToAccount: 'Back to My account',
-  notChanged: 'Your password was not changed. Check your internet connection and try again.',
+  notChanged: 'We did not get a reply, so your password may already be changed. Check your internet connection and try again. If that fails, sign in with the new password.',
   /** A failure on our side; with the support reference when the answer carried one, without it when not. */
   serverProblem: (reference: string | null): string =>
     reference === null

@@ -11,7 +11,7 @@ export const IDLE_TEXTS = Object.freeze({
   warningTitle: 'You will be signed out in 2 minutes',
   /** The rule and what to do now (the dialog makes the page inert). */
   warningBody: 'For your security, you are signed out 12 hours after you sign in, or after you last chose Stay signed in. Choose Stay signed in, then save your work.',
-  warningKept: 'Unsaved decisions and mitigations stay in this browser and come back when you sign in again here.',
+  warningKept: 'Any unsaved decisions and mitigations still kept in this browser come back when you sign in again here.',
   stay: 'Stay signed in',
   /** A session read that failed. */
   stayFailed: 'We could not keep you signed in. Select Stay signed in again.',
@@ -22,6 +22,6 @@ export const IDLE_TEXTS = Object.freeze({
    * password change, a deactivation). The clock cannot say why, so no reason is given.
    */
   endedElsewhere: 'You have been signed out.',
-  endedKept: 'What you typed is still on this page. Unsaved decisions and mitigations also stay in this browser and come back when you sign in again here.',
+  endedKept: 'What you typed is still on this page. Any unsaved decisions and mitigations still kept in this browser come back when you sign in again here.',
   signInAgain: 'Sign in again',
 });

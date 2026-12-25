@@ -19,7 +19,7 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 import type { SealStepState } from '@/lib/review/sealStep';
 import { firstControlsAt, groupKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
+import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
 import type { Stage, UtcInstant } from '@/types/record';
 import './StageEnd.css';
@@ -107,7 +107,10 @@ export function StageEnd(p: StageEndProps): ReactElement {
       <section className="stage-end__open" aria-labelledby="stage-end-open">
         <h2 id="stage-end-open">{E.openHeading}</h2>
         <MustHaveList base={base} stage={p.stage} questions={mustHaves} heading={E.mustHaves} level={3} before={[]} />
-        {groups.length === 0 && mustHaves.length === 0 ? <p>{p.applies.has(p.stage) ? E.nothingOpen : PROJECT_COPY.overview.doesNotApply}</p> : null}
+        {groups.length === 0 && mustHaves.length === 0 ? (p.applies.has(p.stage)
+          // With nothing to list, this sentence is the screen's first "finding".
+          ? <p><Term of={TERM_FINDING}>{E.nothingOpen}</Term>{' '}{tip(TERM_FINDING)}</p>
+          : <p>{PROJECT_COPY.overview.doesNotApply}</p>) : null}
         {groups.map((g) => (
           <div key={g.areaId ?? g.areaName} className="stage-end__group">
             <h3>

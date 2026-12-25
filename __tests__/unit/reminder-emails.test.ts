@@ -20,18 +20,18 @@ describe('E-04 and E-05', () => {
 
   it('FR-FUP-03: E-04 and E-05 carry the 7.5.9 copy', () => {
     expect(mitigationDueEmail(IN).subject).toBe(EMAIL_COPY.reminder.dueSubject('Makerere CAI Lab'));
-    expect(mitigationDueEmail(IN).subject).toBe('A mitigation is due today in Makerere CAI Lab');
+    expect(mitigationDueEmail(IN).subject).toBe('A mitigation has reached its due date in Makerere CAI Lab');
     expect(mitigationDueEmail(IN).text).toBe(textOf(EMAIL_COPY.reminder.dueIntro('Makerere CAI Lab', '2 Nov 2026')));
     expect(mitigationDueEmail(IN).html).toBe(htmlOf(EMAIL_COPY.reminder.dueIntro('Makerere CAI Lab', '2 Nov 2026')));
     expect(mitigationOverdueEmail(IN).subject).toBe(EMAIL_COPY.reminder.overdueSubject('Makerere CAI Lab'));
-    expect(mitigationOverdueEmail(IN).subject).toBe('A mitigation is 7 days overdue in Makerere CAI Lab');
+    expect(mitigationOverdueEmail(IN).subject).toBe('A mitigation is overdue in Makerere CAI Lab');
     expect(mitigationOverdueEmail(IN).text).toBe(textOf(EMAIL_COPY.reminder.overdueIntro('Makerere CAI Lab', '2 Nov 2026')));
     expect(mitigationOverdueEmail(IN).html).toBe(htmlOf(EMAIL_COPY.reminder.overdueIntro('Makerere CAI Lab', '2 Nov 2026')));
   });
 
   it('16d: the rendered words of E-04 and E-05 (the coordinator\'s ruling)', () => {
     expect(mitigationDueEmail(IN).text).toBe(
-      'A mitigation assigned to you in Makerere CAI Lab is due today, 2 Nov 2026.\n\nOpen Home to see it:\nhttps://makrai.org/orgs/makerere-cai/dashboard\n\n' +
+      'A mitigation assigned to you in Makerere CAI Lab reached its due date on 2 Nov 2026.\n\nOpen Home to see it:\nhttps://makrai.org/orgs/makerere-cai/dashboard\n\n' +
         'You get this email because this mitigation is assigned to you. You can turn these emails off in My account.',
     );
     expect(mitigationOverdueEmail(IN).text.split('\n\n')[0]).toBe(EMAIL_COPY.reminder.overdueIntro('Makerere CAI Lab', '2 Nov 2026'));

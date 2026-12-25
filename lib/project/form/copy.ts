@@ -81,7 +81,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
    * again gets a new request id.
    */
   noReply: Object.freeze({
-    create: `Not created yet. We did not get a reply in time, so the project may already be created. Select ${CREATE} again.`,
+    create: `We did not get a clear reply, so the project may already be created. Select ${CREATE} again.`,
     save: `Not saved yet. We did not get a reply in time, so your changes may already be saved. Select ${SAVE} again. It will not be saved twice.`,
   }),
 });

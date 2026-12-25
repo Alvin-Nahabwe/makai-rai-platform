@@ -45,7 +45,7 @@ export const UI_COPY = {
     answered: 'Answered',
   },
   tally: {
-    none: 'No decisions recorded yet',
+    none: 'No question has a decision',
     noEvidence: (n: number) => `(${n} with no evidence attached)`,
   },
   position: (n: number, of: number) => `Question ${n} of ${of}`,

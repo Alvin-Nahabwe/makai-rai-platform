@@ -26,7 +26,7 @@ export function recorderColumns(data: Extract<HomeData, { variant: 'recorder' }>
 
 /**
  * Where each term is first used, as the name of the section whose term list defines it (`terms:<section>` keys). A section
- * counts only when it shows an item that uses the term (no term list over an empty list).
+ * counts only when it shows words that use the term: an item, or the changes' empty sentence.
  */
 export class FirstUses {
   private readonly at = new Map<UseTerm, string>();
@@ -45,10 +45,11 @@ export class FirstUses {
 type Changes = ReadonlyArray<{ kind: ChangeKind }>;
 type Plates = ReadonlyArray<{ openFindings: number; overdueMitigations: number }>;
 
-const changeTerms = (groups: Changes): UseTerm[] => [
+/** An empty list reads a sentence that says "finding" and "sealed" (HOME_COPY.sinceNone, viewerRecentNone). */
+const changeTerms = (groups: Changes): UseTerm[] => (groups.length === 0 ? ['finding', 'seal'] : [
   ...(groups.some((g) => g.kind === 'finding' || g.kind === 'added_to_finding') ? ['finding' as const] : []),
   ...(groups.some((g) => g.kind === 'seal') ? ['seal' as const] : []),
-];
+]);
 const plateTerms = (stages: Plates): UseTerm[] => [
   ...(stages.some((s) => s.openFindings > 0) ? ['finding' as const] : []),
   ...(stages.some((s) => s.overdueMitigations > 0) ? ['mitigation' as const] : []),

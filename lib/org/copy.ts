@@ -23,9 +23,9 @@ export const ORG_COPY = Object.freeze({
     heading: 'Choose an organisation',
     listLabel: 'Your organisations',
     emptyHeading: 'Welcome',
-    emptyBody: "You are not a member of any organisation yet. Ask the Owner of your team's organisation to invite you. You will get the invitation by email.",
+    emptyBody: "You are not a member of any active organisation. Ask an Owner or Admin of your team's organisation to invite you. They will send you an invitation link.",
     /** The empty state's own title, over `emptyBody` (the kit's EmptyState takes a title). */
-    emptyTitle: 'No organisation yet',
+    emptyTitle: 'No active organisation',
     /** Each organisation's line of state: `roleWithArticle` is "an Owner", "a Viewer" and so on. */
     youAre: (roleWithArticle: string): string => `You are ${roleWithArticle}`,
   }),

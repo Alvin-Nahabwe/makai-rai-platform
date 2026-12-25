@@ -5,7 +5,7 @@
       "group": "People, organisations and accounts",
       "concept": "Product",
       "term": "MAK-AI RAI Platform",
-      "definition": "A place where your team records its decisions about one AI system, and why.",
+      "definition": "A place where your team records its decisions about each AI system, tracks what is open and makes documents.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -219,8 +219,8 @@
       "id": "send-cancel-an-invitation",
       "group": "People, organisations and accounts",
       "concept": "Send / cancel an invitation",
-      "term": "send, send again, cancel",
-      "definition": "Cancel: the invitation link stops working at once.",
+      "term": "send, resend, cancel",
+      "definition": "Send: emails a link to join. Resend: emails a new link and stops the old one. Cancel: stops the link.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -639,7 +639,7 @@
       "group": "Projects, stages and questions",
       "concept": "Risk area",
       "term": "risk area",
-      "definition": "A kind of harm an AI system can cause, such as unfair results for some groups.",
+      "definition": "A named subject that links questions, findings and controls, such as privacy and consent.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": [
@@ -656,7 +656,7 @@
       "group": "Projects, stages and questions",
       "concept": "Principle",
       "term": "principle",
-      "definition": "One of eight values the questions come from, such as fairness or transparency.",
+      "definition": "One of eight principles, seven based on UNESCO's, that questions are linked to, such as fairness or transparency.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": []
@@ -761,7 +761,7 @@
       "group": "Recording a decision",
       "concept": "No decision",
       "term": "No decision",
-      "definition": "Nobody has recorded a decision for this question yet.",
+      "definition": "This question has no current decision: nobody has recorded one, or the last one was withdrawn.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": []
@@ -781,7 +781,7 @@
       "group": "Recording a decision",
       "concept": "Reason",
       "term": "reason",
-      "definition": "Your team's explanation: what is in place, where it is recorded, and what is missing.",
+      "definition": "Your team's explanation: what is in place, where it is recorded, what is missing, or why it does not apply.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": []
@@ -791,7 +791,7 @@
       "group": "Recording a decision",
       "concept": "Main reason (reason code)",
       "term": "main reason",
-      "definition": "The closest reason from a short list. Explain it in your own words below.",
+      "definition": "The closest reason from a short list, asked for with Not yet and Not applicable.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -841,7 +841,7 @@
       "group": "Recording a decision",
       "concept": "Evidence",
       "term": "evidence",
-      "definition": "A file or a link that shows what your team did.",
+      "definition": "A file or link attached to show what your team did. The platform does not judge its content.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -928,7 +928,7 @@
       "group": "Recording a decision",
       "concept": "Unsaved changes (draft)",
       "term": "unsaved changes",
-      "definition": "What you typed but have not saved. It is kept in this browser only, until you save.",
+      "definition": "Typed but not saved. This browser keeps it 7 days, unless you sign out or another person signs in.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1039,7 +1039,7 @@
       "group": "Findings and follow-up",
       "concept": "Raise a finding",
       "term": "raise",
-      "definition": "Saving Partly or Not yet raises a risk area's finding when none is open. Members can raise one too.",
+      "definition": "Saving Partly or Not yet can raise a risk area's finding. Anyone except a Viewer can raise one too.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1060,7 +1060,7 @@
       "group": "Findings and follow-up",
       "concept": "Close a finding",
       "term": "close",
-      "definition": "A finding is closed by a mitigation, by accepting the risk, or by a changed decision.",
+      "definition": "A finding closes when mitigations are done, the risk is accepted, or someone closes it after decisions behind it change.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1083,7 +1083,7 @@
       "group": "Findings and follow-up",
       "concept": "Withdraw / reopen a finding",
       "term": "Withdraw this finding; Reopen this finding",
-      "definition": "Withdraw: the finding was a mistake; it stays listed but is not open. Reopen: open it again.",
+      "definition": "Withdraw: a finding someone raised by mistake; it stays listed and cannot be reopened. Reopen: open a closed finding again.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1263,7 +1263,7 @@
       "group": "Stage reviews, seals and documents",
       "concept": "Stage review",
       "term": "stage review",
-      "definition": "A fixed point for one stage, for example before an ethics submission. You seal it, then create documents.",
+      "definition": "A fixed point for one stage, for example before an ethics submission. Once sealed, documents can be made from it.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": [
@@ -1380,7 +1380,7 @@
       "group": "Stage reviews, seals and documents",
       "concept": "Mitigation plan",
       "term": "mitigation plan",
-      "definition": "Lists a stage's open findings, accepted risks and mitigations, and the gaps a reader should know about.",
+      "definition": "Lists a stage's open and closed findings, mitigations and accepted risks, and questions with no decision or counted Not applicable.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": []
@@ -1543,7 +1543,7 @@
       "group": "Guidance content",
       "concept": "Notebook",
       "term": "notebook",
-      "definition": "A Python file you run on your own computer to test your data or model.",
+      "definition": "A file of Python steps you run on your own computer to test or change your data or model.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": []
@@ -1747,7 +1747,7 @@
       "group": "Using the platform",
       "concept": "Dashboard",
       "term": "Home",
-      "definition": "Your starting page in this organisation: your next step and what is open.",
+      "definition": "Your starting page in this organisation: what is open and, for those who record decisions, the next step.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [

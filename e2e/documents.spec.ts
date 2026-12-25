@@ -173,7 +173,7 @@ test('UX-20 UX-27: a lost Issue says it may have arrived, with [Retry], and Retr
     }
   });
   await page.getByRole('button', { name: 'Issue this document' }).click();
-  const alert = page.getByRole('alert').filter({ hasText: 'Not issued yet' });
+  const alert = page.getByRole('alert').filter({ hasText: 'We could not confirm that the document was issued' });
   await expect(alert).toContainText(MSG_ISSUE_NO_REPLY);
   await expect(alert.getByRole('button', { name: 'Retry' })).toBeVisible();
   expect(await testDb.issuedDocument.count({ where: { stageReviewId: reviewId } })).toBe(0);

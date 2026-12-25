@@ -62,7 +62,7 @@ describe.each(DIRECTION_NAMES)('a name holding %s', (_what, stored, shown) => {
   it('the finding page\'s label carries the same words, and its header keeps the stored name inside <bdi>', () => {
     const html = renderToStaticMarkup(<FindingPageView data={pageOf(risk(called(stored)))} />);
     expect(html).toContain(`<bdi class="status-label">${label}</bdi>`);
-    expect(html).toContain(`<p>Closed by an accepted risk (<bdi>${stored}</bdi>, ${AT_THE_TIME}) on 24 Dec 2026.`);
+    expect(html).toContain(`<p>Closed by an accepted risk (<bdi>${stored}</bdi>, ${AT_THE_TIME}), last recorded on 24 Dec 2026.`);
   });
 
   it('an area block\'s label and the aria-label of its link carry the same words', () => {
@@ -99,9 +99,9 @@ const pageOf = (current: AcceptedRiskView, all: AcceptedRiskView[] = [current]):
 
 describe('the finding page header', () => {
   it.each([
-    ['a stored role', risk(), `<bdi>Kato</bdi>, ${AT_THE_TIME}) on 24 Dec 2026.`],
-    ['no stored role', risk({ accepterRole: null }), '<bdi>Kato</bdi>) on 24 Dec 2026.'],
-    ['an outside role', risk(FUNDER), '<bdi>Funder</bdi>) on 24 Dec 2026.'],
+    ['a stored role', risk(), `<bdi>Kato</bdi>, ${AT_THE_TIME}), last recorded on 24 Dec 2026.`],
+    ['no stored role', risk({ accepterRole: null }), '<bdi>Kato</bdi>), last recorded on 24 Dec 2026.'],
+    ['an outside role', risk(FUNDER), '<bdi>Funder</bdi>), last recorded on 24 Dec 2026.'],
   ])('%s', (_what, r, expected) => {
     expect(renderToStaticMarkup(<FindingPageView data={pageOf(r)} />)).toContain(`<p>Closed by an accepted risk (${expected}`);
   });
@@ -197,9 +197,9 @@ const FIRST_PAGE = [
   'Project: Project',
   '',
   'Next steps',
-  'Nothing is open.',
+  'No finding is open.',
   '',
-  'Risk accepted by the team',
+  'Risk accepted',
   '',
   'Labels drift',
   'Reason: Low impact.',

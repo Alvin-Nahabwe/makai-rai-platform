@@ -9,7 +9,7 @@ export const DRAFTS_COPY = Object.freeze({
     heading: 'Unsaved changes in this browser',
     count: (n: number): string => `Unsaved changes in this browser: ${n}`,
     mitigation: 'Mitigation',
-    keptUntil: (date: string): string => ` (kept until ${date})`,
+    keptUntil: (date: string): string => ` (kept until ${date} at the latest)`,
     deleteAll: 'Delete all unsaved changes',
   }),
   signOut: Object.freeze({

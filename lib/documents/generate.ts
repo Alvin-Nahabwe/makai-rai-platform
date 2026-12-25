@@ -41,9 +41,9 @@ export type GenerateEvent =
   | { kind: 'outcome'; outcome: SendOutcome<unknown> };
 
 /**
- * The line for a failed send. "Nothing was issued" is said only where the client knows it: a 4xx refusal, or a preview (which writes
- * nothing). After an Issue that got no reply, or a 5xx, the client cannot know: that line says the document may have been issued and
- * that Retry is safe, which holds because Issue replays on its request id (idempotentWrite).
+ * The line for a failed send. A 4xx answer to an Issue says that this request was refused, and nothing about an earlier one. After an
+ * Issue that got no reply, or a 5xx, the client cannot know what happened: that line says the document may have been issued and that
+ * Retry is safe, which holds because Issue replays on its request id (idempotentWrite).
  */
 /** A refusal because a seal no longer matches its record: not a lost reply, and the same on every retry. */
 function isIntegrityFailure(outcome: Exclude<SendOutcome<unknown>, { kind: 'saved' }>): boolean {

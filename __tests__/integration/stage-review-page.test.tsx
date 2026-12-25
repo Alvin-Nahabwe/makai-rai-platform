@@ -80,7 +80,7 @@ describe('S-16, S-17 and the open form (workshop walk S5): a way back, no empty 
     for (const role of ['owner', 'admin', 'reviewer', 'assessor', 'viewer'] as const) {
       sessionFor(fxA.members[role].userId);
       const html = await s16(unsealed);
-      expect([role, html.replace(/<!-- -->/g, '')]).toEqual([role, expect.stringContaining('<p>Not sealed yet. An Owner, an Admin or a Reviewer seals this review.</p>')]);
+      expect([role, html.replace(/<!-- -->/g, '')]).toEqual([role, expect.stringContaining('<p>Not sealed yet. Only Owners, Admins and Reviewers can seal a stage review.</p>')]);
       expect([role, html.includes('id="review-seals"'), html.includes('id="review-documents"')]).toEqual([role, false, false]);
     }
   });

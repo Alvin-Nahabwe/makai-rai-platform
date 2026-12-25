@@ -209,7 +209,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
 
   it('fix round 1, task M1: the lead line stands under the heading when the content uses area findings', async () => {
     await decide('Q-PP-05', 'partly');
-    const html = await list();
+    const html = decode(await list());   // the line holds an apostrophe, which the markup escapes
     expect(html.indexOf(A.lead)).toBeGreaterThan(html.indexOf('<h1'));
   });
 

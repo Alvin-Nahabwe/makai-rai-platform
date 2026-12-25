@@ -75,9 +75,9 @@ describe('409 question_does_not_apply', () => {
     });
   });
 
-  it('a kept draft\'s row: "not saved yet" while the question applies, and that it cannot be saved once it does not', () => {
-    expect(draftWords('no_decision', '2026-10-19')).toBe('not saved yet (kept in this browser until 19 Oct 2026)');
-    expect(draftWords('does_not_apply', '2026-10-19')).toBe('your unsaved answer cannot be saved while this does not apply (kept in this browser until 19 Oct 2026)');
+  it('a kept draft\'s row: "changes kept" while the question applies, and that it cannot be saved once it does not', () => {
+    expect(draftWords('no_decision', '2026-10-19')).toBe('changes kept in this browser until 19 Oct 2026 at the latest');
+    expect(draftWords('does_not_apply', '2026-10-19')).toBe('your unsaved answer cannot be saved while this does not apply (kept in this browser until 19 Oct 2026 at the latest)');
   });
 
   it('security 2: the server\'s sentence is "Not saved." and the sentence the switched-off page shows every member, nothing more', () => {

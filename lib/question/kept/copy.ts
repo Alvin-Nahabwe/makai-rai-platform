@@ -5,9 +5,9 @@
  */
 export const KEPT_DRAFT_COPY = Object.freeze({
   heading: 'Your unsaved answer',
-  lead: (date: string): string => `You cannot save it while this question does not apply. This browser keeps it until ${date}, so copy anything you need before then.`,
+  lead: (date: string): string => `You cannot save it while this question does not apply. This browser keeps it until ${date} at the latest. Signing out here, or another person signing in on this browser, removes it. Copy anything you need now.`,
   /** For a person who could not save here even if the question applied. */
-  leadReader: (date: string): string => `You cannot save it. This browser keeps it until ${date}, so copy anything you need before then.`,
+  leadReader: (date: string): string => `You cannot save it. This browser keeps it until ${date} at the latest. Signing out here, or another person signing in on this browser, removes it. Copy anything you need now.`,
   status: (label: string): string => `Status: ${label}`,
   options: (names: string): string => `Which of these are in place? ${names}`,
   reasonCode: (label: string): string => `Main reason: ${label}`,
@@ -22,7 +22,7 @@ export const KEPT_DRAFT_COPY = Object.freeze({
   evidenceRemoved: (n: number): string => `Files or links removed: ${n}`,
   notUploaded: (names: string): string => `Files that did not upload: ${names}`,
   empty: 'Nothing is chosen or typed in it.',
-  failed: 'This browser holds an unsaved answer to this question, but the page could not show it. Reload the page to try again.',
+  failed: 'This browser holds an unsaved answer to this question, but this page is not showing it. Reload the page to try again.',
   /** For a stored value that is not a draft: reloading would not help. My account lists it, and its one button deletes them all. */
   unreadable: 'This browser holds an unsaved answer to this question, but this page cannot read it. My account lists it. There you can delete all your unsaved changes in this browser.',
 });

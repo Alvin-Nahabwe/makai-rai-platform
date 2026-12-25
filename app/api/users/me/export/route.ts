@@ -22,7 +22,7 @@ export async function GET(req?: Request) {
     const body = await personalExport(identity.userId);
     return NextResponse.json(body, {
       // Personal data: kept by no browser or proxy cache, as the team export route does.
-      headers: { 'Content-Disposition': `attachment; filename="makrai-export-${body.exportedAt.slice(0, 10)}.json"`, 'Cache-Control': 'no-store' },
+      headers: { 'Content-Disposition': `attachment; filename="makrai-my-data-${body.exportedAt.slice(0, 10)}.json"`, 'Cache-Control': 'no-store' },
     });
   } catch (e) {
     return navigationRefusal(req, e) ?? toResponse(e);
