@@ -127,11 +127,11 @@ export const PROJECT_COPY = Object.freeze({
   }),
   /** S-10's header, jump links and the share line. */
   overview: Object.freeze({
-    anyOrder: 'You can work on the stages in any order.',
+    anyOrder: 'The stages can be done in any order.',
     downloadRecords: 'Download records',
     jumpTo: 'Jump to a stage',
     /** Said at the top of the project page and on Home (wording to be checked with the content approver). */
-    whatYouGet: 'Answer the questions that apply. At any point you can open a working report: next steps by risk area, plus draft data card, model card and mitigation plan. About 5 minutes a question.',
+    whatYouGet: "Your team answers the questions that apply. At any point you can open a project's working report: next steps by risk area, a draft data card and a draft model card, and a draft mitigation plan for each stage with answers.",
     /** The project page's one primary action. */
     openReport: 'Open the working report',
     /** "N of M questions recorded", the words beside each stage's bar and the bar's accessible name and value text. */
@@ -139,7 +139,7 @@ export const PROJECT_COPY = Object.freeze({
     /** The link to the stage's first question with no decision; "View" for a role that cannot record (the same target, read only). */
     nextQuestion: (n: number, canRecord: boolean): string => `Next: Question ${n} · ${canRecord ? 'Continue' : 'View'}`,
     /** A stage the project's development stage leaves out. It stays openable. */
-    doesNotApply: "Doesn't apply to this project yet",
+    doesNotApply: 'By its development status, this project has not reached this stage yet.',
     shareLine: 'For a fixed copy to share outside the team, an Owner, Admin or Reviewer seals a stage review and creates a document from it.',
   }),
   /** Every page of an archived project (no link, the banner's props stay as they are). */
@@ -165,7 +165,7 @@ export const PROJECT_COPY = Object.freeze({
     /** The first line of "Still open in this stage". */
     noDecisionQuestions: (n: number) => (n === 1 ? '1 question with no decision' : `${n} questions with no decision`),
     /** Plain text after the linked open-findings count. */
-    withoutMitigation: (k: number) => ` (${k} of them with no mitigation yet)`,
+    withoutMitigation: (k: number) => ` (${k} of them with no open mitigation)`,
     stillOpen: 'Still open in this stage',
     nothingOpen: 'Nothing is open in this stage.',
     /** The tally's heading; the tally's own words are the kit's (tallyWords, lib/ui/copy.ts). */

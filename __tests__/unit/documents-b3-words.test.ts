@@ -78,7 +78,7 @@ describe('B3 rows A1, A2: erased text and files, at the organisation\'s request 
   });
   it('A2: an erased file reads "<name>: file erased on <date> at the organisation\'s request." and keeps the fingerprint sentence', () => {
     expect(fileErasedLine('protocol.pdf', '2026-11-04'))
-      .toBe("protocol.pdf: file erased on 4 Nov 2026 at the organisation's request. Its fingerprint is kept, so seals that include it still check.");
+      .toBe("protocol.pdf: file erased on 4 Nov 2026 at the organisation's request. Its fingerprint is kept, so seals that include it can still be checked.");
   });
 });
 

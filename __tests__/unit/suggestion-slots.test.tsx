@@ -22,7 +22,7 @@ describe('suggestion slots', () => {
     const html = await s12('Q-PP-01');
     for (const n of ['Alternatives Analysis', 'Cost-Benefit', 'Multi-stakeholder']) expect(html).toContain(n);
     expect(html.match(/data-control=/g)).toHaveLength(3);
-    expect(html).not.toContain('Ways teams address this');   // the S-12 shell's h2 carries the words
+    expect(html).not.toContain('Suggested controls');   // the S-12 shell's h2 carries the words
     expect(html).not.toContain('suggested-controls__count');   // the count is in the content region's link
     expect(html).not.toMatch(/controls? for this question/);
     expect(html).not.toContain('<details');
@@ -57,12 +57,12 @@ describe('suggestion slots', () => {
     const html = await s12('Q-IP-12');
     expect(html.match(/data-control="C-17"/g)).toHaveLength(1);
     expect(html).toContain(esc(SUGGESTIONS_COPY.card.alsoHelps([areaName('PO-07')])));
-    expect(html).toContain('Usually applied in Post-processing');
+    expect(html).toContain('Listed under a risk area of Post-processing');
   });
 
   it('FR-SUG-03: S-15 collapses the controls of the finding area IP-05 to their names, with the cards under a closed Show details; none without an area', () => {
     const html = renderToStaticMarkup(FindingSuggestions({ contentSemver: V, riskArea: 'IP-05' }) ?? <></>);
-    expect(html).not.toContain('Ways teams address this');   // the section's h2 carries the words: no second heading
+    expect(html).not.toContain('Suggested controls');   // the section's h2 carries the words: no second heading
     expect(html).not.toMatch(/controls? for this question/);   // W-5 has no count line: the section heading names the risk area
     const names = html.slice(0, html.indexOf('<details'));
     expect(names).toMatch(/<p class="suggested-controls__names">/);

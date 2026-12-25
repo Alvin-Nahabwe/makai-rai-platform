@@ -66,7 +66,7 @@ const isClosed = (v: unknown): v is FindingClosedConflict =>
   typeof v === 'object' && v !== null && typeof (v as FindingClosedConflict).state === 'string'
   && typeof (v as FindingClosedConflict).at === 'string' && typeof (v as FindingClosedConflict).by?.name === 'string';
 
-/** 7.4.4: "This finding was closed by <who> at <time>." The time is in the device's zone. */
+/** 7.4.4: "This finding is no longer open: <who> closed or withdrew it at <time>." The time is in the device's zone. */
 export function closedByText(c: FindingClosedConflict, timeZone?: string): string {
   return FINDINGS_COPY.failures.closedBy(c.by.name, formatTime(c.at, timeZone));
 }

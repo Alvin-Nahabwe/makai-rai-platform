@@ -20,7 +20,7 @@ export const PROJECT_WRITE_COPY = Object.freeze({
     consequence: 'Nothing in it can be changed until it is unarchived. No reminders are sent. Its issued documents stay stored and can still be downloaded.',
     action: 'Archive project',
     archiving: 'Archiving...',
-    slow: 'Still archiving. The connection is slow.',
+    slow: 'Still archiving. No reply yet.',
     archived: 'Archived. Nothing in this project can be changed until it is unarchived.',
     /** No reply in time, or no usable reply: the outcome is not known. Retry keeps the request id, which the route answers again. */
     lost: 'We did not get a clear reply, so it may already be archived. Select Retry. It will not archive twice.',
@@ -32,7 +32,7 @@ export const PROJECT_WRITE_COPY = Object.freeze({
     button: 'Unarchive',
     /** The button's accessible name, which names the project. */
     named: (project: string) => `Unarchive ${project}`,
-    slow: 'Still unarchiving. The connection is slow.',
+    slow: 'Still unarchiving. No reply yet.',
     /** No reply in time, or no usable reply: the outcome is not known. Retry keeps the request id, which the route answers again. */
     lost: 'We did not get a clear reply, so it may already be unarchived. Select Retry. It will not unarchive twice.',
     failed: 'Not unarchived. Something went wrong. Please try again.',

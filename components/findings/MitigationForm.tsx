@@ -127,7 +127,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<ReactNode>('');
-  const [alert, setAlert] = useState<{ text: string; inView?: string; retry: boolean; name?: string } | null>(null);
+  const [alert, setAlert] = useState<{ text: string; inView?: string; retry: boolean; name?: string; maybeSaved?: true } | null>(null);
   const [conflict, setConflict] = useState<MitigationVersionView | null>(null);
   const [rawUpload, setUpload] = useState<{ uploading: string[]; failed: string[]; linkAdding?: boolean; linkNotAdded?: boolean; linkTyped?: boolean }>({ uploading: [], failed: [] });
   const [held, setHeld] = useState(false);
@@ -246,7 +246,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     } catch (e) {
       // A fault in this page's own code after a reply: the person must not be left on "Saving...".
       setStatus('');
-      setAlert({ text: MF.replyNotShown(kept), retry: false }); setAnswers((n) => n + 1);
+      // The draft may be removed by now, so the line says only that the words are in the form.
+      setAlert({ text: MF.replyNotShown(KEPT_IN_FORM), retry: false, maybeSaved: true }); setAnswers((n) => n + 1);
       if (retrying) setFocusAlert((n) => n + 1);
       console.error('MitigationForm: the reply to a save could not be shown', e);   // reported, not rethrown: every caller is a floating promise
     } finally {
@@ -254,11 +255,14 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     }
   };
 
-  /** The three actions of 7.4.4 (`conflictAction` decides what each does). "Save mine" checks the fields against the newer version first. */
+  /**
+   * The three actions of 7.4.4 (`conflictAction` decides what each does). "Save mine" checks the fields against the newer version first.
+   * Discard also takes away a failure's line: its Retry would send the newer version's own text as another version.
+   */
   const choose = (choice: ConflictChoice, newer: MitigationVersionView) => {
     const act = conflictAction(choice, newer, value);
     setBase(act.base); setValue(act.value);
-    if (!act.keepDraft) { store.current?.remove(key); retry.current = NO_RETRY; setDirty(false); setEvidenceKey((n) => n + 1); setConflict(null); return; }
+    if (!act.keepDraft) { store.current?.remove(key); retry.current = NO_RETRY; setDirty(false); setEvidenceKey((n) => n + 1); setConflict(null); setAlert(null); return; }
     setDirty(true);
     if (!act.send) { setConflict(null); return; }
     const problems = mitigationFormErrors(act.value, act.base);
@@ -393,7 +397,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       <div className="finding-actions">
         <Button variant="primary" type="submit" busy={busy}>{MF.save}</Button>
         {p.onClose ? <Button variant="secondary" disabled={busy} onClick={p.onClose}>{MF.close}</Button> : null}
-        {dirty ? <span className="finding-unsaved">{MF.unsaved(cannotKeep)}</span> : null}
+        {/* Not beside a line that says the change may be saved, nor while a save is out or a Retry shows: that line says what is known. */}
+        {dirty && !busy && !alert?.retry && !alert?.maybeSaved ? <span className="finding-unsaved">{MF.unsaved(cannotKeep)}</span> : null}
       </div>
       {cannotKeep ? <p>{MF.cannotKeep}</p> : null}
       {alert === null ? null : (

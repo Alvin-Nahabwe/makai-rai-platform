@@ -141,7 +141,7 @@ describe('a draft document resolves through the sealed resolver (path to outputs
     expect(r.fields.map((f) => f.text).join('\n')).not.toContain(NOT_RECORDED_YET);
   });
 
-  it('a pure typed field and an unanswered mixed typed field read Added when the document is issued; a mixed field with a value prints the value alone', () => {
+  it('a pure typed field and an unanswered mixed typed field read For the team to type when it creates this document; a mixed field with a value prints the value alone', () => {
     const answered = { 'pre-processing': { decisions: [decision('Q-PP-08')] } };
     // Typed values handed to a draft are never read: a draft shows what the document will ask for, not a draft of it.
     const typed = { 'DC-08': 'Typed labels', 'DC-02': 'Typed creators', 'DC-13': 'Typed period', 'DC-15:state': 'Approved' };

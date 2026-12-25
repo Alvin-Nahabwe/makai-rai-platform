@@ -22,7 +22,7 @@ const endPath = (projectId: string, stage: string): string => `${stagePath(proje
 
 test.beforeEach(async ({ page }) => { failOnDialog(page); });
 
-test('G3: saving the last question of Pre-processing lands on Here is where your project stands with Open the working report as the primary action', async ({ page, baseURL }) => {
+test('G3: saving the last question of Pre-processing lands on Here is where this stage stands with Open the working report as the primary action', async ({ page, baseURL }) => {
   // The save goes to the next unanswered question, going round to earlier ones: everything that applies but the last is answered first.
   const projectId = await newProject(baseURL!);
   await seedAnswers(baseURL!, projectId, [...ppRange(1, 12), 'Q-PP-GATE-SENSITIVE', ...ppRange(15, 22)]);
@@ -41,7 +41,7 @@ test('G3: saving the last question of Pre-processing lands on Here is where your
   await expect(page.locator('main')).toContainText('21\u00A0done');
 });
 
-test('G3, G7 dormant: on fixture content every next stage is offered: Start In-processing after Pre-processing', async ({ page, baseURL }) => {
+test('G3, G7 dormant: on fixture content every next stage is offered: Go to In-processing after Pre-processing', async ({ page, baseURL }) => {
   const projectId = await newProject(baseURL!);
   await actAsSeat(page, 'assessor');
   await page.goto(endPath(projectId, 'pre-processing'));
@@ -51,7 +51,7 @@ test('G3, G7 dormant: on fixture content every next stage is offered: Start In-p
   // Post-processing is the last stage: nothing follows it.
   await page.goto(endPath(projectId, 'post-processing'));
   await expect(page.getByRole('heading', { level: 1, name: E.heading })).toBeVisible();
-  await expect(page.getByRole('link', { name: /^(Start|View) /u })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^(Go to|View) /u })).toHaveCount(0);
 });
 
 test('G3: the screen opens again from the stage page and from the last question', async ({ page, baseURL }) => {

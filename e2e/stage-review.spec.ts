@@ -141,7 +141,7 @@ test('UX-18 FR-DEC-07 (owner question B5): a slow seal says Sealing... then Stil
   });
   await page.getByRole('button', { name: REVIEW_COPY.confirm.sealNow }).click();
   await expect(page.getByRole('status').filter({ hasText: /Sealing/ })).toHaveText('Sealing...');
-  await expect(page.getByRole('status').filter({ hasText: /sealing/i })).toHaveText('Still sealing. The connection is slow.', { timeout: 15_000 });
+  await expect(page.getByRole('status').filter({ hasText: /sealing/i })).toHaveText('Still sealing. No reply yet.', { timeout: 15_000 });
   await expect(page.locator('main').getByRole('alert')).toContainText(REVIEW_COPY.confirm.lost, { timeout: 20_000 });
   await page.unroute(sealRoute);
   const retried = page.waitForRequest((req) => req.url().endsWith(`/reviews/${r.id}/seals`) && req.method() === 'POST');

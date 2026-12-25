@@ -24,7 +24,7 @@ import { markTerms } from '@/components/review/markTerms';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
 import {
-  TERM_ACCEPTED_RISK, TERM_DOES_NOT_APPLY, TERM_FINDING, TERM_MITIGATION, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_RISK_AREA, TERM_SEAL,
+  TERM_ACCEPTED_RISK, TERM_CONTROL, TERM_DOES_NOT_APPLY, TERM_FINDING, TERM_MITIGATION, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_RISK_AREA, TERM_SEAL,
 } from '@/lib/vocabulary/terms';
 import type { DecisionStatus } from '@/types/record';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -143,8 +143,8 @@ const TERMS_ID = 'finding-term';
  * The terms defined under the finding's heading, in the order the page uses them: "finding" (the back link holds its first
  * use and names this definition); "accepted risk" when the state says it or the accept form is offered; the decision
  * statuses the header names (the status it was raised from, the status that lets it close); the finding's stage and its
- * risk area (the line under the heading); "seal" when a seal holds the finding (its marker); and "mitigation", which the
- * page always uses. The seal marker on this page stays plain: the stage it names is defined here already.
+ * risk area (the line under the heading); "seal" when a seal holds the finding (its marker); "control" when the page has its
+ * "Suggested controls" section; and "mitigation", which the page always uses. The seal marker on this page stays plain: the stage it names is defined here already.
  */
 function findingTerms(d: FindingPageData): TermListItem[] {
   const f = d.detail;
@@ -161,7 +161,7 @@ function findingTerms(d: FindingPageData): TermListItem[] {
   return [
     { of: TERM_FINDING, marked: false },
     ...[...(accepted ? [TERM_ACCEPTED_RISK] : []), ...(closedByGate ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION] : []), ...statuses,
-      STAGE_TERMS[f.stage], ...(namesArea ? [TERM_RISK_AREA] : []), ...(f.seals.length === 0 ? [] : [TERM_SEAL]),
+      STAGE_TERMS[f.stage], ...(namesArea ? [TERM_RISK_AREA] : []), ...(f.seals.length === 0 ? [] : [TERM_SEAL]), ...(waysAreaOf(d) === null ? [] : [TERM_CONTROL]),
       ...(gateBox ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_DOES_NOT_APPLY] : []), TERM_MITIGATION].map((of) => ({ of, marked: true })),
   ];
 }

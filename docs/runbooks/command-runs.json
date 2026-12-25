@@ -93,9 +93,9 @@
       "status": "not-run",
       "reason": "staging.md step 10, the library's origin and the synthetic log tail (D-429): not run on a host. __tests__/lint/ops-host-scripts.test.ts runs the synthetic script against stand-in docker, curl and timeout commands, with a site file in place of /etc/makrai/site-origin; nothing was run with the real file or against the real log."
     },
-    "ca70ccd470f570e3": {
+    "1474ab19de40bff9": {
       "status": "not-run",
-      "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
+      "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. On 2026-12-25 the banner's words changed and the search became its first two sentences: the changed grep line ran again on the build machine, printing banner-ok for the banner's words as React writes them to HTML and banner-missing for a page without them; the other lines are unchanged and did not run again. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
     },
     "43b0929a7db8143e": {
       "status": "not-run",

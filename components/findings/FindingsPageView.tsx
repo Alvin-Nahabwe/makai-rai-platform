@@ -11,7 +11,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
-import { TERM_ACCEPTED_RISK, TERM_FINDING, TERM_MITIGATION } from '@/lib/vocabulary/terms';
+import { TERM_ACCEPTED_RISK, TERM_CONTROL, TERM_FINDING, TERM_MITIGATION } from '@/lib/vocabulary/terms';
 import type { FindingListItem, FindingsPageData, StageGroupData } from '@/lib/findings/pageData';
 import { STAGES, type DecisionStatus, type Stage } from '@/types/record';
 import '@/components/ui/pageHeaderStyles';
@@ -87,9 +87,9 @@ const TERMS_ID = 'findings-term';
 
 /**
  * The terms defined under the heading: "finding", which the heading holds; "mitigation",
- * which the stage groups' headings use ("Open, no mitigation yet"); the decision statuses the rows name ("From a
- * decision: Partly") or, for a project with no finding, the empty line names; and "accepted risk" when a row or a group
- * says it. Each is listed only when the page shows it.
+ * which the stage groups' headings use ("Open, with no open mitigation"); the decision statuses the rows name ("From a
+ * decision: Partly") or, for a project with no finding, the empty line names; "accepted risk" when a row or a group
+ * says it; and "control" when an area's "Suggested controls" line shows (AreaBlocks.tsx). Each is listed only when the page shows it.
  */
 function listTerms(d: FindingsPageData): TermListItem[] {
   const rows = [
@@ -101,9 +101,11 @@ function listTerms(d: FindingsPageData): TermListItem[] {
   if (d.empty) { used.add('partly'); used.add('not_yet'); }
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => ({ of: STATUS_TERMS[s], marked: true }));
   const accepted = d.lookAgain.length > 0 || rows.some((r) => r.state === 'closed_accepted_risk');
+  const showsControls = new Set(rows.filter((r) => r.state === 'open' && r.coverage === 'covered').map((r) => r.id));
+  const controls = d.usesAreas && d.areaHeadings.some((h) => h.controls.length > 0 && h.findingIds.some((id) => showsControls.has(id)));
   return [
     { of: TERM_FINDING, marked: false }, { of: TERM_MITIGATION, marked: true }, ...statuses,
-    ...(accepted ? [{ of: TERM_ACCEPTED_RISK, marked: true }] : []),
+    ...(accepted ? [{ of: TERM_ACCEPTED_RISK, marked: true }] : []), ...(controls ? [{ of: TERM_CONTROL, marked: true }] : []),
   ];
 }
 

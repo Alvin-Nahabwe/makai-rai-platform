@@ -37,7 +37,7 @@ const row = (questionId: string, kind: StageRow['kind']): StageRow => ({
 const props = (show: StageFilter, kind: StageRow['kind']): StageQuestionListProps => ({
   orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', stage: 'pre-processing', viewerId: 'u1', rows: [row('Q-PP-13', kind), row('Q-PP-01', 'done')], show,
   counts: { all: 2, no_decision: 0, shortfalls: 0, done_without_evidence: 1, changed_since_seal: 0, reworded: 0, drafts: 0 },
-  filters: [{ key: 'no_decision', label: 'No decision' }, { key: 'drafts', label: 'Not saved in this browser' }], total: 2, sealNumber: null,
+  filters: [{ key: 'no_decision', label: 'No decision' }, { key: 'drafts', label: 'Unsaved changes in this browser' }], total: 2, sealNumber: null,
   marks: { 'Q-PP-13': kind === 'none' ? 'no_decision' : 'does_not_apply', 'Q-PP-01': 'done' }, scopeAnswer: null, SaveAll: () => null,
 });
 /** One render of the list: its markup, and what it gave "Save all". */
@@ -79,7 +79,7 @@ describe('a row with a "Save all" result that is not a success', () => {
     expect(html).not.toContain('Question Q-PP-01?');   // the filter still filters
   });
 
-  it('stays under "Not saved in this browser" when the browser no longer keeps the answer', () => {
+  it('stays under "Unsaved changes in this browser" when the browser no longer keeps the answer', () => {
     draw(props('drafts', 'none'));                      // storage is read
     const { html: before, saveAll } = draw(props('drafts', 'none'));
     expect(before).toContain('Question Q-PP-13?');

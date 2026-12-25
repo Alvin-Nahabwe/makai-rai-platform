@@ -63,7 +63,7 @@ export type WorkingReportSummary = {
   /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. */
   inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string }>;
   /**
-   * `answer` and `questionWhenAnswered` as an "Already in place" item's; `why` is the
+   * `answer` and `questionWhenAnswered` as a "Recorded as done" item's; `why` is the
    * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own, so `answer`
    * is null and it is never marked: it prints its reason line only, as the sealed documents do.
    */

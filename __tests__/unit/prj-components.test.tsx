@@ -95,14 +95,14 @@ describe('S-10 (Task 5)', () => {
     expect(html.match(/<li class="ui-route-row__tally-item" data-tally-kind="[a-z_]+"><svg class="ui-mark__shape"[^>]*aria-hidden="true"/g)).toHaveLength(5);
     // The tally is the kit's list keyed by the marks (lane 4 Task B): one item per kind, read without its (i).
     const tally = [...html.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => textOf(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, '')));
-    expect(tally).toEqual(['7 done (2 with no evidence attached)', expect.stringMatching(/^\d+ partly$/), expect.stringMatching(/^\d+ not yet$/), expect.stringMatching(/^\d+ not applicable$/), '1 answered']);
+    expect(tally).toEqual(['7 done (2 with no evidence attached)', expect.stringMatching(/^\d+ partly$/), expect.stringMatching(/^\d+ not yet$/), expect.stringMatching(/^\d+ not applicable$/), '1 personal data question answered']);
     expect(html).not.toMatch(/status-label|warning/);
   });
 
-  it('FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable', () => {
+  it('FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable', () => {
     const html = preLine({ ...COUNTS, notApplicableByGate: 2 });
     expect(html).toContain('<a href="/orgs/o/projects/p1/findings?stage=pre-processing">3 open findings</a>');
-    expect(textOf(html)).toContain('3 open findings (1 of them with no mitigation yet)');
+    expect(textOf(html)).toContain('3 open findings (1 of them with no open mitigation)');
     const tally = [...html.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => textOf(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, '')));
     expect(tally).toContain('2 not applicable');
     expect(tally).toContain('2 do not apply');

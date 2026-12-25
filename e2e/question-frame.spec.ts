@@ -113,7 +113,7 @@ test('the column starts at 72.5rem: at 1160 the main column keeps 30rem beside a
   expect(guide3.width).toBeGreaterThanOrEqual(232);
   expect(main3.x).toBeGreaterThanOrEqual(route3.x + route3.width);
   expect(guide3.x).toBeGreaterThanOrEqual(main3.x + main3.width);
-  // The ways teams address this are one folded control at every width: closed until pressed.
+  // The suggested controls are one folded list at every width: closed until pressed.
   await expect(page.locator('details.question-content__ways')).not.toHaveAttribute('open', /.*/);
   await page.setViewportSize({ width: 1430, height: 900 });
   const main4 = await box(page.locator('.question-workspace__main'));
@@ -269,7 +269,7 @@ test('S3: after the personal data answer is No, Q-PP-13 and Q-PP-14 say they do 
     await expect(note, id).toHaveText(QUESTION_COPY.doesNotApply);
     await expect(page.getByRole('group', { name: 'Status' }), id).toHaveCount(0);
     await expect(page.locator('[data-region="answer-form"]'), id).toHaveCount(0);
-    await expect(page.getByText(/^Ways teams address this/), id).toHaveCount(0);
+    await expect(page.getByText(/^Suggested controls/), id).toHaveCount(0);
     await expect(wayOn(page).getByRole('link').first(), id).toBeVisible();
     await expect(stripPosition(page), id).toHaveText(`Question ${n} of 24`);
   }

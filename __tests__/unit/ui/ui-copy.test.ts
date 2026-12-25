@@ -10,7 +10,7 @@ describe('STATUS_MARK_COPY (spec 7.2)', () => {
     expect(STATUS_MARK_COPY.partly).toBe('Partly');
     expect(STATUS_MARK_COPY.not_yet).toBe('Not yet');
     expect(STATUS_MARK_COPY.not_applicable).toBe('Not applicable');
-    expect(STATUS_MARK_COPY.does_not_apply).toBe('Does not apply (from your answer to the personal data question)');
+    expect(STATUS_MARK_COPY.does_not_apply).toBe('Does not apply (your team answered No to the personal data question)');
     expect(STATUS_MARK_COPY.no_decision).toBe('No decision');
     expect(STATUS_MARK_COPY.noEvidence).toBe('no evidence attached');
     expect(['yes', 'no', 'not_sure'].map((a) => STATUS_MARK_COPY.scope_answered(a as 'yes' | 'no' | 'not_sure'))).toEqual(['Answer: Yes', 'Answer: No', 'Answer: Not sure']);
@@ -25,8 +25,8 @@ describe('tallyWords', () => {
     expect(tallyWords({ done: 3, partly: 2 })).not.toMatch(/total|overall|%|of \d/i);
   });
 
-  it('owner, 13 Nov 2026: the personal data question is counted in a tally, as "1 answered"', () => {
-    expect(tallyWords({ done: 2, scope_answered: 1 })).toBe('2 done, 1 answered');
+  it('owner, 13 Nov 2026: the personal data question is counted in a tally, as "1 personal data question answered"', () => {
+    expect(tallyWords({ done: 2, scope_answered: 1 })).toBe('2 done, 1 personal data question answered');
   });
 
   it('owner, 13 Nov 2026: tally labels agree in number; "no decision" and "not yet" do not change', () => {
@@ -40,7 +40,7 @@ describe('tallyWords', () => {
 
   it('writes every kind in mark order, and a zero count is left out', () => {
     expect(tallyWords({ no_decision: 2, scope_answered: 1, does_not_apply: 3, not_applicable: 1, done: 0, doneNoEvidence: 0 }))
-      .toBe('1 not applicable, 3 do not apply, 1 answered, 2 no decision');
+      .toBe('1 not applicable, 3 do not apply, 1 personal data question answered, 2 no decision');
   });
 });
 

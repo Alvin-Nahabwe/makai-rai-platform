@@ -18,7 +18,7 @@ function controlsOf({ contentSemver, riskArea }: FindingSuggestionsProps) {
 
 /**
  * The number of controls the slot shows for a finding's risk area: 0 for no area or an area the content lacks. S-15 leaves
- * its "Ways teams address this" section out at 0, as S-12 does for the gate.
+ * its "Suggested controls" section out at 0, as S-12 does for the gate.
  */
 export function findingSuggestionCount(p: FindingSuggestionsProps): number {
   return controlsOf(p).length;
@@ -26,7 +26,7 @@ export function findingSuggestionCount(p: FindingSuggestionsProps): number {
 
 /**
  * The controls suggested for a finding's risk area (FR-SUG-03). A slot of its screen: the
- * screen's owner renders it under its own heading, "Ways teams address this (for risk area <id>)", so the slot has no heading and
+ * screen's owner renders it under its own heading, "Suggested controls (for risk area <id>)", so the slot has no heading and
  * no count line (SRS W-5). SRS W-5 note 5: the controls are collapsed to their names on one line, with the full cards
  * in a closed "Show details".
  *

@@ -126,7 +126,7 @@ describe('the must-have lists on the pages themselves', () => {
       await expectEverywhere(st, []);
       expect(await stageHtml(st)).not.toContain('must-haves');
       expect(await endHtml(st)).not.toContain('must-haves');
-      expect(await endHtml(st)).toContain('<p>Doesn&#x27;t apply to this project yet</p>');
+      expect(await endHtml(st)).toContain('<p>By its development status, this project has not reached this stage yet.</p>');
       expect(wordsOf(await endHtml(st))).not.toContain('This stage has no open finding.');
     }
     expect(listedInPdf(await pdfText())).toEqual([mustHaves('pre-processing')]);

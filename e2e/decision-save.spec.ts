@@ -113,7 +113,7 @@ test('UX-27: send, fail, edit, retry: the two requests carry different ids', asy
   expect(ids.sent[1]).not.toBe(ids.sent[0]);
 });
 
-test('M-02 M-06: no reply for 10 seconds shows Still saving; 30 seconds shows Not saved, safe to retry', async ({ page, baseURL }) => {
+test('M-02 M-06: no reply for 10 seconds shows Still saving; 30 seconds says the outcome is not known, safe to retry', async ({ page, baseURL }) => {
   await page.clock.install();
   await openQuestion(page, 'assessor', Q, baseURL!); await fillValid(page);
   await page.route('**/decisions', () => new Promise(() => {}));   // never answers

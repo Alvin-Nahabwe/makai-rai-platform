@@ -334,7 +334,7 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     expect(await renderPage('finding', { slug: fx.org.slug, id: f.projectId, findingId: f.id })).toContain(FINDINGS_COPY.finding.mitigations);
   });
 
-  it('FR-SUG-03 UX-08 (screen): S-15 shows one Ways teams address this heading naming the risk area, the names and Show details, and no section without controls', async () => {
+  it('FR-SUG-03 UX-08 (screen): S-15 shows one Suggested controls heading naming the risk area, the names and Show details, and no section without controls', async () => {
     const p = await addProject(fx);
     const withArea = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team', by: 'reviewer', riskArea: 'IP-05' });
     const html = await renderFinding({ ...withArea, projectId: p.id });
@@ -381,7 +381,7 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     // The header's label names the role alone; the history line keeps deciderLabel's record form.
     expect(html).toContain(`${FINDINGS_COPY.finding.acceptedHeaderStart}<bdi>${OUTSIDE_ROLE_LABELS.ethics_committee}</bdi>), last recorded on `);
     expect(html).toContain(`${FINDINGS_COPY.mitigation.riskAcceptedBy} <bdi>${deciderLabel({ kind: 'outside_role', role: 'ethics_committee' }, '', 'record')}</bdi>`);
-    expect(html).toMatch(/<\/bdi>\), last recorded on \d{1,2} \w{3} 20\d\d\. To be checked again on 1 Mar 2027\./);
+    expect(html).toMatch(/<\/bdi>\), last recorded on \d{1,2} \w{3} 20\d\d\. Date set to check this risk again: 1 Mar 2027\./);
     expect(html).toContain(FINDINGS_COPY.finding.checkAgainOn('1 Mar 2027'));
   });
 

@@ -126,11 +126,11 @@ describe('lib/decision/outcome/copy.ts', () => {
   it('the save lines say the outcome as its own sentence and keep "your text" for what was typed', () => {
     expect(DECISION_OUTCOME_COPY.save).toEqual({
       saving: 'Saving...',
-      slow: 'Still saving. The connection is slow. A copy of your text is kept in this browser.',
-      slowNoStorage: 'Still saving. The connection is slow.',
-      connection: 'Not saved. The connection was lost. Your text is still here. Select Retry.',
-      noReply: 'Not saved yet. We did not get a reply in time, so your decision may already be saved. Select Retry. It will not save twice.',
-      server: 'Not saved. Something went wrong on our side. Your text is still here. Select Retry.',
+      slow: 'Still saving. No reply yet. A copy of your text is kept in this browser.',
+      slowNoStorage: 'Still saving. No reply yet.',
+      connection: 'We could not confirm that this was saved. Your text is still here. Select Retry. It will not save twice.',
+      noReply: 'We did not get a reply in time, so we do not know whether your decision was saved. Select Retry. It will not save twice.',
+      server: 'We could not confirm that this was saved. Your text is still here. Select Retry. It will not save twice.',
       signedOut: 'Not saved. You have been signed out. Your text is kept in this browser. Sign in again to save it.',
       signedOutNoStorage: 'Not saved. You have been signed out. Copy your text before you sign in again: this browser cannot keep it.',
       forbidden: 'Not saved. Your role no longer allows this. Ask an Owner or Admin to change your role.',

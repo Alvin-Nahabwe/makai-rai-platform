@@ -66,8 +66,8 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
       .toContain('Part of this document comes from the In-processing stage, which has not been sealed. Those fields will read &quot;Not recorded: this stage had no seal when the document was issued&quot;.');
     expect(renderToStaticMarkup(<GenerateDocumentForm {...form({ neverSealed: ['in-processing', 'post-processing'] })} />))
       .toContain('Part of this document comes from the In-processing and Post-processing stages, which have not been sealed. Those fields will read &quot;Not recorded: this stage had no seal when the document was issued&quot;.');
-    expect(fromRecordLine({ fields: 1, questions: 1, notRecorded: 1 })).toBe('1 field from 1 question\u00a0· 1 field will read "Not recorded"');
-    expect(fromRecordLine({ fields: 10, questions: 0, notRecorded: 2 })).toBe('10 fields\u00a0· 2 fields will read "Not recorded"');
+    expect(fromRecordLine({ fields: 1, questions: 1, notRecorded: 1 })).toBe('1 field from 1 question\u00a0· 1 field with something not recorded, going by the newest seal that can be used and what was typed last time');
+    expect(fromRecordLine({ fields: 10, questions: 0, notRecorded: 2 })).toBe('10 fields\u00a0· 2 fields with something not recorded, going by the newest seal that can be used and what was typed last time');
   });
 
   it('the status lines and the refusals of the two phases', () => {

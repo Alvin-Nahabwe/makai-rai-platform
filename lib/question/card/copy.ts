@@ -12,7 +12,7 @@ export const QUESTION_CARD_COPY = Object.freeze({
    * The link to a stage's end screen (path to outputs), on the stage page, the last question and the reading view. The
    * screen's own words are in lib/question/end/copy.ts (STAGE_END_COPY), which the question page does not ship.
    */
-  endLink: 'Where your project stands',
+  endLink: 'Where this stage stands',
   decidedBy: (who: string, date: string | null): string => (date === null ? `Decided by: ${who}.` : `Decided by: ${who}, ${date}.`),
   // "Deleted user" takes no suffix; the same rule as lib/decision/copy.ts formerMemberName, which a unit test pins.
   formerMember: (name: string): string => (name === 'Deleted user' ? name : `${name} (former member)`),

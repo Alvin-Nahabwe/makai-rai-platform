@@ -102,7 +102,7 @@ export function QuestionTopStrip({ stage, n, total }: QuestionTopStripProps): Re
       <ul className="question-top__tally" role="list" aria-label={F.tallyHeading}>
         {kinds.map((k) => {
           const count = tally[k] ?? 0;
-          // The kit's words for one kind: "9 done", "1 answered"; the count is drawn in bold, so only the words follow it.
+          // The kit's words for one kind: "9 done", "1 personal data question answered"; the count is drawn in bold, so only the words follow it.
           const all = tallyWords({ [k]: count });
           if (!all.startsWith(`${count} `)) throw new Error(`QuestionTopStrip: the tally's words for ${k} do not start with the count`);
           const words = all.slice(String(count).length + 1);

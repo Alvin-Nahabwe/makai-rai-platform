@@ -342,7 +342,7 @@ describe('loadHome', () => {
     ]);
   });
 
-  it('recorder: "since" starts at the person\'s last saved change and holds the changes of others after it, never their own', async () => {
+  it('recorder: "since" starts when the person last saved or withdrew a decision and holds the changes of others after it, never their own', async () => {
     const p = await addProject(fx);
     const old = await save(fx, p.id, { stage: PP, questionId: 'Q-PP-05', by: 'owner' });
     await receivedAt(old.id, daysAgo(3));

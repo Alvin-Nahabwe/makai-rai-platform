@@ -2,7 +2,7 @@
    rings take --color-mark (the route's ink in both themes; --color-shell is darker than the dark ground), the last
    stop's ring too (orange only on the one primary action). */
 
-/* The header: the descriptive line at the left and "You can work on the stages in any order." with its three-bar glyph at
+/* The header: the descriptive line at the left and "The stages can be done in any order." with its three-bar glyph at
    the right, wrapping under each other when narrow. */
 .project-page .ui-page-header {
   margin-block: 0 var(--space-3);
@@ -377,10 +377,11 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* The line that says what a person gets, then the one primary action, above the stages. */
+/* The line that says what a person gets, then the one primary action, above the stages. The width keeps the line to two rows from
+   a 1160 px window up; that and the space below keep the actions row inside the first view at 1440 by 900 (e2e/project-page.spec.ts). */
 .project-page__gets {
-  margin-block: 0 var(--space-5);
-  max-inline-size: 48rem;
+  margin-block: 0 var(--space-3);
+  max-inline-size: 52rem;
 }
 
 .project-page__gets-line {

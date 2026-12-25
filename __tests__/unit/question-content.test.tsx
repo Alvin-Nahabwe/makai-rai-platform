@@ -22,7 +22,7 @@ describe('QuestionContent', () => {
     const areas = [{ id: 'PP-01', name: 'Problem framing', href: '/explore/framework#area-card-PP-01' }];
     const html = renderToStaticMarkup(<QuestionContent question={q} suggestionCount={3} showNoControlSentence={false} riskAreas={areas}><p>the list</p></QuestionContent>);
     const at = (s: string) => html.indexOf(s);
-    expect([at('What good looks like'), at(escape(q.expectedPractice)), at('Why this is asked'), at(escape(q.whyAsked)), at('Risk areas'), at('Problem framing'), at('Ways teams address this (3)'), at('the list')].every((n, i, a) => n >= 0 && (i === 0 || n > a[i - 1])), html).toBe(true);
+    expect([at('What good looks like'), at(escape(q.expectedPractice)), at('Why this is asked'), at(escape(q.whyAsked)), at('Risk areas'), at('Problem framing'), at('Suggested controls (3)'), at('the list')].every((n, i, a) => n >= 0 && (i === 0 || n > a[i - 1])), html).toBe(true);
     expect(html).not.toContain('Principle:');
     expect(html).not.toMatch(/<(input|select|textarea|form|button)\b/);
   });
@@ -34,7 +34,7 @@ describe('QuestionContent', () => {
   });
 
   it('UX-08: no link when there is nothing to suggest (the gate)', () => {
-    expect(renderToStaticMarkup(<QuestionContent question={q} suggestionCount={0} showNoControlSentence={false} riskAreas={[]} />)).not.toContain('Ways teams address this');
+    expect(renderToStaticMarkup(<QuestionContent question={q} suggestionCount={0} showNoControlSentence={false} riskAreas={[]} />)).not.toContain('Suggested controls');
   });
 
   it('FR-CNT-02 NFR-SEC-11: hostile content text is escaped in QuestionContent', () => {
@@ -55,7 +55,7 @@ describe('QuestionContent', () => {
     expect(html).not.toContain(escape(q.moduleTitle));
     expect(html).not.toContain(escape(q.text));
     expect(html).not.toContain(`${q.id} · `);   // the code line (the fixture's own texts name the id)
-    expect(html).toContain('Ways teams address this (2)');
+    expect(html).toContain('Suggested controls (2)');
   });
 
   it('NFR-A11Y-02 UX-08: the texts sit under real headings one level below the page\'s h1, and no id of the shell is repeated', () => {
@@ -68,9 +68,9 @@ describe('QuestionContent', () => {
     expect(html.match(/<h2\b/g)).toHaveLength(2);
   });
 
-  it('UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details, folded by default, whose 44px summary is link-styled with the book icon', () => {
+  it('UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details, folded by default, whose 44px summary is link-styled with the book icon', () => {
     const html = renderToStaticMarkup(<QuestionContent question={q} suggestionCount={3} showNoControlSentence={false} riskAreas={[]}><p>the list</p></QuestionContent>);
-    expect(html).toMatch(/<details class="question-content__ways" id="suggestions"><summary class="question-content__ways-summary"><svg class="ui-icon"[^>]*>[\s\S]*?<\/svg>Ways teams address this \(3\)<\/summary><div class="question-content__ways-list"><p>the list<\/p><\/div><\/details>/);
+    expect(html).toMatch(/<details class="question-content__ways" id="suggestions"><summary class="question-content__ways-summary"><svg class="ui-icon"[^>]*>[\s\S]*?<\/svg>Suggested controls \(3\)<\/summary><div class="question-content__ways-list"><p>the list<\/p><\/div><\/details>/);
     expect(html.match(/<details/g)).toHaveLength(1);
     const css = readFileSync('components/question/QuestionContent.css', 'utf8');
     expect(readFileSync('components/question/QuestionContent.tsx', 'utf8')).toContain("import './QuestionContent.css';");
@@ -86,13 +86,13 @@ describe('QuestionContent', () => {
     expect(html.split(FINDINGS_COPY.areas.noControlCovers)).toHaveLength(2);
     expect(html).toContain(`<p class="question-content__no-control"><span data-term="control">${FINDINGS_COPY.areas.noControlCovers}</span></p><p class="term-line">Control. <span class="ui-definition" data-definition="control">${TERM_CONTROL.definition}</span></p></aside>`);
     expect(html).not.toContain('<details');
-    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('Suggested controls');
     expect(html.match(/<h2\b/g)).toHaveLength(2);   // no heading of its own
   });
 
   it('a question with suggestions: the folded list and not the sentence', () => {
     const html = renderToStaticMarkup(<QuestionContent question={q} suggestionCount={3} showNoControlSentence={false} riskAreas={[]}><p>the list</p></QuestionContent>);
-    expect(html).toContain('Ways teams address this (3)');
+    expect(html).toContain('Suggested controls (3)');
     expect(html).not.toContain(FINDINGS_COPY.areas.noControlCovers);
     expect(html).not.toContain('question-content__no-control');
   });

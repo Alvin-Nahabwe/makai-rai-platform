@@ -369,7 +369,7 @@
       "group": "Projects, stages and questions",
       "concept": "Project",
       "term": "project",
-      "definition": "One AI system your team is building, and everything recorded about it.",
+      "definition": "One AI system, at any point from first idea to retirement, and everything recorded about it.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -419,7 +419,7 @@
       "group": "Projects, stages and questions",
       "concept": "Stage",
       "term": "stage",
-      "definition": "One of three parts of building an AI system. You can work on the stages in any order.",
+      "definition": "One of three parts of an AI system's life, from first idea to retirement. Work on them in any order.",
       "ownerDecision": true,
       "defineOnFirstUse": false,
       "retired": [
@@ -476,7 +476,7 @@
       "group": "Projects, stages and questions",
       "concept": "Stage 3",
       "term": "Post-processing",
-      "definition": "After the system is in use: monitoring, who is responsible, and how people report problems.",
+      "definition": "From preparing the system for use to retiring it: rollout, monitoring, who is responsible, and how people report problems.",
       "ownerDecision": true,
       "defineOnFirstUse": true,
       "retired": [
@@ -688,7 +688,7 @@
       "group": "Recording a decision",
       "concept": "Decision",
       "term": "decision",
-      "definition": "What your team decided for one question: a status, the reason, who decided, when, and any evidence.",
+      "definition": "What your team decided for one question: a status or answer, who decided, when, and any reason or evidence.",
       "ownerDecision": true,
       "defineOnFirstUse": false,
       "retired": [
@@ -1017,7 +1017,7 @@
       "group": "Findings and follow-up",
       "concept": "Finding",
       "term": "finding",
-      "definition": "A gap your team has noted for a question or a risk area, to deal with and close.",
+      "definition": "Something to deal with: practices in a risk area recorded Partly or Not yet, or a concern a member raised.",
       "ownerDecision": true,
       "defineOnFirstUse": true,
       "retired": [
@@ -1499,7 +1499,7 @@
       "group": "Guidance content",
       "concept": "Control",
       "term": "control",
-      "definition": "A tested way to reduce a risk, with free guidance and sometimes a template or notebook.",
+      "definition": "One way to deal with a risk, with guidance and sometimes a template or notebook.",
       "ownerDecision": true,
       "defineOnFirstUse": true,
       "retired": [
@@ -1516,7 +1516,7 @@
       "group": "Guidance content",
       "concept": "Control types",
       "term": "control types",
-      "definition": "Technical: changes to data, model or code. Procedural: steps your team follows. Informational: what you tell affected people.",
+      "definition": "Technical: testing or changing data, model or code. Procedural: steps your team follows. Informational: rules and explanations for people.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": []

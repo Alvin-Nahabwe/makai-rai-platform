@@ -93,7 +93,7 @@ describe('the working report page 1: the question line of an item (owner, 27 Nov
     expect(same).not.toContain(W.questionWhenAnswered);
   });
 
-  it('ruling P113: an "Already in place" item saved under other wording reads "<code> Question as worded when answered: <stem>" on its title line', () => {
+  it('ruling P113: a "Recorded as done" item saved under other wording reads "<code> Question as worded when answered: <stem>" on its title line', () => {
     const done = (questionWhenAnswered: boolean): string => render({
       ...summary([], false), inPlace: [{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording?', questionWhenAnswered, answer: 'Done' }],
     });
@@ -103,7 +103,7 @@ describe('the working report page 1: the question line of an item (owner, 27 Nov
     expect(same).not.toContain(W.questionWhenAnswered);
   });
 
-  it('owner 29 Nov 2026: a "Doesn\'t apply" item reads like an "Already in place" one: the marker on its title line, then its Answer line', () => {
+  it('owner 29 Nov 2026: a "Doesn\'t apply" item reads like a "Recorded as done" one: the marker on its title line, then its Answer line', () => {
     const na = (questionWhenAnswered: boolean): string => render({
       ...summary([], false),
       doesNotApply: [{ stage: 'pre-processing', questionId: 'Q-PP-08', questionText: 'An older wording?', questionWhenAnswered, answer: 'No register applies', why: 'Out of scope. Reason: \'Whole register used.\'' }],
@@ -148,11 +148,11 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
 
   it('in the PDF\'s text: the area\'s controls once, after its items; the flagged item\'s sentence under it', () => {
     const { plainText } = summaryPage(summary([byArea([{ ...item(1), noControlCovers: true }, item(2)])], true), { organisationName: 'Org', projectName: 'Project' });
-    expect(count(plainText, `${W.controls}:`)).toBe(1);
+    expect(count(plainText, W.controls)).toBe(1);
     expect(count(plainText, 'Check the sampling (C-1)')).toBe(1);
     expect(plainText.indexOf(NOTE)).toBeGreaterThan(plainText.indexOf('Open item 1'));
     expect(plainText.indexOf(NOTE)).toBeLessThan(plainText.indexOf('Open item 2'));
-    expect(plainText.indexOf(`${W.controls}:`)).toBeGreaterThan(plainText.indexOf('Open item 2'));
+    expect(plainText.indexOf(W.controls)).toBeGreaterThan(plainText.indexOf('Open item 2'));
   });
 
   // The screen checks `controlsShown` itself, as the PDF and StageEnd do, rather than trusting the summary
@@ -174,30 +174,35 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
   });
 
   // The area's list opens with its own small
-  // heading in the screens' words, "Ways teams address this", inside the group's block; an item's own list has none.
-  it('on screen: the area\'s list has its own heading, "Ways teams address this", inside its block; an item\'s own list has none', () => {
+  // heading in the screens' words, "Suggested controls", inside the group's block, and no second line with those words; an item's own list has no heading.
+  it('on screen: the area\'s list has its own heading, "Suggested controls", inside its block, once; an item\'s own list has no heading', () => {
     const WAYS = FINDINGS_COPY.finding.ways;
     const h = render(summary([byArea([item(1), item(2)]), { ...byArea([item(3)]), areaId: 'PP-02', areaName: 'Fairness (PP-02)' }], true));
-    expect(count(h, `<h5 class="report-group__ways">${WAYS}</h5>`)).toBe(2);
-    expect(h).toMatch(new RegExp(`<div class="report-item__controls report-group__controls"><h5 class="report-group__ways">${WAYS}</h5>`));
-    // The term "control" keeps its first use on the list's label, after the heading.
+    expect(count(h, '<h5 class="report-group__ways">')).toBe(2);
+    // The words stand once for each area: in its heading, with the list straight after it.
+    expect(count(h, WAYS)).toBe(2);
+    // The first of the two headings is the page's first use of "control": the term, with its definition beside it. The second is plain.
     expect(tips(h, 'control')).toBe(1);
-    expect(h.indexOf(WAYS)).toBeLessThan(h.indexOf('data-term="control"'));
+    expect(h).toMatch(new RegExp(`<div class="report-item__controls report-group__controls"><h5 class="report-group__ways"><span data-term="control">${WAYS}</span><span class="ui-term-tip">.*?</span></h5><ul>`));
+    expect(h).toContain(`<div class="report-item__controls report-group__controls"><h5 class="report-group__ways">${WAYS}</h5><ul>`);
     const own = render(summary([group('PP-01', 'Bias (PP-01)', [item(1, controls)])], true));
-    expect(count(own, WAYS)).toBe(0);
+    expect(count(own, 'report-group__ways')).toBe(0);
+    expect(count(own, WAYS)).toBe(1);
   });
 
-  // The PDF's page 1 heads the area's list the same way, "Ways teams address this" on the
-  // line before its "Suggested controls:"; an item's own list has no such line.
-  it('in the PDF\'s text: the area\'s list opens with "Ways teams address this"; an item\'s own list does not', () => {
+  // The PDF's page 1 heads the area's list the same way, "Suggested controls" on a line of its
+  // own before the controls; an item's own list opens with "Suggested controls:".
+  it('in the PDF\'s text: the area\'s list opens with "Suggested controls" as its heading, once; an item\'s own list opens with "Suggested controls:"', () => {
     const WAYS = FINDINGS_COPY.finding.ways;
     const meta = { organisationName: 'Org', projectName: 'Project' };
     const { plainText } = summaryPage(summary([byArea([item(1), item(2)]), { ...byArea([item(3)]), areaId: 'PP-02', areaName: 'Fairness (PP-02)' }], true), meta);
     expect(count(plainText, WAYS)).toBe(2);
-    expect(count(plainText, `${WAYS}\n${W.controls}:`)).toBe(2);
+    expect(count(plainText, `\n${WAYS}\nCheck the sampling (C-1)`)).toBe(2);
+    expect(count(plainText, `${W.controls}:`)).toBe(0);
     expect(plainText.indexOf(WAYS)).toBeGreaterThan(plainText.indexOf('Open item 2'));
     const own = summaryPage(summary([group('PP-01', 'Bias (PP-01)', [item(1, controls)])], true), meta).plainText;
-    expect(count(own, WAYS)).toBe(0);
+    expect(count(own, `\n${W.controls}:\nCheck the sampling (C-1)`)).toBe(1);
+    expect(count(own, WAYS)).toBe(1);
   });
 });
 

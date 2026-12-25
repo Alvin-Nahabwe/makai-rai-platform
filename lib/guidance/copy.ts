@@ -62,9 +62,9 @@ export const GUIDANCE_COPY = Object.freeze({
     areasLine: Object.freeze(['Each control lists the ', 'risk areas', ' it addresses.'] as const),
     count: (n: number) => `${n} controls`,
     types: Object.freeze({
-      technical: Object.freeze({ label: 'Technical', line: 'Changes to data, model or code.' }),
+      technical: Object.freeze({ label: 'Technical', line: 'Testing or changing data, model or code.' }),
       procedural: Object.freeze({ label: 'Procedural', line: 'Steps your team follows.' }),
-      informational: Object.freeze({ label: 'Informational', line: 'What you tell affected people.' }),
+      informational: Object.freeze({ label: 'Informational', line: 'Rules and explanations for people.' }),
     }),
     section: (label: string, n: number) => `${label} (${n})`,
     riskAreas: 'Risk areas:',

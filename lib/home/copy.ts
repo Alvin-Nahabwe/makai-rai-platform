@@ -15,7 +15,7 @@ export const HOME_COPY = Object.freeze({
   /** The first visit's h1; "back" is not true on a person's first sight of an empty organisation. */
   welcomeFirst: (name: string) => `Welcome, ${name}.`,
   /** Shown only when all three parts are on the page. */
-  recorderLead: "Here is your next step, what others have done since your last saved change, and where your team's project stands.",
+  recorderLead: "Here is your next step, changes by others since you last saved or withdrew a decision in an active project, and where your team's project stands.",
   nextStepHeading: 'Your next step',
   reasonNextOpen: (stage: string, day: string) => `You last saved or withdrew a decision in an active project on ${day}, in ${stage}. This question in the same stage has no decision.`,
   reasonLastSaved: (day: string) => `You last saved here on ${day}.`,
@@ -26,7 +26,7 @@ export const HOME_COPY = Object.freeze({
   allProjects: 'All projects',
   assignedHeading: 'Assigned to you',
   assignedNone: 'You have no open mitigations in active projects.',
-  sinceHeading: (day: string) => `Since your last saved change (${day})`,
+  sinceHeading: (day: string) => `Since you last saved or withdrew a decision in an active project (${day})`,
   sinceDecisions: (who: string, n: number, stage: string) => (n === 1 ? `${who} saved or withdrew 1 decision in ${stage}.` : `${who} saved or withdrew ${n} decisions in ${stage}.`),
   /** A group counts every finding that person raised in that stage that day. */
   sinceFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} raised a finding in ${stage}.` : `${who} raised ${n} findings in ${stage}.`),
@@ -52,13 +52,13 @@ export const HOME_COPY = Object.freeze({
   /** After the red word "Overdue" (red only on the word), the count in ink. */
   overdueCount: (n: number) => (n === 1 ? ': 1 mitigation' : `: ${n} mitigations`),
   leadOverdueHeading: 'Overdue mitigations',
-  leadNoMitigationHeading: 'Findings with no mitigation yet',
+  leadNoMitigationHeading: 'Findings with no open mitigation',
   /** A lead row's owner, in ink; the reader's own item says "you". */
   assignedToName: (name: string) => `Assigned to ${name}`,
   assignedToReader: 'Assigned to you',
   /** Each lead list shows its first rows, then this link to the whole list. */
   leadOverdueAll: (n: number) => (n === 1 ? 'See the overdue mitigation' : 'See all overdue mitigations'),
-  leadNoMitigationAll: (n: number) => (n === 1 ? 'See the finding with no mitigation yet' : 'See all findings with no mitigation yet'),
+  leadNoMitigationAll: (n: number) => (n === 1 ? 'See the finding with no open mitigation' : 'See all findings with no open mitigation'),
   reviewerUnsealed: 'Reviews not sealed yet',
   reviewerChanged: 'Sealed reviews with changes since',
   reviewerRaised: 'Open findings you raised',

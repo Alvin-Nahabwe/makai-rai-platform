@@ -66,7 +66,7 @@ describe('RouteRow', () => {
     const html = renderToStaticMarkup(<RouteRow label="Pre-processing" stops={[]} tally={WIDE} />);
     expect(items(html).map(({ kind, body }) => [kind, body.match(/<b>(\d+)<\/b>/)?.[1], words(body)])).toEqual([
       ['done', '9', 'done (2 with no evidence attached)'], ['partly', '1', 'partly'], ['not_yet', '2', 'not yet'],
-      ['does_not_apply', '3', 'do not apply'], ['scope_answered', '1', 'answered'], ['no_decision', '4', 'no decision'],
+      ['does_not_apply', '3', 'do not apply'], ['scope_answered', '1', 'personal data question answered'], ['no_decision', '4', 'no decision'],
     ]);
     for (const { kind, body } of items(html)) {
       // The mark is the kit's shape for that kind (the stops draw the same one at 20 px), at 16 px and aria-hidden.

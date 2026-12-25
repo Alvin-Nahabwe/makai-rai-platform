@@ -155,6 +155,7 @@ describe('document renderers', () => {
     const { pdf, plainText } = await renderDataCard(inputWithText('data_card', 'Nankya ŋ and Okɔ'));
     const runs = squash(pdfTextRuns(pdf).join(' '));
     expect(runs).toContain('Nankya ŋ and Ok?');
+    expect(UNPRINTABLE_NOTE).toBe('Some characters could not be printed in this PDF. Each is shown as "?". The plain-text copy of an issued document has the exact text.');
     expect(runs).toContain(UNPRINTABLE_NOTE);
     expect(plainText).toContain('Nankya ŋ and Okɔ');
     expect(plainText).not.toContain(UNPRINTABLE_NOTE);

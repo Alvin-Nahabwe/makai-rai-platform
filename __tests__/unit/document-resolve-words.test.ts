@@ -133,7 +133,7 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
 
   it('MC-12 [typed, record evidence]: an empty typed box beside the question\'s lines prints nothing and the field does not count', () => {
     const r = resolveFields(modelCardMap, snapshot({ 'Q-PP-08': {} }), {});
-    expect(text(r, 'MC-12')).toBe(`${stemOf('Q-PP-08')}\n${NO_EVIDENCE}`);
+    expect(text(r, 'MC-12')).toBe(`${stemOf('Q-PP-08')}\nStatus: Done\n${NO_EVIDENCE}`);
     expect(r.notRecordedFields).not.toContain('MC-12');
   });
 

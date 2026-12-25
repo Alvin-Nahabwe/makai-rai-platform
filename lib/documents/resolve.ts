@@ -484,7 +484,7 @@ const NONE = 'None';
  * The name comes from `namingContent` (a sealed stage's own content version), else from the running content.
  */
 function areaText(snap: DocumentSnapshot, id: string | null, sealed: SnapshotStage): string {
-  if (id === null) return 'none';
+  if (id === null) return NOT_RECORDED;
   const name = namingContent(sealed, snap)?.areas.get(id)?.name ?? running(snap).areas.get(id)?.name;
   return name === undefined ? id : wordsThenCode(name, id);
 }
@@ -555,6 +555,7 @@ function areaFindingText(f: FindingView, sealed: SnapshotStage, snap: DocumentSn
  * The content that words a line: the stage's layout content when it holds the question with a gap sentence,
  * else the content its raising version was saved under, as the seal names it (a seal made on content without area findings, or a question the layout no
  * longer holds). A line neither words is FindingIntegrityError: an area finding never prints without its lines.
+ * The plan takes the tier and the order from here, and the sentence from `raisedGap`.
  */
 function lineWording(l: SealedLine, layout: LoadedContent | null): { gap: string; tier: FindingTier; order: number } {
   const from = (c: LoadedContent | null | undefined) => {
@@ -568,9 +569,21 @@ function lineWording(l: SealedLine, layout: LoadedContent | null): { gap: string
 }
 
 /**
+ * A line's gap sentence in the words of the content its raising version was saved under: the plan writes "When raised:" before it, and
+ * the layout's content may word the gap otherwise. Only content that gives the question a gap sentence raises a line, so a version
+ * without one is FindingIntegrityError.
+ */
+function raisedGap(l: SealedLine): string {
+  const gap = loadContent(l.raisingSemver).questions.get(l.questionId)?.gapSentence;
+  if (gap === undefined) throw new FindingIntegrityError(`documents: line ${l.id}: no sentence for ${l.questionId} in the content it was raised under, ${l.raisingSemver}`);
+  return gap;
+}
+
+/**
  * The lines an area finding prints under it, in the wording content's question order: the
- * mitigation plan prints every line with its answer at sealing (or its status, where the answer has no label) and its tier; the cards
- * print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without an area layout.
+ * mitigation plan prints every line with the gap as it was raised (`raisedGap`), its answer at sealing (or its status, where the answer
+ * has no label) and its tier; the cards print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without
+ * an area layout.
  */
 function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot, all: boolean): string[] {
   const own = sealed.lines.filter((l) => l.areaFindingId === f.id).map((l) => ({ l, w: lineWording(l, layout) }))
@@ -580,7 +593,7 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
   const statusWord = (l: SealedLine): string =>
     (l.status === 'in_place' && l.answer === null && sealed.derived.has(l.questionId) ? GATE_DERIVED_NA : LINE_STATUS_WORD[l.status]);
   return own.filter(({ l }) => all || l.status === 'short').map(({ l, w }) => (all
-    ? areaLineText(l.questionId, w.gap, l.answer, statusWord(l), TIER_WORD[w.tier])
+    ? areaLineText(l.questionId, raisedGap(l), l.answer, statusWord(l), TIER_WORD[w.tier])
     : shortLineText(w.gap)));
 }
 
@@ -907,7 +920,7 @@ function mitigationLines(m: MitigationVersionView, sealed: SnapshotStage, snap: 
   const lines = [mitigationWhat(m, snap), assignedToLine(m.owner.name), `Due: ${formatDay(m.dueDate)}`];
   if (m.followsControl !== null) {
     const control = namingContent(sealed, snap)?.controls.get(m.followsControl) ?? running(snap).controls.get(m.followsControl);
-    lines.push(`Control followed: ${m.followsControl}${control === undefined ? '' : ` ${control.name}`}`);
+    lines.push(`Control this mitigation follows: ${m.followsControl}${control === undefined ? '' : ` ${control.name}`}`);
   }
   return lines;
 }
@@ -1201,7 +1214,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
 
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
   record: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen),
-  record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(['reason', 'options']), s.option, snap, entry, seen),
+  record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
     if (v === null || v.trim() === '') return part();

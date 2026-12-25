@@ -513,7 +513,7 @@ test('B1 B2: a Retry that fails again is announced again with no "Saving..." und
   await page.getByRole('button', { name: MF.save }).click();
   const alert = page.locator('main [role="alert"].finding-alert');
   await expect(alert).toContainText(FINDINGS_COPY.failures.connectionLost(FINDINGS_COPY.failures.keptInBrowser));
-  // Mark the failure's text node, then Retry: while it is held no stale "Not saved" line sits above "Saving...".
+  // Mark the failure's text node, then Retry: while it is held no stale failure line sits above "Saving...".
   await alert.evaluate((el) => { (el.firstChild as Node & { __old?: boolean }).__old = true; });
   const retry = page.getByRole('button', { name: MF.retry, exact: true });
   await retry.focus(); await page.keyboard.press('Enter');

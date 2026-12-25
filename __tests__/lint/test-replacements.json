@@ -682,9 +682,9 @@
   {
     "kind": "rule",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
     "property": "every labelled region of S-12 is named by a heading it points to; the evidence block is named once, by its fieldset legend (audit B #151): the \"Evidence\" h3 and the evidence section's aria-labelledby are removed, so S-12 has 6 labelled regions (5 for the gate question), and the evidence block still sits inside the answer form; for the gate question there is still no suggestions section and no link to it",
-    "proof": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it; __tests__/unit/evidence-components.test.tsx::UX-30: the block names itself once: one legend \"Evidence\" and no heading",
+    "proof": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it; __tests__/unit/evidence-components.test.tsx::UX-30: the block names itself once: one legend \"Evidence\" and no heading",
     "task": "1A-14"
   },
   {
@@ -1370,7 +1370,7 @@
   {
     "kind": "wording",
     "changed": "__tests__/unit/documents-screen.test.tsx::UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields read Not recorded",
-    "replacedBy": "__tests__/unit/documents-screen.test.tsx::UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields read Not recorded",
+    "replacedBy": "__tests__/unit/documents-screen.test.tsx::UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields have something not recorded",
     "property": "The typed fields carry a note that they are not part of the sealed record, the draft values, and the summary's Not recorded count. Only the note's words change, to C#253: the line \"<TYPED_MARK>. Kept as a draft for next time. …\" becomes \"Type these for this document only. They are not part of the sealed record. The platform keeps what you type for next time. …\".",
     "proof": "The same case: toContain('Type these for this document only. They are not part of the sealed record.') asserts the note, as toContain(TYPED_MARK) did; the draft value and the two summary assertions are byte for byte unchanged.",
     "task": "plan 1A Task 18"
@@ -1619,15 +1619,15 @@
     "kind": "structure",
     "changed": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the suggestions section carries id=\"suggestions\"",
     "replacedBy": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the folded list of ways carries id=\"suggestions\"",
-    "property": "On the question page the content region's link carries the number of suggestions (\"Ways teams address this (3)\"), the suggestions section has its h2 and id=\"suggestions\", and the suggestions slot is rendered in it. The slot's own count line (\"3 controls for this question's risk area\") is removed (copy audit B#279, plan 1A Task 17 part 17c): the number is stated once, in the link.",
-    "proof": "The case still requires href=\"#suggestions\">Ways teams address this (3)</a> (the number, from suggestionCount), <h2 id=\"s12-suggestions\">Ways teams address this</h2> and <section … id=\"suggestions\">; the removed count-line assertion is replaced by the slot's introduction (SUGGESTIONS_COPY.intro), which SuggestedControls renders only when it has at least one card, so the slot's presence is still proven. The count line's absence is pinned in __tests__/unit/suggestion-slots.test.tsx.",
+    "property": "On the question page the content region's link carries the number of suggestions (\"Suggested controls (3)\"), the suggestions section has its h2 and id=\"suggestions\", and the suggestions slot is rendered in it. The slot's own count line (\"3 controls for this question's risk area\") is removed (copy audit B#279, plan 1A Task 17 part 17c): the number is stated once, in the link.",
+    "proof": "The case still requires href=\"#suggestions\">Suggested controls (3)</a> (the number, from suggestionCount), <h2 id=\"s12-suggestions\">Suggested controls</h2> and <section … id=\"suggestions\">; the removed count-line assertion is replaced by the slot's introduction (SUGGESTIONS_COPY.intro), which SuggestedControls renders only when it has at least one card, so the slot's presence is still proven. The count line's absence is pinned in __tests__/unit/suggestion-slots.test.tsx.",
     "task": "plan 1A Task 17"
   },
   {
     "kind": "structure",
     "changed": "__tests__/unit/suggestion-slots.test.tsx::UX-08: the count line says \"1 control\" for one and \"n controls\" otherwise",
     "replacedBy": "__tests__/unit/suggestion-slots.test.tsx::UX-08 (copy audit B#279): the slot has no count line; the count stays in the content region's link",
-    "property": "The suggestions slot states the number of controls once. The count line and its helper controlCountLine are removed (copy audit B#279, plan 1A Task 17 part 17c); the number is the content region's link \"Ways teams address this (n)\", from suggestionCount.",
+    "property": "The suggestions slot states the number of controls once. The count line and its helper controlCountLine are removed (copy audit B#279, plan 1A Task 17 part 17c); the number is the content region's link \"Suggested controls (n)\", from suggestionCount.",
     "proof": "The new case renders the slot for Q-PP-01 and for Q-PP-17 with a ticked option and requires no suggested-controls__count element and no \"n control(s) for this question\" text; suggestionCount stays pinned by the two cases on the count, and the link's number by question-content.test.tsx and decision-pages.test.ts.",
     "task": "plan 1A Task 17"
   },
@@ -1826,9 +1826,9 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applicable",
-    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "property": "The stage block says how many open findings have no mitigation yet, and questions the personal data answer gates are counted. Under the kit's tally (spec 7.2) gated questions are their own kind, \"does not apply\", beside \"not applicable\", where the old column added the two into \"Not applicable 4\".",
-    "proof": "The case renders StageColumn with COUNTS plus notApplicableByGate: 2 and requires \"3 open findings</a> (1 of them with no mitigation yet)\" (the count now a link to the findings page, the bracket plain text after it), \"<span>2 not applicable</span>\" and \"<span>2 do not apply</span>\". Dropping the gated count, or folding it back into not applicable, fails it.",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable",
+    "property": "The stage block says how many open findings have no open mitigation, and questions the personal data answer gates are counted. Under the kit's tally (spec 7.2) gated questions are their own kind, \"does not apply\", beside \"not applicable\", where the old column added the two into \"Not applicable 4\".",
+    "proof": "The case renders StageColumn with COUNTS plus notApplicableByGate: 2 and requires the link \"3 open findings</a>\" to the findings page, then in the text without tags \"3 open findings (1 of them with no open mitigation)\", and \"2 not applicable\" and \"2 do not apply\" as items of the tally. Dropping the gated count, or folding it back into not applicable, fails it.",
     "task": "plan 1C Task 8 (cut), slice 2"
   },
   {
@@ -1883,8 +1883,8 @@
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, the evidence block has no heading of its own, and the suggestions section is the in-page target",
     "replacedBy": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, and the evidence block has no heading of its own",
-    "property": "Every region the page labels is named by a heading of the page that it points to; the evidence block has no heading of its own; the suggestions section is the one in-page target, headed \"Ways teams address this\". Slice 1 makes the question region's name the page's h1 (#question-heading, the question in words, which carries tabindex=\"-1\" and its class) instead of the removed h2 \"Question\" (s12-question), so the heading a label points to can now be an h1 with further attributes.",
-    "proof": "The case renders QuestionPanelRegions with PANEL (QuestionContent mocked to nothing, so the guidance aside is not in its markup; question-frame.test.tsx carries the aside), collects every aria-labelledby value, requires six distinct ones and no s12-evidence, and for each id an h1, h2 or h3 element carrying that id (other attributes allowed) whose closing tag is of the same level and which holds text; it still requires the one id=\"suggestions\" on the suggestions section and <h2 id=\"s12-suggestions\">Ways teams address this</h2>. A label pointing to a missing heading, or to an id on anything but a heading, fails it.",
+    "property": "Every region the page labels is named by a heading of the page that it points to; the evidence block has no heading of its own; the suggestions section is the one in-page target, headed \"Suggested controls\". Slice 1 makes the question region's name the page's h1 (#question-heading, the question in words, which carries tabindex=\"-1\" and its class) instead of the removed h2 \"Question\" (s12-question), so the heading a label points to can now be an h1 with further attributes.",
+    "proof": "The case renders QuestionPanelRegions with PANEL (QuestionContent mocked to nothing, so the guidance aside is not in its markup; question-frame.test.tsx carries the aside), collects every aria-labelledby value, requires six distinct ones and no s12-evidence, and for each id an h1, h2 or h3 element carrying that id (other attributes allowed) whose closing tag is of the same level and which holds text; it still requires the one id=\"suggestions\" on the suggestions section and <h2 id=\"s12-suggestions\">Suggested controls</h2>. A label pointing to a missing heading, or to an id on anything but a heading, fails it.",
     "task": "plan 1C Task 4 (cut), slice 1"
   },
   {
@@ -1908,7 +1908,7 @@
     "changed": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: question, link, What good looks like, then Why this is asked, with no form control",
     "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: What good looks like, then Why this is asked, the risk areas, then the folded list, with no form control",
     "property": "QuestionContent shows its texts in a fixed order and holds no form control. Slice 1 (plan 1C decision C1, cut, ruling R2) makes it the guidance aside: the question text is the page's h1 and no longer printed here, and the order is \"What good looks like\" and its text, \"Why this is asked\" and its text, the principle, then the jump link.",
-    "proof": "The case renders QuestionContent with Q-PP-01 of 0.0.1-fixture and suggestionCount 3 and requires the indexes of 'What good looks like', the expected practice, 'Why this is asked', the reason for asking, 'Principle:' and 'Ways teams address this (3)' to be present and increasing, the principle line, href=\"#suggestions\", and no input, select, textarea, form or button.",
+    "proof": "The case renders QuestionContent with Q-PP-01 of 0.0.1-fixture and suggestionCount 3 and requires the indexes of 'What good looks like', the expected practice, 'Why this is asked', the reason for asking, 'Principle:' and 'Suggested controls (3)' to be present and increasing, the principle line, href=\"#suggestions\", and no input, select, textarea, form or button.",
     "task": "plan 1C Task 4 (cut), slice 1"
   },
   {
@@ -1916,7 +1916,7 @@
     "changed": "__tests__/unit/question-content.test.tsx::UX-08 (W-3): the id and module title, then the principle, then the question, as the wireframe orders them",
     "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 (W-3): the aside opens with What good looks like; the question text, id and module title are left to the page heading",
     "property": "QuestionContent repeats nothing the page heading says. Slice 1 (plan 1C decision C1, cut) makes the question text the h1 and the id and module the code line under it, so the aside prints neither and opens with its first heading, \"What good looks like\", which names it.",
-    "proof": "The case renders QuestionContent and requires the markup to start with <aside class=\"question-content\" data-region=\"guidance\" aria-labelledby=\"s12-guidance\"><h2 id=\"s12-guidance\">What good looks like</h2>, and not to contain question-content__meta, the module title, the question text or 'Q-PP-01 · '; the jump link 'Ways teams address this (2)' is still there. question-frame.test.tsx requires the h1 and the code line on the page.",
+    "proof": "The case renders QuestionContent and requires the markup to start with <aside class=\"question-content\" data-region=\"guidance\" aria-labelledby=\"s12-guidance\"><h2 id=\"s12-guidance\">What good looks like</h2>, and not to contain question-content__meta, the module title, the question text or 'Q-PP-01 · '; the jump link 'Suggested controls (2)' is still there. question-frame.test.tsx requires the h1 and the code line on the page.",
     "task": "plan 1C Task 4 (cut), slice 1"
   },
   {
@@ -2075,7 +2075,7 @@
     "kind": "wording",
     "changed": "__tests__/unit/documents-screen.test.tsx::UX-20: a document that takes questions says how many fields come from how many questions; one that takes none says only the fields (data card, model card, mitigation plan)",
     "replacedBy": "__tests__/unit/documents-screen.test.tsx::UX-20: a document that takes questions says how many fields come from how many questions; one that takes none says only the fields (data card, model card, mitigation plan)",
-    "property": "S-18's summary line says how many fields come from how many questions and how many will read Not recorded. The separator \" . \" became a no-break space, a middle dot and a space (U+00A0, U+00B7, U+0020), so a line that wraps never starts with the dot (workshop walk finding S12-a).",
+    "property": "S-18's summary line says how many fields come from how many questions and how many have something not recorded. The separator \" . \" became a no-break space, a middle dot and a space (U+00A0, U+00B7, U+0020), so a line that wraps never starts with the dot (workshop walk finding S12-a).",
     "proof": "The same case: in the three expected summary lines the one ' . ' is now '\\u00a0· '; the numbers, the words and the other assertions are unchanged.",
     "task": "workshop walk fix S12-a"
   },
@@ -2154,7 +2154,7 @@
   {
     "kind": "structure",
     "deleted": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): the jump link is shown only below the two-column width, is at least 24 by 24 pixels, and keeps a visible focus ring",
-    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details, folded by default, whose 44px summary is link-styled with the book icon",
+    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details, folded by default, whose 44px summary is link-styled with the book icon",
     "property": "The in-page link down to the suggestions shows exactly while the guidance (and the suggestions in it) is not beside the form, is a target of at least 24 by 24 pixels, and keeps a visible focus ring; it is hidden by the same media query that puts the guidance beside the form in components/question/workspace.css.",
     "proof": "With the route column (owner's decision of 14 November 2026) the guidance sits beside the form only from 90rem; from 72.5rem to under 90rem it is below the form. The case now requires `@media (width >= 90rem) { .question-content__jump { display: none;` in QuestionContent.css and the same query in workspace.css opening the three-column grid (`grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr) minmax(16rem, 1fr); grid-template-areas: \"route main guide\";`), in place of the 72.5rem pair; the 24 px, focus-ring, colour-role and no-75rem expectations are unchanged. Seen RED on the old pattern after the CSS moved to 90rem, GREEN with the new one; e2e/question-frame.spec.ts sees the link visible at 1160 and hidden at 1440.",
     "task": "lane 7 part 2 (the route column on the question page)"
@@ -2172,14 +2172,14 @@
     "deleted": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, the evidence block has no heading of its own, and the suggestions section is the in-page target",
     "replacedBy": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, and the evidence block has no heading of its own",
     "property": "Every aria-labelledby of S-12 points to a heading of the page, and the evidence block has no heading of its own; the list of ways teams address this is reachable in the page.",
-    "proof": "The suggestions section with its h2 and id=\"suggestions\" is gone: spec 9.3 and the sketch make \"Ways teams address this (n)\" one control that opens the list in place, so the list is inside the aside's <details id=\"suggestions\"> (question-content.test.tsx 'UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details...' asserts the details, its id and its summary; question-frame.test.tsx asserts the list is inside it and printed once). The replacement keeps the heading-target check for every labelled region (now 5) and the no-s12-evidence check, and asserts there is no suggestions section and no s12-suggestions id.",
+    "proof": "The suggestions section with its h2 and id=\"suggestions\" is gone: spec 9.3 and the sketch make \"Suggested controls (n)\" one control that opens the list in place, so the list is inside the aside's <details id=\"suggestions\"> (question-content.test.tsx 'UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details...' asserts the details, its id and its summary; question-frame.test.tsx asserts the list is inside it and printed once). The replacement keeps the heading-target check for every labelled region (now 5) and the no-s12-evidence check, and asserts there is no suggestions section and no s12-suggestions id.",
     "task": "1B-route-L1-T1"
   },
   {
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "property": "For the personal data question, which has nothing to suggest, the page has no Ways teams address this section, link or list, and the aside is told the count is 0.",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
+    "property": "For the personal data question, which has nothing to suggest, the page has no Suggested controls section, link or list, and the aside is told the count is 0.",
     "proof": "One line changed: QuestionContent's recorded props now also carry riskAreas (the owner's 17.5 labels, none for the personal data question) and children (the list, null at a count of 0), so the toEqual reads { question: gate, suggestionCount: 0, riskAreas: [], children: null }. The other assertions, including the five labelled sections, are unchanged.",
     "task": "1B-route-L1-T1"
   },
@@ -2211,14 +2211,14 @@
     "kind": "structure",
     "deleted": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: What good looks like, then Why this is asked, the principle, then the link, with no form control",
     "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: What good looks like, then Why this is asked, the risk areas, then the folded list, with no form control",
-    "property": "The aside shows What good looks like, then Why this is asked, then the risk areas under it (owner 17.5), then Ways teams address this, and holds no form control; the grey 'Principle: ...' line is replaced by the risk areas (brief item 4).",
+    "property": "The aside shows What good looks like, then Why this is asked, then the risk areas under it (owner 17.5), then Suggested controls, and holds no form control; the grey 'Principle: ...' line is replaced by the risk areas (brief item 4).",
     "proof": "Rewritten with the frame (lane 1 Task 1): the replacement renders QuestionContent with riskAreas and the list as children and asserts the new order and markup; RED on the old component (no Risk areas, an <a href=\"#suggestions\"> link), GREEN on the new one; question-frame.test.tsx checks the same in the page.",
     "task": "1B-route-L1-T1"
   },
   {
     "kind": "structure",
     "deleted": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): the jump link is shown only while the guidance is not beside the form, is at least 24 by 24 pixels, and keeps a visible focus ring",
-    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details, folded by default, whose 44px summary is link-styled with the book icon",
+    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details, folded by default, whose 44px summary is link-styled with the book icon",
     "property": "The in-page jump link and the separate suggestions section are replaced by one <details id=\"suggestions\"> folded by default (spec 9.3, sketch .help), whose summary is a 44px link-styled control with the book icon and whose content is the list; the focus ring is the global rule's and is never removed.",
     "proof": "Rewritten with the frame (lane 1 Task 1): the replacement renders QuestionContent with riskAreas and the list as children and asserts the new order and markup; RED on the old component (no Risk areas, an <a href=\"#suggestions\"> link), GREEN on the new one; question-frame.test.tsx checks the same in the page.",
     "task": "1B-route-L1-T1"
@@ -2235,8 +2235,8 @@
     "kind": "structure",
     "deleted": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the suggestions section carries id=\"suggestions\"",
     "replacedBy": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the folded list of ways carries id=\"suggestions\"",
-    "property": "On a real panel, the guidance gets the question's suggestion count, \"Ways teams address this (3)\" is shown, the list's introduction is in the page, and exactly one element carries id=\"suggestions\".",
-    "proof": "Spec 9.3 and the Route sketch (owner's target, gap wide 12): \"Ways teams address this (n)\" is one control that opens the list in place, so the in-page link <a href=\"#suggestions\"> and the separate <section id=\"suggestions\"> with its h2 are replaced by one <details class=\"question-content__ways\" id=\"suggestions\"> in the aside, folded by default, whose summary reads \"Ways teams address this (3)\" and whose content is the list. The replacement asserts the summary with the same count 3 from the real panel, that SUGGESTIONS_COPY.intro is inside that details, and that id=\"suggestions\" occurs once. Seen RED on the new page with the old body, GREEN with the new one, against the b5 database slot.",
+    "property": "On a real panel, the guidance gets the question's suggestion count, \"Suggested controls (3)\" is shown, the list's introduction is in the page, and exactly one element carries id=\"suggestions\".",
+    "proof": "Spec 9.3 and the Route sketch (owner's target, gap wide 12): \"Suggested controls (n)\" is one control that opens the list in place, so the in-page link <a href=\"#suggestions\"> and the separate <section id=\"suggestions\"> with its h2 are replaced by one <details class=\"question-content__ways\" id=\"suggestions\"> in the aside, folded by default, whose summary reads \"Suggested controls (3)\" and whose content is the list. The replacement asserts the summary with the same count 3 from the real panel, that SUGGESTIONS_COPY.intro is inside that details, and that id=\"suggestions\" occurs once. Seen RED on the new page with the old body, GREEN with the new one, against the b5 database slot.",
     "task": "1B-route-L1-T1"
   },
   {
@@ -2450,9 +2450,9 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "property": "The stage says how many open findings have no mitigation yet, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The first use of \"finding\" and \"mitigation\" is now marked as the term with its definition beside it (spec 6), so the link and the bracket are no longer adjacent in the markup; the tally is the route row's.",
-    "proof": "The case renders the pre-processing line with notApplicableByGate: 2 and requires the link <a href=\"/orgs/o/projects/p1/findings?stage=pre-processing\">3 open findings</a>, the text (tags stripped) \"3 open findings (1 of them with no mitigation yet)\", and the route row's tally paragraph holding \"2 not applicable\" and \"2 do not apply\" as whole phrases. That proves the bracket and that a gated count is printed apart from not applicable; the routes here are built by the test's routesOf helper, so it does not prove that S-10 reads gated questions as not applying. That half is __tests__/integration/project-routes.test.ts, case \"each stage's marks are the stage page's marks, in its order; the named questions are its no-decision rows; their count is the page's count\", which requires Q-PP-13 (gated by a No answer) to be does_not_apply on S-10 as on the stage page, and fails when the gate read in lib/project/routes.ts is removed (mutation run, 15 Nov 2026).",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable",
+    "property": "The stage says how many open findings have no open mitigation, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The first use of \"finding\" and \"mitigation\" is now marked as the term with its definition beside it (spec 6), so the link and the bracket are no longer adjacent in the markup; the tally is the route row's.",
+    "proof": "The case renders the pre-processing line with notApplicableByGate: 2 and requires the link <a href=\"/orgs/o/projects/p1/findings?stage=pre-processing\">3 open findings</a>, the text (tags stripped) \"3 open findings (1 of them with no open mitigation)\", and the route row's tally paragraph holding \"2 not applicable\" and \"2 do not apply\" as whole phrases. That proves the bracket and that a gated count is printed apart from not applicable; the routes here are built by the test's routesOf helper, so it does not prove that S-10 reads gated questions as not applying. That half is __tests__/integration/project-routes.test.ts, case \"each stage's marks are the stage page's marks, in its order; the named questions are its no-decision rows; their count is the page's count\", which requires Q-PP-13 (gated by a No answer) to be does_not_apply on S-10 as on the stage page, and fails when the gate read in lib/project/routes.ts is removed (mutation run, 15 Nov 2026).",
     "task": "lane 4 Task A (Route R5: S-10 as three lines of stops)"
   },
   {
@@ -2514,8 +2514,8 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "property": "The stage says how many open findings have no mitigation yet, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The tally is now the kit's list, one item per kind.",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable",
+    "property": "The stage says how many open findings have no open mitigation, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The tally is now the kit's list, one item per kind.",
     "proof": "The case renders the pre-processing line with notApplicableByGate: 2 and requires the findings link and the bracket's text as before, and among the tally items' texts (each <li class=\"ui-route-row__tally-item\"> without its (i)) the whole items \"2 not applicable\" and \"2 do not apply\": a gated count is printed apart from not applicable. That S-10 reads gated questions as not applying stays proved by __tests__/integration/project-routes.test.ts, as the lane 4 Task A row says.",
     "task": "lane 4 Task B (the kit RouteRow tally keyed by its marks, kept whole, with the status words' (i))"
   },
@@ -2650,8 +2650,8 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "property": "For the personal data question the page renders no Ways teams address this section and no link to it; the aside gets no count, no risk areas and no list.",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
+    "property": "For the personal data question the page renders no Suggested controls section and no link to it; the aside gets no count, no risk areas and no list.",
     "proof": "Only the count of labelled sections changed, 5 to 3, for the same reason as the regions case; the not.toContain checks and the QuestionContent props expectation are unchanged. The fixture's current version gains receivedAt, which the decision card formats (the card is real in this file, not mocked).",
     "task": "Route rebuild lane 2 task 4 (the join with lane 1's question page)"
   },
@@ -4050,7 +4050,7 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
     "property": "For the gate question the aside gets no count, no risk areas and no list. QuestionContent now also gets showNoControlSentence (step 0, R6: a question no control covers says so where the list would stand), and for the gate it is false.",
     "proof": "The one change is one key in the expected props, showNoControlSentence: false. The other keys and lines are unchanged. Before it was added the case failed because the received props held that key with false; toEqual still fails if the page passes true or any other prop.",
     "task": "step 0, R6"
@@ -4310,6 +4310,126 @@
     "property": "The personal export lists the person's four items with ids and dates and no reason text, as an attachment that is not cached.",
     "proof": "The same case: the file name pattern is now makrai-my-data-<day>.json, and no other assertion changed. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/findings-pages.test.tsx::FR-SUG-03 UX-08 (screen): S-15 shows one Ways teams address this heading naming the risk area, the names and Show details, and no section without controls",
+    "replacedBy": "__tests__/integration/findings-pages.test.tsx::FR-SUG-03 UX-08 (screen): S-15 shows one Suggested controls heading naming the risk area, the names and Show details, and no section without controls",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed; the assertions read the heading from the copy. It is a database suite and was not run by the builder of this change.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/admin-screens.test.tsx::FR-ORG-02 FR-ACC-10 (helper): S-24 offers a new first-owner invitation only without an active owner, and marks a copied-link account",
+    "replacedBy": "__tests__/unit/admin-screens.test.tsx::FR-ORG-02 FR-ACC-10 (helper): S-24 offers a new first-owner invitation only without an active owner, and marks a copied-link account",
+    "property": "S-24 offers a new first-owner invitation only without an active owner, and marks an account made after the inviter saw the invitation link.",
+    "proof": "The same case and the same checks; the one literal of the mark is now \"account created after the inviter asked to see the invitation link\".",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/control-card.test.tsx::FR-SUG-01 UX-33 (D-11, moved from the ControlResourcesList case): a template and the free resources show together, with no control to open first",
+    "replacedBy": "__tests__/unit/control-card.test.tsx::FR-SUG-01 UX-33 (D-11, moved from the ControlResourcesList case): a template and the resources show together, with no control to open first",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are the same.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/control-card.test.tsx::UX-13: Also addresses and Usually applied in",
+    "replacedBy": "__tests__/unit/control-card.test.tsx::UX-13: Also helps with and Listed under a risk area of",
+    "property": "A control card names the other risk areas it helps with, and the later stage whose risk area lists it.",
+    "proof": "The same case, with \"Listed under a risk area of Post-processing\" where it said \"Usually applied in Post-processing\". The title now also quotes the first label as the card says it.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/finding-form-rules.test.ts::FR-FND-05 7.4.4: a finding closed by someone else reads \"This finding was closed by <who> at <time>.\"",
+    "replacedBy": "__tests__/unit/finding-form-rules.test.ts::FR-FND-05 7.4.4: a finding closed by someone else reads \"This finding is no longer open: <who> closed or withdrew it at <time>.\"",
+    "property": "A finding that someone else closed or withdrew says who and when.",
+    "proof": "Only the title changed here; the assertions read the sentence from the copy with the name and the time.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (I-2): the conflict view's closed-by alert puts the closer's name inside <bdi>",
+    "replacedBy": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (I-2): the conflict view's closed-by alert puts the closer's name inside <bdi>",
+    "property": "The name in the conflict view's alert is inside <bdi>, so a name with a direction override cannot reorder the sentence.",
+    "proof": "The same case and the same check, on the approved sentence \"This finding is no longer open: <name> closed or withdrew it at <time>.\"",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/review-text.test.ts::UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS",
+    "replacedBy": "__tests__/unit/review-text.test.ts::UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS",
+    "property": "The sealing states, the lost-reply line and the path to the next seal each read their fixed words.",
+    "proof": "The same case; one literal changed: the slow line is now \"Still sealing. No reply yet.\"",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/decision-save.spec.ts::M-02 M-06: no reply for 10 seconds shows Still saving; 30 seconds shows Not saved, safe to retry",
+    "replacedBy": "e2e/decision-save.spec.ts::M-02 M-06: no reply for 10 seconds shows Still saving; 30 seconds says the outcome is not known, safe to retry",
+    "property": "With no reply the form says \"Still saving\" after 10 seconds and, after 30, that the outcome is not known and Retry will not save twice.",
+    "proof": "Only the title changed; the assertions read both lines from the copy. It is a browser case and was not run by the builder of this change.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/prj-screens.spec.ts::UX-27 (M-02): create, archive and unarchive each say \"Still saving. The connection is slow.\" when the server is held past 10 seconds",
+    "replacedBy": "e2e/prj-screens.spec.ts::UX-27 (M-02): create, archive and unarchive each say \"Still saving. No reply yet.\" when the server is held past 10 seconds",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed; the assertions read the lines from the copy. It is a browser case and was not run by the builder of this change.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it still check.\"",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it can still be checked.\"",
+    "property": "A document names an erased evidence file, the day it was erased and that its fingerprint is kept.",
+    "proof": "The same case and the same assertion, with the line's new ending; the case failed on the old words and passes on the new.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve-closing-records.test.ts::the plan's section for these findings keeps the field map's name \"Findings closed by a mitigation\" (listed for the coordinator)",
+    "replacedBy": "__tests__/unit/document-resolve-closing-records.test.ts::the plan's section for these findings names both ways they close: \"Findings closed by a mitigation or a changed decision\"",
+    "property": "MP-05 stands in one named section of the mitigation plan.",
+    "proof": "The same assertion on the section of MP-05, with the name the owner approved for row MP-05.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/unit/not-applicable-prints.test.ts::the four groups over the committed field maps: 11 with the data card, 17 with the model card, 3 with both, the rest the plan alone",
+    "replacedBy": "__tests__/unit/not-applicable-prints.test.ts::the four groups over the committed field maps: 10 with the data card, 17 with the model card, 4 with both, the rest the plan alone",
+    "property": "Every question is in one group, by the documents that print its Not applicable reason.",
+    "proof": "The same counts over the committed maps. Q-PP-08 moves from the data card to both, because MC-12 now prints its status.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-area.test.ts::review I-6: closingCause gives an area closure the line \"Closed because its decisions changed.\" in a sealed plan",
+    "replacedBy": "__tests__/integration/documents-area.test.ts::review I-6: closingCause gives an area closure the line \"Closed when none of its questions kept it open.\" in a sealed plan",
+    "property": "An area finding that closed through its decisions says so in a sealed mitigation plan.",
+    "proof": "The same assertions with the line the owner approved. It is a database suite; it was not run by the builder.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/mitigation-plan.test.ts::NFR-A11Y-06 (A11 (b)): a finding title with a letter the font has prints in the embedded Geist font, and one it lacks prints ? with the A11 note",
+    "replacedBy": "__tests__/integration/mitigation-plan.test.ts::NFR-A11Y-06 (A11 (b)): a finding title with a letter the font has prints in the embedded Geist font, and one it lacks prints ? with the A11 note",
+    "property": "A PDF that prints ? for a letter its font lacks says so in one line.",
+    "proof": "The same case; only the literal of the note changed. It is a database suite; it was not run by the builder.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-render.test.ts::NFR-A11Y-06 (A11 (b)): Luganda ŋ prints in the embedded Geist font, ɔ prints as ? with the one-line note, and the plain text keeps both",
+    "replacedBy": "__tests__/unit/document-render.test.ts::NFR-A11Y-06 (A11 (b)): Luganda ŋ prints in the embedded Geist font, ɔ prints as ? with the one-line note, and the plain text keeps both",
+    "property": "A PDF that prints ? for a letter its font lacks says so in one line, and the plain text keeps the letter.",
+    "proof": "Every earlier assertion is kept; one line is added that pins the words of the note.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
   },
   {
     "kind": "removed",

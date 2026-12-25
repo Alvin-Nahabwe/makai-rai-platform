@@ -29,6 +29,7 @@ import { STAGES, type Stage } from '@/types/record';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import { stageEndHref } from '@/lib/question/stageEndHref';
+import { TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 import RememberProject from '@/components/layout/RememberProject';
 import '@/components/question/stage-route.css';
 
@@ -119,7 +120,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
       <StageMeaning stage={data.stage} />
       <p className="stage-route__topics">{QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle))}</p>
       {/* The seal step for the viewer's role, under the heading (lib/review/sealStep.ts decides what it shows). */}
-      <SealStep orgSlug={data.orgSlug} projectId={data.projectId} stage={data.stage} state={data.sealStep} />
+      <SealStep orgSlug={data.orgSlug} projectId={data.projectId} stage={data.stage} state={data.sealStep} reviewTerm={TERM_STAGE_REVIEW} />
       {/* The whole stage's tally in words, each kind beside its mark (every question, not the page the list shows). */}
       <StageTally rows={data.rows} marks={data.marks} />
       {/* The stage's end screen, reachable again from here. */}

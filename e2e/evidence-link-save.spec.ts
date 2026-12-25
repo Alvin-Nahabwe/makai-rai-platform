@@ -448,7 +448,7 @@ test('B3 neighbour: the retry on reconnect does not overtake a Save that waits f
   // A first save is lost: the form will send it once more, by itself, when the browser says it is online again.
   await page.route('**/decisions', (r) => r.abort('failed'), { times: 1 });
   await saveDecision(page).click();
-  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText('Not saved.');
+  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
   expect(posts).toHaveLength(1);
   await page.route('**/evidence', async (route) => {
     if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 1500));

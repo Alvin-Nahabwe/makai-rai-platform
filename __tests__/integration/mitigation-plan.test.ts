@@ -211,7 +211,7 @@ describe('team text in the mitigation plan', () => {
     const runs = squash(await runsOf(value.id));
     expect(runs).toContain('Nankya ŋ labels');
     expect(runs).toContain('Ok? labels');
-    expect(runs).toContain('Some characters could not be printed in this PDF. The plain-text copy has the exact text.');
+    expect(runs).toContain('Some characters could not be printed in this PDF. Each is shown as "?". The plain-text copy of an issued document has the exact text.');
     const plain = (await testDb.issuedDocument.findUniqueOrThrow({ where: { id: value.id }, select: { plainText: true } })).plainText as string;
     expect(plain).toContain('Okɔ labels');
   });

@@ -24,7 +24,7 @@ export const EMAIL_COPY = Object.freeze({
     subject: 'An account was created for you on the MAK-AI RAI Platform',
     intro: (organisation: string, date: string): string =>
       `An account for this email address was created on the MAK-AI RAI Platform on ${date}. It is a member of ${organisation}. If you did not create it, reset the password now:`,
-    closing: (organisation: string): string => `Then tell the Owner of ${organisation}.`,
+    closing: (organisation: string): string => `Then tell an Owner of ${organisation}. If there is none you can tell, contact MAK-AI through Help and contact on the platform.`,
     /** Over the sign-in link, the email's last line. */
     later: 'To open the platform later:',
   }),

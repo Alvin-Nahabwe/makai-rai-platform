@@ -73,7 +73,7 @@ describe('StatusMark (spec 7.2)', () => {
   it('7.2: every kind has its words, and the shape is hidden from assistive technology', () => {
     const words: Record<StatusMarkKind, string> = {
       done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable',
-      does_not_apply: 'Does not apply (from your answer to the personal data question)', scope_answered: 'Answer: Yes', no_decision: 'No decision',
+      does_not_apply: 'Does not apply (your team answered No to the personal data question)', scope_answered: 'Answer: Yes', no_decision: 'No decision',
     };
     for (const kind of KINDS) {
       const html = renderToStaticMarkup(<StatusMark kind={kind} scopeAnswer="yes" />);

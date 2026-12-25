@@ -68,7 +68,7 @@ export interface FindingListItem {
   decisionVersionId: string | null; closeReason: 'decision_done' | 'decision_withdrawn' | 'gate_no' | 'area_in_place' | null;
   closeLines: AreaLineRef[] | null;
   openMitigations: number; overdueMitigations: number; raisedAt: string;
-  /** No mitigation at all, as S-14's "no mitigation yet" subgroup reads it (`FindingView.hasNoMitigation`). */
+  /** No open mitigation, as S-14's "no open mitigation" subgroup reads it (`FindingView.hasNoMitigation`). */
   hasNoMitigation: boolean;
   /** An area finding, an earlier (shortfall) finding, or a team finding. */
   kind: 'area' | 'earlier' | 'team';

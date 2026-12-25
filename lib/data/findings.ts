@@ -210,7 +210,7 @@ async function loadFinding(tx: TenantTx, projectId: string, findingId: string): 
 
 /**
  * Who closed the finding and when (`FindingClosedConflict`, the `current` of 409 `finding_not_open`; 7.4.4,
- * "This finding was closed by <who> at <time>."): the withdrawal event, the current accepted risk's entry, or the latest
+ * "This finding is no longer open: <who> closed or withdrew it at <time>."): the withdrawal event, the current accepted risk's entry, or the latest
  * done version counted since the last reopen.
  */
 async function closedConflict(tx: TenantTx, r: FindingRecord): Promise<FindingClosedConflict> {

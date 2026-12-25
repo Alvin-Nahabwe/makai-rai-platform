@@ -10,7 +10,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
   back: 'Back to all projects',
   headingCreate: 'New project',
   headingEdit: 'Edit project',
-  leadCreate: 'Add the AI system your team is building. You will record your team\'s decisions about it here.',
+  leadCreate: 'Add one of your team\'s AI systems. You will record your team\'s decisions about it here.',
   leadEdit: 'Change the project\'s name and details.',
   labels: Object.freeze({
     name: 'Project name',
@@ -72,7 +72,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
   nameRequired: 'Enter a project name.',
   /** A start or end date that is incomplete or not in the calendar. */
   dateInvalid: 'Enter a real date, or leave the date empty.',
-  slow: 'Still saving. The connection is slow.',
+  slow: 'Still saving. No reply yet.',
   /**
    * No reply in time, or no usable reply: the outcome is not known.
    * Save's "It will not be saved twice" is true because the same form sent again keeps its request id
@@ -82,6 +82,6 @@ export const PROJECT_FORM_COPY = Object.freeze({
    */
   noReply: Object.freeze({
     create: `We did not get a clear reply, so the project may already be created. Select ${CREATE} again.`,
-    save: `Not saved yet. We did not get a reply in time, so your changes may already be saved. Select ${SAVE} again. It will not be saved twice.`,
+    save: `We did not get a clear reply, so your changes may already be saved. Select ${SAVE} again. It will not be saved twice.`,
   }),
 });

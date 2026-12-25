@@ -226,7 +226,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     expect(pre).toContain(`/findings/${planned.id}`);
   });
 
-  it('round 2 N3: under area content a team row still says it is overdue, or has no mitigation yet', async () => {
+  it('round 2 N3: under area content a team row still says it is overdue, or has no open mitigation', async () => {
     await decide('Q-PP-05', 'partly');
     const none = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });
     const late = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });

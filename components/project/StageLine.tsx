@@ -47,7 +47,7 @@ export type StageLineProps = {
   stage: Stage; base: string; counts: StageCounts; route: StageRoute;
   followUp: { items: FollowUpItem[]; cannotAct: FollowUpItem[] }; reviews: readonly StageReviewView[];
   canOpenReview: boolean; uses: FirstUses;
-  /** Whether the project's development stage leaves this stage in. False reads "Doesn't apply to this project yet"; the stage stays openable. */
+  /** Whether the project's development stage leaves this stage in. False reads "By its development status, this project has not reached this stage yet."; the stage stays openable. */
   applies: boolean;
   /** Whether the person may record here: the next link reads "Continue", else "View" (same target, read only). */
   canRecord: boolean;

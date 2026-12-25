@@ -120,8 +120,8 @@ export const QUESTION_COPY = Object.freeze({
     notWebLink: Object.freeze({ before: ' (', after: ')' }),
     stillOpen: (n: number): string => `Open findings linked to this question: ${n}`,
     mitigation: (what: string): string => `Mitigation: ${what}`,
-    noMitigationYet: 'No mitigation yet',
-    /** Beside "No mitigation yet": a finding is assigned through its mitigations (vocabulary "Assigned to"). */
+    noMitigationYet: 'No open mitigation',
+    /** Beside "No open mitigation": a finding is assigned through its mitigations (vocabulary "Assigned to"). */
     notAssignedYet: 'Not assigned to anyone',
     /** After the word Overdue and a separator the page draws. */
     wasDue: (day: string): string => `was due ${day}`,
@@ -137,14 +137,14 @@ export const QUESTION_COPY = Object.freeze({
   /** components/question/QuestionContent.tsx. */
   content: Object.freeze({
     /** The folded control's summary in the guidance aside (one link that opens the list in place). */
-    jump: (n: number): string => `Ways teams address this (${n})`,
+    jump: (n: number): string => `Suggested controls (${n})`,
     goodPractice: 'What good looks like',
     whyAsked: 'Why this is asked',
   }),
   /** The stage page, All questions. */
   stage: Object.freeze({
     topics: (titles: readonly string[]): string => titles.join(' · '),
-    nothingRecorded: 'No decision is recorded for this stage yet. You can open any question. You can work on the stages in any order.',
+    nothingRecorded: 'No decision is recorded for this stage yet. You can open any question. The stages can be done in any order.',
     reviewName: (name: string): string => `${name}:`,
     showMore: 'Show more' as const,
     /**

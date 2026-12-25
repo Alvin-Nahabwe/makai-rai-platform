@@ -71,11 +71,11 @@ describe('ControlCard', () => {
     for (const w of ['Framework', 'Tool', 'Paper']) expect(html).toContain(w);
   });
 
-  it('UX-13: Also addresses and Usually applied in', () => {
+  it('UX-13: Also helps with and Listed under a risk area of', () => {
     const html = card('C-17', { alsoAddresses: [c.areas.get('PO-07')!], usuallyAppliedIn: 'post-processing' });
     expect(html).toContain(SUGGESTIONS_COPY.card.alsoHelps([c.areas.get('PO-07')!.name]).replace(/&/g, '&amp;').replace(/'/g, '&#x27;'));
     expect(html).not.toContain('PO-07');
-    expect(html).toContain('Usually applied in Post-processing');
+    expect(html).toContain('Listed under a risk area of Post-processing');
   });
 
   it('UX-13: the heading level and the data-control anchor follow the props', () => {
@@ -101,11 +101,11 @@ describe('ControlCard', () => {
     expect(parseResources(RES)).toEqual(RES);
   });
 
-  it('FR-SUG-01 UX-33 (D-11, moved from the ControlResourcesList case): a template and the free resources show together, with no control to open first', () => {
+  it('FR-SUG-01 UX-33 (D-11, moved from the ControlResourcesList case): a template and the resources show together, with no control to open first', () => {
     const html = card('C-01');
     expect(html).toContain('Template: Alternatives Analysis');
     expect(html).toContain(`>${SUGGESTIONS_COPY.card.freeResources}</p>`);
-    expect(html).not.toMatch(/Free resources \(/);
+    expect(html).not.toMatch(/Resources \(/);
     expect(html).not.toMatch(/<button|aria-label=|aria-expanded/);
   });
 

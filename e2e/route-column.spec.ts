@@ -4,6 +4,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { failOnDialog } from './helpers/dialogs';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { actAsSeat, expectMovedOn, fillValid, fixtureOrgSlug, newProject, openQuestion, questionPath, saveViaApi, seatOf, seatRequest, stagePath } from './helpers/session';
+import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
 import { STATUS_MARK_COPY } from '../lib/ui/copy';
@@ -283,7 +284,7 @@ test('screenshots of the column and the stage page at 1280, 1440 and 375, dark, 
     await openQuestion(page, 'assessor', q, baseURL!, projectId);
     await fillValid(page, { reason });
     await page.getByRole('button', { name: 'Save decision' }).click();
-    await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText('Not saved');
+    await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
   }
   await page.unroute('**/decisions');
   for (const [width, height] of [[1280, 800], [375, 812]] as const) {
