@@ -467,7 +467,7 @@ describe('gaps, gate-derived questions and erasure lines', () => {
     expect(t).not.toMatch(/undefined|null/);
   });
 
-  it("FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it still check.\"", () => {
+  it("FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it can still be checked.\"", () => {
     const erasedFile = { ...file('ev-f'), erased: { erasedOn: '2026-11-04' } };
     const r = resolveFields(dataCardMap, snapWith({ 'Q-PP-13': decision({ v: 1, evidence: [erasedFile] }) }), {});
     expect(text(r, 'DC-16')).toContain(fileErasedLine('ev-f-protocol.pdf', '2026-11-04'));
@@ -801,7 +801,9 @@ describe('the opening sentence of a findings field (step 0, R5)', () => {
 
   it('A0-27: the other fields that print None still print it, and only MC-23 and DC-23 carry a sentence of their own', () => {
     const model = resolveFields(modelCardMap, card({ 'Q-IP-15': decision({ reason: 'Reweighted.' }) }), {});
-    expect((text(model, 'MC-24') as string).split('\n')[0]).toBe('None');
+    // MC-24 lists finished mitigations alone, so an answer on mitigation techniques no longer prints under its "None" (the owner, 25 Dec 2026).
+    expect(text(model, 'MC-24')).toBe('None');
+    expect(text(model, 'MC-19')).toContain('Reason: Reweighted.');
     expect(text(model, 'MC-25')).toBe('None');
     const review = card();
     (review.chosen as { manifest: unknown }).manifest = { content: { semver: '0.0.1-fixture' }, decisions: [] };
@@ -863,7 +865,7 @@ describe("MP-04 names a question's risk areas from the seal's own content (step 
     sealedIn(format, '0.0.1-fixture', 'pre-processing', 'Q-PP-09', raisedFromQuestion('f-no-area', null), raisedFromQuestion('f-in-area', 'PP-04'));
   /** The area lines of that plan, the findings list of MP-03 and the two forms of MP-04, with `name` giving each area's name. */
   const areaLines = (name: (id: string) => string) => [
-    `Risk area: none`, `Risk area: ${name('PP-04')} (PP-04)`,
+    `Risk area: Not recorded`, `Risk area: ${name('PP-04')} (PP-04)`,
     `Risk areas of question Q-PP-09: ${name('PP-02')} (PP-02); ${name('PP-04')} (PP-04)`, `Risk area: ${name('PP-04')} (PP-04)`,
   ];
   const sealedName = (id: string) => (content.areas.get(id) as { name: string }).name;
@@ -901,9 +903,9 @@ describe('the control a mitigation follows is named from the content its stage w
       { ...open, mitigations: [following(openArea, openControl, 'planned')] },
       { ...done, finding: { ...done.finding, state: 'closed_mitigation' as const }, mitigations: [following(doneArea, doneControl, 'done')] });
   };
-  const planControls = (snap: DocumentSnapshot) => printedLines(mitigationPlanMap, 'mitigation_plan', snap, 'Control followed: ');
-  const cardControls = (snap: DocumentSnapshot) => printedLines(modelCardMap, 'model_card', snap, 'Control followed: ');
-  const followedLine = (id: string, name: string) => `Control followed: ${id} ${name}`;
+  const planControls = (snap: DocumentSnapshot) => printedLines(mitigationPlanMap, 'mitigation_plan', snap, 'Control this mitigation follows: ');
+  const cardControls = (snap: DocumentSnapshot) => printedLines(modelCardMap, 'model_card', snap, 'Control this mitigation follows: ');
+  const followedLine = (id: string, name: string) => `Control this mitigation follows: ${id} ${name}`;
   const sealedName = (id: string) => (content.controls.get(id) as { name: string }).name;
   const whileRunningDiffers = (over: Partial<Pick<typeof running, 'renamedAreas' | 'renamedControls' | 'addedAreas' | 'addedControls'>>, check: () => void) => {
     Object.assign(running, over);
@@ -930,7 +932,7 @@ describe('the control a mitigation follows is named from the content its stage w
   it.each(SEAL_FORMATS)('N-3: under a %s seal, a control its content does not hold prints the running name, or the code alone when neither holds it', (format) => {
     whileRunningDiffers({ addedControls: ['C-99'] }, () => {
       expect(content.controls.has('C-99')).toBe(false);
-      expect(planControls(withMitigations(format, '0.0.1-fixture', 'C-99', 'C-98'))).toEqual([followedLine('C-99', running.renamedTo), 'Control followed: C-98']);
+      expect(planControls(withMitigations(format, '0.0.1-fixture', 'C-99', 'C-98'))).toEqual([followedLine('C-99', running.renamedTo), 'Control this mitigation follows: C-98']);
     });
   });
 
@@ -1034,5 +1036,109 @@ describe('DC-35 when the project form and the personal data question differ (ste
 
   it('A0-80: a sealed document whose pre-processing stage was never sealed holds no sealed answer and prints neither sentence', () => {
     expect(sentences(everyLine(record('true', answered('no'), { sealed: ['in-processing'] })))).toEqual([]);
+  });
+});
+
+/**
+ * The document corrections the owner approved on 25 December 2026 ("Both groups (Recommended)"): an answer's status prints beside its own
+ * text in the fields that held the text alone, and two answers print in the field their question is about.
+ */
+describe('an answer prints its status beside its text, in the field its question is about', () => {
+  const STATUSES = [
+    ['done', { status: 'done' }], ['partly', { status: 'partly' }], ['not_yet', { status: 'not_yet', reasonCode: 'ny_planned_later' }],
+  ] as const;
+  const CARDS = { data_card: dataCardMap, model_card: modelCardMap } as const;
+  const linesOf = (documentType: keyof typeof CARDS, snap: DocumentSnapshot, fieldId: string): string[] =>
+    (text(resolveFields(CARDS[documentType], { ...snap, documentType }, {}), fieldId) ?? 'null').split('\n');
+  /** Each question whose status now prints, with the card and the field that print it. */
+  const PRINTS = [
+    ['data_card', 'DC-20', 'Q-PP-23'], ['data_card', 'DC-21', 'Q-PP-02'], ['model_card', 'MC-09', 'Q-PP-02'], ['model_card', 'MC-10', 'Q-PP-03'],
+    ['model_card', 'MC-12', 'Q-PP-08'], ['model_card', 'MC-18', 'Q-IP-13'], ['model_card', 'MC-19', 'Q-IP-15'], ['model_card', 'MC-20', 'Q-IP-06'],
+  ] as const;
+
+  it.each(PRINTS)('%s %s: the status of %s stands on the line after its own question, sealed and draft', (card, fieldId, questionId) => {
+    for (const [name, spec] of STATUSES) {
+      const sealed = snapWith({ [questionId]: decision({ ...spec, reason: 'Our own words.' }) });
+      for (const snap of [sealed, asDraft(sealed)]) {
+        const lines = linesOf(card, snap, fieldId);
+        const at = lines.indexOf(stemOf(questionId));
+        expect(at, `${name}: the question stands in ${fieldId}`).toBeGreaterThan(-1);
+        expect(lines[at + 1], name).toMatch(/^Status: /);
+        expect(lines, name).not.toContain('None');
+        expect(lines.filter((l) => l === stemOf(questionId)).length, name).toBe(1);
+      }
+    }
+  });
+
+  it.each(PRINTS)('%s %s: %s withdrawn or never answered prints no status', (card, fieldId, questionId) => {
+    for (const decisions of [{}, { [questionId]: decision({ status: 'withdrawn', reason: null }) }]) {
+      const lines = linesOf(card, snapWith(decisions), fieldId);
+      expect(lines.some((l) => l.startsWith('Status: '))).toBe(false);
+      expect(lines).not.toContain(stemOf(questionId));
+    }
+  });
+
+  it('Q-PP-23 prints in DC-20 and Q-IP-15 in MC-19, and the fields that held them print nothing of them', () => {
+    const snap = snapWith({ 'Q-PP-23': decision({ reason: 'Checked for skew.' }), 'Q-IP-15': decision({ reason: 'Reweighted.' }) });
+    expect(linesOf('data_card', snap, 'DC-19')).toEqual(['null']);
+    expect(linesOf('data_card', snap, 'DC-20')).toContain('Reason: Checked for skew.');
+    expect(linesOf('model_card', snap, 'MC-24')).toEqual(['None']);
+    expect(linesOf('model_card', snap, 'MC-19')).toContain('Reason: Reweighted.');
+  });
+
+  it('DC-20 prints all of Q-PP-23: its status, its reason and its evidence, or that none is attached', () => {
+    for (const [evidence, line] of [[[file('ev-23')], /^Evidence: file ev-23/], [[], /^Evidence: none attached$/]] as const) {
+      const sealed = snapWith({ 'Q-PP-23': decision({ status: 'partly', reason: 'Checked for skew.', evidence: [...evidence] }) });
+      for (const snap of [sealed, asDraft(sealed)]) {
+        const lines = linesOf('data_card', snap, 'DC-20');
+        const at = lines.indexOf(stemOf('Q-PP-23'));
+        expect(lines[at + 1]).toMatch(/^Status: /);
+        expect(lines[at + 2]).toBe('Reason: Checked for skew.');
+        expect(lines[at + 3]).toMatch(line);
+      }
+    }
+  });
+
+  it('MC-18 prints Q-IP-13 once: question, status, reason, the option and the evidence, for every answer', () => {
+    const option = 'AUC-ROC curve analysis';
+    const mc18 = (spec: Parameters<typeof decision>[0] | null, draft: boolean): string[] => {
+      const sealed = snapWith({ 'Q-IP-03': decision({ status: 'done', reason: 'Measured.' }), ...(spec === null ? {} : { 'Q-IP-13': decision(spec) }) });
+      const lines = linesOf('model_card', draft ? asDraft(sealed) : sealed, 'MC-18');
+      expect(lines.slice(0, 3)).toEqual([stemOf('Q-IP-03'), expect.stringMatching(/^Status: /), 'Evidence: none attached']);
+      return lines.slice(3);
+    };
+    for (const draft of [false, true]) {
+      for (const [name, spec] of STATUSES) {
+        for (const [evidence, line] of [[[file('ev-13')], /^Evidence: file ev-13/], [[], /^Evidence: none attached$/]] as const) {
+          expect(mc18({ ...spec, reason: 'Curve plotted.', ticked: [option], evidence: [...evidence] }, draft), name)
+            .toEqual([stemOf('Q-IP-13'), expect.stringMatching(/^Status: /), 'Reason: Curve plotted.', `${option}: Ticked`, expect.stringMatching(line)]);
+        }
+      }
+      const na = mc18({ status: 'not_applicable', reasonCode: 'na_no_personal_data', reason: 'One threshold only.', evidence: [file('ev-13')] }, draft);
+      expect(na).toEqual([stemOf('Q-IP-13'), expect.stringContaining("Reason: 'One threshold only.'"), `${option}: Not ticked`, expect.stringMatching(/^Evidence: file ev-13/)]);
+      for (const none of [null, { status: 'withdrawn', reason: null } as const]) expect(mc18(none, draft)).toEqual([noDecisionLine('Q-IP-13')]);
+    }
+  });
+
+  it('every "See" names an earlier field of the same document, and that field prints the question', () => {
+    const everyQuestion = Object.fromEntries([...content.questions.values()].map((q) =>
+      [q.id, q.type === 'gate' ? decision({ status: null, scopeAnswer: 'yes' }) : decision({ reason: `Reason for ${q.id} only.` })]));
+    for (const documentType of ['data_card', 'model_card'] as const) {
+      const map = CARDS[documentType];
+      const fields = resolveFields(map, { ...snapWith(everyQuestion), documentType }, {}).fields;
+      let pointers = 0;
+      map.fields.forEach((f, i) => {
+        const questions = new Set(f.sources.flatMap((s) => (s.kind === 'record' || s.kind === 'record_option' ? [s.questionId] : [])));
+        const named = [...questions].flatMap((q) => {
+          const first = map.fields.findIndex((g) => g.sources.some((s) => (s.kind === 'record' || s.kind === 'record_option') && s.questionId === q));
+          return first < i ? [{ q, first }] : [];
+        });
+        const printed = (fields[i].text ?? '').split('\n').filter((l) => /^See (DC|MC)-\d\d$/.test(l));
+        expect([...new Set(printed)].sort(), f.fieldId).toEqual([...new Set(named.map((n) => `See ${fields[n.first].fieldId}`))].sort());
+        for (const n of named) expect(fields[n.first].text, `${fields[n.first].fieldId} holds ${n.q}`).toContain(stemOf(n.q));
+        pointers += named.length;
+      });
+      expect(pointers, documentType).toBeGreaterThan(0);
+    }
   });
 });

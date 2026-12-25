@@ -148,7 +148,7 @@ export function describeSource(s: CoverageFieldSource): string {
     case 'record':
       return s.parts === undefined || s.parts.length === 0 ? `${s.questionId}` : `${s.questionId} ${s.parts.join(', ')}`;
     case 'record_option':
-      return `${s.questionId} option '${s.option}'`;
+      return `${s.questionId}${s.status === true ? ' status,' : ''} option '${s.option}'`;
     case 'typed':
       return s.structured === undefined ? 'typed' : `typed (${s.structured})`;
     case 'project':

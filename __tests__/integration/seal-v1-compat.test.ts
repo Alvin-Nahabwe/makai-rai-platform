@@ -18,26 +18,66 @@ import { readSeal1Fixture, restoreSeal1Fixture, seal1Ctx, type Seal1Output } fro
  * expected values were produced by v0.12.0 itself (__tests__/fixtures/seal-1-v0.12.0.json) and are never regenerated.
  */
 
-interface ChangedField { output: number; fieldId: string; label: string; text: string }
+/** One field's new words. `label` and `text` are given where they differ from what v0.12.0 printed; `text: null` prints "Not recorded". */
+interface ChangedField { output: number; fieldId: string; label?: string; text?: string | null }
+
+const PROBLEM = 'Have you clearly defined the problem your AI system aims to solve, including specific objectives and success criteria?';
+const PROBLEM_FIELD = [PROBLEM, 'Status: Done', 'Reason: Reason for Q-PP-02 done', 'Evidence: none attached'].join('\n');
+const APPROACH = 'Finding on the question: Have you evaluated whether AI/ML is the most appropriate approach, compared to simpler alternatives (e.g., statistical models, rule-based systems, manual processes)? (Q-PP-01)';
+const GROUPS = 'Finding on the question: Have you assessed how the AI system might affect protected or vulnerable groups (e.g., by gender, age, ethnicity, disability, socioeconomic status)? (Q-PP-04)';
+const ARCHITECTURE = 'Finding on the question: Have you justified the choice of model architecture relative to the problem complexity and data availability? (Q-IP-01)';
+const MP04 = 'Controls the framework suggests for open findings';
+const MP05 = 'What the team recorded about each closed finding';
+const MP08 = 'Questions recorded as not applicable, and why';
 
 /**
- * The fields that print other words than v0.12.0 did, each with its whole new label and text. `output` is the place in
+ * The fields that print other words than v0.12.0 did, each with its whole new label or text. `output` is the place in
  * `fx.outputs` (0 mitigation plan, 1 data card, 2 model card, 3 mitigation plan). A release that changes what a field prints adds
  * it here; a field that prints what v0.12.0 printed fails the test, so an entry cannot stay after its reason is gone.
+ *
+ * Every entry with no reason of its own beside it: the owner, 25 Dec 2026, on the 33 document corrections, "Both groups (Recommended)":
+ * every new document prints the corrected words and fields, whatever the seal's age.
  */
 const CHANGED_SINCE: readonly ChangedField[] = [
-  // Step 0, R4: a member who accepted a risk is named with the organisation role stored at the time. Outputs 2 and 3 name an outside role alone.
-  { output: 0, fieldId: 'MP-06', label: 'Accepted risks', text: [
+  { output: 0, fieldId: 'MP-03', text: [
+    `1. ${APPROACH}`, 'Source: question Q-PP-01 (decision version 1)', 'Risk area: Not recorded', 'Raised on: 30 Nov 2026', 'Status: Open',
+    '',
+    '2. Fixture title 5', 'Source: Raised by the team', 'Risk area: Data Scarcity & Availability Bias (PP-02)', 'Description: Fixture description 5',
+    'Raised on: 30 Nov 2026', 'Status: Open',
+    `1. ${APPROACH}`, 'Mitigation 1: Fixture what 2', 'Assigned to: Fixture seal1 assessor 0', 'Due: 1 Jan 2099', 'Status: Planned',
+    'Mitigation 2: Fixture what 3', 'Assigned to: Fixture seal1 admin 0', 'Due: 1 Jan 2020', 'Status: In progress (overdue)',
+    '',
+    '2. Fixture title 5', 'Mitigation 1: Fixture what 6', 'Assigned to: Fixture seal1 assessor 0', 'Due: 1 Feb 2099', 'Status: Planned',
+  ].join('\n') },
+  { output: 0, fieldId: 'MP-04', label: MP04 },
+  // Also step 0, R4: a member who accepted a risk is named with the organisation role stored at the time. Outputs 2 and 3 name an outside role alone.
+  { output: 0, fieldId: 'MP-06', text: [
     '1. Finding on the question: Have you identified all stakeholders who are directly or indirectly affected by the AI system? (Q-PP-03)',
     'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time',
     'Reason: Out of budget this year',
-    'To be checked again on: 1 Jun 2099',
+    'Date set to check this risk again: 1 Jun 2099',
     '',
     '2. Fixture title 7',
     'Accepted by: Ethics committee',
     'Recorded by Fixture seal1 owner 0 as a decision of the ethics committee. The ethics committee did not enter it in the platform.',
     'Reason: Fixture reason 8',
   ].join('\n') },
+  { output: 0, fieldId: 'MP-05', label: MP05, text: [
+    `1. Finding on the question: ${PROBLEM} (Q-PP-02)`, 'Source: question Q-PP-02', 'Risk area: Not recorded', 'Status: Closed',
+    'Closed by Fixture seal1 assessor 0 on 30 Nov 2026.', 'Closed because the decision changed.',
+    '',
+    `2. ${GROUPS}`, 'Source: question Q-PP-04 (decision version 1)', 'Risk area: Not recorded', 'Status: Closed by a mitigation',
+    '1. Fixture what 4', `Finding: ${GROUPS}`, 'Assigned to: Fixture seal1 assessor 0', 'Due: 1 Nov 2026', 'Closure note: Fixture closureNote 4',
+  ].join('\n') },
+  { output: 0, fieldId: 'MP-08', label: MP08 },
+  { output: 1, fieldId: 'DC-02', label: "Dataset creators, and the project's institution and department" },
+  { output: 1, fieldId: 'DC-03', label: 'Project funding, and who paid for the dataset' },
+  { output: 1, fieldId: 'DC-09', label: 'What is known about missing data? Which data quality checks does the team report?' },
+  { output: 1, fieldId: 'DC-14', label: "The project's country, and the places the data covers" },
+  // DC-19 has one source left, so its gap is the empty field itself; the document prints "Not recorded" either way.
+  { output: 1, fieldId: 'DC-19', text: null },
+  { output: 1, fieldId: 'DC-20', label: 'What quality checks were applied to labels? Which bias types does the team report assessing?' },
+  { output: 1, fieldId: 'DC-21', label: "What problem is the project's system meant to solve?", text: PROBLEM_FIELD },
   // Step 0, R5: the findings part opens with a sentence, and MC-23 has a new label.
   { output: 1, fieldId: 'DC-23', label: "Could the dataset's make-up harm future uses? Which bias checks were run, and what did they show?", text: [
     'Not recorded',
@@ -46,26 +86,65 @@ const CHANGED_SINCE: readonly ChangedField[] = [
     '',
     '2. Fixture title 9', 'Source: Raised by the team', 'Risk area: Historical & Societal Bias (PP-03)', 'Description: Fixture description 9', 'Status: Withdrawn',
   ].join('\n') },
+  { output: 2, fieldId: 'MC-09', text: PROBLEM_FIELD },
+  { output: 2, fieldId: 'MC-10', label: 'Intended users, others the system affects, and the sector', text: [
+    'Have you identified all stakeholders who are directly or indirectly affected by the AI system?', 'Status: Not yet (Planned for a later point in the project)',
+    'Reason: Reason for Q-PP-03 not_yet', 'Evidence: none attached',
+  ].join('\n') },
+  { output: 2, fieldId: 'MC-21', label: 'Sensitive attributes and personal data: what the team reported' },
   { output: 2, fieldId: 'MC-23', label: 'Fairness evaluations: what this record holds', text: [
     "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.",
     '1. Fixture title 12', 'Source: Raised by the team', 'Risk area: Algorithmic Discrimination (IP-01)', 'Description: Fixture description 12', 'Status: Closed by a mitigation',
     '',
     '2. Fixture title 14', 'Source: Raised by the team', 'Risk area: Aggregation Bias (IP-02)', 'Description: Fixture description 14', 'Status: Closed by an accepted risk',
   ].join('\n') },
+  // Its "Not recorded" was question Q-IP-15's, which MC-19 now reads.
+  { output: 2, fieldId: 'MC-24', label: 'Mitigations marked done on findings of the in-processing stage', text: [
+    '1. Fixture what 13', 'Assigned to: Fixture seal1 assessor 0', 'Due: 2 Nov 2026', 'Closure note: Fixture closureNote 13',
+  ].join('\n') },
+  { output: 2, fieldId: 'MC-25', label: 'Risks accepted on findings of the in-processing stage' },
+  { output: 3, fieldId: 'MP-03', text: [
+    `1. ${ARCHITECTURE}`, 'Source: question Q-IP-01 (decision version 1)', 'Risk area: Not recorded', 'Raised on: 30 Nov 2026', 'Status: Open',
+    `1. ${ARCHITECTURE}`, 'Mitigations: None',
+  ].join('\n') },
+  { output: 3, fieldId: 'MP-04', label: MP04 },
+  { output: 3, fieldId: 'MP-05', label: MP05 },
+  { output: 3, fieldId: 'MP-08', label: MP08 },
 ];
 
+/** The sections of the mitigation plan (outputs 0 and 3) that have new names, for the same reason: old name, new name, fields. */
+const CHANGED_SECTIONS: ReadonlyArray<{ was: string; is: string; fieldIds: readonly string[] }> = [
+  { was: 'Remaining risks: open findings and accepted risks', is: 'Open findings and accepted risks', fieldIds: ['MP-03', 'MP-04', 'MP-06'] },
+  { was: 'Findings closed by a mitigation', is: 'Findings closed by a mitigation or a changed decision', fieldIds: ['MP-05'] },
+  { was: 'Gaps the reader should know about', is: 'Questions left unanswered or recorded as not applicable', fieldIds: ['MP-07', 'MP-08'] },
+];
+
+/** The fields v0.12.0 counted as not recorded that are recorded now: MC-24 lists a finished mitigation and no longer reads question Q-IP-15. */
+const NO_LONGER_A_GAP: Readonly<Record<number, readonly string[]>> = { 2: ['MC-24'] };
+
 /**
- * The one PDF line a changed field alters where it moves nothing else: every other line of every page is compared exactly. Keyed as `output` above.
+ * The PDF lines the mitigation plans' changes alter. They move nothing else, so every line of every page is compared exactly: each old line
+ * stands in the v0.12.0 pages `times` times. Keyed as `output` above.
  */
-const CHANGED_LINE: Readonly<Record<number, { page: number; line: number; was: string; is: string }>> = {
-  0: { page: 1, line: 11, was: 'Accepted by: Fixture seal1 owner 0', is: 'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time' },
+const PLAN_LINES: ReadonlyArray<{ was: string; is: string; times: number }> = [
+  ...CHANGED_SECTIONS.map(({ was, is }) => ({ was, is, times: 1 })),
+  { was: 'MP-04 Controls the framework suggests for each open finding', is: `MP-04 ${MP04}`, times: 1 },
+  { was: 'MP-05 Findings closed, with their evidence', is: `MP-05 ${MP05}`, times: 1 },
+  { was: 'MP-08 Questions marked Not applicable, and why', is: `MP-08 ${MP08}`, times: 1 },
+];
+const CHANGED_LINES: Readonly<Record<number, ReadonlyArray<{ was: string; is: string; times: number }>>> = {
+  0: [...PLAN_LINES,
+    { was: 'Risk area: none', is: 'Risk area: Not recorded', times: 3 },
+    { was: 'Accepted by: Fixture seal1 owner 0', is: 'Accepted by: Fixture seal1 owner 0, Owner in the organisation at the time', times: 1 },
+    { was: 'To be checked again on: 1 Jun 2099', is: 'Date set to check this risk again: 1 Jun 2099', times: 1 }],
+  3: [...PLAN_LINES, { was: 'Risk area: none', is: 'Risk area: Not recorded', times: 1 }],
 };
 
-/** The v0.12.0 pages of `o` with `change`'s one line put in place of the old, which must stand there and nowhere else. */
-function expectedPages(o: Seal1Output, change: { page: number; line: number; was: string; is: string }): string[][] {
-  const at = o.pages.flatMap((runs, page) => runs.flatMap((run, line) => (run === change.was ? [{ page, line }] : [])));
-  expect(at, 'the changed line stands once in the v0.12.0 pages').toEqual([{ page: change.page, line: change.line }]);
-  return o.pages.map((runs) => runs.map((run) => (run === change.was ? change.is : run)));
+/** The v0.12.0 pages of `o` with each changed line put in place of the old, which must stand there exactly as often as listed. */
+function expectedPages(o: Seal1Output, changes: ReadonlyArray<{ was: string; is: string; times: number }>): string[][] {
+  for (const c of changes) expect(o.pages.flat().filter((run) => run === c.was).length, `"${c.was}" in the v0.12.0 pages`).toBe(c.times);
+  const is = new Map(changes.map((c) => [c.was, c.is]));
+  return o.pages.map((runs) => runs.map((run) => is.get(run) ?? run));
 }
 
 /**
@@ -73,8 +152,8 @@ function expectedPages(o: Seal1Output, change: { page: number; line: number; was
  * moves the breaks after it: v0.12.0 started page 3 of the data card and of the model card on another line. Keyed as `output` above.
  */
 const PAGE_STARTS: Readonly<Record<number, readonly string[]>> = {
-  1: ['Data card', 'DC-15 Ethics review', 'Description: Fixture description 5'],
-  2: ['Model card', 'Training and evaluation data', '2. ', 'MC-32 Next review date'],
+  1: ['Data card', 'DC-15 Ethics review', 'Risk area: Data Scarcity & Availability Bias (PP-02)'],
+  2: ['Model card', 'MC-11 Out-of-scope uses', 'Description: Fixture description 12', 'entered by 1 person. Fingerprint 7581 9907 116c ae6b 5bf4 2811 f7c8 0464 43e0 1cc3 1cca c6c4 0aef f1b7 9d15 '],
 };
 
 const fx = readSeal1Fixture();
@@ -85,23 +164,41 @@ const withoutIssuedAt = (text: string) => text.replace(issuedLine, '$1, issued <
 
 type Resolved = ReturnType<typeof resolveFields>;
 /** A field as the plain text and the preview print it. */
-const block = (f: { fieldId: string; label: string; text: string | null }) => `${f.fieldId} ${f.label}\n${f.text}`;
+const block = (f: { fieldId: string; label: string; text: string | null }) => `${f.fieldId} ${f.label}\n${f.text ?? 'Not recorded'}`;
 
-/** What v0.12.0 printed for `o`, with the label and text of each of `changes` put in place of the old; every other byte is the fixture's. */
+/** `field` with the words of `change`: a label or text the entry leaves out stays as v0.12.0 printed it. */
+const changedField = (field: Resolved['fields'][number], change: ChangedField): { fieldId: string; label: string; text: string | null } =>
+  ({ fieldId: field.fieldId, label: change.label ?? field.label, text: change.text === undefined ? field.text : change.text });
+
+/** What v0.12.0 printed for `o`, with each of `changes` and each new section name put in place of the old; every other byte is the fixture's. */
 function expectedOf(o: Seal1Output, changes: readonly ChangedField[]): { resolved: Resolved; plainText: string; previewText: string } {
   const resolved = structuredClone(o.resolved) as Resolved;
   let { plainText, previewText } = o;
   for (const change of changes) {
     const field = resolved.fields.find((f) => f.fieldId === change.fieldId);
     if (field === undefined) throw new Error(`${change.fieldId} is not a field of output ${change.output}`);
-    const { fieldId, label, text } = change;
+    const now = changedField(field, change);
+    const { fieldId, label, text } = now;
     expect({ label, text }, `${fieldId} is listed as changed and prints what v0.12.0 printed`).not.toEqual({ label: field.label, text: field.text });
     const old = block(field);
     for (const whole of [plainText, previewText]) expect(whole.split(old).length, `${fieldId} is in the v0.12.0 text once`).toBe(2);
-    plainText = plainText.split(old).join(block(change));
-    previewText = previewText.split(old).join(block(change));
+    plainText = plainText.split(old).join(block(now));
+    previewText = previewText.split(old).join(block(now));
     Object.assign(field, { label, text });
   }
+  if (o.documentType === 'mitigation_plan') {
+    for (const { was, is, fieldIds } of CHANGED_SECTIONS) {
+      expect(resolved.fields.filter((f) => f.section === was).map((f) => f.fieldId), `the fields under "${was}"`).toEqual(fieldIds);
+      for (const f of resolved.fields) if (f.section === was) f.section = is;
+      const heading = (name: string) => `\n\n${name}\n`;
+      for (const whole of [plainText, previewText]) expect(whole.split(heading(was)).length, `"${was}" is a heading once`).toBe(2);
+      plainText = plainText.split(heading(was)).join(heading(is));
+      previewText = previewText.split(heading(was)).join(heading(is));
+    }
+  }
+  const recordedNow = NO_LONGER_A_GAP[changes[0]?.output] ?? [];
+  expect(resolved.notRecordedFields, 'the fields listed as recorded now were not recorded').toEqual(expect.arrayContaining([...recordedNow]));
+  resolved.notRecordedFields = resolved.notRecordedFields.filter((id) => !recordedNow.includes(id));
   return { resolved, plainText, previewText };
 }
 
@@ -124,7 +221,7 @@ function expectedPdfWords(o: Seal1Output, changes: readonly ChangedField[]): { b
     if (field === undefined) throw new Error(`${change.fieldId} is not a field of output ${change.output}`);
     const old = words([block(field)]);
     expect(body.split(old).length, `${change.fieldId} is in the v0.12.0 PDF once`).toBe(2);
-    body = body.split(old).join(words([block(change)]));
+    body = body.split(old).join(words([block(changedField(field, change))]));
   }
   return { body, footers: before.footers };
 }
@@ -170,7 +267,7 @@ describe.each<FixtureSemver>(['0.0.1-fixture', '0.0.3-fixture'])('a v0.12.0 /1 s
       expect(got.resolved, at).toEqual(expected.resolved);
       expect(got.plainText, at).toBe(expected.plainText);
       if (changes.length === 0) expect(got.pages, at).toEqual(o.pages);
-      else if (CHANGED_LINE[i] !== undefined) expect(got.pages, at).toEqual(expectedPages(o, CHANGED_LINE[i]));
+      else if (CHANGED_LINES[i] !== undefined) expect(got.pages, at).toEqual(expectedPages(o, CHANGED_LINES[i]));
       else {
         expect(pdfWords(got.pages), at).toEqual(expectedPdfWords(o, changes));
         expect(got.pages.map((page) => page[0]), `${at}: the first line of each page`).toEqual(PAGE_STARTS[i]);

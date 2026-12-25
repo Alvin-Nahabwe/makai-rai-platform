@@ -61,6 +61,8 @@ export interface CoverageFieldSource {
   kind: string;
   questionId?: string;
   option?: string;
+  /** `record_option` only: the source prints its question's status too. */
+  status?: true;
   /** The rest of `FieldSource` (types/documents.ts), read only to show a field's sources. */
   parts?: string[];
   field?: string;

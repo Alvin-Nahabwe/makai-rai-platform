@@ -25,7 +25,7 @@ type KeysOf<K extends Kind, S = Extract<FieldSource, { kind: K }>> = S extends u
 /** The keys each source kind may have, and a field. Typed from `FieldSource` and `FieldMapEntry`: a missing or extra key here does not compile. */
 const SOURCE_KEYS: { readonly [K in Kind]: Readonly<Record<KeysOf<K>, true>> } = {
   record: { kind: true, questionId: true, parts: true },
-  record_option: { kind: true, questionId: true, option: true },
+  record_option: { kind: true, questionId: true, option: true, status: true },
   findings: { kind: true, stage: true, filter: true, areas: true, preface: true, noneText: true },
   mitigations: { kind: true, stage: true, filter: true },
   accepted_risks: { kind: true, stage: true },
@@ -63,6 +63,7 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
   const q = content.questions.get(s.questionId);
   if (q === undefined) return fail(entry.fieldId, `question ${s.questionId} is not in content ${content.semver}`);
   if (s.kind === 'record_option') {
+    if (Object.hasOwn(s, 'status') && s.status !== true) fail(entry.fieldId, 'status must be true on a record_option source, or absent');
     if (!q.options?.includes(s.option)) fail(entry.fieldId, `question ${s.questionId} has no option "${s.option}"`);
     return;
   }

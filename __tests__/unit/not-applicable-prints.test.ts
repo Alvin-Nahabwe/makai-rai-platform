@@ -29,18 +29,18 @@ describe('which documents print a Not applicable reason', () => {
     ]), 'Q-1')).toBe(true);
   });
 
-  it('the four groups over the committed field maps: 11 with the data card, 17 with the model card, 3 with both, the rest the plan alone', () => {
+  it('the four groups over the committed field maps: 10 with the data card, 17 with the model card, 4 with both, the rest the plan alone', () => {
     const data = raw('data_card');
     const model = raw('model_card');
     const bank = JSON.parse(readFileSync('data/content/5.2.0/questionBank.json', 'utf8')) as { stages: Record<string, { modules: Array<{ questions: Array<{ id: string; type: string }> }> }> };
     const ids = Object.values(bank.stages).flatMap((s) => s.modules.flatMap((m) => m.questions)).filter((q) => q.type !== 'gate').map((q) => q.id);
     const groups = ids.map((id) => notApplicablePrints(data, model, id));
-    expect(groups.filter((g) => g === 'data_card')).toHaveLength(11);
+    expect(groups.filter((g) => g === 'data_card')).toHaveLength(10);
     expect(groups.filter((g) => g === 'model_card')).toHaveLength(17);
-    expect(groups.filter((g) => g === 'both')).toHaveLength(3);
+    expect(groups.filter((g) => g === 'both')).toHaveLength(4);
     expect(groups.filter((g) => g === 'plan')).toHaveLength(ids.length - 31);
-    // Two named cases from the drafts: Q-PP-08 prints in the data card only (its model card field takes evidence alone), Q-PP-02 in both.
-    expect(notApplicablePrints(data, model, 'Q-PP-08')).toBe('data_card');
+    // Two named cases: Q-PP-08 prints in both since MC-12 prints its status beside its evidence (the owner, 25 Dec 2026), and so does Q-PP-02.
+    expect(notApplicablePrints(data, model, 'Q-PP-08')).toBe('both');
     expect(notApplicablePrints(data, model, 'Q-PP-02')).toBe('both');
   });
 });

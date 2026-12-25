@@ -44,9 +44,15 @@ describe('an area finding\'s labels and lines', () => {
     expect(F.mitigation.openedBySave).toBe('Raised by the platform when this person saved a decision on one of its questions.');
   });
   it('documents print a line with its words first and its code after (rule 8)', () => {
-    expect(AREA_FINDING_SOURCE).toBe('Source: decisions on the questions listed below');
-    expect(areaLineText('Q-PP-01', 'No check yet.', 'Partly', LINE_STATUS_WORD.short, 'Must-have')).toBe('- No check yet. Question Q-PP-01: Partly. Must-have.');
-    expect(areaLineText('Q-PP-01', 'No check yet.', null, LINE_STATUS_WORD.withdrawn, 'Good practice')).toBe('- No check yet. Question Q-PP-01: Withdrawn. Good practice.');
+    expect(AREA_FINDING_SOURCE).toBe('Source: decisions on the questions behind this finding');
+    expect(areaLineText('Q-PP-01', 'No check yet.', 'Partly', LINE_STATUS_WORD.short, 'Must-have')).toBe('- When raised: No check yet. Question Q-PP-01, answer in this record: Partly. Must-have.');
+    expect(areaLineText('Q-PP-01', 'No check yet.', null, LINE_STATUS_WORD.withdrawn, 'Good practice')).toBe('- When raised: No check yet. Question Q-PP-01, answer in this record: Withdrawn. Good practice.');
+    // A line that keeps its finding open with no answer: the decision that raised it was withdrawn, so there is none to print.
+    expect(areaLineText('Q-PP-01', 'No check yet.', null, LINE_STATUS_WORD.short, 'Must-have'))
+      .toBe('- When raised: No check yet. Question Q-PP-01, answer in this record: No decision. Must-have.');
+  });
+  it('the closing line of an area finding says what the record holds: no question kept it open', () => {
+    expect(F.mitigation.closedByDecision).toBe('Closed when none of its questions kept it open.');
   });
   it('Home says a person added to a finding; the count is of findings, so no number of questions is claimed (Task 5 re-review N2)', () => {
     expect(HOME_COPY.sinceAddedToFindings('Ana', 1, 'Pre-processing')).toBe('Ana added to a finding in Pre-processing.');

@@ -49,11 +49,76 @@ const RULED_LABELS: Array<{ documentType: DocumentType; fieldId: string; in: 'ba
     label: 'Open findings and their mitigations' },
   { documentType: 'mitigation_plan', fieldId: 'MP-06', in: 'final', from: 'Risks accepted: who accepted, why, date to look again', label: 'Accepted risks' },
   { documentType: 'mitigation_plan', fieldId: 'MP-05', in: 'final', from: 'Findings closed by a mitigation, with closure evidence or closure note',
-    label: 'Findings closed, with their evidence' },
+    label: 'What the team recorded about each closed finding' },
   { documentType: 'mitigation_plan', fieldId: 'MP-08', in: 'final', from: 'Questions marked not applicable, with reason code and reason',
-    label: 'Questions marked Not applicable, and why' },
+    label: 'Questions recorded as not applicable, and why' },
   // Step 0, R5: the field holds whether evaluations were reported, so its label no longer says concerns were looked for.
   { documentType: 'model_card', fieldId: 'MC-23', in: 'final', from: 'Fairness concerns identified', label: 'Fairness evaluations: what this record holds' },
+  // The owner, 25 Dec 2026, on the 33 document corrections: "Both groups (Recommended)". Every new document prints the corrected words
+  // and fields, whatever the seal's age. The MP-05 and MP-08 labels above, and the lists RULED_SECTIONS and RULED_SOURCES, have the same reason.
+  { documentType: 'data_card', fieldId: 'DC-02', in: 'final', from: 'Creators', label: "Dataset creators, and the project's institution and department" },
+  { documentType: 'data_card', fieldId: 'DC-03', in: 'final', from: 'Funding source', label: 'Project funding, and who paid for the dataset' },
+  { documentType: 'data_card', fieldId: 'DC-09', in: 'final', from: 'Missing data: extent and patterns',
+    label: 'What is known about missing data? Which data quality checks does the team report?' },
+  { documentType: 'data_card', fieldId: 'DC-14', in: 'final', from: 'Geographic coverage', label: "The project's country, and the places the data covers" },
+  { documentType: 'data_card', fieldId: 'DC-20', in: 'final', from: 'What quality checks were applied to labels?',
+    label: 'What quality checks were applied to labels? Which bias types does the team report assessing?' },
+  { documentType: 'data_card', fieldId: 'DC-21', in: 'final', from: 'Intended uses', label: "What problem is the project's system meant to solve?" },
+  { documentType: 'model_card', fieldId: 'MC-10', in: 'final', from: 'Primary intended users', label: 'Intended users, others the system affects, and the sector' },
+  { documentType: 'model_card', fieldId: 'MC-21', in: 'final', from: 'Does the model use or predict sensitive attributes?',
+    label: 'Sensitive attributes and personal data: what the team reported' },
+  { documentType: 'model_card', fieldId: 'MC-24', in: 'final', from: 'Bias mitigations applied', label: 'Mitigations marked done on findings of the in-processing stage' },
+  { documentType: 'model_card', fieldId: 'MC-25', in: 'final', from: 'Risks the team accepted', label: 'Risks accepted on findings of the in-processing stage' },
+  { documentType: 'mitigation_plan', fieldId: 'MP-04', in: 'final', from: 'Controls the framework suggests for each open finding',
+    label: 'Controls the framework suggests for open findings' },
+];
+
+/** Sections that differ from SRS 10.3 (the owner, 25 Dec 2026, as above): each field by id, with the baseline's section and the new one. */
+const RULED_SECTIONS: Array<{ documentType: DocumentType; fieldId: string; from: string; section: string }> = [
+  ...['MP-03', 'MP-04', 'MP-06'].map((fieldId) => ({ documentType: 'mitigation_plan' as const, fieldId,
+    from: 'Remaining risks: open findings and accepted risks', section: 'Open findings and accepted risks' })),
+  { documentType: 'mitigation_plan', fieldId: 'MP-05', from: 'Findings closed by a mitigation', section: 'Findings closed by a mitigation or a changed decision' },
+  ...['MP-07', 'MP-08'].map((fieldId) => ({ documentType: 'mitigation_plan' as const, fieldId,
+    from: 'Gaps the reader should know about', section: 'Questions left unanswered or recorded as not applicable' })),
+];
+
+/**
+ * Sources that differ from the re-pointed baseline (the owner, 25 Dec 2026, as above): the whole list of each field, old and new. An
+ * answer's status prints beside its text; Q-PP-23 moves from DC-19 to DC-20 and Q-IP-15 from MC-24 to MC-19, each to the field its
+ * question is about.
+ */
+const RULED_SOURCES: Array<{ documentType: DocumentType; fieldId: string; from: FieldSource[]; sources: FieldSource[] }> = [
+  { documentType: 'data_card', fieldId: 'DC-19',
+    from: [{ kind: 'record', questionId: 'Q-PP-12', parts: ['reason'] }, { kind: 'record', questionId: 'Q-PP-23', parts: ['status', 'reason'] }],
+    sources: [{ kind: 'record', questionId: 'Q-PP-12', parts: ['reason'] }] },
+  { documentType: 'data_card', fieldId: 'DC-20',
+    from: [{ kind: 'record', questionId: 'Q-PP-12', parts: ['status', 'evidence'] }, { kind: 'record_option', questionId: 'Q-PP-17', option: 'Labeling bias' }],
+    sources: [{ kind: 'record', questionId: 'Q-PP-12', parts: ['status', 'evidence'] }, { kind: 'record', questionId: 'Q-PP-23', parts: ['status', 'reason', 'evidence'] },
+      { kind: 'record_option', questionId: 'Q-PP-17', option: 'Labeling bias' }] },
+  { documentType: 'data_card', fieldId: 'DC-21',
+    from: [{ kind: 'record', questionId: 'Q-PP-02', parts: ['reason'] }], sources: [{ kind: 'record', questionId: 'Q-PP-02', parts: ['status', 'reason'] }] },
+  { documentType: 'model_card', fieldId: 'MC-09',
+    from: [{ kind: 'record', questionId: 'Q-PP-02', parts: ['reason'] }], sources: [{ kind: 'record', questionId: 'Q-PP-02', parts: ['status', 'reason'] }] },
+  { documentType: 'model_card', fieldId: 'MC-10',
+    from: [{ kind: 'record', questionId: 'Q-PP-03', parts: ['reason'] }, { kind: 'project', field: 'deploymentSector' }],
+    sources: [{ kind: 'record', questionId: 'Q-PP-03', parts: ['status', 'reason'] }, { kind: 'project', field: 'deploymentSector' }] },
+  { documentType: 'model_card', fieldId: 'MC-12',
+    from: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-PP-08', parts: ['evidence'] }],
+    sources: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-PP-08', parts: ['status', 'evidence'] }] },
+  { documentType: 'model_card', fieldId: 'MC-18',
+    from: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-IP-03', parts: ['status', 'evidence'] },
+      { kind: 'record_option', questionId: 'Q-IP-13', option: 'AUC-ROC curve analysis' }],
+    sources: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-IP-03', parts: ['status', 'evidence'] },
+      { kind: 'record_option', questionId: 'Q-IP-13', option: 'AUC-ROC curve analysis', status: true }] },
+  { documentType: 'model_card', fieldId: 'MC-19',
+    from: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-IP-04', parts: ['status', 'evidence'] }],
+    sources: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-IP-04', parts: ['status', 'evidence'] }, { kind: 'record', questionId: 'Q-IP-15', parts: ['status', 'reason'] }] },
+  { documentType: 'model_card', fieldId: 'MC-20',
+    from: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-IP-06', parts: ['reason', 'options'] }],
+    sources: [{ kind: 'typed' }, { kind: 'record', questionId: 'Q-IP-06', parts: ['status', 'reason', 'options'] }] },
+  { documentType: 'model_card', fieldId: 'MC-24',
+    from: [{ kind: 'mitigations', stage: 'in-processing', filter: 'done' }, { kind: 'record', questionId: 'Q-IP-15', parts: ['status', 'reason'] }],
+    sources: [{ kind: 'mitigations', stage: 'in-processing', filter: 'done' }] },
 ];
 
 /** The template version of all three maps (step 0, R5). The 0.5.0 baseline keeps its own. */
@@ -158,6 +223,25 @@ const applyTextRulings = (map: FieldMap, t: DocumentType): FieldMap => {
     const found = out.fields.find((f) => f.fieldId === r.fieldId)?.sources.filter((s) => s.kind === 'findings') ?? [];
     if (found.length !== 1) throw new Error(`${t} ${r.fieldId}: ${found.length} findings sources in the baseline, not one`);
     Object.assign(found[0], { preface: r.preface, noneText: r.noneText });
+  }
+  return out;
+};
+
+/** Applies the ruled sections and sources of one document type; each must find the old value it names. */
+const applySectionAndSourceRulings = (map: FieldMap, t: DocumentType): FieldMap => {
+  const out = structuredClone(map);
+  const fieldOf = (fieldId: string): FieldMapEntry => {
+    const field = out.fields.find((f) => f.fieldId === fieldId);
+    if (!field) throw new Error(`${t}: a ruling names ${fieldId}, which the baseline lacks`);
+    return field;
+  };
+  for (const r of RULED_SECTIONS.filter((x) => x.documentType === t)) {
+    expect(fieldOf(r.fieldId).section, `${r.fieldId} section before the ruling`).toBe(r.from);
+    fieldOf(r.fieldId).section = r.section;
+  }
+  for (const r of RULED_SOURCES.filter((x) => x.documentType === t)) {
+    expect(fieldOf(r.fieldId).sources, `${r.fieldId} sources before the ruling`).toEqual(r.from);
+    fieldOf(r.fieldId).sources = structuredClone(r.sources);
   }
   return out;
 };
@@ -280,7 +364,8 @@ describe('CW-11 field maps: structure', () => {
               for (const p of s.parts) expect(PARTS, `${at} part ${String(p)}`).toContain(p);
               break;
             case 'record_option':
-              keysOf(s, ['kind', 'questionId', 'option'], [], at); text(s.questionId, `${at} questionId`); text(s.option, `${at} option`);
+              keysOf(s, ['kind', 'questionId', 'option'], ['status'], at); text(s.questionId, `${at} questionId`); text(s.option, `${at} option`);
+              if ('status' in s) expect(s.status, `${at} status`).toBe(true);
               break;
             case 'findings':
               keysOf(s, ['kind', 'stage', 'filter'], ['areas', 'preface', 'noneText'], at);
@@ -345,9 +430,12 @@ describe('CW-11 field maps: structure', () => {
     for (const t of DOCUMENT_TYPES) {
       for (const s of allSources(readMap(t))) {
         if (s.kind === 'record') expect(Object.keys(s).sort(), `${t} ${s.questionId}`).toEqual(['kind', 'parts', 'questionId']);
-        if (s.kind === 'record_option') expect(Object.keys(s).sort(), `${t} ${s.questionId}`).toEqual(['kind', 'option', 'questionId']);
+        if (s.kind === 'record_option') expect(Object.keys(s).filter((k) => k !== 'status').sort(), `${t} ${s.questionId}`).toEqual(['kind', 'option', 'questionId']);
       }
     }
+    // MC-18 alone asks an option source for the answer's status (the owner, 25 Dec 2026).
+    const withStatus = DOCUMENT_TYPES.flatMap((t) => readMap(t).fields.filter((f) => f.sources.some((s) => s.kind === 'record_option' && s.status === true)).map((f) => f.fieldId));
+    expect(withStatus).toEqual(['MC-18']);
   });
 
   it('CW-11: record parts are valid for the question type in the fixture bundle', () => {
@@ -456,8 +544,8 @@ describe('CW-11 field maps: transcription of SRS 10.3', () => {
       'Training and evaluation data', 'Performance', 'Ethical considerations', 'Limitations and recommendations',
       'Environmental impact', 'Record and sign-off']);
     expect(distinctInOrder(readMap('mitigation_plan').fields.map((f) => f.section))).toEqual(['Scope',
-      'Remaining risks: open findings and accepted risks', 'Findings closed by a mitigation',
-      'Gaps the reader should know about', 'Notes and sign-off']);
+      'Open findings and accepted risks', 'Findings closed by a mitigation or a changed decision',
+      'Questions left unanswered or recorded as not applicable', 'Notes and sign-off']);
   });
 
   it('CW-11 FR-DOC-02: each field sits in the section 10.3 gives it', () => {
@@ -473,15 +561,16 @@ describe('CW-11 field maps: transcription of SRS 10.3', () => {
       ['Limitations and recommendations', ids('MC', 26, 28)], ['Environmental impact', ['MC-33']],
       ['Record and sign-off', ids('MC', 29, 32)]]);
     expect(fieldsBySection(readMap('mitigation_plan'))).toEqual([
-      ['Scope', ids('MP', 1, 2)], ['Remaining risks: open findings and accepted risks', ['MP-03', 'MP-04', 'MP-06']],
-      ['Findings closed by a mitigation', ['MP-05']], ['Gaps the reader should know about', ids('MP', 7, 8)],
+      ['Scope', ids('MP', 1, 2)], ['Open findings and accepted risks', ['MP-03', 'MP-04', 'MP-06']],
+      ['Findings closed by a mitigation or a changed decision', ['MP-05']], ['Questions left unanswered or recorded as not applicable', ids('MP', 7, 8)],
       ['Notes and sign-off', ids('MP', 9, 10)]]);
   });
 
   it('CW-11b FR-DOC-02: kind counts of the final maps, re-derived from the approved set (SRS 10.3.7, line 4285)', () => {
     // SRS 10.3.7 gives data card 35/15/0/6/2/12 for v0.5.0; the DC-31 re-point to typed only moves one field from record to typed only.
     expect(countKinds(readMap('data_card'))).toEqual({ total: 35, record: 14, findings: 0, project: 6, meta: 2, typedOnly: 13 });
-    expect(countKinds(readMap('model_card'))).toEqual({ total: 33, record: 19, findings: 2, project: 2, meta: 2, typedOnly: 8 });
+    // MC-24 keeps finished mitigations only (the owner, 25 Dec 2026), so one model card field moves from record to findings.
+    expect(countKinds(readMap('model_card'))).toEqual({ total: 33, record: 18, findings: 3, project: 2, meta: 2, typedOnly: 8 });
     expect(countKinds(readMap('mitigation_plan'))).toEqual({ total: 10, record: 0, findings: 5, project: 0, meta: 4, typedOnly: 1 });
   });
 
@@ -526,7 +615,8 @@ describe('CW-11b field maps: the approved re-point list', () => {
 
   it('CW-11b FR-DOC-02: final maps equal the baseline with the approved re-points and the ruled labels, and nothing else', () => {
     for (const t of DOCUMENT_TYPES) {
-      expect(readMap(t), t).toEqual(applyTextRulings(applyLabelRulings(applyRepoints(readBaseline(t), repoints.filter((r) => r.documentType === t)), t), t));
+      expect(readMap(t), t).toEqual(applySectionAndSourceRulings(
+        applyTextRulings(applyLabelRulings(applyRepoints(readBaseline(t), repoints.filter((r) => r.documentType === t)), t), t), t));
     }
   });
 

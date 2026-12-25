@@ -4310,5 +4310,53 @@
     "property": "The personal export lists the person's four items with ids and dates and no reason text, as an attachment that is not cached.",
     "proof": "The same case: the file name pattern is now makrai-my-data-<day>.json, and no other assertion changed. It is a database suite and passes in the full run of 25 December 2026.",
     "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it still check.\"",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it can still be checked.\"",
+    "property": "A document names an erased evidence file, the day it was erased and that its fingerprint is kept.",
+    "proof": "The same case and the same assertion, with the line's new ending; the case failed on the old words and passes on the new.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve-closing-records.test.ts::the plan's section for these findings keeps the field map's name \"Findings closed by a mitigation\" (listed for the coordinator)",
+    "replacedBy": "__tests__/unit/document-resolve-closing-records.test.ts::the plan's section for these findings names both ways they close: \"Findings closed by a mitigation or a changed decision\"",
+    "property": "MP-05 stands in one named section of the mitigation plan.",
+    "proof": "The same assertion on the section of MP-05, with the name the owner approved for row MP-05.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/unit/not-applicable-prints.test.ts::the four groups over the committed field maps: 11 with the data card, 17 with the model card, 3 with both, the rest the plan alone",
+    "replacedBy": "__tests__/unit/not-applicable-prints.test.ts::the four groups over the committed field maps: 10 with the data card, 17 with the model card, 4 with both, the rest the plan alone",
+    "property": "Every question is in one group, by the documents that print its Not applicable reason.",
+    "proof": "The same counts over the committed maps. Q-PP-08 moves from the data card to both, because MC-12 now prints its status.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-area.test.ts::review I-6: closingCause gives an area closure the line \"Closed because its decisions changed.\" in a sealed plan",
+    "replacedBy": "__tests__/integration/documents-area.test.ts::review I-6: closingCause gives an area closure the line \"Closed when none of its questions kept it open.\" in a sealed plan",
+    "property": "An area finding that closed through its decisions says so in a sealed mitigation plan.",
+    "proof": "The same assertions with the line the owner approved. It is a database suite; it was not run by the builder.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/mitigation-plan.test.ts::NFR-A11Y-06 (A11 (b)): a finding title with a letter the font has prints in the embedded Geist font, and one it lacks prints ? with the A11 note",
+    "replacedBy": "__tests__/integration/mitigation-plan.test.ts::NFR-A11Y-06 (A11 (b)): a finding title with a letter the font has prints in the embedded Geist font, and one it lacks prints ? with the A11 note",
+    "property": "A PDF that prints ? for a letter its font lacks says so in one line.",
+    "proof": "The same case; only the literal of the note changed. It is a database suite; it was not run by the builder.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-render.test.ts::NFR-A11Y-06 (A11 (b)): Luganda ŋ prints in the embedded Geist font, ɔ prints as ? with the one-line note, and the plain text keeps both",
+    "replacedBy": "__tests__/unit/document-render.test.ts::NFR-A11Y-06 (A11 (b)): Luganda ŋ prints in the embedded Geist font, ɔ prints as ? with the one-line note, and the plain text keeps both",
+    "property": "A PDF that prints ? for a letter its font lacks says so in one line, and the plain text keeps the letter.",
+    "proof": "Every earlier assertion is kept; one line is added that pins the words of the note.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
   }
 ]

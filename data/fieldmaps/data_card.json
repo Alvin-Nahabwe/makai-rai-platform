@@ -14,7 +14,7 @@
     },
     {
       "fieldId": "DC-02",
-      "label": "Creators",
+      "label": "Dataset creators, and the project's institution and department",
       "section": "Motivation",
       "sources": [
         {"kind": "typed"},
@@ -25,7 +25,7 @@
     },
     {
       "fieldId": "DC-03",
-      "label": "Funding source",
+      "label": "Project funding, and who paid for the dataset",
       "section": "Motivation",
       "sources": [
         {"kind": "project", "field": "fundingSource"}
@@ -80,7 +80,7 @@
     },
     {
       "fieldId": "DC-09",
-      "label": "Missing data: extent and patterns",
+      "label": "What is known about missing data? Which data quality checks does the team report?",
       "section": "Composition",
       "sources": [
         {"kind": "record_option", "questionId": "Q-PP-16", "option": "Missing data analysis"}
@@ -126,7 +126,7 @@
     },
     {
       "fieldId": "DC-14",
-      "label": "Geographic coverage",
+      "label": "The project's country, and the places the data covers",
       "section": "Collection process",
       "sources": [
         {"kind": "project", "field": "country"}
@@ -188,27 +188,27 @@
       "label": "How were labels assigned? By whom?",
       "section": "Preprocessing and labelling",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-12", "parts": ["reason"]},
-        {"kind": "record", "questionId": "Q-PP-23", "parts": ["status", "reason"]}
+        {"kind": "record", "questionId": "Q-PP-12", "parts": ["reason"]}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "DC-20",
-      "label": "What quality checks were applied to labels?",
+      "label": "What quality checks were applied to labels? Which bias types does the team report assessing?",
       "section": "Preprocessing and labelling",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-12", "parts": ["status", "evidence"]},
+        {"kind": "record", "questionId": "Q-PP-23", "parts": ["status", "reason", "evidence"]},
         {"kind": "record_option", "questionId": "Q-PP-17", "option": "Labeling bias"}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "DC-21",
-      "label": "Intended uses",
+      "label": "What problem is the project's system meant to solve?",
       "section": "Uses and restrictions",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-02", "parts": ["reason"]}
+        {"kind": "record", "questionId": "Q-PP-02", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
     },
