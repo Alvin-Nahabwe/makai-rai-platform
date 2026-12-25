@@ -279,7 +279,7 @@ describe('page 1 of the working report', () => {
     const r = recordOf(content, { 'pre-processing': { findings: [findingOf({ id: 'f1', stage: 'pre-processing', title: 'Labels drift' })] } });
     const s = { ...summaryOf(r), controlsShown: false };
     expect(s.mustHaves).toHaveLength(3);
-    expect(decode(renderToStaticMarkup(<Summary summary={s} base={BASE} headingId="h" />))).toContain(CONTROLS_AFTER_APPROVAL);
+    expect(wordsOf(renderToStaticMarkup(<Summary summary={s} base={BASE} headingId="h" />).replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/g, ''))).toContain(CONTROLS_AFTER_APPROVAL);
     expect(summaryPage(s, { organisationName: 'Acme', projectName: 'Project A' }).plainText.split('\n')).toContain(CONTROLS_AFTER_APPROVAL);
   });
 

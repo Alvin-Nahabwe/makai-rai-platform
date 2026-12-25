@@ -227,7 +227,7 @@ export const WITHDRAW_COPY: Readonly<{
   action: 'Withdraw decision',
   // The signature stays (versionNumber, questionId); the question names the decision.
   objectName: (_versionNumber: number, questionId: string) => `Withdraw the decision on ${questionId}?`,
-  consequence: 'The question will have no current decision. Every version stays in the history. An open finding stays open until your team closes it.',
+  consequence: 'The question will have no current decision. Every version stays in the history. Open findings stay open.',
   codeLabel: 'What kind of mistake was it?',
   chooseOne: 'Choose one',
   reasonLabel: 'Explain',

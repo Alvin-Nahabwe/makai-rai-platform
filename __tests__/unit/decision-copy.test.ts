@@ -111,7 +111,7 @@ describe('lib/decision/copy.ts', () => {
     expect(WITHDRAW_COPY.objectName(2, 'Q-PP-01')).toBe('Withdraw the decision on Q-PP-01?');
     expect([WITHDRAW_COPY.codeLabel, WITHDRAW_COPY.chooseOne, WITHDRAW_COPY.reasonLabel, WITHDRAW_COPY.more, WITHDRAW_COPY.retry])
       .toEqual(['What kind of mistake was it?', 'Choose one', 'Explain', 'More actions', 'Retry']);
-    expect(WITHDRAW_COPY.consequence).toBe('The question will have no current decision. Every version stays in the history. An open finding stays open until your team closes it.');
+    expect(WITHDRAW_COPY.consequence).toBe('The question will have no current decision. Every version stays in the history. Open findings stay open.');
     expect(Object.values(WITHDRAWAL_CODE_LABELS)).toEqual(['Entered in error', 'Wrong project', 'Duplicate', 'Test entry']);
     expect(WITHDRAWAL_CODES).toEqual(['entered_in_error', 'wrong_project', 'duplicate', 'test_entry']);
   });

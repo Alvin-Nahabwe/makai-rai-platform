@@ -1,10 +1,11 @@
+import { SIGN_OUT_COPY } from '@/lib/client/signOut/copy';
 import { verbatim } from '@/lib/vocabulary/verbatim';
 import type { AcceptedKind } from '@/types/legal';
 
 /**
  * The words of the acceptances form (S-05, and the second step of S-04) and of the sends that record them.
- * The page `/acceptances` loads this module whole (156 of 160 KB): it imports `verbatim` and types only, and
- * nothing else goes in it. Words only a server reads live in `lib/legal/copy.ts`.
+ * The page `/acceptances` loads this module whole, near its 160 KB limit: it imports `verbatim`, the sign-out words and
+ * types only, and nothing else goes in it. Words only a server reads live in `lib/legal/copy.ts`.
  */
 
 /** The sentence each box carries as its label (W-11 note 2). Signed with the legal texts by the owner: not one character changes. */
@@ -45,13 +46,8 @@ export const ACCEPTANCES_COPY = Object.freeze({
   alternativesOr: ' or ',
   signOut: 'sign out',
   alternativesAfter: '.',
-  /**
-   * Under a sign out (this form's, and the invitation page's for another account) whose press failed: its code did not
-   * load, or the sign-out got no answer. One key for both
-   * controls. The last sentence is for a page older than a new release: its code can no longer be loaded, and a reload
-   * is what works.
-   */
-  stillSignedIn: 'We could not confirm that you were signed out. You may still be signed in. Check your internet connection and try again. If that does not work, reload the page.',
+  /** Under a sign out whose press failed: this form's, and the invitation page's for another account. */
+  stillSignedIn: SIGN_OUT_COPY.stillSignedIn,
   /** Mode `invitation`. */
   closePage: 'If you do not want to accept, close this page before you send it. Your account will not be created.',
   notNow: 'Not now',

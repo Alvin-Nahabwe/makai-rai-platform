@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AreaGroup, OpenItem, WorkingReportPageOne } from '@/lib/documents/workingReport';
-import { CONTROLS_AFTER_APPROVAL, NO_RISK_AREA_GROUP, WORKING_REPORT_PAGE as W } from '@/lib/documents/copy';
+import { CONTROLS_AFTER_APPROVAL, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, WORKING_REPORT_PAGE as W } from '@/lib/documents/copy';
 import type { Stage } from '@/types/record';
 import { Summary } from '@/components/report/WorkingReportView';
 import { summaryPage } from '@/lib/documents/render/summaryPage';
@@ -21,20 +21,58 @@ const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportP
 });
 const render = (s: WorkingReportPageOne): string => renderToStaticMarkup(<Summary summary={s} base="/orgs/acme/projects/p1" headingId="h" />);
 const tips = (h: string, id: string): number => (h.match(new RegExp(`data-definition="${id}"`, 'g')) ?? []).length;
+/** The words a reader sees with every definition closed. */
+const withoutTips = (h: string): string => h.replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/g, '').replace(/<[^>]+>/g, '');
 const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
 
 describe('the working report page 1: first use of a defined term is defined beside it', () => {
-  it('"risk area": the heading of the items raised with no risk area is the term, with its tip; a named area is not', () => {
-    const h = render(summary([group(null, NO_RISK_AREA_GROUP, [item(1)])], false));
+  it('"risk area" while page 1 shows controls: the heading of the items raised with no risk area is the term, with its tip; a named area is not', () => {
+    const h = render(summary([group(null, NO_RISK_AREA_GROUP, [item(1)])], true));
     expect(tips(h, 'risk-area')).toBe(1);
     expect(h).toMatch(new RegExp(`<h4><span data-term="risk-area">${NO_RISK_AREA_GROUP}</span><span class="ui-term-tip">`));
-    expect(tips(render(summary([group('PP-01', 'Bias (PP-01)', [item(1)])], false)), 'risk-area')).toBe(0);
+    expect(tips(render(summary([group('PP-01', 'Bias (PP-01)', [item(1)])], true)), 'risk-area')).toBe(0);
   });
 
-  it('"control" while page 1 hides controls: the line that says they appear later is the first use', () => {
-    const h = render(summary([group('PP-01', 'Bias (PP-01)', [item(1)])], false));
-    expect(tips(h, 'control')).toBe(1);
-    expect(h).toMatch(new RegExp(`<p class="report-muted"><span data-term="control">${CONTROLS_AFTER_APPROVAL.replace(/'/g, '&#x27;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span><span class="ui-term-tip">`));
+  it('"risk area" in the heading of the items on removed questions is defined there, unless the heading above has defined it', () => {
+    const removed = group(null, REMOVED_QUESTION_GROUP, [item(2)]);
+    const alone = render(summary([removed], true));
+    expect(tips(alone, 'risk-area')).toBe(1);
+    expect(alone).toMatch(new RegExp(`<h4><span data-term="risk-area">${REMOVED_QUESTION_GROUP}</span><span class="ui-term-tip">`));
+    const both = render(summary([group(null, NO_RISK_AREA_GROUP, [item(1)]), removed], true));
+    expect(tips(both, 'risk-area')).toBe(1);
+    expect(both).toMatch(new RegExp(`<h4><span data-term="risk-area">${NO_RISK_AREA_GROUP}</span><span class="ui-term-tip">`));
+    expect(tips(render(summary([removed], false)), 'risk-area')).toBe(1);
+  });
+
+  it('"control" and "risk area" while page 1 hides controls: the line that says they appear later is the first use of both, each defined once, straight after its own word', () => {
+    for (const groups of [[group('PP-01', 'Bias (PP-01)', [item(1)])], [group(null, NO_RISK_AREA_GROUP, [item(1)])]]) {
+      const h = render(summary(groups, false));
+      expect(tips(h, 'control')).toBe(1);
+      expect(tips(h, 'risk-area')).toBe(1);
+      const line = /<p class="report-muted">.*?<\/p>/.exec(h)?.[0] ?? '';
+      expect(line).toContain('Suggested <span data-term="control">controls</span><span class="ui-term-tip">');
+      expect(line).toContain(' between <span data-term="risk-area">risk areas</span><span class="ui-term-tip">');
+      expect(withoutTips(line)).toBe(CONTROLS_AFTER_APPROVAL);
+      expect([tips(line, 'control'), tips(line, 'risk-area')]).toEqual([1, 1]);
+    }
+  });
+
+  it('"control" is defined at "No control covers this practice yet." when that line comes before every list of controls, and only once', () => {
+    const NOTE = FINDINGS_COPY.areas.noControlCovers;
+    const uncovered = { ...item(1), noControlCovers: true };
+    const defined = `<span data-term="control">${NOTE}</span><span class="ui-term-tip">`;
+    const alone = render(summary([group('PP-01', 'Bias (PP-01)', [uncovered, { ...item(2), noControlCovers: true }])], true));
+    expect(tips(alone, 'control')).toBe(1);
+    expect(alone.indexOf(defined)).toBeGreaterThan(alone.indexOf('Open item 1'));
+    expect(alone.indexOf(defined)).toBeLessThan(alone.indexOf('Open item 2'));
+    // A list after the line is not defined again; a list before it is where the term is defined.
+    const listAfter = render(summary([group('PP-01', 'Bias (PP-01)', [uncovered, item(2, controls)])], true));
+    expect([tips(listAfter, 'control'), listAfter.includes(defined)]).toEqual([1, true]);
+    const listBefore = render(summary([group('PP-01', 'Bias (PP-01)', [item(2, controls), uncovered])], true));
+    expect([tips(listBefore, 'control'), listBefore.includes(defined)]).toEqual([1, false]);
+    // While page 1 hides controls, the line above the groups has defined the term.
+    const hidden = render(summary([group('PP-01', 'Bias (PP-01)', [uncovered])], false));
+    expect([tips(hidden, 'control'), hidden.includes(defined)]).toEqual([1, false]);
   });
 
   it('"control" when page 1 shows them: the first "Suggested controls" is marked once, later ones are not', () => {
@@ -122,7 +160,7 @@ describe('the working report page 1 with area findings (the owner, 2 Dec 2026: "
   it('on screen: page 1 hiding controls hides the area\'s list too, whatever the group holds', () => {
     const h = render(summary([byArea([item(1), item(2)])], false));
     expect(count(h, 'data-control')).toBe(0);
-    expect(h).toContain(CONTROLS_AFTER_APPROVAL.replace(/'/g, '&#x27;'));
+    expect(withoutTips(h)).toContain(CONTROLS_AFTER_APPROVAL);
   });
 
   // Pilot feedback (controls "wrongly attached" to one question): the area's list is set apart from

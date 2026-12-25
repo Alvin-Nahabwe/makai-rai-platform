@@ -1,9 +1,10 @@
+import { QUESTION_CARD_COPY as CARD } from '@/lib/question/card/copy';
+
 /**
  * The question page's own words: its navigation, its region headings, the earlier-wording disclosure, the current
  * decision, the question's content and the finding link; the stage page's and the history page's own words, with
- * DecisionHistoryList's. SERVER ONLY: the pages, CurrentDecision, DecisionHistoryList, QuestionContent and
- * QuestionFindingLink, all server components, import it; no 'use client' file does, so these words are not shipped to the
- * browser.
+ * DecisionHistoryList's. SERVER ONLY: no file the browser is sent may import it, directly or through another module
+ * (__tests__/lint/browser-copy.test.ts). The words the browser draws are in lib/question/card/copy.ts.
  */
 export const QUESTION_COPY = Object.freeze({
   nav: Object.freeze({
@@ -11,7 +12,7 @@ export const QUESTION_COPY = Object.freeze({
     /** The reader's way on, under "Next: question n" (components/question/ReadingAside.tsx). */
     position: (n: number, of: number, stage: string): string => `Question ${n} of ${of} in ${stage}`,
     /** The strip's link to the stage page. */
-    allQuestions: 'All questions',
+    allQuestions: CARD.allQuestions,
   }),
   /**
    * The frame of the question page outside the decision card and the route column: the top strip from 1160px
@@ -60,14 +61,11 @@ export const QUESTION_COPY = Object.freeze({
   /** The way on at the foot of the main column, after the form. */
   foot: Object.freeze({
     next: (title: string): string => `Next question: ${title}`,
-    last: 'This is the last question in this stage.',
+    last: CARD.last,
   }),
-  /**
-   * The link to a stage's end screen (path to outputs), on the stage page, the last question and the reading view. The
-   * screen's own words are in lib/question/end/copy.ts (STAGE_END_COPY), apart from this object, which the question page ships.
-   */
+  /** The link to a stage's end screen (path to outputs). */
   end: Object.freeze({
-    link: 'Where your project stands',
+    link: CARD.endLink,
   }),
   reworded: Object.freeze({
     line: "The description of good practice changed after your team's decision.",
@@ -79,10 +77,9 @@ export const QUESTION_COPY = Object.freeze({
     withdrawn: (code: string): string => `No decision. The last decision was withdrawn (${code}).`,
     withdrawnNoCode: 'No decision. The last decision was withdrawn.',
     version: (n: number): string => `version ${n}`,
-    decidedBy: (who: string, date: string | null): string => (date === null ? `Decided by: ${who}.` : `Decided by: ${who}, ${date}.`),
+    decidedBy: CARD.decidedBy,
     enteredBy: (name: string, day: string, time: string): string => `Entered by: ${name} on ${day} at ${time}`,
-    // "Deleted user" takes no suffix; the same rule as lib/decision/copy.ts formerMemberName, which a unit test pins.
-    formerMember: (name: string): string => (name === 'Deleted user' ? name : `${name} (former member)`),
+    formerMember: CARD.formerMember,
     reason: 'Reason',
     evidence: 'Evidence',
     noEvidence: 'None',
@@ -181,11 +178,5 @@ export const QUESTION_COPY = Object.freeze({
     noEvidence: 'None',
   }),
   /** components/findings/QuestionFindingLink.tsx. */
-  findingLink: Object.freeze({
-    open: 'This question has an open finding.',
-    /** The open finding has a decision closure available and no mitigation open. */
-    closable: 'This question has a finding that can now be closed.',
-    view: 'View the finding',
-    raise: 'Raise a finding about this question',
-  }),
+  findingLink: CARD.findingLink,
 });

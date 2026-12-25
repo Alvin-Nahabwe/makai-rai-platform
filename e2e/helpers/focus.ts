@@ -8,7 +8,9 @@ import type { Page } from '@playwright/test';
  *     indicator differs from the element's own look without focus, so an outline it always has does not count;
  *   - lies inside the viewport; and
  *   - is not covered: `document.elementFromPoint` at the centre of its box returns the element or
- *     something inside it, so a sticky header or a save bar over it is caught.
+ *     something inside it, so a sticky header or a save bar over it is caught. A link that breaks over lines has one
+ *     box for each line, and the centre of the box around them can fall between two lines, so the centre of each line
+ *     is checked, and the centre of the whole box only when it falls on a line.
  * The caller moves focus first (a `Tab` press, or `locator.focus()`); this only inspects. To compare with the
  * unfocused look it blurs the element, reads its style and focuses it again, so the element's blur and focus handlers
  * run once more. The failure says which of the three failed and describes the element by tag, id and name, never by
@@ -63,10 +65,15 @@ export async function expectFocusVisibleAndUncovered(page: Page): Promise<void> 
       return `${what} is not inside the viewport (box ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in ${width}x${height})`;
     }
 
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (!hit || !(hit === el || el.contains(hit))) {
-      const over = hit ? `${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}` : 'nothing';
-      return `${what} is covered by ${over} at the centre of its box`;
+    const lines = Array.from(el.getClientRects()).filter((q) => q.width > 0 && q.height > 0);
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const onLine = lines.some((q) => cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom);
+    for (const q of lines.length > 1 ? [...lines, ...(onLine ? [r] : [])] : [r]) {
+      const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+      if (!hit || !(hit === el || el.contains(hit))) {
+        const over = hit ? `${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}` : 'nothing';
+        return `${what} is covered by ${over} at the centre of its box`;
+      }
     }
 
     el.blur();

@@ -54,7 +54,7 @@ test('UX-26 FR-DEC-06: a draft is marked on S-11 and listed by Drafts on this de
   await page.getByRole('navigation', { name: 'Breadcrumb', exact: true }).getByRole('link', { name: 'Pre-processing', exact: true }).click();
   await page.waitForURL(`**${stagePath(projectId, 'pre-processing')}`);
   const row = page.locator(`[data-question-id="${Q}"]`);
-  await expect(row).toContainText(/not saved yet \(kept in this browser until \d{1,2} [A-Z][a-z]{2} \d{4}\)/);
+  await expect(row).toContainText(/changes kept in this browser until \d{1,2} [A-Z][a-z]{2} \d{4} at the latest/);
   await page.getByRole('radio', { name: `${STAGE_LIST_COPY.filters.drafts} 1`, exact: true }).check();
   await expect(page.locator('[data-question-id]')).toHaveCount(1);
   expect(new URL(page.url()).search).toBe('?show=drafts');

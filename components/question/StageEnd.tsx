@@ -10,14 +10,14 @@ import { MustHaveList } from '@/components/question/MustHaveList';
 import { SealStep } from '@/components/review/SealStep';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import type { StatusMarkKind } from '@/components/ui/types';
-import { draftLine, NO_RISK_AREA_GROUP, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
+import { draftLine, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
 import { endItems } from '@/lib/question/stageEnd';
 import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { STAGE_TITLE, type StageRow } from '@/lib/question/stageList';
 import { nextStageThatApplies } from '@/lib/project/applicability';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import type { SealStepState } from '@/lib/review/sealStep';
-import { firstControlsAt, groupKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
+import { firstControlAt, groupKey, noteKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
@@ -73,14 +73,17 @@ export function StageEnd(p: StageEndProps): ReactElement {
   const { groups, more } = endItems(p.summary, p.stage);
   const mustHaves = p.summary.mustHaves.filter((m) => m.stage === p.stage).flatMap((m) => m.questions);
   const nextLink = next === null ? null : marked(p.canWrite ? E.start(STAGE_TITLE[next]) : E.view(STAGE_TITLE[next]), STAGE_TITLE[next], stageTerm(next));
-  // First uses on this screen, in reading order, each defined beside it: a risk area at the heading of the items that have none,
-  // a control at the first "Suggested controls", the working report at the "more" line when there is one and else at the action.
-  const firstControls = p.summary.controlsShown ? firstControlsAt(groups) : null;
+  // First uses on this screen, in reading order, each defined beside it: a risk area at the first heading of items that have none,
+  // a control at the first line that no control covers an item or the first "Suggested controls", whichever comes first, and the
+  // working report at the "more" line when there is one and else at the action.
+  const firstControl = firstControlAt(groups, p.summary.controlsShown);
+  const note = FINDINGS_COPY.areas.noControlCovers;
+  const definesArea = groups.find((g) => g.areaId === null);
   // `ofArea`: the area's own list, after its items, in a block under its own heading.
   const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => (
     <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
       {ofArea ? <h4 className="stage-end__ways">{FINDINGS_COPY.finding.ways}</h4> : null}
-      {key === firstControls
+      {key === firstControl
         ? <p><Term of={TERM_CONTROL}>{WORKING_REPORT_PAGE.controls}</Term>{tip(TERM_CONTROL)}</p>
         : <p>{WORKING_REPORT_PAGE.controls}</p>}
       <ul role="list">{controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>
@@ -114,7 +117,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
         {groups.map((g) => (
           <div key={g.areaId ?? g.areaName} className="stage-end__group">
             <h3>
-              {g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}
+              {g.areaId === null ? <Term of={TERM_RISK_AREA}>{g.areaName}</Term> : g.areaName}{g === definesArea ? tip(TERM_RISK_AREA) : null}
             </h3>
             <ul className="stage-end__items" role="list">
               {g.items.map((i) => (
@@ -126,7 +129,7 @@ export function StageEnd(p: StageEndProps): ReactElement {
                     : !p.hasQuestion(i.stage, i.questionId)
                       ? i.title
                       : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
-                  {i.noControlCovers ? <p className="stage-end__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
+                  {i.noControlCovers ? <p className="stage-end__note">{noteKey(i) === firstControl ? <><Term of={TERM_CONTROL}>{note}</Term>{tip(TERM_CONTROL)}</> : note}</p> : null}
                   {p.summary.controlsShown && i.controls.length > 0 ? controlList(i.itemId, i.controls) : null}
                 </li>
               ))}

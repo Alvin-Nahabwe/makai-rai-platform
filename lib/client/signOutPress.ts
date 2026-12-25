@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ACCEPTANCES_COPY } from '@/lib/legal/acceptances/copy';
+import { SIGN_OUT_COPY } from '@/lib/client/signOut/copy';
 
 /*
  * The one sign-out press of the pages that must not carry next-auth/react in their first visit (NFR-PERF-02): S-04, S-05
@@ -49,7 +49,7 @@ export function signOutPress(load: LoadSignOut, show: (phase: SignOutPhase) => v
 
 /** The failure line's words for a phase: the sentence once a press has failed, else nothing (the region stays, empty). */
 export function signOutMessage(phase: SignOutPhase): string | null {
-  return phase === 'stillSignedIn' ? ACCEPTANCES_COPY.stillSignedIn : null;
+  return phase === 'stillSignedIn' ? SIGN_OUT_COPY.stillSignedIn : null;
 }
 
 /** A sign out control's state and press, for S-04's M-24 button, S-05's link-styled button and the gate frame's Sign out alike. */
