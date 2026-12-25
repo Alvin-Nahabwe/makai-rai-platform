@@ -26,7 +26,7 @@ import {
   type CoverageQuestion,
 } from '@/scripts/content/coverage';
 import { runCli } from '@/scripts/content/question-set-coverage';
-import { questionSetBatchHash, questionSetPayload, renderQuestionSetTables } from '@/scripts/content/render-tables';
+import { describeSource, questionSetBatchHash, questionSetPayload, renderQuestionSetTables } from '@/scripts/content/render-tables';
 import type { QuestionSetProposal, RevisionAction } from '@/scripts/content/types';
 import type { AreasFile, OptionMapping, QuestionBankFile } from '@/types/content';
 import type { FieldMap } from '@/types/documents';
@@ -668,6 +668,11 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     const changed = rewordedProposal();
     changed.actions = changed.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, text: 'New stem!' } : a));
     expect(questionSetBatchHash(makeBank(), changed, 'pre-processing', '5.0.0')).not.toBe(expected);
+  });
+
+  it('the owner\'s table names the status of a checklist option\'s source only when that source prints it', () => {
+    expect(describeSource({ kind: 'record_option', questionId: 'Q-T-01', option: 'o1' })).toBe("Q-T-01 option 'o1'");
+    expect(describeSource({ kind: 'record_option', questionId: 'Q-T-01', option: 'o1', status: true })).toBe("Q-T-01 status, option 'o1'");
   });
 
   it('CW-00: each stage table lists every base id of the stage with its kind, action, reason and new stem or survivor, and ends with its batch hash', () => {

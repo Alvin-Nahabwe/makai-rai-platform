@@ -11,7 +11,7 @@ import { breakPoints } from './breakPoints.mjs';
  */
 
 export const PDF_FONT_FAMILY = 'Geist';
-export const UNPRINTABLE_NOTE = 'Some characters could not be printed in this PDF. The plain-text copy has the exact text.';
+export const UNPRINTABLE_NOTE = 'Some characters could not be printed in this PDF. Each is shown as "?". The plain-text copy of an issued document has the exact text.';
 
 let fontBytes: Buffer | undefined;
 let registered = false;

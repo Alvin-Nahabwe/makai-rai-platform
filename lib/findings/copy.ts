@@ -367,7 +367,7 @@ export const FINDINGS_COPY = Object.freeze({
     /** A stored control outside the finding's list, shown selected on its update form. */
     noLongerSuggested: (name: string | null): string => (name === null || name === '' ? 'No longer offered' : `${name}, no longer offered`),
     /** An area finding closed by decision: its closure row names no decision version. */
-    closedByDecision: 'Closed because its decisions changed.',
+    closedByDecision: 'Closed when none of its questions kept it open.',
     /** A close by the personal data question answered No. */
     closedBecauseNoLongerApplies: 'Closed because this question no longer applies: the team answered No to the personal data question.',
     /** A closing record's history line: it closed the finding ("Finding closed by <name>."), or it did not. */

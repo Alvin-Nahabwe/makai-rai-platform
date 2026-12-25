@@ -4,7 +4,8 @@ export type RecordPart = 'status' | 'reason' | 'options' | 'evidence' | 'scope';
 export type SourceStage = Stage | 'review';
 export type FieldSource =
   | { kind: 'record'; questionId: string; parts: RecordPart[] }
-  | { kind: 'record_option'; questionId: string; option: string }
+  // `status` prints the answer's status before its reason, as a `record` source does; absent, the option's block has no status line.
+  | { kind: 'record_option'; questionId: string; option: string; status?: true }
   // `preface` prints before the findings, `noneText` where "None" prints when there is none; `counts` prints numbers and takes neither.
   | { kind: 'findings'; stage: SourceStage; filter: 'all' | 'open' | 'open_and_closed' | 'closed_by_mitigation'; areas?: string[]; preface?: string; noneText?: string }
   | { kind: 'findings'; stage: SourceStage; filter: 'counts'; areas?: string[] }

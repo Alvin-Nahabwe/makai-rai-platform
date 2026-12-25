@@ -81,16 +81,16 @@
       "label": "Primary use case",
       "section": "Intended use",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-02", "parts": ["reason"]}
+        {"kind": "record", "questionId": "Q-PP-02", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-10",
-      "label": "Primary intended users",
+      "label": "Intended users, others the system affects, and the sector",
       "section": "Intended use",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-03", "parts": ["reason"]},
+        {"kind": "record", "questionId": "Q-PP-03", "parts": ["status", "reason"]},
         {"kind": "project", "field": "deploymentSector"}
       ],
       "typedAddition": false
@@ -110,7 +110,7 @@
       "section": "Training and evaluation data",
       "sources": [
         {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-PP-08", "parts": ["evidence"]}
+        {"kind": "record", "questionId": "Q-PP-08", "parts": ["status", "evidence"]}
       ],
       "typedAddition": false
     },
@@ -170,7 +170,7 @@
       "sources": [
         {"kind": "typed"},
         {"kind": "record", "questionId": "Q-IP-03", "parts": ["status", "evidence"]},
-        {"kind": "record_option", "questionId": "Q-IP-13", "option": "AUC-ROC curve analysis"}
+        {"kind": "record_option", "questionId": "Q-IP-13", "option": "AUC-ROC curve analysis", "status": true}
       ],
       "typedAddition": false
     },
@@ -180,7 +180,8 @@
       "section": "Performance",
       "sources": [
         {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-IP-04", "parts": ["status", "evidence"]}
+        {"kind": "record", "questionId": "Q-IP-04", "parts": ["status", "evidence"]},
+        {"kind": "record", "questionId": "Q-IP-15", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
     },
@@ -190,13 +191,13 @@
       "section": "Performance",
       "sources": [
         {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-IP-06", "parts": ["reason", "options"]}
+        {"kind": "record", "questionId": "Q-IP-06", "parts": ["status", "reason", "options"]}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-21",
-      "label": "Does the model use or predict sensitive attributes?",
+      "label": "Sensitive attributes and personal data: what the team reported",
       "section": "Ethical considerations",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-11", "parts": ["status", "reason"]},
@@ -226,17 +227,16 @@
     },
     {
       "fieldId": "MC-24",
-      "label": "Bias mitigations applied",
+      "label": "Mitigations marked done on findings of the in-processing stage",
       "section": "Ethical considerations",
       "sources": [
-        {"kind": "mitigations", "stage": "in-processing", "filter": "done"},
-        {"kind": "record", "questionId": "Q-IP-15", "parts": ["status", "reason"]}
+        {"kind": "mitigations", "stage": "in-processing", "filter": "done"}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-25",
-      "label": "Risks the team accepted",
+      "label": "Risks accepted on findings of the in-processing stage",
       "section": "Ethical considerations",
       "sources": [
         {"kind": "accepted_risks", "stage": "in-processing"}

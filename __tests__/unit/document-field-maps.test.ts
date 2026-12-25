@@ -80,6 +80,15 @@ describe('the committed field maps', () => {
     expect(() => parseFieldMap(mapWith({ kind: 'record', questionId: 'Q-PP-12', parts: ['scope'] }), fixture())).toThrow(/scope/);
   });
 
+  it('FR-DOC-01: an option source may ask for the status with `true` and nothing else, and no other source has the key', () => {
+    const option = fixture().questions.get('Q-PP-16')?.options?.[0] as string;
+    const source = { kind: 'record_option', questionId: 'Q-PP-16', option } as const;
+    expect(() => parseFieldMap(mapWith(source), fixture())).not.toThrow();
+    expect(() => parseFieldMap(mapWith({ ...source, status: true }), fixture())).not.toThrow();
+    for (const status of [false, 'true', 1, null, undefined]) expect(() => parseFieldMap(mapWith({ ...source, status } as never), fixture()), String(status)).toThrow(/status must be true/);
+    expect(() => parseFieldMap(mapWith({ kind: 'record', questionId: 'Q-PP-12', parts: ['reason'], status: true } as never), fixture())).toThrow(/no key "status"/);
+  });
+
   it('FR-DOC-01: an options part on a question that is not a checklist is refused', () => {
     expect(() => parseFieldMap(mapWith({ kind: 'record', questionId: 'Q-PP-12', parts: ['options'] }), fixture())).toThrow(/options/);
   });

@@ -19,4 +19,4 @@ export const textErasedLine = (date: string): string => `Text erased on ${format
 /** The erased-text line in a DOCUMENT, read by outsiders: "the organisation's request". */
 export const docTextErasedLine = (date: string): string => `Text erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST}`;
 export const fileErasedLine = (name: string, date: string): string =>
-  `${name}: file erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST} Its fingerprint is kept, so seals that include it still check.`;
+  `${name}: file erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST} Its fingerprint is kept, so seals that include it can still be checked.`;

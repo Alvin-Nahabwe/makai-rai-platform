@@ -125,11 +125,11 @@ export const NO_RISK_AREA_GROUP = 'Raised by the team, no risk area';
  * as the mitigation plan prints it (gap sentence, question, answer or status, tier) and as the cards print it (gap sentence); an
  * earlier finding as the working report lists it under its area.
  */
-export const AREA_FINDING_SOURCE = 'Source: decisions on the questions listed below';
-export const LINE_STATUS_WORD = Object.freeze({ short: 'Not in place', in_place: 'In place', withdrawn: 'Withdrawn' } as const);
+export const AREA_FINDING_SOURCE = 'Source: decisions on the questions behind this finding';
+export const LINE_STATUS_WORD = Object.freeze({ short: 'No decision', in_place: 'In place', withdrawn: 'Withdrawn' } as const);
 export const TIER_WORD = Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const);
 export const areaLineText = (questionId: string, gap: string, answer: string | null, status: string, tier: string): string =>
-  `- ${gap} Question ${questionId}: ${answer ?? status}. ${tier}.`;
+  `- When raised: ${gap} Question ${questionId}, answer in this record: ${answer ?? status}. ${tier}.`;
 export const shortLineText = (gap: string): string => `- ${gap}`;
 export const earlierFindingTitle = (gap: string): string => `Earlier finding: ${gap}`;
 /** Page 1: the heading of open items whose question a release has since removed, so no area can be named for them. */
@@ -199,7 +199,7 @@ export const closedByLine = (name: string, day: string): string => `Closed by ${
 /** The cause under it when the record names the personal data question's version answering No. */
 export const CLOSED_NO_LONGER_APPLIES = 'Closed because this question no longer applies: the team answered No to the personal data question.';
 /** An accepted risk's check date and the note of its last check. */
-export const checkAgainLine = (day: string): string => `To be checked again on: ${day}`;
+export const checkAgainLine = (day: string): string => `Date set to check this risk again: ${day}`;
 export const lastCheckNoteLine = (note: string): string => `Notes from the last check: ${note}`;
 /** MP-01: the stage's name, the review's name, and its "Prepared for" note when there is one. */
 export const reviewLineText = (stageName: string, reviewName: string, note: string | null): string =>

@@ -313,7 +313,7 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
     const mp3 = text(r, 'MP-03') as string;
     expect(mp3).toContain('Assigned to: Joan K.');
     expect(mp3).not.toContain('Owner:');
-    expect(mp3).toContain('Control followed: C-03');   // kept as it was
+    expect(mp3).toContain('Control this mitigation follows: C-03');
     expect(text(r, 'MP-05')).toContain('Evidence that it is done: file audit.pdf');
     expect(text(r, 'MP-05')).not.toContain('Closure evidence');
     expect(GATE_DERIVED_NA).toBe('Does not apply: the team answered No to the personal data question');
@@ -349,7 +349,7 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
     expect(text(r, 'MP-03')).toContain('\nStatus: Open');
     expect(text(r, 'MP-03')).not.toContain('State:');
     const mp6 = text(r, 'MP-06') as string;
-    expect(mp6).toContain('To be checked again on: 15 Jan 2027');
+    expect(mp6).toContain('Date set to check this risk again: 15 Jan 2027');
     expect(mp6).toContain('Notes from the last check: Check the new register.');
     expect(mp6).toContain('Entered by Owen O. as a decision of the data-access committee. The platform does not record whether the data-access committee saw this entry.');
     expect(mp6).not.toMatch(/Look again on|\nNote:/);
