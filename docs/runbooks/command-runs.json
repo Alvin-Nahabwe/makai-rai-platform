@@ -261,6 +261,10 @@
       "status": "run",
       "record": "docs/runbooks/runs/4.4b-vacuum.txt"
     },
+    "eb9667062fdec0c6": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.6-verify-the-restore.txt"
+    },
     "2ba25f7aa16c265a": {
       "status": "run",
       "record": "docs/runbooks/runs/4.4b-remove-the-list.txt"

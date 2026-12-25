@@ -612,13 +612,19 @@ docker compose --env-file ../.env -f docker-compose.prod.yml up -d
 ### 4.6 Verify the restore
 
 ```bash
-# Check the app is responding
-curl -s -o /dev/null -w "%{http_code}" https://makrai.org
+# Check that the application answers and can read the database
+curl -s -o /dev/null -w "%{http_code}\n" https://makrai.org/api/health
 
 # Check database row counts (quick sanity check)
 docker exec docker-postgres-1 psql -U "${POSTGRES_USER}" "${POSTGRES_DB}" \
   -c "SELECT schemaname, relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC;"
 ```
+
+The first line must be `200`. If it is not, wait 30 seconds, which the application may need to start, and
+run it again; then see `troubleshooting.md`, "What `/api/health` says". The address without
+`/api/health` answers `307` even when the database is down, so it does not show that the restore worked.
+Then sign in and open a project: the health check does not test sign-in, which uses a second database
+role.
 
 ---
 

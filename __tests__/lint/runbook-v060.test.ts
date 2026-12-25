@@ -659,6 +659,15 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(flat(section('### 9.3'))).toContain('its 4.4b repeats the erasures that BACKUP does not have');
   });
 
+  it('NFR-MNT-06: the check after a restore asks the address that reads the database, not one that answers without it', () => {
+    // `/` answers 307 with the database stopped; `/api/health` answers 503 (app/api/health/route.ts).
+    const t = readFileSync('docs/runbooks/backup-restore.md', 'utf8');
+    const step = t.slice(t.indexOf('### 4.6 Verify the restore'), t.indexOf('## 5. Off-site copy'));
+    const asked = fenced(step).filter((l) => l.startsWith('curl'));
+    expect(asked).toEqual(['curl -s -o /dev/null -w "%{http_code}\\n" https://makrai.org/api/health']);
+    expect(flat(step)).toContain('The first line must be `200`.');
+  });
+
   it('FR-EVD-05 FR-REV-08: the argument names and order of 12.6 equal the functions the migrations define', () => {
     // The three calls are copied by hand into a runbook; the functions are defined in SQL. If a migration
     // changes an argument list, or the erasure code and the instruction reference swap places
