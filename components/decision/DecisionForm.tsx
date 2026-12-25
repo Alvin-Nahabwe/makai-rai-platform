@@ -24,7 +24,7 @@ import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
 import { panelWithNewest } from '@/lib/decision/form/newestVersion';
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
-import { QUESTION_COPY } from '@/lib/question/copy';
+import { QUESTION_CARD_COPY } from '@/lib/question/card/copy';
 import { stageEndHref } from '@/lib/question/stageEndHref';
 import { TERM_ACCEPTED_RISK, TERM_FINDING, TERM_NOT_YET, TERM_PARTLY, TERM_VERSION_OF_A_DECISION } from '@/lib/vocabulary/terms';
 import { termPattern } from '@/lib/vocabulary/firstUse';
@@ -75,7 +75,7 @@ const CardVersion = createContext<DecisionVersionView | null>(null);
 export function CardEntryNames(): ReactElement | null {
   const v = useContext(CardVersion);
   if (v === null) return null;
-  const C = QUESTION_COPY.current;
+  const C = QUESTION_CARD_COPY;
   const decider = v.decidedBy === null ? null : C.decidedBy(deciderLabel(v.decidedBy, '', 'record'), null);
   return <>{decider === null ? null : `${decider} `}{F.card.enteredBy(v.enteredBy.formerMember ? C.formerMember(v.enteredBy.name) : v.enteredBy.name)}</>;
 }
@@ -264,14 +264,14 @@ export function NextWay({ next, stageHref, held }: { next: NextQuestion | null; 
   // On the stage's last question, All questions is held as Next is, and so is the way to the stage's end screen.
   return (
     <p className="decision-next decision-next--last">
-      {QUESTION_COPY.foot.last}{' '}
+      {QUESTION_CARD_COPY.last}{' '}
       {held
-        ? <span className="decision-next--held" data-next-held>{QUESTION_COPY.nav.allQuestions}</span>
-        : <Link href={stageHref} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_COPY.nav.allQuestions}</Link>}
+        ? <span className="decision-next--held" data-next-held>{QUESTION_CARD_COPY.allQuestions}</span>
+        : <Link href={stageHref} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_CARD_COPY.allQuestions}</Link>}
       {' '}
       {held
-        ? <span className="decision-next--held" data-next-held>{QUESTION_COPY.end.link}</span>
-        : <Link href={stageEndHref(stageHref)} prefetch={false} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_COPY.end.link}</Link>}
+        ? <span className="decision-next--held" data-next-held>{QUESTION_CARD_COPY.endLink}</span>
+        : <Link href={stageEndHref(stageHref)} prefetch={false} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_CARD_COPY.endLink}</Link>}
     </p>
   );
 }

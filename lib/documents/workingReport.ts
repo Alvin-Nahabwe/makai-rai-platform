@@ -322,18 +322,24 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
 }
 
 /**
- * Where page 1 (and the end screen, over its own groups) first lists controls, in reading order: an item's own list (content
- * without area findings) or a group's list after its items (with them). The key is the item's id, or `group:` and the group's
- * key; null when nothing lists controls. That place defines the term at its first use.
+ * Where page 1 (and the end screen, over its own groups) first says "control", in reading order: an item's line that no control
+ * covers it, an item's own list (content without area findings) or a group's list after its items (with them). The lists count
+ * only while controls are shown. The key is `noteKey`, the item's id or `groupKey`; null when nothing says it. That place defines
+ * the term at its first use.
  */
-export function firstControlsAt(groups: readonly AreaGroup[]): string | null {
+export function firstControlAt(groups: readonly AreaGroup[], controlsShown: boolean): string | null {
   for (const g of groups) {
-    const item = g.items.find((i) => i.controls.length > 0);
-    if (item !== undefined) return item.itemId;
-    if (g.controls.length > 0) return groupKey(g);
+    for (const i of g.items) {
+      if (i.noControlCovers) return noteKey(i);
+      if (controlsShown && i.controls.length > 0) return i.itemId;
+    }
+    if (controlsShown && g.controls.length > 0) return groupKey(g);
   }
   return null;
 }
+
+/** The key of an item's line that no control covers it. */
+export const noteKey = (i: Pick<OpenItem, 'itemId'>): string => `note:${i.itemId}`;
 
 /** A group's key on screen: its area, or its name for the two groups with no area. */
 export const groupKey = (g: Pick<AreaGroup, 'areaId' | 'areaName'>): string => `group:${g.areaId ?? g.areaName}`;

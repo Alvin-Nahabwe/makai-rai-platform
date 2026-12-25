@@ -111,17 +111,17 @@ test('saving a decision in the form updates the open question\'s status in the c
   await expect(row(page, Q)).toContainText(STAGE_LIST_COPY.line.version(1));
 });
 
-test('a question left unsaved is "not saved yet" in the column; once it is saved, the column no longer says so (review F1)', async ({ page, baseURL }) => {
+test('a question left unsaved says in the column that its changes are kept; once it is saved, the column no longer says so (review F1)', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
   await fillValid(page);
   await page.goto(questionPath(projectId, Q));
-  await expect(row(page, Q)).toContainText(/not saved yet \(kept in this browser until /);
+  await expect(row(page, Q)).toContainText(/changes kept in this browser until \d{1,2} [A-Z][a-z]{2} \d{4} at the latest/);
   await fillValid(page);
   await page.getByRole('button', { name: 'Save decision' }).click();
   await expectMovedOn(page, Q);
   await expect(row(page, Q).locator('.status-label')).toHaveText(/^Done/);
-  await expect(row(page, Q)).not.toContainText('not saved yet');
+  await expect(row(page, Q)).not.toContainText('kept in this browser');
 });
 
 test('at 375 the column follows the main content and shows the same line, folded, with the filter and the link', async ({ page, baseURL }) => {

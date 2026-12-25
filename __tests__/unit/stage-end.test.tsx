@@ -6,6 +6,7 @@ import type { AreaGroup, OpenItem, WorkingReportPageOne } from '@/lib/documents/
 import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import { draftLine, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { stagesThatApply } from '@/lib/project/applicability';
 import type { SealStepState } from '@/lib/review/sealStep';
 import type { Stage } from '@/types/record';
@@ -133,7 +134,6 @@ describe('StageEnd (design G3)', () => {
   });
 
   it('with area findings (the owner, 2 Dec 2026, "Once per area"): the area\'s controls once, after its items; a flagged item says no control covers it', async () => {
-    const { FINDINGS_COPY } = await import('@/lib/findings/copy');
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const g: AreaGroup = { ...group('Bias (PP-01)', [{ ...item(1, 'pre-processing'), noControlCovers: true }, item(2, 'pre-processing')]), controls };
     const h = render({ summary: summary([g], true) });
@@ -161,7 +161,6 @@ describe('StageEnd (design G3)', () => {
   // The owner, 2 Dec 2026 ("Match both"): as on the working report, the area's list opens with its own heading, "Ways teams
   // address this", inside its block; an item's own list has none.
   it('with area findings: the area\'s list has its own heading, "Ways teams address this", inside its block', async () => {
-    const { FINDINGS_COPY } = await import('@/lib/findings/copy');
     const WAYS = FINDINGS_COPY.finding.ways;
     const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
     const a: AreaGroup = { ...group('Bias (PP-01)', [item(1, 'pre-processing'), item(2, 'pre-processing')]), controls };
@@ -255,6 +254,28 @@ describe('StageEnd (design G3)', () => {
       expect(h).toMatch(new RegExp(`<h3><span data-term="risk-area">${NO_RISK_AREA_GROUP}</span><span class="ui-term-tip">.*?</span></h3>`));
       // A named area is the framework's own name, not the term.
       expect(tips(render({ summary: summary([group('Bias (PP-01)', [item(1, 'pre-processing')])]) }), 'risk-area')).toBe(0);
+    });
+
+    it('"risk area": the heading of the items on removed questions is marked when it is the first to use the term, and not after another', () => {
+      const none = (areaName: string, n: number): AreaGroup => ({ areaId: null, areaName, tier: null, controls: [], items: [item(n, 'pre-processing')] });
+      const alone = render({ summary: summary([none(REMOVED_QUESTION_GROUP, 1)]) });
+      expect(tips(alone, 'risk-area')).toBe(1);
+      expect(alone).toMatch(new RegExp(`<h3><span data-term="risk-area">${REMOVED_QUESTION_GROUP}</span><span class="ui-term-tip">.*?</span></h3>`));
+      const both = render({ summary: summary([none(NO_RISK_AREA_GROUP, 1), none(REMOVED_QUESTION_GROUP, 2)]) });
+      expect(tips(both, 'risk-area')).toBe(1);
+      expect(both).toMatch(new RegExp(`<h3><span data-term="risk-area">${NO_RISK_AREA_GROUP}</span><span class="ui-term-tip">`));
+    });
+
+    it('"control": "No control covers this practice yet." defines it when it comes first, whether or not page 1 shows controls', () => {
+      const defined = `<span data-term="control">${FINDINGS_COPY.areas.noControlCovers}</span><span class="ui-term-tip">`;
+      const uncovered: OpenItem = { ...item(1, 'pre-processing'), noControlCovers: true };
+      const listed = item(2, 'pre-processing', [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }]);
+      for (const controlsShown of [true, false]) {
+        const h = render({ summary: { ...summary([group('Bias (PP-01)', [uncovered, listed])]), controlsShown } });
+        expect([controlsShown, tips(h, 'control'), h.includes(defined)]).toEqual([controlsShown, 1, true]);
+      }
+      const listFirst = render({ summary: { ...summary([group('Bias (PP-01)', [listed, uncovered])]), controlsShown: true } });
+      expect([tips(listFirst, 'control'), listFirst.includes(defined)]).toEqual([1, false]);
     });
 
     it('"control": the first "Suggested controls" is marked once and later ones are not; none when page 1 hides them', () => {

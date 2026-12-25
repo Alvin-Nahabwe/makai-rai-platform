@@ -6,13 +6,13 @@ import { stageTerm } from '@/components/question/StageMeaning';
 import { ReportDraftLine } from '@/components/report/ReportDraftLine';
 import '@/components/ui/buttonStyles';
 import { draftSnapshot, type DraftRecord } from '@/lib/data/documents';
-import { CONTROLS_AFTER_APPROVAL, DOCUMENT_TITLES, NO_RISK_AREA_GROUP, PART_MESSAGE, emptyFieldText, STAGE_TERMS, WORKING_REPORT_BUSY_MESSAGE, WORKING_REPORT_PAGE as W, WORKING_REPORT_RATE_LIMITED_MESSAGE, draftLine } from '@/lib/documents/copy';
+import { CONTROLS_AFTER_APPROVAL, DOCUMENT_TITLES, PART_MESSAGE, emptyFieldText, STAGE_TERMS, WORKING_REPORT_BUSY_MESSAGE, WORKING_REPORT_PAGE as W, WORKING_REPORT_RATE_LIMITED_MESSAGE, draftLine } from '@/lib/documents/copy';
 import { Callout } from '@/components/ui/Callout';
 import { API_COPY } from '@/lib/http/api/copy';
 import type { ReportRefusal } from '@/lib/http/exportRefusal';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
-import { firstControlsAt, groupKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPageOne, type WorkingReportPart } from '@/lib/documents/workingReport';
+import { firstControlAt, groupKey, noteKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPageOne, type WorkingReportPart } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
@@ -94,8 +94,9 @@ function Controls({ controls, define, ofGroup = false }: { controls: readonly Re
   );
 }
 
-/** `defineControls`: this item holds the page's first "Suggested controls", the first use of the term when page 1 shows controls. */
-function Item({ item, defineControls }: { item: OpenItem; defineControls: boolean }): ReactElement {
+/** `firstControl`: the key of the page's first use of "control" (firstControlAt), which may be a line of this item. */
+function Item({ item, firstControl }: { item: OpenItem; firstControl: string | null }): ReactElement {
+  const note = FINDINGS_COPY.areas.noControlCovers;
   return (
     <li className="report-item" data-open-item>
       <p className="report-item__title">{item.title}</p>
@@ -103,17 +104,33 @@ function Item({ item, defineControls }: { item: OpenItem; defineControls: boolea
       {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
       {/* A line no control covers says so. */}
-      {item.noControlCovers ? <p className="report-item__fact">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
-      {item.controls.length > 0 ? <Controls controls={item.controls} define={defineControls} /> : null}
+      {item.noControlCovers ? <p className="report-item__fact">{noteKey(item) === firstControl ? <><Term of={TERM_CONTROL}>{note}</Term>{tip(TERM_CONTROL)}</> : note}</p> : null}
+      {item.controls.length > 0 ? <Controls controls={item.controls} define={item.itemId === firstControl} /> : null}
       <p className="report-item__place">{C.placeOf(stageName(item.stage), item.questionId)}</p>
     </li>
+  );
+}
+
+// CONTROLS_AFTER_APPROVAL around its two terms. A wording without either word fails here, when the module loads.
+const [, LATER_1, LATER_CONTROLS, LATER_2, LATER_AREAS, LATER_3] = /^(.*?)(controls)(.*?)(risk areas)(.*)$/.exec(CONTROLS_AFTER_APPROVAL) as RegExpExecArray;
+
+/** The line that says controls appear later: the page's first use of both its terms, each defined straight after its own word. */
+function ControlsLater(): ReactElement {
+  return (
+    <p className="report-muted">
+      {LATER_1}<Term of={TERM_CONTROL}>{LATER_CONTROLS}</Term>{tip(TERM_CONTROL)}
+      {LATER_2}<Term of={TERM_RISK_AREA}>{LATER_AREAS}</Term>{tip(TERM_RISK_AREA)}{LATER_3}
+    </p>
   );
 }
 
 /** Page 1 on screen: the same blocks, in the same order, as the PDF's page 1 (lib/documents/render/summaryPage.tsx). */
 export function Summary({ summary: s, base, headingId }: { summary: WorkingReportPageOne; base: string; headingId: string }): ReactElement {
   const byStage = <T extends { stage: Stage }>(rows: readonly T[]) => groupRuns(rows, (r) => r.stage);
-  const firstControls = s.controlsShown ? firstControlsAt(s.nextSteps) : null;
+  // While controls are hidden, the line above the groups defines "control".
+  const firstControl = s.controlsShown ? firstControlAt(s.nextSteps, true) : null;
+  // Only the headings of groups with no area say "risk area". The first of them defines it, unless the line above the groups has.
+  const definesArea = s.controlsShown ? s.nextSteps.find((g) => g.areaId === null) : undefined;
   return (
     <section id="report-summary" className="report-section" aria-labelledby={headingId}>
       <h2 id={headingId}>{W.title}</h2>
@@ -128,13 +145,13 @@ export function Summary({ summary: s, base, headingId }: { summary: WorkingRepor
             heading={<>{before}<Term of={stageTerm(stage)}>{name}</Term>{after}</>} headingTip={tip(stageTerm(stage))} />
         );
       })}
-      {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p><Term of={TERM_FINDING}>{W.nothingOpen}</Term>{tip(TERM_FINDING)}</p> : null) : !s.controlsShown ? <p className="report-muted"><Term of={TERM_CONTROL}>{CONTROLS_AFTER_APPROVAL}</Term>{tip(TERM_CONTROL)}</p> : null}
+      {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p><Term of={TERM_FINDING}>{W.nothingOpen}</Term>{tip(TERM_FINDING)}</p> : null) : s.controlsShown ? null : <ControlsLater />}
       {s.nextSteps.map((g) => (
         <div key={g.areaId ?? g.areaName} className="report-group">
-          <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
-          <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
+          <h4>{g.areaId === null ? <Term of={TERM_RISK_AREA}>{g.areaName}</Term> : g.areaName}{g === definesArea ? tip(TERM_RISK_AREA) : null}</h4>
+          <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} firstControl={firstControl} />)}</ul>
           {/* With area findings, the area's controls once, after its items, as S-14 lists them. */}
-          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} ofGroup /> : null}
+          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControl} ofGroup /> : null}
         </div>
       ))}
 

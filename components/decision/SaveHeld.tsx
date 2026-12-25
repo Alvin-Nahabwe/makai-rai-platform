@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
 import { QuestionFindingLink, type QuestionFindingLinkProps } from '@/components/findings/QuestionFindingLink';
-import { QUESTION_COPY } from '@/lib/question/copy';
+import { QUESTION_CARD_COPY } from '@/lib/question/card/copy';
 
 /**
  * Whether the decision form's Save waits for an upload or a link, or its request is out (DecisionForm `held`). While it is,
@@ -35,7 +35,7 @@ export function HeldFindingLink(p: QuestionFindingLinkProps): ReactElement | nul
   const held = useContext(SaveHeldContext);
   if (p.openFinding === null && !p.canRaise) return null;
   if (!held) return <div {...{ [HELD_ON_SAVE]: '' }}><QuestionFindingLink {...p} /></div>;
-  const L = QUESTION_COPY.findingLink;
+  const L = QUESTION_CARD_COPY.findingLink;
   return (
     <div>
       {p.openFinding === null ? null : (
