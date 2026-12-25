@@ -13,7 +13,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
  */
 const TAKEN = '2026-11-19T14:05:09.000Z';
 const item = (n: number, controls: OpenItem['controls'] = []): OpenItem => ({
-  itemId: `f${n}`, findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false,
+  itemId: `f${n}`, findingId: `f${n}`, stage: 'pre-processing' as Stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false, covers: true,
 });
 const group = (areaId: string | null, areaName: string, items: OpenItem[]): AreaGroup => ({ areaId, areaName, tier: null, controls: [], items });
 const summary = (nextSteps: AreaGroup[], controlsShown: boolean): WorkingReportPageOne => ({

@@ -33,7 +33,7 @@ const ROWS = [row('Q-PP-01', 'done'), row('Q-PP-02', 'done'), row('Q-PP-03', 'no
 const MARKS: Record<string, StatusMarkKind> = { 'Q-PP-01': 'done', 'Q-PP-02': 'done', 'Q-PP-03': 'no_decision' };
 
 const item = (n: number, stage: Stage, controls: OpenItem['controls'] = []): OpenItem => ({
-  itemId: `f${n}`, findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false,
+  itemId: `f${n}`, findingId: `f${n}`, stage, questionId: `Q-${n}`, questionText: `Question ${n}?`, questionWhenAnswered: false, answer: null, title: `Open item ${n}`, alsoAreas: [], controls, noControlCovers: false, covers: true,
 });
 const group = (areaName: string, items: OpenItem[]): AreaGroup => ({ areaId: areaName, areaName, tier: null, controls: [], items });
 const summary = (nextSteps: AreaGroup[], controlsShown = false): WorkingReportPageOne => ({
@@ -156,6 +156,27 @@ describe('StageEnd (design G3)', () => {
     expect(h).toMatch(new RegExp(`<span data-term="control">${WORKING_REPORT_PAGE.controls}</span><span class="ui-term-tip">`));
     expect(h.indexOf('data-term="control"')).toBeGreaterThan(h.indexOf('Open item 2'));
     expect(h.indexOf('data-term="control"')).toBeLessThan(h.indexOf('Open item 3'));
+  });
+
+  it('an area whose listed items no control covers shows no controls: they answer an item the screen left to the report', () => {
+    const controls = [{ id: 'C-1', name: 'Check the sampling', notebookHref: null }];
+    const uncovered: OpenItem = { ...item(3, 'pre-processing'), noControlCovers: true, covers: false };
+    const before = group('Labels (PP-02)', [item(1, 'pre-processing'), item(2, 'pre-processing')]);
+    // The third and last listed item is the uncovered one; the covered item 4 of its area is cut.
+    const cut = render({ summary: summary([before, { ...group('Bias (PP-01)', [uncovered, item(4, 'pre-processing')]), controls }], true) });
+    expect(cut).toContain(FINDINGS_COPY.areas.noControlCovers);
+    expect(cut).not.toContain('Open item 4');
+    expect(cut).not.toContain('Check the sampling');
+    // The covered item belongs to another stage: not on this screen either.
+    const other = render({ summary: summary([{ ...group('Bias (PP-01)', [uncovered, item(4, 'in-processing')]), controls }], true) });
+    expect(other).not.toContain('Check the sampling');
+    // An area finding with no open line shows no controls and no such sentence: it does not keep them either.
+    const heading: OpenItem = { ...item(5, 'pre-processing'), questionId: null, covers: false };
+    const withHeading = render({ summary: summary([{ ...group('Bias (PP-01)', [uncovered, heading, item(6, 'in-processing')]), controls }], true) });
+    expect(withHeading).toContain('Open item 5');
+    expect(withHeading).not.toContain('Check the sampling');
+    // Listed together, the controls stay.
+    expect(render({ summary: summary([{ ...group('Bias (PP-01)', [uncovered, item(4, 'pre-processing')]), controls }], true) })).toContain('Check the sampling');
   });
 
   // The owner, 2 Dec 2026 ("Match both"): as on the working report, the area's list opens with its own heading, "Ways teams

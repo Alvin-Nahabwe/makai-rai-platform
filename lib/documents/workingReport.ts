@@ -4,7 +4,7 @@ import { STAGES } from '@/types/record';
 import type { DraftRecord } from '@/lib/data/documents';
 import { answerLabel } from '@/lib/question/answerWords';
 import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
-import { stagesThatApply } from '@/lib/project/applicability';
+import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
 import { loadResources } from '@/lib/content/resources';
 import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup,
@@ -41,6 +41,8 @@ export type OpenItem = {
    * in place of controls.
    */
   noControlCovers: boolean;
+  /** The item shows its area's controls (`controlCoverage`), so its group lists them; the end screen drops them when it lists no such item. */
+  covers: boolean;
 };
 /**
  * `tier`: with content that uses area findings, the area's tier over the questions its items list; otherwise null.
@@ -127,8 +129,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const questionTextOf = (f: SealedFinding['finding'], saved: LoadedQuestion | undefined): string | null =>
     f.questionId === null ? null : saved?.text ?? content.questions.get(f.questionId)?.text ?? r.recordedQuestionWords.get(f.id) ?? null;
 
-  // `covers`: the item shows its area's controls (`controlCoverage`), so its group lists them.
-  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string]; covers: boolean };
+  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
   const open: Placed[] = [];
   // With content that uses area findings, items sit under their area (an area finding's short lines, its
   // earlier findings by their question's primary area), read as gap sentences, and areas go must-have first.
@@ -180,19 +181,19 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             if (lineTitle === undefined) throw new FindingIntegrityError(`workingReport: line ${l.id} of ${l.questionId}: no content words it`);
             const coverage = coverageOf(l);
             open.push({
-              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id], covers: coverage === 'covered',
+              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
                 title: lineTitle, alsoAreas: [], controls: !areas && coverage === 'covered' ? controlsOf(f.riskArea) : [],
-                noControlCovers: coverage === 'none_covered',
+                noControlCovers: coverage === 'none_covered', covers: coverage === 'covered',
               },
             });
           }
           if (short.length === 0) {
             open.push({
-              areaId: f.riskArea, order, covers: false,
-              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [], noControlCovers: false },
+              areaId: f.riskArea, order,
+              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [], noControlCovers: false, covers: false },
             });
           }
           continue;
@@ -245,9 +246,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
         itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
-        noControlCovers: coverage === 'none_covered',
+        noControlCovers: coverage === 'none_covered', covers: coverage === 'covered',
       };
-      open.push({ item, areaId, order, covers: coverage === 'covered' });
+      open.push({ item, areaId, order });
     }
   }
   const byOrder = (a: { order: [number, number, string, string] }, b: { order: [number, number, string, string] }): number =>
@@ -258,7 +259,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   // Groups: one per heading area, plus two with no area (a team finding with none; a finding on a question the framework no longer has).
   const groups = new Map<string, AreaGroup>();
   const covering = new Set<string>();
-  for (const { item, areaId, covers } of open) {
+  for (const { item, areaId } of open) {
     const removed = areaId === null && item.questionId !== null;
     const key = areaId ?? (removed ? '\0removed' : '\0none');
     let g = groups.get(key);
@@ -267,7 +268,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       groups.set(key, g);
     }
     g.items.push(item);
-    if (covers && areaId !== null) covering.add(areaId);
+    if (item.covers && areaId !== null) covering.add(areaId);
   }
   // With area findings, an area's controls are listed once, on its group, while one of its items shows them.
   if (areas) for (const g of groups.values()) if (g.areaId !== null && covering.has(g.areaId)) g.controls = controlsOf(g.areaId);
@@ -310,8 +311,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   }
 
   // The personal data question's current answer; a withdrawn one is no answer.
-  const gateId = [...content.questions.values()].find((q) => q.condition !== undefined)?.condition?.questionId;
-  const gate = gateId === undefined ? undefined : r.stages['pre-processing'].decisions.get(gateId)?.row;
+  const gateId = gateQuestionId(content);
+  const gate = gateId === null ? undefined : r.stages['pre-processing'].decisions.get(gateId)?.row;
   const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
   const applies = stagesThatApply(content, r.developmentStage);
   const mustHaves = STAGES.filter((st) => applies.has(st))
