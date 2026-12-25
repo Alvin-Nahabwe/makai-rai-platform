@@ -381,7 +381,7 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     // The header's label names the role alone; the history line keeps deciderLabel's record form.
     expect(html).toContain(`${FINDINGS_COPY.finding.acceptedHeaderStart}<bdi>${OUTSIDE_ROLE_LABELS.ethics_committee}</bdi>), last recorded on `);
     expect(html).toContain(`${FINDINGS_COPY.mitigation.riskAcceptedBy} <bdi>${deciderLabel({ kind: 'outside_role', role: 'ethics_committee' }, '', 'record')}</bdi>`);
-    expect(html).toMatch(/<\/bdi>\), last recorded on \d{1,2} \w{3} 20\d\d\. To be checked again on 1 Mar 2027\./);
+    expect(html).toMatch(/<\/bdi>\), last recorded on \d{1,2} \w{3} 20\d\d\. Date set to check this risk again: 1 Mar 2027\./);
     expect(html).toContain(FINDINGS_COPY.finding.checkAgainOn('1 Mar 2027'));
   });
 

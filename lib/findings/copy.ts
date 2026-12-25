@@ -302,7 +302,7 @@ export const FINDINGS_COPY = Object.freeze({
     on: 'on',
     acceptedHeaderStart: 'Closed by an accepted risk (',
     acceptedHeaderOn: (date: string): string => `), last recorded on ${date}.`,
-    checkAgainOn: (date: string): string => ` To be checked again on ${date}.`,
+    checkAgainOn: (date: string): string => ` Date set to check this risk again: ${date}.`,
     closeSection: 'Can be closed now',
     /** The box's cause sentences alone (a blocked box gives the cause without "You can close this finding now."). */
     closeWithdrawnCause: CAUSE_WITHDRAWN,
