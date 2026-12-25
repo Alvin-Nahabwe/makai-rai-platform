@@ -308,9 +308,9 @@ $SSH 'umask 077; cat >> /srv/makrai/erasures-before-restore.csv' < ~/makrai-eras
 If the owner has no such file, look at the written instructions that the owner keeps. If none of them
 ever led to an erasure, go on.
 
-If there have been instructions and neither the old database nor the owner's copy can be had, make the
-list by hand from those instructions, before 4.5. Do not start the application without it. Write one line
-for each erasure, seven values with commas between them: organisation id, table, row id, field, erasure
+If any of them led to an erasure, and neither the old database nor the owner's copy can be had, make
+the list by hand from those instructions, before 4.5. Do not start the application without it. Write one
+line for each erasure, seven values with commas between them: organisation id, table, row id, field, erasure
 code, instruction reference, date. For a file leave the field empty and use the table `evidence`; for a
 typed field use the table `issued_documents` and the field `typedFields.` followed by the field id. Put
 double quotes round a value that holds a comma. No empty lines.
