@@ -1,11 +1,11 @@
-Command block: eb9667062fdec0c6
+Command block: 25cfde7674dfff73
 Runbook: docs/runbooks/backup-restore.md
 Run on: 2026-12-25 (UTC)
 Where: build machine, a private /srv with a made-up .env
 Input: an encrypted backup of made-up records restored by steps 4.2a to 4.5 on a new throwaway Postgres 16, with version 0.14.0 of the application and nginx started on a private network that has no way out. Stand-ins named docker and curl sent the runbook's container name and address there, so nothing reached the live site
 Exit: 0
 Command:
-# Check that the application answers and can read the database
+# Check that the application and the database answer
 curl -s -o /dev/null -w "%{http_code}\n" https://makrai.org/api/health
 
 # Check database row counts (quick sanity check)
