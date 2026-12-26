@@ -11,6 +11,7 @@ import { runningContent } from '../lib/content/loader';
 import { STAGE_TITLE } from '../lib/question/stageList';
 import { closeOpenedContexts } from './helpers/contexts';
 import { expectRendered, ICON_BYTES, ICON_PATH, measure } from './helpers/firstVisit';
+import { letterFileBytes } from './helpers/letterFiles';
 import { signInAndSave } from './helpers/session';
 
 test.afterEach(closeOpenedContexts);
@@ -20,11 +21,13 @@ test.afterEach(closeOpenedContexts);
  * at most 300,000 bytes on a first visit, through the production nginx configuration
  * (playwright.perf-content.config.ts). Every question is measured, not the longest by some rule: which page is
  * heaviest depends on how its words compress. The three heaviest are measured again with a saved answer, which adds the
- * answer's card.
+ * answer's card, and again under a project whose name holds letters outside plain English.
  *
  * The figure is the page, its styles, scripts, fonts and images, headers included, in a browser with an empty cache. It
  * leaves out what the Next.js router fetches ahead for links (the requirement's own clause), so a browser's network
- * panel shows more. A browser that did not fetch the site icon has its weight added, because a person's browser does.
+ * panel shows more. On a question page it also leaves out the font files that only some names and answers need
+ * (e2e/helpers/letterFiles.ts), and prints their bytes beside it. A browser that did not fetch the site icon has its
+ * weight added, because a person's browser does.
  */
 const BUDGET = 300_000;
 const HEAVIEST = 3;
@@ -73,6 +76,7 @@ test.describe('the real content through nginx', () => {
     // One name for both projects: it is on the page, so a different one would change the bytes compared.
     const unanswered = await addProject(fx, { name: 'First visit' });
     const answered = await addProject(fx, { name: 'First visit' });
+    const lettered = await addProject(fx, { name: 'Santé y’eŋŋanda' });
     const session = 'test-results/question-pages-owner.json';
     await nginxSettled(browser, baseURL);
     await signInAndSave(browser, baseURL, fx.members.owner, session, '10.47.0.5', /^\/(orgs\/[^/]+\/dashboard)?$/);
@@ -90,10 +94,13 @@ test.describe('the real content through nginx', () => {
         if (state === 'answered') await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
       });
       expectRendered(m, path, path, shown, true);
-      const bytes = m.total + (m.iconFetched ? 0 : ICON_BYTES);
+      const letterBytes = questionId === null ? 0 : letterFileBytes(m.parts);
+      const bytes = m.total - letterBytes + (m.iconFetched ? 0 : ICON_BYTES);
       const sheets = Object.keys(m.parts).filter((f) => f.endsWith('.css')).length;
-      console.log(`page=${shown} bytes=${bytes} budget=${BUDGET} files=${Object.keys(m.parts).length} stylesheets=${sheets} document=${m.parts[path]} icon=${m.parts[ICON_PATH] ?? 0}`);
+      console.log(`page=${shown} bytes=${bytes} budget=${BUDGET} files=${Object.keys(m.parts).length} stylesheets=${sheets} document=${m.parts[path]} letter_files_not_counted=${letterBytes} icon=${m.parts[ICON_PATH] ?? 0}`);
       if (questionId !== null && sheets !== QUESTION_STYLESHEETS) otherSheets.push(`${shown} ${sheets}`);
+      // Without these files that visit is the plain page again, and shows nothing about the name.
+      if (state === 'other letters') expect.soft(letterBytes, `${shown}: the font files its name needs`).toBeGreaterThan(0);
       if (bytes > BUDGET) over.push(`${shown} ${bytes}`);
       return bytes;
     };
@@ -104,8 +111,11 @@ test.describe('the real content through nginx', () => {
     writeFileSync(MEASURED, JSON.stringify(measured));
     for (const stage of Object.keys(STAGE_TITLE) as Stage[]) await visit(unanswered.id, stage, null, 'no answer');
 
+    const heaviest = [...measured].sort((a, b) => b.bytes - a.bytes).slice(0, HEAVIEST);
+    for (const { questionId } of heaviest) await visit(lettered.id, content.questions.get(questionId)!.stage, questionId, 'other letters');
+
     const { id: contentVersionId } = await testDb.frameworkVersion.findFirstOrThrow({ where: { semver: content.semver } });
-    for (const { questionId } of [...measured].sort((a, b) => b.bytes - a.bytes).slice(0, HEAVIEST)) {
+    for (const { questionId } of heaviest) {
       const { stage } = content.questions.get(questionId)!;
       await addDecision(fx, answered.id, { stage, questionId, contentVersionId, status: 'done', by: 'owner',
         reason: 'We check the share of missing fields and the error rate each month. The data manager looks, and the study lead decides.' });
