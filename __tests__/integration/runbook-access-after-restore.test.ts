@@ -20,13 +20,13 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ set: () => {} }) }));
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 /**
- * D-582: backup-restore.md 4.1b saves who lost access, and 4.4c takes it away again after a restore. The commands
+ * backup-restore.md 4.1b saves who lost access, and 4.4c takes it away again after a restore. The commands
  * are read out of the runbook and run by bash, with the real psql in the slot's container; the only changes are the
  * directory /srv/makrai and the container's name, and `journalctl` prints the lines the application logged in the test.
  *
  * The application takes the access away through its own routes; what it leaves is what the repeat must leave. A restore is
  * played by putting back the users, memberships and invitations of before. The events stay, because they take no delete;
- * neither command of 4.4c reads them.
+ * no command of 4.4c reads them.
  */
 
 const CONTAINER = process.env.E2E_DB_CONTAINER;
