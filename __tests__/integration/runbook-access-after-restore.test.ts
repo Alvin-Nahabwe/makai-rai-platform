@@ -194,6 +194,13 @@ describe('backup-restore.md 4.1b and 4.4c: access that was taken away stays away
     ].sort());
   });
 
+  it('D-582: with no list, because the server is lost, one command still ends every session', async () => {
+    const before = await backup();
+    ok(run(command('4.4c', "-c 'update users")));
+    const { users } = await backup();
+    expect(users.map((u) => [u.id, u.sessionEpoch]).sort()).toEqual(before.users.map((u) => [u.id, u.sessionEpoch + 1000]).sort());
+  });
+
   it('D-582: a deleted account that an administrator reactivates still has no password', async () => {
     const p = await person('deleted');
     const before = await backup();

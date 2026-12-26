@@ -288,6 +288,10 @@
     "98ee1377c94a5768": {
       "status": "run",
       "record": "docs/runbooks/runs/4.4c-remove-access-list.txt"
+    },
+    "18acf09afa7407f3": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-end-every-session.txt"
     }
   }
 }

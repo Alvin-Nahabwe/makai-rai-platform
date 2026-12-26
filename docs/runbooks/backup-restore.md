@@ -403,7 +403,8 @@ and run both commands again: a second run alone changes nothing. If you typed th
 is much later than the backup, the log no longer reaches back to it, and what was taken away in between is not
 in the list: tell the platform owner before 4.4c. `no line of the application in the log` means that no list was
 made. Run both commands again as root: `journalctl` prints no error for an account that may not read the
-journal.
+journal. If root gets the same answer, there is no list: tell the platform owner before you go on, and after 4.6
+ask the owners of each organisation to check their list of members and their open invitations.
 
 The log says less than the database did, and four things follow:
 
@@ -419,10 +420,10 @@ The log says less than the database did, and four things follow:
 After 4.6, ask the owners of each organisation to check their list of members.
 
 **If the server is lost too**, nothing records what was taken away after the newest backup, which is normally
-less than a day old. Restore the newest backup if you can. There is then no list: skip 4.4c. If you must restore
-an older one, restore the newest first as far as 4.3, run the first command of this step on it, start again at
-4.2 with the older one, and run 4.4c. Whichever you restore, after 4.6 ask the owners of each organisation to
-check their list of members and their open invitations.
+less than a day old. Restore the newest backup if you can. There is then no list, and 4.4c has one short command
+for that case. If you must restore an older one, restore the newest first as far as 4.3, run the first command
+of this step on it, start again at 4.2 with the older one, and run 4.4c with that list. Whichever you restore,
+after 4.6 ask the owners of each organisation to check their list of members and their open invitations.
 
 ### 4.2 Drop and recreate the database
 
@@ -684,6 +685,20 @@ rm /srv/makrai/erasures-before-restore.csv
 ```
 
 ### 4.4c Take away the access that was taken away before
+
+If there is no list, because the server was lost and you restored the newest backup or because the log gave
+none, run only this before 4.5 and go on to 4.5a. It ends every session, so everybody has to sign in again.
+Without it, a session that was ended since the backup, by a new password for example, could work again for up to
+7 days:
+
+```bash
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000'
+```
+
+It prints `UPDATE` and the number of accounts. Passwords are now those of the backup: see the last point of the
+list below.
 
 After any restore for which 4.1b made a list, and before 4.5: until this has run, people who deleted their
 account, were deactivated or removed, or left, can sign in or open records again. It uses the list of 4.1b, in one

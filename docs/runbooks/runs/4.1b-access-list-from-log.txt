@@ -40,6 +40,6 @@ out.writerows([*k, v] for k, v in sorted(rows.items()))
 ' > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv )
 ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
 Output:
-33 log lines read, the first of 2026-12-26T06:11:15.017Z
--rw------- 1 root root 408 Dec 26 09:13 /srv/makrai/access-before-restore.csv
+41 log lines read, the first of 2026-12-26T06:48:30.059Z
+-rw------- 1 root root 408 Dec 26 09:50 /srv/makrai/access-before-restore.csv
 7 /srv/makrai/access-before-restore.csv

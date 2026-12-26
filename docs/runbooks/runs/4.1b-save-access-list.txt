@@ -22,5 +22,5 @@ copy (
 SQL
 ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
 Output:
--rw------- 1 root root 1406 Dec 26 09:12 /srv/makrai/access-before-restore.csv
+-rw------- 1 root root 1406 Dec 26 09:49 /srv/makrai/access-before-restore.csv
 17 /srv/makrai/access-before-restore.csv
