@@ -508,8 +508,14 @@ test('B3 neighbour: the mitigation form: an address typed and never added stops 
   const { id } = (await (await reply).json()) as { id: string };
   await expect(form.getByRole('button', { name: EVIDENCE_COPY.removeNamed(LINK) })).toBeVisible();
   await expect(form.getByText(EVIDENCE_COPY.link.typedNotAdded)).toHaveCount(0);
+  // The link is on the page a moment before the form hears that its request is over. A press in that moment is held, and
+  // the form asks for another: the test answers as a person does.
+  const saved = page.getByText(/^Saved as version 1 of this mitigation at /);
+  const pressAgain = form.getByText(MF.linkAddedSave);
   await form.getByRole('button', { name: MF.save }).click();
-  await expect(page.getByText(/^Saved as version 1 of this mitigation at /)).toBeVisible({ timeout: 15_000 });
+  await expect(saved.or(pressAgain)).toBeVisible({ timeout: 15_000 });
+  if (await pressAgain.isVisible()) await form.getByRole('button', { name: MF.save }).click();
+  await expect(saved).toBeVisible({ timeout: 15_000 });
   expect(sent).toHaveLength(1);
   expect(sent[0].evidenceIds).toEqual([id]);
 });
