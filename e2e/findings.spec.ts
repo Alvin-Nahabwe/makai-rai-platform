@@ -160,7 +160,7 @@ test('FR-FND-03 FR-FND-04 UX-16: on S-15 an assessor adds a mitigation, the owne
   await page.getByRole('button', { name: MF.save }).click();
   expect((await reply).status()).toBe(201);
   // Done closes the finding, so the refresh takes the "Saved as version 1" line away again, too soon to be sure of seeing
-  // it. What stays is the mitigation; the X-4 case below checks the line on a finding that stays open.
+  // it. What stays is the mitigation; the held Retry case below checks the line on a finding that stays open.
   await expect(page.getByText(`${MF.doneNothingAttached} Deployment stopped`)).toBeVisible();
 });
 
