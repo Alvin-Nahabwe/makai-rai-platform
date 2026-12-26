@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { repoFiles } from './helpers/repo-files';
 import {
   KIT, PAGE_ENTRY, bundledFiles, isBundled, entryBody, entryFiles, insteadOf, isKitSheet, read, resolveOf, resolveSpec, sheetsOfEntries,
-  sheetsOfPageEntry, specifiers,
+  pageEntryBody, sheetsOfPageEntry, specifiers,
 } from './helpers/kit-styles';
 
 /**
@@ -210,7 +210,7 @@ describe('NFR-PERF-02 L6-2: each styles entry is the one importer of the sheets 
 
   // The order is part of the rule: the page's sheets override the kit's (the answer cards' two columns on a phone).
   it('the question page\'s entry names the kit\'s record controls first, then the page\'s eighteen sheets in their order, and nothing else', () => {
-    const body = entryBody(read(PAGE_ENTRY), PAGE_ENTRY);
+    const body = pageEntryBody();
     expect(body.other).toEqual([]);
     expect(body.imports).toEqual(['@/components/ui/recordStyles',
       ...['workspace', 'route-line', 'stage-route', 'route-column', 'reading', 'OpenWorkList', 'QuestionContent', 'SavedArrival'].map((n) => `@/components/question/${n}.css`),

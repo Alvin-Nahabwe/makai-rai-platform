@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import type { Browser } from '@playwright/test';
 import type { Stage } from '../types/record';
 // The loopback guard: this file's config points the browser at makrai.org, which a Node-side request would really reach.
 import { test, expect } from './helpers/loopbackOnly';
@@ -36,6 +37,25 @@ const QUESTION_STYLESHEETS = 11;
 /** What the first test measured, for the second one: a failed test ends its worker, so a variable would be lost. */
 const MEASURED = 'test-results/question-page-transfer.json';
 
+/**
+ * Waits until pages load through nginx undisturbed. The config waits for the port, which Docker opens before nginx
+ * listens; about a second later the container's network card gets its address, and Chromium drops or never finishes
+ * what it is loading when the network changes. So the sign-in page has to load twice, three seconds apart.
+ */
+async function nginxSettled(browser: Browser, baseURL: string): Promise<void> {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    await expect(async () => {
+      await page.goto('/login', { timeout: 5_000 });
+      await page.waitForTimeout(3_000);
+      await page.goto('/login', { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+  } finally {
+    await context.close();
+  }
+}
+
 test.describe('the real content through nginx', () => {
   // Never by the project's name: were the project renamed, everything here would skip and the run stay green.
   test.skip(process.env.E2E_PERF_CONTENT !== '1', 'runs under playwright.perf-content.config.ts only (it sets E2E_PERF_CONTENT)');
@@ -54,9 +74,11 @@ test.describe('the real content through nginx', () => {
     const unanswered = await addProject(fx, { name: 'First visit' });
     const answered = await addProject(fx, { name: 'First visit' });
     const session = 'test-results/question-pages-owner.json';
+    await nginxSettled(browser, baseURL);
     await signInAndSave(browser, baseURL, fx.members.owner, session, '10.47.0.5', /^\/(orgs\/[^/]+\/dashboard)?$/);
 
     const over: string[] = [];
+    const otherSheets: string[] = [];
     const visit = async (projectId: string, stage: Stage, questionId: string | null, state: string): Promise<number> => {
       const stagePath = `/orgs/${fx.org.slug}/projects/${projectId}/stages/${stage}`;
       const path = questionId === null ? stagePath : `${stagePath}/questions/${questionId}`;
@@ -64,12 +86,14 @@ test.describe('the real content through nginx', () => {
       const shown = `${questionId ?? stage} (${state})`;
       const m = await measure(browser, baseURL, path, session, async (page) => {
         await expect(page.getByRole('heading', { level: 1 }), shown).toHaveText(heading);
+        // The answer's card is what the answered visit is for: without it the figure is the lighter page's.
+        if (state === 'answered') await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
       });
       expectRendered(m, path, path, shown, true);
       const bytes = m.total + (m.iconFetched ? 0 : ICON_BYTES);
       const sheets = Object.keys(m.parts).filter((f) => f.endsWith('.css')).length;
       console.log(`page=${shown} bytes=${bytes} budget=${BUDGET} files=${Object.keys(m.parts).length} stylesheets=${sheets} document=${m.parts[path]} icon=${m.parts[ICON_PATH] ?? 0}`);
-      if (questionId !== null) expect(sheets, `${shown}: stylesheets fetched`).toBe(QUESTION_STYLESHEETS);
+      if (questionId !== null && sheets !== QUESTION_STYLESHEETS) otherSheets.push(`${shown} ${sheets}`);
       if (bytes > BUDGET) over.push(`${shown} ${bytes}`);
       return bytes;
     };
@@ -87,7 +111,9 @@ test.describe('the real content through nginx', () => {
         reason: 'We check the share of missing fields and the error rate each month. The data manager looks, and the study lead decides.' });
       await visit(answered.id, stage, questionId, 'answered');
     }
-    expect(over, `pages over ${BUDGET} bytes`).toEqual([]);
+    // Both lists are read once every page is measured, so one new sheet cannot hide which pages are over.
+    expect.soft(over, `pages over ${BUDGET} bytes`).toEqual([]);
+    expect.soft(otherSheets, `question pages that did not fetch ${QUESTION_STYLESHEETS} stylesheets`).toEqual([]);
   });
 
   test('NFR-PERF-02: no question of the running content went unmeasured', () => {
