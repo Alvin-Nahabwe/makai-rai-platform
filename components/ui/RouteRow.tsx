@@ -8,7 +8,7 @@ import { tallyWords, UI_COPY } from '@/lib/ui/copy';
 import type { Tally } from '@/lib/ui/marks';
 import { TERM_DOES_NOT_APPLY, TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib/vocabulary/terms';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
-import './StatusMark.css';
+import './recordStyles';
 import './RouteRow.css';
 
 export type RouteRowStop = {

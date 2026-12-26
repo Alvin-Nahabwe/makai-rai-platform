@@ -739,7 +739,7 @@ describe('T3c: the fix round on T3b, the owner\'s 14:30 rulings and the routed i
   });
 
   it('review A A3-1: the host\'s style lives with its renderer, so every page that lists evidence draws it', () => {
-    expect(readFileSync('components/evidence/VersionEvidenceList.tsx', 'utf8')).toContain("import './VersionEvidenceList.css';");
+    expect(readFileSync('components/evidence/VersionEvidenceList.tsx', 'utf8')).toContain("import '@/components/question/workspaceStyles';");
     expect(readFileSync('components/evidence/VersionEvidenceList.css', 'utf8')).toMatch(/\.evidence-item__host\s*\{[^}]*color:\s*var\(--color-ink-muted\)/);
     expect(readFileSync('components/evidence/EvidenceBlock.css', 'utf8')).not.toContain('.evidence-item__host');
   });

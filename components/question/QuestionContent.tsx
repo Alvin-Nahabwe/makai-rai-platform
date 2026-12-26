@@ -4,7 +4,7 @@ import { Definition, Term } from '@/components/ui/Definition';
 import { Icon } from '@/components/ui/Icon';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { TERM_RISK_AREA } from '@/lib/vocabulary/terms';
-import './QuestionContent.css';
+import '@/components/question/workspaceStyles';
 
 export type QuestionContentProps = {
   question: LoadedQuestion;

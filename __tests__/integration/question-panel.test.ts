@@ -65,6 +65,26 @@ describe('loadQuestionPanel', () => {
     expect(w.question.expectedPractice).toBe(w.runningQuestion.expectedPractice);
   });
 
+  // React writes an object it has already written as a reference, and two equal objects twice.
+  it('NFR-PERF-02: sends one question object when the answer was given under the running version', async () => {
+    const none = await panel('assessor', 'Q-PP-01');
+    expect(none.question).toBe(none.runningQuestion);
+    await addDecision(fx, project.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId: c1.contentVersionId, status: 'done' });
+    const same = await panel('assessor', 'Q-PP-01');
+    expect(same.current?.versionNumber).toBe(1);
+    expect(same.question).toBe(same.runningQuestion);
+  });
+
+  it('FR-CNT-07 NFR-PERF-02: keeps the answered wording, as an object of its own, when the answer is older', async () => {
+    const before = await panel('assessor', 'Q-PP-01');
+    await addDecision(fx, project.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId: c1.contentVersionId, status: 'done' });
+    await useFixtureContent('0.0.2-fixture');
+    const d = await panel('assessor', 'Q-PP-01');
+    expect(d.question).not.toBe(d.runningQuestion);
+    expect(d.question).toEqual(before.runningQuestion);
+    expect(d.runningQuestion).not.toEqual(before.runningQuestion);
+  });
+
   it('FR-DEC-10 UX-10: Same as my last save comes from the viewer\'s newest save in this project only', async () => {
     const empty = await panel('assessor', 'Q-PP-02');
     expect(empty.lastOwnSaveDate).toBeNull();

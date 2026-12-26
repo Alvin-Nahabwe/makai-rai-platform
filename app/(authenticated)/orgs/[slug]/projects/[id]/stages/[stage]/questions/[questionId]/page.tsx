@@ -38,7 +38,7 @@ import { loadStagePage, type StagePageData } from '@/lib/question/stagePage';
 import { SavedArrival, savedArrivalFor } from '@/components/question/SavedArrival';
 import { loadSavedCurrent, savedParam } from '@/lib/question/savedArrival';
 import { isStageFilter, STAGE_TITLE } from '@/lib/question/stageList';
-import '@/components/question/workspace.css';
+import '@/components/question/workspaceStyles';
 
 const Q = QUESTION_COPY;
 

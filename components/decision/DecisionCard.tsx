@@ -14,7 +14,7 @@ import { UI_COPY } from '@/lib/ui/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { canWithdrawVersion } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
-import './DecisionCard.css';
+import '@/components/question/workspaceStyles';
 
 const C = QUESTION_COPY.current;
 

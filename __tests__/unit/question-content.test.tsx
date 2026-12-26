@@ -71,7 +71,7 @@ describe('QuestionContent', () => {
     expect(html).toMatch(/<details class="question-content__ways" id="suggestions"><summary class="question-content__ways-summary"><svg class="ui-icon"[^>]*>[\s\S]*?<\/svg>Ways teams address this \(3\)<\/summary><div class="question-content__ways-list"><p>the list<\/p><\/div><\/details>/);
     expect(html.match(/<details/g)).toHaveLength(1);
     const css = readFileSync('components/question/QuestionContent.css', 'utf8');
-    expect(readFileSync('components/question/QuestionContent.tsx', 'utf8')).toContain("import './QuestionContent.css';");
+    expect(readFileSync('components/question/QuestionContent.tsx', 'utf8')).toContain("import '@/components/question/workspaceStyles';");
     expect(css).toMatch(/\.question-content__ways-summary \{[^}]*min-block-size: 44px;[^}]*color: var\(--color-link\);[^}]*text-decoration: underline;/);
     // The focus ring is the global :focus-visible rule's, never taken away here.
     expect(css).not.toMatch(/outline: none|outline: 0/);

@@ -7,7 +7,7 @@ import { QUESTION_COPY } from '@/lib/question/copy';
 import type { QuestionOpenWork } from '@/lib/question/openWork';
 import { TERM_FINDING, TERM_MITIGATION } from '@/lib/vocabulary/terms';
 import { ReadingDefinition } from './ReadingDefinition';
-import './OpenWorkList.css';
+import '@/components/question/workspaceStyles';
 
 export type OpenWorkListProps = { work: QuestionOpenWork; orgSlug: string; projectId: string };
 

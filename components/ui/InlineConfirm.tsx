@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { revealFocused, revealOpened } from '@/components/ui/revealInView';
 import { useHydrated } from '@/lib/client/useHydrated';
 import { UI_COPY } from '@/lib/ui/copy';
-import './InlineConfirm.css';
+import './recordStyles';
 
 export interface InlineConfirmProps {
   /** What is being acted on, for example "Data card v1". */

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import type { OrgRole } from '@prisma/client';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { failOnDialog } from './helpers/dialogs';
@@ -38,6 +38,17 @@ function seatFor(info: TestInfo, n: number): Seat {
 }
 
 const isEvidencePost = (r: { request(): { method(): string }; url(): string }) => r.request().method() === 'POST' && /\/evidence$/.test(new URL(r.url()).pathname);
+/**
+ * Presses Save mitigation once and waits for what a save leaves behind: the server's 201 and the form closed. The line
+ * "Saved as version 1 of this mitigation" is no proof here. A Done mitigation closes the finding, and the page's refresh
+ * then takes the line away, sometimes between two of Playwright's looks. e2e/findings.spec.ts checks the line on a finding that stays open.
+ */
+async function saveMitigation(page: Page, form: Locator): Promise<void> {
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/mitigations$/.test(new URL(r.url()).pathname));
+  await form.getByRole('button', { name: FINDINGS_COPY.mitigationForm.save }).click();
+  expect((await reply).status()).toBe(201);
+  await expect(form).toHaveCount(0);
+}
 const isDecisionPost = (r: { method(): string; url(): string }) => r.method() === 'POST' && /\/decisions$/.test(new URL(r.url()).pathname);
 const SAVED_V1 = new RegExp(`^${savedLine('.+', 1, '.+')}$`);
 
@@ -435,8 +446,7 @@ test('B3 neighbour: the mitigation form: Save mitigation pressed while a link is
   await expect(page.getByRole('button', { name: EVIDENCE_COPY.removeNamed(LINK) })).toBeVisible();
   await expect(holdCard).toHaveText(MF.linkAddedSave);
   expect(sent).toEqual([]);
-  await form.getByRole('button', { name: MF.save }).click();
-  await expect(page.getByText(/^Saved as version 1 of this mitigation at /)).toBeVisible({ timeout: 15_000 });
+  await saveMitigation(page, form);
   expect(sent).toHaveLength(1);
   expect([...sent[0].evidenceIds].sort()).toEqual([first, second].sort());
 });
@@ -508,8 +518,10 @@ test('B3 neighbour: the mitigation form: an address typed and never added stops 
   const { id } = (await (await reply).json()) as { id: string };
   await expect(form.getByRole('button', { name: EVIDENCE_COPY.removeNamed(LINK) })).toBeVisible();
   await expect(form.getByText(EVIDENCE_COPY.link.typedNotAdded)).toHaveCount(0);
-  await form.getByRole('button', { name: MF.save }).click();
-  await expect(page.getByText(/^Saved as version 1 of this mitigation at /)).toBeVisible({ timeout: 15_000 });
+  // The link is drawn a moment before the form hears that its request is over, and a press in that moment is held. The
+  // form's draft holds the link from the moment it has heard, so one press saves from here on.
+  await expect.poll(async () => (await draftValues(page)).join()).toContain(id);
+  await saveMitigation(page, form);
   expect(sent).toHaveLength(1);
   expect(sent[0].evidenceIds).toEqual([id]);
 });
@@ -720,8 +732,7 @@ test('R3 J2 (probe P5): the mitigation form: Done with one link as its only evid
   await expect(holdCard).toHaveText(MF.linkAddedSave);
   await expect(form.getByText(FINDINGS_COPY.fields.closureNote)).toHaveCount(0);
   expect(sent).toEqual([]);
-  await form.getByRole('button', { name: MF.save }).click();
-  await expect(page.getByText(/^Saved as version 1 of this mitigation at /)).toBeVisible({ timeout: 15_000 });
+  await saveMitigation(page, form);
   expect(sent).toHaveLength(1);
   expect(sent[0].evidenceIds).toEqual([id]);
 });
