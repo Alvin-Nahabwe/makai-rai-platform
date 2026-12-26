@@ -315,6 +315,115 @@ code, instruction reference, date. For a file leave the field empty and use the 
 typed field use the table `issued_documents` and the field `typedFields.` followed by the field id. Put
 double quotes round a value that holds a comma. No empty lines.
 
+### 4.1b Save the list of access that was taken away
+
+The backup also holds every account, membership and role as it was when it was taken. Restoring it gives a
+deleted account its name, address and password back, lets in the people who were deactivated or removed since,
+gives a member whose role was lowered the higher one, and makes an invitation link that was used or cancelled
+work again. 4.4c takes all of that away again, from a list that only the old database has. The list holds
+account, organisation and invitation ids and roles, and no name, address or password:
+
+```bash
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+test -s /srv/makrai/access-before-restore.csv || ( umask 077; docker exec -i docker-postgres-1 psql -q -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f - > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv ) <<'SQL'
+copy (
+  select 'account_deleted' as kind, '' as org, u."id" as id, '' as value from users u where u."email" = 'deleted-' || u."id" || '@invalid'
+  union all select 'account_inactive', '', u."id", '' from users u where not u."isActive" and u."email" <> 'deleted-' || u."id" || '@invalid'
+  union all select distinct 'member_gone', e."orgId", e."targetUserId", '' from organisation_events e
+    where e."action" in ('member_removed', 'member_left')
+      and not exists (select 1 from memberships m where m."orgId" = e."orgId" and m."userId" = e."targetUserId")
+  union all select 'member_role', m."orgId", m."userId", m."role"::text from memberships m
+  union all select 'invitation_closed', i."orgId", i."id", '' from invitations i where i."status" <> 'pending'
+  union all select 'administrator', '', u."id", '' from users u where u."role" = 'admin' and u."isActive"
+  order by 1, 2, 3
+) to stdout with (format csv, header);
+SQL
+ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
+```
+
+It prints the file with its date, then the number of lines, one of which is the header. `1` means that the
+database it read has no accounts, so nothing was saved: delete the file and find the right database. The command never
+replaces a list that is there, so when you start section 4 again the first list stays, which is the right one.
+The date must be from this restore: a list left from an earlier restore has to be deleted and the command run
+again. If it prints an error and the old database is still running, stop: do not go to 4.2 until the list is
+saved.
+
+If the purpose of this restore is to undo some of these changes, such as members removed by mistake, delete
+their lines from the file before 4.4c, and keep its first line.
+
+**If the old database is lost but the server is not, and there is no list yet**, make the list from the
+application's log. A list from the old database says more than the log can, so the command does not replace a
+list that is there. The log is kept for 90 days, or less if it reaches 2 GB (`deployment.md` 7.3). Type the date
+and time of the backup that you are about to restore; they are in its file name, `makrai-YYYYMMDD-HHMMSS`:
+
+```bash
+read -r -p 'Backup taken at (YYYY-MM-DD HH:MM): ' SINCE
+```
+
+```bash
+test -s /srv/makrai/access-before-restore.csv || ( umask 077; set -o pipefail; journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since "$SINCE" -o cat | python3 -I -c '
+import csv, json, sys
+rows, read, first = {}, 0, None
+for line in sys.stdin:
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    if not isinstance(e, dict) or "event" not in e:
+        continue
+    read, first = read + 1, first or e.get("timestamp") or e.get("at")
+    d = e.get("details") or {}
+    did = (e["event"], d.get("action"))
+    if e["event"] == "ACCOUNT_DELETED":
+        rows["account_deleted", "", e["userId"]] = ""
+    elif did == ("ADMIN_ACTION", "deactivate"):
+        rows["account_inactive", "", d["targetUserId"]] = ""
+    elif did == ("ADMIN_ACTION", "reactivate"):
+        rows.pop(("account_inactive", "", d["targetUserId"]), None)
+    elif did == ("ORG_MEMBER_ACTION", "remove"):
+        rows["member_gone", d["orgId"], d["targetUserId"]] = ""
+    elif did == ("ORG_MEMBER_ACTION", "leave"):
+        rows["member_gone", d["orgId"], e["userId"]] = ""
+    elif did == ("ORG_MEMBER_ACTION", "role_change"):
+        rows["member_role", d["orgId"], d["targetUserId"]] = d["role"]
+if not read:
+    sys.exit("no line of the application in the log")
+rows["from_log", "", ""] = ""
+print(read, "log lines read, the first of", first, file=sys.stderr)
+out = csv.writer(sys.stdout, lineterminator="\n")
+out.writerow(["kind", "org", "id", "value"])
+out.writerows([*k, v] for k, v in sorted(rows.items()))
+' > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv )
+ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
+```
+
+It says how many log lines it read and the time (UTC) of the first. If you typed a wrong time, delete the file
+and run both commands again: a second run alone changes nothing. If you typed the right one and the first line
+is much later than the backup, the log no longer reaches back to it, and what was taken away in between is not
+in the list: tell the platform owner before 4.4c. `no line of the application in the log` means that no list was
+made. Run both commands again as root: `journalctl` prints no error for an account that may not read the
+journal.
+
+The log says less than the database did, and four things follow:
+
+- It does not say who accepted an invitation. 4.4c therefore closes every invitation that was open in the
+  backup, and names the organisations whose owners have to send theirs again.
+- Somebody who was removed and then invited back since the backup is removed again, and has to be invited once
+  more.
+- Somebody who tried to delete their account and was refused, because an organisation would have been left with
+  no owner, may already have left their other organisations. No log line says so.
+- It does not say who the platform administrator is. If the role was handed over since the backup, tell the
+  platform owner before 4.5.
+
+After 4.6, ask the owners of each organisation to check their list of members.
+
+**If the server is lost too**, nothing records what was taken away after the newest backup, which is normally
+less than a day old. Restore the newest backup if you can. There is then no list: skip 4.4c. If you must restore
+an older one, restore the newest first as far as 4.3, run the first command of this step on it, start again at
+4.2 with the older one, and run 4.4c. Whichever you restore, after 4.6 ask the owners of each organisation to
+check their list of members and their open invitations.
+
 ### 4.2 Drop and recreate the database
 
 ```bash
@@ -574,6 +683,114 @@ off the server"; it grows by the number repeated) and remove the file of 4.1a:
 rm /srv/makrai/erasures-before-restore.csv
 ```
 
+### 4.4c Take away the access that was taken away before
+
+After any restore for which 4.1b made a list, and before 4.5: until this has run, people who deleted their
+account, were deactivated or removed, or left, can sign in or open records again. It uses the list of 4.1b, in one
+transaction, and ends every session, so everybody has to sign in again:
+
+```bash
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+test -s /srv/makrai/access-before-restore.csv && {
+cat <<'SQL'
+create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'from_log')), org text, id text, value text);
+copy listed from stdin with (format csv, header match);
+SQL
+sed -e '$a\' /srv/makrai/access-before-restore.csv
+printf '\\.\n'
+cat <<'SQL'
+do $$ begin
+  if not exists (select 1 from users where "role" = 'admin' and "isActive") then raise exception 'this backup has no active platform administrator'; end if;
+end $$;
+create temp table why as select 'Repeated after a backup was restored' as reason, (select "id" from users where "role" = 'admin' and "isActive") as admin;
+create temp table gone as select m."orgId" as org, m."userId" as id from memberships m where exists (select 1 from listed l
+  where (l.kind = 'member_gone' and l.org = m."orgId" and l.id = m."userId") or (l.kind = 'account_deleted' and l.id = m."userId"));
+create temp table scrub as select u."id" as id from users u where u."role" <> 'admin' and u."email" <> 'deleted-' || u."id" || '@invalid'
+  and exists (select 1 from listed l where l.kind = 'account_deleted' and l.id = u."id");
+create temp table idle as select u."id" as id from users u where u."role" <> 'admin' and u."isActive"
+  and exists (select 1 from listed l where l.kind = 'account_inactive' and l.id = u."id");
+create temp table shut as select i."id" as id, i."orgId" as org from invitations i where i."status" = 'pending'
+  and exists (select 1 from listed l where l.kind = 'from_log' or (l.kind = 'invitation_closed' and l.id = i."id"));
+
+update invitations i set "status" = 'revoked' from shut s where i."id" = s.id;
+delete from memberships m using gone g where m."orgId" = g.org and m."userId" = g.id;
+insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action", "targetUserId", "reason")
+  select gen_random_uuid()::text, g.org, w.admin, 'platform_admin', 'member_removed', g.id, w.reason from gone g, why w;
+select admin_set_account_active(w.admin, o.id, false, w.reason, array(select m."orgId" from memberships m where m."userId" = o.id)) from idle o, why w \g /dev/null
+update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Deleted user', "passwordHash" = '!', "isActive" = false,
+  "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
+update users set "sessionEpoch" = "sessionEpoch" + 1000;
+
+create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
+  join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId"
+  where m."role" < (case when l.kind = 'member_role' then l.value::"OrgRole" end);
+update memberships m set "role" = c.role::"OrgRole" from lowered c where m."id" = c.id;
+create temp table ownerless as select o."id" as org from organizations o where o."deletedAt" is null and not exists (
+  select 1 from memberships m join users u on u."id" = m."userId" where m."orgId" = o."id" and m."role" = 'owner' and u."isActive");
+create temp table heir as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was from memberships m
+  join ownerless o on o.org = m."orgId" join users u on u."id" = m."userId" and u."isActive"
+  join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId" and l.value = 'owner';
+update memberships m set "role" = 'owner' from heir h where m."id" = h.id;
+insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action", "targetUserId", "reason", "previousValue")
+  select gen_random_uuid()::text, c.org, w.admin, 'platform_admin', 'member_role_changed', c.member, w.reason, c.was
+  from (select org, member, was from lowered union all select org, member, was from heir) c, why w;
+
+select 'lines listed', count(*) from listed;
+select 'accounts deleted again', count(*) from scrub;
+select 'accounts deactivated again', count(*) from idle;
+select 'memberships ended again', count(*) from gone;
+select 'roles lowered again', count(*) from lowered;
+select 'owners put back', count(*) from heir;
+select 'invitations closed again', count(*) from shut;
+select 'invitations to send again', s.org, count(*) from shut s where exists (select 1 from listed where kind = 'from_log') group by 2 order by 2;
+select 'no active owner', o.org from ownerless o where not exists (select 1 from heir h where h.org = o.org) order by 2;
+select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
+  where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
+select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
+SQL
+} | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
+```
+
+`lines listed` must be one less than the number that `wc -l /srv/makrai/access-before-restore.csv` prints. The
+other counts are what the backup had brought back; `0` is normal when nothing of that kind changed since.
+
+An error means that nothing was changed: find the cause before 4.5. If it is about `organisation_events`, the
+release you returned to is older than v0.6.0; if it says `this backup has no active platform administrator`, no
+account can be named for the changes. In both cases do not start the application, and ask the platform owner. An
+error about the header or a check constraint means that the file was damaged by an edit. No output at all means
+that the list is missing or empty: go back to 4.1b.
+
+- `no active owner` names an organisation that nobody can manage. The person who took it over probably joined
+  after the backup was taken. After 4.5, as the platform administrator, open that organisation and use "Send a
+  new owner invitation", with the reference of the organisation's written request. The line also appears for an
+  organisation that had no active owner before.
+- `other administrator` gives two account ids: the platform administrator in this backup, then the one in the old
+  database. The role was handed over since. Do not start the application until the platform owner has had the
+  handover repeated. `not repeated` means the same for an administrator who was deleted or deactivated after
+  the handover: once it has been repeated, run 4.4c again.
+- `invitations to send again` appears when the list came from the log. It names an organisation and how many of
+  its invitations were closed. After 4.6, ask its owners to send again those that are still wanted. If
+  `no active owner` names it too, there is nobody to ask: do what that line says.
+- The settings of each organisation list the removals, role changes and deactivations of its members under
+  today's date, as made by the MAK-AI administrator, with the reason "Repeated after a backup was restored".
+- What was given since the backup is lost with everything else that was done since: a role that was raised, a
+  person who joined, an account that was made active again. It has to be given again.
+- Passwords go back too (D-584). Somebody who changed their password since the backup has to sign in with the old
+  one, or use "Forgot your password?". The platform administrator cannot use that link and needs the old password.
+
+Then clear away the old rows, which still hold the names and addresses:
+
+```bash
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'vacuum'
+```
+
+When 4.6 is done, remove the list:
+
+```bash
+rm /srv/makrai/access-before-restore.csv
+```
+
 ### 4.5a On a fresh cluster — give each role its password
 
 The `LOGIN` roles created in 4.2a have no password, so the application still
@@ -827,4 +1044,5 @@ with the backup. Re-run the test by hand after the next 00:00 backup to confirm.
 | Restore test          | `sudo -u <operator> /usr/local/bin/makrai-restore-test.sh` then `tail -n 1 /srv/makrai/restore-test.log`                |
 
 The Restore line is step 4.3 alone. A real restore follows the whole of section 4, which stops the
-application first and repeats the erasures (4.4b) before it starts again.
+application first, and repeats the erasures (4.4b) and takes away the access that ended since the backup (4.4c)
+before it starts again.

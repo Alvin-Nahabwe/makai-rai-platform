@@ -1,0 +1,26 @@
+Command block: 1bd6df6b79753e29
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-26 (UTC)
+Where: rehearsal stack, a private /srv with a made-up .env
+Input: made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them
+Exit: 0
+Command:
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+test -s /srv/makrai/access-before-restore.csv || ( umask 077; docker exec -i docker-postgres-1 psql -q -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f - > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv ) <<'SQL'
+copy (
+  select 'account_deleted' as kind, '' as org, u."id" as id, '' as value from users u where u."email" = 'deleted-' || u."id" || '@invalid'
+  union all select 'account_inactive', '', u."id", '' from users u where not u."isActive" and u."email" <> 'deleted-' || u."id" || '@invalid'
+  union all select distinct 'member_gone', e."orgId", e."targetUserId", '' from organisation_events e
+    where e."action" in ('member_removed', 'member_left')
+      and not exists (select 1 from memberships m where m."orgId" = e."orgId" and m."userId" = e."targetUserId")
+  union all select 'member_role', m."orgId", m."userId", m."role"::text from memberships m
+  union all select 'invitation_closed', i."orgId", i."id", '' from invitations i where i."status" <> 'pending'
+  union all select 'administrator', '', u."id", '' from users u where u."role" = 'admin' and u."isActive"
+  order by 1, 2, 3
+) to stdout with (format csv, header);
+SQL
+ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
+Output:
+-rw------- 1 root root 1406 Dec 26 09:12 /srv/makrai/access-before-restore.csv
+17 /srv/makrai/access-before-restore.csv

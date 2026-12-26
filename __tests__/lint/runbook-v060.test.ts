@@ -659,6 +659,21 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(flat(section('### 9.3'))).toContain('its 4.4b repeats the erasures that BACKUP does not have');
   });
 
+  it('D-582: a restore saves who lost access before the database is dropped and takes it away again before the application starts', () => {
+    const t = readFileSync('docs/runbooks/backup-restore.md', 'utf8');
+    const order = ['### 4.1b Save the list of access that was taken away', '### 4.2 Drop and recreate the database', '### 4.4b Repeat the erasures',
+      '### 4.4c Take away the access that was taken away before', '### 4.5 Restart the application'].map((h) => {
+      expect(t.split(h), `one heading ${h}`).toHaveLength(2);
+      return t.indexOf(h);
+    });
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // runbook-access-after-restore.test.ts runs the commands of both steps; the address and the name are the application's own.
+    const identity = readFileSync('lib/data/identity.ts', 'utf8');
+    expect(identity).toContain('deleted-${');
+    expect(identity).toContain("DELETED_USER_NAME = 'Deleted user'");
+    expect(flat(section('### 9.3'))).toContain('Its 4.1b and 4.4c do the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken');
+  });
+
   it('NFR-MNT-06: the check after a restore asks the address that reads the database, not one that answers without it', () => {
     // `/` answers 307 with the database stopped; `/api/health` answers 503 (app/api/health/route.ts).
     const t = readFileSync('docs/runbooks/backup-restore.md', 'utf8');

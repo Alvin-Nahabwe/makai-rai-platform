@@ -1992,7 +1992,8 @@ taken is lost for good**. Do 9.2 first, so that the checkout and `.env` are PREV
 
 4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Its 4.1a saves the list of
    erasures before the database is dropped, its 4.4 then runs PREV's migrator against the
-   restored database, and its 4.4b repeats the erasures that BACKUP does not have.
+   restored database, and its 4.4b repeats the erasures that BACKUP does not have. Its 4.1b and 4.4c do
+   the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken.
 5. After **any** restore, whichever backup it was, check the application role's DELETE on
    `memberships` before the application takes traffic (backup-restore.md 4.4a is the same check). A
    backup taken during an application rollback (9.5) carries the REVOKE, and restoring it brings

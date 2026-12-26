@@ -1,0 +1,45 @@
+Command block: 61c70f23bb40a21a
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-26 (UTC)
+Where: rehearsal stack, a private /srv with a made-up .env
+Input: the old database gone; made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them. A stand-in named journalctl printed that application container's own output since the time asked for
+Exit: 0
+Command:
+test -s /srv/makrai/access-before-restore.csv || ( umask 077; set -o pipefail; journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since "$SINCE" -o cat | python3 -I -c '
+import csv, json, sys
+rows, read, first = {}, 0, None
+for line in sys.stdin:
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    if not isinstance(e, dict) or "event" not in e:
+        continue
+    read, first = read + 1, first or e.get("timestamp") or e.get("at")
+    d = e.get("details") or {}
+    did = (e["event"], d.get("action"))
+    if e["event"] == "ACCOUNT_DELETED":
+        rows["account_deleted", "", e["userId"]] = ""
+    elif did == ("ADMIN_ACTION", "deactivate"):
+        rows["account_inactive", "", d["targetUserId"]] = ""
+    elif did == ("ADMIN_ACTION", "reactivate"):
+        rows.pop(("account_inactive", "", d["targetUserId"]), None)
+    elif did == ("ORG_MEMBER_ACTION", "remove"):
+        rows["member_gone", d["orgId"], d["targetUserId"]] = ""
+    elif did == ("ORG_MEMBER_ACTION", "leave"):
+        rows["member_gone", d["orgId"], e["userId"]] = ""
+    elif did == ("ORG_MEMBER_ACTION", "role_change"):
+        rows["member_role", d["orgId"], d["targetUserId"]] = d["role"]
+if not read:
+    sys.exit("no line of the application in the log")
+rows["from_log", "", ""] = ""
+print(read, "log lines read, the first of", first, file=sys.stderr)
+out = csv.writer(sys.stdout, lineterminator="\n")
+out.writerow(["kind", "org", "id", "value"])
+out.writerows([*k, v] for k, v in sorted(rows.items()))
+' > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv )
+ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
+Output:
+33 log lines read, the first of 2026-12-26T06:11:15.017Z
+-rw------- 1 root root 408 Dec 26 09:13 /srv/makrai/access-before-restore.csv
+7 /srv/makrai/access-before-restore.csv

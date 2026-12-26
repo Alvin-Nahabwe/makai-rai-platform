@@ -32,7 +32,7 @@ const LIST_ANSWER = sqlFrom(DEPLOYMENT, 'select v."versionNumber", v."id" from d
 const ERASE_ANSWER = sqlFrom(DEPLOYMENT, `select v."versionNumber", v."id", erase_text_field(`);
 const LIST_FINDING = sqlFrom(DEPLOYMENT, 'select x.tbl, k.field, x.record, x.n, x.id');
 const ERASE_RECORD = sqlFrom(DEPLOYMENT, `select v."id", erase_text_field(v."orgId", :'table'`);
-const LISTED_TABLE = sqlFrom(RESTORE, 'create temp table listed');
+const LISTED_TABLE = sqlFrom(RESTORE, 'create temp table listed (org text, tbl text');
 const REPEAT = sqlFrom(RESTORE, 'do $$\ndeclare', '$$;');
 
 type Listed = { org: string; tbl: string; row_id: string; field: string | null; code: string; ref: string; at: string };
