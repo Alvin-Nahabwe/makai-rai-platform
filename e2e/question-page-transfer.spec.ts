@@ -99,8 +99,10 @@ test.describe('the real content through nginx', () => {
       const sheets = Object.keys(m.parts).filter((f) => f.endsWith('.css')).length;
       console.log(`page=${shown} bytes=${bytes} budget=${BUDGET} files=${Object.keys(m.parts).length} stylesheets=${sheets} document=${m.parts[path]} letter_files_not_counted=${letterBytes} icon=${m.parts[ICON_PATH] ?? 0}`);
       if (questionId !== null && sheets !== QUESTION_STYLESHEETS) otherSheets.push(`${shown} ${sheets}`);
-      // Without these files that visit is the plain page again, and shows nothing about the name.
+      // They are left out for what people type. Where names and answer are plain, the page's own words fetched them, and
+      // every visitor pays. Where the name holds such letters, a visit without the files shows nothing about the name.
       if (state === 'other letters') expect.soft(letterBytes, `${shown}: the font files its name needs`).toBeGreaterThan(0);
+      else expect.soft(letterBytes, `${shown}: font files that the page's own words need`).toBe(0);
       if (bytes > BUDGET) over.push(`${shown} ${bytes}`);
       return bytes;
     };

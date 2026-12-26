@@ -8,10 +8,10 @@
  */
 const LETTER_FILES = ['overpass_latin_rest', 'overpass_latin_ext_common', 'overpass_latin_ext_rest'];
 
-/** Whether a path is one of those files as the build names it: the source file's name, then a dot or a dash and a hash. */
+/** Whether a path is one of those files as the build names it: the source file's name, a dot and a hash. */
 export function isLetterFile(path: string): boolean {
   const file = path.split('/').pop()!;
-  return file.endsWith('.woff2') && LETTER_FILES.some((name) => file.startsWith(`${name}.`) || file.startsWith(`${name}-`));
+  return file.endsWith('.woff2') && LETTER_FILES.some((name) => file.startsWith(`${name}.`));
 }
 
 /** The bytes of those files in one visit, headers included, from the bytes by path (`Measured.parts`). */
