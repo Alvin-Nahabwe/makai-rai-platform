@@ -34,7 +34,7 @@ import { PRODUCT_NAME } from '@/lib/ui/title';
 import { BusySubmitDemo, DateStates, DecidedOnDemo, ErrorSummaryDemo, InPlaceDemo, ReasonDemo, StatusDemo, TextAreaStates } from './FormDemos';
 import { DialogDemo, InlineConfirmDemo, LongDialogDemo, StatusRegionDemo } from './FeedbackDemos';
 import { SavedDemo } from './SavedDemo';
-import '@/components/decision/DecisionFields.css';
+import '@/components/question/workspaceStyles';
 import { SortableTableDemo } from './StructureDemos';
 
 /**

@@ -5,7 +5,7 @@ import { nextApplyingId, stageFilterSet } from '@/lib/question/route';
 import { STAGE_TITLE, type StageFilter } from '@/lib/question/stageList';
 import type { StagePageData } from '@/lib/question/stagePage';
 import { QUESTION_COPY } from '@/lib/question/copy';
-import './route-column.css';
+import '@/components/question/workspaceStyles';
 
 /**
  * A mistake in the calling page (components/ui/Table.tsx's rule): outside production it throws, so a test or the

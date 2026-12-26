@@ -135,10 +135,12 @@ export async function loadQuestionPanel(
   const at = ordered.findIndex((q) => q.id === p.questionId);
   const archived = read.project.archivedAt !== null;
   const formerDeciders = formerDecidersOf(history.slice(1));
+  // One object for both when the versions are the same: React writes an object it has already written as a reference.
+  const shown = withoutGapSentence(runningQuestion);
 
   return {
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
-    question: withoutGapSentence(answeredAgainst ?? runningQuestion), runningQuestion: withoutGapSentence(runningQuestion),
+    question: answeredAgainst === undefined ? shown : withoutGapSentence(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
     current, historyCount: history.length, seals, reasonCodes: [...running.reasonCodes],
     members: read.memberships

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingTier } from '@/types/content';
-import './TierWord.css';
+import '@/components/question/workspaceStyles';
 
 /**
  * A practice's tier as a word (feedback: "What is a must have? What is optional but good to have?"): "Must-have"

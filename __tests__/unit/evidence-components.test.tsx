@@ -265,7 +265,7 @@ describe('the evidence block and the version evidence list', () => {
     expect(html).not.toMatch(/style="/);
     const source = readFileSync('components/evidence/EvidenceBlockView.tsx', 'utf8');
     expect(source).not.toMatch(/import ['"]@\/components\/ui\/[^'"]+\.css['"]/);
-    expect(source).toContain("import './EvidenceBlock.css';");
+    expect(source).toContain("import '@/components/question/workspaceStyles';");
   });
   it('B#252 B#262 Q9: the help is one element in two lines, and a link refusal is announced under the address', () => {
     const html = view({ linkFormOpen: true, linkError: 'Not added. The connection was lost. Try again.' });

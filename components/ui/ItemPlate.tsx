@@ -3,7 +3,7 @@ import { ListLink } from '@/components/ui/ListLink';
 import { StatusMark } from '@/components/ui/StatusMark';
 import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
 import { UI_COPY } from '@/lib/ui/copy';
-import './StatusMark.css';
+import './recordStyles';
 import './ItemPlate.css';
 
 export type ItemPlateProps = {

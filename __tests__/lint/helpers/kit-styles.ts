@@ -124,18 +124,32 @@ export const ENTRY_NAME = /^components\/ui\/[A-Za-z]+Styles\.ts$/;
 /** The styles entries on disk. */
 export const entryFiles = (): string[] => repoFiles().filter((f) => ENTRY_NAME.test(f));
 
-/** What an entry's text holds once its comments are gone: each line `import './X';`, else the offending lines. */
-export function entryBody(src: string): { imports: string[]; other: string[] } {
+/**
+ * The question page's styles entry, the one entry outside the kit: the page's own sheets, which live in several folders,
+ * after the kit's record controls.
+ */
+export const PAGE_ENTRY = 'components/question/workspaceStyles.ts';
+
+const KIT_IMPORT = /^import\s+'(\.\/[A-Za-z][\w-]*(?:\.css)?)';$/;
+const PAGE_IMPORT = /^import\s+'(@\/components\/[a-z]+\/[A-Za-z][\w-]*(?:\.css)?)';$/;
+
+/**
+ * What an entry's text holds once its comments are gone: each line `import './X';`, else the offending lines. The page's
+ * entry names sheets of other folders, so its lines are `import '@/components/<folder>/X';` (pageEntryBody).
+ */
+export function entryBody(src: string, importLine = KIT_IMPORT): { imports: string[]; other: string[] } {
   const lines = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').split('\n').map((l) => l.trim()).filter(Boolean);
   const imports: string[] = [];
   const other: string[] = [];
   for (const line of lines) {
-    const m = /^import\s+'(\.\/[A-Za-z][\w-]*(?:\.css)?)';$/.exec(line);
+    const m = importLine.exec(line);
     if (m) imports.push(m[1]);
     else other.push(line);
   }
   return { imports, other };
 }
+
+export const pageEntryBody = () => entryBody(read(PAGE_ENTRY), PAGE_IMPORT);
 
 /** Each kit sheet a styles entry names, with that entry (the one importer lint (b) allows it). */
 export function sheetsOfEntries(): Map<string, string> {
@@ -147,6 +161,12 @@ export function sheetsOfEntries(): Map<string, string> {
     }
   }
   return sheetEntry;
+}
+
+/** Each sheet the question page's entry names itself, with that entry. */
+export function sheetsOfPageEntry(): Map<string, string> {
+  return new Map(pageEntryBody().imports.filter((spec) => spec.endsWith('.css'))
+    .map((spec) => [resolveSpec(PAGE_ENTRY, spec) as string, PAGE_ENTRY]));
 }
 
 /** What a file writes in place of an import of `sheet`. */

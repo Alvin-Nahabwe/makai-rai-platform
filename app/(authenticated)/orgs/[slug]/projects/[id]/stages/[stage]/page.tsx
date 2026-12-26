@@ -28,7 +28,7 @@ import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import { stageEndHref } from '@/lib/question/stageEndHref';
 import RememberProject from '@/components/layout/RememberProject';
-import '@/components/question/stage-route.css';
+import '@/components/question/workspaceStyles';
 
 
 export { loadStagePage } from '@/lib/question/stagePage';

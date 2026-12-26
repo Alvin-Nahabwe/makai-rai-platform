@@ -16,7 +16,7 @@ import { declaredDateFromParts } from '@/lib/decision/rules';
 import type { DecisionDraft } from '@/lib/question/draft';
 import type { DecisionVersionView } from '@/types/api';
 import type { ContentQuestion } from '@/types/content';
-import './ConflictView.css';
+import '@/components/question/workspaceStyles';
 
 const C = DECISION_FORM_COPY.conflict;
 

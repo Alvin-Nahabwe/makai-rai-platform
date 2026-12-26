@@ -2,16 +2,15 @@ import 'dotenv/config';
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 // The loopback guard: an image config runs this file, and a Node-side request there would reach the public makrai.org.
 import { test, expect } from './helpers/loopbackOnly';
 import { testDb } from '../__tests__/helpers/db';
 import { addProject, buildOrg } from '../__tests__/helpers/recordFixture';
-import { abortIfPendingBackground } from './helpers/pendingLinks';
-import { signInWith } from './helpers/session';
+import { signInAndSave } from './helpers/session';
 import type { PerfManifest } from '../scripts/load/seed-perf-fixture';
 import { closeOpenedContexts } from './helpers/contexts';
-import { isRouterPrefetch, prefetchSplit } from './helpers/prefetchSplit';
+import { expectRendered, measure, type Measured } from './helpers/firstVisit';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -90,14 +89,9 @@ async function invitedHeading(page: Page): Promise<void> {
  * not a flake to retry or a limit to raise.
  */
 /** The limits for the run in progress: the nginx config's project, or any other (the direct run). */
-const limits = () => (test.info().project.name === 'perf-nginx' ? LIMITS.nginx : LIMITS.direct);
-
-type Measured = {
-  landed: string; status: number; protocol: string; total: number; sizes: number; bodies: number; failed: string[];
-  abandonedPrefetches: number; fonts: string[]; redirectHops: number;
-  /** Bytes of the router's prefetch requests, left out of `total`; how many there were; any that were not router fetches. */
-  prefetchBytes: number; prefetches: number; prefetchesUnproven: string[];
-};
+const limits = () => (throughNginx() ? LIMITS.nginx : LIMITS.direct);
+/** Whether this run goes through nginx: the nginx config's project does, any other goes straight to `next start`. */
+const throughNginx = () => test.info().project.name === 'perf-nginx';
 
 /**
  * A POST from inside the signed-in context's page, so it goes through the browser's resolver (and, behind nginx, its
@@ -131,124 +125,11 @@ async function invitationPath(context: BrowserContext, slug: string, label: stri
   return `/invitations/${found[1]}`;
 }
 
-/**
- * Whether a failed request is a Link prefetch the browser aborted: `net::ERR_ABORTED`, and either the router's own
- * `next-router-prefetch` header or the `_rsc` query every router request carries. The same rule as
- * e2e/invitation-name-transfer.spec.ts; a spec file cannot be imported without running its tests.
- */
-function isAbandonedPrefetch(url: string, headers: Record<string, string>, errorText: string | undefined): boolean {
-  if (errorText !== 'net::ERR_ABORTED') return false;
-  return headers['next-router-prefetch'] !== undefined || new URL(url).searchParams.has('_rsc');
-}
-
-/**
- * Opens `path` in a fresh context and counts every byte it received for the page itself until the network was idle; the
- * router's prefetch requests are counted apart (`prefetchBytes`, e2e/helpers/prefetchSplit.ts). A request that failed,
- * other than a pending-link request this function aborted or a prefetch the browser abandoned, is returned in `failed`.
- */
-async function measure(browser: Browser, baseURL: string, path: string, storageState?: string,
-  check?: (page: Page) => Promise<void>): Promise<Measured> {
-  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState });
-  try {
-    const aborted = new Set<string>();
-    await context.route('**/*', async (route) => {
-      if (await abortIfPendingBackground(route)) aborted.add(route.request().url());
-      else await route.fallback();
-    });
-    const page = await context.newPage();
-    const cdp = await context.newCDPSession(page);
-    await cdp.send('Network.enable');
-    const urls = new Map<string, string>();
-    let protocol = 'unknown';
-    /** Bytes received so far by each request that has not finished: response headers, then each body chunk. */
-    const received = new Map<string, number>();
-    /** The count, with the router's prefetch requests counted apart. */
-    const split = prefetchSplit();
-    let redirectHops = 0;
-    cdp.on('Network.requestWillBeSent', (e) => {
-      urls.set(e.requestId, e.request.url);
-      // A redirect's own response is reported here, and loadingFinished then covers only the final hop.
-      if (e.redirectResponse) {
-        split.add(e.requestId, e.redirectResponse.encodedDataLength);
-        if (!split.isPrefetch(e.requestId)) redirectHops++;
-      }
-      split.sent(e.requestId, e.request.url, e.request.headers);
-    });
-    cdp.on('Network.responseReceived', (e) => {
-      received.set(e.requestId, (received.get(e.requestId) ?? 0) + e.response.encodedDataLength);
-      if (e.type === 'Document') protocol = e.response.protocol ?? 'unknown';   // the last document: a redirect's target, where there is one
-    });
-    cdp.on('Network.dataReceived', (e) => { received.set(e.requestId, (received.get(e.requestId) ?? 0) + e.encodedDataLength); });
-    cdp.on('Network.loadingFinished', (e) => { split.add(e.requestId, e.encodedDataLength); received.delete(e.requestId); });
-    // A request that ends without finishing still transferred what it received before it ended.
-    cdp.on('Network.loadingFailed', (e) => { split.add(e.requestId, received.get(e.requestId) ?? 0); received.delete(e.requestId); });
-    const sizes: Promise<{ body: number; headers: number }>[] = [];
-    page.on('requestfinished', (r) => {
-      if (isRouterPrefetch(r.headers())) return;   // counted apart, as above
-      sizes.push(r.sizes().then((s) => ({ body: s.responseBodySize, headers: s.responseHeadersSize })));
-    });
-    const failed: string[] = [];
-    let abandonedPrefetches = 0;
-    page.on('requestfailed', (r) => {
-      const errorText = r.failure()?.errorText;
-      if (aborted.has(r.url())) return;
-      if (isAbandonedPrefetch(r.url(), r.headers(), errorText)) abandonedPrefetches++;
-      else failed.push(`${r.url()} ${errorText ?? ''}`);
-    });
-    const res = await page.goto(path, { waitUntil: 'networkidle' });
-    if (!res) throw new Error(`${path}: the navigation returned no response`);
-    const landed = new URL(page.url()).pathname;
-    if (check) await check(page);
-    const each = await Promise.all(sizes);
-    const bodies = each.reduce((a, b) => a + b.body, 0);
-    const fonts = [...urls.values()].filter((u) => u.endsWith('.woff2')).map((u) => u.split('/').pop()!);
-    return { landed, status: res.status(), protocol, total: split.total(), sizes: bodies + each.reduce((a, b) => a + b.headers, 0),
-      bodies, failed, abandonedPrefetches, fonts, redirectHops, prefetchBytes: split.prefetchBytes(), prefetches: split.prefetches(),
-      prefetchesUnproven: split.unproven() };
-  } finally {
-    await context.close();
-  }
-}
-
-/** The checks every measurement passes before its bytes are compared: the page asked for, rendered, with nothing failed. */
-function expectRendered(m: Measured, path: string, expected: string, shown: string): void {
-  expect(m.landed, `${shown}: landed on the measured page, not /login`).toBe(expected);
-  expect(m.status, `${shown}: the document status (a not-found or error page renders at the same address)`).toBe(200);
-  expect(m.failed, `${shown}: requests that failed`).toEqual([]);
-  expect(m.total, `${shown}: CDP counted bytes`).toBeGreaterThan(0);
-  expect(m.total, `${shown}: CDP counted at least the bodies Playwright saw`).toBeGreaterThanOrEqual(m.bodies);
-  expect(m.prefetchesUnproven, `${shown}: requests left out that are not provably the router's prefetches`).toEqual([]);
-  // The nginx run measures what production serves, which is HTTP/2 (default.conf, `http2 on`).
-  if (test.info().project.name === 'perf-nginx') expect(m.protocol, `${shown}: the protocol through nginx`).toBe('h2');
-}
-
 /** `shown` is the route template where the address holds a token, so the log carries no live invitation token. */
 function report(shown: string, m: Measured, budget: number): void {
   console.log(`route=${shown} bytes=${m.total} budget=${budget} status=${m.status} protocol=${m.protocol} playwright_sizes=${m.sizes} bodies_only=${m.bodies}`
     + ` abandoned_prefetches=${m.abandonedPrefetches} redirect_hops=${m.redirectHops} fonts=${m.fonts.join(',')}`
     + ` prefetches=${m.prefetches} prefetch_bytes_not_counted=${m.prefetchBytes}`);
-}
-
-/** Signs `account` in on the form in a context of its own and saves its storage state at `path`. */
-async function signInAndSave(browser: Browser, baseURL: string, account: { email: string; password: string }, path: string,
-  clientIp: string, landsOn: RegExp): Promise<void> {
-  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, extraHTTPHeaders: { 'x-forwarded-for': clientIp } });
-  try {
-    const page = await context.newPage();
-    await page.goto('/login');
-    // A press before hydration posts the form natively and leaves the page on /login (seen on the first sign-in after nginx
-    // started), so session.ts's signInWith waits until the typed values survive hydration before it presses Sign in.
-    await signInWith(page, account.email, account.password);
-    try {
-      await page.waitForURL((u) => landsOn.test(u.pathname), { timeout: 15_000 });   // inside the hook's time, so the reason below is reported
-    } catch (e) {
-      const alert = await page.getByRole('alert').allTextContents();
-      throw new Error(`sign-in did not reach ${landsOn} (at ${new URL(page.url()).pathname}; alert: ${JSON.stringify(alert)}): ${String(e)}`);
-    }
-    await context.storageState({ path });
-  } finally {
-    await context.close();
-  }
 }
 
 test.afterAll(async () => {
@@ -290,7 +171,7 @@ test.describe('the signed-in budget', () => {
     for (const [path, budget] of [[s11, S11_BUDGET], [s12, S12_BUDGET]] as const) {
       const m = await measure(browser, baseURL, path, storageState);
       report(path, m, budget);
-      expectRendered(m, path, path, path);
+      expectRendered(m, path, path, path, throughNginx());
       expect(m.total, `${path} first-visit bytes`).toBeLessThanOrEqual(budget);
     }
   });
@@ -353,7 +234,7 @@ test.describe('the public budget', () => {
       // S-04 has its own limit, and /help has its own (223,000 B); every other page keeps 220,000.
       const budget = path.startsWith('/invitations/') ? S04_BUDGET : path === '/help' ? HELP_BUDGET : PUBLIC_BUDGET;
       report(shown, m, budget);
-      expectRendered(m, path, REDIRECTS_TO[path] ?? path, shown);
+      expectRendered(m, path, REDIRECTS_TO[path] ?? path, shown, throughNginx());
       if (m.total > budget) over.push(`${shown} ${m.total} (limit ${budget})`);
     }
     expect(over, 'public pages over their limits (220000 B; S-04 224000 B; /help 223000 B)').toEqual([]);
@@ -368,8 +249,8 @@ test.describe('the public budget', () => {
     const m = await measure(browser, baseURL, path, acceptancesState);
     const limit = limits().s05;
     report(path, m, limit);
-    expectRendered(m, path, path, path);
-    expect(m.total, `${path} first-visit bytes against the ${test.info().project.name === 'perf-nginx' ? 'production limit' : 'direct-run guard'}`).toBeLessThanOrEqual(limit);
+    expectRendered(m, path, path, path, throughNginx());
+    expect(m.total, `${path} first-visit bytes against the ${throughNginx() ? 'production limit' : 'direct-run guard'}`).toBeLessThanOrEqual(limit);
   });
 });
 
@@ -395,7 +276,7 @@ test.describe('S-04 with accented names, against the accepted risk', () => {
     // 243700 B through nginx on HTTP/2; 241500 B on the direct run as a regression guard (LIMITS).
     const limit = limits().s04Accented;
     report('/invitations/[token] (accented names)', m, limit);
-    expectRendered(m, path, path, '/invitations/[token] (accented names)');
+    expectRendered(m, path, path, '/invitations/[token] (accented names)', throughNginx());
     // The reason this case exists: the accented organisation name, set in Overpass, fetches that face's latin_rest file.
     expect(m.fonts.some((f) => /^overpass_latin_rest/.test(f)), `fonts: ${m.fonts.join(',')}`).toBe(true);
     const page = `measured ${m.total} B: ${m.total <= PUBLIC_BUDGET ? 'within the 220000 B budget' : `${m.total - PUBLIC_BUDGET} B over the 220000 B budget`}`;

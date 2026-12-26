@@ -17,7 +17,7 @@ import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { ContentQuestion } from '@/types/content';
 import type { SealRef } from '@/types/seal';
 import '@/components/ui/buttonStyles';
-import './reading.css';
+import '@/components/question/workspaceStyles';
 
 const C = QUESTION_COPY.current;
 const R = QUESTION_COPY.reading;
