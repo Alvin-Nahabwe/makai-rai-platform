@@ -1,8 +1,8 @@
 /**
- * NFR-PERF-02 for the question page (S-12): the font files that only some names and answers need are not part of its
- * limit. The font is four files (app/layout.tsx). Every page loads the first, which covers plain English letters. A
- * browser fetches one of the others when the page shows a character of its range, such as é, ± or ŋ in a project's name
- * or an answer, and then keeps it. The measurement reports their bytes beside the figure.
+ * NFR-PERF-02 for the question page (S-12): the font files that only some of what people type needs are not part
+ * of its limit. The font is four files (app/layout.tsx). Every page loads the first, which covers plain English letters. A
+ * browser fetches one of the others when the page shows a character of its range, such as é, ± or ŋ in a project's name,
+ * an answer or a mitigation, and then keeps it. The measurement reports their bytes beside the figure.
  *
  * The files are named one by one, so a font added later counts toward the limit until someone decides otherwise.
  */

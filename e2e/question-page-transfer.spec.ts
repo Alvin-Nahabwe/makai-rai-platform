@@ -2,11 +2,11 @@ import 'dotenv/config';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Browser } from '@playwright/test';
-import type { Stage } from '../types/record';
+import type { CalendarDate, Stage } from '../types/record';
 // The loopback guard: this file's config points the browser at makrai.org, which a Node-side request would really reach.
 import { test, expect } from './helpers/loopbackOnly';
 import { testDb } from '../__tests__/helpers/db';
-import { addDecision, addProject, buildOrg } from '../__tests__/helpers/recordFixture';
+import { addDecision, addFinding, addMitigationVersion, addProject, buildOrg } from '../__tests__/helpers/recordFixture';
 import { runningContent } from '../lib/content/loader';
 import { STAGE_TITLE } from '../lib/question/stageList';
 import { closeOpenedContexts } from './helpers/contexts';
@@ -21,11 +21,12 @@ test.afterEach(closeOpenedContexts);
  * at most 300,000 bytes on a first visit, through the production nginx configuration
  * (playwright.perf-content.config.ts). Every question is measured, not the longest by some rule: which page is
  * heaviest depends on how its words compress. The three heaviest are measured again with a saved answer, which adds the
- * answer's card, and again under a project whose name holds letters outside plain English.
+ * answer's card, under a project whose name holds letters outside plain English, and as a person who cannot answer sees
+ * them, with such letters in a mitigation.
  *
  * The figure is the page, its styles, scripts, fonts and images, headers included, in a browser with an empty cache. It
  * leaves out what the Next.js router fetches ahead for links (the requirement's own clause), so a browser's network
- * panel shows more. On a question page it also leaves out the font files that only some names and answers need
+ * panel shows more. On a question page it also leaves out the font files that only some of what people type needs
  * (e2e/helpers/letterFiles.ts), and prints their bytes beside it. A browser that did not fetch the site icon has its
  * weight added, because a person's browser does.
  */
@@ -37,6 +38,8 @@ const HEAVIEST = 3;
  * (__tests__/lint/kit-styles-entries.test.ts); fewer, that two were joined: set the new number.
  */
 const QUESTION_STYLESHEETS = 11;
+/** The visits whose page shows typed text with letters outside plain English: a project's name, a mitigation. */
+const TYPED_LETTERS = ['other letters', 'read-only'];
 /** What the first test measured, for the second one: a failed test ends its worker, so a variable would be lost. */
 const MEASURED = 'test-results/question-page-transfer.json';
 
@@ -72,14 +75,18 @@ test.describe('the real content through nginx', () => {
     const baseURL = test.info().project.use.baseURL!;
     const content = runningContent();
     const questions = [...content.questions.values()];
-    const fx = await buildOrg({ label: 'question-pages' });
+    const fx = await buildOrg({ label: 'question-pages',
+      text: (field, seq) => (field === 'what' ? `Check the Luganda word ŋŋanda in every record. ${seq}` : `Fixture ${field} ${seq}`) });
     // One name for both projects: it is on the page, so a different one would change the bytes compared.
     const unanswered = await addProject(fx, { name: 'First visit' });
     const answered = await addProject(fx, { name: 'First visit' });
     const lettered = await addProject(fx, { name: 'Santé y’eŋŋanda' });
+    const readOnly = await addProject(fx, { name: 'First visit' });
     const session = 'test-results/question-pages-owner.json';
+    const viewerSession = 'test-results/question-pages-viewer.json';
     await nginxSettled(browser, baseURL);
     await signInAndSave(browser, baseURL, fx.members.owner, session, '10.47.0.5', /^\/(orgs\/[^/]+\/dashboard)?$/);
+    await signInAndSave(browser, baseURL, fx.members.viewer, viewerSession, '10.47.0.6', /^\/(orgs\/[^/]+\/dashboard)?$/);
 
     const over: string[] = [];
     const otherSheets: string[] = [];
@@ -88,10 +95,11 @@ test.describe('the real content through nginx', () => {
       const path = questionId === null ? stagePath : `${stagePath}/questions/${questionId}`;
       const heading = questionId === null ? STAGE_TITLE[stage] : content.questions.get(questionId)!.text;
       const shown = `${questionId ?? stage} (${state})`;
-      const m = await measure(browser, baseURL, path, session, async (page) => {
+      const m = await measure(browser, baseURL, path, state === 'read-only' ? viewerSession : session, async (page) => {
         await expect(page.getByRole('heading', { level: 1 }), shown).toHaveText(heading);
         // The answer's card is what the answered visit is for: without it the figure is the lighter page's.
         if (state === 'answered') await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
+        if (state === 'read-only') await expect(page.locator('.still-open__what'), shown).toHaveText(/ŋŋanda/);
       });
       expectRendered(m, path, path, shown, true);
       const letterBytes = questionId === null ? 0 : letterFileBytes(m.parts);
@@ -99,9 +107,9 @@ test.describe('the real content through nginx', () => {
       const sheets = Object.keys(m.parts).filter((f) => f.endsWith('.css')).length;
       console.log(`page=${shown} bytes=${bytes} budget=${BUDGET} files=${Object.keys(m.parts).length} stylesheets=${sheets} document=${m.parts[path]} letter_files_not_counted=${letterBytes} icon=${m.parts[ICON_PATH] ?? 0}`);
       if (questionId !== null && sheets !== QUESTION_STYLESHEETS) otherSheets.push(`${shown} ${sheets}`);
-      // They are left out for what people type. Where names and answer are plain, the page's own words fetched them, and
-      // every visitor pays. Where the name holds such letters, a visit without the files shows nothing about the name.
-      if (state === 'other letters') expect.soft(letterBytes, `${shown}: the font files its name needs`).toBeGreaterThan(0);
+      // They are left out for what people type. Where that is all plain, the page's own words fetched them, and every
+      // visitor pays. Where it holds such letters, a visit without the files shows nothing about them.
+      if (TYPED_LETTERS.includes(state)) expect.soft(letterBytes, `${shown}: the font files its typed text needs`).toBeGreaterThan(0);
       else expect.soft(letterBytes, `${shown}: font files that the page's own words need`).toBe(0);
       if (bytes > BUDGET) over.push(`${shown} ${bytes}`);
       return bytes;
@@ -122,6 +130,13 @@ test.describe('the real content through nginx', () => {
       await addDecision(fx, answered.id, { stage, questionId, contentVersionId, status: 'done', by: 'owner',
         reason: 'We check the share of missing fields and the error rate each month. The data manager looks, and the study lead decides.' });
       await visit(answered.id, stage, questionId, 'answered');
+    }
+    // What is still open on a question shows on its page only to a person who cannot answer.
+    for (const { questionId } of heaviest) {
+      const { stage } = content.questions.get(questionId)!;
+      const finding = await addFinding(fx, readOnly.id, { stage, source: 'team', questionId });
+      await addMitigationVersion(fx, finding.id, { status: 'planned', owner: 'assessor', dueDate: '2027-03-15' as CalendarDate });
+      await visit(readOnly.id, stage, questionId, 'read-only');
     }
     // Both lists are read once every page is measured, so one new sheet cannot hide which pages are over.
     expect.soft(over, `pages over ${BUDGET} bytes`).toEqual([]);

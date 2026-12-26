@@ -12,7 +12,7 @@ const PARTS = {
 };
 
 describe('the letter files a first visit leaves out of the question page\'s limit', () => {
-  it('adds up the three files that names and answers fetch, and nothing else', () => {
+  it('adds up the three files that typed text can fetch, and nothing else', () => {
     expect(letterFileBytes(PARTS)).toBe(16_668 + 14_520 + 40_000);
   });
 
