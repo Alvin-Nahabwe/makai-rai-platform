@@ -156,8 +156,11 @@ test('FR-FND-03 FR-FND-04 UX-16: on S-15 an assessor adds a mitigation, the owne
   expect(sent()).toBe(0);
   await page.getByLabel(MF.noArtefact).check();
   await page.getByLabel(MF.noArtefactWhy).fill('Deployment stopped');
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && /\/mitigations$/.test(new URL(r.url()).pathname));
   await page.getByRole('button', { name: MF.save }).click();
-  await expect(page.getByText(new RegExp(`^${literal(MF.savedAs(1, '').slice(0, -1))}`))).toBeVisible();
+  expect((await reply).status()).toBe(201);
+  // Done closes the finding, so the refresh takes the "Saved as version 1" line away again, too soon to be sure of seeing
+  // it. What stays is the mitigation; the X-4 case below checks the line on a finding that stays open.
   await expect(page.getByText(`${MF.doneNothingAttached} Deployment stopped`)).toBeVisible();
 });
 
