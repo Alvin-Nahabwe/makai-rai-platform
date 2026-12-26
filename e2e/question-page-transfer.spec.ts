@@ -20,9 +20,9 @@ test.afterEach(closeOpenedContexts);
  * NFR-PERF-02 for the pages people open: S-12 of every question of the running content, and S-11 of its three stages,
  * at most 300,000 bytes on a first visit, through the production nginx configuration
  * (playwright.perf-content.config.ts). Every question is measured, not the longest by some rule: which page is
- * heaviest depends on how its words compress. The three heaviest are measured again with a saved answer, which adds the
- * answer's card, under a project whose name holds letters outside plain English, and as a person who cannot answer sees
- * them, with such letters in a mitigation.
+ * heaviest depends on how its words compress. The three heaviest are measured three more times: with a saved answer,
+ * which adds the answer's card; under a project whose name holds letters outside plain English; and as a person who
+ * cannot answer sees them, with such letters in a mitigation.
  *
  * The figure is the page, its styles, scripts, fonts and images, headers included, in a browser with an empty cache. It
  * leaves out what the Next.js router fetches ahead for links (the requirement's own clause), so a browser's network
@@ -77,7 +77,7 @@ test.describe('the real content through nginx', () => {
     const questions = [...content.questions.values()];
     const fx = await buildOrg({ label: 'question-pages',
       text: (field, seq) => (field === 'what' ? `Check the Luganda word ŋŋanda in every record. ${seq}` : `Fixture ${field} ${seq}`) });
-    // One name for both projects: it is on the page, so a different one would change the bytes compared.
+    // One name for these projects: it is on the page, so a different one would change the bytes compared.
     const unanswered = await addProject(fx, { name: 'First visit' });
     const answered = await addProject(fx, { name: 'First visit' });
     const lettered = await addProject(fx, { name: 'Santé y’eŋŋanda' });
