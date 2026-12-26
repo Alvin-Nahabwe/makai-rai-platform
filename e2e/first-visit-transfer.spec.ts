@@ -2,15 +2,15 @@ import 'dotenv/config';
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 // The loopback guard: an image config runs this file, and a Node-side request there would reach the public makrai.org.
 import { test, expect } from './helpers/loopbackOnly';
 import { testDb } from '../__tests__/helpers/db';
 import { addProject, buildOrg } from '../__tests__/helpers/recordFixture';
-import { signInWith } from './helpers/session';
+import { signInAndSave } from './helpers/session';
 import type { PerfManifest } from '../scripts/load/seed-perf-fixture';
 import { closeOpenedContexts } from './helpers/contexts';
-import { measure, type Measured } from './helpers/firstVisit';
+import { expectRendered, measure, type Measured } from './helpers/firstVisit';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -89,7 +89,9 @@ async function invitedHeading(page: Page): Promise<void> {
  * not a flake to retry or a limit to raise.
  */
 /** The limits for the run in progress: the nginx config's project, or any other (the direct run). */
-const limits = () => (test.info().project.name === 'perf-nginx' ? LIMITS.nginx : LIMITS.direct);
+const limits = () => (throughNginx() ? LIMITS.nginx : LIMITS.direct);
+/** Whether this run goes through nginx: the nginx config's project does, any other goes straight to `next start`. */
+const throughNginx = () => test.info().project.name === 'perf-nginx';
 
 /**
  * A POST from inside the signed-in context's page, so it goes through the browser's resolver (and, behind nginx, its
@@ -123,45 +125,11 @@ async function invitationPath(context: BrowserContext, slug: string, label: stri
   return `/invitations/${found[1]}`;
 }
 
-/** The checks every measurement passes before its bytes are compared: the page asked for, rendered, with nothing failed. */
-function expectRendered(m: Measured, path: string, expected: string, shown: string): void {
-  expect(m.landed, `${shown}: landed on the measured page, not /login`).toBe(expected);
-  expect(m.status, `${shown}: the document status (a not-found or error page renders at the same address)`).toBe(200);
-  expect(m.failed, `${shown}: requests that failed`).toEqual([]);
-  expect(m.total, `${shown}: CDP counted bytes`).toBeGreaterThan(0);
-  expect(m.total, `${shown}: CDP counted at least the bodies Playwright saw`).toBeGreaterThanOrEqual(m.bodies);
-  expect(m.prefetchesUnproven, `${shown}: requests left out that are not provably the router's prefetches`).toEqual([]);
-  // The nginx run measures what production serves, which is HTTP/2 (default.conf, `http2 on`).
-  if (test.info().project.name === 'perf-nginx') expect(m.protocol, `${shown}: the protocol through nginx`).toBe('h2');
-}
-
 /** `shown` is the route template where the address holds a token, so the log carries no live invitation token. */
 function report(shown: string, m: Measured, budget: number): void {
   console.log(`route=${shown} bytes=${m.total} budget=${budget} status=${m.status} protocol=${m.protocol} playwright_sizes=${m.sizes} bodies_only=${m.bodies}`
     + ` abandoned_prefetches=${m.abandonedPrefetches} redirect_hops=${m.redirectHops} fonts=${m.fonts.join(',')}`
     + ` prefetches=${m.prefetches} prefetch_bytes_not_counted=${m.prefetchBytes}`);
-}
-
-/** Signs `account` in on the form in a context of its own and saves its storage state at `path`. */
-async function signInAndSave(browser: Browser, baseURL: string, account: { email: string; password: string }, path: string,
-  clientIp: string, landsOn: RegExp): Promise<void> {
-  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, extraHTTPHeaders: { 'x-forwarded-for': clientIp } });
-  try {
-    const page = await context.newPage();
-    await page.goto('/login');
-    // A press before hydration posts the form natively and leaves the page on /login (seen on the first sign-in after nginx
-    // started), so session.ts's signInWith waits until the typed values survive hydration before it presses Sign in.
-    await signInWith(page, account.email, account.password);
-    try {
-      await page.waitForURL((u) => landsOn.test(u.pathname), { timeout: 15_000 });   // inside the hook's time, so the reason below is reported
-    } catch (e) {
-      const alert = await page.getByRole('alert').allTextContents();
-      throw new Error(`sign-in did not reach ${landsOn} (at ${new URL(page.url()).pathname}; alert: ${JSON.stringify(alert)}): ${String(e)}`);
-    }
-    await context.storageState({ path });
-  } finally {
-    await context.close();
-  }
 }
 
 test.afterAll(async () => {
@@ -203,7 +171,7 @@ test.describe('the signed-in budget', () => {
     for (const [path, budget] of [[s11, S11_BUDGET], [s12, S12_BUDGET]] as const) {
       const m = await measure(browser, baseURL, path, storageState);
       report(path, m, budget);
-      expectRendered(m, path, path, path);
+      expectRendered(m, path, path, path, throughNginx());
       expect(m.total, `${path} first-visit bytes`).toBeLessThanOrEqual(budget);
     }
   });
@@ -266,7 +234,7 @@ test.describe('the public budget', () => {
       // S-04 has its own limit, and /help has its own (223,000 B); every other page keeps 220,000.
       const budget = path.startsWith('/invitations/') ? S04_BUDGET : path === '/help' ? HELP_BUDGET : PUBLIC_BUDGET;
       report(shown, m, budget);
-      expectRendered(m, path, REDIRECTS_TO[path] ?? path, shown);
+      expectRendered(m, path, REDIRECTS_TO[path] ?? path, shown, throughNginx());
       if (m.total > budget) over.push(`${shown} ${m.total} (limit ${budget})`);
     }
     expect(over, 'public pages over their limits (220000 B; S-04 224000 B; /help 223000 B)').toEqual([]);
@@ -281,8 +249,8 @@ test.describe('the public budget', () => {
     const m = await measure(browser, baseURL, path, acceptancesState);
     const limit = limits().s05;
     report(path, m, limit);
-    expectRendered(m, path, path, path);
-    expect(m.total, `${path} first-visit bytes against the ${test.info().project.name === 'perf-nginx' ? 'production limit' : 'direct-run guard'}`).toBeLessThanOrEqual(limit);
+    expectRendered(m, path, path, path, throughNginx());
+    expect(m.total, `${path} first-visit bytes against the ${throughNginx() ? 'production limit' : 'direct-run guard'}`).toBeLessThanOrEqual(limit);
   });
 });
 
@@ -308,7 +276,7 @@ test.describe('S-04 with accented names, against the accepted risk', () => {
     // 243700 B through nginx on HTTP/2; 241500 B on the direct run as a regression guard (LIMITS).
     const limit = limits().s04Accented;
     report('/invitations/[token] (accented names)', m, limit);
-    expectRendered(m, path, path, '/invitations/[token] (accented names)');
+    expectRendered(m, path, path, '/invitations/[token] (accented names)', throughNginx());
     // The reason this case exists: the accented organisation name, set in Overpass, fetches that face's latin_rest file.
     expect(m.fonts.some((f) => /^overpass_latin_rest/.test(f)), `fonts: ${m.fonts.join(',')}`).toBe(true);
     const page = `measured ${m.total} B: ${m.total <= PUBLIC_BUDGET ? 'within the 220000 B budget' : `${m.total - PUBLIC_BUDGET} B over the 220000 B budget`}`;

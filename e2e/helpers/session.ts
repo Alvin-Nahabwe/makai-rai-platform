@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import type { OrgRole } from '@prisma/client';
 import { MANIFEST_PATH, type FixtureManifest, type FixtureManifestUser } from '../fixtures/manifest';
 import { DECISION_FORM_COPY } from '../../lib/decision/form/copy';
@@ -62,6 +62,28 @@ export async function signInWith(page: Page, email: string, password: string): P
   ]);
   if (new URL(page.url()).pathname === '/login' && (await remove.isVisible())) await remove.click();
   await page.waitForURL((url) => url.pathname !== '/login', { timeout: 30_000 });
+}
+
+/** Signs `account` in on the form in a context of its own and saves its storage state at `path`. */
+export async function signInAndSave(browser: Browser, baseURL: string, account: { email: string; password: string }, path: string,
+  clientIp: string, landsOn: RegExp): Promise<void> {
+  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, extraHTTPHeaders: { 'x-forwarded-for': clientIp } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/login');
+    // A press before hydration posts the form natively and leaves the page on /login (seen on the first sign-in after nginx
+    // started), so signInWith waits until the typed values survive hydration before it presses Sign in.
+    await signInWith(page, account.email, account.password);
+    try {
+      await page.waitForURL((u) => landsOn.test(u.pathname), { timeout: 15_000 });   // inside the hook's time, so the reason below is reported
+    } catch (e) {
+      const alert = await page.getByRole('alert').allTextContents();
+      throw new Error(`sign-in did not reach ${landsOn} (at ${new URL(page.url()).pathname}; alert: ${JSON.stringify(alert)}): ${String(e)}`);
+    }
+    await context.storageState({ path });
+  } finally {
+    await context.close();
+  }
 }
 
 /** Fills and sends the sign-in form already open on this page as the role's seat (signInWith). */
