@@ -152,6 +152,13 @@ describe('NFR-PERF-02 L6-2: each styles entry is the one importer of the sheets 
     expect(entryBody(read('components/ui/formStyles.ts')).imports).toEqual(['./TextInput.css', './StatusRegion.css', './Checkbox.css', './ErrorSummary.css']);
   });
 
+  // The callout is left out: the public legal pages draw it, and would load every sheet beside it.
+  it('the record entry names the seven sheets of the record controls, in their order, and not the callout', () => {
+    expect(entryFiles()).toContain('components/ui/recordStyles.ts');
+    expect(entryBody(read('components/ui/recordStyles.ts')).imports).toEqual(['./RadioCards.css', './DateField.css', './Select.css',
+      './SavedMark.css', './InlineConfirm.css', './TextArea.css', './StatusMark.css']);
+  });
+
   it('(lint self-test) an entry with anything but imports and comments is caught', () => {
     expect(entryBody(`/** x */\nimport './A.css';\n// y\nimport './bStyles';\n`)).toEqual({ imports: ['./A.css', './bStyles'], other: [] });
     expect(entryBody(`import './A.css';\nexport const x = 1;\n`).other).toEqual(['export const x = 1;']);
