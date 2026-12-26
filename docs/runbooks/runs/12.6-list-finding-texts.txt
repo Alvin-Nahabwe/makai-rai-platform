@@ -1,0 +1,25 @@
+Command block: a4274f55f09265ac
+Runbook: docs/runbooks/deployment.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the ids of a finding with two mitigations, one of them in three versions; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Exit: 0
+Command:
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Finding id: ' FINDING
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "finding=$FINDING" <<'SQL'
+select x.tbl, k.field, x.record, x.n, x.id
+from (
+  select 'findings' as tbl, f."id" as id, f."id" as record, 1 as n, to_jsonb(f) as j from findings f where f."orgId" = :'org' and f."id" = :'finding'
+  union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e where e."orgId" = :'org' and e."findingId" = :'finding'
+  union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m where m."orgId" = :'org' and m."findingId" = :'finding'
+  union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a where a."orgId" = :'org' and a."findingId" = :'finding'
+) x cross join unnest(array['title', 'description', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'lookAgainNote']) as k(field)
+where x.j ->> k.field <> ''
+order by 1, 2, 3, 4;
+SQL
+Output:
+mitigation_versions|what|49ecf737-6147-4f16-bb38-51e1c49d9558|1|4169ee8c-9986-4c31-9daf-dc7c72c616f0
+mitigation_versions|what|baaa342d-ce1d-4d57-a9aa-aa3e7c60eae2|1|7484a154-91d2-40a1-8edf-42256abe506c
+mitigation_versions|what|baaa342d-ce1d-4d57-a9aa-aa3e7c60eae2|2|9288d1d9-0508-4a8c-ad13-92bcd8fce5b0
+mitigation_versions|what|baaa342d-ce1d-4d57-a9aa-aa3e7c60eae2|3|4339e5ad-c0fa-46b3-a064-4e8827f7361e

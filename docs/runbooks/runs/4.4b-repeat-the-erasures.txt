@@ -1,0 +1,57 @@
+Command block: 0498a0b84df13cb4
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: a backup taken before the eight erasures, restored; one of the eight was of a version written after the backup; the list held each erasure twice and two headers; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Exit: 0
+Command:
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+test -s /srv/makrai/erasures-before-restore.csv && {
+cat <<'SQL'
+create temp table listed (org text, tbl text, row_id text, field text, code text, ref text, at text);
+copy listed from stdin with (format csv);
+SQL
+sed -e '$a\' /srv/makrai/erasures-before-restore.csv
+printf '\\.\n'
+cat <<'SQL'
+do $$
+declare
+  w record;
+  n bigint;
+  total int := 0;
+  repeated int := 0;
+  already int := 0;
+  missing int := 0;
+begin
+  for w in select org, tbl, row_id, field, min(code) as code, min(ref) as ref from listed
+           where org <> 'orgId' group by org, tbl, row_id, field order by min(at) loop
+    total := total + 1;
+    if exists (select 1 from tombstones t where t."orgId" = w.org and t."targetTable" = w.tbl
+               and t."targetId" = w.row_id and t."field" is not distinct from w.field) then
+      already := already + 1;
+      continue;
+    end if;
+    execute format('select count(*) from public.%I where "orgId" = $1 and "id" = $2', w.tbl) into n using w.org, w.row_id;
+    if n = 0 then
+      missing := missing + 1;
+      raise notice 'not in this backup: table %, field %, row %, instruction %', w.tbl, w.field, w.row_id, w.ref;
+    elsif w.field is null then
+      perform erase_evidence_bytes(w.org, w.row_id, w.code, w.ref);
+      repeated := repeated + 1;
+    elsif w.field like 'typedFields.%' then
+      perform erase_typed_field(w.org, w.row_id, substr(w.field, 13), w.code, w.ref);
+      repeated := repeated + 1;
+    else
+      perform erase_text_field(w.org, w.tbl, w.row_id, w.field, w.code, w.ref);
+      repeated := repeated + 1;
+    end if;
+  end loop;
+  raise notice 'erasures listed %, repeated now %, already in the backup %, not in this backup %', total, repeated, already, missing;
+end
+$$;
+SQL
+} | docker exec -i docker-postgres-1 psql -q -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
+Output:
+psql:<stdin>:56: NOTICE:  not in this backup: table decision_versions, field reason, row 851f3bcb-77e8-46d6-82a9-61ed6cd52d4e, instruction INSTR-1
+psql:<stdin>:56: NOTICE:  erasures listed 8, repeated now 7, already in the backup 0, not in this backup 1

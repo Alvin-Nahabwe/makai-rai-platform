@@ -1,0 +1,55 @@
+Command block: 25cfde7674dfff73
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: an encrypted backup of made-up records restored by steps 4.2a to 4.5 on a new throwaway Postgres 16, with version 0.14.0 of the application and nginx started on a private network that has no way out. Stand-ins named docker and curl sent the runbook's container name and address there, so nothing reached the live site
+Exit: 0
+Command:
+# Check that the application and the database answer
+curl -s -o /dev/null -w "%{http_code}\n" https://makrai.org/api/health
+
+# Check database row counts (quick sanity check)
+docker exec docker-postgres-1 psql -U "${POSTGRES_USER}" "${POSTGRES_DB}" \
+  -c "SELECT schemaname, relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC;"
+Output:
+200
+ schemaname |         relname         | n_live_tup 
+------------+-------------------------+------------
+ public     | decision_versions       |       1842
+ public     | finding_lines           |        297
+ public     | known_devices           |        228
+ public     | request_receipts        |        165
+ public     | findings                |        165
+ public     | project_metadata        |        136
+ public     | projects                |        136
+ public     | _prisma_migrations      |         43
+ public     | seals                   |         37
+ public     | stage_reviews           |         36
+ public     | issued_document_seals   |         34
+ public     | issued_document_sources |         27
+ public     | mitigation_versions     |         24
+ public     | issued_documents        |         22
+ public     | accepted_risks          |         20
+ public     | consent_records         |         18
+ public     | organisation_events     |         14
+ public     | document_draft_fields   |         14
+ public     | finding_events          |          9
+ public     | decision_evidence       |          8
+ public     | framework_versions      |          8
+ public     | tombstones              |          7
+ public     | evidence                |          6
+ public     | users                   |          6
+ public     | invitations             |          5
+ public     | memberships             |          5
+ public     | evidence_blobs          |          3
+ public     | organizations           |          1
+ public     | mitigation_evidence     |          1
+ public     | reminder_log            |          0
+ public     | assessments             |          0
+ public     | remediation_items       |          0
+ public     | organization_agreements |          0
+ public     | platform_events         |          0
+ public     | integrity_log           |          0
+ public     | document_events         |          0
+ public     | password_reset_tokens   |          0
+(37 rows)

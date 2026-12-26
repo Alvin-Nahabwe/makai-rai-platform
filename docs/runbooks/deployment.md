@@ -1990,8 +1990,10 @@ taken is lost for good**. Do 9.2 first, so that the checkout and `.env` are PREV
    $C pull migrator                                                            # not for makrai-migrator:rollback
    ```
 
-4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Its 4.4 then
-   runs PREV's migrator against the restored database.
+4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Its 4.1a saves the list of
+   erasures before the database is dropped, its 4.4 then runs PREV's migrator against the
+   restored database, and its 4.4b repeats the erasures that BACKUP does not have. Its 4.1b and 4.4c do
+   the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken.
 5. After **any** restore, whichever backup it was, check the application role's DELETE on
    `memberships` before the application takes traffic (backup-restore.md 4.4a is the same check). A
    backup taken during an application rollback (9.5) carries the REVOKE, and restoring it brings
@@ -3299,8 +3301,10 @@ error unless exactly one target row matches, and writes one `tombstones` row. Ru
 which are the evidence id; or the table, the row id and the field name (for example table
 `decision_versions` and field `reason`; the function accepts only the pairs it lists, and refuses
 any other); or the document id and the typed field id; and the erasure code and the instruction
-reference that the instruction gives. Never the text to be erased: no procedure needs it, and
-nothing in this section prints a record field, so nothing erased reaches the screen or a log.
+reference that the instruction gives. For the reason of an answer, the project id and the question
+id do instead of row ids; for the texts of a finding and of its mitigations, the finding id. Never
+the text to be erased: no procedure needs it, and nothing in this section prints a record field, so
+nothing erased reaches the screen or a log.
 
 Type the instruction reference and the erasure code once, at these prompts. `read -r` keeps every
 character as typed, and psql receives them as variables, so a `$`, a quote or a backslash in them
@@ -3339,6 +3343,100 @@ SQL
 $C exec -T postgres psql -U "$PGU" -d makrai -Atc 'vacuum <table>, issued_documents'
 ```
 
+**Earlier versions of the same record.** Changing an answer or a mitigation saves a new version and
+keeps the one before it, and members can read it in the history. The call above erases one version. So
+the instruction has to say whether it covers one version or all of them. If it does not say, ask the
+organisation's owner before erasing, and do not confirm an erasure that left a version unasked about.
+
+For all versions of an answer's reason, list them first. The list prints version numbers and row ids,
+never the text:
+
+```bash
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Project id: ' PROJECT
+read -r -p 'Question id: ' QUESTION
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'
+select v."versionNumber", v."id" from decision_versions v
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+order by v."versionNumber";
+SQL
+```
+
+No line means that an id was mistyped or that nothing is left to erase: read the ids again. Compare the
+versions with the instruction before going on, because an erasure cannot be undone. If it covers only
+some of them, erase each with the single call above, with its row id. If it covers all, erase them
+together. It prints the same lines, one for each version it erased:
+
+```bash
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "ref=$REF" -v "code=$CODE" <<'SQL'
+select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+order by v."versionNumber";
+SQL
+```
+
+For a finding, list every text that it and its mitigations, accepted risks and events hold. Each line
+is the table, the field, the record id, the number in that record, and the row id:
+
+```bash
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Finding id: ' FINDING
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "finding=$FINDING" <<'SQL'
+select x.tbl, k.field, x.record, x.n, x.id
+from (
+  select 'findings' as tbl, f."id" as id, f."id" as record, 1 as n, to_jsonb(f) as j from findings f where f."orgId" = :'org' and f."id" = :'finding'
+  union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e where e."orgId" = :'org' and e."findingId" = :'finding'
+  union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m where m."orgId" = :'org' and m."findingId" = :'finding'
+  union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a where a."orgId" = :'org' and a."findingId" = :'finding'
+) x cross join unnest(array['title', 'description', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'lookAgainNote']) as k(field)
+where x.j ->> k.field <> ''
+order by 1, 2, 3, 4;
+SQL
+```
+
+Compare the list with the instruction **before** erasing; an erasure cannot be undone. The next command
+erases one field in every line of the list that has the same table, field and record id:
+
+- For `mitigation_versions` those lines are the versions of one mitigation.
+- For `accepted_risks` and `finding_events` the record id is the finding, so the lines are separate
+  entries, perhaps by different people. If the instruction covers only some of them, do not use this
+  command: erase each with the single call above, with the row id at the end of its line.
+
+Type the table, the field and the record id. It must print one line for each line you meant. Run it
+again for each other field or record:
+
+```bash
+read -r -p 'Table: ' TABLE
+read -r -p 'Field: ' FIELD
+read -r -p 'Record id: ' RECORD
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "table=$TABLE" -v "field=$FIELD" -v "record=$RECORD" -v "ref=$REF" -v "code=$CODE" <<'SQL'
+select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v
+where v."orgId" = :'org' and coalesce(to_jsonb(v) ->> 'mitigationId', to_jsonb(v) ->> 'findingId', v."id") = :'record'
+  and to_jsonb(v) ->> :'field' <> '';
+SQL
+```
+
+Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
+again afterwards. For an answer it must print nothing; for a finding, no line that the instruction
+covers. A version saved while you worked shows up there.
+
+**The same words elsewhere.** The functions erase the rows named to them and the documents that printed
+those rows. Ask the organisation's owner whether the words were also typed in another answer, a finding,
+a mitigation, an accepted risk, a stage review's "prepared for", a field of an issued document, or the
+name, link or label of a piece of evidence; each is its own call. A member can change two other places
+in the application: a project's name, description and details, and a document field that has not been
+issued. These changes write no erasure record, so `backup-restore.md` 4.4b cannot repeat them. When the
+owner has made one, write it down with the written instruction: the date, the organisation id, the
+project id and the name of the field, not the words.
+
+No call reaches these, so name them to the owner before confirming:
+
+- The reason typed when a document was withdrawn. If the words are there, do not confirm the erasure as
+  complete: it needs a change to the platform (D-583).
+- Copies that people downloaded or passed on.
+- Unsaved text in a member's browser. It is offered again for 7 days and could be saved as a new
+  version, so run the list again after 7 days.
+
 **A typed field of an issued document (FR-REV-08, `erase_typed_field`).** Erases one typed field of
 an issued document, its draft value when it is equal, and the document's bytes; the document row
 and its SHA-256 stay.
@@ -3365,7 +3463,8 @@ backup while it runs or a connection held open; if one of those was running, run
 lines again when it has finished.
 
 **The check.** Count the tombstones written for that instruction; the line prints only a number,
-which is the number of calls made under that instruction reference. Any other number means a
+which is the number of single calls made under that instruction reference, plus one for each line that
+the commands for all versions printed. Any other number means a
 mistyped reference or a call that did not run: stop and find which:
 
 ```bash
@@ -3380,11 +3479,40 @@ organisation and cannot. It shows "valid; N erased", where N counts every erasur
 review: "valid; 1 field erased" after one field, "valid; 1 file erased" after one file (FR-REV-08,
 FR-EVD-05).
 
+**Keep the list of erasures off the server.** Restoring a backup brings back every text erased since
+that backup, and takes the record of those erasures away with the rest. `backup-restore.md` 4.4b
+repeats them from a list that the owner keeps. After each instruction, add the new erasures to that
+list, from a terminal on the owner's own machine with `$SSH` of 12.2. It holds ids, field names, codes,
+references and dates, and none of the erased text:
+
+```bash
+umask 077; LIST=~/makrai-erasures.csv; NEW=$(mktemp); touch "$LIST"
+$SSH 'bash -s' > "$NEW" <<'EOF'
+cd /srv/makrai/app/docker
+docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c 'copy (select "orgId", "targetTable", "targetId", "field", "erasureCode", "instructionReference", "at" from tombstones order by "at", "id") to stdout with (format csv, header)' < /dev/null
+EOF
+LC_ALL=C sort -u "$LIST" "$NEW" > "$LIST.new" && wc -l "$LIST" "$LIST.new"
+```
+
+The second number must be larger than the first by the number of erasures just made, and by one more
+the first time, for the header. If it is, keep the longer list. If it is not, find out why first:
+
+```bash
+mv "$LIST.new" "$LIST" && rm "$NEW"
+```
+
+The list only grows. An erasure stays on it even when the server no longer knows of it, because an
+older backup may still hold the text.
+
+Keep it where the baseline of 12.2 is kept: outside any directory that an AI session reads, and never
+in a repository checkout.
+
 The old value stays in the write-ahead log and in backups until they age out: about 31 days on the
 server while nightly backups succeed, and about 41 to 42 days counting the off-site snapshots,
 longer than the 30 days (NFR-PRIV-07) the requirement sets (register D-324). The privacy notice says
 "about 43 days": 43 is the operating documents' safe upper bound, which `backup-restore.md`
-explains. Nothing more is done for them.
+explains. Nothing more is done for them, unless a backup is restored: then `backup-restore.md` 4.4b
+repeats every erasure made since it was taken.
 
 ### 12.7 Switching two-factor SSH on, on a new host
 

@@ -212,6 +212,86 @@
     "130d386032ad1e51": {
       "status": "not-run",
       "reason": "staging.md step 10 item 5, OFFSITE_AUDIT_TARGET written only after checking that OFFSITE_TARGET is a sub-account and the name given is a different sub-account, then the two-sub-accounts check: not run on a host. On the build machine it ran against a scratch .env: the backups sub-account's name and a main account's were refused and not written, a second sub-account printed two-sub-accounts, a third replaced it, mode 600 kept, and a directory-style OFFSITE_TARGET was refused. The two-sub-accounts check runs only after a write, so a refused name prints only the refusal (run again with a valid target already present)."
+    },
+    "b300d78ef8f3d7d5": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-list-answer-versions.txt"
+    },
+    "d774bbd582a4f4f4": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-erase-answer-versions.txt"
+    },
+    "a4274f55f09265ac": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-list-finding-texts.txt"
+    },
+    "1b91143b7c491958": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-erase-one-record.txt"
+    },
+    "a7d71cf5700b836f": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-add-to-the-list.txt"
+    },
+    "1d64d22e7e06040f": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-keep-the-longer-list.txt"
+    },
+    "01edee5ea2dfb451": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1a-save-the-list.txt"
+    },
+    "f5279f5d32c8a9f6": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1a-add-the-owners-copy.txt"
+    },
+    "0498a0b84df13cb4": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4b-repeat-the-erasures.txt"
+    },
+    "d2c7e4496d2aa452": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4b-count-the-list.txt"
+    },
+    "bb97a99ce6f6455a": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4b-find-the-drafts.txt"
+    },
+    "d86c63726c823142": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4b-vacuum.txt"
+    },
+    "25cfde7674dfff73": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.6-verify-the-restore.txt"
+    },
+    "2ba25f7aa16c265a": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4b-remove-the-list.txt"
+    },
+    "1bd6df6b79753e29": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-save-access-list.txt"
+    },
+    "578db72e0b580118": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-ask-backup-time.txt"
+    },
+    "61c70f23bb40a21a": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-access-list-from-log.txt"
+    },
+    "dea5dffbff2dbca1": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-take-access-away.txt"
+    },
+    "98ee1377c94a5768": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-remove-access-list.txt"
+    },
+    "18acf09afa7407f3": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-end-every-session.txt"
     }
   }
 }
