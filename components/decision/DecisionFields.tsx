@@ -18,7 +18,7 @@ import { dateParts, isDecision, keptDeciderIsOther, patchDraft, type DecisionDra
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib/vocabulary/terms';
 import { OUTSIDE_ROLES, type DecisionStatus, type Decider, type FieldError } from '@/types/record';
-import './DecisionFields.css';
+import '@/components/question/workspaceStyles';
 
 const F = DECISION_FORM_COPY;
 

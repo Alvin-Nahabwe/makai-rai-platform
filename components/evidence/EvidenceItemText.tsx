@@ -4,7 +4,7 @@ import { EVIDENCE_COPY } from '@/lib/evidence/copy';
 import { formatDay } from '@/lib/format/dates';
 import { evidenceKind, isOwnHost, stripBidiControls, webLink } from '@/lib/evidence/format';
 import type { EvidenceItemView } from '@/types/api';
-import './VersionEvidenceList.css';
+import '@/components/question/workspaceStyles';
 
 /*
  * The item renderer the client evidence block and the conflict view share, in a module of its own, so the

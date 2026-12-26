@@ -12,7 +12,7 @@ import { reasonFieldError } from '@/lib/decision/rules';
 import { WITHDRAW_TEXT, withdrawOutcome } from '@/lib/question/saveOutcome';
 import type { DecisionVersionView } from '@/types/api';
 import type { FieldError, Stage, WithdrawalCode } from '@/types/record';
-import './WithdrawDecision.css';
+import '@/components/question/workspaceStyles';
 import '@/components/ui/textAreaStyles';
 import '@/components/ui/buttonStyles';
 

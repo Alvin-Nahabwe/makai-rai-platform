@@ -9,7 +9,7 @@ import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import type { ContentArea, ContentControl, ResourceLink, ResourcesFile } from '@/types/content';
 import type { Stage } from '@/types/record';
 import { TERM_MODEL_CARD } from '@/lib/vocabulary/terms';
-import './ControlCard.css';
+import '@/components/question/workspaceStyles';
 
 const WORDS = SUGGESTIONS_COPY.card;
 /** A resource is a link only when its address is https; anything else, or an address that does not parse, is text. */

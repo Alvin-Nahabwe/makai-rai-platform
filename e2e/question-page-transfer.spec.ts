@@ -27,6 +27,12 @@ test.afterEach(closeOpenedContexts);
  */
 const BUDGET = 300_000;
 const HEAVIEST = 3;
+/**
+ * The stylesheets one question page fetches. Each costs a request and its headers. More means a new sheet was added
+ * outside a styles entry, or an entry's file was split because a page imports one of its sheets alone
+ * (__tests__/lint/kit-styles-entries.test.ts); fewer, that two were joined: set the new number.
+ */
+const QUESTION_STYLESHEETS = 11;
 /** What the first test measured, for the second one: a failed test ends its worker, so a variable would be lost. */
 const MEASURED = 'test-results/question-page-transfer.json';
 
@@ -63,6 +69,7 @@ test.describe('the real content through nginx', () => {
       const bytes = m.total + (m.iconFetched ? 0 : ICON_BYTES);
       const sheets = Object.keys(m.parts).filter((f) => f.endsWith('.css')).length;
       console.log(`page=${shown} bytes=${bytes} budget=${BUDGET} files=${Object.keys(m.parts).length} stylesheets=${sheets} document=${m.parts[path]} icon=${m.parts[ICON_PATH] ?? 0}`);
+      if (questionId !== null) expect(sheets, `${shown}: stylesheets fetched`).toBe(QUESTION_STYLESHEETS);
       if (bytes > BUDGET) over.push(`${shown} ${bytes}`);
       return bytes;
     };

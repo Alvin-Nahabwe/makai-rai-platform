@@ -35,7 +35,7 @@ import { todayParts } from '@/lib/ui/dateParts';
 import { draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
-import './DecisionForm.css';
+import '@/components/question/workspaceStyles';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { FieldError, UtcInstant } from '@/types/record';
 import '@/components/ui/buttonStyles';

@@ -9,7 +9,7 @@ import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
 import { STAGE_LIST_COPY as L } from '@/lib/question/list/copy';
 import { tallyOf } from '@/lib/ui/marks';
 import { lineTallyWords, type RoutePart } from '@/lib/question/route';
-import './route-line.css';
+import '@/components/question/workspaceStyles';
 
 /** One question as the line shows it. The caller (StageQuestionList) shapes it; this file holds markup only. */
 export type RouteLineItem = {

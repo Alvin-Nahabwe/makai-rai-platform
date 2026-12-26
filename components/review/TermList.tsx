@@ -1,7 +1,7 @@
 import { Fragment, type ReactElement } from 'react';
 import { Definition, Term } from '@/components/ui/Definition';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
-import './TermList.css';
+import '@/components/question/workspaceStyles';
 
 /**
  * On the findings and review screens: the terms a page uses near its top,

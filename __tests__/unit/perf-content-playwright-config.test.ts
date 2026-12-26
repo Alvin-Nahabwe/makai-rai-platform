@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { ICON_BYTES, ICON_FILE_BYTES } from '../../e2e/helpers/firstVisit';
 
 /**
@@ -48,6 +48,24 @@ describe('playwright.perf-content.config.ts', () => {
     expect(process.env.E2E_PERF_CONTENT).toBe('1');
     expect(c.use).not.toHaveProperty('channel');
     expect((await load({ ...env, E2E_BROWSER_CHANNEL: 'chrome' })).use).toMatchObject({ channel: 'chrome' });
+  });
+});
+
+describe('the CI step', () => {
+  it('NFR-PERF-02: CI measures the real question pages once, on the shard that pulled nginx, and cannot pass on a retry', async () => {
+    const { load: yaml } = await import('js-yaml');
+    interface Step { name?: string; run?: string; if?: unknown; 'continue-on-error'?: unknown }
+    const steps = (yaml(readFileSync('.github/workflows/ci.yml', 'utf8')) as { jobs: Record<string, { steps: Step[] }> }).jobs['test-e2e'].steps;
+    const at = (name: string) => steps.findIndex((s) => s.name === name);
+    const pull = at('Pull the nginx image the nginx-in-front run pins');
+    const signIn = at('Run the sign-in specs with nginx in front');
+    const measure = at('Measure the real question pages through nginx');
+    expect(pull).toBeGreaterThan(0);
+    expect(signIn).toBeGreaterThan(pull);
+    expect(measure).toBeGreaterThan(signIn); // both use port 8440, so one runs after the other has stopped its nginx
+    expect(steps[measure].run?.trim()).toBe('E2E_NGINX_URL=https://127.0.0.1:8440 npx playwright test -c playwright.perf-content.config.ts --fail-on-flaky-tests');
+    expect(steps[measure].if).toBe(steps[pull].if);
+    expect(steps[measure]).not.toHaveProperty('continue-on-error');
   });
 });
 

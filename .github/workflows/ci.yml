@@ -857,7 +857,7 @@ jobs:
       # (__tests__/unit/e2e-port.test.ts) and starts its database again before it ends. About four minutes: the spec waits
       # for the session cookie to expire.
       - name: Run the idle sign-out test (RF-3)
-        if: matrix.shard == 2
+        if: matrix.shard == 5
         run: MAKRAI_TEST_IDLE_SECONDS=180 npx playwright test --project=chromium --no-deps --fail-on-flaky-tests e2e/decision-idle-signout.spec.ts
 
       # SRS NFR-SEC-06 is verified with the production nginx configuration in front of the production build: 61
@@ -867,19 +867,28 @@ jobs:
       # (next start, from the build above) and nginx (scripts/nginx-test/up.sh 0, which uses the image pulled here by
       # digest and --pull=never) and stops all three; this step starts no server of its own. No secret is added: the
       # app is given RESEND_API_KEY=re_test_local and talks to the catcher only.
-      # These three steps and the idle sign-out step above run once, on shard 2, the shortest shard in run
-      # 45168146610 (~7 min of specs against ~14 for the longest), so the ~4 minutes they take do not lengthen the check.
+      # These steps, the page measurement below and the idle sign-out step above run once, on shard 5, the shortest shard
+      # in runs 51938700019, 51920126987, 51915119331 and 51915110351 (8 to 9 min in all against 12.9 to 14.9 for the
+      # longest), so the ~6 minutes they take do not lengthen the check much.
       # That is a snapshot: Playwright splits the files by test count, so adding specs, changing the matrix or the worker
       # count moves files between shards. Whoever does any of those re-measures the legs and re-picks this shard.
       # The outage step stays on every shard: it takes 8 s, and its place straight after the suite with no condition is
       # pinned by __tests__/unit/e2e-port.test.ts.
       - name: Pull the nginx image the nginx-in-front run pins
-        if: matrix.shard == 2
+        if: matrix.shard == 5
         run: docker pull nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
       - name: Run the sign-in specs with nginx in front
-        if: matrix.shard == 2
+        if: matrix.shard == 5
         run: E2E_NGINX_URL=https://127.0.0.1:8440 npx playwright test -c playwright.nginx.config.ts --fail-on-flaky-tests
+
+      # SRS NFR-PERF-02 on the content people get: the first visit of every question of the running version, through the
+      # same nginx (e2e/question-page-transfer.spec.ts). The suite measures one question of the fixture content without
+      # nginx, which cannot see a real question page go over its 300,000 bytes. About a minute and a half; the config starts
+      # and stops its own app and nginx, on the port the step above has let go.
+      - name: Measure the real question pages through nginx
+        if: matrix.shard == 5
+        run: E2E_NGINX_URL=https://127.0.0.1:8440 npx playwright test -c playwright.perf-content.config.ts --fail-on-flaky-tests
 
       # The web server's output goes to test-results/server.log and no longer
       # reaches this log (playwright.config.ts, the comment on

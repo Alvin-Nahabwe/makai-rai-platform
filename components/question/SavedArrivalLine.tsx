@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactElement } from 'react';
 import Link from 'next/link';
-import './SavedArrival.css';
+import '@/components/question/workspaceStyles';
 
 /**
  * The "saved" line a clean Save leaves at the top of the next question, or of the stage's end screen (answer cost, design 2 item 3).

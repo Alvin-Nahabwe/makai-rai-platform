@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Definition } from '@/components/ui/Definition';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
-import './reading.css';
+import '@/components/question/workspaceStyles';
 
 /**
  * A vocabulary definition printed in the reading view WITH its term: "Finding: <the vocabulary's

@@ -18,7 +18,7 @@ import { foldRoute } from '@/lib/question/route';
 import type { DecisionVersionView } from '@/types/api';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import type { CalendarDate, Stage } from '@/types/record';
-import '@/components/question/stage-route.css';
+import '@/components/question/workspaceStyles';
 
 export type StageQuestionListProps = {
   orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string;

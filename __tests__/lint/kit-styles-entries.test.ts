@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { repoFiles } from './helpers/repo-files';
 import {
-  KIT, bundledFiles, isBundled, entryBody, entryFiles, insteadOf, isKitSheet, read, resolveOf, resolveSpec, sheetsOfEntries,
-  specifiers,
+  KIT, PAGE_ENTRY, bundledFiles, isBundled, entryBody, entryFiles, insteadOf, isKitSheet, read, resolveOf, resolveSpec, sheetsOfEntries,
+  sheetsOfPageEntry, specifiers,
 } from './helpers/kit-styles';
 
 /**
@@ -22,6 +22,8 @@ import {
  *      relative path, or any path naming components/ui/; and every stylesheet's `@import`, in any spelling.
  *  (b) A styles entry holds only imports of stylesheets and of other styles entries, and comments; each sheet it
  *      names exists and has exactly one importer in the same files, that entry; every entry is imported.
+ *  (c) The question page's entry (components/question/workspaceStyles.ts) keeps the same two rules for the page's own
+ *      sheets, which live in several folders, and names the kit's record controls first.
  *  A relative or `@/` import that names no file fails the scan ("cannot resolve"), unless it sits inside a comment
  *  or a string (scripts/vocabulary/generate.mjs writes one out as text).
  *  Out of reach: a specifier built at run time (helpers/kit-styles.ts says which).
@@ -184,13 +186,13 @@ describe('NFR-PERF-02 L6-2: each styles entry is the one importer of the sheets 
   });
 
   /** Each entry sheet whose importers are not exactly its entry, with what to write instead. */
-  function secondImporters(source: readonly Text[]): string[] {
+  function secondImporters(source: readonly Text[], sheetEntry = sheetsOfEntries()): string[] {
     const index = importIndex(source);
-    return [...sheetsOfEntries()].flatMap(([sheet, entry]) => {
+    return [...sheetEntry].flatMap(([sheet, entry]) => {
       const importers = index.get(sheet) ?? [];
       if (importers.length === 1 && importers[0] === entry) return [];
       return [`${sheet}: imported by ${importers.join(', ') || 'nothing'}; only ${entry} may import it: in each other file, `
-        + `${insteadOf(sheet, sheetsOfEntries())}`];
+        + `${insteadOf(sheet, sheetEntry)}`];
     });
   }
 
@@ -204,6 +206,24 @@ describe('NFR-PERF-02 L6-2: each styles entry is the one importer of the sheets 
 
   it('every sheet a styles entry names has exactly one importer in the files a bundle can include, that entry', () => {
     expect(secondImporters(bundledSource())).toEqual([]);
+  });
+
+  // The order is part of the rule: the page's sheets override the kit's (the answer cards' two columns on a phone).
+  it('the question page\'s entry names the kit\'s record controls first, then the page\'s eighteen sheets in their order, and nothing else', () => {
+    const body = entryBody(read(PAGE_ENTRY), PAGE_ENTRY);
+    expect(body.other).toEqual([]);
+    expect(body.imports).toEqual(['@/components/ui/recordStyles',
+      ...['workspace', 'route-line', 'stage-route', 'route-column', 'reading', 'OpenWorkList', 'QuestionContent', 'SavedArrival'].map((n) => `@/components/question/${n}.css`),
+      ...['DecisionCard', 'DecisionFields', 'DecisionForm', 'ConflictView', 'WithdrawDecision'].map((n) => `@/components/decision/${n}.css`),
+      ...['EvidenceBlock', 'VersionEvidenceList'].map((n) => `@/components/evidence/${n}.css`),
+      '@/components/review/TermList.css', '@/components/suggestions/ControlCard.css', '@/components/findings/TierWord.css']);
+  });
+
+  it('every sheet the question page\'s entry names has exactly one importer, that entry', () => {
+    expect(secondImporters(bundledSource(), sheetsOfPageEntry())).toEqual([]);
+    const planted = [...bundledSource(), { path: 'components/x/A.tsx', src: `import '@/components/review/TermList.css';\n` }];
+    expect(secondImporters(planted, sheetsOfPageEntry())).toEqual([`components/review/TermList.css: imported by ${PAGE_ENTRY}, components/x/A.tsx; `
+      + `only ${PAGE_ENTRY} may import it: in each other file, write import '@/components/question/workspaceStyles'; instead`]);
   });
 
   it('every styles entry is imported by a file other than itself', () => {
