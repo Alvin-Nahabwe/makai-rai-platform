@@ -48,6 +48,15 @@ describe('S-11 rows', () => {
     expect(rows.find((r) => r.questionId === 'Q-PP-01')!.reworded).toBe(true);
   });
 
+  it('a question the personal data answer switched off carries neither mark: nobody can save it again to clear one', () => {
+    const current = new Map([['Q-PP-13', v('Q-PP-13')]]);
+    const marked = (gate: 'yes' | 'no') => buildStageRows({ ...BASE, current, gate, reworded: ['Q-PP-13'], askedOtherwise: ['Q-PP-13'] });
+    expect(marked('yes').find((r) => r.questionId === 'Q-PP-13')).toMatchObject({ reworded: true, questionChanged: true });
+    const off = marked('no').find((r) => r.questionId === 'Q-PP-13')!;
+    expect([off.kind, off.reworded, off.questionChanged]).toEqual(['not_applicable_by_gate', false, undefined]);
+    expect([filterCounts(marked('yes'), new Set()).reworded, filterCounts(marked('no'), new Set()).reworded]).toEqual([1, 0]);
+  });
+
   it('FR-CNT-04 (screen): the gate shows its scope answer; with the gate at no, Q-PP-13 reads Not applicable (scope answer: no)', () => {
     const rows = buildStageRows({ ...BASE, gate: 'no', current: new Map([['Q-PP-GATE-SENSITIVE', v('Q-PP-GATE-SENSITIVE', { status: null, scopeAnswer: 'no' })]]) });
     expect(rows.find((r) => r.questionId === 'Q-PP-GATE-SENSITIVE')!.statusText).toBe('Answer: No');
