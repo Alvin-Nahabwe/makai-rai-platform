@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AskedOtherwise, ContentQuestion } from '@/types/content';
 import { askedOtherwise, carryTicks, draftOutdated, optionChanges, questionText } from '@/lib/question/changedSince';
 import { changeWords } from '@/lib/question/changeWords';
+import { QUESTION_COPY } from '@/lib/question/copy';
 
 /** What the running content says of an answer or a draft from an earlier version, by its own lists, never by comparing texts. */
 const labels = (w: string) => ({ done: `Yes ${w}`, partly: `Partly ${w}`, not_yet: `No ${w}`, not_applicable: `Never ${w}` });
@@ -109,8 +110,16 @@ describe('changeWords: what the question page says of an answer whose question c
   it('points to another answer when that one\'s help changed', () => {
     expect(changeWords(then, now, ['answerPrompts.not_applicable'], 'not_yet')).toEqual({
       line: 'What "Not applicable" covers here changed after your team\'s decision.',
-      check: 'Your answer stands until your team saves a new one. Check whether "Not applicable" now fits better. If not, save your answer again to clear this note.',
+      check: 'Your answer stands until your team saves a new one. Check whether "NA" (Not applicable) now fits better. If not, save your answer again to clear this note.',
       details: ['The help for "Not applicable" said: Say why.', 'It now says: Say why, or that it stays in the study.'],
+    });
+  });
+  it('names an answer without words of its own by the shared word alone', () => {
+    expect(changeWords({ text: 'T' }, { text: 'T' }, ['answerPrompts.not_applicable'], 'not_yet').check).toContain('Check whether "Not applicable" now fits better.');
+  });
+  it('speaks of the team\'s own answer first when several answers changed', () => {
+    expect(changeWords(then, now, ['answerPrompts.not_applicable', 'answerLabels.done'], 'done')).toMatchObject({
+      line: 'What "Done" covers here changed after your team\'s decision.', check: expect.stringContaining('Check that it still fits.'),
     });
   });
   it('gives only today\'s words where the earlier version had none of its own for that answer', () => {
@@ -127,5 +136,18 @@ describe('optionChanges: what a team that ticked options finds different', () =>
     expect(optionChanges(['Accuracy parity'], { options: ['Accuracy parity', 'Calibration'] }, now)).toEqual({ renamed: true, added: 1 });
     expect(optionChanges(['Calibration'], { options: ['Accuracy parity', 'Calibration'] }, now)).toEqual({ renamed: false, added: 1 });
     expect(optionChanges(['Accuracy by group'], { options: now.options }, now)).toEqual({ renamed: false, added: 0 });
+  });
+  it('knows an option by any of its earlier names', () => {
+    const twice = { ...now, optionsBefore: { 'Accuracy by group': ['Accuracy parity', 'Equal accuracy'] } };
+    expect(optionChanges(['Equal accuracy'], { options: ['Equal accuracy', 'Calibration', 'Word error rate'] }, twice)).toEqual({ renamed: true, added: 0 });
+  });
+  it('does not call an option that is gone renamed, and has nothing to say without ticks', () => {
+    expect(optionChanges(['Gone'], { options: ['Gone', ...now.options] }, now)).toEqual({ renamed: false, added: 0 });
+    expect(optionChanges([], { options: ['Accuracy parity'] }, now)).toEqual({ renamed: false, added: 0 });
+  });
+  it('is said in words for each case', () => {
+    expect(QUESTION_COPY.optionsChanged(true, 0)).toBe('Some options have new names. Check that your ticks are still right.');
+    expect(QUESTION_COPY.optionsChanged(false, 1)).toBe('One option is new. Check that your ticks are still right.');
+    expect(QUESTION_COPY.optionsChanged(true, 2)).toBe('Some options have new names, and 2 options are new. Check that your ticks are still right.');
   });
 });

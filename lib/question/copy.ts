@@ -77,7 +77,8 @@ export const QUESTION_COPY = Object.freeze({
     /** When the question reads as before and only an answer's label or help changed: the answer, by its shared word. */
     answerLine: (answer: string): string => `What "${answer}" covers here changed after your team's decision.`,
     check: 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.',
-    checkOther: (answer: string): string => `Your answer stands until your team saves a new one. Check whether "${answer}" now fits better. If not, save your answer again to clear this note.`,
+    /** The other answer by its label on the form, then the shared word the line above it uses. */
+    checkOther: (label: string, answer: string): string => `Your answer stands until your team saves a new one. Check whether "${label}"${label === answer ? '' : ` (${answer})`} now fits better. If not, save your answer again to clear this note.`,
     summary: 'See what changed',
     text: (earlier: string): string => `The question was: ${earlier}`,
     answerLabels: Object.freeze({
