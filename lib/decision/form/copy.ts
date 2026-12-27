@@ -4,6 +4,8 @@ import { formerMemberName } from '@/lib/decision/copy';
 /** The unsaved line's two parts: the first sentence alone is what the pinned Save row shows on a wide screen. */
 const UNSAVED_SHORT = 'Not saved yet.';
 const UNSAVED_MORE = 'Your text is kept in this browser for up to 7 days. Signing out here, or another person signing in on this browser, removes it.';
+/** The conflict view's button, which a sentence there names. */
+const EDIT_MINE = 'Edit my version';
 
 /**
  * The words of the question page's decision form (components/decision/{DecisionForm, DecisionFields, ConflictView,
@@ -29,8 +31,8 @@ export const DECISION_FORM_COPY = Object.freeze({
   whatMeans: (term: string): string => `What does "${term}" mean?`,
   /** Above the fields when a draft was typed before its question, or its good practice, changed for its answer. */
   outdated: `The question, its answers or its description of good practice changed after you wrote this. Read the question, the answers and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again before you save.`,
-  /** The same in the conflict view, where the person's version stands beside the saved one. */
-  outdatedVersion: `The question, its answers or its description of good practice changed after you wrote your version. Read the question, the answers and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again before you save.`,
+  /** The same in the conflict view, where the person's version stands beside the saved one and the form with the answers is hidden. */
+  outdatedVersion: `The question, its answers or its description of good practice changed after you wrote your version. Before you save it, select "${EDIT_MINE}" and read the question, the answers and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again.`,
   /** Above the fields: options ticked before that the question no longer has. */
   lostTicks: (names: readonly string[]): string => (names.length === 1
     ? `This option is no longer in the question, so it is not ticked: ${names[0]}.` : `These options are no longer in the question, so they are not ticked: ${names.join('; ')}.`),
@@ -101,7 +103,7 @@ export const DECISION_FORM_COPY = Object.freeze({
     /** "Your version" with no decider chosen yet (a first decision's draft): never "Decided by: , date". */
     notChosen: 'not chosen yet',
     saveMine: 'Save my version',
-    editMine: 'Edit my version',
+    editMine: EDIT_MINE,
     discardMine: 'Discard my version',
     /** The in-place confirm of Discard; its consequence is `discardConsequence`. */
     discardObject: 'Discard your version?',

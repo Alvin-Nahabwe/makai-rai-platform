@@ -170,11 +170,13 @@ export const REQUEST_MESSAGES = Object.freeze({
   noCurrentDecision: 'There is no current decision to withdraw.',
 });
 
-/** M-11's summary: "There is a problem with this decision. Your text is kept." */
-export function problemSummary(n: number): string {
-  return n === 1
-    ? 'There is a problem with this decision. Your text is kept.'
-    : `There are ${count(n)} problems with this decision. Your text is kept.`;
+/**
+ * M-11's summary: "There is a problem with this decision. Your text is kept." Without the second sentence when a line under
+ * it says to copy the text before a reload (`kept` false).
+ */
+export function problemSummary(n: number, kept = true): string {
+  const problems = n === 1 ? 'There is a problem with this decision.' : `There are ${count(n)} problems with this decision.`;
+  return kept ? `${problems} Your text is kept.` : problems;
 }
 
 /**
