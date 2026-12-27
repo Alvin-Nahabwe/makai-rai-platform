@@ -1,0 +1,12 @@
+Command block: 18acf09afa7407f3
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-26 (UTC)
+Where: rehearsal stack, a private /srv with a made-up .env
+Input: the restored backup, with no list; made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them
+Exit: 0
+Command:
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000'
+Output:
+UPDATE 7

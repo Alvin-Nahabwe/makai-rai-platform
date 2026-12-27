@@ -1,0 +1,19 @@
+Command block: 1b91143b7c491958
+Runbook: docs/runbooks/deployment.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: mitigation_versions, what, and the id of the mitigation in three versions; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Exit: 0
+Command:
+read -r -p 'Table: ' TABLE
+read -r -p 'Field: ' FIELD
+read -r -p 'Record id: ' RECORD
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "table=$TABLE" -v "field=$FIELD" -v "record=$RECORD" -v "ref=$REF" -v "code=$CODE" <<'SQL'
+select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v
+where v."orgId" = :'org' and coalesce(to_jsonb(v) ->> 'mitigationId', to_jsonb(v) ->> 'findingId', v."id") = :'record'
+  and to_jsonb(v) ->> :'field' <> '';
+SQL
+Output:
+7484a154-91d2-40a1-8edf-42256abe506c|
+9288d1d9-0508-4a8c-ad13-92bcd8fce5b0|
+4339e5ad-c0fa-46b3-a064-4e8827f7361e|

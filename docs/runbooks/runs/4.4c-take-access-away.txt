@@ -1,0 +1,75 @@
+Command block: dea5dffbff2dbca1
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-26 (UTC)
+Where: rehearsal stack, a private /srv with a made-up .env
+Input: the restored backup and the list of 4.1b-save-access-list.txt; made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them
+Exit: 0
+Command:
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+test -s /srv/makrai/access-before-restore.csv && {
+cat <<'SQL'
+create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'from_log')), org text, id text, value text);
+copy listed from stdin with (format csv, header match);
+SQL
+sed -e '$a\' /srv/makrai/access-before-restore.csv
+printf '\\.\n'
+cat <<'SQL'
+do $$ begin
+  if not exists (select 1 from users where "role" = 'admin' and "isActive") then raise exception 'this backup has no active platform administrator'; end if;
+end $$;
+create temp table why as select 'Repeated after a backup was restored' as reason, (select "id" from users where "role" = 'admin' and "isActive") as admin;
+create temp table gone as select m."orgId" as org, m."userId" as id from memberships m where exists (select 1 from listed l
+  where (l.kind = 'member_gone' and l.org = m."orgId" and l.id = m."userId") or (l.kind = 'account_deleted' and l.id = m."userId"));
+create temp table scrub as select u."id" as id from users u where u."role" <> 'admin' and u."email" <> 'deleted-' || u."id" || '@invalid'
+  and exists (select 1 from listed l where l.kind = 'account_deleted' and l.id = u."id");
+create temp table idle as select u."id" as id from users u where u."role" <> 'admin' and u."isActive"
+  and exists (select 1 from listed l where l.kind = 'account_inactive' and l.id = u."id");
+create temp table shut as select i."id" as id, i."orgId" as org from invitations i where i."status" = 'pending'
+  and exists (select 1 from listed l where l.kind = 'from_log' or (l.kind = 'invitation_closed' and l.id = i."id"));
+
+update invitations i set "status" = 'revoked' from shut s where i."id" = s.id;
+delete from memberships m using gone g where m."orgId" = g.org and m."userId" = g.id;
+insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action", "targetUserId", "reason")
+  select gen_random_uuid()::text, g.org, w.admin, 'platform_admin', 'member_removed', g.id, w.reason from gone g, why w;
+select admin_set_account_active(w.admin, o.id, false, w.reason, array(select m."orgId" from memberships m where m."userId" = o.id)) from idle o, why w \g /dev/null
+update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Deleted user', "passwordHash" = '!', "isActive" = false,
+  "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
+update users set "sessionEpoch" = "sessionEpoch" + 1000;
+
+create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
+  join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId"
+  where m."role" < (case when l.kind = 'member_role' then l.value::"OrgRole" end);
+update memberships m set "role" = c.role::"OrgRole" from lowered c where m."id" = c.id;
+create temp table ownerless as select o."id" as org from organizations o where o."deletedAt" is null and not exists (
+  select 1 from memberships m join users u on u."id" = m."userId" where m."orgId" = o."id" and m."role" = 'owner' and u."isActive");
+create temp table heir as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was from memberships m
+  join ownerless o on o.org = m."orgId" join users u on u."id" = m."userId" and u."isActive"
+  join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId" and l.value = 'owner';
+update memberships m set "role" = 'owner' from heir h where m."id" = h.id;
+insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action", "targetUserId", "reason", "previousValue")
+  select gen_random_uuid()::text, c.org, w.admin, 'platform_admin', 'member_role_changed', c.member, w.reason, c.was
+  from (select org, member, was from lowered union all select org, member, was from heir) c, why w;
+
+select 'lines listed', count(*) from listed;
+select 'accounts deleted again', count(*) from scrub;
+select 'accounts deactivated again', count(*) from idle;
+select 'memberships ended again', count(*) from gone;
+select 'roles lowered again', count(*) from lowered;
+select 'owners put back', count(*) from heir;
+select 'invitations closed again', count(*) from shut;
+select 'invitations to send again', s.org, count(*) from shut s where exists (select 1 from listed where kind = 'from_log') group by 2 order by 2;
+select 'no active owner', o.org from ownerless o where not exists (select 1 from heir h where h.org = o.org) order by 2;
+select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
+  where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
+select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
+SQL
+} | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
+Output:
+lines listed|16
+accounts deleted again|1
+accounts deactivated again|1
+memberships ended again|2
+roles lowered again|1
+owners put back|0
+invitations closed again|2

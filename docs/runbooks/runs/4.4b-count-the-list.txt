@@ -1,0 +1,10 @@
+Command block: d2c7e4496d2aa452
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the file of 4.1a, holding eight erasures twice and two headers; ids of made-up records only
+Exit: 0
+Command:
+grep -v '^orgId,' /srv/makrai/erasures-before-restore.csv | cut -d, -f1-4 | sort -u | wc -l
+Output:
+8

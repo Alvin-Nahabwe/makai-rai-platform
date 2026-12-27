@@ -1,0 +1,17 @@
+Command block: a7d71cf5700b836f
+Runbook: docs/runbooks/deployment.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: eight erasures made just before, and no earlier list; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there; $SSH was a local shell, so no connection to a server was made
+Exit: 0
+Command:
+umask 077; LIST=~/makrai-erasures.csv; NEW=$(mktemp); touch "$LIST"
+$SSH 'bash -s' > "$NEW" <<'EOF'
+cd /srv/makrai/app/docker
+docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c 'copy (select "orgId", "targetTable", "targetId", "field", "erasureCode", "instructionReference", "at" from tombstones order by "at", "id") to stdout with (format csv, header)' < /dev/null
+EOF
+LC_ALL=C sort -u "$LIST" "$NEW" > "$LIST.new" && wc -l "$LIST" "$LIST.new"
+Output:
+   0 /srv/home/makrai-erasures.csv
+   9 /srv/home/makrai-erasures.csv.new
+   9 total

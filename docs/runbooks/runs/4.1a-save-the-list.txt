@@ -1,0 +1,13 @@
+Command block: 01edee5ea2dfb451
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the eight erasures of the 12.6 run; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Exit: 0
+Command:
+cd /srv/makrai/app
+set -a; . ./.env; set +a
+( umask 077; docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'copy (select "orgId", "targetTable", "targetId", "field", "erasureCode", "instructionReference", "at" from tombstones order by "at", "id") to stdout with (format csv, header)' >> /srv/makrai/erasures-before-restore.csv )
+wc -l /srv/makrai/erasures-before-restore.csv
+Output:
+9 /srv/makrai/erasures-before-restore.csv

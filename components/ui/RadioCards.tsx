@@ -6,7 +6,7 @@ import { MarkShape } from '@/components/ui/StatusMark';
 import { describedBy, FieldError, given } from '@/components/ui/TextInput';
 import type { StatusMarkKind } from '@/components/ui/types';
 import './formStyles';
-import './RadioCards.css';
+import './recordStyles';
 
 export type RadioCardsProps = {
   name: string;

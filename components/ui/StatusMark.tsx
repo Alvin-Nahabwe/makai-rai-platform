@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
 import { STATUS_MARK_COPY, UI_COPY } from '@/lib/ui/copy';
-import './StatusMark.css';
+import './recordStyles';
 
 export type StatusMarkProps = {
   kind: StatusMarkKind;
