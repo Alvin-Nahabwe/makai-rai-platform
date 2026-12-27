@@ -88,6 +88,11 @@ describe('lib/decision/copy.ts', () => {
     expect(DECISION_FORM_COPY.outdatedVersion).toBe('The question, its answers or its description of good practice changed after you wrote your version. Before you save it, select "Edit my version" and read the question, the answers and "What good looks like" again.');
   });
 
+  it('names the ticks that no longer fit the question, one or several', () => {
+    expect(DECISION_FORM_COPY.lostTicks(['Gone'])).toBe('This option is no longer in the question, so it is not ticked: Gone.');
+    expect(DECISION_FORM_COPY.lostTicks(['Gone', 'Also gone'])).toBe('These options are no longer in the question, so they are not ticked: Gone; Also gone.');
+  });
+
   it('M-11: the summary counts the problems and keeps the answer', () => {
     expect(problemSummary(1)).toBe('There is a problem with this decision. Your text is kept.');
     expect(problemSummary(2)).toBe('There are 2 problems with this decision. Your text is kept.');
