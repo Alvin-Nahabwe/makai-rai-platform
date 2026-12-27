@@ -15,6 +15,27 @@ export function isReworded(answeredAgainst: LoadedQuestion, answeredSemver: stri
 }
 
 /**
+ * Each question of `current` answered under another content version than the running one, as that version words it; one it does
+ * not hold is left out. A withdrawal is no answer.
+ */
+export function answeredQuestions(
+  current: ReadonlyMap<string, DecisionVersionView>, running: LoadedContent,
+  load: (semver: string) => LoadedContent = loadContent,
+): Map<string, LoadedQuestion> {
+  // One read per content version, not per decision (loadContent re-reads the index each call).
+  const loaded = new Map<string, LoadedContent>();
+  const out = new Map<string, LoadedQuestion>();
+  for (const [questionId, v] of current) {
+    if (v.status === 'withdrawn' || v.content.semver === running.semver) continue;
+    const content = loaded.get(v.content.semver) ?? load(v.content.semver);
+    loaded.set(v.content.semver, content);
+    const then = content.questions.get(questionId);
+    if (then !== undefined) out.set(questionId, then);
+  }
+  return out;
+}
+
+/**
  * The questions whose current decision (a withdrawal is no decision, 5.3 item 2) was answered against an
  * expected practice the running content now words differently, in question id order. `load` reads a listed
  * content version (default `loadContent`, which throws `unknown_content_version` for one not listed).
@@ -24,18 +45,9 @@ export function rewordedQuestionIds(
   load: (semver: string) => LoadedContent = loadContent,
 ): string[] {
   const ids: string[] = [];
-  // One read per content version, not per decision (loadContent re-reads the index each call).
-  const loaded = new Map<string, LoadedContent>();
-  const once = (semver: string): LoadedContent => {
-    let c = loaded.get(semver);
-    if (c === undefined) { c = load(semver); loaded.set(semver, c); }
-    return c;
-  };
-  for (const [questionId, v] of current) {
-    if (v.status === 'withdrawn' || v.content.semver === running.semver) continue;
+  for (const [questionId, then] of answeredQuestions(current, running, load)) {
     const now = running.questions.get(questionId);
-    const then = once(v.content.semver).questions.get(questionId);
-    if (now !== undefined && then !== undefined && isReworded(then, v.content.semver, now)) ids.push(questionId);
+    if (now !== undefined && isReworded(then, (current.get(questionId) as DecisionVersionView).content.semver, now)) ids.push(questionId);
   }
   return ids.sort();
 }

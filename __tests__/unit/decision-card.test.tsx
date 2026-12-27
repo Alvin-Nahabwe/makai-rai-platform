@@ -406,6 +406,24 @@ describe('review round 1', () => {
     expect(decode(h)).not.toMatch(/>, 14 Nov 2026</);
   });
 
+  it('in a conflict each side is worded by the version it was answered under', async () => {
+    const { questionOfVersion } = await import('@/lib/question/answerWords');
+    const then = { ...QUESTION, answerLabels: { done: 'Yes then', partly: 'Partly then', not_yet: 'No then', not_applicable: 'Never then' } };
+    const now = { ...QUESTION, answerLabels: { done: 'Yes now', partly: 'Partly now', not_yet: 'No now', not_applicable: 'Never now' } };
+    const at = (semver: string) => ({ ...V2, status: 'partly' as const, content: { ...V2.content, semver } });
+    const data = { ...PANEL, question: then, runningQuestion: now, contentSemver: '2.0.0', current: at('1.0.0') };
+    expect(questionOfVersion(at('1.0.0'), data)).toBe(then);
+    expect(questionOfVersion(at('2.0.0'), data)).toBe(now);
+    // A version the page holds no question of takes the shared words, never another version's.
+    expect(questionOfVersion(at('1.5.0'), data)).toEqual({});
+
+    const { ConflictView } = await import('@/components/decision/ConflictView');
+    const h = renderToStaticMarkup(<ConflictView question={now} currentQuestion={then} current={at('1.0.0')} mine={{ ...draftFromCurrent(PANEL, null), status: 'partly' }}
+      viewerId="u-me" mineDecidedBy="" onSaveMine={() => {}} onEditMine={() => {}} onDiscard={() => {}} />);
+    expect(h).toContain('Partly then');
+    expect(h).toContain('Partly now');
+  });
+
   it('A-minor: the main reason\'s line on when to use it describes the select', () => {
     const h = card({ current: { ...V2, status: 'not_yet', reasonCode: 'ny_planned_later' } });
     expect(h).toMatch(/<select[^>]*id="decision-reason-code"[^>]*aria-describedby="decision-reason-code-use"/);

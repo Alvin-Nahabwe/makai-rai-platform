@@ -1,5 +1,7 @@
 import { STATUS_OPTIONS } from '@/lib/decision/copy';
 import type { AnswerKey, ContentQuestion } from '@/types/content';
+import type { DecisionVersionView } from '@/types/api';
+import type { QuestionPanelData } from '@/lib/question/panel';
 
 /**
  * The one lookup for a question's own words (content 5.2.0) and for "the practice changed" (FR-CNT-08).
@@ -14,6 +16,17 @@ export function answerLabel(q: Pick<ContentQuestion, 'answerLabels'>, status: An
   const shared = STATUS_OPTIONS.find((o) => o.value === status);
   if (shared === undefined) throw new Error(`answerLabel: no word for status ${JSON.stringify(status)}`);
   return shared.label;
+}
+
+/**
+ * The question whose words name a version's answer: the one of the content version it was given under, when the page holds it
+ * (the running one, or the current answer's). Any other version gives no words of its own, so `answerLabel` says the shared ones.
+ */
+export function questionOfVersion(
+  v: Pick<DecisionVersionView, 'content'>, data: Pick<QuestionPanelData, 'question' | 'runningQuestion' | 'contentSemver' | 'current'>,
+): Pick<ContentQuestion, 'answerLabels'> {
+  if (v.content.semver === data.contentSemver) return data.runningQuestion;
+  return v.content.semver === data.current?.content.semver && data.current.status !== 'withdrawn' ? data.question : {};
 }
 
 /** What to write in the reason box for the status; `reasonPrompt` (or '') when the question has no per-status prompt or no status is chosen. */

@@ -22,8 +22,10 @@ const C = DECISION_FORM_COPY.conflict;
 
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;
-  /** The running question: both sides are named in its own labels, as the form's answer cards are. */
+  /** The running question, whose labels name "your version" as the form's answer cards do. */
   question: Pick<ContentQuestion, 'answerLabels'>;
+  /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it. */
+  currentQuestion?: Pick<ContentQuestion, 'answerLabels'>;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
   /** Who "your version" names as the decider and which evidence it holds, as the form knows them (W-4). */
   mineDecidedBy?: string; mineEvidence?: string[];
@@ -36,7 +38,7 @@ export type ConflictViewProps = {
 };
 
 /**
- * The status words of either side: the running question's label for an answer (the shared word when it has none), the
+ * The status words of either side: the given question's label for an answer (the shared word when it has none), the
  * gate's scope answer as statusText words it, and a withdrawal named with its code (as S-13 names it).
  */
 function statusWords(v: Pick<DecisionVersionView, 'status' | 'scopeAnswer' | 'withdrawalCode'>, question: Pick<ContentQuestion, 'answerLabels'>): string {
@@ -87,7 +89,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   const c = p.current;
   const mineDate = declaredDateFromParts(p.mine.date);
   const theirs: Array<[string, string]> = [
-    [C.status, statusWords(c, p.question)],
+    [C.status, statusWords(c, p.currentQuestion ?? p.question)],
     // An empty reason prints "None" on both sides, so the rows line up; an erased one shows the erased line.
     [C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string)],
     [C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`],

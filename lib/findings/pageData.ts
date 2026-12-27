@@ -51,7 +51,7 @@ export interface LineItem {
   /** The question's text in running content, shown when a live question has no gap sentence; null when removed. */
   questionText: string | null;
   answer: StoredDecisionStatus | null; status: LineState['status'];
-  /** The current answer in the question's own words in running content (S-14 and S-15 print it); null with no answer. */
+  /** The current answer in the question's own words in the content version it was given under (S-14 and S-15 print it); null with no answer. */
   answerWord: string | null;
   /** No control covers this practice, so its line says so instead of offering the area's controls. */
   noControlCovers: boolean;
@@ -163,6 +163,10 @@ function ownQuestionOf(questionId: string | null, version: VersionInfo | undefin
   return questionId === null || version === undefined ? undefined : loadContent(version.contentSemver as never).questions.get(questionId);
 }
 
+/** The question as the line's current answer was given: that content version's; undefined when it does not hold the question. */
+const answeredQuestionOf = (l: Pick<LineState, 'questionId' | 'currentSemver'>): LoadedQuestion | undefined =>
+  loadContent(l.currentSemver as never).questions.get(l.questionId);
+
 /** A question's text in the content version a decision was answered against, or in the running content; the id when the content lacks it. */
 function questionTextOf(questionId: string, version: VersionInfo | undefined): string {
   const content = version === undefined ? runningContent() : loadContent(version.contentSemver as never);
@@ -207,7 +211,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         return {
           questionId, gapSentence: q?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, questionText: q?.text ?? null,
           answer: l.currentStatus, status: l.status,
-          answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, q), noControlCovers: q?.noControlCovers === true, unticked: null,
+          answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, answeredQuestionOf(l)), noControlCovers: q?.noControlCovers === true, unticked: null,
         };
       });
       // A question counted once; a removed question carries no tier; content without area findings has no tiers.
@@ -592,31 +596,30 @@ function closeBlocked(detail: FindingDetailView, closureAvailable: boolean): boo
 }
 
 /**
- * Each checklist line with the options its question's current answer leaves unticked, in the
- * content's option order; other lines as they are. One read of the current versions' ticks; a current version the read does
+ * Each checklist line with the options its question's current answer leaves unticked: those of the content version the answer was
+ * given under, in its order, so an option added or renamed since is never said to be left out. Other lines as they are. One read of the current versions' ticks; a current version the read does
  * not return is an integrity fault, refused rather than shown as "nothing ticked".
  */
 async function withUnticked(
   ctx: OrgContext, finding: { id: string; projectId: string }, lines: readonly LineItem[], states: readonly LineState[], running: LoadedContent,
 ): Promise<LineItem[]> {
-  const versionOf = new Map(states.map((l) => [l.questionId, l.currentVersionId]));
+  const stateOf = new Map(states.map((l) => [l.questionId, l]));
   // Only a short line asks for ticks: a withdrawn, gate-no or removed line has none to list.
   const asks = (l: LineItem) => l.status === 'short' && !l.removed && running.questions.get(l.questionId)?.type === 'checklist';
   const checklist = lines.filter(asks);
   if (checklist.length === 0) return [...lines];
-  const ids = checklist.map((l) => versionOf.get(l.questionId)).filter((v): v is string => v !== undefined);
+  const ids = checklist.map((l) => stateOf.get(l.questionId)?.currentVersionId).filter((v): v is string => v !== undefined);
   const ticked = await withOrg(ctx, async (tx) => new Map(
     (await tx.decisionVersion.findMany({ where: { id: { in: ids } }, select: { id: true, optionsInPlace: true } })).map((v) => [v.id, v.optionsInPlace]),
   ));
   return lines.map((l) => {
-    const q = running.questions.get(l.questionId);
-    if (!asks(l) || q === undefined) return l;
-    const versionId = versionOf.get(l.questionId);
-    const on = versionId === undefined ? undefined : ticked.get(versionId);
-    if (on === undefined) {
-      throw new FindingIntegrityError(`findings page: line of ${l.questionId} on finding ${finding.id} (project ${finding.projectId}) has no ticks to read: current version ${versionId ?? 'none'} was not returned`);
+    if (!asks(l)) return l;
+    const state = stateOf.get(l.questionId);
+    const on = state === undefined ? undefined : ticked.get(state.currentVersionId);
+    if (state === undefined || on === undefined) {
+      throw new FindingIntegrityError(`findings page: line of ${l.questionId} on finding ${finding.id} (project ${finding.projectId}) has no ticks to read: current version ${state?.currentVersionId ?? 'none'} was not returned`);
     }
-    return { ...l, unticked: (q.options ?? []).filter((o) => !on.includes(o)) };
+    return { ...l, unticked: (answeredQuestionOf(state)?.options ?? []).filter((o) => !on.includes(o)) };
   });
 }
 

@@ -863,12 +863,12 @@ export const isShortfallClosure = <T extends DecisionClosure>(c: T): c is Extrac
  */
 async function currentVersions(
   tx: TenantTx, projectId: string, questionIds: readonly string[],
-): Promise<Map<string, { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null }>> {
+): Promise<Map<string, { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; contentVersionId: string }>> {
   const ids = [...new Set(questionIds)];
   if (ids.length === 0) return new Map();
   const rows = await tx.decisionVersion.findMany({
     where: { projectId, questionId: { in: ids } }, distinct: ['questionId'], orderBy: [{ questionId: 'asc' }, { versionNumber: 'desc' }],
-    select: { id: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true },
+    select: { id: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true, contentVersionId: true },
   });
   return new Map(rows.map((r) => [r.questionId, r]));
 }
@@ -881,10 +881,11 @@ function gateOf(content: LoadedContent, questionId: string): string | null {
 /**
  * One line's live status: an area finding's line, or the one question an earlier (shortfall) finding stands for,
  * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
- * withdrawn and shows under "Question removed".
+ * withdrawn and shows under "Question removed". `currentSemver` is the content version the current answer was given under, whose
+ * labels and options word it.
  */
 export interface LineState {
-  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null;
+  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null; currentSemver: string;
   status: 'short' | 'in_place' | 'withdrawn'; removed: boolean;
 }
 
@@ -929,6 +930,8 @@ async function lineStates(tx: TenantTx, projectId: string, findings: readonly Li
   const raising = new Map((await tx.decisionVersion.findMany({
     where: { id: { in: [...new Set(pairs.map((l) => l.raisingId))] } }, select: { id: true, versionNumber: true },
   })).map((v) => [v.id, v.versionNumber]));
+  const semvers = new Map<string, string>();
+  for (const id of new Set([...current.values()].map((v) => v.contentVersionId))) semvers.set(id, (await contentRefById(tx, id)).semver);
   for (const l of pairs) {
     const cur = current.get(l.questionId);
     const raisedBy = raising.get(l.raisingId);
@@ -944,7 +947,9 @@ async function lineStates(tx: TenantTx, projectId: string, findings: readonly Li
       const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
       status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
     }
-    (out.get(l.findingId) as LineState[]).push({ questionId: l.questionId, currentVersionId: cur.id, currentStatus, status, removed });
+    (out.get(l.findingId) as LineState[]).push({
+      questionId: l.questionId, currentVersionId: cur.id, currentStatus, currentSemver: semvers.get(cur.contentVersionId) as string, status, removed,
+    });
   }
   for (const list of out.values()) list.sort((x, y) => x.questionId.localeCompare(y.questionId));
   return out;

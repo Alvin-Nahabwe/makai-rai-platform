@@ -37,7 +37,7 @@ export type ReadingDecisionProps = {
   orgSlug: string; current: DecisionVersionView | null; historyCount: number; historyHref: string; seals: SealRef[];
   /** Whether this is the personal data question itself, whose decision is an answer, not a status. */
   isScopeQuestion: boolean;
-  /** The RUNNING question (the card reads beside the running wording), whose own word names the answer; without it the shared word. */
+  /** The question in the content version the answer was given under, whose own word names it; without it the shared word. */
   question?: Pick<ContentQuestion, 'answerLabels'>;
 };
 

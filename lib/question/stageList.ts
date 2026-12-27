@@ -59,11 +59,14 @@ export function isStageFilter(v: unknown): v is StageFilter {
 /**
  * One row per question, in the order given (the stage's module order). A withdrawal as the current version is no
  * decision (FR-DEC-03, 5.3 item 2) and keeps its version number; the gate shows its scope answer (FR-CNT-04); with
- * the gate answered "no" the questions conditional on it read "Does not apply" (W-2 note 4).
+ * the gate answered "no" the questions conditional on it read "Does not apply" (W-2 note 4). Ticks are counted against the options
+ * the answer was given with.
  */
 export function buildStageRows(i: {
   questions: LoadedQuestion[]; current: ReadonlyMap<string, DecisionVersionView>; gate: ScopeAnswer | null;
   openFindingsByQuestion: ReadonlyMap<string, number>; changed: readonly string[]; reworded: readonly string[];
+  /** The questions answered under another content version, as that version words them (`answeredQuestions`). */
+  answered?: ReadonlyMap<string, Pick<LoadedQuestion, 'options'>>;
 }): StageRow[] {
   return i.questions.map((q) => {
     const v = i.current.get(q.id) ?? null;
@@ -82,7 +85,7 @@ export function buildStageRows(i: {
       questionId: q.id, questionType: q.type, text: q.text, moduleId: q.moduleId, moduleTitle: q.moduleTitle, statusText, kind,
       versionNumber: v?.versionNumber ?? null, declaredDate: decided?.declaredDate ?? null,
       openFindings: i.openFindingsByQuestion.get(q.id) ?? 0, changedSinceSeal: i.changed.includes(q.id), reworded: i.reworded.includes(q.id),
-      inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: q.options?.length ?? 0 } : null,
+      inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: (i.answered?.get(q.id) ?? q).options?.length ?? 0 } : null,
       evidenceCount: decided?.evidence.length ?? 0,
     };
   });
