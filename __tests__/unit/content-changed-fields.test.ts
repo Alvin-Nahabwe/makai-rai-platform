@@ -103,6 +103,15 @@ describe('askedOtherwise in the content check', () => {
     expect(said(EARLIER)).toEqual([]);
   });
 
+  it('compares a question the version before left out with the newest version that holds it', () => {
+    const held = real('5.3.0');
+    const without = { ...held, questions: new Map([...held.questions].filter(([id]) => id !== Q)) };
+    const problems: string[] = [];
+    const back = { ...held.questions.get(Q)!, text: 'Have you checked something else for each group?' };
+    checkChanges([back], [real('5.2.1'), without], (p) => problems.push(p));
+    expect(problems).toContain(`question ${Q}: its text differs from 5.2.1, but no askedOtherwise entry says so`);
+  });
+
   it('refuses a version checked with no earlier one listed: nothing could be compared', () => {
     const problems: string[] = [];
     checkChanges([...real('5.3.0').questions.values()], [], (p) => problems.push(p));

@@ -65,7 +65,8 @@ function checkAsked(q: LoadedQuestion, earlier: readonly LoadedContent[], say: S
       }
     }
   }
-  const last = earlier.at(-1);
+  // The newest version that holds the question: one that left it out has no words to compare.
+  const last = earlier.filter((c) => c.questions.has(q.id)).at(-1);
   const lastQ = last?.questions.get(q.id);
   if (last !== undefined && lastQ !== undefined) {
     // A new question text is another question to every earlier version that words it differently, whichever answer was given there.

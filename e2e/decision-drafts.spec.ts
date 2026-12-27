@@ -177,6 +177,8 @@ test('questions that change under an open answer: the form says so in the confli
   await waitForQuestionPage(page);
   await expect(reason).toHaveValue('Typed for the earlier question, and once more');
   await expect(line).toHaveText(DECISION_FORM_COPY.outdated);
+  // It is the draft that says so: the draft of the page before the reload holds what changed.
+  expect(JSON.parse((await draftValues(page))[0]).value.sinceTyped).toEqual({ outdated: true, lost: [] });
   // Over someone else's decision the date opens empty.
   await fillValid(page, { reason: 'Typed for the earlier question, and once more' });
   const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/decisions'));
@@ -194,6 +196,52 @@ test('in a browser that keeps no draft, a page that is out of date says to copy 
   await page.route('**/decisions', (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) }), { times: 1 });
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   await expect(page.locator('[data-region="answer-form"]').getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toBeVisible();
+});
+
+test('a browser that stops keeping the draft at the save: a page that is out of date says to copy the text first', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', Q, baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Kept until the storage filled');
+  await expect.poll(async () => (await draftValues(page)).join()).toContain('Kept until the storage filled');
+  await page.route('**/decisions', async (r) => {
+    // Full from here on: the request is out, and its answer finds a browser that keeps nothing more.
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Full.', 'QuotaExceededError'); }; });
+    await r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) });
+  }, { times: 1 });
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(page.locator('[data-region="answer-form"]').getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toBeVisible();
+});
+
+test('text typed while an answer is being saved is kept, and no longer asks to check the answer just saved', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', 'Q-PP-16', baseURL!);
+  const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await reason.fill('Checked');
+  await expect.poll(async () => (await draftValues(page)).join()).toContain('Checked');
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('makrai.draft.v1:') && k !== 'makrai.draft.v1:probe')!;
+    const d = JSON.parse(localStorage.getItem(key)!);
+    d.value.contentSemver = '0.0.0-earlier';
+    d.value.optionsInPlace.push('An option of long ago');
+    localStorage.setItem(key, JSON.stringify(d));
+  });
+  await page.reload();
+  await waitForQuestionPage(page);
+  const line = page.locator('[data-changed-under]');
+  await expect(line).toHaveCount(1);
+  await page.route('**/decisions', async (r) => {
+    if (r.request().method() === 'POST') await reason.fill('Checked, and typed during the save');
+    await r.continue();
+  });
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/decisions'));
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  expect((await reply).status()).toBe(201);
+  await expect(reason).toHaveValue('Checked, and typed during the save');
+  await expect(line).toHaveCount(0);
+  await page.reload();
+  await waitForQuestionPage(page);
+  await expect(reason).toHaveValue('Checked, and typed during the save');
+  await expect(line).toHaveCount(0);
 });
 
 test('a save from a page whose questions are no longer the running ones is refused with what to do, and the answer is kept', async ({ page, baseURL }) => {

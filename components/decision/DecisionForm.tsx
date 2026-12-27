@@ -32,7 +32,7 @@ import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { formatTime } from '@/lib/format/dates';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
-import { adoptDraft, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
+import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
@@ -469,12 +469,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   // The running content changed under the open form (a refresh after a release): what it holds becomes an answer to the question now
   // on screen, in place, so typed text and a file still uploading stay. Before the block below, whose fresh draft wins.
-  if (value.contentSemver !== data.contentSemver) {
-    const { sinceTyped, ...adopted } = adoptDraft(value, data);
-    // An answer nobody has touched is the saved one, which the page marks above the form.
-    const said = sinceTyped === undefined || typedSinceCurrent ? sinceTyped : { ...sinceTyped, outdated: false };
-    setValue(said === undefined || (!said.outdated && said.lost.length === 0) ? adopted : { ...adopted, sinceTyped: said });
-  }
+  if (value.contentSemver !== data.contentSemver) setValue(adoptDraft(value, data, typedSinceCurrent));
 
   // The page's current version changed (a save's router.refresh, the conflict's, or "Discard my version"'s): open from the current
   // version, as on a new page.
@@ -508,7 +503,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (found === null) return;
     const kept = restoreDraft(found.value, data, t, isStamped(found));
     if (kept === null) return;
-    const restored = adoptDraft(kept, data);
+    const restored = adoptDraft(kept, data, true);
     setValue(restored);
     setTypedSinceCurrent(true);
     setBase(found.baseVersionNumber);
@@ -733,7 +728,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       named(outcome.body);
       setHeldOwnVersion(false);
       setRetry(NO_RETRY);
-      latest.current = { ...latest.current, base: saved, retry: NO_RETRY };
+      latest.current = { value: answerSaved(latest.current.value), base: saved, retry: NO_RETRY };
+      setValue(latest.current.value);
       setLeftOut(omitted);
       setConflictOpen(false);
       // Saved: a departed decider picked before is no longer held (one the saved or typed answer still names is held again).
@@ -777,17 +773,19 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     }
     // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself.
     if (outcome.kind === 'not_saved' && !auto) pendingAuto.current = { state: id.state, omitted };
+    // Whether this browser holds the answer now, which the state of this render cannot say: it is from before the request.
+    let kept = !storageUnavailable;
     if (outcome.kind === 'rejected' && outcome.status !== 401) {
       // A refusal reached the server and was answered: the answer was not pressed into a pending save, so S-11 and a
       // reload do not offer it as one. After request_id_reused the next press must not send the same id (UX-27).
       const reused = outcome.body.code === 'request_id_reused';
       if (reused) setRetry(NO_RETRY);
-      keep({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: reused ? NO_RETRY : id.state });
+      kept = keep({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: reused ? NO_RETRY : id.state });
     }
     if (next.next === 'fix') {
       const fields = outcome.kind === 'rejected' ? outcome.body.fields ?? [] : [];
       const line = outcome.kind === 'rejected' && outcome.body.error !== '' ? outcome.body.error : next.text;
-      setErrors(fields.length > 0 ? refusalLines(fields, storageUnavailable) : [{ field: 'form', message: line }]);
+      setErrors(fields.length > 0 ? refusalLines(fields, !kept) : [{ field: 'form', message: line }]);
       setStatus(null);
       focusSummary.current = true;
       return;
