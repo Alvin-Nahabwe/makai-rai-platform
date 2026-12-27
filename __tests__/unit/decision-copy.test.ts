@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionVersionView } from '@/types/api';
 import {
-  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemSummary, REASON_HELP, reasonCount, REQUEST_MESSAGES, savedLine,
+  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemCount, problemSummary, REASON_HELP, reasonCount, REQUEST_MESSAGES, savedLine,
   countsAs, savedMessage, SCOPE_OPTIONS, STATUS_OPTIONS, WITHDRAW_COPY, WITHDRAWAL_CODE_LABELS, WITHDRAWAL_CODES,
 } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
@@ -80,8 +80,8 @@ describe('lib/decision/copy.ts', () => {
   });
 
   it('M-11: the summary does not say the text is kept in a browser that keeps no copy', () => {
-    expect(problemSummary(1, false)).toBe('There is a problem with this decision.');
-    expect(problemSummary(2, false)).toBe('There are 2 problems with this decision.');
+    expect(problemCount(1)).toBe('There is a problem with this decision.');
+    expect(problemCount(2)).toBe('There are 2 problems with this decision.');
   });
 
   it('the caution beside the saved version names the button that brings the answers back', () => {
@@ -94,8 +94,8 @@ describe('lib/decision/copy.ts', () => {
   });
 
   it('M-11: the summary counts the problems and keeps the answer', () => {
-    expect(problemSummary(1, true)).toBe('There is a problem with this decision. Your text is kept.');
-    expect(problemSummary(2, true)).toBe('There are 2 problems with this decision. Your text is kept.');
+    expect(problemSummary(1)).toBe('There is a problem with this decision. Your text is kept.');
+    expect(problemSummary(2)).toBe('There are 2 problems with this decision. Your text is kept.');
     expect(M11.webAddress).toBe('Enter a web address that starts with http:// or https://.');
     expect([M11.monthDays(2, 2028), M11.monthDays(4, 2026), M11.reasonTooLong(12345), M11.unchanged(2)]).toEqual([
       'February has 29 days.', 'April has 30 days.', 'The reason is 12,345 characters. The limit is 4,000.',

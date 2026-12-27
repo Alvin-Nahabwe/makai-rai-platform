@@ -18,7 +18,7 @@ import { signInAgainHref } from '@/lib/auth/idle';
 import { openDraftStore, type DraftStore, type StoredDraft } from '@/lib/client/drafts';
 import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemSummary, savedMessage } from '@/lib/decision/copy';
+import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemCount, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { answerLabel, questionOfVersion } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
@@ -954,8 +954,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       </Callout>
     </div>
   ));
-  // Said only when a reload would bring everything back: the draft is stored, and no address waits in the link box, which no draft holds.
-  const textKept = !storageUnavailable && draftSavedAt !== null && !errors.some(isLinkLine);
+  // Said only when a reload would bring everything back: the draft is stored, and nothing waits in the link boxes, which no draft holds.
+  const textKept = !storageUnavailable && draftSavedAt !== null && `${typedLink.url}${typedLink.label}`.trim() === '';
   return (
     <SaveHeldContext.Provider value={held}>
     {/* The phone's saved block is not drawn while the conflict view is shown: a "saved" claim beside its "Not saved" reads as a
@@ -1013,7 +1013,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <fieldset disabled={!ready || moving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {errors.length > 0 ? (
           <div role="alert" className="card" data-error-summary>
-            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length, textKept)}</p>
+            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{textKept ? problemSummary(errors.length) : problemCount(errors.length)}</p>
             <ul>
               {/* Worded by what this browser can keep now, which can change after the refusal. */}
               {refusalLines(errors, storageUnavailable).map((e) => (

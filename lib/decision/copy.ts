@@ -170,14 +170,14 @@ export const REQUEST_MESSAGES = Object.freeze({
   noCurrentDecision: 'There is no current decision to withdraw.',
 });
 
-/**
- * M-11's summary: "There is a problem with this decision. Your text is kept." Without the second sentence where
- * a reload would lose any of what was typed, or nothing was typed (`kept` false). Each caller says which, so none claims it
- * by leaving it out.
- */
-export function problemSummary(n: number, kept: boolean): string {
-  const problems = n === 1 ? 'There is a problem with this decision.' : `There are ${count(n)} problems with this decision.`;
-  return kept ? `${problems} Your text is kept.` : problems;
+/** How many problems a refused save has. All the summary says where a reload would lose any of what was typed, or nothing was typed. */
+export function problemCount(n: number): string {
+  return n === 1 ? 'There is a problem with this decision.' : `There are ${count(n)} problems with this decision.`;
+}
+
+/** M-11's summary: "There is a problem with this decision. Your text is kept." Only for text that the browser holds; else `problemCount`. */
+export function problemSummary(n: number): string {
+  return `${problemCount(n)} Your text is kept.`;
 }
 
 /**
