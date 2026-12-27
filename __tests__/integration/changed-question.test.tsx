@@ -455,10 +455,23 @@ describe('a main reason the running version no longer offers', () => {
     changed.droppedReason = CODE;
   });
 
-  it('is asked for again when a team saves the answer anew, and the form offers it no more', async () => {
+  it('is asked for again when a team saves the answer anew, by the form and by the server, and is not among the reasons offered', async () => {
     const data = await panel('owner', Q);
     expect(data.reasonCodes.map((c) => c.code)).not.toContain(CODE);
     expect(draftErrors(draftFromCurrent(data, { day: '27', month: '12', year: '2026' }), data, new Date('2026-12-27T09:00:00Z'))).toEqual([{ field: 'reasonCode', message: M11.reasonCodeNotAllowed }]);
+    const b: SaveDecisionRequest = {
+      requestId: randomUUID(), stage, questionId: Q, baseVersionNumber: 1, status: 'not_applicable', scopeAnswer: null, optionsInPlace: [], reasonCode: CODE, reason: 'See Q-PP-03',
+      decidedBy: { kind: 'member', userId: fx.members.owner.userId }, declaredDate: '2026-11-20', evidenceIds: [],
+    };
+    await expect(saveDecision(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b })))
+      .rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'reasonCode', message: M11.reasonCodeNotAllowed }] } });
+    expect(await testDb.decisionVersion.count({ where: { projectId: project.id, questionId: Q } })).toBe(1);
+  });
+
+  it('is named for the form, which says that it is gone; a page has no such list while every reason is still offered', async () => {
+    expect((await panel('owner', Q)).droppedReasons).toEqual({ [CODE]: LABEL });
+    changed.droppedReason = null;
+    expect(await panel('owner', Q)).not.toHaveProperty('droppedReasons');
   });
 
   it('keeps its words in a document made from a seal', async () => {

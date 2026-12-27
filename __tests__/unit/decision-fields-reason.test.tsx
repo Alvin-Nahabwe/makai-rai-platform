@@ -125,3 +125,19 @@ describe('R2: the reason is required for Not applicable', () => {
     expect(h).toContain(`<span id="decision-reason-error">${M11.reasonMissingNotApplicable}</span>`);
   });
 });
+
+describe('a main reason that is no longer offered', () => {
+  const GONE = { droppedReasons: { na_gone: 'An earlier reason' } };
+  const SAYS = 'The main reason &quot;An earlier reason&quot; is no longer offered. Choose the one that fits now.';
+
+  it('is named above the select, which describes itself with that line and stands at no reason', () => {
+    const h = html(GONE, { status: 'not_applicable', reasonCode: 'na_gone' });
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-code-hint">${SAYS}</div>`);
+    expect(h).toMatch(/<select[^>]*id="decision-reason-code"[^>]*aria-describedby="decision-reason-code-hint"/);
+    expect(h).not.toMatch(/<option[^>]*selected/);
+  });
+
+  it('is not spoken of beside a reason that is offered, nor with none chosen', () => {
+    for (const reasonCode of ['na_other', null]) expect(html(GONE, { status: 'not_applicable', reasonCode }), String(reasonCode)).not.toContain('no longer offered');
+  });
+});

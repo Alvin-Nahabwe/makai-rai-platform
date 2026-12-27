@@ -6,7 +6,7 @@ import type { LoadedQuestion, ReasonCodeEntry } from '@/types/content';
 import type { SealRef } from '@/types/seal';
 import type { DecisionVersionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
-import { loadContent, questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
+import { loadContent, questionApplies, questionsInStage, reasonLabels, runningContent } from '@/lib/content/loader';
 import { gateQuestionId } from '@/lib/project/applicability';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { decisionHistory } from '@/lib/data/decisions';
@@ -33,6 +33,8 @@ export interface QuestionPanelData {
   position: { index: number; total: number; previousId: string | null; nextId: string | null };
   current: DecisionVersionView | null; historyCount: number;
   seals: SealRef[]; reasonCodes: ReasonCodeEntry[];
+  /** The main reasons that only an earlier version offers, by code: the form names one that the answer or its draft still holds. Absent with none. */
+  droppedReasons?: Readonly<Record<string, string>>;
   members: Array<{ userId: string; name: string }>; viewer: { userId: string; name: string; role: OrgRole };
   canWrite: boolean; canRaiseFinding: boolean; lastOwnSaveDate: DeclaredDate | null;
   /**
@@ -146,6 +148,7 @@ export async function loadQuestionPanel(
   const at = ordered.findIndex((q) => q.id === p.questionId);
   const archived = read.project.archivedAt !== null;
   const formerDeciders = formerDecidersOf(history.slice(1));
+  const dropped = Object.entries(reasonLabels()).filter(([code]) => !running.reasonCodes.some((c) => c.code === code));
   // One object for both when the versions are the same: React writes an object it has already written as a reference.
   const shown = withoutGapSentence(runningQuestion);
 
@@ -173,6 +176,7 @@ export async function loadQuestionPanel(
     openFinding: openFinding === null || !archived ? openFinding : { findingId: openFinding.findingId }, consequence,
     gateAnswer, contentSemver: running.semver, orgId: ctx.orgId,
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),
+    ...(dropped.length > 0 ? { droppedReasons: Object.fromEntries(dropped) } : {}),
     ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),
   };
 }
