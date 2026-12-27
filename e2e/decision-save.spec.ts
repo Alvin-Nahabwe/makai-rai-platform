@@ -307,7 +307,7 @@ test('UX-10 UX-12 M-11: 31 / 2 / 2026 and 4,001 characters are refused in the br
   await openQuestion(page, 'assessor', Q, baseURL!); await fillValid(page, { reason: 'a'.repeat(4001), day: '31', month: '2', year: '2026' });
   await expect(page.getByText('4,001 / 4,000 characters')).toBeVisible();
   await page.getByRole('button', { name: 'Save decision' }).click();
-  await expect(page.getByText(problemSummary(2, true))).toBeFocused();
+  await expect(page.getByText(problemSummary(2))).toBeFocused();
   await expect(page.locator('#decision-declaredDate-error')).toHaveText('February has 28 days.');
   await expect(page.locator('#decision-reason-error')).toHaveText('The reason is 4,001 characters. The limit is 4,000.');
   await expect(page.getByRole('link', { name: new RegExp(`^${DECISION_FORM_COPY.fields.reason}: `) })).toHaveAttribute('href', '#decision-reason');

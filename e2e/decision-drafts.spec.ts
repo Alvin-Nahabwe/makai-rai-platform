@@ -290,6 +290,11 @@ test('the summary says the text is kept only when this browser holds all of it',
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('a'.repeat(4001));
   await save.click();
   await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
+  // It follows the link box, also after the refusal.
+  await page.getByLabel(EVIDENCE_COPY.webAddress).fill('https://example.org/typed-after');
+  await expect(line).toHaveText('There is a problem with this decision.');
+  await page.getByLabel(EVIDENCE_COPY.webAddress).fill('');
+  await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
 });
 
 test('text typed while an answer is being saved is kept, and no longer asks to check the answer just saved', async ({ page, baseURL }) => {
