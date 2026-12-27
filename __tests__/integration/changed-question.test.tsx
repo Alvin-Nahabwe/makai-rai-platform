@@ -257,6 +257,10 @@ describe('a question that asks something else since, by its own list', () => {
     other(Q);
     expect(await pageOf('viewer', Q)).toContain(NOTE);
     expect(await pageOf('owner', Q)).not.toContain(NOTE);
+    // In an archived project nobody can answer, so an owner reads what a viewer reads.
+    await testDb.project.update({ where: { id: project.id }, data: { archivedAt: new Date() } });
+    expect(await pageOf('owner', Q)).toContain(NOTE);
+    await testDb.project.update({ where: { id: project.id }, data: { archivedAt: null } });
     // On a question that does not apply no answer fits better.
     await answeredBefore('Q-PP-13', 'not_yet');
     other('Q-PP-13');

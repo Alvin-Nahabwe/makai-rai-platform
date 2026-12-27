@@ -954,6 +954,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       </Callout>
     </div>
   ));
+  // Said only when a reload would bring everything back: the draft is stored, and no address waits in the link box, which no draft holds.
+  const textKept = !storageUnavailable && draftSavedAt !== null && !errors.some(isLinkLine);
   return (
     <SaveHeldContext.Provider value={held}>
     {/* The phone's saved block is not drawn while the conflict view is shown: a "saved" claim beside its "Not saved" reads as a
@@ -1011,7 +1013,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <fieldset disabled={!ready || moving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {errors.length > 0 ? (
           <div role="alert" className="card" data-error-summary>
-            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length, !storageUnavailable)}</p>
+            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length, textKept)}</p>
             <ul>
               {/* Worded by what this browser can keep now, which can change after the refusal. */}
               {refusalLines(errors, storageUnavailable).map((e) => (

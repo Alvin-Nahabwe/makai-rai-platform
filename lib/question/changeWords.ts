@@ -9,10 +9,10 @@ type Texts = Pick<ContentQuestion, 'text' | 'answerLabels' | 'answerPrompts' | '
 
 /**
  * What the question page says of an answer of `status` whose question asks something else since (`changed`, from
- * `askedOtherwise`): what changed, what a person who can answer does about it, what a
- * reader is told instead (`reader`, null where the line says enough), and the words then and now. Today's
- * question is the page's title, so of a changed question only the earlier text is given. An answer's label or help is
- * given both ways, because neither stands elsewhere for a reader; a version that had none of its own gives no earlier line.
+ * `askedOtherwise`): what changed, what a person who can answer does about it, what a reader is told instead (`reader`, null
+ * where the line says enough), and the words then and now. Today's question is the page's title, so of a changed question
+ * only the earlier text is given. An answer's label or help is given both ways, because neither stands elsewhere for a
+ * reader; a version that had none of its own gives no earlier line.
  */
 export function changeWords(then: Texts, now: Texts, changed: readonly QuestionText[], status: StoredDecisionStatus | null): { line: string; check: string; reader: string | null; details: string[] } {
   const parts = changed.filter((name) => name !== 'text').map((name) => {

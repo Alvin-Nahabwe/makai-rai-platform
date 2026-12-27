@@ -7,6 +7,7 @@ import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { DRAFTS_COPY } from '../lib/decision/drafts/copy';
+import { EVIDENCE_COPY } from '../lib/evidence/copy';
 import { closeOpenedContexts } from './helpers/contexts';
 import { RUNNING_SEMVER } from './helpers/runningContent';
 
@@ -267,6 +268,28 @@ test('in a browser that keeps no draft, the summary of a problem the form finds 
   await openQuestion(page, 'admin', Q, baseURL!);
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   await expect(page.locator('[data-error-summary] > p')).toHaveText(/^There (is a problem|are \d+ problems) with this decision\.$/);
+});
+
+test('the summary says the text is kept only when this browser holds all of it', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', Q, baseURL!);
+  const line = page.locator('[data-error-summary] > p');
+  const save = page.getByRole('button', { name: DECISION_FORM_COPY.save });
+  // Nothing typed: nothing to keep.
+  await save.click();
+  await expect(line).toHaveText(/^There (is a problem|are \d+ problems) with this decision\.$/);
+  // An address that was typed and not added is in no draft, and a reload loses it.
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await page.getByLabel(EVIDENCE_COPY.webAddress).fill('https://example.org/typed-not-added');
+  await save.click();
+  await expect(page.locator('[data-error-summary]')).toContainText(EVIDENCE_COPY.link.typedNotAdded);
+  await expect(line).toHaveText('There is a problem with this decision.');
+  expect((await draftValues(page)).join()).not.toContain('typed-not-added');
+  // The answer is kept, and the form finds a problem in it.
+  await page.getByLabel(EVIDENCE_COPY.webAddress).fill('');
+  await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('a'.repeat(4001));
+  await save.click();
+  await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
 });
 
 test('text typed while an answer is being saved is kept, and no longer asks to check the answer just saved', async ({ page, baseURL }) => {
