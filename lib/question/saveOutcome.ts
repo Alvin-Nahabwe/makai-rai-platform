@@ -102,9 +102,6 @@ export function refusalLines(fields: readonly FieldError[], storageUnavailable: 
   return fields.map((f) => (storageUnavailable && isOutOfDate([f]) ? { ...f, message: DECISION_OUTCOME_COPY.outOfDateCopyFirst } : f));
 }
 
-/** Whether one of these lines says to copy the text before a reload: the summary above them then does not say it is kept. */
-export const saysCopyFirst = (errors: readonly FieldError[]): boolean => errors.some((e) => e.message === DECISION_OUTCOME_COPY.outOfDateCopyFirst);
-
 /**
  * The outcomes handled by leaving the status line:
  * 403 `acceptances_required` goes to S-05 and 403 `must_change_password` to S-29, each with the question as its

@@ -79,7 +79,7 @@ describe('lib/decision/copy.ts', () => {
     expect(deciderLabel({ kind: 'member', user: { userId: 'u2', name: 'Grace A.', formerMember: false } }, ME, 'confirmation')).toBe('Grace A.');
   });
 
-  it('M-11: the summary does not say the text is kept when a reload would lose it', () => {
+  it('M-11: the summary does not say the text is kept in a browser that keeps no copy', () => {
     expect(problemSummary(1, false)).toBe('There is a problem with this decision.');
     expect(problemSummary(2, false)).toBe('There are 2 problems with this decision.');
   });

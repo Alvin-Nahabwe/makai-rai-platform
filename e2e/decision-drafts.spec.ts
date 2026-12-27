@@ -244,6 +244,31 @@ test('a browser that stops keeping the draft at the save: a page that is out of 
   await expect(page.locator('[data-error-summary] > p')).toHaveText('There is a problem with this decision.');
 });
 
+test('a page that is out of date, in a browser that stops keeping the text after the refusal: the summary then says to copy it first', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', Q, baseURL!);
+  const form = page.locator('[data-region="answer-form"]');
+  const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await reason.fill('Kept at the refusal');
+  await page.route('**/decisions', (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) }), { times: 1 });
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(form.locator('[data-error-summary] > p')).toHaveText('There is a problem with this decision. Your text is kept.');
+  await expect(form.getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toHaveCount(0);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Full.', 'QuotaExceededError'); }; });
+  await reason.fill('Kept at the refusal, and typed after it');
+  await expect(form.getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toBeVisible();
+  await expect(form.locator('[data-error-summary] > p')).toHaveText('There is a problem with this decision.');
+});
+
+test('in a browser that keeps no draft, the summary of a problem the form finds does not say the text is kept', async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage is blocked.', 'SecurityError'); } });
+  });
+  await openQuestion(page, 'admin', Q, baseURL!);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(page.locator('[data-error-summary] > p')).toHaveText(/^There (is a problem|are \d+ problems) with this decision\.$/);
+});
+
 test('text typed while an answer is being saved is kept, and no longer asks to check the answer just saved', async ({ page, baseURL }) => {
   await openQuestion(page, 'admin', 'Q-PP-16', baseURL!);
   const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
