@@ -290,7 +290,11 @@ test('the summary says the text is kept only when this browser holds all of it',
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('a'.repeat(4001));
   await save.click();
   await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
-  // It follows the link box, also after the refusal.
+  // It follows the link boxes, also after the refusal. A label alone is lost by a reload too.
+  await page.getByLabel(EVIDENCE_COPY.linkName).fill('A label');
+  await expect(line).toHaveText('There is a problem with this decision.');
+  await page.getByLabel(EVIDENCE_COPY.linkName).fill('');
+  await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
   await page.getByLabel(EVIDENCE_COPY.webAddress).fill('https://example.org/typed-after');
   await expect(line).toHaveText('There is a problem with this decision.');
   await page.getByLabel(EVIDENCE_COPY.webAddress).fill('');
