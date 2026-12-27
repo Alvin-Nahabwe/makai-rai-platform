@@ -12,7 +12,6 @@ import { StillOpen } from '@/components/question/OpenWorkList';
 import { ReadingDecision } from '@/components/question/ReadingDecision';
 import { ReadingAside, type NextQuestion } from '@/components/question/ReadingAside';
 import { STAGES, type Stage } from '@/types/record';
-import type { AnswerKey, QuestionText } from '@/types/content';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { riskAreasOf } from '@/lib/content/riskAreas';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
@@ -29,8 +28,8 @@ import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
 import { TierWord } from '@/components/findings/TierWord';
 import { noControlCovers, SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
 import { isReworded } from '@/lib/question/reworded';
-import { answerLabel } from '@/lib/question/answerWords';
-import { askedOtherwise, questionText } from '@/lib/question/changedSince';
+import { askedOtherwise, optionChanges } from '@/lib/question/changedSince';
+import { changeWords } from '@/lib/question/changeWords';
 import { KeptDraft } from '@/components/decision/KeptDraft';
 import { KEPT_DRAFT_COPY } from '@/lib/question/kept/copy';
 import { keptDraftProps, switchedOff } from '@/lib/question/switchedOff';
@@ -85,14 +84,6 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
   };
 }
 
-/** One earlier text of `then` after its name, for the "See what it said before" disclosure. */
-function earlierText(then: QuestionPanelData['question'], name: QuestionText): string {
-  const earlier = questionText(then, name);
-  if (name === 'text') return Q.questionChanged.text(earlier);
-  const [field, answer] = name.split('.') as ['answerLabels' | 'answerPrompts', AnswerKey];
-  return Q.questionChanged[field](answerLabel({}, answer), earlier);
-}
-
 /**
  * The question page's frame, in this DOM
  * order, which is also the reading order at every width (workspace.css places the columns; nothing is reordered):
@@ -128,6 +119,11 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
   const stageHref = `${base}/stages/${data.stage}`;
   const reworded = data.current !== null && data.current.status !== 'withdrawn' && isReworded(question, data.current.content.semver, data.runningQuestion);
   const changedTexts = data.current === null ? [] : askedOtherwise(data.runningQuestion, data.current.content.semver, data.current.status);
+  const changedSince = changedTexts.length === 0 ? null : changeWords(question, data.runningQuestion, changedTexts, data.current?.status ?? null);
+  // The two notes that ask for something are for a person who can answer the question now.
+  const canAnswer = data.canWrite && !doesNotApply;
+  const ticked = data.current?.optionsInPlace ?? [];
+  const options = canAnswer && ticked.length > 0 ? optionChanges(ticked, question, data.runningQuestion) : { renamed: false, added: 0 };
   const { index, total, previousId, nextId } = data.position;
   const historyHref = `${stageHref}/questions/${question.id}/history`;
   const next = nextId === null ? null : neighbourOf(data, nextId);
@@ -165,26 +161,28 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
             {differs}
             {/* A state the reader must notice: the switched-off mark and the sentence in ink, semibold. */}
             {doesNotApply ? <p data-does-not-apply className="question-frame__does-not-apply"><MarkShape kind="does_not_apply" size={16} />{Q.doesNotApply}</p> : null}
-            {/* The question asks something else since the answer: each text that changed, as that version showed it. */}
-            {changedTexts.length > 0 ? (
+            {/* The question asks something else since the answer: what changed, as that version said it and as it is said now. */}
+            {changedSince !== null ? (
               <div data-question-changed>
-                <p>{Q.questionChanged.line}{data.canWrite && !doesNotApply ? ` ${Q.questionChanged.check}` : null}</p>
+                <p className="question-frame__changed">{changedSince.line}</p>
+                {canAnswer ? <p>{changedSince.check}</p> : null}
                 <details>
                   <summary>{Q.questionChanged.summary}</summary>
-                  {changedTexts.map((name) => <p key={name}>{earlierText(question, name)}</p>)}
+                  {changedSince.details.map((text, i) => <p key={i}>{text}</p>)}
                 </details>
               </div>
             ) : null}
             {/* FR-CNT-07: the disclosure holds the wording the current decision was answered against. */}
             {reworded ? (
               <div data-reworded>
-                <p>{Q.reworded.line}</p>
+                <p className="question-frame__changed">{Q.reworded.line}</p>
                 <details>
                   <summary>{Q.reworded.summary}</summary>
                   <p>{question.expectedPractice}</p>
                 </details>
               </div>
             ) : null}
+            {options.renamed || options.added > 0 ? <div data-options-changed><p>{Q.optionsChanged(options.renamed, options.added)}</p></div> : null}
           </section>
           {/* The one part that needs the browser: an answer it still holds for this question, which no form restores here. */}
           {doesNotApply ? (

@@ -63,3 +63,16 @@ export function carryTicks(ticked: readonly string[], now: Pick<ContentQuestion,
   const on = new Set(ticked.map((t) => today.get(t)));
   return { ticks: options.filter((o) => on.has(o)), lost: ticked.filter((t) => !today.has(t)) };
 }
+
+/**
+ * What a team that ticked options under an earlier version finds different: whether a ticked one has another name now, and how
+ * many of today's options that version did not have under any name.
+ */
+export function optionChanges(ticked: readonly string[], then: Pick<ContentQuestion, 'options'>, now: Pick<ContentQuestion, 'options' | 'optionsBefore'>): { renamed: boolean; added: number } {
+  const options = now.options ?? [];
+  const namesOf = (option: string) => [option, ...(now.optionsBefore?.[option] ?? [])];
+  return {
+    renamed: ticked.some((t) => !options.includes(t) && options.some((o) => namesOf(o).includes(t))),
+    added: options.filter((o) => !namesOf(o).some((name) => (then.options ?? []).includes(name))).length,
+  };
+}

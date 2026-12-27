@@ -71,16 +71,31 @@ export const QUESTION_COPY = Object.freeze({
     line: "The description of good practice changed after your team's decision.",
     summary: 'See the earlier description',
   }),
-  /** The mark on an answer whose question asks something else since (`askedOtherwise`). `check` is for a person who can answer it now. */
+  /** The mark on an answer whose question asks something else since (lib/question/changeWords.ts). The checks are for a person who can answer it now. */
   questionChanged: Object.freeze({
     line: "This question changed after your team's decision.",
-    check: 'Check that the answer still fits.',
-    summary: 'See what it said before',
-    /** An earlier text after what it is: the question, an answer's label, or the help under an answer, by the answer's shared word. */
-    text: (earlier: string): string => `Question: ${earlier}`,
-    answerLabels: (answer: string, earlier: string): string => `Answer ${answer}: ${earlier}`,
-    answerPrompts: (answer: string, earlier: string): string => `Help for ${answer}: ${earlier}`,
+    /** When the question reads as before and only an answer's label or help changed: the answer, by its shared word. */
+    answerLine: (answer: string): string => `What "${answer}" covers here changed after your team's decision.`,
+    check: 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.',
+    checkOther: (answer: string): string => `Your answer stands until your team saves a new one. Check whether "${answer}" now fits better. If not, save your answer again to clear this note.`,
+    summary: 'See what changed',
+    text: (earlier: string): string => `The question was: ${earlier}`,
+    answerLabels: Object.freeze({
+      then: (answer: string, words: string): string => `The answer "${answer}" said: ${words}`,
+      only: (answer: string, words: string): string => `The answer "${answer}" now says: ${words}`,
+    }),
+    answerPrompts: Object.freeze({
+      then: (answer: string, words: string): string => `The help for "${answer}" said: ${words}`,
+      only: (answer: string, words: string): string => `The help for "${answer}" now says: ${words}`,
+    }),
+    now: (words: string): string => `It now says: ${words}`,
   }),
+  /** Beside an answer with ticks whose options were renamed or added to since, for a person who can answer it now. */
+  optionsChanged: (renamed: boolean, added: number): string => {
+    const isNew = added === 1 ? 'one option is new' : `${added} options are new`;
+    const what = added === 0 ? 'Some options have new names' : renamed ? `Some options have new names, and ${isNew}` : `${isNew[0].toUpperCase()}${isNew.slice(1)}`;
+    return `${what}. Check that your ticks are still right.`;
+  },
   current: Object.freeze({
     none: 'No decision yet.',
     history: (n: number): string => `See all versions (${n})`,

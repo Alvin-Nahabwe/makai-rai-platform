@@ -46,6 +46,8 @@
   display: flex;
   align-items: center;
   min-block-size: var(--target-primary);
+  /* Two long labels one under the other stay apart; a label of one line keeps the 44 px. */
+  padding-block: var(--space-2);
   color: var(--color-ink);
   cursor: pointer;
 }

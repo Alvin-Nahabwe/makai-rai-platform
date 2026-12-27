@@ -235,15 +235,31 @@ describe('a question that asks something else since, by its own list', () => {
   it('the question page says so, with each earlier text by its name, for an answer the list names and for no other', async () => {
     await answeredBefore(Q, 'partly');
     before(Q, { answerPrompts: { done: 'd', partly: 'p', not_yet: 'n', not_applicable: 'Say why no group is affected.' } });
-    change(Q, { ...NOW, askedOtherwise: [{ in: ['0.0.2-fixture'], answers: ['partly'], changed: ['text', 'answerLabels.partly', 'answerPrompts.not_applicable'] }] });
-    const mark = async (role: OrgRole) => /<div data-question-changed[^>]*>.*?<\/details><\/div>/.exec(await pageOf(role, Q))?.[0].replace(/<\/(p|summary)>/g, '\n').replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'").trim().split('\n');
+    change(Q, { ...NOW, answerLabels: { done: 'Yes', partly: 'Some groups checked', not_yet: 'No', not_applicable: 'No groups' }, answerPrompts: { done: 'd', partly: 'p', not_yet: 'n', not_applicable: 'Say why no group could be affected.' },
+      askedOtherwise: [{ in: ['0.0.2-fixture'], answers: ['partly'], changed: ['text', 'answerLabels.partly', 'answerPrompts.not_applicable'] }] });
+    const mark = async (role: OrgRole) => /<div data-question-changed[^>]*>.*?<\/details><\/div>/.exec(await pageOf(role, Q))?.[0].replace(/<\/(p|summary)>/g, '\n').replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'").replaceAll('&quot;', '"').trim().split('\n');
     expect(await mark('owner')).toEqual([
-      "This question changed after your team's decision. Check that the answer still fits.", 'See what it said before',
-      expect.stringMatching(/^Question: Have you assessed how/), 'Answer Partly: Partly', 'Help for Not applicable: Say why no group is affected.',
+      "This question changed after your team's decision.",
+      'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.', 'See what changed',
+      expect.stringMatching(/^The question was: Have you assessed how/), 'The answer "Partly" said: Partly', 'It now says: Some groups checked',
+      'The help for "Not applicable" said: Say why no group is affected.', 'It now says: Say why no group could be affected.',
     ]);
-    expect((await mark('viewer'))![0]).toBe("This question changed after your team's decision.");
+    // A person who may only read is not told to save.
+    expect((await mark('viewer'))!.slice(0, 2)).toEqual(["This question changed after your team's decision.", 'See what changed']);
     await answeredBefore(Q, 'done');
     expect(await mark('owner')).toBeUndefined();
+  });
+
+  it('the question page asks a team to look at its ticks when options were renamed or added since, and only then', async () => {
+    const options = ['Historical bias', 'Population bias', 'Sampling/generalization bias', 'Labeling bias', 'Survey bias', 'Survivorship bias', 'Measurement bias', 'Exclusion bias'];
+    const says = async (role: OrgRole) => /<div data-options-changed[^>]*>(.*?)<\/div>/.exec(await pageOf(role, 'Q-PP-17'))?.[1].replace(/<[^>]+>/g, '');
+    await answeredBefore('Q-PP-17', 'partly', ['Historical bias']);
+    expect(await says('owner')).toBeUndefined();
+    change('Q-PP-17', { options: ['Bias from history', ...options.slice(1), 'A new kind of bias'], optionsBefore: { 'Bias from history': ['Historical bias'] } });
+    expect(await says('owner')).toBe('Some options have new names, and one option is new. Check that your ticks are still right.');
+    expect(await says('viewer')).toBeUndefined();
+    await decide('Q-PP-17', 'partly', ['Bias from history']);
+    expect(await says('owner')).toBeUndefined();
   });
 
   it('the stage list marks the question and its good practice apart, and one filter holds both', async () => {

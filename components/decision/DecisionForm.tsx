@@ -948,14 +948,14 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const ofCurrent = new Set(data.current?.evidence.map((e) => e.id));
   const evidenceFromCurrent = isDecision(data.current) && evidenceInitial.every((i) => ofCurrent.has(i.id) || !evidenceItems.some((x) => x.id === i.id));
   // Above the fields, and in the conflict view, whose "Save my version" sends the same answer.
-  const sinceTyped = value.sinceTyped === undefined ? null : (
+  const sinceTyped = (outdated: string) => (value.sinceTyped === undefined ? null : (
     <div data-changed-under>
       <Callout kind="caution">
-        {value.sinceTyped.outdated ? <p>{F.outdated}</p> : null}
+        {value.sinceTyped.outdated ? <p>{outdated}</p> : null}
         {value.sinceTyped.lost.length > 0 ? <p>{F.lostTicks(value.sinceTyped.lost)}</p> : null}
       </Callout>
     </div>
-  );
+  ));
   return (
     <SaveHeldContext.Provider value={held}>
     {/* The phone's saved block is not drawn while the conflict view is shown: a "saved" claim beside its "Not saved" reads as a
@@ -974,7 +974,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       {conflict !== null ? (
         <ConflictView
           current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} currentQuestion={questionOfVersion(conflictShown ?? conflict, page)} viewerId={data.viewer.userId}
-          sinceTyped={sinceTyped} mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
+          sinceTyped={sinceTyped(F.outdatedVersion)} mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}
           // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page.
           onSaveMine={() => { const b = conflict.versionNumber; afterRetry.current = true; setConflictOpen(false); setBase(b); save(false, uploads, b); }}
@@ -1026,7 +1026,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
           </div>
         ) : null}
 
-        {conflict === null ? sinceTyped : null}
+        {/* There from the start, so a caution that arrives while the form is open is announced. */}
+        <div role="status" data-caution-status>{conflict === null ? sinceTyped(F.outdated) : null}</div>
 
         <DecisionFields
           data={data} value={value} errors={errors} disabled={false} onChange={edit} whoWhenOpen={whoWhenOpen}
