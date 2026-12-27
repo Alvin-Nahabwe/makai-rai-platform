@@ -68,8 +68,13 @@ function checkAsked(q: LoadedQuestion, earlier: readonly LoadedContent[], say: S
   const last = earlier.at(-1);
   const lastQ = last?.questions.get(q.id);
   if (last !== undefined && lastQ !== undefined) {
-    if (lastQ.text !== q.text && !entries.some((e) => e.in.includes(last.semver) && e.changed.includes('text'))) {
-      problems.add(`${at}: its text differs from ${last.semver}, but no askedOtherwise entry says so`);
+    // A new question text is another question to every earlier version that words it differently, whichever answer was given there.
+    if (lastQ.text !== q.text) for (const [v, then] of versions) {
+      if (then === undefined || then.text === q.text) continue;
+      const unsaid = ANSWER_KEYS.filter((a) => !askedOtherwise(now, v, a).includes('text'));
+      if (unsaid.length > 0) {
+        problems.add(`${at}: its text differs from ${v}, but no askedOtherwise entry says so${unsaid.length === ANSWER_KEYS.length ? '' : ` for ${unsaid.join(', ')}`}`);
+      }
     }
     for (const v of new Set((lastQ.askedOtherwise ?? []).flatMap((e) => [...e.in]))) {
       const then = versions.get(v);
@@ -120,6 +125,8 @@ function checkOptions(q: LoadedQuestion, earlier: readonly LoadedContent[], say:
 
 /** Every question against the published versions before it, `earlier` oldest first. */
 export function checkChanges(questions: readonly LoadedQuestion[], earlier: readonly LoadedContent[], say: Say): void {
+  // Without one there is nothing to compare with, and every rule below would pass.
+  if (earlier.length === 0) return say('index.json lists no earlier version, so what changed since one cannot be checked');
   for (const q of questions) {
     checkAsked(q, earlier, say);
     checkOptions(q, earlier, say);
