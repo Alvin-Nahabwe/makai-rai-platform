@@ -250,6 +250,25 @@ describe('a question that asks something else since, by its own list', () => {
     expect(await mark('owner')).toBeUndefined();
   });
 
+  it('a changed good practice asks the same of a person who can answer, once, and nothing of a reader or on a switched-off question', async () => {
+    const CHECK = 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.';
+    const times = async (role: OrgRole, id: string) => (await pageOf(role, id)).split(CHECK).length - 1;
+    await answeredBefore(Q, 'partly');
+    change(Q, { expectedPractice: 'Another practice.' });
+    expect([await times('owner', Q), await times('viewer', Q)]).toEqual([1, 0]);
+    change(Q, { ...NOW, ...EVERY, expectedPractice: 'Another practice.' });
+    expect([await times('owner', Q), await times('viewer', Q)]).toEqual([1, 0]);
+    // Q-PP-13 does not apply once the personal data question is answered No.
+    await answeredBefore('Q-PP-13', 'partly');
+    change('Q-PP-13', { ...EVERY, text: 'Another question?', expectedPractice: 'Another practice.' });
+    expect(await times('owner', 'Q-PP-13')).toBe(1);
+    await addDecision(fx, project.id, { stage, questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: EARLIER, scopeAnswer: 'no' });
+    const html = await pageOf('owner', 'Q-PP-13');
+    expect(html).toContain('data-does-not-apply');
+    expect(html).toContain('data-question-changed');
+    expect(html).not.toContain(CHECK);
+  });
+
   it('the question page asks a team to look at its ticks when options were renamed or added since, and only then', async () => {
     const options = ['Historical bias', 'Population bias', 'Sampling/generalization bias', 'Labeling bias', 'Survey bias', 'Survivorship bias', 'Measurement bias', 'Exclusion bias'];
     const says = async (role: OrgRole) => /<div data-options-changed[^>]*>(.*?)<\/div>/.exec(await pageOf(role, 'Q-PP-17'))?.[1].replace(/<[^>]+>/g, '');

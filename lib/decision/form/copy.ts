@@ -28,9 +28,9 @@ export const DECISION_FORM_COPY = Object.freeze({
   /** The name of a term's (i) button in the form (TermTip), as the project page's (lib/project/copy.ts whatMeans). */
   whatMeans: (term: string): string => `What does "${term}" mean?`,
   /** Above the fields when a draft was typed before its question, or its good practice, changed for its answer. */
-  outdated: `The question or its description of good practice changed after you wrote this. Read the question and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again before you save.`,
+  outdated: `The question, its answers or its description of good practice changed after you wrote this. Read the question, the answers and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again before you save.`,
   /** The same in the conflict view, where the person's version stands beside the saved one. */
-  outdatedVersion: `The question or its description of good practice changed after you wrote your version. Read the question and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again before you save.`,
+  outdatedVersion: `The question, its answers or its description of good practice changed after you wrote your version. Read the question, the answers and "${TERM_WHAT_GOOD_LOOKS_LIKE.term}" again before you save.`,
   /** Above the fields: options ticked before that the question no longer has. */
   lostTicks: (names: readonly string[]): string => (names.length === 1
     ? `This option is no longer in the question, so it is not ticked: ${names[0]}.` : `These options are no longer in the question, so they are not ticked: ${names.join('; ')}.`),

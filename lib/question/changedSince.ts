@@ -66,9 +66,10 @@ export function carryTicks(ticked: readonly string[], now: Pick<ContentQuestion,
 
 /**
  * What a team that ticked options under an earlier version finds different: whether a ticked one has another name now, and how
- * many of today's options that version did not have under any name.
+ * many of today's options that version did not have under any name. Nothing for an answer without ticks.
  */
 export function optionChanges(ticked: readonly string[], then: Pick<ContentQuestion, 'options'>, now: Pick<ContentQuestion, 'options' | 'optionsBefore'>): { renamed: boolean; added: number } {
+  if (ticked.length === 0) return { renamed: false, added: 0 };
   const options = now.options ?? [];
   const namesOf = (option: string) => [option, ...(now.optionsBefore?.[option] ?? [])];
   return {

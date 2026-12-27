@@ -120,10 +120,9 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
   const reworded = data.current !== null && data.current.status !== 'withdrawn' && isReworded(question, data.current.content.semver, data.runningQuestion);
   const changedTexts = data.current === null ? [] : askedOtherwise(data.runningQuestion, data.current.content.semver, data.current.status);
   const changedSince = changedTexts.length === 0 ? null : changeWords(question, data.runningQuestion, changedTexts, data.current?.status ?? null);
-  // The two notes that ask for something are for a person who can answer the question now.
+  // What asks for something is for a person who can answer the question now.
   const canAnswer = data.canWrite && !doesNotApply;
-  const ticked = data.current?.optionsInPlace ?? [];
-  const options = canAnswer && ticked.length > 0 ? optionChanges(ticked, question, data.runningQuestion) : { renamed: false, added: 0 };
+  const options = canAnswer ? optionChanges(data.current?.optionsInPlace ?? [], question, data.runningQuestion) : { renamed: false, added: 0 };
   const { index, total, previousId, nextId } = data.position;
   const historyHref = `${stageHref}/questions/${question.id}/history`;
   const next = nextId === null ? null : neighbourOf(data, nextId);
@@ -176,13 +175,14 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
             {reworded ? (
               <div data-reworded>
                 <p className="question-frame__changed">{Q.reworded.line}</p>
+                {canAnswer && changedSince === null ? <p>{Q.questionChanged.check}</p> : null}
                 <details>
                   <summary>{Q.reworded.summary}</summary>
                   <p>{question.expectedPractice}</p>
                 </details>
               </div>
             ) : null}
-            {options.renamed || options.added > 0 ? <div data-options-changed><p>{Q.optionsChanged(options.renamed, options.added)}</p></div> : null}
+            {options.renamed || options.added > 0 ? <div data-options-changed className="question-frame__options-changed"><p>{Q.optionsChanged(options.renamed, options.added)}</p></div> : null}
           </section>
           {/* The one part that needs the browser: an answer it still holds for this question, which no form restores here. */}
           {doesNotApply ? (

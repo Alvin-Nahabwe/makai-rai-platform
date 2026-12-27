@@ -18,10 +18,11 @@ export function changeWords(then: Texts, now: Texts, changed: readonly QuestionT
     const [field, answer] = name.split('.') as ['answerLabels' | 'answerPrompts', AnswerKey];
     return { name, field, answer, word: answerLabel({}, answer) };
   });
-  const about = changed.includes('text') ? undefined : parts[0];
+  // The team's own answer before another's.
+  const about = changed.includes('text') ? undefined : parts.find((p) => p.answer === status) ?? parts[0];
   return {
     line: about === undefined ? C.line : C.answerLine(about.word),
-    check: about === undefined || about.answer === status ? C.check : C.checkOther(about.word),
+    check: about === undefined || about.answer === status ? C.check : C.checkOther(answerLabel(now, about.answer), about.word),
     details: [
       ...(changed.includes('text') ? [C.text(then.text)] : []),
       ...parts.flatMap(({ name, field, answer, word }) => (then[field]?.[answer] === undefined

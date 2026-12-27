@@ -413,6 +413,11 @@ a.position-strip__step:hover {
   font-weight: var(--font-weight-semibold);
 }
 
+/* Apart from the earlier description, when that is open above it. */
+.question-frame__options-changed {
+  margin-block-start: var(--space-2);
+}
+
 /* The code line "{Q-ID} · {topic}", directly under the h1. */
 .question-frame__code {
   margin: var(--space-1) 0 0;
