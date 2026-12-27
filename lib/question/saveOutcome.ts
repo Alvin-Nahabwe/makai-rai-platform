@@ -81,7 +81,7 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
   const code = o.body.code;
   if (status === 401) return failure('M-08', 'sign_in');
   if (status === 403 && code === 'forbidden') return failure('M-09', 'none');
-  // "Save all" sends what it read from the browser's storage, so its text is kept. The form words its own summary.
+  // "Save all" read this text from the browser's storage. The form words its own summary, and shows this only for a reply with no message.
   if (status === 422) return { id: 'M-11', text: problemSummary(Math.max(1, o.body.fields?.length ?? 0)), live: 'assertive', next: 'fix' };
   if (status === 409 && code === 'project_archived') return failure('M-12', 'none');
   if (status === 409 && code === 'question_does_not_apply') return { id: 'DOES_NOT_APPLY', text: o.body.error, live: 'assertive', next: 'none' };
