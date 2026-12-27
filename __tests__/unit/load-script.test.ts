@@ -289,7 +289,8 @@ afterEach(async () => {
 
 /**
  * A server that signs a seat in (csrf, credentials callback, session) and answers everything else through `others`. With no
- * handler for a path it answers the app's HTML not-found page, as a route that does not exist does.
+ * handler for a path it answers the app's HTML not-found page, as a route that does not exist does; the read of a question's
+ * decision, which names the content version every save sends, answers unless a handler takes it.
  */
 async function stubServer(others: (req: IncomingMessage, res: ServerResponse) => boolean = () => false): Promise<Stub> {
   const hits: Stub['hits'] = [];
@@ -314,6 +315,7 @@ async function stubServer(others: (req: IncomingMessage, res: ServerResponse) =>
     }
     if (path === '/api/auth/session') return json(200, /session=/.test(req.headers.cookie ?? '') ? { user: { id: 'u1' } } : null);
     if (others(req, res)) return;
+    if (/\/questions\/[^/]+\/decision$/.test(path)) return json(200, { current: null, contentSemver: '9.9.9' });
     res.writeHead(404, { 'content-type': 'text/html' });
     res.end('<html><body>404: This page could not be found.</body></html>');
   });
@@ -394,6 +396,19 @@ it('a save names the content version that the decision read gives', async () => 
   await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
   expect(sent.length).toBeGreaterThan(0);
   expect(new Set(sent)).toEqual(new Set(['9.9.9']));
+}, 30_000);
+
+it('a seat whose decision read fails sends no save, and the run counts the read\'s own status', async () => {
+  const stub = await stubServer((req, res) => {
+    if (!/\/decision\?stage=/.test(req.url ?? '')) return false;
+    res.writeHead(500, { 'content-type': 'application/json' });
+    res.end('{"error":"x"}');
+    return true;
+  });
+  const r = await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
+  expect(stub.hits.filter((h) => h.path.endsWith('/decisions'))).toEqual([]);
+  expect(r.stdout).toMatch(/^op=save-decision notmeasured errors=1 firstStatus=500$/m);
+  expect(r.status).toBe(1);
 }, 30_000);
 
 it('NFR-PERF-04: a JSON 404 from a route is the route refusing, not the route missing: that operation is an error and the run exits 1', async () => {

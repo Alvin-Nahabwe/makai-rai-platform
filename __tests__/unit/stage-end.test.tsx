@@ -16,6 +16,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 const { StageEnd } = await import('@/components/question/StageEnd');
+const { endItems } = await import('@/lib/question/stageEnd');
 
 /**
  * The end-of-stage screen: where the project stands, then the report first, the next stage second and the seal step
@@ -84,6 +85,17 @@ describe('StageEnd (design G3)', () => {
     // The vocabulary defines the stage's name at first use, in the same line as the link.
     expect(h).toMatch(/<\/a> <span class="ui-definition" data-definition="stage-2">Training and testing the model/);
     expect(render({ stage: 'in-processing' })).toContain('href="/orgs/acme/projects/p1/stages/post-processing"');
+  });
+
+  it('lists only the controls that one of the items it lists offers, never one that answers an item it left out', () => {
+    const control = (id: string) => ({ id, name: id, notebookHref: null });
+    const items = [1, 2, 3, 4].map((n) => ({ ...item(n, 'pre-processing'), ...(n < 4 && { leftOut: n === 1 ? ['C-03'] : ['C-03', 'C-05'] }) }));
+    const g = { ...group('PP-05', items), controls: ['C-03', 'C-05', 'C-07'].map(control) };
+    const end = endItems({ nextSteps: [g] }, 'pre-processing', 3);
+    expect(end.more).toBe(1);
+    expect(end.groups[0].controls.map((c) => c.id)).toEqual(['C-05', 'C-07']);
+    expect(endItems({ nextSteps: [g] }, 'pre-processing', 4).groups[0].controls).toEqual(g.controls);
+    expect(endItems({ nextSteps: [{ ...g, items: [{ ...items[0], covers: false }] }] }, 'pre-processing').groups[0].controls).toEqual([]);
   });
 
   it('ruling O1: a role that cannot record is offered View <next stage> at the same address, never Go to', () => {

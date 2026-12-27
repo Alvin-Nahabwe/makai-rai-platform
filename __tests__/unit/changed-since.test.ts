@@ -63,7 +63,7 @@ describe('draftOutdated: whether what a person typed was typed for another quest
     expect(draftOutdated(q({ practiceSameAs: [] }), undefined, 'done')).toBe(true);
     expect(draftOutdated(q(), undefined, 'done')).toBe(false);
   });
-  it('the personal data question, which has no labels and no list, is never outdated', () => {
+  it('a question without the list says nothing of its practice: its draft is not outdated', () => {
     expect(draftOutdated(q({ type: 'gate', practiceSameAs: undefined }), '1.0.0', null)).toBe(false);
   });
 });

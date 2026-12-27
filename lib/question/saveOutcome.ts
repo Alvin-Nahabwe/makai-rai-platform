@@ -91,6 +91,17 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
   return failure('M-07', 'retry');
 }
 
+/** Whether a refusal says that the page is of another version of the questions than the running one. */
+export const isOutOfDate = (fields: readonly FieldError[]): boolean => fields.some((f) => f.field === 'contentSemver');
+
+/**
+ * The refused fields as the form says them. A page of an earlier version of the questions has to be reloaded, which loses the
+ * text where this browser cannot keep it, so that line then says to copy it first.
+ */
+export function refusalLines(fields: readonly FieldError[], storageUnavailable: boolean): FieldError[] {
+  return fields.map((f) => (storageUnavailable && isOutOfDate([f]) ? { ...f, message: DECISION_OUTCOME_COPY.outOfDateCopyFirst } : f));
+}
+
 /**
  * The outcomes handled by leaving the status line:
  * 403 `acceptances_required` goes to S-05 and 403 `must_change_password` to S-29, each with the question as its

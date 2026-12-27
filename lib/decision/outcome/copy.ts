@@ -22,6 +22,8 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
     forbidden: 'Not saved. Your role no longer allows this. Ask an Owner or Admin to change your role.',
     archived: 'Not saved. This project is archived. Owners and Admins can unarchive it.',
   }),
+  /** The refusal of a page of an earlier version of the questions, when this browser can keep nothing. */
+  outOfDateCopyFirst: 'This page is out of date. Copy your text before you reload it: this browser cannot keep it.',
   /** M-04: the request id was seen before, and the version it made is replayed. */
   alreadySaved: (time: string, versionNumber: number): string => `This was already saved at ${time} (version ${versionNumber}).`,
   gate: Object.freeze({

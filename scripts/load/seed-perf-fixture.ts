@@ -278,7 +278,7 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
           evidenceIds: last && k !== undefined ? [files[k]] : [],
         };
         const digest = requestDigest({ path: { id: projectId }, body });
-        fresh(await saveDecision(ctx, actor, { ...body, projectId }, digest), `decision ${q.id} version ${v}`);
+        fresh(await saveDecision(ctx, actor, { ...body, projectId, contentSemver: content.semver }, digest), `decision ${q.id} version ${v}`);
         totals.decisionVersions++;
         if (shortfall && byArea) totals.lines++;
         else if (shortfall) totals.findings++;

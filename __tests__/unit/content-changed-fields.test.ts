@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload } from '@/lib/content/signoffs';
+import { checkChanges } from '@/lib/content/changeRules';
 import { validateContentVersion } from '@/lib/content/validate';
 import { renderTextTables } from '@/scripts/content/render-tables';
 
@@ -86,7 +87,26 @@ describe('askedOtherwise in the content check', () => {
   it('refuses a new question text that no entry names since the version before, and any entry on the gate', () => {
     const stem = (q: Json) => { q.text = 'Have you checked something else for each group?'; };
     expect(check({ [Q]: stem }).join('\n')).toContain(`question ${Q}: its text differs from 5.3.0, but no askedOtherwise entry says so`);
+    const forDone = check({ [Q]: (q) => { stem(q); q.askedOtherwise = [{ in: EARLIER, answers: ['done'], changed: ['text'] }]; } }).join('\n');
+    expect(forDone).toContain(`question ${Q}: its text differs from 5.3.0, but no askedOtherwise entry says so for partly, not_yet, not_applicable`);
     expect(check({ [GATE]: set({ askedOtherwise: [{ in: ['5.3.0'], changed: ['text'] }] }) }).join('\n')).toContain(`question ${GATE}: a gate carries no askedOtherwise`);
+  });
+
+  it('refuses a new question text whose entry leaves out an earlier version with yet another text', () => {
+    // 5.0.0 asked this in words of its own, so neither 5.3.0's text nor the new one speaks for it.
+    const older = EARLIER.filter((v) => real(v).questions.get(Q)?.text !== real('5.3.0').questions.get(Q)!.text);
+    const stem = (names: string[]) => (q: Json) => { q.text = 'Have you checked something else for each group?'; q.askedOtherwise = [{ in: names, changed: ['text'] }]; };
+    // The approved proposal's own check of the text is not this rule's.
+    const said = (names: string[]) => check({ [Q]: stem(names) }).filter((p) => p.includes('askedOtherwise'));
+    expect(older.length).toBeGreaterThan(0);
+    expect(said(EARLIER.filter((v) => !older.includes(v)))).toEqual(older.map((v) => `5.4.0: question ${Q}: its text differs from ${v}, but no askedOtherwise entry says so`));
+    expect(said(EARLIER)).toEqual([]);
+  });
+
+  it('refuses a version checked with no earlier one listed: nothing could be compared', () => {
+    const problems: string[] = [];
+    checkChanges([...real('5.3.0').questions.values()], [], (p) => problems.push(p));
+    expect(problems).toEqual(['index.json lists no earlier version, so what changed since one cannot be checked']);
   });
 
   it('keeps what the version before marks, unless the text is again the one it marked', () => {

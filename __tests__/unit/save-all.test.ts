@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDraftStore, type DraftKey } from '@/lib/client/drafts';
 import { saveAll, type DeviceDraft, type SendResults } from '@/lib/question/saveAll';
+import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import type { StageRow } from '@/lib/question/stageList';
 
 /** "Save all n now" (UX-27): what each reply does to the row's line, to the draft in this browser and to the button. */
@@ -42,7 +43,7 @@ describe('Save all', () => {
     const old: DeviceDraft = { ...draft, value: { ...value, contentSemver } };
     await saveAll({ at, pressed: [['Q-PP-13', old]], store: null, results, onResults: (r) => { results = r; }, onDrafts: () => { throw new Error('the draft stays as it is'); } });
     expect(fetched).not.toHaveBeenCalled();
-    expect(results.get('Q-PP-13')).toEqual({ id: 'OPEN_FIRST', text: 'Not sent. The questions changed after you wrote this. Open the question, check your answer and save it there.' });
+    expect(results.get('Q-PP-13')).toEqual({ id: 'OPEN_FIRST', text: 'Not sent. The questions may have changed after you wrote this. Open the question, check your answer and save it there.' });
   });
 
   it('a question that does not apply: the row shows the server\'s sentence, the draft stays and is no longer offered to send', async () => {
@@ -59,6 +60,12 @@ describe('Save all', () => {
     expect(r.line).toEqual({ id: 'DOES_NOT_APPLY', text: `${REFUSED} This browser no longer keeps your answer.` });
     expect(r.listed).toBeUndefined();
     expect(r.kept).toBeNull();
+  });
+
+  it('a stage page opened before the questions changed: the server refuses the save, and the row says what to do', async () => {
+    const r = await send(json(422, { code: 'validation_failed', error: 'x', fields: [{ field: 'contentSemver', message: 'This page is out of date. Reload it and try again.' }] }));
+    expect(r.line).toEqual({ id: 'OPEN_FIRST', text: STAGE_LIST_COPY.openFirst });
+    expect(r.kept?.value).toMatchObject({ reason: 'Typed' });
   });
 
   it('a saved answer leaves neither the row nor this browser with a draft', async () => {

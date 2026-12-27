@@ -21,6 +21,7 @@ export function answerLabel(q: Pick<ContentQuestion, 'answerLabels'>, status: An
 /**
  * The question whose words name a version's answer: the one of the content version it was given under, when the page holds it
  * (the running one, or the current answer's). Any other version gives no words of its own, so `answerLabel` says the shared ones.
+ * `data` is the page's own panel: one with a reply's version as its current one (`panelWithNewest`) may still hold the earlier answer's words.
  */
 export function questionOfVersion(
   v: Pick<DecisionVersionView, 'content'>, data: Pick<QuestionPanelData, 'question' | 'runningQuestion' | 'contentSemver' | 'current'>,
