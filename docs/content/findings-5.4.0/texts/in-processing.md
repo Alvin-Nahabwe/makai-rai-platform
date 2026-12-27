@@ -11,7 +11,7 @@
 | Expected practice | Your team writes down the model types it considered and why the chosen one fits the problem, the data, and the people who must understand or maintain it. It also notes what it gave up by choosing it. |
 | Why this is asked | A model chosen by habit may be harder to explain and keep running than the problem needs, and without a written choice, what was weighed can be lost. |
 | Answer label, done | Yes, we wrote down the choice |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more of it to write down |
 | Answer label, not_yet | Not yet written down |
 | Answer label, not_applicable | No choice of model type applies |
 | Answer prompt, done | Name the model type, the alternatives you considered, why you chose it and what you gave up, in a few factual lines. This prints in the model card. |
@@ -25,14 +25,14 @@
 
 ## Q-IP-02
 
-**Question:** Have you checked that your training, validation and test sets come from the same population?
+**Question:** Have you checked that your training, validation and test sets do not leak into each other and come from the same population?
 
 | Text | Wording |
 |---|---|
 | Expected practice | Your team splits its data into training, validation and test sets so that no person, household or site appears in more than one where that would leak information. It checks that the sets come from the same population, and writes down how the test set differs from the setting of use. |
 | Why this is asked | When test data overlaps with training data, or comes from a different population, reported performance can mislead, often unseen until your model is in use. |
 | Answer label, done | Yes, we checked the splits |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to check or write down |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of the data splits applies |
 | Answer prompt, done | Say how you split the data, how you checked for overlap and for one population, and what you found; then how the test data differs from where your model will be used. This prints in the model card. |
@@ -40,6 +40,7 @@
 | Answer prompt, not_yet | Say how you split the data, or plan to, and when you will check the splits. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your model needs no separate training, validation and test sets. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Evidence example 1 | the data split code or its description |
 | Evidence example 2 | a table comparing the sets by group and source |
 | Evidence example 3 | the evaluation section of the protocol |
@@ -53,7 +54,7 @@
 | Expected practice | On held-out test data, your team reports the confusion matrix and the measures that matter for its use, such as precision, recall, specificity and F1. It writes down which kind of error costs the people affected more, and so which measure it watches most. |
 | Why this is asked | Accuracy alone can hide a model that misses most of the cases that matter, and which error is worse, a missed case or a false alarm, depends on the use. |
 | Answer label, done | Yes, we measured the errors |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to measure or write down |
 | Answer label, not_yet | Not yet measured |
 | Answer label, not_applicable | No measure of errors applies |
 | Answer prompt, done | Name the measures you report, why you chose them and the error that costs most. Give numbers, not judgements; attach the results file, which the model card lists, and type the numbers into the card. |
@@ -67,21 +68,22 @@
 
 ## Q-IP-04
 
-**Question:** Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?
+**Question:** Have you measured your model's performance separately for each group that matters where it will be used, such as sex, age group, language or district?
 
 | Text | Wording |
 |---|---|
-| Expected practice | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. It names any group too small for a reliable estimate, and does not leave it out. |
+| Expected practice | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out. |
 | Why this is asked | A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors. |
 | Answer label, done | Yes, we measured results by group |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, results by group not complete |
 | Answer label, not_yet | Not yet measured by group |
 | Answer label, not_applicable | No measure by group applies |
-| Answer prompt, done | Name the groups, why those, the smallest one's size and where results are; type figures into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Answer prompt, partly | Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Answer prompt, not_yet | Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, done | Name the groups, why those, the smallest size and any your data does not identify; type figures in the card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, partly | Name the groups measured, the size of the smallest, and those still to measure or that your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, not_yet | Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Answer prompt, not_applicable | Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose "Not yet measured by group". |
-| Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Practice same as | none |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Evidence example 1 | the summary file from the disaggregated performance notebook (C-14) |
 | Evidence example 2 | a table of results for each group, with group sizes and confidence intervals where you have them |
 
@@ -91,7 +93,7 @@
 
 | Text | Wording |
 |---|---|
-| Expected practice | Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out. |
+| Expected practice | Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. For a model that classifies or makes predictions about people, consider error rates and also precision or calibration. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out. |
 | Why this is asked | Fairness measures answer different questions, and some conflict when the outcome is more common in one group and the model makes errors. A result means something only if your team says why its measures fit. |
 | Answer label, done | Every measure that fits our use |
 | Answer label, partly | Some of the measures that fit |
@@ -101,7 +103,17 @@
 | Answer prompt, partly | Tick what you have computed so far, with the groups compared, the gap found and the largest gap you accept. Name the measures still to compute; your ticks and this text print in the model card. |
 | Answer prompt, not_yet | Write that no fairness measure is computed yet, then name the measures you expect to fit your use and when you will compute them. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your model's data, results and errors involve no groups of people. If there are groups that your data does not identify, choose "No measures computed yet". |
-| Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Practice same as | none |
+| Option 1 | Share predicted positive, compared by group (statistical parity) (before: Statistical Parity) |
+| Option 2 | Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity) (before: Conditional Statistical Parity) |
+| Option 3 | Precision, compared by group (predictive parity) (before: Predictive Parity) |
+| Option 4 | False positive rate, compared by group (false positive error rate balance) (before: False Positive Error Rate Balance) |
+| Option 5 | False negative rate, compared by group (false negative error rate balance) (before: False Negative Error Rate Balance) |
+| Option 6 | Accuracy, compared by group (overall accuracy equality) (before: Overall Accuracy Equality) |
+| Option 7 | Ratio of false negatives to false positives, compared by group (treatment equality) (before: Treatment Equality) |
+| Option 8 | How often positive and negative predictions are right, compared by group (conditional use accuracy equality) (before: Conditional Use Accuracy Equality) |
+| Option 9 | What the same predicted value means, compared by group (test fairness, or calibration by group) (before: Test Fairness / Well-Calibration) |
+| Option 10 | Task quality or error rate, compared by group, such as word error rate |
 | Evidence example 1 | the summary file from the subgroup fairness notebook (C-13) |
 | Evidence example 2 | a fairness report with the measures by group |
 | Evidence example 3 | the decision note on which measures fit |
@@ -136,7 +148,7 @@
 | Expected practice | Your team tests the model on inputs that differ from its training data in the ways expected in use, for example added noise, missing or wrong values, rare cases, lower image or sound quality, and other dialects, devices or sites. It uses methods such as perturbation tests, held-out sites or the Adversarial Robustness Toolbox, and writes down how much performance changed and what it did. |
 | Why this is asked | Field data is often noisier than the data a model is built on, and a model never tested on worse inputs can lose much of its accuracy in use without warning. |
 | Answer label, done | Yes, we tested other inputs |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to test or write down |
 | Answer label, not_yet | Not yet tested |
 | Answer label, not_applicable | No test on other inputs applies |
 | Answer prompt, done | Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card. |
@@ -281,7 +293,7 @@
 | Expected practice | Your team has a model card for the current version of the model and updates it when the model changes. It covers the intended use, the data, performance overall and by group, the limits and the conditions for use. A model card issued by this platform counts. |
 | Why this is asked | A model card tells those who deploy or rely on a model what it can and cannot do, and without one its limits can be lost when the team moves on. |
 | Answer label, done | Yes, we keep a model card |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, not complete or not current |
 | Answer label, not_yet | Not yet written |
 | Answer label, not_applicable | No model card applies |
 | Answer prompt, done | Say which model version the card describes and where it is kept. Attach or link it: the card issued here lists the file or link, not this text. |
@@ -295,21 +307,24 @@
 
 ## Q-IP-13
 
-**Question:** Which other evaluation methods have you used?
+**Question:** Which of these evaluation methods have you used?
 
 | Text | Wording |
 |---|---|
 | Expected practice | Your team uses the evaluation methods its model and data need to give stable and realistic estimates, and writes down what each showed. Most projects need cross-validation or bootstrapping, error analysis by subgroup and a sensitivity analysis, and calibration and AUC-ROC where the model gives probabilities. Your team explains each unticked method as not relevant. |
 | Why this is asked | One test split gives one estimate, which may be lucky. Other methods can show how stable it is and where the model is weak. |
-| Answer label, done | Every method our model needs |
-| Answer label, partly | Some of the methods our model needs |
+| Answer label, done | Every method we need, each written up |
+| Answer label, partly | Partly, some still to use or write up |
 | Answer label, not_yet | No methods applied yet |
-| Answer label, not_applicable | No other evaluation method applies |
+| Answer label, not_applicable | No evaluation method applies |
 | Answer prompt, done | Tick the methods you used, give the main result of each, name any not listed and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card. |
 | Answer prompt, partly | Tick the methods used so far, give each main result, name any not listed and say which unticked ones do not fit and which are to do. This text and your AUC-ROC tick print in the model card. |
-| Answer prompt, not_yet | Write that none of the listed methods is used yet, then say which you plan to use and when. This prints in the model card. |
+| Answer prompt, not_yet | Write that none of these methods is used yet, name any other you used, and say which you plan and when. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your team does not train or evaluate a model of its own. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the label of not_applicable |
 | Evidence example 1 | the evaluation report |
 | Evidence example 2 | the summary file from the stratified model evaluation notebook (C-16) |
 
@@ -322,7 +337,7 @@
 | Expected practice | Your team compares results for each main subpopulation it pooled, such as regions, languages or types of facility, to see whether the pooled results hide opposite trends. It writes down whether one model serves all or separate handling is needed. |
 | Why this is asked | Pooling data can hide a group the model serves badly, or even reverse a trend, so comparing helps show whether one model can serve everyone. |
 | Answer label, done | Yes, we compared the subpopulations |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to compare or write down |
 | Answer label, not_yet | Not yet compared |
 | Answer label, not_applicable | No check of pooled data applies |
 | Answer prompt, done | Name the subpopulations compared, what you found and decided, and where this is recorded. |
@@ -335,14 +350,14 @@
 
 ## Q-IP-15
 
-**Question:** Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?
+**Question:** Have you checked whether tuning your model's settings, such as the decision threshold, makes results worse for some groups?
 
 | Text | Wording |
 |---|---|
 | Expected practice | Your team checks whether its tuning choices, such as the decision threshold, class weights and the measure it optimises, make results worse for some groups. It compares results by group before and after tuning, and writes down the changes it made. |
 | Why this is asked | Tuning for the best overall result can favour the largest group, because it counts most in the average. One threshold for everyone can also leave some groups with more missed cases than others. |
 | Answer label, done | Yes, we checked tuning by group |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, checks or write-up still to do |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of tuning by group applies |
 | Answer prompt, done | Name the tuning choices you compared, how results changed for each group, and what you did about any that got worse. This prints in the model card. |
@@ -350,6 +365,7 @@
 | Answer prompt, not_yet | Name the tuning choices you will check by group, and when. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your model has nothing to tune, or involves no groups of people. If there are groups your data does not identify, choose "Not yet checked". |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Evidence example 1 | results by group before and after tuning |
 | Evidence example 2 | the summary files from the disaggregated performance notebook (C-14), one saved for each setting |
 | Evidence example 3 | the tuning configuration with notes |
@@ -360,17 +376,17 @@
 
 | Text | Wording |
 |---|---|
-| Expected practice | Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it. |
+| Expected practice | Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down whether any group bears more of the harm and, if so, what it will do about it. |
 | Why this is asked | The same error rate can mean very different harm for different groups, and knowing who bears the errors shows where safeguards are needed. |
 | Answer label, done | Yes, we assessed who bears the errors |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, some of this is still to do |
 | Answer label, not_yet | Not yet assessed |
 | Answer label, not_applicable | No assessment of harm by group applies |
-| Answer prompt, done | Describe what each kind of error does to people, which groups bear more, and what you will do. Give rates, never records about people; this prints in the model card. |
+| Answer prompt, done | Describe what each kind of error does to people, whether any group bears more, and what you will do. Give rates, never records about people; this prints in the model card. |
 | Answer prompt, partly | Describe the consequences and groups assessed so far, and what is still to assess. Give rates, never records about people; this prints in the model card. |
 | Answer prompt, not_yet | Describe the kinds of error your model can make, and when you will compare them across groups. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your model's errors cannot fall on people. |
-| Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Practice same as | none |
 | Evidence example 1 | a table of error rates by group, with group sizes |
 | Evidence example 2 | a written note on the consequences of each kind of error |
 | Evidence example 3 | the summary file from the disaggregated performance notebook (C-14) |
@@ -384,7 +400,7 @@
 | Expected practice | Your team writes down where the model is known to perform poorly or was not tested: populations, places, devices, languages and time periods. It also records the kinds of errors it makes and the situations where it must not be used. It writes for the people who will deploy or rely on the model, and keeps the text with the model. |
 | Why this is asked | A model can perform worse outside the setting it was built in. Written limits tell people when a model built in one district or language has not been tested in another. |
 | Answer label, done | Yes, we wrote down its limits |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, the record needs more work |
 | Answer label, not_yet | Not yet written down |
 | Answer label, not_applicable | No record of limits applies |
 | Answer prompt, done | In two or three sentences, write where the model is weak or untested, its errors and when not to use it, then where the full text is kept. This prints in the model card. |
@@ -431,8 +447,9 @@
 | Answer prompt, done | Name the kinds of manipulation you considered, how you tested them, what you found, your safeguards and where this is kept. |
 | Answer prompt, partly | Name the kinds of manipulation tested so far, what you found and your safeguards, and what is still to do. |
 | Answer prompt, not_yet | Name the kinds of manipulation you think most likely, and when you will test them. |
-| Answer prompt, not_applicable | Explain why no one gains from tricking your model. |
+| Answer prompt, not_applicable | Explain why no one could gain, or do harm, by tricking your model. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
 | Evidence example 1 | an adversarial test report |
 | Evidence example 2 | the noise results from the explainability analysis notebook (C-18), as a first check |
 | Evidence example 3 | a note on the safeguards chosen |
@@ -457,4 +474,4 @@
 | Evidence example 1 | results by time period |
 | Evidence example 2 | the evaluation report with a split by time |
 
-Batch `in-processing` sha256: `54ebaf1411f68e69dea904dc902073289c0baeed5462a006c72102c53e8a1ba7`
+Batch `in-processing` sha256: `b3db25f6f91defddeb13b7eceef30a8395106688a8c73677278c62f03084240b`

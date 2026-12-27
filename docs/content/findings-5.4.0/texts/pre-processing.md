@@ -11,7 +11,7 @@
 | Expected practice | Before building, your team compares the AI approach with at least one simpler method and one option that needs no computer, for the same problem. The comparison covers expected performance, cost, the skills and infrastructure each needs to keep running, and the risks to the people affected. Your team writes down its choice and why. |
 | Why this is asked | An AI model that a rule or a manual process could match still costs money, energy and upkeep, and its errors fall on the people it serves. |
 | Answer label, done | Yes, we compared the options |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to compare or write down |
 | Answer label, not_yet | Not yet compared |
 | Answer label, not_applicable | No comparison of options applies |
 | Answer prompt, done | Name the options you compared, what decided the choice and where the full comparison is kept. This text is your team's record and prints in no document. |
@@ -19,6 +19,7 @@
 | Answer prompt, not_yet | Say when you will compare the options and who will do it, by role. |
 | Answer prompt, not_applicable | Explain why your project has no simpler option to weigh against AI. A manual process counts as one. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | an alternatives analysis (C-01), filled in |
 | Evidence example 2 | the protocol section with the comparison |
 | Evidence example 3 | minutes of the meeting where you made the choice |
@@ -32,7 +33,7 @@
 | Expected practice | Your team has a written problem statement that names who has the problem, what decision or task your system will support, and what success looks like. It states success in terms you can check later: the measure, the target you set, and what would count as not good enough. |
 | Why this is asked | Without a written problem statement, it is hard to tell later whether your system helped, and the work can drift towards whatever the available data allows. |
 | Answer label, done | Yes, we defined the problem |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, some parts are still to write |
 | Answer label, not_yet | Not yet defined |
 | Answer label, not_applicable | No problem statement applies |
 | Answer prompt, done | State the problem, who has it, the decision or task your system will support, your success measures and target, and where the full statement is kept. This prints in the data card and the model card. |
@@ -46,14 +47,14 @@
 
 ## Q-PP-03
 
-**Question:** Have you listed the groups your system affects, directly or indirectly?
+**Question:** Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?
 
 | Text | Wording |
 |---|---|
 | Expected practice | Your team has a list of the groups your system affects: the people who use its outputs, the people the outputs are about, the people whose data trains it, and others who carry its costs or benefits. For each group, the list says how your system affects it. |
 | Why this is asked | Harm to a group left off the list is easily missed, and the later questions on groups, consent and consultation all build on this list. |
 | Answer label, done | Yes, we listed the groups affected |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, some groups or effects so far |
 | Answer label, not_yet | Not yet listed |
 | Answer label, not_applicable | No list of those affected applies |
 | Answer prompt, done | Name each group by role or category, never as individuals, starting with the people who use the outputs, and how each is affected. Say where the list is kept; this prints in the model card. |
@@ -61,6 +62,8 @@
 | Answer prompt, not_yet | Say who will use the outputs, by role and never by name, and when you will list the other groups your system affects. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your system affects no group of people that needs listing. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
+| Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis |
 | Evidence example 1 | a stakeholder list or map in the protocol |
 | Evidence example 2 | a stakeholder impact map (C-07), filled in |
 | Evidence example 3 | meeting notes that hold the list of groups, with people's names taken out |
@@ -74,7 +77,7 @@
 | Expected practice | Your team has named the groups who could be harmed or left out where your system will be used, including groups marginalised locally. For each, it has written down how your system could affect it and what you will check or change because of it. |
 | Why this is asked | Harms from AI systems can fall hardest on groups already disadvantaged or underrepresented in the data, and which groups those are depends on the setting. |
 | Answer label, done | Yes, we assessed the effects |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to assess or write down |
 | Answer label, not_yet | Not yet assessed |
 | Answer label, not_applicable | No assessment of group effects applies |
 | Answer prompt, done | Name the groups you considered, the main effect on each, what you decided about the largest risk and where this is written down. Describe groups, never individuals, and upload no records about them. |
@@ -82,6 +85,7 @@
 | Answer prompt, not_yet | Say which groups you expect to assess and when. Describe groups, never individuals, and upload no records about them. |
 | Answer prompt, not_applicable | Explain why your project does not need to assess effects on different groups of people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the section on effects by group in the protocol or in a stakeholder impact map (C-07) |
 | Evidence example 2 | notes from a consultation with group representatives |
 | Evidence example 3 | a written analysis of effects by group |
@@ -95,7 +99,7 @@
 | Expected practice | In proportion to the risk, your team has assessed how your system could affect people's rights, such as privacy, fair treatment, access to services and the chance to challenge a decision. For a low-stakes tool this can be a short written note; for a system that decides about people, it is a fuller assessment. |
 | Why this is asked | Some harms fall on everyone your system touches, such as a lost chance to appeal or a withheld service; this question asks about those rights, and a separate question asks about particular groups. |
 | Answer label, done | Yes, we assessed it |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to assess or write down |
 | Answer label, not_yet | Not yet assessed |
 | Answer label, not_applicable | No assessment of rights applies |
 | Answer prompt, done | Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low. |
@@ -103,6 +107,7 @@
 | Answer prompt, not_yet | Say when you will assess the rights at stake and who will do it, by role. |
 | Answer prompt, not_applicable | Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-03 Data Quality & Representativeness Audit; C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the rights assessment, or its section of the impact assessment (C-02) |
 | Evidence example 2 | an ethics committee's comments on rights |
 | Evidence example 3 | the decision note on changes made |
@@ -116,7 +121,7 @@
 | Expected practice | Your team lists the perspectives the problem needs and compares them with the people it has. It fills the gaps it finds, for example with a domain adviser, a community representative or a reviewer from another discipline. The list says who fills each gap, by role, and how they take part. |
 | Why this is asked | People who share a background can miss the same things. Checking can show which perspectives are missing and need bringing in, for example through multi-stakeholder consultation. |
 | Answer label, done | Yes, we checked and filled any gaps |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to do or write down |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of perspectives applies |
 | Answer prompt, done | Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details. |
@@ -124,20 +129,21 @@
 | Answer prompt, not_yet | Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Answer prompt, not_applicable | Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis |
 | Evidence example 1 | the perspectives list |
 | Evidence example 2 | terms of reference for an advisory group |
 | Evidence example 3 | notes from a review by an outside adviser |
 
 ## Q-PP-07
 
-**Question:** Have you estimated the energy use and carbon cost of your system?
+**Question:** Have you estimated the energy your system needs, for training and for use?
 
 | Text | Wording |
 |---|---|
 | Expected practice | Before building, your team estimates the computing needed to train and run your system, and the energy it uses, then weighs that cost against the expected benefit. An estimate can come from hardware hours times the device's power draw, or from a short trial run measured with a tool such as CodeCarbon. Your team writes down the estimate and its choice. |
 | Why this is asked | Large models can need more money than small projects have and more power than unreliable grids supply, and an early estimate leaves time to choose a lighter method. |
 | Answer label, done | Yes, we estimated the energy use |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, the estimate is not finished |
 | Answer label, not_yet | Not yet estimated |
 | Answer label, not_applicable | No energy estimate applies |
 | Answer prompt, done | Give your estimate of computing hours and energy, how you made it and what you chose because of it. This prints in the model card. |
@@ -145,6 +151,8 @@
 | Answer prompt, not_yet | Say when you will estimate computing hours and energy, and how. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your project needs no estimate of computing or energy. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
+| Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the estimate in the protocol or impact assessment (C-02) |
 | Evidence example 2 | CodeCarbon's output file (emissions.csv) from a short trial run |
 | Evidence example 3 | a note comparing the energy use of two candidate methods |
@@ -158,7 +166,7 @@
 | Expected practice | For each data source, your team has written down where the data came from, who collected it, how and when, and why it was chosen for this problem. The record is kept with the data, for example as a datasheet, so that someone outside your team could judge whether the data fits the use. |
 | Why this is asked | Without a record of how the data was gathered, it is hard for others to judge whether it fits a use, repeat the work or see its limits. |
 | Answer label, done | Yes, we recorded the data sources |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, some sources or facts recorded |
 | Answer label, not_yet | Not yet recorded |
 | Answer label, not_applicable | No data source applies |
 | Answer prompt, done | Name each source, why it was gathered, why you chose it, who (by role) collected it, how, where and when; the data card prints this. Attach or link the datasheet for the model card, never the data. |
@@ -166,6 +174,7 @@
 | Answer prompt, not_yet | Say why the data was or will be gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself. |
 | Answer prompt, not_applicable | Explain why your project uses no data that needs a record of where it came from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis; C-17 Model Documentation (Model Card); C-28 Codebook & Deployment Documentation |
 | Evidence example 1 | a datasheet for the dataset (C-19) |
 | Evidence example 2 | the publisher's documentation, for a dataset you did not collect |
 | Evidence example 3 | the data collection section of the protocol |
@@ -180,7 +189,7 @@
 | Expected practice | Your team compares the make-up of its data with the people your system will serve, group by group, for example by sex, age group, district, language, or rural and urban. It uses a source such as census or clinic figures, and writes down which groups are under-represented and what it does about them. |
 | Why this is asked | A model learns from the people in its data, who may differ from those it will serve, and it can work less well for groups with few examples without anyone noticing. |
 | Answer label, done | Yes, we checked who the data represents |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, some groups compared so far |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of representation applies |
 | Answer prompt, done | Give the make-up of the data by group and place, what you compared it with, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card. |
@@ -188,6 +197,7 @@
 | Answer prompt, not_yet | Say which groups you already expect the data to under-represent, and when you will compare it with the people your system will serve. This prints in the model card and the data card. |
 | Answer prompt, not_applicable | Explain why your data need not match any population, for example because it describes machines, not people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-07 Stakeholder Impact Mapping |
 | Evidence example 1 | the summary file from the data distribution notebook (C-05) |
 | Evidence example 2 | a table comparing the data and the population by group |
 | Evidence example 3 | the section of a report or paper that gives the comparison |
@@ -201,7 +211,7 @@
 | Expected practice | Your team checks which inputs could stand in for a sensitive attribute in its setting, such as village for ethnicity or phone type for income. Where it has the data, it tests how strongly they are linked. It writes down what it decides for each: keep, remove or monitor. |
 | Why this is asked | Removing a sensitive attribute does not stop your model using it when another variable, such as place, language or name, carries the same information. |
 | Answer label, done | Yes, we checked for stand-in inputs |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, checks or decisions still to do |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check for stand-in inputs applies |
 | Answer prompt, done | Say whether your model uses or predicts a sensitive attribute, then the inputs you checked, how you tested them and what you decided. This prints in the model card; record no one's attributes. |
@@ -222,14 +232,15 @@
 | Expected practice | Your team writes labelling guidelines, has a share of items labelled twice, measures how often the labellers agree, and resolves or records the disagreements. Where labels come from routine records, it checks a sample against the source. Your team sets and writes down the share and the agreement it accepts. |
 | Why this is asked | Your model can learn the mistakes in its labels, and when one site or language is labelled differently, the errors can fall on the people from it. |
 | Answer label, done | Yes, we checked the labels |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, some label checks done |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No label check applies |
 | Answer prompt, done | Say who assigned the labels, by role, and how, then how you checked them, what you found and the level you accept; this prints in the data card. Attach the agreement results. |
 | Answer prompt, partly | Say how labels were assigned and by whom, by role, which checks are done, what they found and which remain; this prints in the data card. Attach any agreement results you have. |
 | Answer prompt, not_yet | Say how labels were assigned, by role, and when you will check them. This prints in the data card. |
-| Answer prompt, not_applicable | Explain why your data carries no labels, for example because your model learns without them. |
+| Answer prompt, not_applicable | Explain why your data carries no labels, for example because neither training nor testing uses any. This prints in the data card. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
 | Evidence example 1 | the labelling guidelines |
 | Evidence example 2 | the agreement summary from the data bias notebook (C-04) |
 | Evidence example 3 | a note on how disagreements were resolved |
@@ -276,8 +287,8 @@
 |---|---|
 | Expected practice | Before analysis, your team removes or replaces direct identifiers and coarsens details that could identify a person in combination, such as exact dates, small villages or rare conditions. It checks the result for people who could still be singled out. Any key that links codes to people is kept apart from the data, open only to set roles. |
 | Why this is asked | Removing names is not enough when a few details together point to one person, and if the data leaks or is shared, the people in it should not be recognisable. |
-| Answer label, done | Yes, we removed the identifying details |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, done | Yes, removed or replaced, and checked |
+| Answer label, partly | Partly, removal or checks still to do |
 | Answer label, not_yet | Not yet removed or replaced |
 | Answer label, not_applicable | No anonymisation step applies |
 | Answer prompt, done | Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself. |
@@ -285,6 +296,8 @@
 | Answer prompt, not_yet | Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no detail in your data, alone or combined with others, could identify a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
+| Controls not suggested | C-11 Informed Consent Framework |
 | Evidence example 1 | the anonymisation steps in the data management plan |
 | Evidence example 2 | the summary file from the anonymisation notebook (C-10) |
 | Evidence example 3 | a report of a check for people who could be singled out |
@@ -306,6 +319,7 @@
 | Answer prompt, not_yet | Say which checks your data needs and when you will run them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your project uses no data that these checks could apply to. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-07 Stakeholder Impact Mapping; C-28 Codebook & Deployment Documentation |
 | Evidence example 1 | the summary file from the data quality notebook (C-03) |
 | Evidence example 2 | a data-quality report |
 
@@ -339,7 +353,7 @@
 | Expected practice | Your team describes how people or records came into the data and who could be missing, such as people without phones, those who do not attend clinics, or areas without coverage. It writes down how it measured or corrected for that. |
 | Why this is asked | Data gathered only from people who are easy to reach leaves out the rest, so your model may work least well for those already hardest to serve. |
 | Answer label, done | Yes, we checked who is left out |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to do on who is left out |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of who is left out applies |
 | Answer prompt, done | Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card. |
@@ -360,7 +374,7 @@
 | Expected practice | Your team looks at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It writes down what it found and whether it changed the labels, the features or the use of your model because of it. |
 | Why this is asked | A model trained on past decisions can learn to repeat them, including unfair ones, and records of who received a service can show access, not need. |
 | Answer label, done | Yes, we checked past decisions |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to do on past decisions |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of past decisions applies |
 | Answer prompt, done | Say which past decisions you examined, what you found and what you changed, facts first. This prints in the data card. |
@@ -381,7 +395,7 @@
 | Expected practice | Your team records the period the data covers and checks whether conditions have changed since, for example new policies, seasons, outbreaks, prices or devices. It writes down whether the data still fits the period your system will be used in. |
 | Why this is asked | Data describes the time it was collected, so a model built on old data may serve a situation that no longer exists. |
 | Answer label, done | Yes, we checked the data's age |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to do on the data's age |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of the data's age applies |
 | Answer prompt, done | Give the period covered, the changes since that matter, what you did about them, and whether the data still fits the time of use. This prints in the data card. |
@@ -402,7 +416,7 @@
 | Expected practice | Your team writes down who may use the data and how, the conditions for sharing it with partners, and where it is stored. It also sets how long the data is kept, how it is deleted and who decides, by role. In proportion to the risk, this can be a section of the data management plan. |
 | Why this is asked | Data nobody governs can drift into copies on laptops and shared drives, outside the protections the people in it were promised and the project's agreements. |
 | Answer label, done | Yes, we set the rules |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, written rules not complete |
 | Answer label, not_yet | Not yet set |
 | Answer label, not_applicable | No governance of the data applies |
 | Answer prompt, done | Say who can use the data, where it is stored, the sharing conditions and how long it is kept, naming people by role, never by name. This prints in the data card. |
@@ -410,6 +424,7 @@
 | Answer prompt, not_yet | Say who holds the data now, by role, never by name, and when you will set the rules. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your project holds no data that needs rules on use, sharing or keeping. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-25 Feedback & Redress Mechanisms |
 | Evidence example 1 | the data management plan |
 | Evidence example 2 | a data-sharing or data-access agreement |
 | Evidence example 3 | the storage and access settings, described or linked |
@@ -423,7 +438,7 @@
 | Expected practice | Your team lists the rare cases and conditions your system will meet in use and checks how many of each are in the data. It writes down which are too few to learn from and how it handled them, for example by collecting more, grouping them or stating them as a limit. |
 | Why this is asked | Rare cases, such as a severe illness or an unusual pest, often have the most at stake, and a model that has seen too few of them tends to make more errors on them. |
 | Answer label, done | Yes, we counted the rare cases |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to do on rare cases |
 | Answer label, not_yet | Not yet counted |
 | Answer label, not_applicable | No check of rare cases applies |
 | Answer prompt, done | Name the rare cases you checked, how many of each the data holds and what you did about those too few to learn from. This prints in the data card and the model card. |
@@ -444,7 +459,7 @@
 | Expected practice | People who know the field the data comes from, such as clinicians, agronomists or teachers, have reviewed a sample of the data and its labels. They looked for errors and for meaning lost in recording, and your team wrote down what they found and what it changed. |
 | Why this is asked | Domain experts can notice errors that checks by code miss, such as a diagnosis code used differently at one clinic. If they are brought in late, faults in the data may surface only after the model is built. |
 | Answer label, done | Yes, we had experts review it |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to do on the review |
 | Answer label, not_yet | Not yet reviewed |
 | Answer label, not_applicable | No expert review applies |
 | Answer prompt, done | Say who reviewed the data, by role, what they looked at, what they found and what you changed. This prints in the data card. |
@@ -456,4 +471,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers |
 
-Batch `pre-processing` sha256: `affedec46907557829230d77ca3e4f13b987fcd131c110139353c1cd8e54c34e`
+Batch `pre-processing` sha256: `9dc61bd9c586f95b4ee97321440dc2fec9950cdf87d8e795c8c9f1dc2b865f74`

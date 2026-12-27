@@ -1,14 +1,14 @@
-# Sitting: content 5.4.0, pre-processing (draft of 25 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, pre-processing (draft of 27 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
-The questions' stems, tiers, options and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Every question's "practice same as" list gains 5.3.0, because the proposal says no practice asks for anything different; where the words of a good practice changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
+The questions' tiers and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Where a question, its options or its good practice changed so that an earlier answer may no longer fit, a line "Marked as changed" says which earlier answers the page marks. Every other question's "practice same as" list gains 5.3.0, because its good practice asks for nothing different; where its words changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
 
 The full texts are in `texts/`, and the stems with their "practice same as" lists in `question-set/`.
 
 ## Questions
 
-22 questions, 21 with a changed text. No text changed in Q-PP-13.
+22 questions, 21 with a change. Nothing changed in Q-PP-13.
 
 ### Q-PP-01
 
@@ -17,12 +17,16 @@ Have you checked whether AI is the best approach, compared with simpler options 
 - **Gap sentence**
   - 5.3.0: No full, written comparison of AI with simpler options.
   - 5.4.0: No complete written comparison of AI with simpler options, including the choice and why.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to compare or write down
 - **Answer prompt, partly**
   - 5.3.0: Name the options compared so far and those still to compare. This is your team's record and prints in no document.
   - 5.4.0: Name the options compared so far, what you compared them on and what is still to do or write down. This is your team's record and prints in no document.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your project has no simpler option to weigh against AI. Few projects choose this answer.
   - 5.4.0: Explain why your project has no simpler option to weigh against AI. A manual process counts as one.
+- **Controls no longer suggested on this question:** C-20 Multi-stakeholder Consultation. Their risk areas still list them.
 
 ### Q-PP-02
 
@@ -34,6 +38,9 @@ Have you defined the problem your system will solve, with its objectives and suc
 - **Evidence example 3**
   - 5.3.0: minutes of the meeting where you agreed the objectives
   - 5.4.0: minutes that write out the agreed problem and success measures, with people's names taken out
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, some parts are still to write
 - **Answer prompt, done**
   - 5.3.0: State the problem, who it affects and the success measures you set, facts first, then where the full statement is kept. This prints in the data card and the model card.
   - 5.4.0: State the problem, who has it, the decision or task your system will support, your success measures and target, and where the full statement is kept. This prints in the data card and the model card.
@@ -46,20 +53,28 @@ Have you defined the problem your system will solve, with its objectives and suc
 
 ### Q-PP-03
 
-Have you listed the groups your system affects, directly or indirectly?
+Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?
 
+- **Question**
+  - 5.3.0: Have you listed the groups your system affects, directly or indirectly?
+  - 5.4.0: Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?
 - **Why this is asked**
   - 5.3.0: Groups left off the stakeholder list are the ones whose harms nobody plans for, and the later questions on groups, consent and consultation all build on it.
   - 5.4.0: Harm to a group left off the list is easily missed, and the later questions on groups, consent and consultation all build on this list.
 - **Evidence example 3**
   - 5.3.0: notes from a meeting where you reviewed the list
   - 5.4.0: meeting notes that hold the list of groups, with people's names taken out
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, some groups or effects so far
 - **Answer prompt, partly**
   - 5.3.0: Name the groups listed so far by role or category, never as individuals, starting with the people who use the outputs. Say which are still missing; this prints in the model card.
   - 5.4.0: Name the groups listed so far by role or category, never as individuals, users of the outputs first, and how each is affected. Say what is still missing; this prints in the model card.
 - **Answer prompt, not_yet**
   - 5.3.0: Name the people who will use the outputs, by role, and say when you will list the other groups. This prints in the model card.
   - 5.4.0: Say who will use the outputs, by role and never by name, and when you will list the other groups your system affects. This prints in the model card.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
+- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit, C-05 Data Distribution Analysis. Their risk areas still list them.
 
 ### Q-PP-04
 
@@ -74,6 +89,9 @@ Have you assessed how your system might affect protected or vulnerable groups, f
 - **Evidence example 1**
   - 5.3.0: the section on effects by group in the protocol or impact assessment (C-02)
   - 5.4.0: the section on effects by group in the protocol or in a stakeholder impact map (C-07)
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to assess or write down
 - **Answer prompt, partly**
   - 5.3.0: Name the groups assessed so far, the main effect on each, and the groups still to assess. Describe groups, never individuals, and upload no records about them.
   - 5.4.0: Name the groups assessed so far, the main effect on each, and what is still to assess, decide or write down. Describe groups, never individuals, and upload no records about them.
@@ -83,6 +101,7 @@ Have you assessed how your system might affect protected or vulnerable groups, f
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your system's effects could not differ between groups of people.
   - 5.4.0: Explain why your project does not need to assess effects on different groups of people.
+- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit. Their risk areas still list them.
 
 ### Q-PP-05
 
@@ -91,9 +110,13 @@ Have you assessed how your system could affect human rights?
 - **Gap sentence**
   - 5.3.0: No finished rights assessment in proportion to the system's risk.
   - 5.4.0: No complete written assessment of effects on people's rights, in proportion to the system's risk.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to assess or write down
 - **Answer prompt, partly**
   - 5.3.0: Say which rights you have looked at so far, what you found and which are still to assess.
   - 5.4.0: Say which rights you have looked at so far, what you found, and what is still to assess or write down.
+- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit, C-20 Multi-stakeholder Consultation. Their risk areas still list them.
 
 ### Q-PP-24
 
@@ -105,17 +128,27 @@ Have you checked which perspectives the problem needs (disciplines, lived experi
 - **Why this is asked**
   - 5.3.0: A team whose members share one background misses the same things, so it needs to know which perspectives are missing and bring them in, for example through multi-stakeholder consultation.
   - 5.4.0: People who share a background can miss the same things. Checking can show which perspectives are missing and need bringing in, for example through multi-stakeholder consultation.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to do or write down
 - **Answer prompt, partly**
   - 5.3.0: Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details.
   - 5.4.0: Name the gaps filled, by role, and what is left to check, fill or write down. Record no one's gender, nationality or other personal details.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer.
   - 5.4.0: Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone.
+- **Controls no longer suggested on this question:** C-01 Alternatives Analysis, C-02 Cost-Benefit & Impact Assessment, C-03 Data Quality & Representativeness Audit, C-05 Data Distribution Analysis. Their risk areas still list them.
 
 ### Q-PP-07
 
-Have you estimated the energy use and carbon cost of your system?
+Have you estimated the energy your system needs, for training and for use?
 
+- **Question**
+  - 5.3.0: Have you estimated the energy use and carbon cost of your system?
+  - 5.4.0: Have you estimated the energy your system needs, for training and for use?
+- **Gap sentence**
+  - 5.3.0: No finished estimate of the system's energy use and carbon cost.
+  - 5.4.0: No finished estimate of the energy the system needs.
 - **Good practice**
   - 5.3.0: Before building, your team estimates the computing needed to train and run your system, and the energy it uses, then weighs that cost against the expected benefit. An estimate can come from hardware hours times the device's power draw, or from a tool such as CodeCarbon. Your team writes down the estimate and its choice.
   - 5.4.0: Before building, your team estimates the computing needed to train and run your system, and the energy it uses, then weighs that cost against the expected benefit. An estimate can come from hardware hours times the device's power draw, or from a short trial run measured with a tool such as CodeCarbon. Your team writes down the estimate and its choice.
@@ -125,9 +158,14 @@ Have you estimated the energy use and carbon cost of your system?
 - **Evidence example 2**
   - 5.3.0: a CodeCarbon summary file
   - 5.4.0: CodeCarbon's output file (emissions.csv) from a short trial run
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, the estimate is not finished
 - **Answer prompt, partly**
   - 5.3.0: Give the part of the estimate you have, how you made it and what is still to estimate. This prints in the model card.
   - 5.4.0: Give the part of the estimate you have, how you made it and what is still to estimate or weigh up. This prints in the model card.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
+- **Controls no longer suggested on this question:** C-20 Multi-stakeholder Consultation. Their risk areas still list them.
 
 ### Q-PP-08
 
@@ -139,6 +177,9 @@ Have you written down where your data comes from, how it was collected and why y
 - **Evidence example 2**
   - 5.3.0: an issued data card from this platform
   - 5.4.0: the publisher's documentation, for a dataset you did not collect
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, some sources or facts recorded
 - **Answer prompt, done**
   - 5.3.0: Say why the data was gathered, then its sources, methods, period and setting, facts first; this prints in the data card. Attach or link the datasheet, which the model card reads, never the data.
   - 5.4.0: Name each source, why it was gathered, why you chose it, who (by role) collected it, how, where and when; the data card prints this. Attach or link the datasheet for the model card, never the data.
@@ -148,6 +189,7 @@ Have you written down where your data comes from, how it was collected and why y
 - **Answer prompt, not_yet**
   - 5.3.0: Say why the data is being gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself.
   - 5.4.0: Say why the data was or will be gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself.
+- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit, C-05 Data Distribution Analysis, C-17 Model Documentation (Model Card), C-28 Codebook & Deployment Documentation. Their risk areas still list them.
 
 ### Q-PP-09
 
@@ -162,6 +204,9 @@ Have you checked whether your data represents the people your system will serve?
 - **Evidence example 3**
   - 5.3.0: the representativeness section of the protocol
   - 5.4.0: the section of a report or paper that gives the comparison
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, some groups compared so far
 - **Answer prompt, done**
   - 5.3.0: Give the make-up of the data by group and place, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card.
   - 5.4.0: Give the make-up of the data by group and place, what you compared it with, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card.
@@ -171,6 +216,7 @@ Have you checked whether your data represents the people your system will serve?
 - **Answer prompt, not_yet**
   - 5.3.0: Say which groups you already expect the data to under-represent, and when you will compare it with population figures. This prints in the model card and the data card.
   - 5.4.0: Say which groups you already expect the data to under-represent, and when you will compare it with the people your system will serve. This prints in the model card and the data card.
+- **Controls no longer suggested on this question:** C-07 Stakeholder Impact Mapping. Their risk areas still list them.
 
 ### Q-PP-11
 
@@ -179,6 +225,9 @@ Have you checked whether any input could stand in for a sensitive attribute, as 
 - **Evidence example 1**
   - 5.3.0: the output of a check on links between variables
   - 5.4.0: the output of a check on links between inputs and sensitive attributes
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, checks or decisions still to do
 - **Answer prompt, partly**
   - 5.3.0: Say whether your model uses or predicts a sensitive attribute, the inputs checked so far and those still to check. This prints in the model card; record no one's attributes.
   - 5.4.0: Say whether your model uses or predicts a sensitive attribute, the inputs checked, what you decided, and what is still to do. This prints in the model card; record no one's attributes.
@@ -193,12 +242,19 @@ Have you checked that the labels in your data are correct and consistent?
 - **Why this is asked**
   - 5.3.0: Your model is no better than its labels, and when one site or language is labelled differently, the errors fall on the people from it.
   - 5.4.0: Your model can learn the mistakes in its labels, and when one site or language is labelled differently, the errors can fall on the people from it.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, some label checks done
 - **Answer prompt, done**
   - 5.3.0: Say how labels were assigned and by whom, by role, facts first; this prints in the data card. Attach the agreement results, which the data card also prints.
   - 5.4.0: Say who assigned the labels, by role, and how, then how you checked them, what you found and the level you accept; this prints in the data card. Attach the agreement results.
 - **Answer prompt, partly**
   - 5.3.0: Say how labels were assigned, by role, and which checks are still to do; this prints in the data card. Attach any agreement results you have.
   - 5.4.0: Say how labels were assigned and by whom, by role, which checks are done, what they found and which remain; this prints in the data card. Attach any agreement results you have.
+- **Answer prompt, not_applicable**
+  - 5.3.0: Explain why your data carries no labels, for example because your model learns without them.
+  - 5.4.0: Explain why your data carries no labels, for example because neither training nor testing uses any. This prints in the data card.
+- **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-PP-GATE-SENSITIVE
 
@@ -215,9 +271,17 @@ Have you removed or replaced the details in your data that could identify a pers
 - **Gap sentence**
   - 5.3.0: No complete removal of details in the data that could identify a person.
   - 5.4.0: Identifying details not fully removed or replaced, or the result not checked.
+- **Answer label, done**
+  - 5.3.0: Yes, we removed the identifying details
+  - 5.4.0: Yes, removed or replaced, and checked
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, removal or checks still to do
 - **Answer prompt, partly**
   - 5.3.0: Say which identifiers you have removed or replaced so far and which remain; this prints in the data card. Never give a linking key itself.
   - 5.4.0: Say which identifiers you have removed or replaced so far, which remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.
+- **Marked as changed**, for an earlier answer "Done" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the label of "Done". The answer stays as given, and the page says that the question changed after it.
+- **Controls no longer suggested on this question:** C-11 Informed Consent Framework. Their risk areas still list them.
 
 ### Q-PP-16
 
@@ -235,6 +299,7 @@ Which listed data quality checks have you run?
 - **Answer prompt, partly**
   - 5.3.0: Tick the checks you ran, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card.
   - 5.4.0: Tick the checks you ran and say what each found, then say which of the rest do not fit your data and which are still to do. Your ticks and this text print in the data card.
+- **Controls no longer suggested on this question:** C-07 Stakeholder Impact Mapping, C-28 Codebook & Deployment Documentation. Their risk areas still list them.
 
 ### Q-PP-17
 
@@ -260,6 +325,9 @@ Have you checked whether the way your data was collected could leave some people
 - **Why this is asked**
   - 5.3.0: Data gathered only from people who are easy to reach leaves out the rest, so your model works least well for those already hardest to serve.
   - 5.4.0: Data gathered only from people who are easy to reach leaves out the rest, so your model may work least well for those already hardest to serve.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to do on who is left out
 - **Answer prompt, partly**
   - 5.3.0: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to check. This prints in the data card.
   - 5.4.0: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to do. This prints in the data card.
@@ -274,6 +342,9 @@ Have you checked whether past patterns in your data reflect discrimination or sy
 - **Why this is asked**
   - 5.3.0: A model trained on past decisions learns to repeat them, including unfair ones, and records of who received a service often show access, not need.
   - 5.4.0: A model trained on past decisions can learn to repeat them, including unfair ones, and records of who received a service can show access, not need.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to do on past decisions
 - **Answer prompt, partly**
   - 5.3.0: Say which past decisions you have examined so far, what you found and what is still to examine. This prints in the data card.
   - 5.4.0: Say which past decisions you have examined so far, what you found and what is still to do. This prints in the data card.
@@ -282,6 +353,9 @@ Have you checked whether past patterns in your data reflect discrimination or sy
 
 Have you checked whether your data is recent enough for the time your system will be used?
 
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to do on the data's age
 - **Answer prompt, done**
   - 5.3.0: Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card.
   - 5.4.0: Give the period covered, the changes since that matter, what you did about them, and whether the data still fits the time of use. This prints in the data card.
@@ -293,12 +367,16 @@ Have you set rules for who can use your data, how it is shared and how long it i
 - **Why this is asked**
   - 5.3.0: Data that nobody governs drifts into copies on laptops and shared drives, outside the protections the people in it were promised and the project's agreements.
   - 5.4.0: Data nobody governs can drift into copies on laptops and shared drives, outside the protections the people in it were promised and the project's agreements.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, written rules not complete
 - **Answer prompt, done**
   - 5.3.0: Say who can use the data, where it is stored and the sharing conditions, facts first, naming people by role, never by name. This prints in the data card.
   - 5.4.0: Say who can use the data, where it is stored, the sharing conditions and how long it is kept, naming people by role, never by name. This prints in the data card.
 - **Answer prompt, partly**
   - 5.3.0: Say which rules are set so far, naming people by role, never by name, and which are still missing. This prints in the data card.
   - 5.4.0: Say which rules are set so far, naming people by role, never by name, and which are still missing or not written down. This prints in the data card.
+- **Controls no longer suggested on this question:** C-25 Feedback & Redress Mechanisms. Their risk areas still list them.
 
 ### Q-PP-22
 
@@ -310,6 +388,9 @@ Have you checked whether your data has enough examples of rare cases and conditi
 - **Why this is asked**
   - 5.3.0: Rare cases, such as a severe illness or an unusual pest, often have the most at stake, and a model that has seen too few of them handles them badly.
   - 5.4.0: Rare cases, such as a severe illness or an unusual pest, often have the most at stake, and a model that has seen too few of them tends to make more errors on them.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to do on rare cases
 - **Answer prompt, partly**
   - 5.3.0: Name the rare cases checked so far and how many of each the data holds, and those still to check. This prints in the data card and the model card.
   - 5.4.0: Name the rare cases checked so far, how many of each the data holds, any still to check, and what is left to do about those too few to learn from. This prints in the data card and the model card.
@@ -324,6 +405,9 @@ Have domain experts reviewed the quality and relevance of your data?
 - **Why this is asked**
   - 5.3.0: Domain experts notice errors that checks by code miss, such as a diagnosis code used differently at one clinic, and their review is often the cheapest way to find them.
   - 5.4.0: Domain experts can notice errors that checks by code miss, such as a diagnosis code used differently at one clinic. If they are brought in late, faults in the data may surface only after the model is built.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to do on the review
 - **Answer prompt, partly**
   - 5.3.0: Say who has reviewed which part of the data so far, by role, and what is still to review. This prints in the data card.
   - 5.4.0: Say who has reviewed which part of the data so far, by role, what they found, and what is still to do. This prints in the data card.
@@ -521,6 +605,6 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 | Batch | Hash |
 |---|---|
-| `question-set:pre-processing` | `2c29b1861ff09e8bcbf40d0ca3ef562f7a1ab6ca82a43639906a471865707dd0` |
-| `pre-processing` | `affedec46907557829230d77ca3e4f13b987fcd131c110139353c1cd8e54c34e` |
-| `risk-mapping` | `d54f91c5034b3137a44abd4b0a61783ef0ac654f6581ab48ad15212c10627f62` |
+| `question-set:pre-processing` | `605dd7f26ab35cfbd0a11fa8112e1610c52491ba431af89545f646250b95de27` |
+| `pre-processing` | `9dc61bd9c586f95b4ee97321440dc2fec9950cdf87d8e795c8c9f1dc2b865f74` |
+| `risk-mapping` | `87062913df98cc4ee762712afb4b41d758b47b857be687f71119b4a9df2b52f0` |

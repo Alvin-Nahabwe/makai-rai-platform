@@ -11,7 +11,7 @@
 | Expected practice | Once your system is in use, a named person checks on a set schedule whether its inputs and its performance have moved away from what it was tested on. Your team writes down the checks, their thresholds and who acts when a threshold is crossed. |
 | Why this is asked | Data changes with seasons, new clinics, new phones and new policies. If nobody checks, a system can get worse unnoticed and harm the people it serves. |
 | Answer label, done | Yes, we check on a set schedule |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, checks not all set up or written |
 | Answer label, not_yet | Not yet checked in use |
 | Answer label, not_applicable | It will never be used outside the study |
 | Answer prompt, done | Say what is checked, how often, the thresholds and who acts, by role. This prints in the model card. |
@@ -19,6 +19,7 @@
 | Answer prompt, not_yet | Say when your system will be in use, if it is not yet, then what you will check and how often, the thresholds, who will act, by role, and when the checks start. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your system will stay within the study. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Controls not suggested | C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan |
 | Evidence example 2 | a link to the dashboard or the log of past checks |
 | Evidence example 3 | the summary from the monitoring and drift detection notebook (C-21), used to set thresholds |
@@ -32,7 +33,7 @@
 | Expected practice | Your team writes down what triggers retraining, such as a monitored measure crossing a threshold it set, a change in the people your system serves or a set date. It also writes down the steps to retrain and check the new model, and who decides, by role. |
 | Why this is asked | Without agreed triggers and written steps, a model can keep running after it stops working well, or be retrained and used without checks. |
 | Answer label, done | Yes, we set triggers and steps |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to set or write down |
 | Answer label, not_yet | Not yet set |
 | Answer label, not_applicable | No retraining of the model ever applies |
 | Answer prompt, done | Name the triggers and the thresholds you set, then the steps and who decides, by role. This prints in the model card. |
@@ -185,8 +186,10 @@
 | Answer prompt, done | Say which groups and measures are checked, how often, the thresholds, who acts, by role, and where this is written down. |
 | Answer prompt, partly | Say which groups and measures are checked so far, with their thresholds, and what is still missing. |
 | Answer prompt, not_yet | If your system is not in use yet, say when it will be. Say which groups and measures you will check, and when. |
-| Answer prompt, not_applicable | Explain why your system's inputs and outputs involve no groups of people. |
+| Answer prompt, not_applicable | Explain why your system will never be used outside the study, or why its inputs and outputs involve no groups of people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_yet: the help for not_applicable |
+| Controls not suggested | C-15 Bias Mitigation Techniques |
 | Evidence example 1 | the monitoring plan with its group measures |
 | Evidence example 2 | a link to the monitoring dashboard |
 | Evidence example 3 | a monitoring report by group |
@@ -304,7 +307,7 @@
 | Expected practice | Your team checks results separately for the places, languages and kinds of user where your system is used, for example districts, dialects, devices or literacy. It writes down where the system works less well and what it does about it. |
 | Why this is asked | A system tested in one place or language can work worse in another, and users there carry the cost. |
 | Answer label, done | Yes, we compared the settings |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to compare, write or act on |
 | Answer label, not_yet | Not yet compared |
 | Answer label, not_applicable | No comparison of settings applies |
 | Answer prompt, done | Name the settings compared, your findings, any change or stated limit, and where it is recorded. |
@@ -344,7 +347,7 @@
 |---|---|
 | Expected practice | Your system detects inputs unlike those it was built on, for example by checking value ranges or the model's confidence. It then handles them safely: it flags them, asks a person to decide or falls back to the earlier practice. Your team tests this and writes down how it works. |
 | Why this is asked | Any system can meet inputs it was not built for, and a model can answer them wrongly with high confidence. |
-| Answer label, done | Yes, we handle unusual inputs safely |
+| Answer label, done | Yes, handled, tested and written down |
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet handled |
 | Answer label, not_applicable | No handling of unusual inputs applies |
@@ -353,6 +356,7 @@
 | Answer prompt, not_yet | Say how and when you plan to detect unusual inputs, and what your system will then do. |
 | Answer prompt, not_applicable | Explain why your system needs no way to handle unusual inputs. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Evidence example 1 | the design note on handling unusual inputs |
 | Evidence example 2 | test results with unusual inputs |
 | Evidence example 3 | the fallback procedure |
@@ -366,7 +370,7 @@
 | Expected practice | Your team tells the people who decide on, run or rely on your system what it is for, where it may not be used and its main limits. It does so in writing and in their language, and keeps a record of who was told, by role. How each output is shown to users is a separate question (Q-PO-07). |
 | Why this is asked | People not told a system's limits may trust it too far. They need them in writing before relying on it. |
 | Answer label, done | Yes, we shared its use and limits |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to tell, write or record |
 | Answer label, not_yet | Not yet shared |
 | Answer label, not_applicable | No briefing on use and limits applies |
 | Answer prompt, done | Say who was told, by role or organisation, what and how. This prints in the model card, so state the intended use and the main limits first. |
@@ -408,7 +412,7 @@
 | Expected practice | Your team looks at how your system changes the work of the people who use it, such as extra steps, time and responsibilities, and tries it in the real workflow. It writes down the problems found and what it changed. |
 | Why this is asked | A system that adds work or confusion can go unused or be used badly, and staff may rely on it in ways nobody planned. |
 | Answer label, done | Yes, we checked the effect on work |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to check, record or act on |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of the workflow applies |
 | Answer prompt, done | Describe workflow changes you found, how you found them and what you changed, naming staff by role. Say where this is recorded. |
@@ -472,7 +476,7 @@
 | Expected practice | Your team checks whether people with less access can reach and use your system, such as those with older phones, poor connectivity, low literacy or another language. It writes down any gap in access and what it does about it. |
 | Why this is asked | A service delivered through an AI system can leave out the people who most need it, and checking access shows who is left behind. |
 | Answer label, done | Yes, we checked access |
-| Answer label, partly | Partly, some of it in place |
+| Answer label, partly | Partly, more to check, record or act on |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of access applies |
 | Answer prompt, done | Name the groups checked, what you found, what you changed and where it is recorded. |
@@ -484,4 +488,4 @@
 | Evidence example 2 | notes from people with limited access |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `55db8920b315fd180926c2967b0b734bdf6db84551c342f422366fe650680351`
+Batch `post-processing` sha256: `161881bc33b3e26a68c0026771ec6ea9d1b75a2defdfad6fe51e987cf30bf037`

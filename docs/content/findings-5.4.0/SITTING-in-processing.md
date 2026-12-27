@@ -1,14 +1,14 @@
-# Sitting: content 5.4.0, in-processing (draft of 25 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, in-processing (draft of 27 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
-The questions' stems, tiers, options and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Every question's "practice same as" list gains 5.3.0, because the proposal says no practice asks for anything different; where the words of a good practice changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
+The questions' tiers and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Where a question, its options or its good practice changed so that an earlier answer may no longer fit, a line "Marked as changed" says which earlier answers the page marks. Every other question's "practice same as" list gains 5.3.0, because its good practice asks for nothing different; where its words changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
 
 The full texts are in `texts/`, and the stems with their "practice same as" lists in `question-set/`.
 
 ## Questions
 
-22 questions, 22 with a changed text.
+22 questions, 22 with a change.
 
 ### Q-IP-01
 
@@ -20,6 +20,9 @@ Have you written down why you chose this type of model for your problem and your
 - **Why this is asked**
   - 5.3.0: A model chosen by habit may be harder to explain and keep running than the problem needs, and a written choice shows later users what it was built to do.
   - 5.4.0: A model chosen by habit may be harder to explain and keep running than the problem needs, and without a written choice, what was weighed can be lost.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more of it to write down
 - **Answer prompt, done**
   - 5.3.0: Name the model type, the alternatives you considered and why you chose it, in a few factual lines. This prints in the model card.
   - 5.4.0: Name the model type, the alternatives you considered, why you chose it and what you gave up, in a few factual lines. This prints in the model card.
@@ -29,14 +32,20 @@ Have you written down why you chose this type of model for your problem and your
 
 ### Q-IP-02
 
-Have you checked that your training, validation and test sets come from the same population?
+Have you checked that your training, validation and test sets do not leak into each other and come from the same population?
 
+- **Question**
+  - 5.3.0: Have you checked that your training, validation and test sets come from the same population?
+  - 5.4.0: Have you checked that your training, validation and test sets do not leak into each other and come from the same population?
 - **Gap sentence**
   - 5.3.0: No full check that the training, validation and test sets come from one population.
   - 5.4.0: No complete, written-up check of the data splits and how test data differs from use.
 - **Why this is asked**
   - 5.3.0: When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until your model is in use.
   - 5.4.0: When test data overlaps with training data, or comes from a different population, reported performance can mislead, often unseen until your model is in use.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to check or write down
 - **Answer prompt, done**
   - 5.3.0: Say how you split the data and checked the splits, facts first, then how the test data differs from where your model will be used. This prints in the model card.
   - 5.4.0: Say how you split the data, how you checked for overlap and for one population, and what you found; then how the test data differs from where your model will be used. This prints in the model card.
@@ -46,6 +55,7 @@ Have you checked that your training, validation and test sets come from the same
 - **Answer prompt, not_yet**
   - 5.3.0: Say how you plan to split the data and when you will check the splits. This prints in the model card.
   - 5.4.0: Say how you split the data, or plan to, and when you will check the splits. This prints in the model card.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-03
 
@@ -54,23 +64,43 @@ Have you measured the different kinds of error your model makes, for example wit
 - **Gap sentence**
   - 5.3.0: No complete account of the kinds of error the model makes.
   - 5.4.0: No complete account of the model's errors and which kind costs people most.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to measure or write down
 - **Answer prompt, partly**
   - 5.3.0: Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists.
   - 5.4.0: Name the measures reported so far, and what is still to measure or decide, such as which error costs most. Give numbers, not judgements; attach the results file, which the model card lists.
 
 ### Q-IP-04
 
-Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?
+Have you measured your model's performance separately for each group that matters where it will be used, such as sex, age group, language or district?
 
+- **Question**
+  - 5.3.0: Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?
+  - 5.4.0: Have you measured your model's performance separately for each group that matters where it will be used, such as sex, age group, language or district?
+- **Good practice**
+  - 5.3.0: Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. It names any group too small for a reliable estimate, and does not leave it out.
+  - 5.4.0: Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, results by group not complete
 - **Answer prompt, done**
   - 5.3.0: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups, why those, the smallest one's size and where results are; type figures into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups, why those, the smallest size and any your data does not identify; type figures in the card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+- **Answer prompt, partly**
+  - 5.3.0: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups measured, the size of the smallest, and those still to measure or that your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+- **Answer prompt, not_yet**
+  - 5.3.0: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your model's data and outputs involve no groups of people.
   - 5.4.0: Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose "Not yet measured by group".
 - **Evidence example 2**
   - 5.3.0: a per-group metrics table with group sizes
   - 5.4.0: a table of results for each group, with group sizes and confidence intervals where you have them
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
+- **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
 
 ### Q-IP-06
 
@@ -79,6 +109,9 @@ Which fairness measures have you computed?
 - **Gap sentence**
   - 5.3.0: Fairness measures that fit the model's use not all computed.
   - 5.4.0: No complete, explained set of computed fairness measures that fit the model's use.
+- **Good practice**
+  - 5.3.0: Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out.
+  - 5.4.0: Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. For a model that classifies or makes predictions about people, consider error rates and also precision or calibration. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out.
 - **Why this is asked**
   - 5.3.0: Fairness measures answer different questions and cannot all be met at once, so a result means something only if the measures fit the use and your team says why.
   - 5.4.0: Fairness measures answer different questions, and some conflict when the outcome is more common in one group and the model makes errors. A result means something only if your team says why its measures fit.
@@ -91,6 +124,23 @@ Which fairness measures have you computed?
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why fairness between groups of people does not arise for your model.
   - 5.4.0: Explain why your model's data, results and errors involve no groups of people. If there are groups that your data does not identify, choose "No measures computed yet".
+- **Options.** A tick given under the old name counts as the new one when a team edits its answer. Sealed records keep the old name.
+
+  | 5.3.0 | 5.4.0 |
+  |---|---|
+  | Statistical Parity | Share predicted positive, compared by group (statistical parity) |
+  | Conditional Statistical Parity | Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity) |
+  | Predictive Parity | Precision, compared by group (predictive parity) |
+  | False Positive Error Rate Balance | False positive rate, compared by group (false positive error rate balance) |
+  | False Negative Error Rate Balance | False negative rate, compared by group (false negative error rate balance) |
+  | Overall Accuracy Equality | Accuracy, compared by group (overall accuracy equality) |
+  | Treatment Equality | Ratio of false negatives to false positives, compared by group (treatment equality) |
+  | Conditional Use Accuracy Equality | How often positive and negative predictions are right, compared by group (conditional use accuracy equality) |
+  | Test Fairness / Well-Calibration | What the same predicted value means, compared by group (test fairness, or calibration by group) |
+  | (new option) | Task quality or error rate, compared by group, such as word error rate |
+
+  Each renamed option keeps its risk areas; the new one is linked to IP-01, as the others are.
+- **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
 
 ### Q-IP-07
 
@@ -119,6 +169,9 @@ Have you tested your model on data that differs from its training data, such as 
 - **Why this is asked**
   - 5.3.0: Field data is noisier than the data a model is built on, so a model never tested on worse inputs can lose much of its accuracy in use without warning.
   - 5.4.0: Field data is often noisier than the data a model is built on, and a model never tested on worse inputs can lose much of its accuracy in use without warning.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to test or write down
 - **Answer prompt, partly**
   - 5.3.0: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.
   - 5.4.0: Say which changes to the inputs you have tested so far, how much performance moved, and what is still to test or decide. This prints in the model card.
@@ -217,6 +270,9 @@ Have you written or updated a model card for your model?
 - **Why this is asked**
   - 5.3.0: A model card tells those who deploy or rely on a model what it can and cannot do, and without one its limits are lost when the team moves on.
   - 5.4.0: A model card tells those who deploy or rely on a model what it can and cannot do, and without one its limits can be lost when the team moves on.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, not complete or not current
 - **Answer prompt, done**
   - 5.3.0: Say which version of your model the card describes and where it is kept. Attach or link it; the model card lists it.
   - 5.4.0: Say which model version the card describes and where it is kept. Attach or link it: the card issued here lists the file or link, not this text.
@@ -226,14 +282,26 @@ Have you written or updated a model card for your model?
 
 ### Q-IP-13
 
-Which other evaluation methods have you used?
+Which of these evaluation methods have you used?
 
+- **Question**
+  - 5.3.0: Which other evaluation methods have you used?
+  - 5.4.0: Which of these evaluation methods have you used?
 - **Gap sentence**
   - 5.3.0: Evaluation methods the model needs not all used.
   - 5.4.0: No complete account of the evaluation methods the model needs and what each showed.
 - **Why this is asked**
   - 5.3.0: One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak.
   - 5.4.0: One test split gives one estimate, which may be lucky. Other methods can show how stable it is and where the model is weak.
+- **Answer label, done**
+  - 5.3.0: Every method our model needs
+  - 5.4.0: Every method we need, each written up
+- **Answer label, partly**
+  - 5.3.0: Some of the methods our model needs
+  - 5.4.0: Partly, some still to use or write up
+- **Answer label, not_applicable**
+  - 5.3.0: No other evaluation method applies
+  - 5.4.0: No evaluation method applies
 - **Answer prompt, done**
   - 5.3.0: Tick the methods you used, give the main result of each and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card.
   - 5.4.0: Tick the methods you used, give the main result of each, name any not listed and say why each unticked one does not fit. This text and your AUC-ROC tick print in the model card.
@@ -242,10 +310,13 @@ Which other evaluation methods have you used?
   - 5.4.0: Tick the methods used so far, give each main result, name any not listed and say which unticked ones do not fit and which are to do. This text and your AUC-ROC tick print in the model card.
 - **Answer prompt, not_yet**
   - 5.3.0: Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card.
-  - 5.4.0: Write that none of the listed methods is used yet, then say which you plan to use and when. This prints in the model card.
+  - 5.4.0: Write that none of these methods is used yet, name any other you used, and say which you plan and when. This prints in the model card.
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
   - 5.4.0: the summary file from the stratified model evaluation notebook (C-16)
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
+- **Marked as changed**, for an earlier answer "Done" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the label of "Done". The answer stays as given, and the page says that the question changed after it.
+- **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the label of "Not applicable". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-14
 
@@ -257,6 +328,9 @@ Have you checked whether pooling data across populations hides important differe
 - **Why this is asked**
   - 5.3.0: Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone.
   - 5.4.0: Pooling data can hide a group the model serves badly, or even reverse a trend, so comparing helps show whether one model can serve everyone.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to compare or write down
 - **Answer prompt, partly**
   - 5.3.0: Name the subpopulations compared so far, what you found and those still to compare.
   - 5.4.0: Name the subpopulations compared so far, what you found and what is still to do.
@@ -266,14 +340,20 @@ Have you checked whether pooling data across populations hides important differe
 
 ### Q-IP-15
 
-Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?
+Have you checked whether tuning your model's settings, such as the decision threshold, makes results worse for some groups?
 
+- **Question**
+  - 5.3.0: Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?
+  - 5.4.0: Have you checked whether tuning your model's settings, such as the decision threshold, makes results worse for some groups?
 - **Gap sentence**
   - 5.3.0: No full comparison of results by group before and after tuning.
   - 5.4.0: No complete account of results by group before and after tuning, and any changes made.
 - **Why this is asked**
   - 5.3.0: Tuning for the best overall result often favours the largest group, and a threshold chosen on the whole population can leave a smaller group with far more missed cases.
   - 5.4.0: Tuning for the best overall result can favour the largest group, because it counts most in the average. One threshold for everyone can also leave some groups with more missed cases than others.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, checks or write-up still to do
 - **Answer prompt, done**
   - 5.3.0: Say which tuning choices you checked and what changed by group, facts first, then what you changed. This prints in the model card.
   - 5.4.0: Name the tuning choices you compared, how results changed for each group, and what you did about any that got worse. This prints in the model card.
@@ -283,6 +363,7 @@ Have you checked that tuning your model's settings, such as the decision thresho
 - **Evidence example 2**
   - 5.3.0: the summary file from the bias mitigation notebook (C-15)
   - 5.4.0: the summary files from the disaggregated performance notebook (C-14), one saved for each setting
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-19
 
@@ -291,12 +372,19 @@ Have you assessed whether your model's errors harm some groups more than others?
 - **Gap sentence**
   - 5.3.0: No finished assessment of whether the model's errors harm some groups more than others.
   - 5.4.0: No complete account of whether errors harm some groups more than others, and the response.
+- **Good practice**
+  - 5.3.0: Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it.
+  - 5.4.0: Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down whether any group bears more of the harm and, if so, what it will do about it.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, some of this is still to do
 - **Answer prompt, done**
   - 5.3.0: Describe the consequences of each kind of error, then the groups that bear more of them. Give rates, never records about people; this prints in the model card.
-  - 5.4.0: Describe what each kind of error does to people, which groups bear more, and what you will do. Give rates, never records about people; this prints in the model card.
+  - 5.4.0: Describe what each kind of error does to people, whether any group bears more, and what you will do. Give rates, never records about people; this prints in the model card.
 - **Evidence example 1**
   - 5.3.0: a table of error rates by group
   - 5.4.0: a table of error rates by group, with group sizes
+- **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
 
 ### Q-IP-20
 
@@ -308,6 +396,9 @@ Have you written down your model's known limits, the errors it makes and when it
 - **Why this is asked**
   - 5.3.0: People who deploy a model later often use it outside its setting, and written limits stop a model built in one district or language being used untested in another.
   - 5.4.0: A model can perform worse outside the setting it was built in. Written limits tell people when a model built in one district or language has not been tested in another.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, the record needs more work
 - **Answer prompt, done**
   - 5.3.0: Write the limits in two or three sentences, facts first, then say where the full text is kept. This prints in the model card, under known limitations and out-of-scope uses.
   - 5.4.0: In two or three sentences, write where the model is weak or untested, its errors and when not to use it, then where the full text is kept. This prints in the model card.
@@ -333,9 +424,13 @@ Have you checked whether someone could trick or manipulate your model?
 - **Answer prompt, partly**
   - 5.3.0: Name the kinds of manipulation tested so far and what you found, and those still to test.
   - 5.4.0: Name the kinds of manipulation tested so far, what you found and your safeguards, and what is still to do.
+- **Answer prompt, not_applicable**
+  - 5.3.0: Explain why no one gains from tricking your model.
+  - 5.4.0: Explain why no one could gain, or do harm, by tricking your model.
 - **Evidence example 2**
   - 5.3.0: the summary file from the explainability analysis notebook (C-18)
   - 5.4.0: the noise results from the explainability analysis notebook (C-18), as a first check
+- **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-24
 
@@ -547,6 +642,6 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 | Batch | Hash |
 |---|---|
-| `question-set:in-processing` | `b06b66fc21beadd520520242d2a4070fe72af3eeee7479aef8d8e21bfface4f9` |
-| `in-processing` | `54ebaf1411f68e69dea904dc902073289c0baeed5462a006c72102c53e8a1ba7` |
-| `risk-mapping` | `d54f91c5034b3137a44abd4b0a61783ef0ac654f6581ab48ad15212c10627f62` |
+| `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
+| `in-processing` | `b3db25f6f91defddeb13b7eceef30a8395106688a8c73677278c62f03084240b` |
+| `risk-mapping` | `87062913df98cc4ee762712afb4b41d758b47b857be687f71119b4a9df2b52f0` |

@@ -1,14 +1,14 @@
-# Sitting: content 5.4.0, post-processing (draft of 25 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, post-processing (draft of 27 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
-The questions' stems, tiers, options and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Every question's "practice same as" list gains 5.3.0, because the proposal says no practice asks for anything different; where the words of a good practice changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
+The questions' tiers and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Where a question, its options or its good practice changed so that an earlier answer may no longer fit, a line "Marked as changed" says which earlier answers the page marks. Every other question's "practice same as" list gains 5.3.0, because its good practice asks for nothing different; where its words changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
 
 The full texts are in `texts/`, and the stems with their "practice same as" lists in `question-set/`.
 
 ## Questions
 
-23 questions, 22 with a changed text. No text changed in Q-PO-22.
+23 questions, 22 with a change. Nothing changed in Q-PO-22.
 
 ### Q-PO-01
 
@@ -20,12 +20,16 @@ Once your system is in use, do you regularly check whether its performance or it
 - **Why this is asked**
   - 5.3.0: Data changes with seasons, new clinics, new phones and new policies. A system nobody watches gets worse unnoticed, often until it harms the people it serves.
   - 5.4.0: Data changes with seasons, new clinics, new phones and new policies. If nobody checks, a system can get worse unnoticed and harm the people it serves.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, checks not all set up or written
 - **Answer prompt, not_yet**
   - 5.3.0: If your system is not in use yet, say when it will be, then what you will check, the thresholds, who will act, by role, and when the checks start. This prints in the model card.
   - 5.4.0: Say when your system will be in use, if it is not yet, then what you will check and how often, the thresholds, who will act, by role, and when the checks start. This prints in the model card.
 - **Evidence example 2**
   - 5.3.0: a link to the dashboard or check script
   - 5.4.0: a link to the dashboard or the log of past checks
+- **Controls no longer suggested on this question:** C-23 A/B Testing & Canary Deployment. Their risk areas still list them.
 
 ### Q-PO-02
 
@@ -37,6 +41,9 @@ Have you set triggers for retraining your model, and written down the steps?
 - **Why this is asked**
   - 5.3.0: Without agreed triggers and written steps, a model keeps running after it stops working well, or is retrained and put in use without checks.
   - 5.4.0: Without agreed triggers and written steps, a model can keep running after it stops working well, or be retrained and used without checks.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to set or write down
 - **Answer prompt, partly**
   - 5.3.0: Name the triggers and steps set so far, who decides, by role, and what is still to set. This prints in the model card.
   - 5.4.0: Name the triggers and steps set so far, who decides, by role, and what is still to set or write down. This prints in the model card.
@@ -120,6 +127,11 @@ Once your system is in use, do you check results for each group as well as overa
 - **Why this is asked**
   - 5.3.0: Fairness can get worse in use even when overall accuracy holds, because the people served change, and only results per group show it.
   - 5.4.0: Fairness can get worse in use even when overall accuracy holds, for example when the people served change, and only results per group show it.
+- **Answer prompt, not_applicable**
+  - 5.3.0: Explain why your system's inputs and outputs involve no groups of people.
+  - 5.4.0: Explain why your system will never be used outside the study, or why its inputs and outputs involve no groups of people.
+- **Marked as changed**, for an earlier answer "Not yet" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
+- **Controls no longer suggested on this question:** C-15 Bias Mitigation Techniques. Their risk areas still list them.
 
 ### Q-PO-18
 
@@ -186,6 +198,9 @@ Have you compared your system's results across places, languages and kinds of us
 - **Why this is asked**
   - 5.3.0: A system tested in one place or language often works worse in another, and users there carry the cost unless someone checks.
   - 5.4.0: A system tested in one place or language can work worse in another, and users there carry the cost.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to compare, write or act on
 - **Answer prompt, partly**
   - 5.3.0: Name the settings compared so far, what you found and which are still to compare.
   - 5.4.0: Name the settings compared, what you found, and what is still to compare, write down or act on.
@@ -211,12 +226,16 @@ Does your system handle unusual inputs safely, for example by flagging them for 
 - **Why this is asked**
   - 5.3.0: Every system meets inputs it was not built for, and a safe one flags them for a person to decide.
   - 5.4.0: Any system can meet inputs it was not built for, and a model can answer them wrongly with high confidence.
+- **Answer label, done**
+  - 5.3.0: Yes, we handle unusual inputs safely
+  - 5.4.0: Yes, handled, tested and written down
 - **Answer prompt, partly**
   - 5.3.0: Describe what is in place so far for unusual inputs, and what is still to build or test.
   - 5.4.0: Describe what is in place so far for unusual inputs, and what is still to build, test or write down.
 - **Answer prompt, not_yet**
   - 5.3.0: Say how you plan to detect unusual inputs, and when.
   - 5.4.0: Say how and when you plan to detect unusual inputs, and what your system will then do.
+- **Marked as changed**, for an earlier answer "Done" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the label of "Done". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-PO-15
 
@@ -228,6 +247,9 @@ Have you told the people who decide on, run or rely on your system its intended 
 - **Why this is asked**
   - 5.3.0: Limits that only the build team knows protect nobody, so decision-makers and partners need them in writing before they rely on the system.
   - 5.4.0: People not told a system's limits may trust it too far. They need them in writing before relying on it.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to tell, write or record
 - **Answer prompt, partly**
   - 5.3.0: Say who has been told so far and who has not, by role or organisation. This prints in the model card, so state the intended use and main limits first.
   - 5.4.0: State the intended use and main limits, then who was and was not told, by role or organisation, and what is missing. This prints in the model card.
@@ -259,6 +281,9 @@ Have you checked how your system changes the work of its users?
 - **Why this is asked**
   - 5.3.0: A system that adds work or confusion gets used badly or not at all, and staff may start to rely on it in ways nobody planned.
   - 5.4.0: A system that adds work or confusion can go unused or be used badly, and staff may rely on it in ways nobody planned.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to check, record or act on
 - **Answer prompt, partly**
   - 5.3.0: Describe the changes found so far, naming staff by role, and what is still to check.
   - 5.4.0: Describe the changes found so far, naming staff by role, and what is still to check, record or act on.
@@ -284,6 +309,9 @@ Have you checked who might be unable to reach or use your system?
 - **Gap sentence**
   - 5.3.0: No full check of who might be unable to reach or use the system.
   - 5.4.0: No complete account of who might not reach or use the system, and the response.
+- **Answer label, partly**
+  - 5.3.0: Partly, some of it in place
+  - 5.4.0: Partly, more to check, record or act on
 - **Answer prompt, partly**
   - 5.3.0: Name the groups checked so far and what you found, and those still to check.
   - 5.4.0: Name the groups checked, your findings, and what is left to check, record or change.
@@ -479,5 +507,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `55db8920b315fd180926c2967b0b734bdf6db84551c342f422366fe650680351` |
-| `risk-mapping` | `d54f91c5034b3137a44abd4b0a61783ef0ac654f6581ab48ad15212c10627f62` |
+| `post-processing` | `161881bc33b3e26a68c0026771ec6ea9d1b75a2defdfad6fe51e987cf30bf037` |
+| `risk-mapping` | `87062913df98cc4ee762712afb4b41d758b47b857be687f71119b4a9df2b52f0` |

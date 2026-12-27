@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 25 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 27 Dec 2026, not yet decided)
 
 This file shows every control text, document help line, reason code, stage description and description of the platform that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
@@ -295,4 +295,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `help-and-reason-codes` | `765e84a5a471336600970f694e4dfe4cb8e02aaca28d6eef9e305e36725ab831` |
-| `risk-mapping` | `d54f91c5034b3137a44abd4b0a61783ef0ac654f6581ab48ad15212c10627f62` |
+| `risk-mapping` | `87062913df98cc4ee762712afb4b41d758b47b857be687f71119b4a9df2b52f0` |

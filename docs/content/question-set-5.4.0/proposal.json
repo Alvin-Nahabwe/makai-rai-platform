@@ -26,7 +26,7 @@
       "action": "reword",
       "id": "Q-PP-03",
       "originalText": "Have you identified all stakeholders who are directly or indirectly affected by the AI system?",
-      "text": "Have you listed the groups your system affects, directly or indirectly?",
+      "text": "Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?",
       "reason": "Identifying who is affected is the base the later questions on groups and consultation build on; feeds MC-10.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
@@ -58,7 +58,7 @@
       "action": "reword",
       "id": "Q-PP-07",
       "originalText": "Have you assessed the environmental sustainability impact (e.g., energy consumption, carbon footprint) of the proposed AI solution?",
-      "text": "Have you estimated the energy use and carbon cost of your system?",
+      "text": "Have you estimated the energy your system needs, for training and for use?",
       "reason": "One of two questions on PO-05 Environmental Impact, the thinnest area (10.1.9); feeds MC-33.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
@@ -193,7 +193,7 @@
       "id": "Q-PP-23",
       "originalText": "Have you engaged domain experts in reviewing data quality and relevance?",
       "text": "Have domain experts reviewed the quality and relevance of your data?",
-      "reason": "Review of the data by domain experts; one of three questions on PP-07, the thin labelling area; feeds DC-19.",
+      "reason": "Review of the data by domain experts; one of three questions on PP-07, the thin labelling area; feeds DC-20.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
     {
@@ -208,7 +208,7 @@
       "action": "reword",
       "id": "Q-IP-02",
       "originalText": "Have you ensured that training, validation, and test datasets are representative of the same underlying population?",
-      "text": "Have you checked that your training, validation and test sets come from the same population?",
+      "text": "Have you checked that your training, validation and test sets do not leak into each other and come from the same population?",
       "reason": "Whether training, validation and test data come from the same population is a distinct check; feeds MC-17.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
@@ -224,9 +224,9 @@
       "action": "reword",
       "id": "Q-IP-04",
       "originalText": "Have you calculated performance metrics separately for each relevant subgroup (e.g., by age, gender, ethnicity)?",
-      "text": "Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?",
+      "text": "Have you measured your model's performance separately for each group that matters where it will be used, such as sex, age group, language or district?",
       "reason": "Survivor of Q-IP-EXTRA-01: performance per subgroup is the same analysis (worked example 5). Gains IP-04; feeds MC-19.",
-      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
+      "practiceSameAs": []
     },
     {
       "action": "merge",
@@ -241,7 +241,7 @@
       "originalText": "Which fairness metrics have you computed?",
       "text": "Which fairness measures have you computed?",
       "reason": "Checklist kept and now shown to everyone (OD-08, OD-09). Survivor of Q-IP-05, so its reason carries why these measures and the team's own thresholds. Gains IP-01 in gaps, the literal union; a checklist with gaps is new in 5.0.0 (every v0.5.0 checklist maps only through its options, CG-02), and the pairs are unchanged because every option already maps IP-01. Feeds MC-20.",
-      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
+      "practiceSameAs": []
     },
     {
       "action": "reword",
@@ -319,7 +319,7 @@
       "action": "reword",
       "id": "Q-IP-13",
       "originalText": "Which additional evaluation methods have you applied?",
-      "text": "Which other evaluation methods have you used?",
+      "text": "Which of these evaluation methods have you used?",
       "reason": "Checklist kept (OD-09); feeds MC-18.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
@@ -335,8 +335,8 @@
       "action": "reword",
       "id": "Q-IP-15",
       "originalText": "Have you identified and mitigated any bias introduced during hyperparameter tuning?",
-      "text": "Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?",
-      "reason": "Bias introduced by tuning; feeds MC-24.",
+      "text": "Have you checked whether tuning your model's settings, such as the decision threshold, makes results worse for some groups?",
+      "reason": "Bias introduced by tuning; feeds MC-19.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
     {
@@ -345,7 +345,7 @@
       "originalText": "Have you assessed whether the model's errors have differential impact across demographic groups?",
       "text": "Have you assessed whether your model's errors harm some groups more than others?",
       "reason": "How the model's errors fall on different groups, the consequence rather than the measure (Q-IP-04); feeds MC-22.",
-      "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
+      "practiceSameAs": []
     },
     {
       "action": "reword",
