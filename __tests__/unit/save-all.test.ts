@@ -43,7 +43,7 @@ describe('Save all', () => {
     const old: DeviceDraft = { ...draft, value: { ...value, contentSemver } };
     await saveAll({ at, pressed: [['Q-PP-13', old]], store: null, results, onResults: (r) => { results = r; }, onDrafts: () => { throw new Error('the draft stays as it is'); } });
     expect(fetched).not.toHaveBeenCalled();
-    expect(results.get('Q-PP-13')).toEqual({ id: 'OPEN_FIRST', text: 'Not sent. The questions may have changed after you wrote this. Open the question, check your answer and save it there.' });
+    expect(results.get('Q-PP-13')).toEqual({ id: 'OPEN_FIRST', text: 'Not saved this time. The questions may have changed after you wrote this. Open the question, check your answer and save it there.' });
   });
 
   it('a question that does not apply: the row shows the server\'s sentence, the draft stays and is no longer offered to send', async () => {

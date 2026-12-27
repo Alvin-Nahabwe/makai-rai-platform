@@ -34,7 +34,7 @@ import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
 import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
-import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
+import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, refusalLines, savingStatus, saysCopyFirst, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { FieldError, UtcInstant } from '@/types/record';
@@ -1013,7 +1013,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <fieldset disabled={!ready || moving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {errors.length > 0 ? (
           <div role="alert" className="card" data-error-summary>
-            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length)}</p>
+            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length, !saysCopyFirst(errors))}</p>
             <ul>
               {errors.map((e) => (
                 <li key={`${e.field}:${e.message}`}>

@@ -147,6 +147,8 @@ describe('optionChanges: what a team that ticked options finds different', () =>
   });
   it('is said in words for each case', () => {
     expect(QUESTION_COPY.optionsChanged(true, 0)).toBe('Some options have new names. Check that your ticks are still right.');
+    expect(QUESTION_COPY.optionsChanged(true, 1)).toBe('Some options have new names, and one option is new. Check that your ticks are still right.');
+    expect(QUESTION_COPY.optionsChanged(false, 2)).toBe('2 options are new. Check that your ticks are still right.');
     expect(QUESTION_COPY.optionsChanged(false, 1)).toBe('One option is new. Check that your ticks are still right.');
     expect(QUESTION_COPY.optionsChanged(true, 2)).toBe('Some options have new names, and 2 options are new. Check that your ticks are still right.');
   });

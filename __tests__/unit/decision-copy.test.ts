@@ -79,6 +79,15 @@ describe('lib/decision/copy.ts', () => {
     expect(deciderLabel({ kind: 'member', user: { userId: 'u2', name: 'Grace A.', formerMember: false } }, ME, 'confirmation')).toBe('Grace A.');
   });
 
+  it('M-11: the summary does not say the text is kept when a reload would lose it', () => {
+    expect(problemSummary(1, false)).toBe('There is a problem with this decision.');
+    expect(problemSummary(2, false)).toBe('There are 2 problems with this decision.');
+  });
+
+  it('the caution beside the saved version names the button that brings the answers back', () => {
+    expect(DECISION_FORM_COPY.outdatedVersion).toBe('The question, its answers or its description of good practice changed after you wrote your version. Before you save it, select "Edit my version" and read the question, the answers and "What good looks like" again.');
+  });
+
   it('M-11: the summary counts the problems and keeps the answer', () => {
     expect(problemSummary(1)).toBe('There is a problem with this decision. Your text is kept.');
     expect(problemSummary(2)).toBe('There are 2 problems with this decision. Your text is kept.');

@@ -226,6 +226,7 @@ test('in a browser that keeps no draft, a page that is out of date says to copy 
   await page.route('**/decisions', (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) }), { times: 1 });
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   await expect(page.locator('[data-region="answer-form"]').getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toBeVisible();
+  await expect(page.locator('[data-error-summary] > p')).toHaveText('There is a problem with this decision.');
 });
 
 test('a browser that stops keeping the draft at the save: a page that is out of date says to copy the text first', async ({ page, baseURL }) => {
@@ -240,6 +241,7 @@ test('a browser that stops keeping the draft at the save: a page that is out of 
   }, { times: 1 });
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   await expect(page.locator('[data-region="answer-form"]').getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toBeVisible();
+  await expect(page.locator('[data-error-summary] > p')).toHaveText('There is a problem with this decision.');
 });
 
 test('text typed while an answer is being saved is kept, and no longer asks to check the answer just saved', async ({ page, baseURL }) => {
