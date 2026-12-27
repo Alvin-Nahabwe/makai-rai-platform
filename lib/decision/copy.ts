@@ -171,8 +171,8 @@ export const REQUEST_MESSAGES = Object.freeze({
 });
 
 /**
- * M-11's summary: "There is a problem with this decision. Your text is kept." Without the second sentence when a line under
- * it says to copy the text before a reload (`kept` false).
+ * M-11's summary: "There is a problem with this decision. Your text is kept." Without the second sentence in a browser
+ * that keeps no copy (`kept` false): there a reload loses the text.
  */
 export function problemSummary(n: number, kept = true): string {
   const problems = n === 1 ? 'There is a problem with this decision.' : `There are ${count(n)} problems with this decision.`;

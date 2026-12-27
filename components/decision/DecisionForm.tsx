@@ -34,7 +34,7 @@ import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
 import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
-import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, refusalLines, savingStatus, saysCopyFirst, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
+import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { FieldError, UtcInstant } from '@/types/record';
@@ -773,19 +773,17 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     }
     // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself.
     if (outcome.kind === 'not_saved' && !auto) pendingAuto.current = { state: id.state, omitted };
-    // Whether this browser holds the refused answer now: the state of this render cannot say, it is from before the request.
-    let kept = false;
     if (outcome.kind === 'rejected' && outcome.status !== 401) {
       // A refusal reached the server and was answered: the answer was not pressed into a pending save, so S-11 and a
       // reload do not offer it as one. After request_id_reused the next press must not send the same id (UX-27).
       const reused = outcome.body.code === 'request_id_reused';
       if (reused) setRetry(NO_RETRY);
-      kept = keep({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: reused ? NO_RETRY : id.state });
+      keep({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: reused ? NO_RETRY : id.state });
     }
     if (next.next === 'fix') {
       const fields = outcome.kind === 'rejected' ? outcome.body.fields ?? [] : [];
       const line = outcome.kind === 'rejected' && outcome.body.error !== '' ? outcome.body.error : next.text;
-      setErrors(fields.length > 0 ? refusalLines(fields, !kept) : [{ field: 'form', message: line }]);
+      setErrors(fields.length > 0 ? fields : [{ field: 'form', message: line }]);
       setStatus(null);
       focusSummary.current = true;
       return;
@@ -1013,9 +1011,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <fieldset disabled={!ready || moving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {errors.length > 0 ? (
           <div role="alert" className="card" data-error-summary>
-            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length, !saysCopyFirst(errors))}</p>
+            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length, !storageUnavailable)}</p>
             <ul>
-              {errors.map((e) => (
+              {/* Worded by what this browser can keep now, which can change after the refusal. */}
+              {refusalLines(errors, storageUnavailable).map((e) => (
                 <li key={`${e.field}:${e.message}`}>
                   {FIELD_TARGET[e.field] !== undefined
                     ? <a href={`#${FIELD_TARGET[e.field]}`} onClick={(ev) => { if (land(FIELD_TARGET[e.field])) ev.preventDefault(); }}>{`${FIELD_LABEL[e.field]}: ${e.message}`}</a>
