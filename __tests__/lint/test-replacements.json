@@ -4486,5 +4486,21 @@
     "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
     "proof": "The answer for a stage that does not hold the question is compared whole, with the running version in it; the other assertions are unchanged.",
     "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::(module)",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The import of the content loader also takes runningContent, which gives the version the racing save names.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The racing save names the running content version; the race and its assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
   }
 ]

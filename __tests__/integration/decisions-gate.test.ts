@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
-import type { SaveDecisionRequest } from '@/types/api';
+import type { SaveDecisionBody } from '@/types/api';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { runningContent } from '@/lib/content/loader';
 import { isSerializationFailure } from '@/lib/data/pgErrors';
 import { findingDetail } from '@/lib/data/findings';
 import { withOrg } from '@/lib/data/tenant';
@@ -58,8 +59,8 @@ beforeEach(async () => {
   sessionAs(fx.members.owner.userId);
 });
 
-const body = (questionId: string, over: Partial<SaveDecisionRequest> = {}): SaveDecisionRequest => ({
-  requestId: randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null, status: 'done', scopeAnswer: null,
+const body = (questionId: string, over: Partial<SaveDecisionBody> = {}): SaveDecisionBody => ({
+  requestId: randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null,
   optionsInPlace: [], reasonCode: null, reason: 'Fixture reason', decidedBy: { kind: 'outside_role', role: 'supervisor' },
   declaredDate: '2026-10-12', evidenceIds: [], ...over,
 });
@@ -84,7 +85,7 @@ function held() {
   return { at, release: () => release(), hook: () => { reached(); return go; } };
 }
 
-const ANSWERS: ReadonlyArray<Partial<SaveDecisionRequest>> = [
+const ANSWERS: ReadonlyArray<Partial<SaveDecisionBody>> = [
   { status: 'done' }, { status: 'partly' }, { status: 'not_yet', reasonCode: 'ny_planned_later' }, { status: 'not_applicable', reasonCode: 'na_other' },
 ];
 

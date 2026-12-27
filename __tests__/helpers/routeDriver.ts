@@ -6,9 +6,10 @@ import { OUTSIDE_ROLES, type Decider } from '../../types/record';
 import type {
   AcceptRiskRequest, AddMitigationRequest, ChangeRoleRequest, CloseByDecisionRequest, CreateLinkEvidenceRequest,
   FindingEventRequest, InviteMemberRequest, IssueDocumentRequest, OpenReviewRequest, PreviewDocumentRequest,
-  RaiseTeamFindingRequest, ResendInvitationRequest, SaveDecisionRequest, SealRequest, UpdateMitigationRequest,
+  RaiseTeamFindingRequest, ResendInvitationRequest, SaveDecisionBody, SealRequest, UpdateMitigationRequest,
   WithdrawDecisionRequest, WithdrawDocumentRequest,
 } from '../../types/api';
+import { runningContent } from '../../lib/content/loader';
 import { testDb } from './db';
 import { sealFixture } from './sealFixture';
 import { sessionFor, clearSession } from './authSession';
@@ -250,9 +251,9 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   // A question with no version yet (idsOf records version 1 on QUESTION_ID), so a null base is the current one and
   // the save is not refused 409 base_version_moved (FR-DEC-05).
   [`${P}decisions/route.ts`]: { POST: { body: (ids) => ({
-    stage: STAGE, questionId: UNDECIDED_QUESTION_ID, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
+    stage: STAGE, questionId: UNDECIDED_QUESTION_ID, baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null, optionsInPlace: [],
     reasonCode: null, reason: 'Probe reason for this decision.', decidedBy: OUTSIDE, declaredDate: '2026-10-30', evidenceIds: evidenceIdsOf(ids),
-  } satisfies Omit<SaveDecisionRequest, 'requestId'>) } },
+  } satisfies Omit<SaveDecisionBody, 'requestId'>) } },
   [`${P}questions/[questionId]/withdrawal/route.ts`]: { POST: { body: () => ({
     stage: STAGE, baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Probe withdrawal reason.',
   } satisfies Omit<WithdrawDecisionRequest, 'requestId'>) } },
