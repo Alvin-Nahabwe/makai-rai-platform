@@ -238,7 +238,7 @@ In: IP-06, PO-03, PO-07.
 
 The template of this control carries the old name in its title and its heading. The changed template is `templates/C-28_codebook-deployment.html` beside this file. It needs its own review, as every template does, and replaces the present one when 5.4.0 is released. Its address stays the same, so links that teams saved still open it.
 
-The notebook of C-21 names this control too. Its last cell changes to "C-28 Deployment Documentation" when the notebooks are made again for 5.4.0.
+The notebook of C-21 names this control too, in its last cell. That cell is written by hand, so it must be changed to "C-28 Deployment Documentation" for the release, and the notebook reviewed again.
 
 Documents made from earlier seals keep the earlier names of all three controls.
 
@@ -300,7 +300,7 @@ No batch covers the description of the platform, the stage descriptions, or an a
 
 ### na_answered_elsewhere
 
-- **Taken out.** 5.4.0 no longer offers this reason. An answer already saved with it keeps it, and documents print it as before. A team that saves such an answer again chooses another reason.
+- **Taken out.** 5.4.0 no longer offers this reason. It was a reason for Not applicable. An answer already saved with it keeps it, and documents print it as before. A team that saves such an answer again chooses another reason.
   - Label in 5.3.0: Answered under another question
   - Use when, in 5.3.0: Another question already records the same practice.
   - Reason must say, in 5.3.0: The other question's id.
