@@ -28,7 +28,7 @@ import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { loadContent } from '@/lib/content/loader';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
-import { ANSWER_KEYS, type LoadedContent } from '@/types/content';
+import { ANSWER_KEYS, type LoadedContent, type QuestionText } from '@/types/content';
 import type { Stage } from '@/types/record';
 
 import {
@@ -283,12 +283,17 @@ export function renderQuestionSetTables(i: {
   return out;
 }
 
+/** A text of a question as the sheet's reader finds it in the rows above. */
+const textName = (t: QuestionText): string => (t === 'text' ? 'the question' : t.replace(/^answerLabels\./, 'the label of ').replace(/^answerPrompts\./, 'the help for '));
+
 /**
  * The text tables of `c`, content `version`: `<stage>` for each stage and `help-and-reason-codes`, each a Markdown file built from the
  * batch's sign-off payload and ending with its SHA-256.
  */
 export function renderTextTables(c: LoadedContent, version: string): Record<Stage | 'help-and-reason-codes', string> {
   const out = {} as Record<Stage | 'help-and-reason-codes', string>;
+  const mapping = signOffPayload(c, 'risk-mapping') as Extract<SignOffPayload, { batch: 'risk-mapping' }>;
+  const notSuggested = new Map(mapping.questions.map((x) => [x.id, x.controlsNotSuggested]));
   for (const stage of STAGES) {
     const p = signOffPayload(c, stage) as Extract<SignOffPayload, { batch: Stage }>;
     const lines = [`# The ${stage} texts of content ${version}`, '', `${p.questions.length} questions, in the order S-12 shows them.`, ''];
@@ -304,6 +309,17 @@ export function renderTextTables(c: LoadedContent, version: string): Record<Stag
       if (q.answerPrompts !== undefined) for (const k of ANSWER_KEYS) lines.push(`| Answer prompt, ${k} | ${cell(q.answerPrompts[k])} |`);
       const same = sameAs.get(q.id);
       if (same !== undefined) lines.push(`| Practice same as | ${same.length === 0 ? 'none' : cell(same.join(', '))} |`);
+      for (const e of q.askedOtherwise ?? []) {
+        const who = e.answers === undefined ? 'every answer' : `an answer ${e.answers.join(' or ')}`;
+        lines.push(`| Marked as changed since ${e.in.join(', ')} | for ${who}: ${e.changed.map(textName).join(', ')} |`);
+      }
+      q.options?.forEach((o, i) => {
+        const before = q.optionsBefore?.[o];
+        lines.push(`| Option ${i + 1} | ${cell(before === undefined ? o : `${o} (before: ${before.join('; ')})`)} |`);
+      });
+      // Signed in the risk-mapping batch, and shown here beside the question it is about.
+      const left = notSuggested.get(q.id);
+      if (left !== undefined) lines.push(`| Controls not suggested | ${cell(left.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);
       q.evidenceExamples.forEach((e, i) => lines.push(`| Evidence example ${i + 1} | ${cell(e)} |`));
       if (q.helpText !== null) lines.push(`| Help text | ${cell(q.helpText)} |`);
       if (q.example !== null) lines.push(`| Example | ${cell(q.example)} |`);

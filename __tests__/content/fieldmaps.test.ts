@@ -644,3 +644,22 @@ describe('CW-11b field maps: the approved re-point list', () => {
     }
   });
 });
+
+describe('an option a document prints is never a renamed one', () => {
+  // A document prints an option from the version its answer was given under, by the one name the map holds.
+  const printed = DOCUMENT_TYPES.flatMap((type) => (JSON.parse(readFileSync(join('data', 'fieldmaps', `${type}.json`), 'utf8')) as FieldMap).fields
+    .flatMap((f) => f.sources).flatMap((x) => (x.kind === 'record_option' ? [{ questionId: x.questionId, option: x.option }] : [])));
+  const versions = (JSON.parse(readFileSync(join('data', 'content', 'index.json'), 'utf8')) as { versions: string[] }).versions;
+  const questions = (v: string) => Object.values((JSON.parse(readFileSync(join('data', 'content', v, 'questionBank.json'), 'utf8')) as QuestionBankFile).stages)
+    .flatMap((st) => st.modules.flatMap((m) => m.questions));
+  const renamed = (qs: ReadonlyArray<{ id: string; optionsBefore?: Readonly<Record<string, readonly string[]>> }>) =>
+    printed.filter((x) => Object.entries(qs.find((q) => q.id === x.questionId)?.optionsBefore ?? {}).some(([now, before]) => now === x.option || before.includes(x.option)));
+
+  it('in no listed content version', () => {
+    expect(printed.length).toBeGreaterThan(0);
+    for (const v of versions) expect(renamed(questions(v)), v).toEqual([]);
+    const { questionId, option } = printed[0];
+    expect(renamed([{ id: questionId, optionsBefore: { 'Another name': [option] } }])).toEqual([printed[0]]);
+    expect(renamed([{ id: questionId, optionsBefore: { [option]: ['An older name'] } }])).toEqual([printed[0]]);
+  });
+});

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { questionsInStage } from '@/lib/content/loader';
-import type { AnswerKey, DocumentHelpFile, FindingTier, LoadedContent, ReasonCodeEntry } from '@/types/content';
+import type { AnswerKey, AskedOtherwise, DocumentHelpFile, FindingTier, LoadedContent, ReasonCodeEntry } from '@/types/content';
 import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
 
 /**
@@ -21,13 +21,14 @@ export type SignOffPayload =
       questions: Array<{ id: string; text: string; expectedPractice: string; whyAsked: string; reasonPrompt?: string;
         answerLabels?: Record<AnswerKey, string>; answerPrompts?: Record<AnswerKey, string>;
         primaryArea?: string; tier?: FindingTier; gapSentence?: string; noControlCovers?: boolean;
+        askedOtherwise?: AskedOtherwise[]; options?: string[]; optionsBefore?: Record<string, string[]>;
         evidenceExamples: string[]; helpText: string | null; example: string | null }>;
     }
   | { batch: 'help-and-reason-codes'; documentHelp: DocumentHelpFile; reasonCodes: ReasonCodeEntry[] }
   | { batch: QuestionSetBatch; questions: Array<{ id: string; text: string; practiceSameAs?: string[] }> }
   | {
       batch: 'risk-mapping';
-      questions: Array<{ id: string; gaps: string[]; optionAreas: Record<string, string[]> | null }>;
+      questions: Array<{ id: string; gaps: string[]; optionAreas: Record<string, string[]> | null; controlsNotSuggested?: string[] }>;
       areas: Array<{ id: string; name: string; controls: Array<{ id: string; name: string; type: string; description: string;
         resources: Array<{ title: string; url: string; type: string | null }> }> }>;
     };
@@ -48,6 +49,23 @@ export const SIGN_OFF_BATCHES: readonly SignOffBatch[] = [...STAGES, 'help-and-r
  * without either is complete with the seven; the requirement lives in `validateContentVersion`.
  */
 export const CONDITIONAL_SIGN_OFF_BATCHES: readonly SignOffBatch[] = ['risk-mapping'];
+/** A copy of a list of texts; anything else throws, because a spread of a string would sign its characters. */
+function strings<T extends string>(v: readonly T[], problem: string): T[] {
+  if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) throw new Error(`signOffPayload: ${problem}`);
+  return [...v] as T[];
+}
+function signedChanges(id: string, v: readonly AskedOtherwise[]): AskedOtherwise[] {
+  const problem = `question ${id} askedOtherwise is not a list of entries`;
+  if (!Array.isArray(v)) throw new Error(`signOffPayload: ${problem}`);
+  return (v as readonly AskedOtherwise[]).map((e) => ({
+    in: strings(e?.in, problem), ...(e.answers !== undefined && { answers: strings(e.answers, problem) }), changed: strings(e.changed, problem),
+  }));
+}
+function signedNames(id: string, v: Readonly<Record<string, readonly string[]>>): Record<string, string[]> {
+  const problem = `question ${id} optionsBefore is not a map of options to names`;
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error(`signOffPayload: ${problem}`);
+  return Object.fromEntries(Object.entries(v).map(([option, names]) => [option, strings(names, problem)]));
+}
 const isStage = (v: string): v is Stage => (STAGES as readonly string[]).includes(v);
 
 /**
@@ -69,6 +87,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       batch,
       questions: [...c.questions.values()].map((q) => ({
         id: q.id,
+        ...(q.controlsNotSuggested !== undefined && { controlsNotSuggested: strings(q.controlsNotSuggested, `question ${q.id} controlsNotSuggested is not a list of control ids`) }),
         gaps: [...q.gaps],
         optionAreas: q.optionGapMap === undefined ? null
           : Object.fromEntries(Object.entries(q.optionGapMap).map(([o, es]) => [o, es.map((e) => (typeof e === 'string' ? e : e.area))])),
@@ -110,6 +129,9 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
           ...(q.tier !== undefined && { tier: q.tier }),
           ...(q.gapSentence !== undefined && { gapSentence: q.gapSentence }),
           ...(q.noControlCovers !== undefined && { noControlCovers: q.noControlCovers }),
+          ...(q.askedOtherwise !== undefined && { askedOtherwise: signedChanges(q.id, q.askedOtherwise) }),
+          // The options are signed only beside their earlier names, which mean nothing without them.
+          ...(q.optionsBefore !== undefined && { options: [...(q.options ?? [])], optionsBefore: signedNames(q.id, q.optionsBefore) }),
           evidenceExamples: [...q.evidenceExamples], helpText: q.helpText ?? null, example: q.example ?? null,
         };
       }),
