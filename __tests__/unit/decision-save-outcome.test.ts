@@ -70,9 +70,9 @@ describe('decision save outcome', () => {
 
   it('M-11: a 422 shows the summary and keeps the answer', () => {
     expect(statusForOutcome(rej(422, 'validation', [{ field: 'reason', message: 'x' }, { field: 'decidedBy', message: 'y' }]), { viewerId: ME, timeText: T }))
-      .toEqual({ id: 'M-11', text: problemSummary(2), live: 'assertive', next: 'fix' });
+      .toEqual({ id: 'M-11', text: problemSummary(2, true), live: 'assertive', next: 'fix' });
     expect(statusForOutcome(rej(422, 'validation'), { viewerId: ME, timeText: T }))
-      .toMatchObject({ id: 'M-11', text: problemSummary(1) });
+      .toMatchObject({ id: 'M-11', text: problemSummary(1, true) });
   });
 
   it('NFR-REL-04 FR-DEC-06: a 409 base_version_moved without its current version is not a conflict view but a server problem', () => {

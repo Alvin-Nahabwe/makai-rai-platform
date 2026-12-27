@@ -94,8 +94,8 @@ describe('lib/decision/copy.ts', () => {
   });
 
   it('M-11: the summary counts the problems and keeps the answer', () => {
-    expect(problemSummary(1)).toBe('There is a problem with this decision. Your text is kept.');
-    expect(problemSummary(2)).toBe('There are 2 problems with this decision. Your text is kept.');
+    expect(problemSummary(1, true)).toBe('There is a problem with this decision. Your text is kept.');
+    expect(problemSummary(2, true)).toBe('There are 2 problems with this decision. Your text is kept.');
     expect(M11.webAddress).toBe('Enter a web address that starts with http:// or https://.');
     expect([M11.monthDays(2, 2028), M11.monthDays(4, 2026), M11.reasonTooLong(12345), M11.unchanged(2)]).toEqual([
       'February has 29 days.', 'April has 30 days.', 'The reason is 12,345 characters. The limit is 4,000.',
