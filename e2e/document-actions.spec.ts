@@ -10,6 +10,7 @@ import { DOCUMENTS_COPY, formatUtcDay } from '../lib/documents/copy';
 import { failOnDialog } from './helpers/dialogs';
 import { expectFocusVisibleAndUncovered } from './helpers/focus';
 import { expectNoHorizontalScroll } from './helpers/reflow';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * J-11 on S-18 (FR-DOC-06, FR-DOC-07; UX-29, M-36; NFR-A11Y-02, NFR-A11Y-05): copy a document's text and withdraw it with the keyboard
@@ -33,7 +34,7 @@ async function api<T>(baseURL: string, role: OrgRole, path: string, data: Record
 async function issuedCard(baseURL: string): Promise<{ projectId: string; reviewId: string; documentId: string }> {
   const p = await api<{ id: string }>(baseURL, 'owner', `/api/v1/orgs/${org.slug}/projects`, { requestId: randomUUID(), name: `J-11 ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
   await api(baseURL, 'assessor', `/api/v1/orgs/${org.slug}/projects/${p.id}/decisions`, {
-    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-12', baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
+    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-12', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
     reasonCode: null, reason: `End-to-end reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
     declaredDate: '2026-10-30', evidenceIds: [],
   });
@@ -260,7 +261,7 @@ test('FR-DOC-01 (MP-04): an issued mitigation plan lists, for a finding raised f
   const base = `/api/v1/orgs/${org.slug}/projects`;
   const p = await api<{ id: string }>(baseURL!, 'owner', base, { requestId: randomUUID(), name: `N3 ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
   await api(baseURL!, 'assessor', `${base}/${p.id}/decisions`, {
-    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-12', baseVersionNumber: null, status: 'partly', scopeAnswer: null, optionsInPlace: [],
+    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-12', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'partly', scopeAnswer: null, optionsInPlace: [],
     reasonCode: null, reason: `End-to-end reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
     declaredDate: '2026-10-30', evidenceIds: [],
   });

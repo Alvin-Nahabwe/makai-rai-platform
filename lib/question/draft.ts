@@ -5,7 +5,8 @@ import type { QuestionPanelData } from '@/lib/question/panel';
 import type { LoadedQuestion } from '@/types/content';
 import { can } from '@/lib/authz/policy';
 import type { OrgRole } from '@prisma/client';
-import type { DecisionVersionView, DeciderView, SaveDecisionRequest } from '@/types/api';
+import type { DecisionVersionView, DeciderView, SaveDecisionBody } from '@/types/api';
+import { carryTicks, draftOutdated } from '@/lib/question/changedSince';
 import { OUTSIDE_ROLES, type Decider, type DecisionStatus, type DeclaredDate, type FieldError, type ReasonCode, type ScopeAnswer } from '@/types/record';
 
 /**
@@ -30,6 +31,11 @@ export interface DecisionDraft {
    * (`patchDraft`); a change to "Decided by" alone leaves it.
    */
   dateChanged: boolean;
+  /**
+   * The content version whose question the person had on screen, which a save sends. `adoptDraft` sets it to the running one once
+   * the form shows that version. A draft of a build before this field has none.
+   */
+  contentSemver?: string;
 }
 
 /**
@@ -77,6 +83,7 @@ export function keptDeciderIsOther(data: Pick<QuestionPanelData, 'current' | 'vi
  * (`keptDeciderIsOther`) the date opens empty, as in v0.9.0, so one press of Save cannot record that person deciding
  * today.
  * `whoWhenChanged` and `dateChanged` start false: the person has not yet touched either.
+ * The ticks are in the running question's names (`carryTicks`), because the form asks the running question.
  */
 export function draftFromCurrent(data: QuestionPanelData, today: DateParts | null): DecisionDraft {
   const href = questionHref(data, data.question.id);
@@ -85,13 +92,30 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
   const c = data.current;
   if (!isDecision(c)) {
     return { status: null, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: '', decidedBy: viewer,
-      date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false };
+      date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false, contentSemver: data.contentSemver };
   }
   return {
-    status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: [...c.optionsInPlace], reasonCode: c.reasonCode,
+    status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: carryTicks(c.optionsInPlace, data.runningQuestion).ticks, reasonCode: c.reasonCode,
     reason: c.reason ?? '', decidedBy: deciderOf(c.decidedBy) ?? viewer,
     date, evidenceIds: c.evidence.map((e) => e.id), notUploaded: [], href, whoWhenChanged: false, dateChanged: false,
+    contentSemver: data.contentSemver,
   };
+}
+
+/** The ticks of the current answer that the running question no longer has, which the form does not show ticked. */
+export function lostTicks(data: Pick<QuestionPanelData, 'current' | 'runningQuestion'>): string[] {
+  return isDecision(data.current) ? carryTicks(data.current.optionsInPlace, data.runningQuestion).lost : [];
+}
+
+/**
+ * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, those the
+ * question no longer has in `lost`, and `outdated` when its question or good practice changed for this answer, so the form asks
+ * the person to check it before saving. A draft of the running version comes back as it is.
+ */
+export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>): { draft: DecisionDraft; outdated: boolean; lost: string[] } {
+  if (d.contentSemver === data.contentSemver) return { draft: d, outdated: false, lost: [] };
+  const { ticks, lost } = carryTicks(d.optionsInPlace, data.runningQuestion);
+  return { draft: { ...d, optionsInPlace: ticks, contentSemver: data.contentSemver }, outdated: draftOutdated(data.runningQuestion, d.contentSemver, d.status), lost };
 }
 
 /**
@@ -114,13 +138,13 @@ export function dateParts(d: DeclaredDate): DateParts {
  * The field errors the browser finds before sending (M-11, 7.4.1 "Validation errors"), with the shared
  * `validateDecisionFields` rules, so the browser and the server refuse the same input with the same text. The latest
  * date allowed is the device's today in UTC+14 (FR-DEC-02). A date the three fields cannot form is reported once, on
- * its field.
+ * its field. The options are the running question's, as the server's are.
  */
 export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date): FieldError[] {
   const parsed = declaredDateFromParts(d.date);
   const dateError = 'field' in parsed ? parsed : null;
   const errors = validateDecisionFields({
-    questionType: data.question.type, options: data.question.options ?? [], reasonCodes: data.reasonCodes,
+    questionType: data.question.type, options: data.runningQuestion.options ?? [], reasonCodes: data.reasonCodes,
     status: data.question.type === 'gate' ? null : d.status, scopeAnswer: data.question.type === 'gate' ? d.scopeAnswer : null,
     optionsInPlace: data.question.type === 'checklist' ? d.optionsInPlace : [], reasonCode: d.reasonCode, reason: d.reason,
     decidedBy: d.decidedBy, declaredDate: dateError === null ? (parsed as { date: DeclaredDate }).date : null,
@@ -135,7 +159,7 @@ export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date
  */
 export function toSaveBody(
   d: DecisionDraft, data: Pick<QuestionPanelData, 'stage'> & { question: Pick<LoadedQuestion, 'id' | 'type'> }, base: number | null,
-): Omit<SaveDecisionRequest, 'requestId'> {
+): Omit<SaveDecisionBody, 'requestId'> {
   const gate = data.question.type === 'gate';
   const parsed = declaredDateFromParts(d.date);
   return {
@@ -145,6 +169,8 @@ export function toSaveBody(
     reasonCode: (d.status === 'not_yet' || d.status === 'not_applicable') && !gate ? (d.reasonCode as ReasonCode | null) : null,
     reason: d.reason, decidedBy: d.decidedBy as Decider, declaredDate: 'field' in parsed ? '' : parsed.date,
     evidenceIds: [...d.evidenceIds],
+    // A draft without one is not sent: the form adopts it, and "Save all" leaves it out.
+    contentSemver: d.contentSemver ?? '',
   };
 }
 
@@ -183,7 +209,8 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
     && (d.scopeAnswer === null || (SCOPES as readonly unknown[]).includes(d.scopeAnswer))
     && (d.reasonCode === null || typeof d.reasonCode === 'string') && (d.decidedBy === null || isDraftDecider(d.decidedBy))
     && (d.whoWhenChanged === undefined || typeof d.whoWhenChanged === 'boolean')
-    && (d.dateChanged === undefined || typeof d.dateChanged === 'boolean');
+    && (d.dateChanged === undefined || typeof d.dateChanged === 'boolean')
+    && (d.contentSemver === undefined || typeof d.contentSemver === 'string');
 }
 
 /**

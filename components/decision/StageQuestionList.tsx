@@ -18,6 +18,8 @@ import '@/components/question/workspaceStyles';
 
 export type StageQuestionListProps = {
   orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string;
+  /** The running content version: "Save all" sends only drafts typed under it. */
+  contentSemver: string;
   rows: StageRow[]; show: StageFilter; counts: Record<StageFilter, number>;
   filters: Array<{ key: StageFilter; label: string }>; total: number;
   /** The seal the "changed since seal N" markers name (`changedSinceSeal`), or null with no seal. */

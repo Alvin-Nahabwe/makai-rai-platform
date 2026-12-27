@@ -90,4 +90,6 @@ export const STAGE_LIST_COPY = Object.freeze({
    * gives no order to save.
    */
   noStorage: 'This browser cannot keep a copy of text that is not saved.',
+  /** On a row whose draft was typed before the questions changed, after "Save all". */
+  openFirst: 'Not sent. The questions changed after you wrote this. Open the question, check your answer and save it there.',
 });

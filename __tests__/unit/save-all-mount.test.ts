@@ -19,7 +19,7 @@ const rows: StageRow[] = [{
   versionNumber: null, declaredDate: null, openFindings: 0, changedSinceSeal: false, reworded: false, inPlace: null, kind: 'none', evidenceCount: 0,
 }];
 const data = {
-  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', rows,
+  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', contentSemver: '1.0.0', rows,
   nothingRecorded: false, changed: null, review: null, followUp: { openFindings: 0, overdueMitigations: 0 }, marks: { 'Q-PP-13': 'no_decision' },
   scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [],
 } as StagePageData;
@@ -35,7 +35,7 @@ describe('where "Save all" is', () => {
 
   it('with drafts whose Save was pressed it offers the button and says how many; with none, only the result line', () => {
     const draft = { keptUntil: '2026-10-19', pressed: true } as DeviceDraft;
-    const at = { orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', stage: 'pre-processing' as const, viewerId: 'u1', rows };
+    const at = { orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', stage: 'pre-processing' as const, viewerId: 'u1', contentSemver: '1.0.0', rows };
     const show = (pressed: Array<[string, DeviceDraft]>) => renderToStaticMarkup(createElement(SaveAllDrafts, { at, pressed, store: null, results: new Map(), onResults: () => {}, onDrafts: () => {} }));
     const two = show([['Q-PP-13', draft], ['Q-PP-14', draft]]);
     expect(two).toMatch(/data-retry-all="true"><p>[^<]*2[^<]*<\/p><button[^>]*>.*Save all 2 now/);

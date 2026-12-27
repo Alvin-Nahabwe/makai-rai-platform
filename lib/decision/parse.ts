@@ -3,7 +3,7 @@ import { isRequestId } from '@/lib/data/idempotency';
 import { REQUEST_MESSAGES, M11, WITHDRAWAL_CODES } from '@/lib/decision/copy';
 import { reasonFieldError, SCOPES, STATUSES } from '@/lib/decision/rules';
 import { STAGES, type Decider, type DecisionStatus, type FieldError, type ReasonCode, type ScopeAnswer, type Stage, type WithdrawalCode } from '@/types/record';
-import type { SaveDecisionRequest, WithdrawDecisionRequest } from '@/types/api';
+import type { SaveDecisionBody, WithdrawDecisionRequest } from '@/types/api';
 
 /**
  * The shape check of the two decision request bodies, server only. A route
@@ -50,7 +50,7 @@ function decider(d: Decider): Decider {
   return d.kind === 'member' ? { kind: 'member', userId: d.userId } : { kind: 'outside_role', role: d.role };
 }
 
-export function parseSaveDecisionRequest(json: unknown): SaveDecisionRequest {
+export function parseSaveDecisionRequest(json: unknown): SaveDecisionBody {
   const b = asObject(json);
   const errors: FieldError[] = [];
   const check = (ok: boolean, field: string, message: string) => { if (!ok) errors.push({ field, message }); };
@@ -58,6 +58,8 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionRequest {
   check(isStage(b.stage), 'stage', REQUEST_MESSAGES.stage);
   check(isString(b.questionId) && b.questionId !== '', 'questionId', REQUEST_MESSAGES.questionId);
   check(b.baseVersionNumber === null || isPositiveInteger(b.baseVersionNumber), 'baseVersionNumber', REQUEST_MESSAGES.baseVersionNumber);
+  // Missing: a page of a build that did not send it, whose questions may be an earlier version's.
+  check(isString(b.contentSemver), 'contentSemver', REQUEST_MESSAGES.contentSemver);
   check(b.status === null || isStatus(b.status), 'status', M11.status);
   check(b.scopeAnswer === null || isScope(b.scopeAnswer), 'scopeAnswer', M11.scopeAnswer);
   check(isStringArray(b.optionsInPlace), 'optionsInPlace', REQUEST_MESSAGES.optionsNotOfQuestion);
@@ -79,7 +81,7 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionRequest {
     scopeAnswer: b.scopeAnswer as ScopeAnswer | null, optionsInPlace: [...(b.optionsInPlace as string[])],
     // A code outside the content's list is refused by the service with the field's message (FR-DEC-02).
     reasonCode: b.reasonCode as ReasonCode | null, reason: reason as string, decidedBy: decider(b.decidedBy as Decider),
-    declaredDate: b.declaredDate as string, evidenceIds: [...(b.evidenceIds as string[])],
+    declaredDate: b.declaredDate as string, evidenceIds: [...(b.evidenceIds as string[])], contentSemver: b.contentSemver as string,
   };
 }
 

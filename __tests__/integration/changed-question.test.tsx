@@ -7,6 +7,7 @@ import type { ContentQuestion, LoadedContent } from '@/types/content';
 import type { Identity } from '@/lib/auth/identity';
 import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision } from '@/lib/data/decisions';
+import { parseSaveDecisionRequest } from '@/lib/decision/parse';
 import { loadFindingPage, loadFindingsPage } from '@/lib/findings/pageData';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
@@ -71,6 +72,37 @@ beforeEach(async () => {
   await switchContent('0.0.3-fixture');
   fx = await buildOrg();
   project = await addProject(fx);
+});
+
+describe('a save says which version the person saw', () => {
+  const body = (over: object = {}) => ({
+    requestId: randomUUID(), stage, questionId: 'Q-PP-04', baseVersionNumber: null, status: 'partly' as const, scopeAnswer: null, optionsInPlace: [], reasonCode: null,
+    reason: 'A reason', decidedBy: { kind: 'member' as const, userId: fx.members.owner.userId }, declaredDate: '2026-11-20', evidenceIds: [], contentSemver: '0.0.3-fixture', ...over,
+  });
+  const save = (b: ReturnType<typeof body>) =>
+    saveDecision(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b }));
+  const OUT_OF_DATE = { status: 422, extra: { fields: [{ field: 'contentSemver', message: 'This page is out of date. Reload it and try again.' }] } };
+
+  it('an answer to an earlier version of the questions is refused, and nothing is stored', async () => {
+    await expect(save(body({ contentSemver: '0.0.2-fixture' }))).rejects.toMatchObject(OUT_OF_DATE);
+    expect(await testDb.decisionVersion.count({ where: { projectId: project.id } })).toBe(0);
+  });
+
+  it('a request that does not say its version is refused where it arrives', () => {
+    const { contentSemver: _none, ...old } = body();
+    expect(() => parseSaveDecisionRequest(old)).toThrow(expect.objectContaining(OUT_OF_DATE));
+    expect(parseSaveDecisionRequest(body()).contentSemver).toBe('0.0.3-fixture');
+  });
+
+  it('a save already stored still gets its answer when the same request comes again after the switch', async () => {
+    await switchContent('0.0.2-fixture');
+    const b = body({ contentSemver: '0.0.2-fixture' });
+    const first = await save(b);
+    await switchContent('0.0.3-fixture');
+    const again = await save(b);
+    expect(again.replayed).toBe(true);
+    expect(again.value.id).toBe(first.value.id);
+  });
 });
 
 describe('a finding says an earlier answer in the words it was given in', () => {

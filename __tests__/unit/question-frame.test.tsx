@@ -407,7 +407,7 @@ describe('the frame states', () => {
     expect(inOrder(['data-does-not-apply', 'data-kept-draft', 'data-region="current-decision"'].map((s) => writer.indexOf(s)))).toBe(true);
     expect(given(writer)).toEqual({
       draftKey: { userId: 'u1', orgId: 'o1', projectId: 'p1', target: { kind: 'question', questionId: 'Q-PP-13' } }, canSave: true, currentVersionNumber: 2, currentEvidenceIds: ['e1'],
-      labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable', ...Q13.answerLabels }, reasonCode: { ny_time: 'No time yet' }, person: { u1: 'Amina N.' } },
+      labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' }, statusOf: { '0.0.1-fixture': { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable', ...Q13.answerLabels } }, reasonCode: { ny_time: 'No time yet' }, person: { u1: 'Amina N.' } },
     });
     expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but this page is not showing it. Reload the page to try again.</p>');
     // The words of My account: it lists each unsaved change, and its one button deletes them all.

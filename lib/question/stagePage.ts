@@ -18,6 +18,8 @@ import type { ChangedSinceSeal, DecisionVersionView } from '@/types/api';
 
 export interface StagePageData {
   orgSlug: string; orgId: string; projectId: string; projectName: string; projectArchived: boolean; stage: Stage; viewerId: string;
+  /** The running content version, which the rows are worded by. */
+  contentSemver: string;
   rows: StageRow[]; nothingRecorded: boolean; changed: ChangedSinceSeal | null;
   /** The newest stage review of this stage, whose seal `changed` compares against (`listStageReviews`). */
   review: { id: string; name: string } | null;
@@ -74,7 +76,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId);
   return {
     orgSlug: project.org.slug, orgId: ctx.orgId, projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage, viewerId,
-    rows, nothingRecorded: current.size === 0, changed, followUp,
+    contentSemver: running.semver, rows, nothingRecorded: current.size === 0, changed, followUp,
     review: newest === null ? null : { id: newest.id, name: newest.name },
     marks: marksOf(rows, current),
     scopeAnswer: gate,

@@ -16,7 +16,7 @@ export type SendResults = Map<string, { id: string; text: string }>;
 type Drafts = Map<string, DeviceDraft>;
 
 export type SaveAllRequest = {
-  at: { orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string; rows: readonly StageRow[] };
+  at: { orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string; contentSemver: string; rows: readonly StageRow[] };
   pressed: ReadonlyArray<readonly [string, DeviceDraft]>;
   store: DraftStore | null; results: SendResults;
   onResults: (results: SendResults) => void;
@@ -33,12 +33,21 @@ export function draftsAfterSend(drafts: ReadonlyMap<string, DeviceDraft> | null,
   return after;
 }
 
-/** Sends each draft whose Save was pressed, in turn, with its own stored request id (UX-27), and gives each result as it arrives. */
+/**
+ * Sends each draft whose Save was pressed, in turn, with its own stored request id (UX-27), and gives each result as it arrives.
+ * A draft typed while another content version was on screen is not sent: its row says to open the question, where the form
+ * shows what is asked now.
+ */
 export async function saveAll({ at, pressed, store, results, onResults, onDrafts }: SaveAllRequest): Promise<void> {
   const next = new Map(results);
   for (const [questionId, d] of pressed) {
     const row = at.rows.find((r) => r.questionId === questionId);
     if (row === undefined) continue;
+    if (d.value.contentSemver !== at.contentSemver) {
+      next.set(questionId, { id: 'OPEN_FIRST', text: STAGE_LIST_COPY.openFirst });
+      onResults(new Map(next));
+      continue;
+    }
     const body = toSaveBody(d.value, { stage: at.stage, question: { id: questionId, type: row.questionType } }, d.base) as unknown as Record<string, unknown>;
     const id = requestIdFor(d.retry, body);
     const outcome = await sendWrite<DecisionVersionView>(

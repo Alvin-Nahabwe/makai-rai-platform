@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import type { OrgRole } from '@prisma/client';
 import { GET } from '@/app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/decision/route';
 import { ROUTE_ACTIONS } from '@/lib/authz/routeActions';
+import { runningContent } from '@/lib/content/loader';
 import { resetDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { clearSession, sessionFor } from '../helpers/authSession';
@@ -43,7 +44,7 @@ describe('route 48, GET .../questions/[questionId]/decision?stage=', () => {
     const res = await get(fx, 'viewer', fx.org.slug, project.id, 'Q-PP-01', 'pre-processing');
     expect(res.status).toBe(200);
     expect((await res.json()).current).toMatchObject({ id: d.id, versionNumber: d.versionNumber, status: 'done', questionId: 'Q-PP-01' });
-    expect((await (await get(fx, 'viewer', fx.org.slug, project.id, 'Q-PP-02', 'pre-processing')).json())).toEqual({ current: null });
+    expect((await (await get(fx, 'viewer', fx.org.slug, project.id, 'Q-PP-02', 'pre-processing')).json())).toEqual({ current: null, contentSemver: runningContent().semver });
   });
 
   it('FR-OPS-01: after a second version the route answers that one, and a stage that does not hold the question answers null', async () => {
@@ -51,7 +52,7 @@ describe('route 48, GET .../questions/[questionId]/decision?stage=', () => {
     const v2 = await addDecision(fx, project.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, status: 'partly' });
     const now = await (await get(fx, 'viewer', fx.org.slug, project.id, 'Q-PP-01', 'pre-processing')).json();
     expect(now.current).toMatchObject({ id: v2.id, versionNumber: 2, status: 'partly' });
-    expect(await (await get(fx, 'viewer', fx.org.slug, project.id, 'Q-PP-01', 'in-processing')).json()).toEqual({ current: null });
+    expect(await (await get(fx, 'viewer', fx.org.slug, project.id, 'Q-PP-01', 'in-processing')).json()).toEqual({ current: null, contentSemver: runningContent().semver });
   });
 
   it('NFR-SEC-02: the current-decision route answers 404 for another organisation\'s project, and 401 with no session', async () => {

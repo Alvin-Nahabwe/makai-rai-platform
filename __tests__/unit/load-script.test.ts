@@ -371,6 +371,31 @@ it('NFR-PERF-04: against a server whose routes are not there, every operation is
   expect(allowed.stderr).toMatch(/allowed by --allow-pending/);
 }, 30_000);
 
+it('a save names the content version that the decision read gives', async () => {
+  const sent: string[] = [];
+  const stub = await stubServer((req, res) => {
+    const reply = (status: number, body: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (/\/questions\/[^/]+\/decision\?stage=pre-processing$/.test(req.url ?? '')) {
+      reply(200, { current: null, contentSemver: '9.9.9' });
+      return true;
+    }
+    if (!req.url?.endsWith('/decisions')) return false;
+    let raw = '';
+    req.on('data', (d) => (raw += d));
+    req.on('end', () => {
+      sent.push(JSON.parse(raw).contentSemver);
+      reply(201, { versionNumber: sent.length });
+    });
+    return true;
+  });
+  await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(new Set(sent)).toEqual(new Set(['9.9.9']));
+}, 30_000);
+
 it('NFR-PERF-04: a JSON 404 from a route is the route refusing, not the route missing: that operation is an error and the run exits 1', async () => {
   const stub = await stubServer((req, res) => {
     if (req.url?.endsWith('/decisions')) {
@@ -502,13 +527,13 @@ it('NFR-PERF-04: the seats sign in one at a time, in manifest order, before the 
 
 it('NFR-PERF-04: every save of a virtual user differs from its last one, and the users differ from each other', () => {
   // A save equal to the current version is refused with 422, so a repeated body would be refused after the first.
-  const base = { requestId: 'r', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersion: null, userId: 'u1', today: '2026-10-30' };
+  const base = { requestId: 'r', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersion: null, userId: 'u1', today: '2026-10-30', contentSemver: '9.9.9' };
   const a1 = saveDecisionBody({ ...base, i: 0, n: 1 });
   const a2 = saveDecisionBody({ ...base, i: 0, n: 2, baseVersion: 1 });
   const b1 = saveDecisionBody({ ...base, i: 1, n: 1, userId: 'u2' });
   expect([a1.reason, a2.reason, b1.reason]).toEqual(['load u0 #1', 'load u0 #2', 'load u1 #1']);
   expect(new Set([a1.reason, a2.reason, b1.reason]).size).toBe(3);
-  expect(a1).toMatchObject({ stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', decidedBy: { kind: 'member', userId: 'u1' }, declaredDate: '2026-10-30' });
+  expect(a1).toMatchObject({ contentSemver: '9.9.9', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', decidedBy: { kind: 'member', userId: 'u1' }, declaredDate: '2026-10-30' });
   expect(a2.baseVersionNumber).toBe(1);
   // Nothing else of a body is a reason to think two saves are the same save: the request id is the caller's.
   expect(saveDecisionBody({ ...base, i: 0, n: 3, requestId: 'other' }).requestId).toBe('other');

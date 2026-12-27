@@ -5,9 +5,10 @@ import { PENDING_ROUTES, RETRY_KEYED_WRITES, UNKEYED_WRITES } from '@/lib/authz/
 import { archiveProject, archiveProjectIn, projectHasRecords, unarchiveProject } from '@/lib/data/projects';
 import { saveDecision } from '@/lib/data/decisions';
 import { requestDigest } from '@/lib/data/idempotency';
-import type { SaveDecisionRequest } from '@/types/api';
+import type { SaveDecisionBody } from '@/types/api';
 import { withOrg } from '@/lib/data/tenant';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import {
@@ -279,8 +280,8 @@ describe('the write lists', () => {
 });
 
 describe('the archived gate through DEC-a (Review Focus 4)', () => {
-  const saveBody = (over: Partial<SaveDecisionRequest> = {}): SaveDecisionRequest => ({
-    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+  const saveBody = (over: Partial<SaveDecisionBody> = {}): SaveDecisionBody => ({
+    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null,
     optionsInPlace: [], reasonCode: null, reason: 'Fixture reason', decidedBy: { kind: 'member', userId: fx.members.assessor.userId },
     declaredDate: '2026-10-12', evidenceIds: [], ...over,
   });

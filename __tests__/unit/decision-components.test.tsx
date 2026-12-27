@@ -61,7 +61,7 @@ const EMPTY: DecisionDraft = draftFromCurrent(PANEL, null);
 
 /** `whoWhenOpen` is true by default: the cases that look into Decided by and Decided on read the opened fields (answer cost 4). */
 const html = (p: Partial<QuestionPanelData> = {}, v: Partial<DecisionDraft> = {}, whoWhenOpen = true) =>
-  renderToStaticMarkup(<DecisionFields data={{ ...PANEL, ...p }} value={{ ...EMPTY, ...v }} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen={whoWhenOpen} onOpenWhoWhen={() => {}} />);
+  renderToStaticMarkup(<DecisionFields data={{ ...PANEL, ...(p.question ? { runningQuestion: p.question } : {}), ...p }} value={{ ...EMPTY, ...v }} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen={whoWhenOpen} onOpenWhoWhen={() => {}} />);
 
 describe('S-12 decision fields', () => {
   it('UX-09 R2: a native radio group named Status, four options in order, and the reason code only with Not applicable or Not yet; the finding note is no longer under the legend', () => {

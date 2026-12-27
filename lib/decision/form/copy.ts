@@ -27,6 +27,11 @@ export const DECISION_FORM_COPY = Object.freeze({
   chooseOne: 'Choose one',
   /** The name of a term's (i) button in the form (TermTip), as the project page's (lib/project/copy.ts whatMeans). */
   whatMeans: (term: string): string => `What does "${term}" mean?`,
+  /** Above the fields when a draft was typed before its question, or its good practice, changed for its answer. */
+  outdated: 'This question or its good practice changed after you wrote this. Check your answer before you save.',
+  /** Above the fields: options ticked before that the question no longer has. */
+  lostTicks: (names: readonly string[]): string => (names.length === 1
+    ? `This option is no longer in the question, so it is not ticked: ${names[0]}.` : `These options are no longer in the question, so they are not ticked: ${names.join('; ')}.`),
   /** Above the fields when they open from the current version `n`. */
   startingNote: (n: number): string => `Starting from version ${n}. Change what is different, then save.`,
   you: (name: string): string => `You (${name})`,

@@ -19,12 +19,17 @@ export function switchedOff(data: Pick<QuestionPanelData, 'runningQuestion' | 'g
  * A person who may record already gets the members' names with the form; a reader gets only their own.
  */
 export function keptDraftProps(data: QuestionPanelData): Omit<KeptDraftProps, 'failed' | 'unreadable'> {
+  const labelsOf = (q: Pick<QuestionPanelData['question'], 'answerLabels'>) => Object.fromEntries(STATUSES.map((s) => [s, answerLabel(q, s)])) as KeptDraftProps['labels']['status'];
   const people = data.canWrite ? [...data.members, ...(data.formerDeciders ?? [])] : [];
   return {
     draftKey: draftKeyFor(data), canSave: data.canWrite,
     currentVersionNumber: data.current?.versionNumber ?? null, currentEvidenceIds: draftFromCurrent(data, null).evidenceIds,
     labels: {
-      status: Object.fromEntries(STATUSES.map((s) => [s, answerLabel(data.runningQuestion, s)])) as KeptDraftProps['labels']['status'],
+      status: labelsOf({}),
+      statusOf: {
+        ...(data.current !== null && data.current.status !== 'withdrawn' ? { [data.current.content.semver]: labelsOf(data.question) } : {}),
+        [data.contentSemver]: labelsOf(data.runningQuestion),
+      },
       reasonCode: Object.fromEntries(data.reasonCodes.map((c) => [c.code, c.label])),
       person: Object.fromEntries([...people, data.viewer].map((m) => [m.userId, m.name])),
     },

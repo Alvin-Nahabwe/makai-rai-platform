@@ -35,7 +35,7 @@ const row = (questionId: string, kind: StageRow['kind']): StageRow => ({
   versionNumber: null, declaredDate: null, openFindings: 0, changedSinceSeal: false, reworded: false, inPlace: null, kind, evidenceCount: 0,
 });
 const props = (show: StageFilter, kind: StageRow['kind']): StageQuestionListProps => ({
-  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', stage: 'pre-processing', viewerId: 'u1', rows: [row('Q-PP-13', kind), row('Q-PP-01', 'done')], show,
+  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', stage: 'pre-processing', viewerId: 'u1', contentSemver: '1.0.0', rows: [row('Q-PP-13', kind), row('Q-PP-01', 'done')], show,
   counts: { all: 2, no_decision: 0, shortfalls: 0, done_without_evidence: 1, changed_since_seal: 0, reworded: 0, drafts: 0 },
   filters: [{ key: 'no_decision', label: 'No decision' }, { key: 'drafts', label: 'Unsaved changes in this browser' }], total: 2, sealNumber: null,
   marks: { 'Q-PP-13': kind === 'none' ? 'no_decision' : 'does_not_apply', 'Q-PP-01': 'done' }, scopeAnswer: null, SaveAll: () => null,

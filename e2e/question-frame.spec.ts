@@ -9,6 +9,7 @@ import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { FIELD_COPY } from '../lib/ui/field/copy';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { UI_COPY } from '../lib/ui/copy';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * The question page's frame: the question in words is the h1, the decision follows it
@@ -244,7 +245,7 @@ async function answerGateNo(baseURL: string, projectId: string): Promise<void> {
   const ctx = await seatRequest(baseURL, 'assessor');
   try {
     const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: GATE, baseVersionNumber: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: GATE, contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
       status: null, scopeAnswer: 'no', optionsInPlace: [], reasonCode: null, reason: 'The model uses no personal data.',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });

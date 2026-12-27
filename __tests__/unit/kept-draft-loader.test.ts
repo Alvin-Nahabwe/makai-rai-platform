@@ -35,7 +35,7 @@ function mockPanel(): void {
 const key: DraftKey = { userId: 'u1', orgId: 'o1', projectId: 'p1', target: { kind: 'question', questionId: 'Q-PP-13' } };
 const props: KeptDraftProps = {
   draftKey: key, canSave: true, currentVersionNumber: null, currentEvidenceIds: [], failed: createElement('p', null, 'could not show it'), unreadable: createElement('p', null, 'cannot read it'),
-  labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' }, reasonCode: {}, person: {} },
+  labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' }, statusOf: {}, reasonCode: {}, person: {} },
 };
 function browser(): void {
   const held = new Map<string, string>();

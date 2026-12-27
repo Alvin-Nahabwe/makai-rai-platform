@@ -6,9 +6,9 @@ import type { StageRow } from '@/lib/question/stageList';
 /** "Save all n now" (UX-27): what each reply does to the row's line, to the draft in this browser and to the button. */
 const REFUSED = 'The sentence the server sent.';
 const value = { status: 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: 'Typed', decidedBy: { kind: 'member', userId: 'u' },
-  date: { day: '12', month: '10', year: '2026' }, evidenceIds: [], notUploaded: [], href: '/x', whoWhenChanged: true, dateChanged: true } as DeviceDraft['value'];
+  date: { day: '12', month: '10', year: '2026' }, evidenceIds: [], notUploaded: [], href: '/x', whoWhenChanged: true, dateChanged: true, contentSemver: '2.0.0' } as DeviceDraft['value'];
 const draft: DeviceDraft = { keptUntil: '2026-10-19', pressed: true, value, base: null, retry: { requestId: 'r-kept', sentBody: null } };
-const at = { orgSlug: 'org', orgId: 'o', projectId: 'p', stage: 'pre-processing' as const, viewerId: 'u', rows: [{ questionId: 'Q-PP-13', questionType: 'yesno' }] as unknown as StageRow[] };
+const at = { orgSlug: 'org', orgId: 'o', projectId: 'p', stage: 'pre-processing' as const, viewerId: 'u', contentSemver: '2.0.0', rows: [{ questionId: 'Q-PP-13', questionType: 'yesno' }] as unknown as StageRow[] };
 const key: DraftKey = { userId: 'u', orgId: 'o', projectId: 'p', target: { kind: 'question', questionId: 'Q-PP-13' } };
 
 async function send(reply: () => Promise<Response>, full = false) {
@@ -35,6 +35,16 @@ const doesNotApply = json(409, { code: 'question_does_not_apply', error: REFUSED
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Save all', () => {
+  it.each([['another version', '1.0.0'], ['no version, from an older build', undefined]])('a draft of %s is not sent: its row says to open the question', async (_, contentSemver) => {
+    const fetched = vi.fn();
+    vi.stubGlobal('fetch', fetched);
+    let results: SendResults = new Map();
+    const old: DeviceDraft = { ...draft, value: { ...value, contentSemver } };
+    await saveAll({ at, pressed: [['Q-PP-13', old]], store: null, results, onResults: (r) => { results = r; }, onDrafts: () => { throw new Error('the draft stays as it is'); } });
+    expect(fetched).not.toHaveBeenCalled();
+    expect(results.get('Q-PP-13')).toEqual({ id: 'OPEN_FIRST', text: 'Not sent. The questions changed after you wrote this. Open the question, check your answer and save it there.' });
+  });
+
   it('a question that does not apply: the row shows the server\'s sentence, the draft stays and is no longer offered to send', async () => {
     const r = await send(doesNotApply);
     expect(r.sent).toHaveLength(1);

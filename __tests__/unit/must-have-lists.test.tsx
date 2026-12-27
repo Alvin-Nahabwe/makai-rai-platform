@@ -55,7 +55,7 @@ const headings = (h: string): Array<[number, string]> => [...h.matchAll(/<h([1-6
 const stageData = (st: Stage, over: Partial<StagePageData> = {}): StagePageData => {
   const rows = buildStageRows({ questions: questionsInStage(content, st), current: new Map(), gate: null, openFindingsByQuestion: new Map(), changed: [], reworded: [] });
   return {
-    orgSlug: 'acme', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: st, viewerId: 'u1', rows, nothingRecorded: false,
+    orgSlug: 'acme', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: st, viewerId: 'u1', contentSemver: '1.0.0', rows, nothingRecorded: false,
     changed: null, review: null, followUp: { openFindings: 0, overdueMitigations: 0 }, marks: Object.fromEntries(rows.map((r) => [r.questionId, 'no_decision' as const])),
     scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [], ...over,
   };

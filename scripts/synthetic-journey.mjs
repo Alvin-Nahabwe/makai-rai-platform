@@ -21,9 +21,9 @@
  *             hash is checked against the server's secret. A wrong password is also a 302, to
  *             /login?error=CredentialsSignin, which is why the status alone cannot tell success
  *             from failure here.
- *   read      GET  .../projects/{id}/questions/{questionId}/decision?stage={stage}   200, {current} not null
+ *   read      GET  .../projects/{id}/questions/{questionId}/decision?stage={stage}   200, {current, contentSemver}, current not null
  *   save      POST .../projects/{id}/decisions        201, a SaveDecisionRequest built from `current` with a
- *             fresh requestId, baseVersionNumber = current.versionNumber and a new reason; the answer's
+ *             fresh requestId, the read's contentSemver, baseVersionNumber = current.versionNumber and a new reason; the answer's
  *             versionNumber is current.versionNumber + 1
  *   readback  GET  the read URL                       200, `current.id` is the id the save returned
  *   replay    POST the same body, the same requestId  200, the same id ("already saved", FR-DEC-07)
@@ -141,10 +141,12 @@ const isObject = (/** @type {unknown} */ v) => typeof v === 'object' && v !== nu
  * The save request for the next version of `current`, or null when `current` cannot be saved again: withdrawn,
  * or a field the request needs is gone (a reason erased, no decider or declared date recorded).
  * Only the reason changes, and it carries the run's UTC time (see the header).
+ * `contentSemver` is the running content version, from the same read: the app refuses an answer to another one. A release
+ * whose read does not give it does not ask for it either, and the save then names none.
  * @param {Record<string, any>} current a DecisionVersionView
- * @param {{ stage: string, questionId: string }} ids
+ * @param {{ stage: string, questionId: string, contentSemver: unknown }} ids
  */
-function nextSave(current, { stage, questionId }) {
+function nextSave(current, { stage, questionId, contentSemver }) {
   const { status, reason, decidedBy, declaredDate } = current;
   // A gate question's decision has status null and a scope answer; it can be saved again like any other.
   if (status === 'withdrawn' || typeof reason !== 'string') return null;
@@ -156,6 +158,7 @@ function nextSave(current, { stage, questionId }) {
   if (decider === null || !Number.isInteger(current.versionNumber)) return null;
   return {
     requestId: randomUUID(),
+    ...(typeof contentSemver === 'string' ? { contentSemver } : {}),
     stage,
     questionId,
     baseVersionNumber: current.versionNumber,
@@ -232,7 +235,7 @@ export async function runJourney({ baseUrl, email, password, orgSlug, projectId,
   if (!isObject(readBody)) return failed('not_json');
   const current = readBody.current;
   if (!isObject(current)) return failed('no_current_decision');
-  const request = nextSave(current, { stage, questionId });
+  const request = nextSave(current, { stage, questionId, contentSemver: readBody.contentSemver });
   if (request === null) return failed('not_saveable');
 
   const post = JSON.stringify(request);

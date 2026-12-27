@@ -9,6 +9,7 @@ import { QUESTION_COPY } from '../lib/question/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
 import { STATUS_MARK_COPY } from '../lib/ui/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -208,7 +209,7 @@ test('fix round 3 (S3-N1): with the personal data question answered and every ki
   try {
     const save = async (questionId: string, over: Record<string, unknown>) => {
       const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null, status: 'done', scopeAnswer: null,
+        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
         optionsInPlace: [], reasonCode: null, reason: 'Saved through the API for the reflow check',
         decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [], ...over,
       } });

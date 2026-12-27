@@ -8,6 +8,12 @@ export interface OptionMapping { area: string; role?: 'primary' | 'supporting' |
 /** From 5.3.0: whether a practice must be in place or is good to have. */
 export type FindingTier = 'must-have' | 'good-practice';
 
+/** One text of a question, as `askedOtherwise` names it: the question, one answer's label, or one answer's help text. */
+export type QuestionText = 'text' | `answerLabels.${AnswerKey}` | `answerPrompts.${AnswerKey}`;
+
+/** The versions of `in` asked something else of the answers in `answers` (all four when left out), by the texts in `changed`. */
+export interface AskedOtherwise { in: readonly string[]; answers?: readonly AnswerKey[]; changed: readonly QuestionText[] }
+
 /**
  * The four stored answer statuses a question's own labels and prompts are keyed by (per-question wording, content 5.2.0), in
  * the order the content check, the sign-off guard and the rendered tables walk them: one list, so a fifth key reaches all three.
@@ -53,6 +59,16 @@ export interface ContentQuestion {
   noControlCovers?: boolean;
   /** Earlier content versions whose `expectedPractice` for this question the owner confirmed is the same practice. */
   practiceSameAs?: readonly string[];
+  /**
+   * From 5.4.0: the earlier versions whose wording asked something else, by the owner's sign-off: a truthful answer given under a
+   * version of `in` may differ from one given now. Only what an entry names is marked; a rewording no entry names is the same question.
+   */
+  askedOtherwise?: readonly AskedOtherwise[];
+  /**
+   * From 5.4.0, on a checklist: by option, the names it had in earlier versions, so an earlier tick is read as today's option. An
+   * option added since has none.
+   */
+  optionsBefore?: Readonly<Record<string, readonly string[]>>;
   evidenceExamples: readonly string[];
 }
 export interface ContentModule {

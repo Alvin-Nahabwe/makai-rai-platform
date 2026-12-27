@@ -9,6 +9,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { expectFocusVisibleAndUncovered } from './helpers/focus';
 import { PROJECT_COPY } from '../lib/project/copy';
 import { REVIEW_COPY } from '../lib/review/copy';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * J-08 and the S-16 / S-17 states (FR-REV-01, 02, 03, 05; UX-18, UX-31, M-28; NFR-A11Y-02, NFR-A11Y-05). The fixture
@@ -48,7 +49,7 @@ const openReview = (baseURL: string, projectId: string) =>
   api<{ id: string }>(baseURL, 'admin', `/api/v1/orgs/${org.slug}/projects/${projectId}/reviews`, { requestId: randomUUID(), stage: 'pre-processing', preparedFor: null });
 const saveDecision = (baseURL: string, projectId: string, questionId: string, baseVersionNumber: number | null) =>
   api(baseURL, 'assessor', `/api/v1/orgs/${org.slug}/projects/${projectId}/decisions`, {
-    requestId: randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber, status: 'done', scopeAnswer: null, optionsInPlace: [],
+    requestId: randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber, status: 'done', scopeAnswer: null, optionsInPlace: [],
     reasonCode: null, reason: `End-to-end reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
     declaredDate: '2026-10-30', evidenceIds: [],
   });

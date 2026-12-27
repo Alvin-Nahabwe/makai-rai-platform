@@ -10,6 +10,7 @@ import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY } from '../lib/documents/copy';
 import { failOnDialog } from './helpers/dialogs';
 import { expectFocusVisibleAndUncovered } from './helpers/focus';
 import { expectNoHorizontalScroll } from './helpers/reflow';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * J-09 for the data card (FR-DOC-01, FR-DOC-04, FR-DOC-08; UX-20, UX-27, M-35; NFR-A11Y-02, NFR-A11Y-05, NFR-SEC-11). The
@@ -33,7 +34,7 @@ async function api<T>(baseURL: string, role: OrgRole, path: string, data: Record
 async function sealedReview(baseURL: string): Promise<{ projectId: string; reviewId: string; sealId: string }> {
   const p = await api<{ id: string }>(baseURL, 'owner', `/api/v1/orgs/${org.slug}/projects`, { requestId: randomUUID(), name: `J-09 ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
   await api(baseURL, 'assessor', `/api/v1/orgs/${org.slug}/projects/${p.id}/decisions`, {
-    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-12', baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
+    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-12', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
     reasonCode: null, reason: `End-to-end reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
     declaredDate: '2026-10-30', evidenceIds: [],
   });

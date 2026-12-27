@@ -107,12 +107,12 @@ function questionsByStage() {
     };
     walk(def);
   }
-  return out;
+  return { running, all: out };
 }
 
 async function seedProject(session) {
   const project = await postJson(session, `/api/v1/orgs/${slug}/projects`, { requestId: randomUUID(), name: `Load ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
-  const all = questionsByStage();
+  const { running, all } = questionsByStage();
   let n = 0;
   const tally = { done: 0, partly: 0, not_yet: 0, scope: 0 };
   for (const { stage, q } of all) {
@@ -120,7 +120,7 @@ async function seedProject(session) {
     const gate = q.type === 'gate';
     const status = gate ? null : n % 11 === 0 ? 'not_yet' : n % 7 === 0 ? 'partly' : 'done';
     await postJson(session, `/api/v1/orgs/${slug}/projects/${project.id}/decisions`, {
-      requestId: randomUUID(), stage, questionId: q.id, baseVersionNumber: null, status, scopeAnswer: gate ? 'yes' : null,
+      requestId: randomUUID(), stage, questionId: q.id, baseVersionNumber: null, contentSemver: running, status, scopeAnswer: gate ? 'yes' : null,
       optionsInPlace: q.type === 'checklist' ? q.options.slice(0, 2) : [],
       reasonCode: status === 'not_yet' ? 'ny_planned_later' : null,
       reason: `Load measurement reason ${n} for ${q.id}: what was done, where it is kept, and who can confirm it.`,

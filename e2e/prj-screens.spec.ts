@@ -19,6 +19,7 @@ import { PROJECT_FIELD_MESSAGES } from '../lib/projects/copy';
 import { LIFECYCLE_STAGE_WORDS } from '../lib/project/labels';
 import { UI_COPY } from '../lib/ui/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -102,7 +103,7 @@ test.beforeAll(async ({ browser }) => {
     const res = await owner.context().request.post(`/api/v1/orgs/${fx.org.slug}/projects/${main.id}/decisions`, {
       headers: { origin: new URL(owner.url()).origin },
       data: {
-        requestId: randomUUID(), stage, questionId, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
+        requestId: randomUUID(), stage, questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
         reasonCode: null, reason: `Seeded reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
         declaredDate: '2026-10-30', evidenceIds: [],
       },

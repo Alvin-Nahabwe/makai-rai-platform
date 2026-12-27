@@ -150,7 +150,8 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
     />
   );
 
-  const options = q.options ?? [];
+  // The running question's, like the labels: a save is checked against them, and the draft's ticks carry their names.
+  const options = data.runningQuestion.options ?? [];
   const checklist = q.type === 'checklist' ? (
     <div className="decision-fields__checklist">
       <CheckboxGroup

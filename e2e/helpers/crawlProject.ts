@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext } from '@playwright/test';
+import { RUNNING_SEMVER } from './runningContent';
 
 /**
  * The crawl's OWN project, made through the existing APIs before anything is crawled (never through the browser): a
@@ -17,7 +18,7 @@ export async function seedCrawlProject(api: Pick<APIRequestContext, 'post'>, bas
   const crawlProject = await seed(`/api/v1/orgs/${slug}/projects`, { name, aiSystemType: 'classification' }, 'the crawl project');
   const projectApi = `/api/v1/orgs/${slug}/projects/${crawlProject.id}`;
   await seed(`${projectApi}/decisions`, {
-    stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null,
+    stage: 'pre-processing', questionId: 'Q-PP-01', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null,
     reason: 'Crawl fixture reason for this decision.', decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
   }, 'the crawl project\'s decision');
   await seed(`${projectApi}/findings`, {

@@ -15,7 +15,8 @@ export type KeptDraftProps = {
   canSave: boolean;
   /** The current version, and the evidence the form puts in a draft that starts from it (`draftFromCurrent`). */
   currentVersionNumber: number | null; currentEvidenceIds: string[];
-  labels: { status: Record<AnswerKey, string>; reasonCode: Record<string, string>; person: Record<string, string> };
+  /** `status` holds the shared words; `statusOf` a content version's own labels, for a draft typed under it. */
+  labels: { status: Record<AnswerKey, string>; statusOf: Record<string, Record<AnswerKey, string>>; reasonCode: Record<string, string>; person: Record<string, string> };
   /** What stands in this panel's place when its code did not load; made on the server, so the loader stays small. */
   failed: ReactElement;
   /** What stands there when the stored value is not a draft this page can read (this panel is then null); from the server too. */
@@ -44,7 +45,7 @@ function choices(draft: StoredDraft<unknown>, v: StoredDecisionDraft, { labels, 
   const added = v.evidenceIds.filter((id) => !currentEvidenceIds.includes(id)).length;
   const removed = currentEvidenceIds.filter((id) => !v.evidenceIds.includes(id)).length;
   return [
-    v.status === null ? null : K.status(labels.status[v.status]),
+    v.status === null ? null : K.status((labels.statusOf[v.contentSemver ?? ''] ?? labels.status)[v.status]),
     v.optionsInPlace.length === 0 ? null : K.options(v.optionsInPlace.join('; ')),
     v.reasonCode === null ? null : K.reasonCode(labels.reasonCode[v.reasonCode] ?? v.reasonCode),
     !whoWhen || who === null ? null

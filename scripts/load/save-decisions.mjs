@@ -444,11 +444,11 @@ export function renderReport(s, { allowPending = false, only = null } = {}) {
  * What one save sends. The `reason` carries the virtual user and its sequence (`load u<i> #<n>`): a save equal to the
  * current version is refused with 422, so a repeated body would be refused after a user's first, and two users on one
  * question must not send the same text either.
- * @param {{ requestId: string, stage: string, questionId: string, baseVersion: number | null, userId: string, i: number, n: number, today: string }} a
+ * @param {{ requestId: string, stage: string, questionId: string, baseVersion: number | null, contentSemver: string | undefined, userId: string, i: number, n: number, today: string }} a
  */
-export function saveDecisionBody({ requestId, stage, questionId, baseVersion, userId, i, n, today }) {
+export function saveDecisionBody({ requestId, stage, questionId, baseVersion, contentSemver, userId, i, n, today }) {
   return {
-    requestId, stage, questionId, baseVersionNumber: baseVersion, status: 'done', scopeAnswer: null,
+    requestId, stage, questionId, baseVersionNumber: baseVersion, contentSemver, status: 'done', scopeAnswer: null,
     optionsInPlace: [], reasonCode: null, reason: `load u${i} #${n}`, decidedBy: { kind: 'member', userId }, declaredDate: today, evidenceIds: [],
   };
 }
@@ -586,6 +586,14 @@ async function virtualUser(i, ctx, s, deadline) {
     }
   }
 
+  // A save names the running content version, which the decision read gives. Setup too, and not judged here: without it the
+  // save goes out as it is, and its own answer is what the report counts.
+  let contentSemver;
+  if (only === null || only.includes('save-decision')) {
+    const read = await timed(() => c.send(`${base}/questions/${question}/decision?stage=${stage}`));
+    contentSemver = read.body?.contentSemver;
+  }
+
   while (performance.now() < deadline) {
     const pendingOnly = new Set([...Object.keys(s).filter((key) => isPendingOnly(s[key])), ...spent]);
     const ops = operationsToAsk({ sent, hasReview: reviewId !== null, exportsLeft, pendingOnly, only });
@@ -608,7 +616,7 @@ async function virtualUser(i, ctx, s, deadline) {
       }
       if (op === 'save-decision') {
         saves += 1;
-        const body = saveDecisionBody({ requestId: randomUUID(), stage, questionId: question, baseVersion, userId, i, n: saves, today: new Date().toISOString().slice(0, 10) });
+        const body = saveDecisionBody({ requestId: randomUUID(), stage, questionId: question, baseVersion, contentSemver, userId, i, n: saves, today: new Date().toISOString().slice(0, 10) });
         const r = await timed(() => c.send(`${base}/decisions`, { method: 'POST', ...json(body) }));
         record(s, op, r.status, r.ms, r.answer);
         if (r.status >= 200 && r.status < 300) baseVersion = r.body?.versionNumber ?? baseVersion;
