@@ -176,10 +176,12 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // The chosen main reason, of the chosen status: its signed-off line on when to use it sits under the select, and what the
   // reason must say for it joins the reason's hint.
   const chosenCode = q.type !== 'gate' && codes !== null ? codes.find((c) => c.code === value.reasonCode) ?? null : null;
+  const droppedReason = value.reasonCode === null ? undefined : data.droppedReasons?.[value.reasonCode];
   const reasonCode = q.type !== 'gate' && codes !== null ? (
     <div className="decision-fields__reason-code">
       <Select
         id="decision-reason-code" name="reasonCode" label={F.fields.reasonCode} required placeholder={F.chooseOne}
+        hint={droppedReason === undefined ? undefined : F.droppedReason(droppedReason)}
         value={value.reasonCode ?? ''} disabled={disabled} error={err('reasonCode')}
         aria-describedby={chosenCode !== null && chosenCode.useWhen !== '' ? 'decision-reason-code-use' : undefined}
         options={codes.map((c) => ({ value: c.code, label: c.label }))}

@@ -50,7 +50,7 @@ export type PreviewParts = {
 
 /**
  * What the seal will hold (W-7 S-17; UX-18; FR-REV-02). `reasonLabels`
- * maps the running content's reason codes to their labels (a code without one is shown as itself). The questions with
+ * maps the reason codes of every listed content version to their labels (a code without one is shown as itself). The questions with
  * no decision are rendered by the page as links, so they are not here.
  */
 export function previewParts(p: SealPreview, reasonLabels: Readonly<Record<string, string>>): PreviewParts {
