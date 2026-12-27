@@ -510,7 +510,7 @@
                 "done": "Say who assigned the labels, by role, and how, then how you checked them, what you found and the level you accept; this prints in the data card. Attach the agreement results.",
                 "partly": "Say how labels were assigned and by whom, by role, which checks are done, what they found and which remain; this prints in the data card. Attach any agreement results you have.",
                 "not_yet": "Say how labels were assigned, by role, and when you will check them. This prints in the data card.",
-                "not_applicable": "Explain why your data carries no labels, for example because neither training nor testing uses any. This prints in the data card."
+                "not_applicable": "Explain why your data carries no labels, for example because neither training nor testing uses any."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -1312,8 +1312,8 @@
                 "False negative rate, compared by group (false negative error rate balance)",
                 "Accuracy, compared by group (overall accuracy equality)",
                 "Ratio of false negatives to false positives, compared by group (treatment equality)",
-                "How often positive and negative predictions are right, compared by group (conditional use accuracy equality)",
-                "What the same predicted value means, compared by group (test fairness, or calibration by group)",
+                "How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality)",
+                "What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group)",
                 "Task quality or error rate, compared by group, such as word error rate"
               ],
               "optionsBefore": {
@@ -1338,10 +1338,10 @@
                 "Ratio of false negatives to false positives, compared by group (treatment equality)": [
                   "Treatment Equality"
                 ],
-                "How often positive and negative predictions are right, compared by group (conditional use accuracy equality)": [
+                "How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality)": [
                   "Conditional Use Accuracy Equality"
                 ],
-                "What the same predicted value means, compared by group (test fairness, or calibration by group)": [
+                "What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group)": [
                   "Test Fairness / Well-Calibration"
                 ]
               },
@@ -1392,7 +1392,7 @@
                     "role": "supporting"
                   }
                 ],
-                "How often positive and negative predictions are right, compared by group (conditional use accuracy equality)": [
+                "How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality)": [
                   {
                     "area": "IP-01",
                     "role": "supporting"
@@ -1402,7 +1402,7 @@
                     "role": "supporting"
                   }
                 ],
-                "What the same predicted value means, compared by group (test fairness, or calibration by group)": [
+                "What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group)": [
                   {
                     "area": "IP-01",
                     "role": "supporting"

@@ -295,4 +295,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `help-and-reason-codes` | `765e84a5a471336600970f694e4dfe4cb8e02aaca28d6eef9e305e36725ab831` |
-| `risk-mapping` | `87062913df98cc4ee762712afb4b41d758b47b857be687f71119b4a9df2b52f0` |
+| `risk-mapping` | `4e4d1136fe4b253e9013af0247caa30fe6aa95e88570b863c96681566253c95d` |

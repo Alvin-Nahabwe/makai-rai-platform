@@ -253,7 +253,7 @@ Have you checked that the labels in your data are correct and consistent?
   - 5.4.0: Say how labels were assigned and by whom, by role, which checks are done, what they found and which remain; this prints in the data card. Attach any agreement results you have.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your data carries no labels, for example because your model learns without them.
-  - 5.4.0: Explain why your data carries no labels, for example because neither training nor testing uses any. This prints in the data card.
+  - 5.4.0: Explain why your data carries no labels, for example because neither training nor testing uses any.
 - **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-PP-GATE-SENSITIVE
@@ -606,5 +606,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `605dd7f26ab35cfbd0a11fa8112e1610c52491ba431af89545f646250b95de27` |
-| `pre-processing` | `9dc61bd9c586f95b4ee97321440dc2fec9950cdf87d8e795c8c9f1dc2b865f74` |
-| `risk-mapping` | `87062913df98cc4ee762712afb4b41d758b47b857be687f71119b4a9df2b52f0` |
+| `pre-processing` | `1433c20d3372385c8a23beae6c824a9be948d34fd7629f0b695a53dd28355c93` |
+| `risk-mapping` | `4e4d1136fe4b253e9013af0247caa30fe6aa95e88570b863c96681566253c95d` |

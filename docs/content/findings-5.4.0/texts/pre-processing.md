@@ -238,7 +238,7 @@
 | Answer prompt, done | Say who assigned the labels, by role, and how, then how you checked them, what you found and the level you accept; this prints in the data card. Attach the agreement results. |
 | Answer prompt, partly | Say how labels were assigned and by whom, by role, which checks are done, what they found and which remain; this prints in the data card. Attach any agreement results you have. |
 | Answer prompt, not_yet | Say how labels were assigned, by role, and when you will check them. This prints in the data card. |
-| Answer prompt, not_applicable | Explain why your data carries no labels, for example because neither training nor testing uses any. This prints in the data card. |
+| Answer prompt, not_applicable | Explain why your data carries no labels, for example because neither training nor testing uses any. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
 | Evidence example 1 | the labelling guidelines |
@@ -471,4 +471,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers |
 
-Batch `pre-processing` sha256: `9dc61bd9c586f95b4ee97321440dc2fec9950cdf87d8e795c8c9f1dc2b865f74`
+Batch `pre-processing` sha256: `1433c20d3372385c8a23beae6c824a9be948d34fd7629f0b695a53dd28355c93`
