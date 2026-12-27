@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { NEAREST_INSTANT } from '@/components/ui/revealInView';
@@ -27,6 +27,8 @@ export type ConflictViewProps = {
   /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it. */
   currentQuestion?: Pick<ContentQuestion, 'answerLabels'>;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
+  /** What changed about the question since the person wrote their version (the form's own line), said before the choice. */
+  sinceTyped?: ReactNode;
   /** Who "your version" names as the decider and which evidence it holds, as the form knows them (W-4). */
   mineDecidedBy?: string; mineEvidence?: string[];
   /** Evidence ids the restored draft holds that the evidence block cannot name; Save mine attaches them too. */
@@ -113,6 +115,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
       <div aria-live="polite" aria-atomic="true" data-conflict-sentence>
         <p key={c.versionNumber}>{conflictText(c, p.viewerId, formatTime)}</p>
       </div>
+      {p.sinceTyped}
       <div className="conflict-view__columns">
         <Column title={C.saved(c.versionNumber)} rows={theirs} />
         <Column title={C.mine} rows={mine} />

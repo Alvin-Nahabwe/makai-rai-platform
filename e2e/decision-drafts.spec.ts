@@ -2,9 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
-import { draftKeys, draftValues, fixtureOrgId, openQuestion, openQuestionIn, questionPath, seatOf, signInAs, waitForQuestionPage } from './helpers/session';
+import { draftKeys, draftValues, fillValid, fixtureOrgId, openQuestion, openQuestionIn, questionPath, saveViaApi, seatOf, signInAs, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
+import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { DRAFTS_COPY } from '../lib/decision/drafts/copy';
 import { closeOpenedContexts } from './helpers/contexts';
 import { RUNNING_SEMVER } from './helpers/runningContent';
@@ -135,12 +136,64 @@ test('a draft typed for an earlier version of the questions opens as an answer t
   await expect(line).toContainText(DECISION_FORM_COPY.lostTicks(['An option of long ago']));
   await expect(page.getByRole('checkbox', { name: 'Outlier detection' })).toBeChecked();
   await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Typed before the questions changed');
+  // One more edit makes it a draft of today's version; what was lost is still said when the page is opened again.
+  await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Typed before the questions changed, and after');
+  await expect.poll(async () => (await draftValues(page)).join()).toContain('and after');
+  await page.reload();
+  await waitForQuestionPage(page);
+  await expect(line).toContainText(DECISION_FORM_COPY.lostTicks(['An option of long ago']));
   const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/decisions'));
   await page.getByRole('button', { name: 'Save decision' }).click();
   const res = await reply;
   expect(res.status()).toBe(201);
   expect(res.request().postDataJSON()).toMatchObject({ contentSemver: RUNNING_SEMVER, optionsInPlace: ['Outlier detection'] });
   await expect(line).toHaveCount(0);
+});
+
+test('questions that change under an open answer: the form says so in the conflict view, above the fields and after a reload, until the save', async ({ page, baseURL }) => {
+  const projectId = await openQuestion(page, 'admin', Q, baseURL!);
+  const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+  await fillValid(page, { reason: 'Typed for the earlier question' });
+  // The page's refresh of its data brings another version of the questions, whose good practice is not the one of this version.
+  await page.route((u) => u.pathname === questionPath(projectId, Q), async (r) => {
+    const h = r.request().headers();
+    if (h.rsc !== '1' || h['next-router-prefetch'] !== undefined) { await r.fallback(); return; }
+    const response = await r.fetch();
+    const body = (await response.text()).replaceAll(`"contentSemver":"${RUNNING_SEMVER}"`, '"contentSemver":"9.9.9"').replaceAll('"expectedPractice":', '"practiceSameAs":[],"expectedPractice":');
+    await r.fulfill({ response, body });
+  });
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { reason: 'Owner saved first' })).status).toBe(201);
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  const line = page.locator('[data-changed-under]');
+  const conflict = page.locator('[data-region="conflict"]');
+  await expect(conflict.locator('[data-changed-under]')).toHaveText(DECISION_FORM_COPY.outdated, { timeout: 15_000 });
+  await expect(line).toHaveCount(1);
+  await conflict.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();
+  await expect(line).toHaveText(DECISION_FORM_COPY.outdated);
+  await expect(reason).toHaveValue('Typed for the earlier question');
+  await reason.fill('Typed for the earlier question, and once more');
+  await expect.poll(async () => (await draftValues(page)).join()).toContain('and once more');
+  await page.reload();
+  await waitForQuestionPage(page);
+  await expect(reason).toHaveValue('Typed for the earlier question, and once more');
+  await expect(line).toHaveText(DECISION_FORM_COPY.outdated);
+  // Over someone else's decision the date opens empty.
+  await fillValid(page, { reason: 'Typed for the earlier question, and once more' });
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/decisions'));
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  expect((await reply).status()).toBe(201);
+  await expect(line).toHaveCount(0);
+});
+
+test('in a browser that keeps no draft, a page that is out of date says to copy the text before the reload', async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage is blocked.', 'SecurityError'); } });
+  });
+  await openQuestion(page, 'admin', Q, baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await page.route('**/decisions', (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) }), { times: 1 });
+  await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
+  await expect(page.locator('[data-region="answer-form"]').getByText(DECISION_OUTCOME_COPY.outOfDateCopyFirst)).toBeVisible();
 });
 
 test('a save from a page whose questions are no longer the running ones is refused with what to do, and the answer is kept', async ({ page, baseURL }) => {

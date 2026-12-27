@@ -73,6 +73,13 @@ describe('Discard asks first, in place', () => {
     expect(C.discardObject).toBe('Discard your version?');
   });
 
+  it('says first what changed about the question since the person wrote their version: "Save my version" sends it as an answer to today\'s', () => {
+    const h = renderToStaticMarkup(<ConflictView {...props({ sinceTyped: <p>Changed after you wrote this.</p> })} />);
+    const at = (x: string) => { const i = h.indexOf(x); expect(i, x).toBeGreaterThan(-1); return i; };
+    expect(at(C.heading)).toBeLessThan(at('Changed after you wrote this.'));
+    expect(at('Changed after you wrote this.')).toBeLessThan(at(C.saveMine));
+  });
+
   it.each([
     [{ storageUnavailable: false, uploading: 0 }, 'Your version is deleted from this browser. This cannot be undone. The saved version stays as it is.'],
     [{ storageUnavailable: true, uploading: 0 }, 'Your version is deleted from this page. This cannot be undone. The saved version stays as it is.'],

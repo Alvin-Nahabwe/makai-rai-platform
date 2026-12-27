@@ -47,7 +47,7 @@ export function draftOutdated(now: Pick<ContentQuestion, 'askedOtherwise' | 'pra
   const asked = (now.askedOtherwise ?? []).some((e) =>
     (semver === undefined || e.in.includes(semver)) && (status === null || e.answers === undefined || e.answers.includes(status)));
   if (asked) return true;
-  // A question without the list (the personal data question) says nothing of its practice.
+  // A question without the list says nothing of its practice.
   if (now.practiceSameAs === undefined) return false;
   return semver === undefined ? now.practiceSameAs.length === 0 : !now.practiceSameAs.includes(semver);
 }

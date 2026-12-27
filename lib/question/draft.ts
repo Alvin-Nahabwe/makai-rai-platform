@@ -36,6 +36,12 @@ export interface DecisionDraft {
    * the form shows that version. A draft of a build before this field has none.
    */
   contentSemver?: string;
+  /**
+   * What changed about the question since this was typed, which the form shows until the answer is saved or discarded: `outdated`
+   * when the question or its good practice changed for the answer, and in `lost` the ticks the question no longer has. In the draft,
+   * so an edit or a reload does not lose it. Left out when nothing changed.
+   */
+  sinceTyped?: { outdated: boolean; lost: string[] };
 }
 
 /**
@@ -94,28 +100,26 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
     return { status: null, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: '', decidedBy: viewer,
       date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false, contentSemver: data.contentSemver };
   }
+  const { ticks, lost } = carryTicks(c.optionsInPlace, data.runningQuestion);
   return {
-    status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: carryTicks(c.optionsInPlace, data.runningQuestion).ticks, reasonCode: c.reasonCode,
+    status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: ticks, reasonCode: c.reasonCode,
     reason: c.reason ?? '', decidedBy: deciderOf(c.decidedBy) ?? viewer,
     date, evidenceIds: c.evidence.map((e) => e.id), notUploaded: [], href, whoWhenChanged: false, dateChanged: false,
-    contentSemver: data.contentSemver,
+    contentSemver: data.contentSemver, ...(lost.length > 0 && { sinceTyped: { outdated: false, lost } }),
   };
 }
 
-/** The ticks of the current answer that the running question no longer has, which the form does not show ticked. */
-export function lostTicks(data: Pick<QuestionPanelData, 'current' | 'runningQuestion'>): string[] {
-  return isDecision(data.current) ? carryTicks(data.current.optionsInPlace, data.runningQuestion).lost : [];
-}
-
 /**
- * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, those the
- * question no longer has in `lost`, and `outdated` when its question or good practice changed for this answer, so the form asks
- * the person to check it before saving. A draft of the running version comes back as it is.
+ * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, and
+ * in `sinceTyped` what changed for this answer, so the form asks the person to check it before saving. A draft of the running
+ * version comes back as it is, with what an earlier opening found.
  */
-export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>): { draft: DecisionDraft; outdated: boolean; lost: string[] } {
-  if (d.contentSemver === data.contentSemver) return { draft: d, outdated: false, lost: [] };
-  const { ticks, lost } = carryTicks(d.optionsInPlace, data.runningQuestion);
-  return { draft: { ...d, optionsInPlace: ticks, contentSemver: data.contentSemver }, outdated: draftOutdated(data.runningQuestion, d.contentSemver, d.status), lost };
+export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>): DecisionDraft {
+  if (d.contentSemver === data.contentSemver) return d;
+  const carried = carryTicks(d.optionsInPlace, data.runningQuestion);
+  const outdated = d.sinceTyped?.outdated === true || draftOutdated(data.runningQuestion, d.contentSemver, d.status);
+  const lost = [...new Set([...(d.sinceTyped?.lost ?? []), ...carried.lost])];
+  return { ...d, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
 }
 
 /**
@@ -194,6 +198,11 @@ function isDraftDecider(v: unknown): v is Decider {
     || (d.kind === 'outside_role' && (OUTSIDE_ROLES as readonly unknown[]).includes(d.role));
 }
 
+const isSinceTyped = (v: unknown): boolean => {
+  const s = v as Record<string, unknown> | null;
+  return typeof s === 'object' && s !== null && typeof s.outdated === 'boolean' && Array.isArray(s.lost) && s.lost.every((x) => typeof x === 'string');
+};
+
 /**
  * A stored value that has the draft's shape, with a status, scope answer and decider the form can write; anything else
  * (an older shape, a hand edit) is ignored (S-12, S-11).
@@ -210,7 +219,8 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
     && (d.reasonCode === null || typeof d.reasonCode === 'string') && (d.decidedBy === null || isDraftDecider(d.decidedBy))
     && (d.whoWhenChanged === undefined || typeof d.whoWhenChanged === 'boolean')
     && (d.dateChanged === undefined || typeof d.dateChanged === 'boolean')
-    && (d.contentSemver === undefined || typeof d.contentSemver === 'string');
+    && (d.contentSemver === undefined || typeof d.contentSemver === 'string')
+    && (d.sinceTyped === undefined || isSinceTyped(d.sinceTyped));
 }
 
 /**
