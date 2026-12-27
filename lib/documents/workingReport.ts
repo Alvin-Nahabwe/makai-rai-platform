@@ -42,8 +42,10 @@ export type OpenItem = {
    * in place of controls.
    */
   noControlCovers: boolean;
-  /** The item shows its area's controls (`controlCoverage`), so its group lists them; the end screen drops them when it lists no such item. */
+  /** The item shows its area's controls (`controlCoverage`), so its group lists them. */
   covers: boolean;
+  /** The area's controls the item does not offer (`controlsLeftOut`), when there are any. */
+  leftOut?: readonly string[];
 };
 /**
  * `tier`: with content that uses area findings, the area's tier over the questions its items list; otherwise null.
@@ -51,6 +53,10 @@ export type OpenItem = {
  * and only while one of its items shows them (`controlCoverage`); empty otherwise, the items then carrying their own.
  */
 export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; controls: ReportControl[]; items: OpenItem[] };
+/** Of an area's controls, those at least one of the items offers: an item that shows none, or leaves the control out, does not. */
+export function controlsOfItems(controls: readonly ReportControl[], items: readonly OpenItem[]): ReportControl[] {
+  return controls.filter((c) => items.some((i) => i.covers && !(i.leftOut ?? []).includes(c.id)));
+}
 export type WorkingReportSummary = {
   takenAt: UtcInstant;
   controlsShown: boolean;
@@ -137,8 +143,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     return d === undefined ? now : questionOfAnswer(now, ownQuestion(d), (r.contents.get(d.row.contentVersionId) as LoadedContent).semver, d.row.status);
   };
 
-  /** `leftOut`: the area's controls the item does not offer (`controlsLeftOut`). */
-  type Placed = { item: OpenItem; leftOut: ReadonlySet<string>; areaId: string | null; order: [number, number, string, string] };
+  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
   const open: Placed[] = [];
   // With content that uses area findings, items sit under their area (an area finding's short lines, its
   // earlier findings by their question's primary area), read as gap sentences, and areas go must-have first.
@@ -191,18 +196,18 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             const coverage = controlCoverage(f, content, alone);
             const leftOut = controlsLeftOut(f, content, alone);
             open.push({
-              leftOut, areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
+              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
                 title: lineTitle, alsoAreas: [], controls: !areas && coverage === 'covered' ? controlsOf(f.riskArea, leftOut) : [],
-                noControlCovers: coverage === 'none_covered', covers: coverage === 'covered',
+                noControlCovers: coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
               },
             });
           }
           if (short.length === 0) {
             open.push({
-              leftOut: new Set(), areaId: f.riskArea, order,
+              areaId: f.riskArea, order,
               item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [], noControlCovers: false, covers: false },
             });
           }
@@ -257,9 +262,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
         itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
-        noControlCovers: coverage === 'none_covered', covers: coverage === 'covered',
+        noControlCovers: coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
       };
-      open.push({ item, leftOut, areaId, order });
+      open.push({ item, areaId, order });
     }
   }
   const byOrder = (a: { order: [number, number, string, string] }, b: { order: [number, number, string, string] }): number =>
@@ -269,9 +274,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
 
   // Groups: one per heading area, plus two with no area (a team finding with none; a finding on a question the framework no longer has).
   const groups = new Map<string, AreaGroup>();
-  /** By area, the controls none of the items that show the area's controls offers. */
-  const covering = new Map<string, ReadonlySet<string>>();
-  for (const { item, leftOut, areaId } of open) {
+  for (const { item, areaId } of open) {
     const removed = areaId === null && item.questionId !== null;
     const key = areaId ?? (removed ? '\0removed' : '\0none');
     let g = groups.get(key);
@@ -280,13 +283,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       groups.set(key, g);
     }
     g.items.push(item);
-    if (item.covers && areaId !== null) covering.set(areaId, new Set([...covering.get(areaId) ?? leftOut].filter((id) => leftOut.has(id))));
   }
   // With area findings, an area's controls are listed once, on its group: those at least one of its items offers.
-  if (areas) for (const g of groups.values()) {
-    const leftOut = g.areaId === null ? undefined : covering.get(g.areaId);
-    if (leftOut !== undefined) g.controls = controlsOf(g.areaId, leftOut);
-  }
+  if (areas) for (const g of groups.values()) g.controls = controlsOfItems(controlsOf(g.areaId, new Set()), g.items);
   const areaOrder = [...content.areas.keys()];
   const rank = (g: AreaGroup): number => (g.areaId === null ? Number.MAX_SAFE_INTEGER : areaOrder.includes(g.areaId) ? areaOrder.indexOf(g.areaId) : areaOrder.length);
   for (const g of groups.values()) {
