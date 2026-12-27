@@ -17,7 +17,10 @@ import { sealPreview } from '@/lib/data/reviews';
 import { previewDocument, readDraftRecord } from '@/lib/data/documents';
 import { withOrg } from '@/lib/data/tenant';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { M11 } from '@/lib/decision/copy';
+import { draftErrors, draftFromCurrent } from '@/lib/question/draft';
 import { rowMatches } from '@/lib/question/stageList';
+import { keptDraftProps } from '@/lib/question/switchedOff';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { sealFixture } from '../helpers/sealFixture';
@@ -28,11 +31,11 @@ import { addDecision, addFinding, addMitigationVersion, addProject, addStageRevi
  * `change` sets what 0.0.3-fixture says of a question here, on top of its files, and `before` what 0.0.2-fixture said, so an answer
  * stored under 0.0.2-fixture is an answer given before the change.
  */
-const changed = vi.hoisted(() => ({ questions: {} as Record<string, object>, earlier: {} as Record<string, object> }));
+const changed = vi.hoisted(() => ({ questions: {} as Record<string, object>, earlier: {} as Record<string, object>, droppedReason: null as string | null }));
 vi.mock('@/lib/content/loader', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/content/loader')>();
   const patch = (c: LoadedContent): LoadedContent => (c.semver !== '0.0.3-fixture' ? c
-    : { ...c, questions: new Map([...c.questions].map(([id, q]) => [id, { ...q, ...changed.questions[id] }])) });
+    : { ...c, questions: new Map([...c.questions].map(([id, q]) => [id, { ...q, ...changed.questions[id] }])), reasonCodes: c.reasonCodes.filter((r) => r.code !== changed.droppedReason) });
   const patchEarlier = (c: LoadedContent): LoadedContent => (c.semver !== '0.0.2-fixture' ? patch(c)
     : { ...c, questions: new Map([...c.questions].map(([id, q]) => [id, { ...q, ...changed.earlier[id] }])) });
   return {
@@ -81,6 +84,7 @@ const pageOf = async (role: OrgRole, questionId: string) => renderToStaticMarkup
 beforeEach(async () => {
   changed.questions = {};
   changed.earlier = {};
+  changed.droppedReason = null;
   await resetDb();
   await switchContent('0.0.2-fixture');
   await switchContent('0.0.3-fixture');
@@ -439,5 +443,33 @@ describe('ticks given under an option\'s earlier name', () => {
     expect(before.page).not.toContain('Historical & Societal Bias');
     rename();
     expect({ page: await suggestedFirst(), report: await report() }).toEqual(before);
+  });
+});
+
+describe('a main reason the running version no longer offers', () => {
+  const Q = 'Q-PP-08';
+  const CODE = 'na_answered_elsewhere';
+  const LABEL = 'Answered under another question';
+  beforeEach(async () => {
+    await addDecision(fx, project.id, { stage, questionId: Q, contentVersionId: EARLIER, status: 'not_applicable', reasonCode: CODE, reason: 'See Q-PP-03' });
+    changed.droppedReason = CODE;
+  });
+
+  it('is asked for again when a team saves the answer anew, and the form offers it no more', async () => {
+    const data = await panel('owner', Q);
+    expect(data.reasonCodes.map((c) => c.code)).not.toContain(CODE);
+    expect(draftErrors(draftFromCurrent(data, { day: '27', month: '12', year: '2026' }), data, new Date('2026-12-27T09:00:00Z'))).toEqual([{ field: 'reasonCode', message: M11.reasonCodeNotAllowed }]);
+  });
+
+  it('keeps its words in a document made from a seal', async () => {
+    const review = await addStageReview(fx, project.id, { stage });
+    const seal = await sealFixture(fx, review.id, { projectId: project.id });
+    const { text } = await previewDocument(ctxFor(fx, 'owner'), actor('owner'), { projectId: project.id, reviewId: review.id, sealId: seal.id, documentType: 'data_card', typedFields: {} });
+    expect(text).toContain(LABEL);
+    expect(text).not.toContain(CODE);
+  });
+
+  it('keeps its words for an answer only a browser still holds', async () => {
+    expect(keptDraftProps(await panel('owner', Q)).labels.reasonCode[CODE]).toBe(LABEL);
   });
 });

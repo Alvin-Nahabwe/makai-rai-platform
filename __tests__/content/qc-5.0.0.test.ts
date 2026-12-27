@@ -15,7 +15,7 @@ import { REVIEWED_CLAIM_NAMES, claimBearingNames, claimsOutsideNames, frameworkN
 import { questionsIn } from '@/__tests__/helpers/contentQuestions';
 import { applyTexts, type StageTexts } from '@/scripts/content/apply-texts';
 import { STAGES, type Stage } from '@/types/record';
-import { loadContent, reasonCodesFor } from '@/lib/content/loader';
+import { loadContent } from '@/lib/content/loader';
 import { CONTENT_BUNDLE_FILES } from '@/lib/content/bundleHash';
 import type { LoadedQuestion, ReasonCodeEntry } from '@/types/content';
 import { sentences, words } from './helpers/text';
@@ -220,7 +220,7 @@ describe('content 5.0.0 texts', () => {
   it('QC-05: the reason codes are the 14 of SRS 10.1.5 in a hashed file, and na_no_personal_data is a not-applicable code', () => {
     expect(CONTENT_BUNDLE_FILES).toContain('reasonCodes.json');
     expect(c.reasonCodes.map(({ code, status, label, useWhen, reasonMustSay }) => ({ code, status, label, useWhen, reasonMustSay }))).toEqual(SRS_REASON_CODES);
-    expect(reasonCodesFor(c, 'not_applicable').map((r) => r.code)).toContain('na_no_personal_data');
+    expect(c.reasonCodes.filter((r) => r.status === 'not_applicable').map((r) => r.code)).toContain('na_no_personal_data');
   });
 
   it('QC-05 FR-DOC-01: the three document help lines are those of SRS 10.3.9', () => {

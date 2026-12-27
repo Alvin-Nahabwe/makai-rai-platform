@@ -401,13 +401,12 @@ describe('the frame states', () => {
 
   it('with the gate at No, the answer this browser may still hold comes under the sentence, for a writer and a reader; at Yes there is none', async () => {
     const stored = { ...CURRENT, evidence: [{ id: 'e1', kind: 'file', fileName: 'a.pdf', uploadedAt: '2026-11-10T08:30:00.000Z', byteSize: 1, erased: null }], reasonErased: null } as unknown as DecisionVersionView;
-    const codes = [{ code: 'ny_time', status: 'not_yet', label: 'No time yet', useWhen: '', reasonMustSay: '' }] as QuestionPanelData['reasonCodes'];
     const given = (html: string) => JSON.parse(html.match(/data-kept-draft="([^"]*)"/)![1].replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&'));
-    const writer = await render({ ...q13('no'), current: stored, reasonCodes: codes });
+    const writer = await render({ ...q13('no'), current: stored });
     expect(inOrder(['data-does-not-apply', 'data-kept-draft', 'data-region="current-decision"'].map((s) => writer.indexOf(s)))).toBe(true);
     expect(given(writer)).toEqual({
       draftKey: { userId: 'u1', orgId: 'o1', projectId: 'p1', target: { kind: 'question', questionId: 'Q-PP-13' } }, canSave: true, currentVersionNumber: 2, currentEvidenceIds: ['e1'],
-      labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' }, statusOf: { '0.0.1-fixture': { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable', ...Q13.answerLabels } }, reasonCode: { ny_time: 'No time yet' }, person: { u1: 'Amina N.' } },
+      labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' }, statusOf: { '0.0.1-fixture': { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable', ...Q13.answerLabels } }, reasonCode: expect.objectContaining({ ny_planned_later: 'Planned for a later point in the project' }), person: { u1: 'Amina N.' } },
     });
     expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but this page is not showing it. Reload the page to try again.</p>');
     // The words of My account: it lists each unsaved change, and its one button deletes them all.

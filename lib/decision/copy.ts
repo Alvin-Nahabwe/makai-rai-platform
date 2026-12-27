@@ -131,7 +131,7 @@ export const M11: Readonly<{
   status: 'Choose a status.',
   scopeAnswer: 'Choose an answer.',
   reasonMissing: 'Write a reason. Say what the mistake was.',
-  reasonMissingNotApplicable: 'Write a reason. Say why this does not apply, or which question answers it.',
+  reasonMissingNotApplicable: 'Write a reason. Say why this does not apply.',
   reasonTooLong: (n: number) => `The reason is ${count(n)} characters. The limit is 4,000.`,
   reasonNul: 'The reason contains a character that cannot be stored. Remove it and try again.',
   reasonCode: 'Choose a main reason.',
