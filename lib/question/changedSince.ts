@@ -1,5 +1,6 @@
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import type { AnswerKey, ContentQuestion, QuestionText } from '@/types/content';
+import type { StoredDecisionStatus } from '@/types/record';
 
 /**
  * What the running question says of an answer or a draft from an earlier content version. It goes by the question's own signed
@@ -7,8 +8,12 @@ import type { AnswerKey, ContentQuestion, QuestionText } from '@/types/content';
  * only the content says which do not. Pure, with no server import: the decision form uses it in the browser.
  */
 
-/** The texts whose change gives an answer of `status` from version `semver` another meaning; empty when the question asked the same. */
-export function askedOtherwise(now: Pick<ContentQuestion, 'askedOtherwise'>, semver: string, status: AnswerKey): QuestionText[] {
+/**
+ * The texts whose change gives an answer of `status` from version `semver` another meaning; empty when the question asked the same,
+ * and for a withdrawal or the personal data question's answer, which have no status an entry could hold.
+ */
+export function askedOtherwise(now: Pick<ContentQuestion, 'askedOtherwise'>, semver: string, status: StoredDecisionStatus | null): QuestionText[] {
+  if (status === null || status === 'withdrawn') return [];
   const holding = (now.askedOtherwise ?? []).filter((e) => e.in.includes(semver) && (e.answers === undefined || e.answers.includes(status)));
   return [...new Set(holding.flatMap((e) => e.changed))];
 }
@@ -21,6 +26,16 @@ export function questionText(q: Pick<ContentQuestion, 'text' | 'answerLabels' | 
   if (name === 'text') return q.text;
   const [field, status] = name.split('.') as ['answerLabels' | 'answerPrompts', AnswerKey];
   return field === 'answerLabels' ? answerLabel(q, status) : answerPrompt(q, status);
+}
+
+/**
+ * The question whose sentences speak of an answer: today's (`now`), unless it asks something else of that answer; then the one of
+ * the version the answer was given under (`then`), so a gap nobody was asked about is never said to be the team's.
+ */
+export function questionOfAnswer<Q extends Pick<ContentQuestion, 'askedOtherwise'>>(
+  now: Q | undefined, then: Q | undefined, semver: string, status: StoredDecisionStatus | null,
+): Q | undefined {
+  return now !== undefined && then !== undefined && askedOtherwise(now, semver, status).length > 0 ? then : now;
 }
 
 /**

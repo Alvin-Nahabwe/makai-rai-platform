@@ -20,7 +20,7 @@ export const STAGE_FILTERS: readonly StageFilter[] = ['all', 'no_decision', 'sho
 
 export interface StageRow {
   questionId: string; questionType: LoadedQuestion['type']; text: string; moduleId: string; moduleTitle: string; statusText: string; versionNumber: number | null;
-  declaredDate: DeclaredDate | null; openFindings: number; changedSinceSeal: boolean; reworded: boolean; inPlace: { n: number; of: number } | null;
+  declaredDate: DeclaredDate | null; openFindings: number; changedSinceSeal: boolean; reworded: boolean; /** The question asks something else since the decision (`questionsAskedOtherwise`); set only then. */ questionChanged?: true; inPlace: { n: number; of: number } | null;
   /** The kind of status, which the filters count: no decision, a shortfall, done, not applicable, the gate answered. */
   kind: 'none' | 'shortfall' | 'done' | 'not_applicable' | 'scope' | 'not_applicable_by_gate';
   evidenceCount: number;
@@ -67,6 +67,8 @@ export function buildStageRows(i: {
   openFindingsByQuestion: ReadonlyMap<string, number>; changed: readonly string[]; reworded: readonly string[];
   /** The questions answered under another content version, as that version words them (`answeredQuestions`). */
   answered?: ReadonlyMap<string, Pick<LoadedQuestion, 'options'>>;
+  /** The questions that ask something else since their decision. */
+  askedOtherwise?: readonly string[];
 }): StageRow[] {
   return i.questions.map((q) => {
     const v = i.current.get(q.id) ?? null;
@@ -85,6 +87,7 @@ export function buildStageRows(i: {
       questionId: q.id, questionType: q.type, text: q.text, moduleId: q.moduleId, moduleTitle: q.moduleTitle, statusText, kind,
       versionNumber: v?.versionNumber ?? null, declaredDate: decided?.declaredDate ?? null,
       openFindings: i.openFindingsByQuestion.get(q.id) ?? 0, changedSinceSeal: i.changed.includes(q.id), reworded: i.reworded.includes(q.id),
+      ...(i.askedOtherwise?.includes(q.id) === true && { questionChanged: true as const }),
       inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: (i.answered?.get(q.id) ?? q).options?.length ?? 0 } : null,
       evidenceCount: decided?.evidence.length ?? 0,
     };
@@ -99,7 +102,7 @@ export function rowMatches(r: StageRow, f: StageFilter, drafts: ReadonlySet<stri
     case 'shortfalls': return r.kind === 'shortfall';
     case 'done_without_evidence': return r.kind === 'done' && r.evidenceCount === 0;
     case 'changed_since_seal': return r.changedSinceSeal;
-    case 'reworded': return r.reworded;
+    case 'reworded': return r.reworded || r.questionChanged === true;
     case 'drafts': return drafts.has(r.questionId);
   }
 }

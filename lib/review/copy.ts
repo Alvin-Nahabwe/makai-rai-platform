@@ -94,7 +94,7 @@ export const REVIEW_COPY = Object.freeze({
     openMitigations: (n: number): string => `Open mitigations: ${n}`,
     evidence: (files: string, links: string): string => `Evidence: ${files} and ${links}. For a link, the platform keeps the web address, not the page it opens.`,
     enteredBy: (people: string): string => `Decisions entered by ${people}`,
-    reworded: (n: number): string => `Good practice changed since the decision: ${n}`,
+    reworded: (n: number): string => `Question or good practice changed since the decision: ${n}`,
     sealingAs: (name: string, role: string): string => `You are sealing as ${name} (${role})`,
     noDecision: (n: number): string => `Questions with no decision (${n})`,
   }),

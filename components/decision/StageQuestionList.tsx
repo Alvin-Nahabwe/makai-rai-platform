@@ -118,6 +118,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       !column && r.inPlace !== null ? L.row.inPlace(r.inPlace.n, r.inPlace.of) : null,
       r.openFindings > 0 ? L.row.openFindings(r.openFindings) : null,
       r.changedSinceSeal ? L.row.changedSinceSeal(p.sealNumber) : null,
+      r.questionChanged === true ? L.row.questionChanged : null,
       r.reworded ? L.row.reworded : null,
       d !== undefined ? draftWords(mark, d.keptUntil) : null,
     ].filter((part) => part !== null);

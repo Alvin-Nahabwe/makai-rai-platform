@@ -1,5 +1,6 @@
 import { loadContent } from '@/lib/content/loader';
 import { practiceChanged } from '@/lib/question/answerWords';
+import { askedOtherwise } from '@/lib/question/changedSince';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
 
@@ -50,4 +51,12 @@ export function rewordedQuestionIds(
     if (now !== undefined && isReworded(then, (current.get(questionId) as DecisionVersionView).content.semver, now)) ids.push(questionId);
   }
   return ids.sort();
+}
+
+/** The questions that ask something else since their current decision, by the running content's own list, in question id order. */
+export function questionsAskedOtherwise(current: ReadonlyMap<string, DecisionVersionView>, running: LoadedContent): string[] {
+  return [...current].filter(([questionId, v]) => {
+    const now = running.questions.get(questionId);
+    return now !== undefined && askedOtherwise(now, v.content.semver, v.status).length > 0;
+  }).map(([questionId]) => questionId).sort();
 }

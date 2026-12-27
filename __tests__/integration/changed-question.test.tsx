@@ -9,23 +9,32 @@ import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision } from '@/lib/data/decisions';
 import { parseSaveDecisionRequest } from '@/lib/decision/parse';
 import { loadFindingPage, loadFindingsPage } from '@/lib/findings/pageData';
+import { runningContent } from '@/lib/content/loader';
+import { sealPreview } from '@/lib/data/reviews';
+import { previewDocument, readDraftRecord } from '@/lib/data/documents';
+import { withOrg } from '@/lib/data/tenant';
+import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { rowMatches } from '@/lib/question/stageList';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
-import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { sealFixture } from '../helpers/sealFixture';
+import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
  * Answers given under an earlier content version, read while the running version words the same question differently.
- * `changed` holds what 0.0.3-fixture says of a question here, on top of its files; 0.0.2-fixture stays as its files say, so an
- * answer stored under it is an answer given before the change.
+ * `change` sets what 0.0.3-fixture says of a question here, on top of its files, and `before` what 0.0.2-fixture said, so an answer
+ * stored under 0.0.2-fixture is an answer given before the change.
  */
-const changed = vi.hoisted(() => ({ questions: {} as Record<string, object> }));
+const changed = vi.hoisted(() => ({ questions: {} as Record<string, object>, earlier: {} as Record<string, object> }));
 vi.mock('@/lib/content/loader', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/content/loader')>();
   const patch = (c: LoadedContent): LoadedContent => (c.semver !== '0.0.3-fixture' ? c
     : { ...c, questions: new Map([...c.questions].map(([id, q]) => [id, { ...q, ...changed.questions[id] }])) });
+  const patchEarlier = (c: LoadedContent): LoadedContent => (c.semver !== '0.0.2-fixture' ? patch(c)
+    : { ...c, questions: new Map([...c.questions].map(([id, q]) => [id, { ...q, ...changed.earlier[id] }])) });
   return {
     ...real,
-    loadContent: (semver: Parameters<typeof real.loadContent>[0]) => patch(real.loadContent(semver)),
+    loadContent: (semver: Parameters<typeof real.loadContent>[0]) => patchEarlier(real.loadContent(semver)),
     runningContent: () => patch(real.runningContent()),
   };
 });
@@ -44,6 +53,7 @@ let project: { id: string };
 const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
 const identity = () => ({ userId: fx.members.owner.userId } as Identity);
 const change = (id: string, q: Partial<ContentQuestion>) => { changed.questions[id] = q; };
+const before = (id: string, q: Partial<ContentQuestion>) => { changed.earlier[id] = q; };
 
 async function decide(questionId: string, status: 'partly' | 'not_yet' | 'done', options: string[] = []) {
   const base = await testDb.decisionVersion.count({ where: { projectId: project.id, questionId } });
@@ -67,6 +77,7 @@ const pageOf = async (role: OrgRole, questionId: string) => renderToStaticMarkup
 
 beforeEach(async () => {
   changed.questions = {};
+  changed.earlier = {};
   await resetDb();
   await switchContent('0.0.2-fixture');
   await switchContent('0.0.3-fixture');
@@ -125,11 +136,11 @@ describe('a finding says an earlier answer in the words it was given in', () => 
   });
 
   it('what is not ticked is what the earlier version listed: no later option, no later name', async () => {
-    const before = ['Historical bias', 'Population bias', 'Sampling/generalization bias', 'Labeling bias', 'Survey bias', 'Survivorship bias', 'Measurement bias', 'Exclusion bias'];
+    const options = ['Historical bias', 'Population bias', 'Sampling/generalization bias', 'Labeling bias', 'Survey bias', 'Survivorship bias', 'Measurement bias', 'Exclusion bias'];
     await decide('Q-PP-17', 'partly', ['Historical bias']);
     await answeredBefore('Q-PP-17', 'partly', ['Historical bias', 'Population bias']);
-    change('Q-PP-17', { options: ['Bias from history', ...before.slice(1), 'A new kind of bias'] });
-    expect((await line('PP-02', 'Q-PP-17')).unticked).toEqual(before.slice(2));
+    change('Q-PP-17', { options: ['Bias from history', ...options.slice(1), 'A new kind of bias'] });
+    expect((await line('PP-02', 'Q-PP-17')).unticked).toEqual(options.slice(2));
   });
 
   it('a person who may only read the question sees the label the answer was given under', async () => {
@@ -143,5 +154,115 @@ describe('a finding says an earlier answer in the words it was given in', () => 
     await answeredBefore('Q-PP-17', 'partly', ['Historical bias', 'Population bias']);
     change('Q-PP-17', { options: ['Bias from history', 'Population bias', 'A new kind of bias'] });
     expect((await stagePage('viewer')).rows.find((r) => r.questionId === 'Q-PP-17')!.inPlace).toEqual({ n: 2, of: 8 });
+  });
+});
+
+describe('a question that asks something else since, by its own list', () => {
+  const Q = 'Q-PP-04';
+  const NOW = { text: 'Did you check every group and say what you left out?', gapSentence: 'The team has not checked every group and said what it left out.' };
+  const EVERY = { askedOtherwise: [{ in: ['0.0.2-fixture'], changed: ['text' as const] }] };
+  const EARLIER_TEXT = /^Have you assessed how the AI system might affect protected or vulnerable groups/;
+  const list = async () => loadFindingsPage(ctxFor(fx, 'owner'), identity(), { projectId: project.id, stage: null, raise: null });
+  const earlierFinding = async (status: 'partly' | 'not_yet') => {
+    const v = await answeredBefore(Q, status);
+    return addFinding(fx, project.id, { stage, source: 'shortfall', questionId: Q, decisionVersionId: v.id });
+  };
+
+  it('a line keeps the question the answer was given to: that version\'s gap sentence, or its question where it had none', async () => {
+    await decide(Q, 'partly');
+    await answeredBefore(Q, 'partly');
+    change(Q, { ...NOW, ...EVERY });
+    expect(await line('PP-03', Q)).toMatchObject({ gapSentence: null, questionText: expect.stringMatching(EARLIER_TEXT) });
+    before(Q, { gapSentence: 'The team has not assessed the effect on groups.' });
+    expect((await line('PP-03', Q)).gapSentence).toBe('The team has not assessed the effect on groups.');
+  });
+
+  it('a line reads as today where no entry holds its answer, and once the question is answered again', async () => {
+    await decide(Q, 'partly');
+    await answeredBefore(Q, 'partly');
+    change(Q, { ...NOW, askedOtherwise: [{ in: ['0.0.2-fixture'], answers: ['done'], changed: ['answerLabels.done'] }] });
+    expect((await line('PP-03', Q)).gapSentence).toBe(NOW.gapSentence);
+    change(Q, { ...NOW, ...EVERY });
+    await decide(Q, 'not_yet');
+    expect((await line('PP-03', Q)).gapSentence).toBe(NOW.gapSentence);
+  });
+
+  it('an earlier finding keeps it too: in the list, on its own page, and on the page of its area', async () => {
+    const f = await earlierFinding('partly');
+    await decide('Q-PP-11', 'partly');
+    before(Q, { gapSentence: 'The team has not assessed the effect on groups.' });
+    change(Q, { ...NOW, ...EVERY });
+    const own = async () => loadFindingPage(ctxFor(fx, 'owner'), identity(), { projectId: project.id, findingId: f.id });
+    const listed = async () => (await list()).stages.flatMap((g) => [...g.noMitigation, ...g.overdue, ...g.other]).find((i) => i.id === f.id);
+    expect((await own()).gapSentence).toBe('The team has not assessed the effect on groups.');
+    expect((await listed())!.gapSentence).toBe('The team has not assessed the effect on groups.');
+    expect((await findingPage('PP-03')).areaEarlier.map((e) => e.gapSentence)).toEqual(['The team has not assessed the effect on groups.']);
+    change(Q, NOW);
+    expect((await own()).gapSentence).toBe(NOW.gapSentence);
+    expect((await listed())!.gapSentence).toBe(NOW.gapSentence);
+  });
+
+  it('the working report titles both kinds of item the same way', async () => {
+    await earlierFinding('partly');
+    before(Q, { gapSentence: 'The team has not assessed the effect on groups.' });
+    const titles = async () => {
+      const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, project.id, actor('owner')), { isolationLevel: 'RepeatableRead' });
+      return buildWorkingReportSummary(record, runningContent()).nextSteps.flatMap((g) => g.items).map((i) => i.title).join(' | ');
+    };
+    change(Q, { ...NOW, ...EVERY });
+    expect(await titles()).toBe('Earlier finding: The team has not assessed the effect on groups.');
+    change(Q, NOW);
+    expect(await titles()).toBe(`Earlier finding: ${NOW.gapSentence}`);
+  });
+
+  it('a data card drafted from an older answer states the gap that answer left, not one nobody was asked about', async () => {
+    await decide(Q, 'partly');
+    await answeredBefore(Q, 'partly');
+    before(Q, { gapSentence: 'The team has not assessed the effect on groups.' });
+    const review = await addStageReview(fx, project.id, { stage });
+    const seal = await sealFixture(fx, review.id, { projectId: project.id });
+    const card = async () => (await previewDocument(ctxFor(fx, 'owner'), actor('owner'), { projectId: project.id, reviewId: review.id, sealId: seal.id, documentType: 'data_card', typedFields: {} })).text;
+    change(Q, NOW);
+    expect(await card()).toContain(NOW.gapSentence);
+    change(Q, { ...NOW, ...EVERY });
+    expect(await card()).toContain('The team has not assessed the effect on groups.');
+    expect(await card()).not.toContain(NOW.gapSentence);
+  });
+
+  it('the question page says so, with each earlier text by its name, for an answer the list names and for no other', async () => {
+    await answeredBefore(Q, 'partly');
+    before(Q, { answerPrompts: { done: 'd', partly: 'p', not_yet: 'n', not_applicable: 'Say why no group is affected.' } });
+    change(Q, { ...NOW, askedOtherwise: [{ in: ['0.0.2-fixture'], answers: ['partly'], changed: ['text', 'answerLabels.partly', 'answerPrompts.not_applicable'] }] });
+    const mark = async (role: OrgRole) => /<div data-question-changed[^>]*>.*?<\/details><\/div>/.exec(await pageOf(role, Q))?.[0].replace(/<\/(p|summary)>/g, '\n').replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'").trim().split('\n');
+    expect(await mark('owner')).toEqual([
+      "This question changed after your team's decision. Check that the answer still fits.", 'See what it said before',
+      expect.stringMatching(/^Question: Have you assessed how/), 'Answer Partly: Partly', 'Help for Not applicable: Say why no group is affected.',
+    ]);
+    expect((await mark('viewer'))![0]).toBe("This question changed after your team's decision.");
+    await answeredBefore(Q, 'done');
+    expect(await mark('owner')).toBeUndefined();
+  });
+
+  it('the stage list marks the question and its good practice apart, and one filter holds both', async () => {
+    await answeredBefore(Q, 'partly');
+    await answeredBefore('Q-PP-17', 'partly');
+    change(Q, { ...NOW, ...EVERY });
+    change('Q-PP-17', { expectedPractice: 'Another practice.' });
+    const { rows } = await stagePage('viewer');
+    const row = (id: string) => rows.find((r) => r.questionId === id)!;
+    expect([row(Q).questionChanged, row(Q).reworded]).toEqual([true, false]);
+    expect([row('Q-PP-17').questionChanged, row('Q-PP-17').reworded]).toEqual([undefined, true]);
+    expect(rows.filter((r) => rowMatches(r, 'reworded', new Set())).map((r) => r.questionId)).toEqual([Q, 'Q-PP-17']);
+  });
+
+  it('the count before a seal takes an answer once, whichever of the two changed', async () => {
+    const review = await addStageReview(fx, project.id, { stage });
+    const count = async () => (await sealPreview(ctxFor(fx, 'owner'), actor('owner'), review.id)).rewordedSinceDecision;
+    await answeredBefore(Q, 'partly');
+    expect(await count()).toBe(0);
+    change(Q, { ...NOW, ...EVERY });
+    expect(await count()).toBe(1);
+    change(Q, { ...NOW, ...EVERY, expectedPractice: 'Another practice.' });
+    expect(await count()).toBe(1);
   });
 });

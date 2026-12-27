@@ -7,7 +7,7 @@ import { stageFollowUpCounts } from '@/lib/data/followup';
 import { eatDate } from '@/lib/followup/overdue';
 import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { stagesThatApply } from '@/lib/project/applicability';
-import { answeredQuestions, rewordedQuestionIds } from '@/lib/question/reworded';
+import { answeredQuestions, questionsAskedOtherwise, rewordedQuestionIds } from '@/lib/question/reworded';
 import { buildStageRows, type StageRow } from '@/lib/question/stageList';
 import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
 import { markKindOf } from '@/lib/ui/marks';
@@ -72,6 +72,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   const rows = buildStageRows({
     questions: questionsInStage(running, stage), current, gate, openFindingsByQuestion: open,
     changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running), answered: answeredQuestions(current, running),
+    askedOtherwise: questionsAskedOtherwise(current, running),
   });
   const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId);
   return {

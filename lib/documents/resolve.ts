@@ -1,5 +1,6 @@
 import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, DecisionVersionRow, DocumentType, OutsideRole, ScopeAnswer, Stage, UtcInstant } from '@/types/record';
+import { questionOfAnswer } from '@/lib/question/changedSince';
 import { STAGES } from '@/types/record';
 import type {
   AcceptedRiskView, ContentRef, DeciderView, ErasedMark, EvidenceItemView, FindingEventView, FindingView, MitigationVersionView, UserRef,
@@ -580,6 +581,20 @@ function raisedGap(l: SealedLine): string {
 }
 
 /**
+ * A line's gap sentence on a card: the layout's (`lineWording`), unless its question asks something else since the sealed answer
+ * (`questionOfAnswer`); then the one of the version that answer was given under, or of the raising version where that one has none.
+ */
+function sealedGap(l: SealedLine, w: { gap: string }, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot): string {
+  const d = sealed.decisions.get(l.questionId);
+  const now = layout?.questions.get(l.questionId);
+  if (d === undefined || now === undefined) return w.gap;
+  const own = snap.contents.get(d.row.contentVersionId);
+  if (own === undefined) throw new Error(`documents: content ${d.row.contentVersionId} of ${d.row.id} is not in the record`);
+  const words = questionOfAnswer(now, own.questions.get(l.questionId), own.semver, d.row.status);
+  return words === now ? w.gap : words?.gapSentence ?? raisedGap(l);
+}
+
+/**
  * The lines an area finding prints under it, in the wording content's question order: the
  * mitigation plan prints every line with the gap as it was raised (`raisedGap`), its answer at sealing (or its status, where the answer
  * has no label) and its tier; the cards print the short lines' gap sentences only. Every line is worded (`lineWording`), with or without
@@ -594,7 +609,7 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
     (l.status === 'in_place' && l.answer === null && sealed.derived.has(l.questionId) ? GATE_DERIVED_NA : LINE_STATUS_WORD[l.status]);
   return own.filter(({ l }) => all || l.status === 'short').map(({ l, w }) => (all
     ? areaLineText(l.questionId, raisedGap(l), l.answer, statusWord(l), TIER_WORD[w.tier])
-    : shortLineText(w.gap)));
+    : shortLineText(sealedGap(l, w, sealed, layout, snap))));
 }
 
 /**

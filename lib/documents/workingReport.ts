@@ -9,6 +9,7 @@ import { loadResources } from '@/lib/content/resources';
 import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup,
 } from '@/lib/content/suggestions';
+import { questionOfAnswer } from '@/lib/question/changedSince';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { FindingIntegrityError, areaTier, controlCoverage } from '@/lib/findings/lines';
@@ -129,6 +130,12 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const questionTextOf = (f: SealedFinding['finding'], saved: LoadedQuestion | undefined): string | null =>
     f.questionId === null ? null : saved?.text ?? content.questions.get(f.questionId)?.text ?? r.recordedQuestionWords.get(f.id) ?? null;
 
+  /** The question whose gap sentence titles an item: today's, unless it asks something else since the answer (`questionOfAnswer`). */
+  const titledBy = (questionId: string, d: SealedDecision | undefined): LoadedQuestion | undefined => {
+    const now = content.questions.get(questionId);
+    return d === undefined ? now : questionOfAnswer(now, ownQuestion(d), (r.contents.get(d.row.contentVersionId) as LoadedContent).semver, d.row.status);
+  };
+
   type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
   const open: Placed[] = [];
   // With content that uses area findings, items sit under their area (an area finding's short lines, its
@@ -177,7 +184,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             const saved = decision === undefined ? undefined : ownQuestion(decision);
             const status = decision?.row.status ?? null;
             // The gap sentence; content without one shows the line's question instead, never the area's name again.
-            const lineTitle = content.questions.get(l.questionId)?.gapSentence ?? content.questions.get(l.questionId)?.text ?? saved?.text;
+            const words = titledBy(l.questionId, decision);
+            const lineTitle = words?.gapSentence ?? words?.text ?? saved?.text;
             if (lineTitle === undefined) throw new FindingIntegrityError(`workingReport: line ${l.id} of ${l.questionId}: no content words it`);
             const coverage = coverageOf(l);
             open.push({
@@ -215,7 +223,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       if (placed !== null) countQuestion(areaId, f.questionId);
       const saved = decision === undefined ? undefined : ownQuestion(decision);
       // With area findings an earlier finding reads as its question's gap sentence, in place of the question text.
-      const gapSentence = placed !== null && f.questionId !== null ? content.questions.get(f.questionId)?.gapSentence : undefined;
+      const gapSentence = placed !== null && f.questionId !== null ? titledBy(f.questionId, decision)?.gapSentence : undefined;
       const words = gapSentence !== undefined ? null : questionTextOf(f, saved);
       const title = gapSentence !== undefined ? earlierFindingTitle(gapSentence) : findingTitle(f, stage, snapOf(st));
       const questionOrder = known ? (content.questions.get(f.questionId as string) as LoadedQuestion).order : Number.MAX_SAFE_INTEGER;

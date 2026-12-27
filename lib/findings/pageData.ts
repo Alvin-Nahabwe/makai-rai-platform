@@ -2,6 +2,7 @@ import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { FindingIntegrityError, areaControls, areaTier, controlChoice, controlCoverage, placeEarlierFinding, type ControlCoverage } from '@/lib/findings/lines';
 import { usesAreaFindings } from '@/lib/content/findingFields';
+import { questionOfAnswer } from '@/lib/question/changedSince';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { loadRecords } from '@/lib/data/findingRecords';
@@ -42,13 +43,14 @@ export interface RaiseFormData {
 }
 
 /**
- * One line on S-14 or S-15: an area finding's question with its gap sentence and tier in running content (null
+ * One line on S-14 or S-15: an area finding's question with its gap sentence and tier in running content, or, when the question
+ * asks something else since the current answer, with that answer's own sentence (`wordsOfLine`) (null
  * for a question running content no longer holds, `removed`, shown under "Question removed"), the question's current answer and
  * the line's live status.
  */
 export interface LineItem {
   questionId: string; gapSentence: string | null; tier: FindingTier | null; removed: boolean;
-  /** The question's text in running content, shown when a live question has no gap sentence; null when removed. */
+  /** The question's text, from the content `gapSentence` is read from, shown when a live question has no gap sentence; null when removed. */
   questionText: string | null;
   answer: StoredDecisionStatus | null; status: LineState['status'];
   /** The current answer in the question's own words in the content version it was given under (S-14 and S-15 print it); null with no answer. */
@@ -191,6 +193,17 @@ function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' |
   }
 }
 
+/** The question that words a line: running content's, unless it asks something else since the line's current answer (`questionOfAnswer`). */
+const wordsOfLine = (l: Pick<LineState, 'questionId' | 'currentSemver' | 'currentStatus'>, running: LoadedContent): LoadedQuestion | undefined =>
+  questionOfAnswer(running.questions.get(l.questionId), answeredQuestionOf(l), l.currentSemver, l.currentStatus);
+
+/** An earlier finding's gap sentence, from its one line (`wordsOfLine`): its heading, and the words of every link to it. */
+function earlierGap(questionId: string, states: readonly LineState[], running: LoadedContent): string | null {
+  const l = states.find((s) => s.questionId === questionId);
+  if (l === undefined) throw new FindingIntegrityError(`findings page: the earlier finding of ${questionId} has no live line`);
+  return wordsOfLine(l, running)?.gapSentence ?? null;
+}
+
 /** Where a finding shows and sorts, from its view, its live lines and running content. */
 type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded' | 'gapSentence' | 'coverage'> & { areaOrder: number };
 
@@ -208,8 +221,9 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         const l = byQuestion.get(questionId);
         if (l === undefined) throw new FindingIntegrityError(`findings page: line of ${questionId} on ${f.id} has no live status`);
         const q = running.questions.get(questionId);
+        const words = wordsOfLine(l, running);
         return {
-          questionId, gapSentence: q?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, questionText: q?.text ?? null,
+          questionId, gapSentence: words?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, questionText: words?.text ?? null,
           answer: l.currentStatus, status: l.status,
           answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, answeredQuestionOf(l)), noControlCovers: q?.noControlCovers === true, unticked: null,
         };
@@ -239,7 +253,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         shortLines: f.state === 'open' && states.some((l) => l.status === 'short') ? 1 : 0,
         // Closed history folds; an acceptance due to be looked at again asks for action, so it does not.
         folded: !lookAgain && (f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk'), areaOrder: areaOrder(area?.id ?? null),
-        gapSentence: areas && !removed ? running.questions.get(f.questionId)?.gapSentence ?? null : null,
+        gapSentence: areas && !removed ? earlierGap(f.questionId, states, running) : null,
         coverage: controlCoverage(f, running, []),
       };
     }
@@ -254,11 +268,11 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
 }
 
 /**
- * Whose live lines S-14 and S-15 read: every area finding, and an earlier finding while open and only under content that uses
- * area findings (its one short line orders S-14 then; no statement added on earlier content).
+ * Whose live lines S-14 and S-15 read: every area finding, and an earlier finding only under content that uses area findings (its
+ * line gives its gap sentence, and orders S-14 while it is open; no statement added on earlier content).
  */
-const needsLines = (f: Pick<FindingView, 'source' | 'state'>, running: LoadedContent): boolean =>
-  f.source === 'area' || (f.source === 'shortfall' && f.state === 'open' && usesAreaFindings(running));
+const needsLines = (f: Pick<FindingView, 'source'>, running: LoadedContent): boolean =>
+  f.source === 'area' || (f.source === 'shortfall' && usesAreaFindings(running));
 
 type ClosingInfo = { reason: 'decision_done' | 'decision_withdrawn' | 'gate_no'; decisionVersionId: string } | { reason: 'area_in_place'; lines: AreaLineRef[] };
 
@@ -565,7 +579,7 @@ export interface FindingPageData {
  */
 async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running: LoadedContent): Promise<FindingPageData['areaEarlier']> {
   if (detail.source !== 'area' || !usesAreaFindings(running)) return [];
-  return withOrg(ctx, async (tx) => {
+  const { placed, versions } = await withOrg(ctx, async (tx) => {
     const placed = (await loadRecords(tx, { projectId: detail.projectId, stage: detail.stage, source: 'shortfall' })).filter((r) => {
       const q = r.finding.questionId;
       if (q === null) throw new FindingIntegrityError(`findings page: shortfall finding ${r.finding.id} names no question`);
@@ -573,14 +587,15 @@ async function earlierInArea(ctx: OrgContext, detail: FindingDetailView, running
       const place = placeEarlierFinding(q, running);
       return place.kind === 'area' && place.areaId === detail.riskArea;
     });
-    const versions = await versionsOf(tx, placed.map((r) => r.finding.decisionVersionId));
-    return placed.map(({ finding: f, state }) => ({
-      findingId: f.id, state,
-      title: titleOf({ ...f, source: 'shortfall' }, f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId)),
-      // The words that head its own page (as S-14's link reads).
-      gapSentence: running.questions.get(f.questionId as string)?.gapSentence ?? null,
-    }));
+    return { placed, versions: await versionsOf(tx, placed.map((r) => r.finding.decisionVersionId)) };
   });
+  const states = await findingLineStates(ctx, detail.projectId, placed.map(({ finding: f }) => ({ ...f, source: 'shortfall' as const })));
+  return placed.map(({ finding: f, state }) => ({
+    findingId: f.id, state,
+    title: titleOf({ ...f, source: 'shortfall' }, f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId)),
+    // The words that head its own page (as S-14's link reads).
+    gapSentence: earlierGap(f.questionId as string, states.get(f.id) ?? [], running),
+  }));
 }
 
 /**
@@ -648,7 +663,7 @@ export async function loadFindingPage(
   const closing = toClose !== null && isShortfallClosure(toClose) ? toClose : undefined;
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
-  const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, detail.source === 'area' ? [detail] : []), earlierInArea(ctx, detail, running)]);
+  const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, needsLines(detail, running) ? [detail] : []), earlierInArea(ctx, detail, running)]);
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
   const lines = await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {

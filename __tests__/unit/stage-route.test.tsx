@@ -247,7 +247,7 @@ describe('All questions: the Show filter', () => {
     const labels = (h: string) => [...h.matchAll(/<input type="radio" name="show"[^>]*value="([a-z_]+)"[^>]*\/>([^<]*)<\/label>/g)].map((m) => [m[1], m[2]]);
     expect(labels(render(data(ROWS)))).toEqual([
       ['all', ' All 5'], ['no_decision', ' No decision 1'], ['shortfalls', ' Partly or not yet 1'], ['done_without_evidence', ' Done, no evidence attached 1'],
-      ['reworded', ' Good practice changed since the decision 1'], ['drafts', ' Unsaved changes in this browser '],
+      ['reworded', ' Question or good practice changed since the decision 1'], ['drafts', ' Unsaved changes in this browser '],
     ]);
     const sealed = labels(render(data(ROWS, { changed: { sealNumber: 2, changedQuestions: ['Q-PP-16'], changedFindings: [] } })));
     expect(sealed.map((l) => l[0])).toContain('changed_since_seal');
