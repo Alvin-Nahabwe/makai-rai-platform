@@ -124,8 +124,12 @@ export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'cont
   return { ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
 }
 
-/** The draft once its answer is saved: the person has checked it against today's question, so it no longer says what changed. */
-export function answerSaved(d: DecisionDraft): DecisionDraft {
+/**
+ * The draft once `sent` is saved: the person has checked it against today's question, so it no longer says what changed. When the
+ * questions changed while the save was out, what `adoptDraft` found then is about the new ones and stays.
+ */
+export function answerSaved(d: DecisionDraft, sent: Pick<DecisionDraft, 'contentSemver'>): DecisionDraft {
+  if (d.contentSemver !== sent.contentSemver) return d;
   const saved = { ...d };
   delete saved.sinceTyped;
   return saved;

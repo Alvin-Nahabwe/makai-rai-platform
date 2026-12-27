@@ -68,8 +68,12 @@ describe('adoptDraft: a draft typed under another version', () => {
   it('is gone once the answer is saved, and the rest of the draft stays', () => {
     const { sinceTyped, ...rest } = adoptDraft(typed(), DATA, true);
     expect(sinceTyped).toBeDefined();
-    expect(answerSaved({ ...rest, sinceTyped })).toStrictEqual(rest);
-    expect(answerSaved(rest)).toStrictEqual(rest);
+    expect(answerSaved({ ...rest, sinceTyped }, rest)).toStrictEqual(rest);
+    expect(answerSaved(rest, rest)).toStrictEqual(rest);
+  });
+  it('keeps it when the questions changed while the answer was out: the save was of the earlier question', () => {
+    const typedOn = adoptDraft(typed(), DATA, true);
+    expect(answerSaved(typedOn, typed())).toStrictEqual(typedOn);
   });
   it('adds to it when the questions change once more', () => {
     const again = { ...DATA, contentSemver: '3.0.0', runningQuestion: question({ options: ['Calibration'], practiceSameAs: ['1.0.0', '2.0.0'] }) } as QuestionPanelData;

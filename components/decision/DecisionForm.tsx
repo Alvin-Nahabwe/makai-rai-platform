@@ -503,19 +503,19 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (found === null) return;
     const kept = restoreDraft(found.value, data, t, isStamped(found));
     if (kept === null) return;
-    const restored = adoptDraft(kept, data, true);
-    setValue(restored);
+    // As it was typed: the next render adopts it to the questions on screen (above).
+    setValue(kept);
     setTypedSinceCurrent(true);
     setBase(found.baseVersionNumber);
     setRetry(found.retry);
     setDraftSavedAt(found.savedAt);
-    setRestoredNotUploaded(restored.notUploaded);
+    setRestoredNotUploaded(kept.notUploaded);
     setRestoredPressed(found.savePressedAt !== null);
     // The evidence block shows the restored ids it can name: those of the current version still in the answer.
-    const carried = (data.current?.evidence ?? []).filter((e) => restored.evidenceIds.includes(e.id));
+    const carried = (data.current?.evidence ?? []).filter((e) => kept.evidenceIds.includes(e.id));
     setEvidenceInitial(carried);
     setEvidenceItems(carried);
-    setExtraEvidenceIds(restored.evidenceIds.filter((id) => !carried.some((e) => e.id === id)));
+    setExtraEvidenceIds(kept.evidenceIds.filter((id) => !carried.some((e) => e.id === id)));
     setEvidenceKey(`${data.current?.id ?? 'none'}:restored`);
     if (found.baseVersionNumber !== currentNumber && data.current !== null) { setNewest(data.current); setConflictOpen(true); setHeldOwnVersion(true); }
     // Read once on open, for this question's key: the page gives the form a key per question.
@@ -728,7 +728,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       named(outcome.body);
       setHeldOwnVersion(false);
       setRetry(NO_RETRY);
-      latest.current = { value: answerSaved(latest.current.value), base: saved, retry: NO_RETRY };
+      latest.current = { value: answerSaved(latest.current.value, d), base: saved, retry: NO_RETRY };
       setValue(latest.current.value);
       setLeftOut(omitted);
       setConflictOpen(false);
@@ -773,8 +773,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     }
     // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself.
     if (outcome.kind === 'not_saved' && !auto) pendingAuto.current = { state: id.state, omitted };
-    // Whether this browser holds the answer now, which the state of this render cannot say: it is from before the request.
-    let kept = !storageUnavailable;
+    // Whether this browser holds the refused answer now: the state of this render cannot say, it is from before the request.
+    let kept = false;
     if (outcome.kind === 'rejected' && outcome.status !== 401) {
       // A refusal reached the server and was answered: the answer was not pressed into a pending save, so S-11 and a
       // reload do not offer it as one. After request_id_reused the next press must not send the same id (UX-27).
@@ -811,7 +811,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       }
     }
     setStatus(next);
-  }, [data, key, keep, router, leaveHeldLink, stageHref, named, storageUnavailable]);
+  }, [data, key, keep, router, leaveHeldLink, stageHref, named]);
 
   // NFR-REL-05: one automatic retry when the browser says it is online again, of the unchanged draft, same id.
   useEffect(() => {
