@@ -286,10 +286,14 @@ export function questionsInStage(c: LoadedContent, stage: Stage): LoadedQuestion
   return [...c.questions.values()].filter((q) => q.stage === stage);
 }
 
-/** The reason codes of one status, in file order (SRS 10.1.5). Throws for a status the content cannot have. */
-export function reasonCodesFor(c: LoadedContent, status: 'not_applicable' | 'not_yet'): ReasonCodeEntry[] {
-  if (!REASON_STATUSES.includes(status)) throw new Error(`reasonCodesFor: unknown status ${JSON.stringify(String(status))}`);
-  return c.reasonCodes.filter((r) => r.status === status);
+/**
+ * The words of every main reason a listed version holds, by code: the running version's, else the newest's that has it. An answer
+ * keeps the code it was saved with, so a page that names one reads this: the running version may offer it no more.
+ */
+export function reasonLabels(): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const c of [runningContent(), ...listedContents()]) for (const r of c.reasonCodes) labels[r.code] ??= r.label;
+  return labels;
 }
 
 /**

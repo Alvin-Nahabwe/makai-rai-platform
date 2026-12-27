@@ -1,5 +1,5 @@
 import type { KeptDraftProps } from '@/components/decision/KeptDraftPanel';
-import { questionApplies, runningContent } from '@/lib/content/loader';
+import { questionApplies, reasonLabels, runningContent } from '@/lib/content/loader';
 import { STATUSES } from '@/lib/decision/rules';
 import { answerLabel } from '@/lib/question/answerWords';
 import { draftFromCurrent, draftKeyFor } from '@/lib/question/draft';
@@ -30,7 +30,7 @@ export function keptDraftProps(data: QuestionPanelData): Omit<KeptDraftProps, 'f
         ...(data.current !== null && data.current.status !== 'withdrawn' ? { [data.current.content.semver]: labelsOf(data.question) } : {}),
         [data.contentSemver]: labelsOf(data.runningQuestion),
       },
-      reasonCode: Object.fromEntries(data.reasonCodes.map((c) => [c.code, c.label])),
+      reasonCode: reasonLabels(),
       person: Object.fromEntries([...people, data.viewer].map((m) => [m.userId, m.name])),
     },
   };

@@ -6,7 +6,7 @@ import { requireOrgContextFor } from '@/lib/auth/context';
 import { can } from '@/lib/authz/policy';
 import { withOrg } from '@/lib/data/tenant';
 import { listStageReviews, sealPreview } from '@/lib/data/reviews';
-import { questionsInStage, reasonCodesFor, runningContent } from '@/lib/content/loader';
+import { questionsInStage, reasonLabels, runningContent } from '@/lib/content/loader';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { SealConfirm } from '@/components/review/SealConfirm';
 import { REVIEW_COPY } from '@/lib/review/copy';
@@ -83,8 +83,7 @@ export default async function SealConfirmationPage({ params }: PageProps) {
 
   const content = runningContent();
   const preview = await sealPreview(ctx, { userId: identity.userId, role: ctx.role }, reviewId);
-  const labels = Object.fromEntries([...reasonCodesFor(content, 'not_applicable'), ...reasonCodesFor(content, 'not_yet')].map((c) => [c.code, c.label]));
-  const parts = previewParts(preview, labels);
+  const parts = previewParts(preview, reasonLabels());
   const contentLine = contentChangedLine(review.latestSeal, content.semver);
   const stageQuestions = questionsInStage(content, review.stage);
   const questionText = new Map(stageQuestions.map((q) => [q.id, q.text]));

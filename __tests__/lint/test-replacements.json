@@ -4502,5 +4502,21 @@
     "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
     "proof": "The racing save names the running content version; the race and its assertions are unchanged.",
     "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/content-loader.test.ts::FR-DEC-01 (helper): reason codes by status, in file order",
+    "replacedBy": "__tests__/unit/content-loader.test.ts::FR-CNT-01 FR-DEC-01: a reason code with an unknown status throws, so it cannot fall out of both lists",
+    "property": "Every main reason belongs to Not applicable or to Not yet, and none is lost between the two.",
+    "proof": "The function reasonCodesFor is gone: the seal page, its one caller, reads the words of every listed version. A content version whose reason has another status is refused when it loads, and the content check holds the prefix of each code to its status.",
+    "task": "step 0, held corrections, second round (owner, 27 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/content-loader.test.ts::FR-DEC-01: reasonCodesFor throws a plain error naming a status the content does not have, not an empty list",
+    "replacedBy": "__tests__/unit/content-loader.test.ts::FR-CNT-01 FR-DEC-01: a reason code with an unknown status throws, so it cannot fall out of both lists",
+    "property": "A status that the content cannot have never reads as an empty list of reasons.",
+    "proof": "The function reasonCodesFor is gone with its one caller, so nothing asks for the reasons of a status by name. The loader still refuses a reason with an unknown status.",
+    "task": "step 0, held corrections, second round (owner, 27 December 2026)"
   }
 ]
