@@ -586,12 +586,16 @@ async function virtualUser(i, ctx, s, deadline) {
     }
   }
 
-  // A save names the running content version, which the decision read gives. Setup too, and not judged here: without it the
-  // save goes out as it is, and its own answer is what the report counts.
+  // A save names the running content version, which the decision read gives. Setup too, but a seat whose read fails can save
+  // nothing: the read is counted as this seat's save, under its own status, and the seat sends no save.
   let contentSemver;
   if (only === null || only.includes('save-decision')) {
     const read = await timed(() => c.send(`${base}/questions/${question}/decision?stage=${stage}`));
     contentSemver = read.body?.contentSemver;
+    if (read.status < 200 || read.status >= 300) {
+      record(s, 'save-decision', read.status, read.ms, read.answer);
+      spent.add('save-decision');
+    }
   }
 
   while (performance.now() < deadline) {
