@@ -562,7 +562,7 @@
       "group": "Projects, stages and questions",
       "concept": "Question changed",
       "term": "Question or good practice changed",
-      "definition": "The question or its description of good practice changed after your team decided. Check that your decision still fits.",
+      "definition": "The question, its answers or its good practice changed after your team decided. Check that your decision still fits.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [

@@ -90,7 +90,7 @@ describe('carryTicks: earlier ticks in today\'s names', () => {
 
 describe('changeWords: what the question page says of an answer whose question changed', () => {
   const then = { text: 'Which other methods?', answerLabels: { done: 'All of them', partly: 'P', not_yet: 'N', not_applicable: 'NA' }, answerPrompts: { done: 'd', partly: 'p', not_yet: 'n', not_applicable: 'Say why.' } };
-  const now = { text: 'Which of these methods?', answerLabels: { ...then.answerLabels, done: 'All, written up' }, answerPrompts: { ...then.answerPrompts, not_applicable: 'Say why, or that it stays in the study.' } };
+  const now = { text: 'Which of these methods?', answerLabels: { ...then.answerLabels, done: 'All, written up', not_applicable: 'No method fits' }, answerPrompts: { ...then.answerPrompts, not_applicable: 'Say why, or that it stays in the study.' } };
   const NA = { answerPrompts: { ...then.answerPrompts } };
 
   it('says the question changed when its text did, with the earlier text: today\'s is the page\'s title', () => {
@@ -110,7 +110,7 @@ describe('changeWords: what the question page says of an answer whose question c
   it('points to another answer when that one\'s help changed', () => {
     expect(changeWords(then, now, ['answerPrompts.not_applicable'], 'not_yet')).toEqual({
       line: 'What "Not applicable" covers here changed after your team\'s decision.',
-      check: 'Your answer stands until your team saves a new one. Check whether "NA" (Not applicable) now fits better. If not, save your answer again to clear this note.',
+      check: 'Your answer stands until your team saves a new one. Check whether "No method fits" (Not applicable) now fits better. If not, save your answer again to clear this note.',
       details: ['The help for "Not applicable" said: Say why.', 'It now says: Say why, or that it stays in the study.'],
     });
   });
