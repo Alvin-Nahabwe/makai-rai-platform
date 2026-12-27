@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
-import { draftKeys, draftValues, fillValid, fixtureOrgId, openQuestion, openQuestionIn, questionPath, saveViaApi, seatOf, signInAs, waitForQuestionPage } from './helpers/session';
+import { discardMyVersion, draftKeys, draftValues, fillValid, fixtureOrgId, openQuestion, openQuestionIn, questionPath, saveViaApi, seatOf, signInAs, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
@@ -27,6 +27,20 @@ const S21_EXISTS = existsSync('app/(authenticated)/account/page.tsx');
 /** The session ends without the sign-out control, as an idle expiry does: no client code runs, so drafts stay (R-53). */
 async function signOutViaMenuKeepingDrafts(ctx: BrowserContext): Promise<void> {
   await ctx.clearCookies();
+}
+
+/** The label of Partly in the version of the questions that the next function brings: on the page once that version is. */
+const LATER_PARTLY = 'Partly, as asked later';
+
+/** From here on the page's refresh of its data brings another version of the questions, whose good practice is not the one of this version. */
+async function refreshBringsOtherQuestions(page: Page, projectId: string): Promise<void> {
+  await page.route((u) => u.pathname === questionPath(projectId, Q), async (r) => {
+    const h = r.request().headers();
+    if (h.rsc !== '1' || h['next-router-prefetch'] !== undefined) { await r.fallback(); return; }
+    const response = await r.fetch();
+    const body = (await response.text()).replaceAll(`"contentSemver":"${RUNNING_SEMVER}"`, '"contentSemver":"9.9.9"').replaceAll('"expectedPractice":', `"practiceSameAs":[],"answerLabels":{"partly":"${LATER_PARTLY}"},"expectedPractice":`);
+    await r.fulfill({ response, body });
+  });
 }
 
 test.beforeEach(async ({ page }) => { failOnDialog(page); });
@@ -154,14 +168,7 @@ test('questions that change under an open answer: the form says so in the confli
   const projectId = await openQuestion(page, 'admin', Q, baseURL!);
   const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
   await fillValid(page, { reason: 'Typed for the earlier question' });
-  // The page's refresh of its data brings another version of the questions, whose good practice is not the one of this version.
-  await page.route((u) => u.pathname === questionPath(projectId, Q), async (r) => {
-    const h = r.request().headers();
-    if (h.rsc !== '1' || h['next-router-prefetch'] !== undefined) { await r.fallback(); return; }
-    const response = await r.fetch();
-    const body = (await response.text()).replaceAll(`"contentSemver":"${RUNNING_SEMVER}"`, '"contentSemver":"9.9.9"').replaceAll('"expectedPractice":', '"practiceSameAs":[],"expectedPractice":');
-    await r.fulfill({ response, body });
-  });
+  await refreshBringsOtherQuestions(page, projectId);
   expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { reason: 'Owner saved first' })).status).toBe(201);
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   const line = page.locator('[data-changed-under]');
@@ -185,6 +192,25 @@ test('questions that change under an open answer: the form says so in the confli
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   expect((await reply).status()).toBe(201);
   await expect(line).toHaveCount(0);
+});
+
+test('an answer nobody has changed is not called out of date when the questions change under the open form', async ({ page, baseURL }) => {
+  const projectId = await openQuestion(page, 'admin', Q, baseURL!);
+  const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+  await fillValid(page, { reason: 'Mine, to be discarded' });
+  await expect.poll(async () => (await draftValues(page)).join()).toContain('Mine, to be discarded');
+  expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { reason: 'Owner saved first' })).status).toBe(201);
+  await page.reload();
+  await waitForQuestionPage(page);
+  // Discarding opens the saved answer in the form and refreshes the page.
+  await refreshBringsOtherQuestions(page, projectId);
+  await discardMyVersion(page);
+  await expect(page.getByRole('radio', { name: LATER_PARTLY })).toBeVisible({ timeout: 15_000 });
+  await expect(reason).toHaveValue('Owner saved first');
+  await reason.fill('Owner saved first, and more');
+  await expect.poll(async () => JSON.parse((await draftValues(page))[0] ?? '{}').value?.contentSemver).toBe('9.9.9');
+  expect(JSON.parse((await draftValues(page))[0]).value).not.toHaveProperty('sinceTyped');
+  await expect(page.locator('[data-changed-under]')).toHaveCount(0);
 });
 
 test('in a browser that keeps no draft, a page that is out of date says to copy the text before the reload', async ({ page, baseURL }) => {
