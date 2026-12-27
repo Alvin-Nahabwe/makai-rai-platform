@@ -267,6 +267,10 @@ describe('a question that asks something else since, by its own list', () => {
     expect(html).toContain('data-does-not-apply');
     expect(html).toContain('data-question-changed');
     expect(html).not.toContain(CHECK);
+    // Nor under the line of its good practice, when that alone changed.
+    change('Q-PP-13', { expectedPractice: 'Another practice.' });
+    expect(await pageOf('owner', 'Q-PP-13')).toContain('data-reworded');
+    expect(await times('owner', 'Q-PP-13')).toBe(0);
   });
 
   it('the question page asks a team to look at its ticks when options were renamed or added since, and only then', async () => {
