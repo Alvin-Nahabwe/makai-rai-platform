@@ -122,6 +122,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
   const changedSince = changedTexts.length === 0 ? null : changeWords(question, data.runningQuestion, changedTexts, data.current?.status ?? null);
   // What asks for something is for a person who can answer the question now.
   const canAnswer = data.canWrite && !doesNotApply;
+  const changeNote = changedSince === null || doesNotApply ? null : data.canWrite ? changedSince.check : changedSince.reader;
   const options = canAnswer ? optionChanges(data.current?.optionsInPlace ?? [], question, data.runningQuestion) : { renamed: false, added: 0 };
   const { index, total, previousId, nextId } = data.position;
   const historyHref = `${stageHref}/questions/${question.id}/history`;
@@ -164,7 +165,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
             {changedSince !== null ? (
               <div data-question-changed>
                 <p className="question-frame__changed">{changedSince.line}</p>
-                {canAnswer ? <p>{changedSince.check}</p> : null}
+                {changeNote !== null ? <p>{changeNote}</p> : null}
                 <details>
                   <summary>{Q.questionChanged.summary}</summary>
                   {changedSince.details.map((text, i) => <p key={i}>{text}</p>)}

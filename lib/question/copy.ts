@@ -79,6 +79,8 @@ export const QUESTION_COPY = Object.freeze({
     check: 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.',
     /** The other answer by its label on the form, then the shared word the line above it uses. */
     checkOther: (label: string, answer: string): string => `Your answer stands until your team saves a new one. Check whether "${label}"${label === answer ? '' : ` (${answer})`} now fits better. If not, save your answer again to clear this note.`,
+    /** For a person who may only read: why the line above names an answer that is not the team's. */
+    readerOther: (label: string, answer: string): string => `Your team's answer stands. "${label}"${label === answer ? '' : ` (${answer})`} may now fit better.`,
     summary: 'See what changed',
     text: (earlier: string): string => `The question was: ${earlier}`,
     answerLabels: Object.freeze({

@@ -60,7 +60,8 @@ export function isStageFilter(v: unknown): v is StageFilter {
  * One row per question, in the order given (the stage's module order). A withdrawal as the current version is no
  * decision (FR-DEC-03, 5.3 item 2) and keeps its version number; the gate shows its scope answer (FR-CNT-04); with
  * the gate answered "no" the questions conditional on it read "Does not apply" (W-2 note 4). Ticks are counted against the options
- * the answer was given with.
+ * the answer was given with. A question that does not apply takes no save, so neither mark that asks for one stands on it;
+ * the count before a seal leaves it out for the same reason (`sealPreview`).
  */
 export function buildStageRows(i: {
   questions: LoadedQuestion[]; current: ReadonlyMap<string, DecisionVersionView>; gate: ScopeAnswer | null;
@@ -83,11 +84,12 @@ export function buildStageRows(i: {
       statusText = versionStatusText(decided);
       kind = decided.status === 'partly' || decided.status === 'not_yet' ? 'shortfall' : decided.status === 'done' ? 'done' : 'not_applicable';
     }
+    const applies = kind !== 'not_applicable_by_gate';
     return {
       questionId: q.id, questionType: q.type, text: q.text, moduleId: q.moduleId, moduleTitle: q.moduleTitle, statusText, kind,
       versionNumber: v?.versionNumber ?? null, declaredDate: decided?.declaredDate ?? null,
-      openFindings: i.openFindingsByQuestion.get(q.id) ?? 0, changedSinceSeal: i.changed.includes(q.id), reworded: i.reworded.includes(q.id),
-      ...(i.askedOtherwise?.includes(q.id) === true && { questionChanged: true as const }),
+      openFindings: i.openFindingsByQuestion.get(q.id) ?? 0, changedSinceSeal: i.changed.includes(q.id), reworded: applies && i.reworded.includes(q.id),
+      ...(applies && i.askedOtherwise?.includes(q.id) === true && { questionChanged: true as const }),
       inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: (i.answered?.get(q.id) ?? q).options?.length ?? 0 } : null,
       evidenceCount: decided?.evidence.length ?? 0,
     };

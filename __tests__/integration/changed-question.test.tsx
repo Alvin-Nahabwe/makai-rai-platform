@@ -250,6 +250,22 @@ describe('a question that asks something else since, by its own list', () => {
     expect(await mark('owner')).toBeUndefined();
   });
 
+  it('when only another answer changed, a person who may only read learns why the page names it', async () => {
+    const NOTE = 'Your team&#x27;s answer stands. &quot;No groups&quot; (Not applicable) may now fit better.';
+    const other = (id: string) => change(id, { answerLabels: { done: 'Yes', partly: 'Some', not_yet: 'No', not_applicable: 'No groups' }, askedOtherwise: [{ in: ['0.0.2-fixture'], changed: ['answerPrompts.not_applicable'] }] });
+    await answeredBefore(Q, 'not_yet');
+    other(Q);
+    expect(await pageOf('viewer', Q)).toContain(NOTE);
+    expect(await pageOf('owner', Q)).not.toContain(NOTE);
+    // On a question that does not apply no answer fits better.
+    await answeredBefore('Q-PP-13', 'not_yet');
+    other('Q-PP-13');
+    expect(await pageOf('viewer', 'Q-PP-13')).toContain(NOTE);
+    await addDecision(fx, project.id, { stage, questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: EARLIER, scopeAnswer: 'no' });
+    expect(await pageOf('viewer', 'Q-PP-13')).toContain('data-question-changed');
+    expect(await pageOf('viewer', 'Q-PP-13')).not.toContain(NOTE);
+  });
+
   it('a changed good practice asks the same of a person who can answer, once, and nothing of a reader or on a switched-off question', async () => {
     const CHECK = 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.';
     const times = async (role: OrgRole, id: string) => (await pageOf(role, id)).split(CHECK).length - 1;
@@ -295,6 +311,16 @@ describe('a question that asks something else since, by its own list', () => {
     expect([row(Q).questionChanged, row(Q).reworded]).toEqual([true, false]);
     expect([row('Q-PP-17').questionChanged, row('Q-PP-17').reworded]).toEqual([undefined, true]);
     expect(rows.filter((r) => rowMatches(r, 'reworded', new Set())).map((r) => r.questionId)).toEqual([Q, 'Q-PP-17']);
+  });
+
+  it('the filter and the count before a seal agree on a question that was switched off after its answer', async () => {
+    const review = await addStageReview(fx, project.id, { stage });
+    const both = async () => [(await stagePage('owner')).rows.filter((r) => rowMatches(r, 'reworded', new Set())).length, (await sealPreview(ctxFor(fx, 'owner'), actor('owner'), review.id)).rewordedSinceDecision];
+    await answeredBefore('Q-PP-13', 'partly');
+    change('Q-PP-13', { ...EVERY, expectedPractice: 'Another practice.' });
+    expect(await both()).toEqual([1, 1]);
+    await addDecision(fx, project.id, { stage, questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: EARLIER, scopeAnswer: 'no' });
+    expect(await both()).toEqual([0, 0]);
   });
 
   it('the count before a seal takes an answer once, whichever of the two changed', async () => {

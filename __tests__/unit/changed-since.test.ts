@@ -97,6 +97,7 @@ describe('changeWords: what the question page says of an answer whose question c
     expect(changeWords(then, now, ['text'], 'partly')).toEqual({
       line: "This question changed after your team's decision.",
       check: 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.',
+      reader: null,
       details: ['The question was: Which other methods?'],
     });
   });
@@ -111,11 +112,13 @@ describe('changeWords: what the question page says of an answer whose question c
     expect(changeWords(then, now, ['answerPrompts.not_applicable'], 'not_yet')).toEqual({
       line: 'What "Not applicable" covers here changed after your team\'s decision.',
       check: 'Your answer stands until your team saves a new one. Check whether "No method fits" (Not applicable) now fits better. If not, save your answer again to clear this note.',
+      reader: 'Your team\'s answer stands. "No method fits" (Not applicable) may now fit better.',
       details: ['The help for "Not applicable" said: Say why.', 'It now says: Say why, or that it stays in the study.'],
     });
   });
   it('names an answer without words of its own by the shared word alone', () => {
     expect(changeWords({ text: 'T' }, { text: 'T' }, ['answerPrompts.not_applicable'], 'not_yet').check).toContain('Check whether "Not applicable" now fits better.');
+    expect(changeWords({ text: 'T' }, { text: 'T' }, ['answerPrompts.not_applicable'], 'not_yet').reader).toBe('Your team\'s answer stands. "Not applicable" may now fit better.');
   });
   it('speaks of the team\'s own answer first when several answers changed', () => {
     expect(changeWords(then, now, ['answerPrompts.not_applicable', 'answerLabels.done'], 'done')).toMatchObject({
