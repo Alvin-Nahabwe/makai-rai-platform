@@ -112,14 +112,23 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
 /**
  * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, and
  * in `sinceTyped` what changed for this answer, so the form asks the person to check it before saving. A draft of the running
- * version comes back as it is, with what an earlier opening found.
+ * version comes back as it is, with what an earlier opening found. `touched` is false for an answer the person has not changed:
+ * that is the saved one, which the page marks above the form, so it is not called outdated here.
  */
-export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>): DecisionDraft {
+export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>, touched: boolean): DecisionDraft {
   if (d.contentSemver === data.contentSemver) return d;
+  const { sinceTyped, ...rest } = d;
   const carried = carryTicks(d.optionsInPlace, data.runningQuestion);
-  const outdated = d.sinceTyped?.outdated === true || draftOutdated(data.runningQuestion, d.contentSemver, d.status);
-  const lost = [...new Set([...(d.sinceTyped?.lost ?? []), ...carried.lost])];
-  return { ...d, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
+  const outdated = touched && (sinceTyped?.outdated === true || draftOutdated(data.runningQuestion, d.contentSemver, d.status));
+  const lost = [...new Set([...(sinceTyped?.lost ?? []), ...carried.lost])];
+  return { ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
+}
+
+/** The draft once its answer is saved: the person has checked it against today's question, so it no longer says what changed. */
+export function answerSaved(d: DecisionDraft): DecisionDraft {
+  const saved = { ...d };
+  delete saved.sinceTyped;
+  return saved;
 }
 
 /**

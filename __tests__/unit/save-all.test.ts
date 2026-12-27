@@ -68,6 +68,12 @@ describe('Save all', () => {
     expect(r.kept?.value).toMatchObject({ reason: 'Typed' });
   });
 
+  it('a refusal of another field is not taken for a page that is out of date', async () => {
+    const r = await send(json(422, { code: 'validation_failed', error: 'x', fields: [{ field: 'reason', message: 'Write a reason.' }] }));
+    expect(r.line?.id).not.toBe('OPEN_FIRST');
+    expect(r.line?.text).not.toContain(STAGE_LIST_COPY.openFirst);
+  });
+
   it('a saved answer leaves neither the row nor this browser with a draft', async () => {
     const r = await send(json(201, { id: 'dv1', versionNumber: 1, receivedAt: '2026-10-15T07:42:00.000Z', decidedBy: null, enteredBy: { userId: 'u', name: 'A', formerMember: false } }));
     expect(r.line?.id).toBe('M-03');

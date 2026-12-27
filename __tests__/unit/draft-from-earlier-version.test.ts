@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adoptDraft, draftErrors, draftFromCurrent, isDraftValue, patchDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
+import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, isDraftValue, patchDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { PanelQuestion, QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionVersionView } from '@/types/api';
 
@@ -42,27 +42,38 @@ describe('the form over an answer from an earlier version', () => {
 
 describe('adoptDraft: a draft typed under another version', () => {
   it('becomes a draft of the running version: ticks renamed, what is lost named, and marked when its question changed', () => {
-    expect(adoptDraft(typed(), DATA)).toEqual({ ...typed(), contentSemver: '2.0.0', optionsInPlace: ['Accuracy by group'], sinceTyped: { outdated: true, lost: ['Gone'] } });
+    expect(adoptDraft(typed(), DATA, true)).toEqual({ ...typed(), contentSemver: '2.0.0', optionsInPlace: ['Accuracy by group'], sinceTyped: { outdated: true, lost: ['Gone'] } });
   });
   it('is not marked when the change does not concern its answer', () => {
-    expect(adoptDraft(typed({ status: 'partly', optionsInPlace: ['Calibration'] }), DATA).sinceTyped).toBeUndefined();
+    expect(adoptDraft(typed({ status: 'partly', optionsInPlace: ['Calibration'] }), DATA, true).sinceTyped).toBeUndefined();
   });
   it('a draft of an older build says no version and is read as an earlier one\'s', () => {
-    expect(adoptDraft(typed({ contentSemver: undefined }), DATA)).toMatchObject({ contentSemver: '2.0.0', sinceTyped: { outdated: true, lost: ['Gone'] } });
+    expect(adoptDraft(typed({ contentSemver: undefined }), DATA, true)).toMatchObject({ contentSemver: '2.0.0', sinceTyped: { outdated: true, lost: ['Gone'] } });
   });
   it('a draft of the running version is handed back as it is', () => {
     const d = typed({ contentSemver: '2.0.0' });
-    expect(adoptDraft(d, DATA)).toBe(d);
+    expect(adoptDraft(d, DATA, true)).toBe(d);
   });
   it('keeps what changed since it was typed through an edit, the store and the next opening, until it is saved or discarded', () => {
-    const edited = patchDraft(adoptDraft(typed(), DATA), { reason: 'One more word' });
+    const edited = patchDraft(adoptDraft(typed(), DATA, true), { reason: 'One more word' });
     const stored: unknown = JSON.parse(JSON.stringify(edited));
     expect(isDraftValue(stored)).toBe(true);
-    expect(adoptDraft(stored as DecisionDraft, DATA).sinceTyped).toEqual({ outdated: true, lost: ['Gone'] });
+    expect(adoptDraft(stored as DecisionDraft, DATA, true).sinceTyped).toEqual({ outdated: true, lost: ['Gone'] });
+  });
+  it('says nothing of an answer nobody has touched, except a tick the question no longer has', () => {
+    expect(adoptDraft(typed({ optionsInPlace: ['Accuracy parity'] }), DATA, false)).not.toHaveProperty('sinceTyped');
+    expect(adoptDraft(typed(), DATA, false).sinceTyped).toEqual({ outdated: false, lost: ['Gone'] });
+    expect(adoptDraft(typed({ optionsInPlace: ['Accuracy parity'], sinceTyped: { outdated: true, lost: [] } }), DATA, false)).not.toHaveProperty('sinceTyped');
+  });
+  it('is gone once the answer is saved, and the rest of the draft stays', () => {
+    const { sinceTyped, ...rest } = adoptDraft(typed(), DATA, true);
+    expect(sinceTyped).toBeDefined();
+    expect(answerSaved({ ...rest, sinceTyped })).toStrictEqual(rest);
+    expect(answerSaved(rest)).toStrictEqual(rest);
   });
   it('adds to it when the questions change once more', () => {
     const again = { ...DATA, contentSemver: '3.0.0', runningQuestion: question({ options: ['Calibration'], practiceSameAs: ['1.0.0', '2.0.0'] }) } as QuestionPanelData;
-    expect(adoptDraft(adoptDraft(typed(), DATA), again)).toMatchObject({ contentSemver: '3.0.0', optionsInPlace: [], sinceTyped: { outdated: true, lost: ['Gone', 'Accuracy by group'] } });
+    expect(adoptDraft(adoptDraft(typed(), DATA, true), again, true)).toMatchObject({ contentSemver: '3.0.0', optionsInPlace: [], sinceTyped: { outdated: true, lost: ['Gone', 'Accuracy by group'] } });
   });
   it.each([[{ outdated: 'yes', lost: [] }], [{ outdated: true }], [null], ['x']])('a stored draft whose record of that is %j is ignored', (sinceTyped) => {
     expect(isDraftValue({ ...typed(), sinceTyped })).toBe(false);
