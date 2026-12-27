@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { EvidenceItemText } from '@/components/evidence/EvidenceItemText';
 import { publicOrigin } from '@/lib/publicOrigin';
 import type { EvidenceItemView } from '@/types/api';
-import './VersionEvidenceList.css';
+import '@/components/question/workspaceStyles';
 
 /** The item renderer and the name rule now live in their own module; kept here for existing importers. */
 export { EvidenceItemText, evidenceDisplayName } from '@/components/evidence/EvidenceItemText';

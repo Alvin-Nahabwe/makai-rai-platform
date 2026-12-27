@@ -1,0 +1,14 @@
+Command block: bb97a99ce6f6455a
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the id of an organisation and of a field that one of its drafts holds; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Exit: 0
+Command:
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Field id: ' FIELD
+docker exec -i docker-postgres-1 psql -At -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -v "org=$ORG" -v "field=$FIELD" <<'SQL'
+select "projectId", "documentType" from document_draft_fields where "orgId" = :'org' and "fieldValues" ->> :'field' <> '';
+SQL
+Output:
+ac9d8400-7897-43a2-a797-7329ce080ed8|model_card

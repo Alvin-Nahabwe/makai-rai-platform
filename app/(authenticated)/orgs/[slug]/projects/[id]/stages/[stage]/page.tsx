@@ -31,7 +31,7 @@ import { pageTitle } from '@/lib/ui/title';
 import { stageEndHref } from '@/lib/question/stageEndHref';
 import { TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 import RememberProject from '@/components/layout/RememberProject';
-import '@/components/question/stage-route.css';
+import '@/components/question/workspaceStyles';
 
 
 export { loadStagePage } from '@/lib/question/stagePage';

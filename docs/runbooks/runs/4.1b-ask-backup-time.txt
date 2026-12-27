@@ -1,0 +1,9 @@
+Command block: 578db72e0b580118
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-26 (UTC)
+Where: rehearsal stack, a private /srv with a made-up .env
+Input: the time of the backup, typed at the prompt; read shows no prompt when its input is not a terminal
+Exit: 0
+Command:
+read -r -p 'Backup taken at (YYYY-MM-DD HH:MM): ' SINCE
+Output:

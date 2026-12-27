@@ -1,8 +1,8 @@
-import './PersonalDataDiffers.css';
 import type { ReactElement } from 'react';
 import { Callout } from '@/components/ui/Callout';
 import { ListLink } from '@/components/ui/ListLink';
 import { PROJECT_COPY } from '@/lib/project/copy';
+import '@/components/question/workspaceStyles';
 
 /**
  * Step 0 R7: the caution on the project page and the personal data question's page when the project form and that

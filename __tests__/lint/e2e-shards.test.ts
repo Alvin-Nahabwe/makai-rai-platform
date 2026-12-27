@@ -47,7 +47,8 @@ describe('D-422: the chromium e2e suite is sharded across jobs', () => {
 
   it('the idle sign-out and nginx-in-front steps run on exactly one shard, one that exists', () => {
     const list = shards.strategy?.matrix?.shard ?? [];
-    const conds = ['Run the idle sign-out test (RF-3)', 'Pull the nginx image the nginx-in-front run pins', 'Run the sign-in specs with nginx in front']
+    const conds = ['Run the idle sign-out test (RF-3)', 'Pull the nginx image the nginx-in-front run pins', 'Run the sign-in specs with nginx in front',
+      'Measure the real question pages through nginx']
       .map((n) => step(n)?.if);
     const k = /^matrix\.shard == (\d+)$/.exec(conds[0] ?? '')?.[1];
     expect(k, 'the idle step names one shard').toBeDefined();

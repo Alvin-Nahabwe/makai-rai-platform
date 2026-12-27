@@ -68,6 +68,9 @@ const sessionBlock = (): string => {
   return all.slice(from, all.indexOf('### 8.1', from));
 };
 
+/** The list of erasures as deployment.md 12.6 and backup-restore.md 4.1a both write it: ids, codes and dates, no digest and no text. */
+const LIST_COPY = `'copy (select "orgId", "targetTable", "targetId", "field", "erasureCode", "instructionReference", "at" from tombstones order by "at", "id") to stdout with (format csv, header)'`;
+
 describe('deployment.md 8.5: the owner steps of the v0.6.0 deploy', () => {
   it("NFR-SEC-17: 8.5 lists the owner steps of SRS 13.8 in order, each marked as the owner's", () => {
     const ids = ['1.', '2.', '3.', '4.', '4a.', '4b.', '4c.', '4d.', '4f.', '5.', '6.', '7.', '8.', '9.', '10.', '11.', '11a.', '12.', '13.', '14.'];
@@ -577,11 +580,33 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(code[countAt + 1]).toBe('SQL');
     // No placeholder for the code or the reference is left in a call: they come from the prompts.
     expect(code.filter((l) => l.includes('<erasure code>') || l.includes('<instruction reference>'))).toEqual([]);
-    const reads = code.filter((l) => /\bselect\b/i.test(l) && !/select (erase_|count\(\*\) from tombstones)/i.test(l));
-    expect(reads).toEqual([]); // no step reads a record field, so nothing erased is printed
-    // The only commands in 12.6 are the three calls, their three VACUUM lines, the database-wide one and the count:
-    // nothing else that touches the database can be added without this list changing.
-    expect(code.filter((l) => l.startsWith('$C')).sort()).toEqual([callHead, callHead, callHead, countHead, ...vacuums, vacuumAll].sort());
+    // The lists for all versions print ids, numbers and field names. Every line that reads anything is named here, so
+    // a step that prints a record field cannot be added without this list changing.
+    const reads = code.filter((l) => /\bselect\b/i.test(l) && !/^select (erase_|count\(\*\) from tombstones)/i.test(l));
+    const scope = (a: string) => `where ${a}."orgId" = :'org' and ${a}."findingId" = :'finding'`;
+    expect(reads).toEqual([
+      'select v."versionNumber", v."id" from decision_versions v',
+      `select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v`,
+      'select x.tbl, k.field, x.record, x.n, x.id',
+      `select 'findings' as tbl, f."id" as id, f."id" as record, 1 as n, to_jsonb(f) as j from findings f where f."orgId" = :'org' and f."id" = :'finding'`,
+      `union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e ${scope('e')}`,
+      `union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m ${scope('m')}`,
+      `union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a ${scope('a')}`,
+      `select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v`,
+      `docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c ${LIST_COPY} < /dev/null`,
+    ]);
+    const ofOneAnswer = `where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''`;
+    expect(code.filter((l) => l.startsWith('where v."orgId" = :\'org\' and v.'))).toEqual([ofOneAnswer, ofOneAnswer]);
+    const answer = `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION"`;
+    const allVersions = [
+      `${answer} <<'SQL'`,
+      `${answer} -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
+      `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "finding=$FINDING" <<'SQL'`,
+      `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "table=$TABLE" -v "field=$FIELD" -v "record=$RECORD" -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
+    ];
+    // The commands in 12.6 that start with $C are the three calls, their three VACUUM lines, the database-wide one, the
+    // count and the four for all versions. runbook-erasures.test.ts runs the SQL of those four and of 4.4b.
+    expect(code.filter((l) => l.startsWith('$C')).sort()).toEqual([callHead, callHead, callHead, countHead, ...vacuums, vacuumAll, ...allVersions].sort());
     expect(t).toContain('valid; 1 field erased');
     expect(t).toContain('valid; 1 file erased');
     // The seal check is made by the organisation's owner, who is the controller; the platform owner has no membership.
@@ -590,6 +615,72 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(t).toContain('the platform owner holds no membership');
     expect(t).not.toContain('in the app as the organisation');
     expect(t).toMatch(/30 days \(NFR-PRIV-07\)/);
+  });
+
+  it('FR-REV-08 D-580: the list for a finding covers every free text that erase_text_field erases on it', () => {
+    const sql = readFileSync('prisma/migrations/20261105210000_v060_doc_erasure_lock/migration.sql', 'utf8');
+    const erasable = [...sql.matchAll(/^\s+\('(\w+)',\s+'(\w+)',\s+'(\w+)',\s+'\w+'\),?$/gm)].map((m) => ({ table: m[1]!, field: m[2]! }));
+    expect(erasable).toHaveLength(14);
+    const code = fenced(section('### 12.6')).join('\n');
+    const listed = [...code.matchAll(/(?:select|union all select) '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!);
+    const fields = [...code.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
+    expect(listed.sort()).toEqual(['accepted_risks', 'finding_events', 'findings', 'mitigation_versions']);
+    // Evidence, the answer itself and a review's "prepared for" are erased by their own steps.
+    const own = ['decision_versions', 'evidence', 'stage_reviews'];
+    expect([...new Set(erasable.filter((e) => !own.includes(e.table)).map((e) => e.field))].sort()).toEqual(fields.sort());
+    expect([...new Set(erasable.map((e) => e.table))].filter((t) => !own.includes(t)).sort()).toEqual(listed);
+  });
+
+  it('D-581: a restore saves the list of erasures before the database is dropped and repeats them before the application starts', () => {
+    const t = readFileSync('docs/runbooks/backup-restore.md', 'utf8');
+    const at = (h: string) => {
+      expect(t.split(h), `one heading ${h}`).toHaveLength(2);
+      return t.indexOf(h);
+    };
+    const order = ['### 4.1a Save the list of erasures', '### 4.2 Drop and recreate the database', '### 4.3 Restore from the backup file',
+      '### 4.4 Run database migrations', '### 4.4b Repeat the erasures', '### 4.5 Restart the application'].map(at);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Both places read the same columns in the same order, and 4.4b loads them in that order.
+    expect(fenced(section('### 12.6')).join('\n')).toContain(LIST_COPY);
+    expect(t.slice(order[0], order[1])).toContain(LIST_COPY);
+    expect(t.slice(order[0], order[1])).toContain('>> /srv/makrai/erasures-before-restore.csv )'); // a second start keeps the first list
+    const repeat = t.slice(order[4], order[5]);
+    expect(repeat).toContain('create temp table listed (org text, tbl text, row_id text, field text, code text, ref text, at text);');
+    expect(repeat).toContain("substr(w.field, 13)");
+    expect('typedFields.'.length + 1).toBe(13);
+    for (const f of ['erase_text_field', 'erase_typed_field', 'erase_evidence_bytes']) expect(repeat).toContain(`perform ${f}(`);
+    // What the test database cannot show: the load of the file, the two counts the operator compares, the drafts query.
+    expect(repeat).toContain("copy listed from stdin with (format csv);\nSQL\nsed -e '$a\\' /srv/makrai/erasures-before-restore.csv\nprintf '\\\\.\\n'\n");
+    expect(repeat).toContain('loop\n    total := total + 1;\n    if exists (');
+    expect(repeat).toContain('if n = 0 then\n      missing := missing + 1;');
+    expect(repeat).toContain(`select "projectId", "documentType" from document_draft_fields where "orgId" = :'org' and "fieldValues" ->> :'field' <> '';`);
+    expect(repeat).toContain('psql -q -1 -v ON_ERROR_STOP=1'); // one transaction: a failure repeats nothing
+    expect(flat(section('### 9.3'))).toContain('4.1a saves the list of erasures before the database is dropped');
+    expect(flat(section('### 9.3'))).toContain('its 4.4b repeats the erasures that BACKUP does not have');
+  });
+
+  it('D-582: a restore saves who lost access before the database is dropped and takes it away again before the application starts', () => {
+    const t = readFileSync('docs/runbooks/backup-restore.md', 'utf8');
+    const order = ['### 4.1b Save the list of access that was taken away', '### 4.2 Drop and recreate the database', '### 4.4b Repeat the erasures',
+      '### 4.4c Take away the access that was taken away before', '### 4.5 Restart the application'].map((h) => {
+      expect(t.split(h), `one heading ${h}`).toHaveLength(2);
+      return t.indexOf(h);
+    });
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // runbook-access-after-restore.test.ts runs the commands of both steps; the address and the name are the application's own.
+    const identity = readFileSync('lib/data/identity.ts', 'utf8');
+    expect(identity).toContain('deleted-${');
+    expect(identity).toContain("DELETED_USER_NAME = 'Deleted user'");
+    expect(flat(section('### 9.3'))).toContain('Its 4.1b and 4.4c do the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken');
+  });
+
+  it('NFR-MNT-06: the check after a restore asks the address that reads the database, not one that answers without it', () => {
+    // `/` answers 307 with the database stopped; `/api/health` answers 503 (app/api/health/route.ts).
+    const t = readFileSync('docs/runbooks/backup-restore.md', 'utf8');
+    const step = t.slice(t.indexOf('### 4.6 Verify the restore'), t.indexOf('## 5. Off-site copy'));
+    const asked = fenced(step).filter((l) => l.startsWith('curl'));
+    expect(asked).toEqual(['curl -s -o /dev/null -w "%{http_code}\\n" https://makrai.org/api/health']);
+    expect(flat(step)).toContain('The first line must be `200`.');
   });
 
   it('FR-EVD-05 FR-REV-08: the argument names and order of 12.6 equal the functions the migrations define', () => {

@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { TERM_CONTROL, TERM_RISK_AREA } from '@/lib/vocabulary/terms';
-import './QuestionContent.css';
+import '@/components/question/workspaceStyles';
 
 export type QuestionContentProps = {
   question: LoadedQuestion;

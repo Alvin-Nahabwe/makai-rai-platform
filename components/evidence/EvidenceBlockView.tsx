@@ -7,7 +7,7 @@ import { stripBidiControls } from '@/lib/evidence/format';
 import { LINK_LABEL_MAX } from '@/lib/evidence/link';
 import { largeFileNote, notUploadedLine, statusLine, type NamedLine, type UploadItem } from '@/lib/evidence/uploadQueue';
 import type { EvidenceItemView } from '@/types/api';
-import './EvidenceBlock.css';
+import '@/components/question/workspaceStyles';
 import '@/components/ui/formStyles';
 import '@/components/ui/buttonStyles';
 

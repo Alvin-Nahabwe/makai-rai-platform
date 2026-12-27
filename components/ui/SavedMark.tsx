@@ -3,7 +3,7 @@ import { LocalTime } from '@/components/ui/LocalTime';
 import { formatDeclaredDate } from '@/lib/format/dates';
 import { UI_COPY } from '@/lib/ui/copy';
 import type { DeclaredDate, UtcInstant } from '@/types/record';
-import './SavedMark.css';
+import './recordStyles';
 
 /**
  * The shape of "Saved": a record page with its corner folded and two lines on it, drawn in strokes. It has

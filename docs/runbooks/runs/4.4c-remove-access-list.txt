@@ -1,0 +1,9 @@
+Command block: 98ee1377c94a5768
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-26 (UTC)
+Where: rehearsal stack, a private /srv with a made-up .env
+Input: the list of 4.1b after 4.6
+Exit: 0
+Command:
+rm /srv/makrai/access-before-restore.csv
+Output:

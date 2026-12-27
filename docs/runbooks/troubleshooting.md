@@ -170,6 +170,10 @@ docker compose --env-file ../.env -f docker-compose.prod.yml up -d --no-deps nex
 
 **Fix 4: Postgres volume corruption (last resort)**
 
+If the database still answers, first save the two lists of
+[backup-restore.md](./backup-restore.md) 4.1a and 4.1b. Without them the restore brings back erased text and the
+access of people who were removed.
+
 ```bash
 # ⚠️ THIS DESTROYS ALL DATA — restore from backup afterward
 cd /srv/makrai/app/docker

@@ -6,7 +6,7 @@ import { QUESTION_COPY } from '@/lib/question/copy';
 import { stageEndHref } from '@/lib/question/stageEndHref';
 import { TERM_SEAL, TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 import type { SealRef } from '@/types/seal';
-import './reading.css';
+import '@/components/question/workspaceStyles';
 
 const Q = QUESTION_COPY;
 const R = QUESTION_COPY.reading;

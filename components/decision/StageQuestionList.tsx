@@ -14,7 +14,7 @@ import { draftWords, moduleGroups, resultSaved, rowMatches, stageDraftIds, type 
 import { foldRoute } from '@/lib/question/route';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import type { Stage } from '@/types/record';
-import '@/components/question/stage-route.css';
+import '@/components/question/workspaceStyles';
 
 export type StageQuestionListProps = {
   orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string;

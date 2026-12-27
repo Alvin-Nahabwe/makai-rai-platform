@@ -1,0 +1,9 @@
+Command block: 2ba25f7aa16c265a
+Runbook: docs/runbooks/backup-restore.md
+Run on: 2026-12-25 (UTC)
+Where: build machine, a private /srv with a made-up .env
+Input: the file of 4.1a, holding ids of made-up records only
+Exit: 0
+Command:
+rm /srv/makrai/erasures-before-restore.csv
+Output:
