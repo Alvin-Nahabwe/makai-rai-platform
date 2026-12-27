@@ -508,4 +508,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
 | `post-processing` | `161881bc33b3e26a68c0026771ec6ea9d1b75a2defdfad6fe51e987cf30bf037` |
-| `risk-mapping` | `4e4d1136fe4b253e9013af0247caa30fe6aa95e88570b863c96681566253c95d` |
+| `risk-mapping` | `501b19fe46f02158fa15dc33964730fac0f8d27644ab64485e07e7f1c4797de5` |

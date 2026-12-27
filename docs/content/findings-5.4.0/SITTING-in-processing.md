@@ -137,7 +137,7 @@ Which fairness measures have you computed?
   | Treatment Equality | Ratio of false negatives to false positives, compared by group (treatment equality) |
   | Conditional Use Accuracy Equality | How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality) |
   | Test Fairness / Well-Calibration | What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) |
-  | (new option) | Task quality or error rate, compared by group, such as word error rate |
+  | (new option) | Quality of transcribed, translated or generated output, compared by group, such as word error rate |
 
   Each renamed option keeps its risk areas; the new one is linked to IP-01, as the others are.
 - **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
@@ -643,5 +643,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `fb8c2076809fb2b8a5f3a1d2c9acfb50099bc019070ef43c180e02b6d6558a9a` |
-| `risk-mapping` | `4e4d1136fe4b253e9013af0247caa30fe6aa95e88570b863c96681566253c95d` |
+| `in-processing` | `bbb76dbebff23c31a29d8f9a167b4c34064206f66c14a40d2ae12d170523e09d` |
+| `risk-mapping` | `501b19fe46f02158fa15dc33964730fac0f8d27644ab64485e07e7f1c4797de5` |

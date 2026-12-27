@@ -1314,7 +1314,7 @@
                 "Ratio of false negatives to false positives, compared by group (treatment equality)",
                 "How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality)",
                 "What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group)",
-                "Task quality or error rate, compared by group, such as word error rate"
+                "Quality of transcribed, translated or generated output, compared by group, such as word error rate"
               ],
               "optionsBefore": {
                 "Share predicted positive, compared by group (statistical parity)": [
@@ -1408,7 +1408,7 @@
                     "role": "supporting"
                   }
                 ],
-                "Task quality or error rate, compared by group, such as word error rate": [
+                "Quality of transcribed, translated or generated output, compared by group, such as word error rate": [
                   {
                     "area": "IP-01",
                     "role": "supporting"

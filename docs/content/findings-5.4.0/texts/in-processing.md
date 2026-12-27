@@ -113,7 +113,7 @@
 | Option 7 | Ratio of false negatives to false positives, compared by group (treatment equality) (before: Treatment Equality) |
 | Option 8 | How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality) (before: Conditional Use Accuracy Equality) |
 | Option 9 | What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) (before: Test Fairness / Well-Calibration) |
-| Option 10 | Task quality or error rate, compared by group, such as word error rate |
+| Option 10 | Quality of transcribed, translated or generated output, compared by group, such as word error rate |
 | Evidence example 1 | the summary file from the subgroup fairness notebook (C-13) |
 | Evidence example 2 | a fairness report with the measures by group |
 | Evidence example 3 | the decision note on which measures fit |
@@ -474,4 +474,4 @@
 | Evidence example 1 | results by time period |
 | Evidence example 2 | the evaluation report with a split by time |
 
-Batch `in-processing` sha256: `fb8c2076809fb2b8a5f3a1d2c9acfb50099bc019070ef43c180e02b6d6558a9a`
+Batch `in-processing` sha256: `bbb76dbebff23c31a29d8f9a167b4c34064206f66c14a40d2ae12d170523e09d`
