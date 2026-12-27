@@ -70,6 +70,9 @@ Have you measured the different kinds of error your model makes, for example wit
 - **Answer prompt, partly**
   - 5.3.0: Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists.
   - 5.4.0: Name the measures reported so far, and what is still to measure or decide, such as which error costs most. Give numbers, not judgements; attach the results file, which the model card lists.
+- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0: Have you evaluated model performance using a confusion matrix and derived metrics (precision, recall, F1, specificity)?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-04
 
@@ -220,6 +223,9 @@ Have you checked whether your model's confidence matches how often it is right?
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
   - 5.4.0: the calibration curves for each group from the subgroup fairness notebook (C-13)
+- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0: Have you evaluated model uncertainty and calibration quality?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-09
 
@@ -245,6 +251,9 @@ Have you recorded everything needed to train the same model again, including its
 - **Why this is asked**
   - 5.3.0: Small changes in settings or software can change how a model behaves, so without these records nobody, including your team a year later, can repeat or check a result.
   - 5.4.0: Small changes in settings or software can change how a model behaves, so without these records anyone, your team included, may struggle to repeat or check a result later.
+- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0: Have you documented all hyperparameters, random seeds, and training configurations for reproducibility?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-11
 
@@ -337,6 +346,9 @@ Have you checked whether pooling data across populations hides important differe
 - **Answer prompt, not_yet**
   - 5.3.0: Name the subpopulations you pooled, and when you will compare them.
   - 5.4.0: Name the subpopulations you pooled, and when you will compare them or what stops you.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you considered whether aggregating data across populations masks important subgroup differences?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-15
 
@@ -445,6 +457,9 @@ Have you tested your model on data from a later time than its training data?
 - **Answer prompt, partly**
   - 5.3.0: Give the periods tested so far, how the results changed and what is still to test.
   - 5.4.0: Give the periods tested so far, how the results changed and what is still to do.
+- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0: Have you tested the model's performance on data from different time periods to assess temporal stability?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ## Areas and their controls
 
@@ -578,7 +593,7 @@ Controls, the same list as in 5.3.0: C-18 Explainability Analysis, C-16 Stratifi
 
 ### IP-06 Model Records and Versions
 
-Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19 Dataset Documentation (Datasheet), C-28 Codebook & Deployment Documentation.
+Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19 Dataset Documentation (Datasheet), C-28 Deployment Documentation.
 
 - **Name**
   - 5.3.0: Reproducibility Failure
@@ -643,5 +658,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `bbb76dbebff23c31a29d8f9a167b4c34064206f66c14a40d2ae12d170523e09d` |
-| `risk-mapping` | `501b19fe46f02158fa15dc33964730fac0f8d27644ab64485e07e7f1c4797de5` |
+| `in-processing` | `aa66c32c448c3a5ffc94f1744d38da0ac545daac7b805ba1b86ce4c5c5f1f675` |
+| `risk-mapping` | `52a636b8b31ff5d71ea31ab19414cc53afecbcb0ae5cd71673a4483d83221063` |

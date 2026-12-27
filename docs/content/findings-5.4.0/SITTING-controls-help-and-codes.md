@@ -111,10 +111,16 @@ In: PP-06.
   - 5.3.0: title: UNESCO Recommendation on Ethics of AI: Informed Participation; url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics; type: framework
   - 5.4.0: title: UNESCO Recommendation on the Ethics of Artificial Intelligence; url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics; type: framework
 
-### C-12 Labeling Quality Assurance
+### C-12 Labelling Quality Assurance
 
 In: PP-07.
 
+- **Name**
+  - 5.3.0: Labeling Quality Assurance
+  - 5.4.0: Labelling Quality Assurance
+- **Description**
+  - 5.3.0: When humans label data, check that different labelers agree. Write clear guidelines and measure inter-rater reliability.
+  - 5.4.0: When humans label data, check that different labellers agree. Write clear guidelines and measure inter-rater reliability.
 - **Link 3**
   - 5.3.0: title: Label Studio: Open-Source Data Annotation Platform; url: https://labelstud.io/; type: tool
   - 5.4.0: title: Label Studio: open-source labelling tool for text, audio and images (its free edition does not measure agreement); url: https://labelstud.io/; type: tool
@@ -208,17 +214,32 @@ In: PO-03, PO-06.
 - **Link 4 (new)**
   - 5.4.0: title: NIST AI RMF Playbook, GOVERN 5.1: collecting and using feedback from people outside the team; url: https://airc.nist.gov/airmf-resources/playbook/govern/; type: framework
 
-### C-27 User Training & Literacy Programs
+### C-27 User Training & Literacy Programmes
 
 In: PO-04.
 
+- **Name**
+  - 5.3.0: User Training & Literacy Programs
+  - 5.4.0: User Training & Literacy Programmes
 - **Link 1**
   - 5.3.0: title: OECD AI Policy Observatory: AI Literacy & Education; url: https://oecd.ai/en/ai-principles; type: framework
   - 5.4.0: title: OECD AI Principles: overview, including building human capacity; url: https://oecd.ai/en/ai-principles; type: framework
 - **Link 4 (new)**
   - 5.4.0: title: NIST AI RMF Playbook, MAP 3.4: operator and practitioner proficiency; url: https://airc.nist.gov/airmf-resources/playbook/map/; type: framework
 
-No text changed in C-13, C-14, C-24, C-26, C-28.
+### C-28 Deployment Documentation
+
+In: IP-06, PO-03, PO-07.
+
+- **Name**
+  - 5.3.0: Codebook & Deployment Documentation
+  - 5.4.0: Deployment Documentation
+
+The template of this control carries the old name in its title and its heading. The changed template is `templates/C-28_codebook-deployment.html` beside this file. It needs its own review, as every template does, and replaces the present one when 5.4.0 is released. Its address stays the same, so links that teams saved still open it.
+
+Documents made from earlier seals keep the earlier names of all three controls.
+
+No text changed in C-13, C-14, C-24, C-26.
 
 ## Stage descriptions
 
@@ -274,6 +295,13 @@ No batch covers the description of the platform, the stage descriptions, or an a
   - 5.3.0: Its outputs are about things (crops, roads, weather) and no person is judged by them.
   - 5.4.0: Its outputs are about things (roads, weather) and no person is judged by them.
 
+### na_answered_elsewhere
+
+- **Taken out.** 5.4.0 no longer offers this reason. An answer already saved with it keeps it, and documents print it as before. A team that saves such an answer again chooses another reason.
+  - Label in 5.3.0: Answered under another question
+  - Use when, in 5.3.0: Another question already records the same practice.
+  - Reason must say, in 5.3.0: The other question's id.
+
 ### ny_needs_skills
 
 - **Use when**
@@ -294,5 +322,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 | Batch | Hash |
 |---|---|
-| `help-and-reason-codes` | `765e84a5a471336600970f694e4dfe4cb8e02aaca28d6eef9e305e36725ab831` |
-| `risk-mapping` | `501b19fe46f02158fa15dc33964730fac0f8d27644ab64485e07e7f1c4797de5` |
+| `help-and-reason-codes` | `ba2fe098288ae4976759872ba42749f107a70bcad8ac1ce590291840560d1817` |
+| `risk-mapping` | `52a636b8b31ff5d71ea31ab19414cc53afecbcb0ae5cd71673a4483d83221063` |

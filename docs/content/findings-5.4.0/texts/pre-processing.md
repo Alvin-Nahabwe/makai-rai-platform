@@ -107,6 +107,7 @@
 | Answer prompt, not_yet | Say when you will assess the rights at stake and who will do it, by role. |
 | Answer prompt, not_applicable | Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the rights assessment, or its section of the impact assessment (C-02) |
 | Evidence example 2 | an ethics committee's comments on rights |
@@ -129,7 +130,7 @@
 | Answer prompt, not_yet | Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Answer prompt, not_applicable | Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis |
+| Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-05 Data Distribution Analysis; C-06 Protected Group Identification |
 | Evidence example 1 | the perspectives list |
 | Evidence example 2 | terms of reference for an advisory group |
 | Evidence example 3 | notes from a review by an outside adviser |
@@ -174,7 +175,7 @@
 | Answer prompt, not_yet | Say why the data was or will be gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself. |
 | Answer prompt, not_applicable | Explain why your project uses no data that needs a record of where it came from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis; C-17 Model Documentation (Model Card); C-28 Codebook & Deployment Documentation |
+| Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis; C-17 Model Documentation (Model Card); C-28 Deployment Documentation |
 | Evidence example 1 | a datasheet for the dataset (C-19) |
 | Evidence example 2 | the publisher's documentation, for a dataset you did not collect |
 | Evidence example 3 | the data collection section of the protocol |
@@ -241,6 +242,7 @@
 | Answer prompt, not_applicable | Explain why your data carries no labels, for example because neither training nor testing uses any. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
+| Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the labelling guidelines |
 | Evidence example 2 | the agreement summary from the data bias notebook (C-04) |
 | Evidence example 3 | a note on how disagreements were resolved |
@@ -319,7 +321,7 @@
 | Answer prompt, not_yet | Say which checks your data needs and when you will run them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your project uses no data that these checks could apply to. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Controls not suggested | C-07 Stakeholder Impact Mapping; C-28 Codebook & Deployment Documentation |
+| Controls not suggested | C-07 Stakeholder Impact Mapping; C-28 Deployment Documentation |
 | Evidence example 1 | the summary file from the data quality notebook (C-03) |
 | Evidence example 2 | a data-quality report |
 
@@ -471,4 +473,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers |
 
-Batch `pre-processing` sha256: `1433c20d3372385c8a23beae6c824a9be948d34fd7629f0b695a53dd28355c93`
+Batch `pre-processing` sha256: `e334306925b87f9022fd6d3e6616aaebed5adc1a6d856d60d7e5f59d4f9936b3`

@@ -62,6 +62,7 @@
 | Answer prompt, not_yet | Say who will review outputs, by role, and when the way to override will be in place. |
 | Answer prompt, not_applicable | Explain why your system's outputs need no review by a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | the workflow showing the review step |
 | Evidence example 2 | a log or summary of overrides |
 | Evidence example 3 | the user guide section on overriding |
@@ -167,6 +168,7 @@
 | Answer prompt, not_yet | Describe the stages you plan, and the result you will need before expanding. |
 | Answer prompt, not_applicable | Explain why your system does not need to be introduced in stages. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | the rollout plan |
 | Evidence example 2 | results from the first site |
 | Evidence example 3 | the decision note to expand or to stop |
@@ -189,7 +191,7 @@
 | Answer prompt, not_applicable | Explain why your system will never be used outside the study, or why its inputs and outputs involve no groups of people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_yet: the help for not_applicable |
-| Controls not suggested | C-15 Bias Mitigation Techniques |
+| Controls not suggested | C-15 Bias Mitigation Techniques; C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan with its group measures |
 | Evidence example 2 | a link to the monitoring dashboard |
 | Evidence example 3 | a monitoring report by group |
@@ -211,6 +213,7 @@
 | Answer prompt, not_yet | Say which measures you will set thresholds on, and when. |
 | Answer prompt, not_applicable | Explain why your system will never run where a drop in performance could affect people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | the monitoring plan with the stop thresholds |
 | Evidence example 2 | the fallback procedure |
 | Evidence example 3 | the alert settings, described or linked |
@@ -274,7 +277,8 @@
 | Answer prompt, not_yet | Say who will write the documentation, by role, and when. |
 | Answer prompt, not_applicable | Explain why no one will need documentation to run your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | the codebook and deployment document (C-28) |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
+| Evidence example 1 | the deployment document (C-28) |
 | Evidence example 2 | a link to the documentation in the repository |
 
 ## Q-PO-11
@@ -378,6 +382,7 @@
 | Answer prompt, not_yet | Say who you will tell, by role or organisation, and when. This prints in the model card, so state the intended use and main limits first. |
 | Answer prompt, not_applicable | Explain why no one needs to be told your system's intended use and limits. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
 | Evidence example 1 | the briefing note to partners |
 | Evidence example 2 | the model card or its limitations section |
 | Evidence example 3 | minutes of the handover meeting that show who was told, by role |
@@ -441,6 +446,7 @@
 | Answer prompt, not_yet | Say when you will identify the rules that apply, or what is blocking it. |
 | Answer prompt, not_applicable | Explain why your system falls under no data protection, research ethics or sector rule. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | approval letters |
 | Evidence example 2 | registration documents |
 | Evidence example 3 | a data protection impact assessment |
@@ -484,8 +490,9 @@
 | Answer prompt, not_yet | Name the groups whose access you will check, and when. |
 | Answer prompt, not_applicable | Explain why your system needs no check of who can reach or use it. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | results of testing on basic phones or offline |
 | Evidence example 2 | notes from people with limited access |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `161881bc33b3e26a68c0026771ec6ea9d1b75a2defdfad6fe51e987cf30bf037`
+Batch `post-processing` sha256: `10a3aae38cc1db64004352765de29d11c09065564f888a4b11a22422071cfe97`

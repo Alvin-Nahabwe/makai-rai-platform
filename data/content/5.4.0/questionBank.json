@@ -236,6 +236,17 @@
                 "5.2.0",
                 "5.2.1",
                 "5.3.0"
+              ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
               ]
             },
             {
@@ -252,7 +263,9 @@
                 "C-01",
                 "C-02",
                 "C-03",
-                "C-05"
+                "C-04",
+                "C-05",
+                "C-06"
               ],
               "primaryArea": "PP-01",
               "tier": "good-practice",
@@ -489,6 +502,9 @@
               "principle": "Fairness & Non-discrimination",
               "gaps": [
                 "PP-07"
+              ],
+              "controlsNotSuggested": [
+                "C-03"
               ],
               "primaryArea": "PP-07",
               "tier": "good-practice",
@@ -1247,6 +1263,16 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "the evaluation report with the confusion matrix",
                 "the summary file from the evaluation notebook",
@@ -1631,6 +1657,16 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "a calibration plot or table",
                 "the calibration curves for each group from the subgroup fairness notebook (C-13)",
@@ -1719,6 +1755,16 @@
                 "5.2.0",
                 "5.2.1",
                 "5.3.0"
+              ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
               ],
               "evidenceExamples": [
                 "a link to the configuration files in the repository",
@@ -1980,6 +2026,17 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "a table of results by subpopulation",
                 "a note on the decision to pool or to separate"
@@ -2237,6 +2294,16 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "results by time period",
                 "the evaluation report with a split by time"
@@ -2368,6 +2435,16 @@
                 "5.2.0",
                 "5.2.1",
                 "5.3.0"
+              ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
               ],
               "evidenceExamples": [
                 "the workflow showing the review step",
@@ -2561,6 +2638,16 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "the rollout plan",
                 "results from the first site",
@@ -2577,7 +2664,8 @@
                 "IP-01"
               ],
               "controlsNotSuggested": [
-                "C-15"
+                "C-15",
+                "C-23"
               ],
               "primaryArea": "PO-01",
               "tier": "must-have",
@@ -2659,6 +2747,17 @@
                 "5.2.0",
                 "5.2.1",
                 "5.3.0"
+              ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
               ],
               "evidenceExamples": [
                 "the monitoring plan with the stop thresholds",
@@ -2786,8 +2885,20 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0",
+                    "5.2.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
-                "the codebook and deployment document (C-28)",
+                "the deployment document (C-28)",
                 "a link to the documentation in the repository"
               ]
             },
@@ -3068,6 +3179,18 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0",
+                    "5.2.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "the briefing note to partners",
                 "the model card or its limitations section",
@@ -3185,6 +3308,17 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "approval letters",
                 "registration documents",
@@ -3265,6 +3399,17 @@
                 "5.2.0",
                 "5.2.1",
                 "5.3.0"
+              ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
               ],
               "evidenceExamples": [
                 "results of testing on basic phones or offline",

@@ -8,7 +8,7 @@ The full texts are in `texts/`, and the stems with their "practice same as" list
 
 ## Questions
 
-23 questions, 22 with a change. Nothing changed in Q-PO-22.
+23 questions, 23 with a change.
 
 ### Q-PO-01
 
@@ -61,6 +61,9 @@ Can a person review and overrule your system's outputs before they are acted on?
 - **Why this is asked**
   - 5.3.0: A person who can check and override your system catches errors before they harm someone, but only if the way to override is clear and people use it.
   - 5.4.0: A person who can override your system may catch errors before they harm someone, but only if they check outputs carefully and know how to override them.
+- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0: Is there a human-in-the-loop mechanism for reviewing and overriding AI decisions?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-PO-04
 
@@ -116,6 +119,9 @@ Have you introduced your system in stages, for example at one site first, before
 - **Answer prompt, partly**
   - 5.3.0: Describe the stages so far, the sites by type and what you compared, and what is still to come.
   - 5.4.0: Describe the stages so far, the sites by type, what you compared, and what is still to do or was left out.
+- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0: Have you implemented A/B testing or staged rollout procedures for model deployment?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-PO-17
 
@@ -131,7 +137,7 @@ Once your system is in use, do you check results for each group as well as overa
   - 5.3.0: Explain why your system's inputs and outputs involve no groups of people.
   - 5.4.0: Explain why your system will never be used outside the study, or why its inputs and outputs involve no groups of people.
 - **Marked as changed**, for an earlier answer "Not yet" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
-- **Controls no longer suggested on this question:** C-15 Bias Mitigation Techniques. Their risk areas still list them.
+- **Controls no longer suggested on this question:** C-15 Bias Mitigation Techniques, C-23 A/B Testing & Canary Deployment. Their risk areas still list them.
 
 ### Q-PO-18
 
@@ -146,6 +152,9 @@ Have you set thresholds at which your system is flagged for review or stopped?
 - **Answer prompt, partly**
   - 5.3.0: Give the thresholds set so far and what happens when each is crossed, and what is still to set.
   - 5.4.0: Give each threshold set so far and what follows when it is crossed. Say what is still open, such as decisions while stopped.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you defined performance thresholds below which the system should be automatically disabled or flagged?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-PO-08
 
@@ -176,6 +185,13 @@ Have you written documentation that someone else could run your system from?
 - **Why this is asked**
   - 5.3.0: When the person who built a system leaves, the documentation keeps it running safely. Systems in low-resource settings often stop because a dependency was never written down.
   - 5.4.0: When the person who built a system leaves, documentation helps someone else keep it running. Listing what it needs, such as power and connectivity, shows what could stop it.
+- **Evidence example 1**
+  - 5.3.0: the codebook and deployment document (C-28)
+  - 5.4.0: the deployment document (C-28)
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you created complete documentation for the deployed system (codebook, deployment specs)?
+  - 5.2.0: Have you fully documented your deployed system (codebook, deployment specs)?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-PO-11
 
@@ -256,6 +272,10 @@ Have you told the people who decide on, run or rely on your system its intended 
 - **Evidence example 3**
   - 5.3.0: minutes of the handover meeting
   - 5.4.0: minutes of the handover meeting that show who was told, by role
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you communicated the AI system's limitations and intended use to all stakeholders?
+  - 5.2.0: Have you told all stakeholders what your system is for and its limits?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-PO-20
 
@@ -288,6 +308,14 @@ Have you checked how your system changes the work of its users?
   - 5.3.0: Describe the changes found so far, naming staff by role, and what is still to check.
   - 5.4.0: Describe the changes found so far, naming staff by role, and what is still to check, record or act on.
 
+### Q-PO-22
+
+Have you identified the data protection and ethics rules that apply and obtained the approvals and registrations they require?
+
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you ensured compliance with applicable data protection regulations and ethical guidelines?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
+
 ### Q-PO-23
 
 Do you regularly review whether your system works well and is still needed?
@@ -318,6 +346,9 @@ Have you checked who might be unable to reach or use your system?
 - **Evidence example 2**
   - 5.3.0: notes from users with limited access
   - 5.4.0: notes from people with limited access
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you considered the AI system's impact on equity of access to services?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ## Areas and their controls
 
@@ -376,7 +407,7 @@ Controls, the same list as in 5.3.0: C-24 Human-in-the-Loop Design.
 
 ### PO-03 Responsibility and Governance
 
-Controls, the same list as in 5.3.0: C-26 Governance & Accountability Matrix, C-28 Codebook & Deployment Documentation, C-25 Feedback & Redress Mechanisms.
+Controls, the same list as in 5.3.0: C-26 Governance & Accountability Matrix, C-28 Deployment Documentation, C-25 Feedback & Redress Mechanisms.
 
 - **Name**
   - 5.3.0: Accountability Gap
@@ -398,7 +429,7 @@ Controls, the same list as in 5.3.0: C-26 Governance & Accountability Matrix, C-
 
 ### PO-04 User Understanding and Access
 
-Controls, the same list as in 5.3.0: C-24 Human-in-the-Loop Design, C-27 User Training & Literacy Programs.
+Controls, the same list as in 5.3.0: C-24 Human-in-the-Loop Design, C-27 User Training & Literacy Programmes.
 
 - **Name**
   - 5.3.0: User Literacy Deficit
@@ -473,7 +504,7 @@ Controls, the same list as in 5.3.0: C-24 Human-in-the-Loop Design, C-25 Feedbac
 
 ### PO-07 System Documentation
 
-Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19 Dataset Documentation (Datasheet), C-28 Codebook & Deployment Documentation.
+Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19 Dataset Documentation (Datasheet), C-28 Deployment Documentation.
 
 - **Name**
   - 5.3.0: Documentation Deficit
@@ -507,5 +538,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `161881bc33b3e26a68c0026771ec6ea9d1b75a2defdfad6fe51e987cf30bf037` |
-| `risk-mapping` | `501b19fe46f02158fa15dc33964730fac0f8d27644ab64485e07e7f1c4797de5` |
+| `post-processing` | `10a3aae38cc1db64004352765de29d11c09065564f888a4b11a22422071cfe97` |
+| `risk-mapping` | `52a636b8b31ff5d71ea31ab19414cc53afecbcb0ae5cd71673a4483d83221063` |

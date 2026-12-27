@@ -906,9 +906,9 @@
     },
     {
       "id": "C-12",
-      "name": "Labeling Quality Assurance",
+      "name": "Labelling Quality Assurance",
       "type": "procedural",
-      "description": "When humans label data, check that different labelers agree. Write clear guidelines and measure inter-rater reliability.",
+      "description": "When humans label data, check that different labellers agree. Write clear guidelines and measure inter-rater reliability.",
       "resources": [
         {
           "title": "scikit-learn: cohen_kappa_score",
@@ -1246,7 +1246,7 @@
     },
     {
       "id": "C-27",
-      "name": "User Training & Literacy Programs",
+      "name": "User Training & Literacy Programmes",
       "type": "informational",
       "description": "End-users need to understand what the AI does and does not do. Build training that covers both capabilities and limitations.",
       "resources": [
@@ -1274,7 +1274,7 @@
     },
     {
       "id": "C-28",
-      "name": "Codebook & Deployment Documentation",
+      "name": "Deployment Documentation",
       "type": "procedural",
       "description": "Document the deployment: architecture, dependencies, configuration, and what to do when things break.",
       "resources": [

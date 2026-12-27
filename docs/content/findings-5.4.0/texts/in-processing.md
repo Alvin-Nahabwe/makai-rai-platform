@@ -62,6 +62,7 @@
 | Answer prompt, not_yet | Name the measures you will report, the error you expect to cost most, and when you will measure them. |
 | Answer prompt, not_applicable | Explain why your model makes no predictions whose errors can be measured. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | the evaluation report with the confusion matrix |
 | Evidence example 2 | the summary file from the evaluation notebook |
 | Evidence example 3 | a link to the metrics in the repository |
@@ -218,6 +219,7 @@
 | Answer prompt, not_yet | Say how and when you will check calibration, and how you handle low-confidence outputs until then. |
 | Answer prompt, not_applicable | Explain why your model gives no confidence or probability that users act on. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | a calibration plot or table |
 | Evidence example 2 | the calibration curves for each group from the subgroup fairness notebook (C-13) |
 | Evidence example 3 | the rule for handling outputs with low confidence |
@@ -259,6 +261,7 @@
 | Answer prompt, not_yet | Say what you will record, where you will keep it, and when. |
 | Answer prompt, not_applicable | Explain why no one will need to train your model again. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | a link to the configuration files in the repository |
 | Evidence example 2 | an experiment-tracking record, for example from MLflow |
 | Evidence example 3 | the environment file listing package versions |
@@ -345,6 +348,7 @@
 | Answer prompt, not_yet | Name the subpopulations you pooled, and when you will compare them or what stops you. |
 | Answer prompt, not_applicable | Explain why your data comes from one population, with nothing pooled. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | a table of results by subpopulation |
 | Evidence example 2 | a note on the decision to pool or to separate |
 
@@ -471,7 +475,8 @@
 | Answer prompt, not_yet | Say which later period you will test on, and when. |
 | Answer prompt, not_applicable | Explain why your model will not be used on data from after its training period. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | results by time period |
 | Evidence example 2 | the evaluation report with a split by time |
 
-Batch `in-processing` sha256: `bbb76dbebff23c31a29d8f9a167b4c34064206f66c14a40d2ae12d170523e09d`
+Batch `in-processing` sha256: `aa66c32c448c3a5ffc94f1744d38da0ac545daac7b805ba1b86ce4c5c5f1f675`

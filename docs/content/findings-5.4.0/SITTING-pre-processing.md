@@ -116,6 +116,9 @@ Have you assessed how your system could affect human rights?
 - **Answer prompt, partly**
   - 5.3.0: Say which rights you have looked at so far, what you found and which are still to assess.
   - 5.4.0: Say which rights you have looked at so far, what you found, and what is still to assess or write down.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you conducted a human rights impact assessment for the AI system?
+  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 - **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit, C-20 Multi-stakeholder Consultation. Their risk areas still list them.
 
 ### Q-PP-24
@@ -137,7 +140,7 @@ Have you checked which perspectives the problem needs (disciplines, lived experi
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer.
   - 5.4.0: Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone.
-- **Controls no longer suggested on this question:** C-01 Alternatives Analysis, C-02 Cost-Benefit & Impact Assessment, C-03 Data Quality & Representativeness Audit, C-05 Data Distribution Analysis. Their risk areas still list them.
+- **Controls no longer suggested on this question:** C-01 Alternatives Analysis, C-02 Cost-Benefit & Impact Assessment, C-03 Data Quality & Representativeness Audit, C-04 Bias Detection in Data, C-05 Data Distribution Analysis, C-06 Protected Group Identification. Their risk areas still list them.
 
 ### Q-PP-07
 
@@ -189,7 +192,7 @@ Have you written down where your data comes from, how it was collected and why y
 - **Answer prompt, not_yet**
   - 5.3.0: Say why the data is being gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself.
   - 5.4.0: Say why the data was or will be gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself.
-- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit, C-05 Data Distribution Analysis, C-17 Model Documentation (Model Card), C-28 Codebook & Deployment Documentation. Their risk areas still list them.
+- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit, C-05 Data Distribution Analysis, C-17 Model Documentation (Model Card), C-28 Deployment Documentation. Their risk areas still list them.
 
 ### Q-PP-09
 
@@ -255,6 +258,7 @@ Have you checked that the labels in your data are correct and consistent?
   - 5.3.0: Explain why your data carries no labels, for example because your model learns without them.
   - 5.4.0: Explain why your data carries no labels, for example because neither training nor testing uses any.
 - **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
+- **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit. Their risk areas still list them.
 
 ### Q-PP-GATE-SENSITIVE
 
@@ -299,7 +303,7 @@ Which listed data quality checks have you run?
 - **Answer prompt, partly**
   - 5.3.0: Tick the checks you ran, and for each you did not, say whether it does not fit your data or is still to do. Your ticks and this text print in the data card.
   - 5.4.0: Tick the checks you ran and say what each found, then say which of the rest do not fit your data and which are still to do. Your ticks and this text print in the data card.
-- **Controls no longer suggested on this question:** C-07 Stakeholder Impact Mapping, C-28 Codebook & Deployment Documentation. Their risk areas still list them.
+- **Controls no longer suggested on this question:** C-07 Stakeholder Impact Mapping, C-28 Deployment Documentation. Their risk areas still list them.
 
 ### Q-PP-17
 
@@ -569,7 +573,7 @@ Controls, the same list as in 5.3.0: C-09 Data Governance Framework, C-10 Privac
 
 ### PP-07 Labels and Expert Review
 
-Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audit, C-04 Bias Detection in Data, C-12 Labeling Quality Assurance.
+Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audit, C-04 Bias Detection in Data, C-12 Labelling Quality Assurance.
 
 - **Name**
   - 5.3.0: Labeling Bias
@@ -606,5 +610,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `605dd7f26ab35cfbd0a11fa8112e1610c52491ba431af89545f646250b95de27` |
-| `pre-processing` | `1433c20d3372385c8a23beae6c824a9be948d34fd7629f0b695a53dd28355c93` |
-| `risk-mapping` | `501b19fe46f02158fa15dc33964730fac0f8d27644ab64485e07e7f1c4797de5` |
+| `pre-processing` | `e334306925b87f9022fd6d3e6616aaebed5adc1a6d856d60d7e5f59d4f9936b3` |
+| `risk-mapping` | `52a636b8b31ff5d71ea31ab19414cc53afecbcb0ae5cd71673a4483d83221063` |
