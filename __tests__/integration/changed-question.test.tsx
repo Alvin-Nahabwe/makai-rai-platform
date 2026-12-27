@@ -342,3 +342,33 @@ describe('a control the content does not suggest for one question', () => {
     expect(out.value.followsControl).toBe('C-06');
   });
 });
+
+describe('ticks given under an option\'s earlier name', () => {
+  // The first option of Q-PP-17 maps to PP-03, the second to PP-04.
+  const Q = 'Q-PP-17';
+  const rename = () => {
+    const q = runningContent().questions.get(Q)!;
+    const { 'Historical bias': areas, ...rest } = q.optionGapMap!;
+    change(Q, { options: ['Bias from the past', ...q.options!.slice(1)], optionGapMap: { 'Bias from the past': areas, ...rest }, optionsBefore: { 'Bias from the past': ['Historical bias'] } });
+  };
+  /** The risk areas the question page suggests controls for first, before the closed list of the ticked ones. */
+  const suggestedFirst = async () => {
+    const html = await pageOf('owner', Q);
+    const slot = html.slice(html.indexOf('<div class="suggested-controls">'));
+    return [...slot.slice(0, slot.indexOf('<details><summary>Show')).matchAll(/<section class="suggested-controls__group"><h3>([^<]+)</g)].map((m) => m[1]);
+  };
+
+  it('count as today\'s option on the question page and in the working report, so its area does not come first', async () => {
+    const v = await answeredBefore(Q, 'partly', ['Historical bias']);
+    await addFinding(fx, project.id, { stage, source: 'team', questionId: Q, decisionVersionId: v.id });
+    const report = async () => {
+      const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, project.id, actor('owner')), { isolationLevel: 'RepeatableRead' });
+      return buildWorkingReportSummary(record, runningContent()).nextSteps.map((g) => g.areaId);
+    };
+    const before = { page: await suggestedFirst(), report: await report() };
+    expect(before.report).toEqual(['PP-04']);
+    expect(before.page).not.toContain('Historical & Societal Bias');
+    rename();
+    expect({ page: await suggestedFirst(), report: await report() }).toEqual(before);
+  });
+});

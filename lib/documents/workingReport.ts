@@ -9,7 +9,7 @@ import { loadResources } from '@/lib/content/resources';
 import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup,
 } from '@/lib/content/suggestions';
-import { questionOfAnswer } from '@/lib/question/changedSince';
+import { carryTicks, questionOfAnswer } from '@/lib/question/changedSince';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, shownLine } from '@/lib/findings/lines';
@@ -78,14 +78,15 @@ export type WorkingReportPageOne = WorkingReportSummary & { mustHaves: StageMust
 
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
 
-/** The question's heading area and the other areas it still touches. A checklist counts its unticked options' areas first. */
+/** The question's heading area and the other areas it still touches. A checklist counts its unticked options' areas first; a tick under an option's earlier name counts as today's. */
 function whereOfQuestion(content: LoadedContent, questionId: string, ticked: readonly string[]): { heading: string | null; others: string[] } {
   const all = questionAreaIds(content, questionId);
   const q = content.questions.get(questionId);
   let candidates = all;
   if (q?.type === 'checklist') {
     const map = q.optionGapMap ?? {};
-    const open = unique((q.options ?? []).filter((o) => !ticked.includes(o)).flatMap((o) => (map[o] ?? []).map((e) => (typeof e === 'string' ? e : e.area))));
+    const done = carryTicks(ticked, q).ticks;
+    const open = unique((q.options ?? []).filter((o) => !done.includes(o)).flatMap((o) => (map[o] ?? []).map((e) => (typeof e === 'string' ? e : e.area))));
     // Every option ticked yet the finding is still open: no unticked area, so the question's first area leads.
     if (open.length > 0) candidates = open;
   }

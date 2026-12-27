@@ -1,5 +1,6 @@
 import type { ContentArea, ContentControl, LoadedContent } from '@/types/content';
 import type { Stage } from '@/types/record';
+import { carryTicks } from '@/lib/question/changedSince';
 
 /**
  * Controls for a question or risk area (FR-SUG-01 to 03, UX-13). A pure function of the loaded content: no I/O, no clock.
@@ -79,8 +80,8 @@ export function controlsForQuestion(
   let firstIds = all;
   let restIds: string[] = [];
   if (q.type === 'checklist') {
-    // Only the question's own options count: a ticked string that is not an option is ignored.
-    const ticked = new Set(tickedOptions.filter((t) => options.includes(t)));
+    // Only the question's own options count, a tick under an earlier name as today's option; any other string is ignored.
+    const ticked = new Set(carryTicks(tickedOptions, q).ticks);
     firstIds = unique(options.filter((o) => !ticked.has(o)).flatMap(areasOfOption));
     restIds = all.filter((a) => !firstIds.includes(a));
   }
