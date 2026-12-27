@@ -908,7 +908,7 @@
       "id": "C-12",
       "name": "Labelling Quality Assurance",
       "type": "procedural",
-      "description": "When humans label data, check that different labellers agree. Write clear guidelines and measure inter-rater reliability.",
+      "description": "Write clear labelling guidelines, have some items labelled by at least two people, and measure how often labellers agree. Agreement does not show that the labels are right.",
       "resources": [
         {
           "title": "scikit-learn: cohen_kappa_score",

@@ -120,7 +120,8 @@ In: PP-07.
   - 5.4.0: Labelling Quality Assurance
 - **Description**
   - 5.3.0: When humans label data, check that different labelers agree. Write clear guidelines and measure inter-rater reliability.
-  - 5.4.0: When humans label data, check that different labellers agree. Write clear guidelines and measure inter-rater reliability.
+  - 5.4.0: Write clear labelling guidelines, have some items labelled by at least two people, and measure how often labellers agree. Agreement does not show that the labels are right.
+  - Your answer on the name spoke only of the spelling "labellers". This sentence goes further: the review had proposed it on 24 December 2026, and it waited for the name.
 - **Link 3**
   - 5.3.0: title: Label Studio: Open-Source Data Annotation Platform; url: https://labelstud.io/; type: tool
   - 5.4.0: title: Label Studio: open-source labelling tool for text, audio and images (its free edition does not measure agreement); url: https://labelstud.io/; type: tool
@@ -237,6 +238,8 @@ In: IP-06, PO-03, PO-07.
 
 The template of this control carries the old name in its title and its heading. The changed template is `templates/C-28_codebook-deployment.html` beside this file. It needs its own review, as every template does, and replaces the present one when 5.4.0 is released. Its address stays the same, so links that teams saved still open it.
 
+The notebook of C-21 names this control too. Its last cell changes to "C-28 Deployment Documentation" when the notebooks are made again for 5.4.0.
+
 Documents made from earlier seals keep the earlier names of all three controls.
 
 No text changed in C-13, C-14, C-24, C-26.
@@ -323,4 +326,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `help-and-reason-codes` | `ba2fe098288ae4976759872ba42749f107a70bcad8ac1ce590291840560d1817` |
-| `risk-mapping` | `52a636b8b31ff5d71ea31ab19414cc53afecbcb0ae5cd71673a4483d83221063` |
+| `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |

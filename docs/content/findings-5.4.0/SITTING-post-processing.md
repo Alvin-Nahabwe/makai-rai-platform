@@ -348,7 +348,7 @@ Have you checked who might be unable to reach or use your system?
   - 5.4.0: notes from people with limited access
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you considered the AI system's impact on equity of access to services?
-  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
+  - Since then: the same question. 5.2.0 worded it "Have you checked whether people with less access can reach and use your system?". 5.3.0 has the words above, so only the mark is new.
 
 ## Areas and their controls
 
@@ -539,4 +539,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
 | `post-processing` | `10a3aae38cc1db64004352765de29d11c09065564f888a4b11a22422071cfe97` |
-| `risk-mapping` | `52a636b8b31ff5d71ea31ab19414cc53afecbcb0ae5cd71673a4483d83221063` |
+| `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |
