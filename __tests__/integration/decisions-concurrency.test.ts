@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { OrgRole } from '@prisma/client';
-import type { SaveDecisionRequest } from '@/types/api';
+import type { SaveDecisionBody } from '@/types/api';
 import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision } from '@/lib/data/decisions';
 import { POST as SAVE_POST } from '@/app/api/v1/orgs/[slug]/projects/[id]/decisions/route';
+import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { clearSession, sessionFor } from '../helpers/authSession';
@@ -27,14 +28,14 @@ beforeEach(async () => {
 });
 
 const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
-const body = (over: Partial<SaveDecisionRequest> = {}): SaveDecisionRequest => ({
-  requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+const body = (over: Partial<SaveDecisionBody> = {}): SaveDecisionBody => ({
+  requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null,
   optionsInPlace: [], reasonCode: null, reason: 'Fixture reason', decidedBy: { kind: 'member', userId: fx.members.assessor.userId },
   declaredDate: '2026-10-12', evidenceIds: [], ...over,
 });
-const save = (role: OrgRole, b: SaveDecisionRequest) =>
+const save = (role: OrgRole, b: SaveDecisionBody) =>
   saveDecision(ctxFor(fx, role), actor(role), { ...b, projectId: project.id }, requestDigest({ path: { id: project.id }, body: b }));
-const post = (role: OrgRole, b: SaveDecisionRequest) => {
+const post = (role: OrgRole, b: SaveDecisionBody) => {
   sessionFor(fx.members[role].userId);
   return SAVE_POST(new NextRequest(`http://localhost/api/v1/orgs/${fx.org.slug}/projects/${project.id}/decisions`,
     { method: 'POST', body: JSON.stringify(b), headers: { 'content-type': 'application/json' } }),

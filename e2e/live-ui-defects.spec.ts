@@ -9,6 +9,7 @@ import { API_COPY } from '../lib/http/api/copy';
 import { ORG_COPY } from '../lib/org/copy';
 import { ADMIN_COPY } from '../lib/admin/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -86,7 +87,7 @@ test('U12 (d): a viewer sees the current decision\'s reason and evidence names o
     expect(ev.status(), 'evidence create').toBe(201);
     const evidenceId = ((await ev.json()) as { id: string }).id;
     const saved = await owner.post(`/api/v1/orgs/${org}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: stageOf(Q), questionId: Q, baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: crypto.randomUUID(), stage: stageOf(Q), questionId: Q, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: 'We checked the data sources with the team.',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [evidenceId],
     } });

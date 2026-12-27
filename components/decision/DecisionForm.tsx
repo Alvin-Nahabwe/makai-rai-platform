@@ -19,7 +19,7 @@ import { openDraftStore, type DraftStore, type StoredDraft } from '@/lib/client/
 import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemSummary, savedMessage } from '@/lib/decision/copy';
-import { answerLabel } from '@/lib/question/answerWords';
+import { answerLabel, questionOfVersion } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
 import { panelWithNewest } from '@/lib/decision/form/newestVersion';
@@ -32,7 +32,7 @@ import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { formatTime } from '@/lib/format/dates';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
-import { draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
+import { adoptDraft, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, lostTicks, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
@@ -349,6 +349,9 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const currentNumber = data.current?.versionNumber ?? null;
 
   const [value, setValue] = useState<DecisionDraft>(() => draftFromCurrent(data, null));
+  // What the content's change means for what the form holds: a draft typed for the earlier question, and ticks the question no
+  // longer has (`adoptDraft`, `lostTicks`). Both lines stay until the form is next drawn from saved data.
+  const [changedUnder, setChangedUnder] = useState<{ outdated: boolean; lost: string[] }>(() => ({ outdated: false, lost: lostTicks(data) }));
   const [base, setBase] = useState<number | null>(currentNumber);
   const [retry, setRetry] = useState<RetryState>(NO_RETRY);
   const [status, setStatus] = useState<SaveStatusValue | null>(null);
@@ -455,6 +458,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     const evidence = data.current?.evidence ?? [];
     setHeldOwnVersion(false);
     setValue(draftFromCurrent(data, today));
+    setChangedUnder({ outdated: false, lost: lostTicks(data) });
     setBase(currentNumber);
     setRetry(NO_RETRY);
     setEvidenceInitial(evidence);
@@ -466,6 +470,14 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     // A form drawn afresh from the current version has not held typed text yet.
     setReasonOpen(false);
   };
+
+  // The running content changed under the open form (a refresh after a release): what it holds becomes an answer to the question now
+  // on screen, in place, so typed text and a file still uploading stay. Before the block below, whose fresh draft wins.
+  if (value.contentSemver !== data.contentSemver) {
+    const adopted = adoptDraft(value, data);
+    setValue(adopted.draft);
+    setChangedUnder({ outdated: typedSinceCurrent && adopted.outdated, lost: adopted.lost });
+  }
 
   // The page's current version changed (a save's router.refresh, the conflict's, or "Discard my version"'s): open from the current
   // version, as on a new page.
@@ -497,9 +509,11 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     s.purgeExpired(now);
     const found = s.read<DecisionDraft>(key, now);
     if (found === null) return;
-    const restored = restoreDraft(found.value, data, t, isStamped(found));
-    if (restored === null) return;
+    const kept = restoreDraft(found.value, data, t, isStamped(found));
+    if (kept === null) return;
+    const { draft: restored, outdated, lost } = adoptDraft(kept, data);
     setValue(restored);
+    setChangedUnder({ outdated, lost });
     setTypedSinceCurrent(true);
     setBase(found.baseVersionNumber);
     setRetry(found.retry);
@@ -956,7 +970,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     <form method="post" noValidate onSubmit={onSubmit} onFocus={(e) => { const t: Element = e.target; reveal(t === summary.current ? t.parentElement ?? t : t); }} data-region-form="answer-form" data-ready={ready ? 'true' : undefined} data-conflict={conflict !== null ? 'true' : undefined} data-card-behind={cardBehind ? 'true' : undefined} data-not-mine={notMine !== null ? 'true' : undefined} aria-labelledby="s12-answer-form">
       {conflict !== null ? (
         <ConflictView
-          current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} viewerId={data.viewer.userId}
+          current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} currentQuestion={questionOfVersion(conflictShown ?? conflict, data)} viewerId={data.viewer.userId}
           mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}
           // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page.
@@ -1006,6 +1020,15 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
                 </li>
               ))}
             </ul>
+          </div>
+        ) : null}
+
+        {changedUnder.outdated || changedUnder.lost.length > 0 ? (
+          <div data-changed-under>
+            <Callout kind="caution">
+              {changedUnder.outdated ? <p>{F.outdated}</p> : null}
+              {changedUnder.lost.length > 0 ? <p>{F.lostTicks(changedUnder.lost)}</p> : null}
+            </Callout>
           </div>
         ) : null}
 

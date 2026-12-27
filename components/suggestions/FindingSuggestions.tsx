@@ -7,17 +7,18 @@ import { controlsForArea } from '@/lib/content/suggestions';
 import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { ControlCard } from './ControlCard';
 
-export type FindingSuggestionsProps = { contentSemver: string; riskArea: string | null };
+/** `offered`: the ids of the controls the finding offers (`controlChoice`), so the cards and the form's list are the same. */
+export type FindingSuggestionsProps = { contentSemver: string; riskArea: string | null; offered: readonly string[] };
 /** `names` false: the screen lists the controls itself (an area finding's "Use this control" list, S-15), so the names line is left out. */
 type ShownProps = FindingSuggestionsProps & { names?: boolean };
 
-function controlsOf({ contentSemver, riskArea }: FindingSuggestionsProps) {
+function controlsOf({ contentSemver, riskArea, offered }: FindingSuggestionsProps) {
   if (riskArea === null) return [];
-  return controlsForArea(loadContent(contentSemver), riskArea).flatMap((g) => g.controls);
+  return controlsForArea(loadContent(contentSemver), riskArea).flatMap((g) => g.controls).filter((x) => offered.includes(x.control.id));
 }
 
 /**
- * The number of controls the slot shows for a finding's risk area: 0 for no area or an area the content lacks. S-15 leaves
+ * The number of controls the slot shows for a finding: 0 for no area, an area the content lacks or none offered. S-15 leaves
  * its "Suggested controls" section out at 0, as S-12 does for the gate.
  */
 export function findingSuggestionCount(p: FindingSuggestionsProps): number {

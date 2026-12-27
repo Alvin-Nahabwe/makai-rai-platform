@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { readStageRows, stagePlan } from '@/lib/seal/manifest';
 import { stageSnapshotIds } from '@/lib/seal/ids';
-import { loadContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
 import { SEAL_SOURCE_TABLES, manifestIds, type SealSourceRows } from '@/lib/integrity/sealCheck.mjs';
 import { resetDb, testDb } from '../helpers/db';
 import { callRoute, sessionAs } from '../helpers/routeDriver';
@@ -133,7 +133,7 @@ describe('the seal reads (lib/seal/reads.ts, lib/seal/manifest.ts, lib/seal/ids.
       const review = await addStageReview(fx, project.id, { stage: 'pre-processing' });
       const [save, seal] = await Promise.all([
         callRoute('app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts', 'POST', { slug: fx.org.slug, params: { id: project.id }, body: {
-          requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: 1, status: 'partly', scopeAnswer: null,
+          requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: 1, contentSemver: runningContent().semver, status: 'partly', scopeAnswer: null,
           optionsInPlace: [], reasonCode: null, reason: 'Race reason', decidedBy: { kind: 'member', userId: fx.members.owner.userId },
           declaredDate: '2026-10-20', evidenceIds: [],
         } }),

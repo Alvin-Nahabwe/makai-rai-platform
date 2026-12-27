@@ -71,6 +71,16 @@ export const QUESTION_COPY = Object.freeze({
     line: "The description of good practice changed after your team's decision.",
     summary: 'See the earlier description',
   }),
+  /** The mark on an answer whose question asks something else since (`askedOtherwise`). `check` is for a person who can answer it now. */
+  questionChanged: Object.freeze({
+    line: "This question changed after your team's decision.",
+    check: 'Check that the answer still fits.',
+    summary: 'See what it said before',
+    /** An earlier text after what it is: the question, an answer's label, or the help under an answer, by the answer's shared word. */
+    text: (earlier: string): string => `Question: ${earlier}`,
+    answerLabels: (answer: string, earlier: string): string => `Answer ${answer}: ${earlier}`,
+    answerPrompts: (answer: string, earlier: string): string => `Help for ${answer}: ${earlier}`,
+  }),
   current: Object.freeze({
     none: 'No decision yet.',
     history: (n: number): string => `See all versions (${n})`,

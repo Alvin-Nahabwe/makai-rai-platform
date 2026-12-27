@@ -7,7 +7,7 @@ import { stageFollowUpCounts } from '@/lib/data/followup';
 import { eatDate } from '@/lib/followup/overdue';
 import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { stagesThatApply } from '@/lib/project/applicability';
-import { rewordedQuestionIds } from '@/lib/question/reworded';
+import { answeredQuestions, questionsAskedOtherwise, rewordedQuestionIds } from '@/lib/question/reworded';
 import { buildStageRows, type StageRow } from '@/lib/question/stageList';
 import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
 import { markKindOf } from '@/lib/ui/marks';
@@ -18,6 +18,8 @@ import type { ChangedSinceSeal, DecisionVersionView } from '@/types/api';
 
 export interface StagePageData {
   orgSlug: string; orgId: string; projectId: string; projectName: string; projectArchived: boolean; stage: Stage; viewerId: string;
+  /** The running content version, which the rows are worded by. */
+  contentSemver: string;
   rows: StageRow[]; nothingRecorded: boolean; changed: ChangedSinceSeal | null;
   /** The newest stage review of this stage, whose seal `changed` compares against (`listStageReviews`). */
   review: { id: string; name: string } | null;
@@ -69,12 +71,13 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   }
   const rows = buildStageRows({
     questions: questionsInStage(running, stage), current, gate, openFindingsByQuestion: open,
-    changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running),
+    changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running), answered: answeredQuestions(current, running),
+    askedOtherwise: questionsAskedOtherwise(current, running),
   });
   const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId);
   return {
     orgSlug: project.org.slug, orgId: ctx.orgId, projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage, viewerId,
-    rows, nothingRecorded: current.size === 0, changed, followUp,
+    contentSemver: running.semver, rows, nothingRecorded: current.size === 0, changed, followUp,
     review: newest === null ? null : { id: newest.id, name: newest.name },
     marks: marksOf(rows, current),
     scopeAnswer: gate,

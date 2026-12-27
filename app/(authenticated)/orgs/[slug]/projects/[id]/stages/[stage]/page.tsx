@@ -153,7 +153,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
       {/* The must-have questions with no decision, ahead of the questions; nothing when there are none. */}
       <MustHaveList base={base} stage={data.stage} questions={mustHaves} heading={STAGE_END_COPY.mustHaves} level={2} before={ahead} />
       <StageQuestionListWithSaveAll
-        orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId}
+        orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId} contentSemver={data.contentSemver}
         rows={page.items} show={show} counts={counts} filters={filters}
         total={data.rows.length} sealNumber={sealNumber} marks={data.marks} scopeAnswer={data.scopeAnswer}
         termTips={routeTermTips([

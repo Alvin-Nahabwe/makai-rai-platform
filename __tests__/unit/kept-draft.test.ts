@@ -15,7 +15,7 @@ const key: DraftKey = { userId: 'u1', orgId: 'o1', projectId: 'p1', target: { ki
 const NOW = new Date('2026-10-15T07:42:00.000Z');
 const PROPS: KeptDraftProps = {
   draftKey: key, canSave: true, currentVersionNumber: 3, currentEvidenceIds: ['old'], failed: createElement('p', null, 'could not show it'), unreadable: createElement('p', null, 'cannot read it'),
-  labels: { status: { done: 'Done', partly: 'In part', not_yet: 'Not yet', not_applicable: 'Not applicable' }, reasonCode: { ny_time: 'No time yet' }, person: { u1: 'Amina N.', u2: 'Joseph K.' } },
+  labels: { status: { done: 'Done', partly: 'In part', not_yet: 'Not yet', not_applicable: 'Not applicable' }, statusOf: {}, reasonCode: { ny_time: 'No time yet' }, person: { u1: 'Amina N.', u2: 'Joseph K.' } },
 };
 const VALUE = {
   status: 'partly', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: '', decidedBy: { kind: 'member', userId: 'u1' },
@@ -52,6 +52,14 @@ describe('the kept answer on a switched-off question', () => {
     const h = html({ ...VALUE, reason: 'First line.\n<b>Second</b> line.' });
     expect(h).toContain('<p>Status: In part</p>');
     expect(h).toContain('<p>Reason:</p><blockquote class="reading-decision__reason">First line.\n&lt;b&gt;Second&lt;/b&gt; line.</blockquote>');
+  });
+
+  it('names the status as the version it was typed under did, and by the shared word when the page does not know that version', () => {
+    const own = { done: 'Yes', partly: 'Some of it', not_yet: 'No', not_applicable: 'Never' };
+    const props = { ...PROPS, labels: { ...PROPS.labels, statusOf: { '1.0.0': own } } };
+    expect(html({ ...VALUE, contentSemver: '1.0.0' }, {}, props)).toContain('Status: Some of it');
+    expect(html({ ...VALUE, contentSemver: '0.9.0' }, {}, props)).toContain('Status: In part');
+    expect(html(VALUE, {}, props)).toContain('Status: In part');
   });
 
   it('shows everything else the person chose: options, main reason, who and when, evidence and files that did not upload', () => {

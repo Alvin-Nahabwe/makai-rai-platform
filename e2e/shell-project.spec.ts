@@ -5,6 +5,7 @@ import { addProject, buildOrg, type FixtureAccount, type OrgFixture } from '../_
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -71,7 +72,7 @@ test.beforeAll(async ({ browser }) => {
   const res = await assessor.context().request.post(`/api/v1/orgs/${fx.org.slug}/projects/${project.id}/decisions`, {
     headers: { origin: new URL(assessor.url()).origin },
     data: {
-      requestId: randomUUID(), stage: 'in-processing', questionId: 'Q-IP-02', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: randomUUID(), stage: 'in-processing', questionId: 'Q-IP-02', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: `Seeded reason ${randomUUID()} for this decision.`,
       decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
     },

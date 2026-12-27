@@ -233,15 +233,19 @@ async function assertQuestionApplies(tx: TenantTx, projectId: string, questionId
  * administrator and members of other organisations included); the evidence ids are distinct and evidence of
  * this project. Every problem found is thrown together in one `ValidationFailed`, in field order.
  * Before any of those, a question the personal data answer switched off is refused (`assertQuestionApplies`): no change to
- * the request could make that save valid.
+ * the request could make that save valid. So is a page's save that names another content version than the running one: the
+ * person answered that version's question. (`parseSaveDecisionRequest` refuses a request that names none.)
  */
 async function checkSave(
-  tx: TenantTx, a: SaveDecisionRequest & { projectId: string }, actorUserId: string,
+  tx: TenantTx, a: SaveDecisionRequest & { projectId: string; contentSemver?: string }, actorUserId: string,
 ): Promise<{ content: ContentRef; history: ReadonlyMap<string, 'member' | 'former' | 'never'> }> {
   const content = await resolveRunningContentVersion(tx);
   const loaded = loadContent(content.semver);
   const question = loaded.questions.get(a.questionId);
   if (question?.condition !== undefined) await assertQuestionApplies(tx, a.projectId, a.questionId, question.condition.questionId, loaded);
+  if (a.contentSemver !== undefined && a.contentSemver !== content.semver) {
+    throw new ValidationFailed([{ field: 'contentSemver', message: REQUEST_MESSAGES.contentSemver }]);
+  }
   const errors: FieldError[] = [];
   if (question === undefined) {
     errors.push({ field: 'questionId', message: REQUEST_MESSAGES.questionId });
@@ -306,7 +310,7 @@ async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest
  * answered, after reading the current version anew, as the conflict it is (5.3 items 3 and 4).
  */
 export async function saveDecision(
-  ctx: OrgContext, actor: Actor, a: SaveDecisionRequest & { projectId: string }, digest: string,
+  ctx: OrgContext, actor: Actor, a: SaveDecisionRequest & { projectId: string; contentSemver?: string }, digest: string,
 ): Promise<WriteOutcome<DecisionVersionView>> {
   assertCan(ctx, 'decision:write');
   // The finding the attempt's onShortfallSaved returned; read only when the outcome is a write, not a replay.

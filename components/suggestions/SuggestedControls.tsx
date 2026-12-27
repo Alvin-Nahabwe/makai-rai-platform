@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { loadContent } from '@/lib/content/loader';
 import { loadResources } from '@/lib/content/resources';
-import { controlsForQuestion, type ControlGroup } from '@/lib/content/suggestions';
+import { controlsForQuestion, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
 import type { LoadedContent, ResourcesFile } from '@/types/content';
 import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { ControlCard } from './ControlCard';
@@ -46,12 +46,16 @@ export function noControlCovers({ contentSemver, questionId }: Pick<SuggestedCon
 }
 
 /**
- * The groups the question page lists: those of `controlsForQuestion`, and none when no control covers the practice. The rule
- * is here and not in that function: the mitigation plan calls it too, and lists them for a team's own finding.
+ * The groups the question page lists: those of `controlsForQuestion` without the controls the question leaves out
+ * (`controlsNotSuggested`), and none when no control covers the practice. The rules are here and not in that function: the
+ * mitigation plan calls it too, and lists them all for a team's own finding.
  */
 function listedGroups(props: SuggestedControlsProps): ReturnType<typeof controlsForQuestion> {
   if (noControlCovers(props)) return { first: [], rest: [] };
-  return controlsForQuestion(loadContent(props.contentSemver), props.questionId, props.tickedOptions);
+  const c = loadContent(props.contentSemver);
+  const leftOut = new Set(c.questions.get(props.questionId)?.controlsNotSuggested);
+  const { first, rest } = controlsForQuestion(c, props.questionId, props.tickedOptions);
+  return { first: withoutControls(first, leftOut), rest: withoutControls(rest, leftOut) };
 }
 
 /**

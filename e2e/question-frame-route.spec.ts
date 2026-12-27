@@ -6,6 +6,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { fixtureOrgSlug, newProject, openQuestion, saveViaApi, seatRequest } from './helpers/session';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { TERM_FINDING } from '../lib/vocabulary/terms';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * The question page's frame: the top strip from 1160px (breadcrumb, the stage's
@@ -98,7 +99,7 @@ async function decide(baseURL: string, projectId: string, questionId: string, st
   const ctx = await seatRequest(baseURL, 'assessor');
   try {
     const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
       status: questionId === 'Q-PP-GATE-SENSITIVE' ? null : status, scopeAnswer: questionId === 'Q-PP-GATE-SENSITIVE' ? 'no' : null,
       optionsInPlace: [], reasonCode, reason: `Seeded ${status} for the full tally.`,
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
@@ -395,7 +396,7 @@ test('frame states (spec 9.7): archived, sealed, switched off, nothing recorded,
   const assessor = await seatRequest(baseURL!, 'assessor');
   try {
     const res = await assessor.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', baseVersionNumber: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
       status: null, scopeAnswer: 'no', optionsInPlace: [], reasonCode: null, reason: 'The model uses no personal data.',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });

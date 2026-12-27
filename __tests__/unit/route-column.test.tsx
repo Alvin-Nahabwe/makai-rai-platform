@@ -27,7 +27,7 @@ const KIND_MARK: Record<StageRow['kind'], StatusMarkKind> = {
   none: 'no_decision', shortfall: 'partly', done: 'done', not_applicable: 'not_applicable', scope: 'scope_answered', not_applicable_by_gate: 'does_not_apply',
 };
 const data = (rows: StageRow[], over: Partial<StagePageData> = {}): StagePageData => ({
-  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1',
+  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', contentSemver: '1.0.0',
   rows, nothingRecorded: false, changed: null, review: null, followUp: { openFindings: 0, overdueMitigations: 0 },
   marks: Object.fromEntries(rows.map((r) => [r.questionId, KIND_MARK[r.kind]])), scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [], ...over,
 });
@@ -276,7 +276,7 @@ describe('The route column: the filter', () => {
     const options = [...h.matchAll(/<option value="([a-z_]+)"( selected="")?>([^<]*)<\/option>/g)].map((m) => [m[1], m[3], m[2] !== undefined]);
     expect(options).toEqual([
       ['all', 'All 6', false], ['no_decision', 'No decision 2', true], ['shortfalls', 'Partly or not yet 1', false],
-      ['done_without_evidence', 'Done, no evidence attached 1', false], ['reworded', 'Good practice changed since the decision 1', false],
+      ['done_without_evidence', 'Done, no evidence attached 1', false], ['reworded', 'Question or good practice changed since the decision 1', false],
       ['drafts', 'Unsaved changes in this browser', false],
     ]);
     expect(STAGE_LIST_COPY.filters.drafts).toBe('Unsaved changes in this browser');

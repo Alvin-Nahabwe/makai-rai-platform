@@ -22,7 +22,7 @@ export function SwitchedOffDecision({ data, next, stageHref }: Pick<DecisionCard
       {current === null ? null : (
         <>
           <ReadingDecision orgSlug={data.orgSlug} current={current} historyCount={data.historyCount} historyHref={`${stageHref}/questions/${question.id}/history`}
-            seals={data.seals} isScopeQuestion={false} question={data.runningQuestion} />
+            seals={data.seals} isScopeQuestion={false} question={question} />
           {/* Mounted whenever there is a version, as in the decision card, so after a withdrawal it stays to say so. */}
           <div className="decision-card__more">
             <WithdrawDecision

@@ -152,7 +152,7 @@ describe('saveDecision: not applicable needs a written reason (R2)', () => {
 describe('parseSaveDecisionRequest and parseWithdrawDecisionRequest (FR-DEC-02, FR-DEC-08)', () => {
   const good = (): Record<string, unknown> => ({
     requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
-    optionsInPlace: [], reasonCode: null, reason: 'r', decidedBy: { kind: 'outside_role', role: 'funder' }, declaredDate: '2026', evidenceIds: [],
+    optionsInPlace: [], reasonCode: null, reason: 'r', decidedBy: { kind: 'outside_role', role: 'funder' }, declaredDate: '2026', evidenceIds: [], contentSemver: '1.0.0',
   });
   const fieldsOf = (fn: () => unknown): string[] => {
     try { fn(); } catch (e) { return (e as { extra: { fields: FieldError[] } }).extra.fields.map((f) => f.field); }

@@ -4,6 +4,7 @@ import { STAGES, type Actor, type DecisionStatus, type DecisionVersionRow, type 
 import type { ChangedSinceSeal, OpenReviewRequest, StageReviewView } from '@/types/api';
 import type { ContentQuestion, LoadedContent } from '@/types/content';
 import { practiceChanged } from '@/lib/question/answerWords';
+import { askedOtherwise } from '@/lib/question/changedSince';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
@@ -387,7 +388,7 @@ const DECISION_STATUSES: readonly DecisionStatus[] = ['done', 'partly', 'not_yet
  * `rewordedSinceDecision` counts current decisions whose question's expected practice differs between the content
  * version the decision was made on and the running one (FR-CNT-08), unless the running question lists
  * that version in `practiceSameAs` (the predicate `practiceChanged`, which the page marker and the stage filter also
- * use). A decision whose own content, or the running content, does not hold its question counts as reworded here,
+ * use), and those whose question asks something else since (`askedOtherwise`), each decision once. A decision whose own content, or the running content, does not hold its question counts as reworded here,
  * since the text it answered is not the current one; the stage filter (`rewordedQuestionIds`) skips such a decision
  * instead. Neither case occurs while every content version holds the same question ids (5.0.0 to 5.2.0 do).
  */
@@ -445,7 +446,8 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
         thenOf.set(v.contentVersionId, then);
       }
       const now = runningQuestions.get(v.questionId);
-      if (now === undefined || practiceChanged(then.questions.get(v.questionId), then.semver, now)) rewordedSinceDecision += 1;
+      if (now === undefined || practiceChanged(then.questions.get(v.questionId), then.semver, now)
+        || askedOtherwise(now, then.semver, v.status).length > 0) rewordedSinceDecision += 1;
     }
 
     const evidence = await evidenceViews(tx, (await stageSnapshotIds(tx, review.projectId, stage)).evidence);

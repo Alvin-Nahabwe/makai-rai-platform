@@ -28,7 +28,7 @@ const KIND_MARK: Record<StageRow['kind'], StatusMarkKind> = {
   none: 'no_decision', shortfall: 'partly', done: 'done', not_applicable: 'not_applicable', scope: 'scope_answered', not_applicable_by_gate: 'does_not_apply',
 };
 const data = (rows: StageRow[], over: Partial<StagePageData> = {}): StagePageData => ({
-  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1',
+  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', contentSemver: '1.0.0',
   rows, nothingRecorded: false, changed: null, review: null, followUp: { openFindings: 0, overdueMitigations: 0 },
   marks: Object.fromEntries(rows.map((r) => [r.questionId, KIND_MARK[r.kind]])), scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [], ...over,
 });
@@ -247,7 +247,7 @@ describe('All questions: the Show filter', () => {
     const labels = (h: string) => [...h.matchAll(/<input type="radio" name="show"[^>]*value="([a-z_]+)"[^>]*\/>([^<]*)<\/label>/g)].map((m) => [m[1], m[2]]);
     expect(labels(render(data(ROWS)))).toEqual([
       ['all', ' All 5'], ['no_decision', ' No decision 1'], ['shortfalls', ' Partly or not yet 1'], ['done_without_evidence', ' Done, no evidence attached 1'],
-      ['reworded', ' Good practice changed since the decision 1'], ['drafts', ' Unsaved changes in this browser '],
+      ['reworded', ' Question or good practice changed since the decision 1'], ['drafts', ' Unsaved changes in this browser '],
     ]);
     const sealed = labels(render(data(ROWS, { changed: { sealNumber: 2, changedQuestions: ['Q-PP-16'], changedFindings: [] } })));
     expect(sealed.map((l) => l[0])).toContain('changed_since_seal');

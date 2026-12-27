@@ -37,6 +37,11 @@ export interface SaveDecisionRequest {
   reasonCode: ReasonCode | null; reason: string; decidedBy: Decider; declaredDate: DeclaredDate;
   evidenceIds: string[];
 }
+/**
+ * A save as a page sends it: with the content version whose question the person had on screen. The server refuses any other than
+ * the running one, so an answer to an earlier question is never stored as an answer to today's.
+ */
+export type SaveDecisionBody = SaveDecisionRequest & { contentSemver: string };
 export interface WithdrawDecisionRequest {
   requestId: string; stage: Stage; baseVersionNumber: number; withdrawalCode: WithdrawalCode; reason: string;
 }

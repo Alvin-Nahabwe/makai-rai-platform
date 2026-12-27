@@ -18,6 +18,8 @@ import '@/components/question/workspaceStyles';
 
 export type StageQuestionListProps = {
   orgSlug: string; orgId: string; projectId: string; stage: Stage; viewerId: string;
+  /** The running content version: "Save all" sends only drafts typed under it. */
+  contentSemver: string;
   rows: StageRow[]; show: StageFilter; counts: Record<StageFilter, number>;
   filters: Array<{ key: StageFilter; label: string }>; total: number;
   /** The seal the "changed since seal N" markers name (`changedSinceSeal`), or null with no seal. */
@@ -116,6 +118,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       !column && r.inPlace !== null ? L.row.inPlace(r.inPlace.n, r.inPlace.of) : null,
       r.openFindings > 0 ? L.row.openFindings(r.openFindings) : null,
       r.changedSinceSeal ? L.row.changedSinceSeal(p.sealNumber) : null,
+      r.questionChanged === true ? L.row.questionChanged : null,
       r.reworded ? L.row.reworded : null,
       d !== undefined ? draftWords(mark, d.keptUntil) : null,
     ].filter((part) => part !== null);

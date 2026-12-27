@@ -27,7 +27,7 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
   stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, coverage: 'covered', ...over,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, coverage: 'covered', controlCount: 1, ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
@@ -91,16 +91,18 @@ describe('S-14 first-use definitions', () => {
     const area = row({ id: 'a1', kind: 'area', area: { id: 'PP-01', name: 'Selection', retired: false }, title: 'Selection' });
     const withArea = (over: Partial<FindingListItem>) => page(data({
       usesAreas: true,
-      areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-01', name: 'Selection', retired: false, tier: null, controls: [{ id: 'C-1', name: 'Check the sampling' }], findingIds: ['a1'], areaFindingId: 'a1', areaActions: false }],
+      areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-01', name: 'Selection', retired: false, tier: null, findingIds: ['a1'], areaFindingId: 'a1', areaActions: false }],
       stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [{ ...area, ...over }], overdue: [], other: [] }],
     }));
     const shown = withArea({});
     expect(shown).toContain(FINDINGS_COPY.areas.ways(1));
     expect(shown).toContain('<dt><span data-term="control">Control</span></dt>');
     expect(firstUseProblems(shown).filter((p) => p.id === 'control')).toEqual([]);
-    const none = withArea({ coverage: 'none_covered' });
-    expect(none).not.toContain(FINDINGS_COPY.areas.ways(1));
-    expect(none).not.toContain('data-definition="control"');
+    for (const over of [{ coverage: 'none_covered' as const }, { controlCount: 0 }]) {
+      const none = withArea(over);
+      expect(none).not.toContain('Suggested controls (');
+      expect(none).not.toContain('data-definition="control"');
+    }
   });
 
   it('an empty project names Partly and Not yet in its sentence, so both are defined', () => {
@@ -170,7 +172,7 @@ describe('S-15 first-use definitions', () => {
   });
 
   it('a finding whose page lists its area\'s suggested controls defines control under the heading, and one that lists none does not', () => {
-    const inArea = (controlCoverage: FindingPageData['controlCoverage']) => findingPage(finding({ controlCoverage, riskAreaName: 'Historical & Societal Bias' }, { riskArea: 'PP-03' }));
+    const inArea = (controlCoverage: FindingPageData['controlCoverage']) => findingPage(finding({ controlCoverage, controls: ['C-03', 'C-04', 'C-06'].map((id) => ({ id, name: id })), riskAreaName: 'Historical & Societal Bias' }, { riskArea: 'PP-03' }));
     const shown = inArea('covered');
     expect(shown).toContain(`<h2 id="f-ways">${FINDINGS_COPY.finding.ways}</h2>`);
     expect(shown).toContain('<dt><span data-term="control">Control</span></dt>');

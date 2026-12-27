@@ -13,6 +13,7 @@ import { draftKeys, draftValues, fillValid, stageOf, waitForQuestionPage } from 
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -143,7 +144,7 @@ test.describe('version 2 of the terms, the privacy notice and the consent to sto
 
     // The save itself is refused by the server, whatever the page does: 403 acceptances_required, nothing written.
     const refused = await page.request.post(`/api/v1/orgs/${fx.org.slug}/projects/${id}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: stageOf(Q), questionId: Q, baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: crypto.randomUUID(), stage: stageOf(Q), questionId: Q, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: REASON, decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });
     expect(refused.status()).toBe(403);

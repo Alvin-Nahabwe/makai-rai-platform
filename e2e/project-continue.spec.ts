@@ -7,6 +7,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { PROJECT_COPY } from '../lib/project/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -68,7 +69,7 @@ test('C11 G5 I1: after a saved decision, the in-processing stage link opens the 
   const res = await page.context().request.post(`/api/v1/orgs/${fx.org.slug}/projects/${project.id}/decisions`, {
     headers: { origin: new URL(page.url()).origin },
     data: {
-      requestId: randomUUID(), stage: 'in-processing', questionId: IP[1], baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: randomUUID(), stage: 'in-processing', questionId: IP[1], contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: `Seeded reason ${randomUUID()} for this decision.`,
       decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
     },

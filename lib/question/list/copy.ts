@@ -25,7 +25,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     doneNoEvidence: 'Done, no evidence attached',
     changedSinceSeal: (n: number | null): string => (n === null ? 'Changed since the last seal' : `Changed since seal ${n}`),
     /** The filter names what changed and since when. */
-    reworded: 'Good practice changed since the decision',
+    reworded: 'Question or good practice changed since the decision',
     /** Where the unsaved text is kept. */
     drafts: 'Unsaved changes in this browser',
   }),
@@ -79,6 +79,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     inPlace: (n: number, of: number): string => `${n} of ${of} in place`,
     openFindings: (n: number): string => `${n} open ${n === 1 ? 'finding' : 'findings'}`,
     changedSinceSeal: (n: number | null): string => `changed since seal ${n ?? ''}`,
+    questionChanged: 'question changed',
     reworded: 'good practice changed',
     notSaved: (date: string): string => `changes kept in this browser until ${date} at the latest`,
     /** The same draft on a question that does not apply; true on the stage page and in the question page's own column. */
@@ -90,4 +91,6 @@ export const STAGE_LIST_COPY = Object.freeze({
    * gives no order to save.
    */
   noStorage: 'This browser cannot keep a copy of text that is not saved.',
+  /** On a row whose draft was typed before the questions changed, after "Save all". */
+  openFirst: 'Not sent. The questions changed after you wrote this. Open the question, check your answer and save it there.',
 });

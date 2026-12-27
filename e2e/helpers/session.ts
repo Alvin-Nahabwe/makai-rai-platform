@@ -6,6 +6,7 @@ import { DECISION_FORM_COPY } from '../../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../../lib/decision/copy';
 import { FIELD_COPY } from '../../lib/ui/field/copy';
 import { AUTH_COPY } from '../../lib/auth/copy';
+import { RUNNING_SEMVER } from './runningContent';
 
 /**
  * Shared sign-in helpers for specs that need a real session in a browser context of their own. Every sign-in goes
@@ -246,7 +247,7 @@ export async function seedAnswers(baseURL: string, projectId: string, ids: reado
     for (const questionId of ids) {
       const gate = questionId === 'Q-PP-GATE-SENSITIVE';
       const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null,
+        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
         status: gate ? null : 'done', scopeAnswer: gate ? 'no' : null, optionsInPlace: [], reasonCode: null, reason: '',
         decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
       } });
@@ -285,7 +286,7 @@ export async function saveViaApi(
   const ctx = await seatRequest(baseURL, role);
   try {
     const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: stageOf(questionId), questionId, baseVersionNumber: over.baseVersionNumber ?? null,
+      requestId: crypto.randomUUID(), stage: stageOf(questionId), questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: over.baseVersionNumber ?? null,
       status: over.status ?? 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: over.reason ?? 'Saved through the API',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });

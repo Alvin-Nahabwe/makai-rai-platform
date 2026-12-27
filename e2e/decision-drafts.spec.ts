@@ -2,11 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { failOnDialog } from './helpers/dialogs';
-import { draftKeys, fixtureOrgId, openQuestion, openQuestionIn, questionPath, seatOf, signInAs, waitForQuestionPage } from './helpers/session';
+import { draftKeys, draftValues, fixtureOrgId, openQuestion, openQuestionIn, questionPath, seatOf, signInAs, waitForQuestionPage } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { DRAFTS_COPY } from '../lib/decision/drafts/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -111,4 +112,49 @@ test('UX-26: S-21 shows Drafts on this device: 1 and Delete removes it', async (
   await page.locator('#drafts-on-this-device').getByRole('button', { name: DRAFTS_COPY.list.deleteAll }).click();
   await expect(page.locator('#drafts-on-this-device').getByRole('status')).toHaveText(DRAFTS_COPY.list.count(0));
   expect(await draftKeys(page)).toEqual([]);
+});
+
+test('a draft typed for an earlier version of the questions opens as an answer to today\'s: the option that is gone is named, and the save goes through', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', 'Q-PP-16', baseURL!);
+  await page.getByRole('checkbox', { name: 'Outlier detection' }).check();
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Typed before the questions changed');
+  await expect.poll(async () => (await draftValues(page)).join()).toContain('Typed before the questions changed');
+  expect(JSON.parse((await draftValues(page))[0]).value.contentSemver).toBe(RUNNING_SEMVER);
+  // As a page of an earlier version kept it: that version's number, and an option the question no longer has.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('makrai.draft.v1:') && k !== 'makrai.draft.v1:probe')!;
+    const d = JSON.parse(localStorage.getItem(key)!);
+    d.value.contentSemver = '0.0.0-earlier';
+    d.value.optionsInPlace.push('An option of long ago');
+    localStorage.setItem(key, JSON.stringify(d));
+  });
+  await page.reload();
+  await waitForQuestionPage(page);
+  const line = page.locator('[data-changed-under]');
+  await expect(line).toContainText(DECISION_FORM_COPY.lostTicks(['An option of long ago']));
+  await expect(page.getByRole('checkbox', { name: 'Outlier detection' })).toBeChecked();
+  await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Typed before the questions changed');
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/decisions'));
+  await page.getByRole('button', { name: 'Save decision' }).click();
+  const res = await reply;
+  expect(res.status()).toBe(201);
+  expect(res.request().postDataJSON()).toMatchObject({ contentSemver: RUNNING_SEMVER, optionsInPlace: ['Outlier detection'] });
+  await expect(line).toHaveCount(0);
+});
+
+test('a save from a page whose questions are no longer the running ones is refused with what to do, and the answer is kept', async ({ page, baseURL }) => {
+  await openQuestion(page, 'admin', 'Q-PP-16', baseURL!);
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('Typed on a page left open');
+  // The request as a page opened before the release would send it.
+  await page.route('**/decisions', (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) }), { times: 1 });
+  await page.getByRole('button', { name: 'Save decision' }).click();
+  await expect(page.locator('[data-region="answer-form"]').getByText('This page is out of date. Reload it and try again.')).toBeVisible();
+  await page.reload();
+  await waitForQuestionPage(page);
+  await expect(page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`)).toHaveValue('Typed on a page left open');
+  const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/decisions'));
+  await page.getByRole('button', { name: 'Save decision' }).click();
+  expect((await reply).status()).toBe(201);
 });

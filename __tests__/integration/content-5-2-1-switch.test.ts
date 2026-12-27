@@ -55,7 +55,7 @@ describe('content 5.2.1 words running (5.3.0 keeps them), an answer saved under 
 
     expect(page.contentSemver).toBe('5.3.0');
     expect(page.current?.content.semver).toBe('5.2.0');
-    // The page names the answer with the running question's label (ReadingDecision and the decision card read runningQuestion).
+    // The decision card offers the answers with the running question's labels; what is only read keeps the answered version's.
     expect(page.current?.status).toBe('done');
     expect(answerLabel(page.runningQuestion, 'done')).toBe(label);
     // No marker, as the page decides it. The page's question must be the answered (5.2.0) version, or the

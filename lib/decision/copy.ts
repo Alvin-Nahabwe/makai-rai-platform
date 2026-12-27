@@ -159,6 +159,7 @@ export const REQUEST_MESSAGES = Object.freeze({
   stage: 'This page is out of date. Reload it and try again.',
   questionId: 'This question is not in use. Go back to the stage to see its questions.',
   baseVersionNumber: 'This page is out of date. Reload it and try again.',
+  contentSemver: 'This page is out of date. Reload it and try again.',
   statusOnScope: 'This page is out of date. Reload it and try again.',
   scopeOnPractice: 'This page is out of date. Reload it and try again.',
   optionsNotOfQuestion: 'This page is out of date. Reload it and try again.',

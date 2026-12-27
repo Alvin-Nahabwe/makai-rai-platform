@@ -13,6 +13,7 @@ import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { ARCHIVED_TEXT, ROLE_CHANGED_TEXT } from '../lib/evidence/copy';
 import { REVIEW_COPY } from '../lib/review/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -95,7 +96,7 @@ test.beforeAll(async ({ browser }) => {
   projectId = (await ok(await ownerApi.post(base, { data: { requestId: randomUUID(), name: 'RF-4 project', aiSystemType: 'classification' } }), 'route 23')).id;
   // A Partly decision on Q-PP-01 raises a shortfall finding (FR-FND-01).
   await ok(await ownerApi.post(`${base}/${projectId}/decisions`, { data: {
-    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'partly', scopeAnswer: null,
+    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'partly', scopeAnswer: null,
     optionsInPlace: [], reasonCode: null, reason: 'Partly in place', decidedBy: { kind: 'outside_role', role: 'supervisor' },
     declaredDate: '2026-10-12', evidenceIds: [],
   } }), 'route 1');

@@ -26,7 +26,7 @@ import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
-import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, lineStatus, placeEarlierFinding, type ShownLine } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, lineStatus, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
@@ -344,15 +344,15 @@ async function controlRefusal(tx: TenantTx, projectId: string, f: FindingRow, co
   const content = runningContent();
   if (!content.controls.has(control)) return FINDING_MESSAGES.followsControl;
   const source = parseFindingSource(f.source);
-  // An area finding's live lines, read under the area key the write holds, with each question's
-  // noControlCovers from the same content (as S-15 reads them, `lib/findings/pageData.ts`). Other findings have no lines read here.
+  // An area finding's live lines, read under the area key the write holds, with what the same content says of
+  // each question's controls (as S-15 reads them, `lib/findings/pageData.ts`). Other findings have no lines read here.
   let lines: ShownLine[] = [];
   if (source === 'area') {
     const states = (await lineStates(tx, projectId, [{ ...f, source }])).get(f.id);
     // lineStates keys every finding it is given before it reads a row, and the raising write inserts an area finding with its
     // first line: no entry, or an empty one, is a fault, never "no open line".
     if (states === undefined || states.length === 0) throw new FindingIntegrityError(`findings: area finding ${f.id} has no line`);
-    lines = states.map((l) => ({ status: l.status, removed: l.removed, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true }));
+    lines = states.map((l) => shownLine(l, content));
   }
   const finding = { source, riskArea: f.riskArea, questionId: f.questionId };
   if (controlChoice(finding, content, lines).some((c) => c.id === control)) return null;
@@ -863,12 +863,12 @@ export const isShortfallClosure = <T extends DecisionClosure>(c: T): c is Extrac
  */
 async function currentVersions(
   tx: TenantTx, projectId: string, questionIds: readonly string[],
-): Promise<Map<string, { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null }>> {
+): Promise<Map<string, { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; contentVersionId: string }>> {
   const ids = [...new Set(questionIds)];
   if (ids.length === 0) return new Map();
   const rows = await tx.decisionVersion.findMany({
     where: { projectId, questionId: { in: ids } }, distinct: ['questionId'], orderBy: [{ questionId: 'asc' }, { versionNumber: 'desc' }],
-    select: { id: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true },
+    select: { id: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true, contentVersionId: true },
   });
   return new Map(rows.map((r) => [r.questionId, r]));
 }
@@ -881,10 +881,11 @@ function gateOf(content: LoadedContent, questionId: string): string | null {
 /**
  * One line's live status: an area finding's line, or the one question an earlier (shortfall) finding stands for,
  * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
- * withdrawn and shows under "Question removed".
+ * withdrawn and shows under "Question removed". `currentSemver` is the content version the current answer was given under, whose
+ * labels and options word it.
  */
 export interface LineState {
-  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null;
+  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null; currentSemver: string;
   status: 'short' | 'in_place' | 'withdrawn'; removed: boolean;
 }
 
@@ -929,6 +930,8 @@ async function lineStates(tx: TenantTx, projectId: string, findings: readonly Li
   const raising = new Map((await tx.decisionVersion.findMany({
     where: { id: { in: [...new Set(pairs.map((l) => l.raisingId))] } }, select: { id: true, versionNumber: true },
   })).map((v) => [v.id, v.versionNumber]));
+  const semvers = new Map<string, string>();
+  for (const id of new Set([...current.values()].map((v) => v.contentVersionId))) semvers.set(id, (await contentRefById(tx, id)).semver);
   for (const l of pairs) {
     const cur = current.get(l.questionId);
     const raisedBy = raising.get(l.raisingId);
@@ -944,7 +947,9 @@ async function lineStates(tx: TenantTx, projectId: string, findings: readonly Li
       const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
       status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
     }
-    (out.get(l.findingId) as LineState[]).push({ questionId: l.questionId, currentVersionId: cur.id, currentStatus, status, removed });
+    (out.get(l.findingId) as LineState[]).push({
+      questionId: l.questionId, currentVersionId: cur.id, currentStatus, currentSemver: semvers.get(cur.contentVersionId) as string, status, removed,
+    });
   }
   for (const list of out.values()) list.sort((x, y) => x.questionId.localeCompare(y.questionId));
   return out;

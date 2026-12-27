@@ -4438,5 +4438,77 @@
     "property": "Every framework name that carries a claim word was reviewed, and no other name carries one. Content 5.4.0 renames two of the three areas concerned, so its own list holds one name where the older versions hold three.",
     "proof": "The case compares each version's claim-bearing names with the list pinned for that version (CLAIM_NAMES_BY_VERSION), still as an exact match; the names of 5.0.0 to 5.3.0 are the same three as before. It also requires that every pinned name is a reviewed one and that every reviewed name is held by some version. Two planted faults fail: a version with no entry, and a name missing from an entry.",
     "task": "content 5.4.0"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/decisions-concurrency.test.ts::(module)",
+    "replacedBy": "__tests__/integration/decisions-concurrency.test.ts::NFR-INT-03: of 20 concurrent saves based on version 1, one makes version 2 and 19 answer 409 with version 2",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/decisions-routes.test.ts::(module)",
+    "replacedBy": "__tests__/integration/decisions-routes.test.ts::FR-DEC-07 UX-27: a dropped reply replayed answers 200 with the same version; a changed body under the same id answers 409",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/prj-archive.test.ts::(module)",
+    "replacedBy": "__tests__/integration/prj-archive.test.ts::FR-PRJ-03 RF-4: a decision save in an archived project is refused and writes nothing",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/authz-api-matrix.spec.ts::(module)",
+    "replacedBy": "e2e/authz-api-matrix.spec.ts::NFR-SEC-02: five routes answer 404 for an object of the other organisation",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/current-decision-route.test.ts::(module)",
+    "replacedBy": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: the route answers the current decision of a question, then null for one without",
+    "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
+    "proof": "One import, of the content loader, which gives the expected version.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: the route answers the current decision of a question, then null for one without",
+    "replacedBy": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: the route answers the current decision of a question, then null for one without",
+    "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
+    "proof": "The answer for a question without a decision is compared whole, with the running version in it; the other assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: after a second version the route answers that one, and a stage that does not hold the question answers null",
+    "replacedBy": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: after a second version the route answers that one, and a stage that does not hold the question answers null",
+    "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
+    "proof": "The answer for a stage that does not hold the question is compared whole, with the running version in it; the other assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::(module)",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The import of the content loader also takes runningContent, which gives the version the racing save names.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The racing save names the running content version; the race and its assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
   }
 ]
