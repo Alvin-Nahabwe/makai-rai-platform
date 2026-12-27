@@ -167,16 +167,20 @@ test('a draft typed for an earlier version of the questions opens as an answer t
 test('questions that change under an open answer: the form says so in the conflict view, above the fields and after a reload, until the save', async ({ page, baseURL }) => {
   const projectId = await openQuestion(page, 'admin', Q, baseURL!);
   const reason = page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+  // The region the caution is put in stands empty from the start, so a screen reader hears the caution when it comes.
+  const announced = page.locator('[role="status"][data-caution-status]');
+  await expect(announced).toBeEmpty();
   await fillValid(page, { reason: 'Typed for the earlier question' });
   await refreshBringsOtherQuestions(page, projectId);
   expect((await saveViaApi(baseURL!, 'owner', projectId, Q, { reason: 'Owner saved first' })).status).toBe(201);
   await page.getByRole('button', { name: DECISION_FORM_COPY.save }).click();
   const line = page.locator('[data-changed-under]');
   const conflict = page.locator('[data-region="conflict"]');
-  await expect(conflict.locator('[data-changed-under]')).toHaveText(DECISION_FORM_COPY.outdated, { timeout: 15_000 });
+  await expect(conflict.locator('[data-changed-under]')).toHaveText(DECISION_FORM_COPY.outdatedVersion, { timeout: 15_000 });
   await expect(line).toHaveCount(1);
   await conflict.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();
-  await expect(line).toHaveText(DECISION_FORM_COPY.outdated);
+  await expect(announced).toHaveText(DECISION_FORM_COPY.outdated);
+  await expect(line).toHaveCount(1);
   await expect(reason).toHaveValue('Typed for the earlier question');
   await reason.fill('Typed for the earlier question, and once more');
   await expect.poll(async () => (await draftValues(page)).join()).toContain('and once more');

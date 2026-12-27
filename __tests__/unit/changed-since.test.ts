@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AskedOtherwise, ContentQuestion } from '@/types/content';
-import { askedOtherwise, carryTicks, draftOutdated, questionText } from '@/lib/question/changedSince';
+import { askedOtherwise, carryTicks, draftOutdated, optionChanges, questionText } from '@/lib/question/changedSince';
+import { changeWords } from '@/lib/question/changeWords';
 
 /** What the running content says of an answer or a draft from an earlier version, by its own lists, never by comparing texts. */
 const labels = (w: string) => ({ done: `Yes ${w}`, partly: `Partly ${w}`, not_yet: `No ${w}`, not_applicable: `Never ${w}` });
@@ -83,5 +84,48 @@ describe('carryTicks: earlier ticks in today\'s names', () => {
   it('a question with no renamed option keeps its ticks as they are', () => {
     expect(carryTicks(['B', 'A'], q({ options: ['A', 'B'] }))).toEqual({ ticks: ['A', 'B'], lost: [] });
     expect(carryTicks([], q({ options: undefined }))).toEqual({ ticks: [], lost: [] });
+  });
+});
+
+describe('changeWords: what the question page says of an answer whose question changed', () => {
+  const then = { text: 'Which other methods?', answerLabels: { done: 'All of them', partly: 'P', not_yet: 'N', not_applicable: 'NA' }, answerPrompts: { done: 'd', partly: 'p', not_yet: 'n', not_applicable: 'Say why.' } };
+  const now = { text: 'Which of these methods?', answerLabels: { ...then.answerLabels, done: 'All, written up' }, answerPrompts: { ...then.answerPrompts, not_applicable: 'Say why, or that it stays in the study.' } };
+  const NA = { answerPrompts: { ...then.answerPrompts } };
+
+  it('says the question changed when its text did, with the earlier text: today\'s is the page\'s title', () => {
+    expect(changeWords(then, now, ['text'], 'partly')).toEqual({
+      line: "This question changed after your team's decision.",
+      check: 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.',
+      details: ['The question was: Which other methods?'],
+    });
+  });
+  it('names the answer when only its label changed, and says the label then and now', () => {
+    expect(changeWords(then, now, ['answerLabels.done'], 'done')).toMatchObject({
+      line: 'What "Done" covers here changed after your team\'s decision.',
+      check: expect.stringContaining('Check that it still fits.'),
+      details: ['The answer "Done" said: All of them', 'It now says: All, written up'],
+    });
+  });
+  it('points to another answer when that one\'s help changed', () => {
+    expect(changeWords(then, now, ['answerPrompts.not_applicable'], 'not_yet')).toEqual({
+      line: 'What "Not applicable" covers here changed after your team\'s decision.',
+      check: 'Your answer stands until your team saves a new one. Check whether "Not applicable" now fits better. If not, save your answer again to clear this note.',
+      details: ['The help for "Not applicable" said: Say why.', 'It now says: Say why, or that it stays in the study.'],
+    });
+  });
+  it('gives only today\'s words where the earlier version had none of its own for that answer', () => {
+    expect(changeWords({ text: 'T' }, now, ['answerLabels.done'], 'done').details).toEqual(['The answer "Done" now says: All, written up']);
+    expect(changeWords({ text: 'T', ...NA, reasonPrompt: 'R' }, now, ['answerLabels.done', 'answerPrompts.not_applicable'], 'done').details).toHaveLength(3);
+    expect(changeWords({ text: 'T', reasonPrompt: 'Say anything.' }, now, ['answerPrompts.not_applicable'], 'not_applicable').details)
+      .toEqual(['The help for "Not applicable" now says: Say why, or that it stays in the study.']);
+  });
+});
+
+describe('optionChanges: what a team that ticked options finds different', () => {
+  const now = { options: ['Accuracy by group', 'Calibration', 'Word error rate'], optionsBefore: { 'Accuracy by group': ['Accuracy parity'] } };
+  it('tells a ticked option\'s new name and an added option, and nothing for an unticked rename', () => {
+    expect(optionChanges(['Accuracy parity'], { options: ['Accuracy parity', 'Calibration'] }, now)).toEqual({ renamed: true, added: 1 });
+    expect(optionChanges(['Calibration'], { options: ['Accuracy parity', 'Calibration'] }, now)).toEqual({ renamed: false, added: 1 });
+    expect(optionChanges(['Accuracy by group'], { options: now.options }, now)).toEqual({ renamed: false, added: 0 });
   });
 });

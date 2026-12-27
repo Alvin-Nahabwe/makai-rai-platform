@@ -25,6 +25,11 @@
   outline-offset: var(--focus-offset);
 }
 
+/* The caution about the person's own version, under the sentence that says what is saved. */
+.conflict-view .ui-callout {
+  margin-block-start: var(--space-4);
+}
+
 .conflict-view__columns {
   display: grid;
   gap: var(--space-4);

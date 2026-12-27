@@ -407,6 +407,12 @@ a.position-strip__step:hover {
   color: var(--color-mark);
 }
 
+/* What changed since the team's answer: a state to notice, like the line above. */
+.question-frame__changed {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--font-weight-semibold);
+}
+
 /* The code line "{Q-ID} · {topic}", directly under the h1. */
 .question-frame__code {
   margin: var(--space-1) 0 0;
