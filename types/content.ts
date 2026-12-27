@@ -57,6 +57,11 @@ export interface ContentQuestion {
   gapSentence?: string;
   /** From 5.3.0, question level only: `true` where no control covers the practice; the line says so and shows no controls. */
   noControlCovers?: boolean;
+  /**
+   * From 5.4.0: controls of the question's areas that do not fit its practice, so they are not suggested for it (`controlsLeftOut`).
+   * The areas' own lists keep them.
+   */
+  controlsNotSuggested?: readonly string[];
   /** Earlier content versions whose `expectedPractice` for this question the owner confirmed is the same practice. */
   practiceSameAs?: readonly string[];
   /**

@@ -8,6 +8,9 @@ import type { Identity } from '@/lib/auth/identity';
 import { requestDigest } from '@/lib/data/idempotency';
 import { saveDecision } from '@/lib/data/decisions';
 import { parseSaveDecisionRequest } from '@/lib/decision/parse';
+import { FindingPageView } from '@/components/findings/FindingPageView';
+import { FindingsPageView } from '@/components/findings/FindingsPageView';
+import { addMitigation, updateMitigation } from '@/lib/data/findings';
 import { loadFindingPage, loadFindingsPage } from '@/lib/findings/pageData';
 import { runningContent } from '@/lib/content/loader';
 import { sealPreview } from '@/lib/data/reviews';
@@ -18,7 +21,7 @@ import { rowMatches } from '@/lib/question/stageList';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { sealFixture } from '../helpers/sealFixture';
-import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { addDecision, addFinding, addMitigationVersion, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
  * Answers given under an earlier content version, read while the running version words the same question differently.
@@ -264,5 +267,78 @@ describe('a question that asks something else since, by its own list', () => {
     expect(await count()).toBe(1);
     change(Q, { ...NOW, ...EVERY, expectedPractice: 'Another practice.' });
     expect(await count()).toBe(1);
+  });
+});
+
+describe('a control the content does not suggest for one question', () => {
+  // PP-03 lists C-03, C-04 and C-06; PP-04, the question's other area, lists C-03, C-05 and C-07.
+  const Q = 'Q-PP-04';
+  const cards = (html: string) => [...html.matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]);
+  const pageOfFinding = async (findingId: string) => {
+    const data = await loadFindingPage(ctxFor(fx, 'owner'), identity(), { projectId: project.id, findingId });
+    return { offered: data.controls.map((c) => c.id), cards: cards(renderToStaticMarkup(<FindingPageView data={data} />)) };
+  };
+  const both = (ids: string[]) => ({ offered: ids, cards: ids });
+  const heading = async () => /Suggested controls \((\d+)/.exec(renderToStaticMarkup(
+    <FindingsPageView data={await loadFindingsPage(ctxFor(fx, 'owner'), identity(), { projectId: project.id, stage: null, raise: null })} />))?.[1];
+  const mitigate = (findingId: string, followsControl: string) => {
+    const b = { requestId: randomUUID(), what: 'Check the groups', ownerUserId: fx.members.assessor.userId, dueDate: '2026-12-31', status: 'planned' as const, followsControl, closureNote: null, cancelReason: null, evidenceIds: [] };
+    return addMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: project.id, findingId }, requestDigest({ path: { id: project.id }, body: b }));
+  };
+  const reported = async () => {
+    const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, project.id, actor('owner')), { isolationLevel: 'RepeatableRead' });
+    return buildWorkingReportSummary(record, runningContent()).nextSteps.find((g) => g.areaId === 'PP-03')!.controls.map((c) => c.id);
+  };
+  const plan = async () => {
+    const review = await addStageReview(fx, project.id, { stage });
+    const seal = await sealFixture(fx, review.id, { projectId: project.id });
+    const { text } = await previewDocument(ctxFor(fx, 'owner'), actor('owner'), { projectId: project.id, reviewId: review.id, sealId: seal.id, documentType: 'mitigation_plan', typedFields: {} });
+    const mp04 = text.slice(text.indexOf('MP-04 '));
+    return [...(/Controls: (.*)/.exec(mp04)?.[1] ?? '').matchAll(/\b(C-\d\d) /g)].map((m) => m[1]);
+  };
+  beforeEach(() => change(Q, { controlsNotSuggested: ['C-03', 'C-06'] }));
+
+  it('the question page leaves it out under every area that lists it, and keeps it for another question', async () => {
+    expect(cards(await pageOf('owner', Q)).sort()).toEqual(['C-04', 'C-05', 'C-07']);
+    expect(cards(await pageOf('owner', 'Q-PP-05')).sort()).toEqual(['C-03', 'C-04', 'C-05', 'C-06', 'C-07']);
+  });
+
+  it('an area finding offers it only while an open line of another question does', async () => {
+    await decide(Q, 'partly');
+    const f = (await areaFinding('PP-03')).id;
+    expect(await pageOfFinding(f)).toEqual(both(['C-04']));
+    expect(await heading()).toBe('1');
+    expect(await reported()).toEqual(['C-04']);
+    expect(await plan()).toEqual(['C-04']);
+    await expect(mitigate(f, 'C-06')).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl', message: 'Choose a control from the suggested controls, or none.' }] } });
+    expect((await mitigate(f, 'C-04')).value.followsControl).toBe('C-04');
+    await decide('Q-PP-05', 'partly');
+    expect(await pageOfFinding(f)).toEqual(both(['C-03', 'C-04', 'C-06']));
+    expect(await heading()).toBe('3');
+    expect(await reported()).toEqual(['C-03', 'C-04', 'C-06']);
+    expect(await plan()).toEqual(['C-03', 'C-04', 'C-06']);
+    await decide('Q-PP-05', 'done');
+    expect(await pageOfFinding(f)).toEqual(both(['C-04']));
+  });
+
+  it('an earlier finding goes by its question, and a team finding on the area by none', async () => {
+    const v = await answeredBefore(Q, 'partly');
+    const f = await addFinding(fx, project.id, { stage, source: 'shortfall', questionId: Q, decisionVersionId: v.id });
+    expect(await pageOfFinding(f.id)).toEqual(both(['C-04']));
+    expect(await heading()).toBe('1');
+    expect(await reported()).toEqual(['C-04']);
+    expect(await plan()).toEqual(['C-04']);
+    const team = await addFinding(fx, project.id, { stage, source: 'team', questionId: Q, riskArea: 'PP-03' });
+    expect(await pageOfFinding(team.id)).toEqual(both(['C-03', 'C-04', 'C-06']));
+    expect(await reported()).toEqual(['C-03', 'C-04', 'C-06']);
+  });
+
+  it('a mitigation that already follows it keeps it when it is edited', async () => {
+    await decide(Q, 'partly');
+    const f = (await areaFinding('PP-03')).id;
+    const m = await addMitigationVersion(fx, f, { status: 'planned', owner: 'assessor', dueDate: '2026-12-01', followsControl: 'C-06' });
+    const b = { requestId: randomUUID(), baseVersionNumber: 1, changeNote: 'Started', what: 'Check the groups', ownerUserId: fx.members.assessor.userId, dueDate: '2026-12-31', status: 'in_progress' as const, followsControl: 'C-06', closureNote: null, cancelReason: null, evidenceIds: [] };
+    const out = await updateMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: project.id, findingId: f, mitigationId: m.mitigationId }, requestDigest({ path: { id: project.id }, body: b }));
+    expect(out.value.followsControl).toBe('C-06');
   });
 });

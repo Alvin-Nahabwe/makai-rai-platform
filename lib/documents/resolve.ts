@@ -10,11 +10,11 @@ import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } fr
 import type { SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
-import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, type ControlGroup } from '@/lib/content/suggestions';
+import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier, controlCoverage, placeEarlierFinding, type ControlCoverage } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, placeEarlierFinding, shownLine, type ControlCoverage, type ShownLine } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
 import { isOverdue } from '@/lib/followup/overdue';
@@ -1177,7 +1177,8 @@ function controlsContent(snap: DocumentSnapshot): LoadedContent | null {
  * Coverage (`controlCoverage`, read in the content the controls come from): a finding
  * whose open lines no control covers (an area finding whose open lines are all flagged `noControlCovers`, an earlier finding on a
  * flagged question) is listed with "No control covers this practice yet." in place of its controls;
- * an area finding with no open line left has nothing to suggest and is not listed.
+ * an area finding with no open line left has nothing to suggest and is not listed. A control its questions leave out in that content
+ * is not listed either (`controlsLeftOut`).
  */
 function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const s = snap.chosen;
@@ -1185,8 +1186,9 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   if (c === null) return part({ text: CONTROLS_AFTER_APPROVAL, stageKeys: [stageKey(s)] });
   const sources: RowRef[] = [];
   const layout = layoutOf(s, snap);
-  const coverageOf = (finding: SealedFinding['finding']): ControlCoverage => {
-    if (finding.source !== 'area') return controlCoverage(finding, c, []);
+  /** An area finding's lines as the content the controls come from reads them; none for the other findings. */
+  const linesOf = (finding: SealedFinding['finding']): ShownLine[] => {
+    if (finding.source !== 'area') return [];
     const own = s.lines.filter((l) => l.areaFindingId === finding.id);
     // A sealed `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its
     // first line: in a seal, an area finding with none is a fault, never "no open line". A `/1` seal holds
@@ -1194,10 +1196,9 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     if (own.length === 0 && snap.provenance.kind === 'sealed' && s.manifest.format === 'makrai.seal/2') {
       throw new FindingIntegrityError(`MP-04: area finding ${finding.id} has no line in the record`);
     }
-    return controlCoverage(finding, c, own.map((l) => ({
-      status: l.status, noControlCovers: c.questions.get(l.questionId)?.noControlCovers === true, removed: !c.questions.has(l.questionId),
-    })));
+    return own.map((l) => shownLine(l, c));
   };
+  const coverageOf = (finding: SealedFinding['finding']): ControlCoverage => controlCoverage(finding, c, linesOf(finding));
   const listed = ({ finding }: SealedFinding) => {
     if (finding.state !== 'open') return false;
     switch (finding.source) {
@@ -1210,7 +1211,8 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const open = s.findings.filter(listed);
   const blocks = (layout === null ? open : inAreaOrder(open, s, layout)).map(({ finding }) => {
     if (finding.source !== 'area') sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
-    const names = (groups: ControlGroup[]) => groups.flatMap((g) => g.controls.map((x) => `${x.control.id} ${x.control.name}`));
+    const leftOut = controlsLeftOut(finding, c, linesOf(finding));
+    const names = (groups: ControlGroup[]) => withoutControls(groups, leftOut).flatMap((g) => g.controls.map((x) => `${x.control.id} ${x.control.name}`));
     const listOf = (xs: string[]) => (xs.length === 0 ? NONE : xs.join('; '));
     // An earlier finding in the area layout lists the controls of the area it is placed in.
     const area = earlierFindingArea(finding, layout) ?? finding.riskArea;

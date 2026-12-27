@@ -94,18 +94,13 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   const folded = b.items.filter((i) => i.kind === 'earlier' && i.folded);
   const single = areaFindings.length === 1 ? areaFindings[0] : null;
   const name = <bdi>{h.retired ? FINDINGS_COPY.finding.areaRetired(h.name) : h.name}</bdi>;
-  // The controls line: a link to the open area finding's controls where there is one in this block and S-15 shows them, else the
-  // words alone. A finding shows them only while `controlCoverage` says so: an area finding while an open line is a practice some
-  // control covers, an earlier finding while its question is.
-  const shows = (i: FindingListItem) => i.coverage === 'covered';
-  // Else to the first open earlier finding in this block that shows them: its S-15 lists its placed area's controls, so the
-  // words always lead to the controls they count.
-  const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId && shows(f))
-    ? h.areaFindingId : earlier.find((i) => i.state === 'open' && shows(i))?.id ?? null;
-  // Closed history alone needs no controls line: it is shown only where something in the block is still open and shows them.
-  const ways = h.controls.length === 0 || !b.items.some((i) => i.state === 'open' && shows(i)) ? null : (
+  // The controls line: a link to the block's open area finding while S-15 shows its controls (`controlCoverage`), else to its first
+  // open earlier finding that shows them. It counts the controls of the finding it opens. Closed history alone needs no line.
+  const shows = (i: FindingListItem) => i.state === 'open' && i.coverage === 'covered';
+  const waysFor = areaFindings.find(shows) ?? earlier.find(shows);
+  const ways = waysFor === undefined || waysFor.controlCount === 0 ? null : (
     <p className="finding-area__ways">
-      {waysFor === null ? A.ways(h.controls.length) : <ListLink href={`${findingHref(d, waysFor)}#f-ways`} aria-label={A.namedAction(A.ways(h.controls.length), h.name)}>{A.ways(h.controls.length)}</ListLink>}
+      <ListLink href={`${findingHref(d, waysFor.id)}#f-ways`} aria-label={A.namedAction(A.ways(waysFor.controlCount), h.name)}>{A.ways(waysFor.controlCount)}</ListLink>
     </p>
   );
   return (

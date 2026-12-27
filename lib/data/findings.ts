@@ -26,7 +26,7 @@ import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
-import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, lineStatus, placeEarlierFinding, type ShownLine } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, lineStatus, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
@@ -344,15 +344,15 @@ async function controlRefusal(tx: TenantTx, projectId: string, f: FindingRow, co
   const content = runningContent();
   if (!content.controls.has(control)) return FINDING_MESSAGES.followsControl;
   const source = parseFindingSource(f.source);
-  // An area finding's live lines, read under the area key the write holds, with each question's
-  // noControlCovers from the same content (as S-15 reads them, `lib/findings/pageData.ts`). Other findings have no lines read here.
+  // An area finding's live lines, read under the area key the write holds, with what the same content says of
+  // each question's controls (as S-15 reads them, `lib/findings/pageData.ts`). Other findings have no lines read here.
   let lines: ShownLine[] = [];
   if (source === 'area') {
     const states = (await lineStates(tx, projectId, [{ ...f, source }])).get(f.id);
     // lineStates keys every finding it is given before it reads a row, and the raising write inserts an area finding with its
     // first line: no entry, or an empty one, is a fault, never "no open line".
     if (states === undefined || states.length === 0) throw new FindingIntegrityError(`findings: area finding ${f.id} has no line`);
-    lines = states.map((l) => ({ status: l.status, removed: l.removed, noControlCovers: content.questions.get(l.questionId)?.noControlCovers === true }));
+    lines = states.map((l) => shownLine(l, content));
   }
   const finding = { source, riskArea: f.riskArea, questionId: f.questionId };
   if (controlChoice(finding, content, lines).some((c) => c.id === control)) return null;

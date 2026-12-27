@@ -148,9 +148,9 @@ describe('S-14 placement (design §6.4, §6.6, §7)', () => {
     const heading = (areaId: string) => page.areaHeadings.find((h) => h.stage === stage && h.areaId === areaId);
     expect(heading('PP-01')).toMatchObject({ name: 'Techno-solutionist Bias', tier: 'must-have', areaFindingId: null, areaActions: false, findingIds: [e1.id] });
     expect(heading('PP-03')).toMatchObject({ areaFindingId: area.id, areaActions: true, findingIds: [area.id] });
-    expect(heading('PP-03')?.controls.map((c) => c.id)).toEqual(['C-03', 'C-04', 'C-06']);
     const items = page.stages.flatMap((s) => [...s.noMitigation, ...s.overdue, ...s.other]);
-    expect(items.find((i) => i.id === e1.id)).toMatchObject({ kind: 'earlier', area: { id: 'PP-01', name: 'Techno-solutionist Bias', retired: false }, folded: false });
+    expect(items.find((i) => i.id === area.id)?.controlCount).toBe(3);
+    expect(items.find((i) => i.id === e1.id)).toMatchObject({ kind: 'earlier', controlCount: 3, area: { id: 'PP-01', name: 'Techno-solutionist Bias', retired: false }, folded: false });
     // Team findings sit under no area heading (they close the stage's list).
     expect(page.areaHeadings.flatMap((h) => h.findingIds)).toHaveLength(3);
   });

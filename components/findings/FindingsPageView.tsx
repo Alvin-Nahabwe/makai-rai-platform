@@ -101,8 +101,8 @@ function listTerms(d: FindingsPageData): TermListItem[] {
   if (d.empty) { used.add('partly'); used.add('not_yet'); }
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => ({ of: STATUS_TERMS[s], marked: true }));
   const accepted = d.lookAgain.length > 0 || rows.some((r) => r.state === 'closed_accepted_risk');
-  const showsControls = new Set(rows.filter((r) => r.state === 'open' && r.coverage === 'covered').map((r) => r.id));
-  const controls = d.usesAreas && d.areaHeadings.some((h) => h.controls.length > 0 && h.findingIds.some((id) => showsControls.has(id)));
+  const showsControls = new Set(rows.filter((r) => r.state === 'open' && r.coverage === 'covered' && r.controlCount > 0).map((r) => r.id));
+  const controls = d.usesAreas && d.areaHeadings.some((h) => h.findingIds.some((id) => showsControls.has(id)));
   return [
     { of: TERM_FINDING, marked: false }, { of: TERM_MITIGATION, marked: true }, ...statuses,
     ...(accepted ? [{ of: TERM_ACCEPTED_RISK, marked: true }] : []), ...(controls ? [{ of: TERM_CONTROL, marked: true }] : []),

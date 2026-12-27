@@ -61,7 +61,7 @@ describe('suggestion slots', () => {
   });
 
   it('FR-SUG-03: S-15 collapses the controls of the finding area IP-05 to their names, with the cards under a closed Show details; none without an area', () => {
-    const html = renderToStaticMarkup(FindingSuggestions({ contentSemver: V, riskArea: 'IP-05' }) ?? <></>);
+    const html = renderToStaticMarkup(FindingSuggestions({ contentSemver: V, riskArea: 'IP-05', offered: ['C-13', 'C-15', 'C-18'] }) ?? <></>);
     expect(html).not.toContain('Suggested controls');   // the section's h2 carries the words: no second heading
     expect(html).not.toMatch(/controls? for this question/);   // W-5 has no count line: the section heading names the risk area
     const names = html.slice(0, html.indexOf('<details'));
@@ -77,14 +77,14 @@ describe('suggestion slots', () => {
     expect(inside.match(/<article/g)).toHaveLength(3);
     expect(inside.match(/<h3/g)).toHaveLength(3);
     expect(inside).not.toMatch(/<h4/);   // h2 > h3, no skipped level
-    expect(FindingSuggestions({ contentSemver: V, riskArea: null })).toBeNull();
-    expect(FindingSuggestions({ contentSemver: V, riskArea: 'XX-99' })).toBeNull();
+    expect(FindingSuggestions({ contentSemver: V, riskArea: null, offered: ['C-13'] })).toBeNull();
+    expect(FindingSuggestions({ contentSemver: V, riskArea: 'XX-99', offered: ['C-13'] })).toBeNull();
   });
 
   it('FR-SUG-03 UX-08: findingSuggestionCount is the number of cards, and 0 for no area or an unknown one (the page then shows no section)', () => {
-    expect(findingSuggestionCount({ contentSemver: V, riskArea: 'IP-05' })).toBe(3);
-    expect(findingSuggestionCount({ contentSemver: V, riskArea: null })).toBe(0);
-    expect(findingSuggestionCount({ contentSemver: V, riskArea: 'XX-99' })).toBe(0);
+    expect(findingSuggestionCount({ contentSemver: V, riskArea: 'IP-05', offered: ['C-13', 'C-15', 'C-18'] })).toBe(3);
+    expect(findingSuggestionCount({ contentSemver: V, riskArea: null, offered: ['C-13'] })).toBe(0);
+    expect(findingSuggestionCount({ contentSemver: V, riskArea: 'XX-99', offered: ['C-13'] })).toBe(0);
   });
 
   it('UX-08 (copy audit B#279): the slot has no count line; the count stays in the content region\'s link', async () => {

@@ -123,6 +123,8 @@ const CAUSE_TEXT: Record<ClosureCause, string> = {
   closed_by_decision: M.closedByDecision,
 };
 
+const offeredIds = (d: FindingPageData): string[] => d.controls.map((c) => c.id);
+
 /**
  * The area whose controls S-15's Ways section lists, or null for no section. The section exists only for a risk area that
  * has controls (S-12 does the same for its gate question), and only while the finding shows them: on an area finding while
@@ -132,7 +134,7 @@ const CAUSE_TEXT: Record<ClosureCause, string> = {
  */
 function waysAreaOf(d: FindingPageData): string | null {
   const areaOfFinding = d.kind === 'earlier' ? d.area?.id ?? null : d.detail.riskArea;
-  return areaOfFinding !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: areaOfFinding }) > 0
+  return areaOfFinding !== null && findingSuggestionCount({ contentSemver: d.contentSemver, riskArea: areaOfFinding, offered: offeredIds(d) }) > 0
     && d.controlCoverage === 'covered' ? areaOfFinding : null;
 }
 
@@ -191,7 +193,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
           an area finding's header line ("Risk area: <name> (<id>)"). */}
       {d.kind === 'earlier' && d.area !== null ? <p>{F.riskArea} <bdi>{named(d.area.id, d.area.name)}</bdi></p> : null}
       <UseControlLinks d={d} />
-      <FindingSuggestions contentSemver={d.contentSemver} riskArea={waysArea} names={!usesControlLinks(d)} />
+      <FindingSuggestions contentSemver={d.contentSemver} riskArea={waysArea} offered={offeredIds(d)} names={!usesControlLinks(d)} />
     </section>
   );
   return (

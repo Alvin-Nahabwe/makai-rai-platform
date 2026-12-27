@@ -70,12 +70,12 @@ describe.each(DIRECTION_NAMES)('a name holding %s', (_what, stored, shown) => {
       id, stage: 'pre-processing', title: 'Historical Bias', sourceLabel: '', stateLabel: findingStateLabel('closed_accepted_risk', risk(called(stored))),
       state: 'closed_accepted_risk', sourceStatus: null, decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
       raisedAt: '2026-11-15T07:00:00.000Z', hasNoMitigation: true, kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false },
-      questionRemoved: false, tier: 'must-have', gapSentence: null, lines: [], shortLines: 0, coverage: 'covered', folded: false,
+      questionRemoved: false, tier: 'must-have', gapSentence: null, lines: [], shortLines: 0, coverage: 'covered', controlCount: 0, folded: false,
     });
     const items = [item('f1'), item('f2')];   // two in one block, so each says its own state
     const d = {
       orgSlug: 'o', projectId: 'p', canMitigate: false, canAccept: false, canClose: false,
-      areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-03', name: 'Historical Bias', retired: false, tier: 'must-have', controls: [], findingIds: ['f1', 'f2'], areaFindingId: null, areaActions: false }],
+      areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-03', name: 'Historical Bias', retired: false, tier: 'must-have', findingIds: ['f1', 'f2'], areaFindingId: null, areaActions: false }],
     } as unknown as FindingsPageData;
     const html = renderToStaticMarkup(<AreaBlocks d={d} items={items} level={3} groupId="g" row={() => <li />} />);
     expect(html.split(`<bdi class="status-label">${label}</bdi>`)).toHaveLength(3);

@@ -91,6 +91,11 @@ export function controlsForQuestion(
   return { first, rest };
 }
 
+/** The groups without the controls in `leftOut`; a group left with none is dropped. */
+export function withoutControls(groups: readonly ControlGroup[], leftOut: ReadonlySet<string>): ControlGroup[] {
+  return groups.map((g) => ({ ...g, controls: g.controls.filter((x) => !leftOut.has(x.control.id)) })).filter((g) => g.controls.length > 0);
+}
+
 export function controlsForArea(c: LoadedContent, areaId: string): ControlGroup[] {
   const area = c.areas.get(areaId);
   if (!area) return [];
