@@ -11,7 +11,8 @@ const { LEGAL_CHANGE_SUMMARIES } = await import('@/lib/legal/copy');
 /**
  * The plain summary of what changed in each published version after version 1, shown on S-05 to an account asked
  * to accept it. Copied exactly from the approved summaries (one paragraph per text) plus the approved privacy version 3
- * summary; the pin below is the sha256 of the object's JSON, so a reworded summary fails here.
+ * summary and the approved correction of the second sentence for privacy version 2; the pin below is the sha256 of the
+ * object's JSON, so a reworded summary fails here.
  */
 const APPROVED_SUMMARIES_SHA256 = 'ed8c360bb0255497c5cdd6a96487c2f2e3899372508a99b62c063f15640d936d';
 
