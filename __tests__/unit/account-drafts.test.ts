@@ -61,6 +61,14 @@ describe('countAccountDrafts', () => {
     expect(countAccountDrafts('u-1')).toBe(1);
   });
 
+  it('counts none when the storage stops listing its keys half way, as the store does', () => {
+    put('u-1', question('Q-PP-01'), 0);
+    put('u-1', question('Q-PP-02'), 0);
+    vi.spyOn(localStorage, 'key').mockImplementation((i) => { if (i === 1) throw new Error('refused'); return [...held.keys()][i]; });
+    expect(countAccountDrafts('u-1')).toBe(0);
+    expect(openDraftStore()?.count('u-1', NOW)).toBe(0);
+  });
+
   it('counts none for an empty account id, and none where storage is blocked', () => {
     put('', question('Q-PP-01'), 0);
     expect(countAccountDrafts('')).toBe(0);

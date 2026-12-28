@@ -53,3 +53,12 @@ it('one draft the browser refuses to remove does not keep the account\'s other d
   warn.mockRestore();
   expect([...keys.keys()]).toEqual(['makrai.draft.v1:u-1:o:p:q:Q-PP-01', 'makrai.draft.v1:u-2:o:p:q:Q-PP-01']);
 });
+
+it('an empty account id removes nothing', async () => {
+  const removeItem = vi.fn();
+  vi.stubGlobal('localStorage', { length: 1, key: () => 'makrai.draft.v1::o:p:q:Q-PP-01', removeItem });
+  vi.doMock('next-auth/react', () => ({ signOut }));
+  const { sweepAccountDrafts } = await import('@/lib/client/signOutClearingDrafts');
+  sweepAccountDrafts('');
+  expect(removeItem).not.toHaveBeenCalled();
+});
