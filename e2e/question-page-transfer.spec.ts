@@ -91,7 +91,7 @@ test.describe('the real content through nginx', () => {
 
     const over: string[] = [];
     const otherSheets: string[] = [];
-    const visit = async (projectId: string, stage: Stage, questionId: string | null, state: string): Promise<number> => {
+    const visit = async (projectId: string, stage: Stage, questionId: string | null, state: string, findingId?: string): Promise<number> => {
       const stagePath = `/orgs/${fx.org.slug}/projects/${projectId}/stages/${stage}`;
       const path = questionId === null ? stagePath : `${stagePath}/questions/${questionId}`;
       const heading = questionId === null ? STAGE_TITLE[stage] : content.questions.get(questionId)!.text;
@@ -100,6 +100,7 @@ test.describe('the real content through nginx', () => {
         await expect(page.getByRole('heading', { level: 1 }), shown).toHaveText(heading);
         // The answer's card is what the answered visit is for: without it the figure is the lighter page's.
         if (state === 'answered' || state.startsWith('not yet')) await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
+        if (findingId !== undefined) await expect(page.locator(`.decision-card a[href$="/findings/${findingId}"]`), `${shown}: the link to its finding`).toBeVisible();
         if (state === 'read-only') await expect(page.locator('.still-open__what'), shown).toHaveText(/ŋŋanda/);
       });
       expectRendered(m, path, path, shown, true);
@@ -138,8 +139,8 @@ test.describe('the real content through nginx', () => {
       for (const { questionId } of heaviest.filter((x) => c.questions.has(x.questionId))) {
         const { stage } = content.questions.get(questionId)!;
         const { id: decisionVersionId } = await addDecision(fx, notYet.id, { stage, questionId, contentVersionId: version, status: 'not_yet', by: 'owner', reason });
-        await addFinding(fx, notYet.id, { stage, source: 'shortfall', questionId, decisionVersionId });
-        await visit(notYet.id, stage, questionId, `not yet, from ${c.semver}`);
+        const { id: findingId } = await addFinding(fx, notYet.id, { stage, source: 'shortfall', questionId, decisionVersionId });
+        await visit(notYet.id, stage, questionId, `not yet, from ${c.semver}`, findingId);
       }
     }
     // What is still open on a question shows on its page only to a person who cannot answer.
