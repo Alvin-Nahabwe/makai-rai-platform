@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionSlotProps } from '@/components/question/DecisionSlot';
 import { questionsInStage, runningContent } from '@/lib/content/loader';
-import { QUESTION_COPY } from '@/lib/question/copy';
 import { stageFixture } from '../helpers/stageFixture';
 
 /**
@@ -51,7 +50,7 @@ describe('the page around the decision slot', () => {
   it('for a person who may record, the page renders no "Current decision", no answer form, no withdraw and no way on of its own: the slot holds them', async () => {
     const html = await render(PANEL);
     expect(html).toContain('<div data-slot-mock="true">');
-    for (const s of ['data-region="current-decision"', 'data-region="answer-form"', 'data-region="way-on"', QUESTION_COPY.headings.current, QUESTION_COPY.headings.record, '<form'])
+    for (const s of ['data-region="current-decision"', 'data-region="answer-form"', 'data-region="way-on"', 'Current decision', 'Record a decision', '<form'])
       expect(html, s).not.toContain(s);
     expect(readFileSync('app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/page.tsx', 'utf8'))
       .not.toMatch(/import \{[^}]*\b(DecisionForm|WithdrawDecision)\b/);

@@ -1,5 +1,6 @@
 import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, DecisionVersionRow, DocumentType, OutsideRole, ScopeAnswer, Stage, UtcInstant } from '@/types/record';
+import { STATUSES } from '@/lib/decision/rules';
 import { questionOfAnswer } from '@/lib/question/changedSince';
 import { STAGES } from '@/types/record';
 import type {
@@ -136,7 +137,6 @@ export type SourceResolver<K extends FieldSource['kind']> = (
 
 const part = (p: Partial<ResolvedPart> = {}): ResolvedPart => ({ text: null, provenance: '', sources: [], stageKeys: [], decisionIds: [], ...p });
 
-export const STATUS_WORD: Readonly<Record<string, string>> = { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' };
 const SCOPE_WORD: Readonly<Record<ScopeAnswer, string>> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' };
 /** FR-DEC-01's outside roles, first letter capitalised. */
 export const ROLE_LABEL: Readonly<Record<OutsideRole, string>> = {
@@ -354,7 +354,7 @@ function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<P
   } else {
     if (parts.has('status') && d.row.status !== null) {
       // SRS 7.5.6: a Not yet decision prints "Not yet (<label>)", the label read from the decision's own content.
-      word(STATUS_WORD, d.row.status, 'status');   // refuses a status this module has no word for
+      if (!(STATUSES as readonly string[]).includes(d.row.status)) throw new Error(`documents: no word for status "${d.row.status}"`);
       // The question's own word for it, from the decision's own content (D4): the same voice as the stem printed above it.
       let status = answerLabel(own, d.row.status as AnswerKey);
       if (d.row.status === 'not_yet') {

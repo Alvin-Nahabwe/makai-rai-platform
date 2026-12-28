@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { safeCallbackUrl } from '@/lib/safe-callback-url';
 import { DRAFT_PREFIX, openDraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { LAST_PROJECT_PREFIX } from '@/lib/client/lastProject';
 import { useSignOutPress } from '@/lib/client/signOutPress';
 import { AUTH_COPY, AUTH_MESSAGE_COPY, SIGN_IN_COPY } from '@/lib/auth/copy';
@@ -353,8 +354,8 @@ export function LoginForm() {
       setError(outcome.message);
       return;
     }
-    // undefined: the browser's own storage, and a blocked one reads as none (lib/client/drafts.ts).
-    const next = afterSignIn(undefined, outcome.userId, new Date());
+    // What the browser holds, a full one included; a blocked one reads as none (lib/client/heldStorage.ts).
+    const next = afterSignIn(heldStorage(), outcome.userId, new Date());
     if (next.kind === 'confirm') {
       setPending({ who: next.who, userId: outcome.userId });
       return;
@@ -365,7 +366,7 @@ export function LoginForm() {
   /** Today's purge after a sign-in (purgeOtherAccounts with the id, every draft without it), then the page asked for. */
   function goOn(userId: string | null) {
     try {
-      purgeDraftsAfterSignIn(undefined, userId);
+      purgeDraftsAfterSignIn(heldStorage(), userId);
     } catch {
       // Without an id the purge lists storage with no guard of its own; storage that refuses it must not hold the person
       // on "Signing in..." once signed in. Nothing could be listed, so none was removed.

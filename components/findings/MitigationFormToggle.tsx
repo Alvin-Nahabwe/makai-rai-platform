@@ -5,6 +5,7 @@ import { StatusLine } from '@/components/findings/FindingActions';
 import { MitigationForm, type MitigationFormProps } from '@/components/findings/MitigationForm';
 import { Button } from '@/components/ui/Button';
 import { openDraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { mitigationDraftTarget } from '@/lib/findings/formRules';
 
 /* Split from MitigationForm.tsx so that file keeps its size. */
@@ -57,7 +58,7 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
     (form?.querySelector<HTMLElement>('input[type="radio"]:checked') ?? form?.querySelector<HTMLElement>('input, select, textarea'))?.focus();
   }, [open, formKey]);
   useEffect(() => {
-    const draft = openDraftStore()?.read(
+    const draft = openDraftStore(heldStorage())?.read(
       mitigationDraftTarget({ userId: p.userId, orgId: p.orgId, projectId: p.projectId, findingId: p.findingId, mitigationId: p.base?.mitigationId ?? null }),
       new Date(),
     );

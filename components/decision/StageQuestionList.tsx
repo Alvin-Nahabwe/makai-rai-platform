@@ -5,10 +5,11 @@ import { Icon } from '@/components/ui/Icon';
 import { RouteLineList, type RouteLineItem } from '@/components/question/RouteLine';
 import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
-import { DRAFT_REMOVED_EVENT } from '@/lib/client/draftEvents';
+import { onDraftsChanged } from '@/lib/client/draftEvents';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { formatDeclaredDate } from '@/lib/format/dates';
 import { isDraftValue, questionHref, type DecisionDraft } from '@/lib/question/draft';
-import type { DeviceDraft, SaveAllRequest, SendResults } from '@/lib/question/saveAll';
+import type { DeviceDraft, rowResult, SaveAllRequest, SendResults } from '@/lib/question/saveAll';
 import { STAGE_LIST_COPY as L } from '@/lib/question/list/copy';
 import { draftWords, moduleGroups, resultSaved, rowMatches, stageDraftIds, type StageFilter, type StageRow } from '@/lib/question/stageList';
 import { foldRoute } from '@/lib/question/route';
@@ -32,6 +33,8 @@ export type StageQuestionListProps = {
   variant?: 'page' | 'column';
   /** "Save all n now" (StageQuestionListWithSaveAll gives it on the stage page); the column has none. */
   SaveAll?: ComponentType<SaveAllRequest>;
+  /** The line of a row that "Save all" sent, given with it; the column sends nothing. */
+  resultText?: typeof rowResult;
   /** The question open on the question page: its row is "You are here", in the ring. */
   currentQuestionId?: string;
   /** The next question that applies (lib/question/route.ts, nextApplyingId): its row says "Next question". */
@@ -55,10 +58,13 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
   const [drafts, setDrafts] = useState<Map<string, DeviceDraft> | null>(null);
   const [results, setResults] = useState<SendResults>(new Map());
   const [store, setStore] = useState<DraftStore | null>(null);
+  const [noStorage, setNoStorage] = useState(false);
 
   useEffect(() => {
     const read = (): void => {
-      const s = openDraftStore();
+      // A full browser takes no new draft but still holds the earlier ones.
+      const free = openDraftStore();
+      const s = free ?? openDraftStore(heldStorage());
       const now = new Date();
       const found = new Map<string, DeviceDraft>();
       if (s !== null) {
@@ -74,12 +80,12 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       }
       setStore(s);
       setDrafts(found);
+      setNoStorage(free === null && found.size === 0);
     };
-    // localStorage exists only in the browser, after hydration: read on mount, and again when this page removes a draft
-    // ("Discard my version" deletes it, so the row no longer says it is kept in this browser). A typed draft is not re-read.
+    // localStorage exists only in the browser, after hydration: read on mount, and again when this page deletes drafts or
+    // another tab changes one, so no row says that a deleted answer is kept. What is typed on this page is not re-read.
     read();
-    window.addEventListener(DRAFT_REMOVED_EVENT, read);
-    return () => window.removeEventListener(DRAFT_REMOVED_EVENT, read);
+    return onDraftsChanged(read);
   }, [p.viewerId, p.orgId, p.projectId]);
 
   // The device lists this account's drafts for the whole project; S-11 counts this stage's only.
@@ -99,8 +105,6 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
   }
 
   const activeLabel = p.filters.find((f) => f.key === show)?.label ?? L.filters.all;
-  // Display only: storage has been read (drafts is set) and this browser keeps no draft store, so no count is shown.
-  const noStorage = drafts !== null && store === null;
   // Display only: a filter's count, or none on "Unsaved changes in this browser" until storage is read or where there is none.
   const countOf = (f: StageFilter): string => (f === 'drafts' && (drafts === null || noStorage) ? '' : String(counts[f]));
 
@@ -127,7 +131,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       noEvidence: mark === 'done' && r.evidenceCount === 0,
       scopeAnswer: mark === 'scope_answered' && p.scopeAnswer !== null ? p.scopeAnswer : undefined,
       here, next: column && p.nextQuestionId != null && r.questionId === p.nextQuestionId,
-      version: here ? r.versionNumber : null, state, result: results.get(r.questionId)?.text ?? null,
+      version: here ? r.versionNumber : null, state, result: p.resultText?.(results.get(r.questionId), drafts?.has(r.questionId) ?? true) ?? results.get(r.questionId)?.text ?? null,
       terms: p.termTips?.[r.questionId] ?? [],
     };
   };

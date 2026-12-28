@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { MitigationVersionView } from '@/types/api';
 import {
-  acceptedLabelSentence, acceptedSavedText, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
+  acceptedWho, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
   type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { closeFailureText, fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, controlOptions, controlPickerKept, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
@@ -117,9 +117,11 @@ describe('the mitigation form (FR-FND-03, FR-FND-04, UX-16, UX-26, UX-30)', () =
   });
 
   it('UX-30 (form half): a file still uploading holds the save with the waiting line', () => {
-    expect(saveGate({ uploading: ['plan.pdf'], failed: [] })).toEqual({ send: false, text: FINDINGS_COPY.mitigationForm.waiting(['plan.pdf']), actions: [FINDINGS_COPY.mitigationForm.saveWithout, FINDINGS_COPY.mitigationForm.cancel] });
-    expect(saveGate({ uploading: ['a.pdf'], failed: ['b.pdf'] }).text).toBe(FINDINGS_COPY.mitigationForm.waiting(['a.pdf', 'b.pdf']));
-    expect(saveGate({ uploading: [], failed: [] })).toEqual({ send: true, text: null, actions: [] });
+    expect(saveGate({ uploading: ['plan.pdf'], failed: [] }).send).toBe(false);
+    expect(saveGate({ uploading: [], failed: ['b.pdf'] }).send).toBe(false);
+    expect(saveGate({ uploading: [], failed: [] }).send).toBe(true);
+    // The form puts the file names between these two (components/findings/MitigationForm.tsx).
+    expect([FINDINGS_COPY.mitigationForm.waitingFor, FINDINGS_COPY.mitigationForm.toFinishUploading]).toEqual(['Waiting for', 'to finish uploading.']);
   });
 
   it('UX-26 NFR-PRIV-06: the mitigation form keeps its draft under the account\'s mitigation key only', () => {
@@ -146,7 +148,7 @@ describe('the accepted-risk form (FR-FND-05, UX-17, W-6)', () => {
       { field: 'acceptedBy', message: FINDINGS_COPY.fields.acceptedBy }, { field: 'reason', message: FINDINGS_COPY.fields.acceptReason }]);
     expect(acceptRiskFormErrors({ acceptedBy: { kind: 'member', userId: 'u-grace' }, reason: 'Minutes of 30 Oct.' })).toEqual([]);
     // The saved line quotes the label the page shows, the role alone.
-    expect(acceptedSavedText({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)).toBe('Closed by an accepted risk (Ethics committee).');
+    expect(`${FINDINGS_COPY.acceptRisk.savedStart}${acceptedWho({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)}${FINDINGS_COPY.acceptRisk.savedEnd}`).toBe('Closed by an accepted risk (Ethics committee).');
   });
 
   it('FR-FND-05: a look-again date that is not a real date, and a keep-accepted without its note, are field errors', () => {
@@ -157,9 +159,9 @@ describe('the accepted-risk form (FR-FND-05, UX-17, W-6)', () => {
   });
 
   it('UX-17: the sentence names the choice and updates when it changes', () => {
-    expect(acceptedLabelSentence({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)).toBe('The finding will show as "Closed by an accepted risk (Ethics committee)".');
-    expect(acceptedLabelSentence({ kind: 'member', userId: 'u-grace' }, NAMES)).toBe(FINDINGS_COPY.acceptRisk.willShow('Grace A.'));
-    expect(acceptedLabelSentence(null, NAMES)).toBe('');
+    const sentence = (who: Parameters<typeof acceptedWho>[0]) => `${FINDINGS_COPY.acceptRisk.willShowStart}${acceptedWho(who, NAMES)}${FINDINGS_COPY.acceptRisk.willShowEnd}`;
+    expect(sentence({ kind: 'outside_role', role: 'ethics_committee' })).toBe('The finding will show as "Closed by an accepted risk (Ethics committee)".');
+    expect(sentence({ kind: 'member', userId: 'u-grace' })).toBe('The finding will show as "Closed by an accepted risk (Grace A.)".');
   });
 });
 

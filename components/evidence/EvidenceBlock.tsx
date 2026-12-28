@@ -125,14 +125,14 @@ export function EvidenceBlock(props: EvidenceBlockProps): ReactElement {
     latest.current.onChange(items.map((i) => i.id));
     latest.current.onItemsChange?.(items);
   }, [carried, added, uploads]);
-  // After the effect above, in the same flush: when a link's request ends, the parent has the link's id before it hears
-  // that the request is over, so a Save it held for the link is sent with it.
-  useEffect(() => {
-    latest.current.onUploadState({ ...uploadState(uploads), linkAdding: linkPending, linkNotAdded, linkTyped });
-  }, [uploads, linkPending, linkNotAdded, linkTyped]);
   useEffect(() => {
     latest.current.onLinkInput?.({ url: linkUrl, label: linkLabel });
   }, [linkUrl, linkLabel]);
+  // After the effects above, in the same flush: when a link's request ends, the parent has the link's id, and knows that the
+  // boxes are empty, before it hears that the request is over, so a Save it held for the link is sent with it.
+  useEffect(() => {
+    latest.current.onUploadState({ ...uploadState(uploads), linkAdding: linkPending, linkNotAdded, linkTyped });
+  }, [uploads, linkPending, linkNotAdded, linkTyped]);
   // Uploads still moving when the block goes away are cancelled with it.
   useEffect(() => {
     const live = controllers.current;

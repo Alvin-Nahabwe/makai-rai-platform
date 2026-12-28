@@ -225,7 +225,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     // The row of marks per question is gone: no stops, no per-question words, no list named "Questions in <stage>".
     expect(pre).not.toContain('ui-route-row__stops');
     expect(pre).not.toContain('ui-route-row__stop');
-    expect(pre).not.toContain(P.routeLabel('Pre-processing'));
+    expect(pre).not.toContain('Questions in Pre-processing');
     expect(pre).not.toContain('Question 1 of pre-processing');
     expect(pre).not.toContain('<a ');
     // The tally: one item per kind with a count, each its kit mark (hidden from assistive technology) then the count in words.
@@ -396,7 +396,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       expect(html.indexOf(P.overview.openReport)).toBeGreaterThan(html.indexOf('</header>') === -1 ? html.indexOf('ui-page-header') : html.indexOf('</header>'));
       expect(html).not.toContain('ui-page-header__actions');
       // Neither start nor continue is a button any more.
-      expect(html).not.toContain(P.continue);
+      expect(html).not.toContain('Continue recording');
       expect(html).not.toContain(P.start);
     }
     expect(P.overview.whatYouGet).toBe("Your team answers the questions that apply. At any point you can open a project's working report: next steps by risk area, a draft data card and a draft model card, and a draft mitigation plan for each stage with answers.");
@@ -640,7 +640,6 @@ describe('S-10 as three lines of stops (Route R5)', () => {
   });
 
   it('copy: the new constants\' exact words, and no copy constant says "stop" or "line" (spec principle 4)', () => {
-    expect(P.nextLabel).toBe('Next question');
     expect([P.whatMeans('Done'), P.whatMeans('Not yet')]).toEqual(['What does "Done" mean?', 'What does "Not yet" mean?']);
     expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision.', '3 questions have no decision.']);
     expect(P.allDecided).toBe('Every question in this stage that applies has a decision.');

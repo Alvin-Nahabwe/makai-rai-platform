@@ -175,13 +175,13 @@ describe('T5.3 and T5.6: what each choice runs (source level; e2e/shared-browser
     expect(remove.indexOf('removeOtherLastProjectKeys(undefined, pending.userId)')).toBeGreaterThan(-1);
     expect(remove.indexOf('goOn(pending.userId)')).toBeGreaterThan(remove.indexOf('removeOtherLastProjectKeys('));
     const go = body('goOn');
-    expect(go.indexOf('purgeDraftsAfterSignIn(undefined, userId)')).toBeGreaterThan(-1);
+    expect(go.indexOf('purgeDraftsAfterSignIn(heldStorage(), userId)')).toBeGreaterThan(-1);
     expect(go.indexOf('router.push(callbackUrl)')).toBeGreaterThan(go.indexOf('purgeDraftsAfterSignIn('));
   });
 
   it('T5.1: the check runs only after a sign-in that worked, with the id the session read gave', () => {
     const submit = body('onSubmit');
-    expect(submit.indexOf("if (outcome.kind === 'error')")).toBeLessThan(submit.indexOf('afterSignIn(undefined, outcome.userId, new Date())'));
+    expect(submit.indexOf("if (outcome.kind === 'error')")).toBeLessThan(submit.indexOf('afterSignIn(heldStorage(), outcome.userId, new Date())'));
     expect(submit).not.toMatch(/afterSignIn\([^)]*email/);
   });
 

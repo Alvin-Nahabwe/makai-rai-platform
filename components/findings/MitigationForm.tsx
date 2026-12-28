@@ -11,7 +11,9 @@ import { LocalTime } from '@/components/ui/LocalTime';
 import { Select } from '@/components/ui/Select';
 import { FieldError as KitFieldError } from '@/components/ui/TextInput';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
@@ -136,7 +138,10 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   // How many saves were refused for an address typed and never added: the evidence block opens its link form and says so at the box.
   const [linkRefusals, setLinkRefusals] = useState(0);
   const [notUploaded, setNotUploaded] = useState<string[]>([]);
-  const [cannotKeep, setCannotKeep] = useState(false);
+  const [refused, setRefused] = useState(false);
+  // The kept draft was deleted, in another tab or on this page. Only the person's next edit or press keeps one again, not an upload that ends.
+  const [gone, setGone] = useState(false);
+  const cannotKeep = refused || gone;
   const [controlNotice, setControlNotice] = useState<AddFormNotice | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -166,36 +171,45 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   useEffect(() => {
     if (mounted.current) return;   // a refresh gives `base` a new identity; the draft is read once
     mounted.current = true;
-    store.current = openDraftStore();
-    if (store.current === null) { setCannotKeep(true); restored.current = true; return; }
-    const r = restoreMitigationDraft(store.current, key, new Date(), p.base);
-    if (r.kind === 'restored') {
+    // A full browser takes no new draft but still holds the earlier ones, so it is read all the same.
+    const free = openDraftStore();
+    store.current = free ?? openDraftStore(heldStorage());
+    const r = store.current === null ? null : restoreMitigationDraft(store.current, key, new Date(), p.base);
+    if (r?.kind === 'restored') {
       // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said.
       const added = p.base === null ? addFormControl(r.value, p.initialControl ?? null, p.controls) : { value: r.value, notice: null };
       setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
       if (r.conflict !== null) setConflict(r.conflict);
-    }
+    } else if (free === null) setRefused(true);
     restored.current = true;
   }, [key, p.base, p.initialControl, p.controls]);
 
   // Every change is written (UX-26). A refused write is said in words.
   useEffect(() => {
+    if (gone) return;
     const kept = writeMitigationDraft(store.current, key, {
       restored: restored.current, dirty, conflict, base, value, upload, savePressedAt: savePressedAt.current, retry: retry.current, now: new Date(),
     });
-    if (kept !== null) setCannotKeep(!kept);
-  }, [value, dirty, key, base, upload, conflict]);
+    if (kept !== null) setRefused(!kept);
+  }, [value, dirty, key, base, upload, conflict, gone]);
+
+  useEffect(() => {
+    if (!dirty || refused) return;
+    return onDraftsChanged(() => { if (!store.current?.read(key, new Date())) setGone(true); });
+  }, [dirty, refused, key]);
 
   useEffect(() => {
     if (focusAlert > 0) alertBox.current?.focus();
   }, [focusAlert]);
 
   const change = useCallback((patch: Partial<MitigationFormValue>) => {
-    setValue((v) => ({ ...v, ...patch })); setDirty(true); setErrors([]); setHeld(false);
+    setValue((v) => ({ ...v, ...patch })); setDirty(true); setGone(false); setErrors([]); setHeld(false);
   }, []);
 
   const kept = cannotKeep ? KEPT_IN_FORM : KEPT_ON_DEVICE;
+  /** A failure's line, once the draft it says is kept has been deleted. */
+  const said = (text: string): string => (gone ? text.replace(KEPT_ON_DEVICE, KEPT_IN_FORM) : text);
   /**
    * Sends the create or update request. A Retry keeps the alert, and so the Retry button itself, mounted while its own request is in
    * flight (busy, with its focus), until the answer replaces the alert or, on a save, removes it. While a
@@ -211,7 +225,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       retry.current = next.state;
       // The id is written to the draft before the send, so a reload after a timeout retries under the same id (UX-27).
       if (store.current !== null && dirty) {
-        setCannotKeep(!store.current.write(key, { baseVersionNumber: usingBase?.versionNumber ?? null, value: { ...value, uploading: [...upload.uploading, ...upload.failed] },
+        setGone(false);
+        setRefused(!store.current.write(key, { baseVersionNumber: usingBase?.versionNumber ?? null, value: { ...value, uploading: [...upload.uploading, ...upload.failed] },
           savedAt: new Date().toISOString(), savePressedAt: savePressedAt.current, retry: retry.current }));
       }
       const url = `/api/v1/orgs/${encodeURIComponent(p.orgSlug)}/projects/${encodeURIComponent(p.projectId)}/findings/${encodeURIComponent(p.findingId)}/mitigations${usingBase === null ? '' : `/${encodeURIComponent(usingBase.mitigationId)}`}`;
@@ -222,7 +237,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       if (failed === null && outcome.kind === 'saved') {
         store.current?.remove(key); retry.current = NO_RETRY; savePressedAt.current = null;
         const line = savedLine(mitigationSavedText(outcome.body, formatTime(outcome.body.receivedAt)), left);
-        setDirty(false); setConflict(null); setHeld(false); setAlert(null); setValue(emptyMitigationValue(null)); setEvidenceKey((n) => n + 1);
+        setDirty(false); setGone(false); setConflict(null); setHeld(false); setAlert(null); setValue(emptyMitigationValue(null)); setEvidenceKey((n) => n + 1);
         setStatus(line);
         p.onSaved?.(line);
         router.refresh();
@@ -261,7 +276,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
    */
   const choose = (choice: ConflictChoice, newer: MitigationVersionView) => {
     const act = conflictAction(choice, newer, value);
-    setBase(act.base); setValue(act.value);
+    setBase(act.base); setValue(act.value); setGone(false);
     if (!act.keepDraft) { store.current?.remove(key); retry.current = NO_RETRY; setDirty(false); setEvidenceKey((n) => n + 1); setConflict(null); setAlert(null); return; }
     setDirty(true);
     if (!act.send) { setConflict(null); return; }
@@ -312,7 +327,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   if (conflict !== null) {
     return (
       <MitigationConflictView
-        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: alert.inView ?? alert.text, name: alert.name }} status={status}
+        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: said(alert.inView ?? alert.text), name: alert.name }} status={status}
         onSaveMine={() => choose('save_mine', conflict)} onEditFirst={() => choose('edit_first', conflict)} onDiscard={() => choose('discard', conflict)}
       />
     );
@@ -400,10 +415,10 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         {/* Not beside a line that says the change may be saved, nor while a save is out or a Retry shows: that line says what is known. */}
         {dirty && !busy && !alert?.retry && !alert?.maybeSaved ? <span className="finding-unsaved">{MF.unsaved(cannotKeep)}</span> : null}
       </div>
-      {cannotKeep ? <p>{MF.cannotKeep}</p> : null}
+      {cannotKeep ? <p>{gone ? MF.draftGone : MF.cannotKeep}</p> : null}
       {alert === null ? null : (
         <p role="alert" className="finding-alert" ref={alertBox} tabIndex={-1}>
-          <span key={answers}><FailureText text={alert.text} name={alert.name} /></span>
+          <span key={answers}><FailureText text={said(alert.text)} name={alert.name} /></span>
           {alert.retry ? <>{' '}<Button variant="secondary" size="compact" busy={busy} onClick={() => save({ skipGate: upload.uploading.length + upload.failed.length > 0, retrying: true })}>{MF.retry}</Button></> : null}
         </p>
       )}

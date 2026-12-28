@@ -44,7 +44,6 @@ export const AUTH_COPY = Object.freeze({
   loginStops: Object.freeze({
     unsavedText: 'Unsaved text in this browser',
   }),
-  logoAlt: 'MAK-AI',
   loading: 'Loading...',
   /** The heading of the forgot-password page: the action, not the problem. */
   resetHeading: 'Reset your password',

@@ -222,10 +222,8 @@ export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVer
 export const CHANGE_NOTE_MAX = 1000;
 
 /** UX-30: a file still uploading, or one that failed, holds the save; the person may save without it or cancel. */
-export function saveGate(s: { uploading: readonly string[]; failed: readonly string[] }): { send: boolean; text: string | null; actions: string[] } {
-  const waiting = [...s.uploading, ...s.failed];
-  if (waiting.length === 0) return { send: true, text: null, actions: [] };
-  return { send: false, text: FINDINGS_COPY.mitigationForm.waiting(waiting), actions: [FINDINGS_COPY.mitigationForm.saveWithout, FINDINGS_COPY.mitigationForm.cancel] };
+export function saveGate(s: { uploading: readonly string[]; failed: readonly string[] }): { send: boolean } {
+  return { send: s.uploading.length + s.failed.length === 0 };
 }
 
 /** UX-26: where the mitigation form's draft lives: the account, organisation, project, finding and mitigation (or "new"). */
@@ -339,21 +337,11 @@ export function acceptRiskFormErrors(v: {
 
 /**
  * The accepter's name as stored: the person's name or the outside role's label, as `acceptedByName` (lib/findings/labels.ts) gives it
- * to the finding page's header. The label gives the same name with its direction controls stripped (`accepterLine`). What follows the
- * name is `accepterClause`'s. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
+ * to the finding page's header. The label gives the same name with its direction controls stripped (`accepterLine`). A view wraps
+ * the name in <bdi> and puts `accepterClause` after it. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
  */
-function whoText(choice: Decider, names: ReadonlyMap<string, string>): string {
+export function acceptedWho(choice: Decider, names: ReadonlyMap<string, string>): string {
   return choice.kind === 'member' ? names.get(choice.userId) ?? FINDINGS_COPY.acceptRisk.aMember : OUTSIDE_ROLE_LABELS[choice.role];
-}
-
-/** 7.4.2 S-15 row: "Closed by an accepted risk (<who>)." */
-export function acceptedSavedText(choice: Decider, names: ReadonlyMap<string, string>): string {
-  return FINDINGS_COPY.acceptRisk.saved(whoText(choice, names));
-}
-
-/** UX-17, W-6: the label the finding will show, said before the button; none while nothing is chosen. */
-export function acceptedLabelSentence(choice: Decider | null, names: ReadonlyMap<string, string>): string {
-  return choice === null ? '' : FINDINGS_COPY.acceptRisk.willShow(whoText(choice, names));
 }
 
 // ─── Small rules the forms share ───────────────────────────────────────────────────────────────
@@ -381,11 +369,6 @@ export function raiseRequestBody(v: RaiseFormValue, link: { stage: string; quest
 /** The uploads that can hold a save: the evidence block exists only while the status is Done, and takes its uploads with it when it goes (UX-30). */
 export function activeUpload(status: MitigationStatus, upload: { uploading: string[]; failed: string[] }): { uploading: string[]; failed: string[] } {
   return status === 'done' ? upload : { uploading: [], failed: [] };
-}
-
-/** The accepter's name as stored (`whoText`): a member's name, or the outside role's label. A view wraps this in <bdi> and puts `accepterClause` after it. */
-export function acceptedWho(choice: Decider, names: ReadonlyMap<string, string>): string {
-  return whoText(choice, names);
 }
 
 /**

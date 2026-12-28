@@ -61,14 +61,14 @@ export function validatePassword(password: unknown): ValidationError | null {
 
 /**
  * Validate and sanitize a string field. `field` is the key the answer names the field by; `label` is the plain lower-case
- * name a person reads in the message ("project name"), and is used only in the words.
+ * name a person reads in the message ("project name"). Only a required field's message uses it.
  */
 export function validateString(
   value: unknown,
   field: string,
   maxLength: number,
   required: boolean,
-  label: string,
+  label = field,
 ): { value: string; error: ValidationError | null } {
   if (value === null || value === undefined || value === '') {
     if (required) {

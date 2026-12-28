@@ -235,7 +235,6 @@ export const MSG_PREVIEW_SERVER = 'Preview not shown. The server had a problem. 
  * route replays a stored id (lib/data/documents.ts `issueDocument`, `idempotentWrite`).
  */
 export const MSG_ISSUE_NO_REPLY = 'We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.';
-export const MSG_ROLE_CHANGED = 'Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.';
 export const MSG_SEAL_CHECK_FAILED = 'A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.';
 /**
  * The PDF download's failure (app/api/v1/orgs/[slug]/documents/[documentId]/pdf/route.ts). The reference is its own field beside
@@ -274,8 +273,6 @@ export const DOCUMENTS_COPY = Object.freeze({
   titles: Object.freeze({
     documentsOf: (reviewName: string): string => `Documents of ${reviewName}`,
   }),
-  /** The words that introduce a term under the page heading, each followed by its definition. */
-  terms: Object.freeze({ seal: 'Seal', finding: 'Finding' }),
   page: Object.freeze({
     heading: 'Documents',
     chooseHeading: 'Choose a document',

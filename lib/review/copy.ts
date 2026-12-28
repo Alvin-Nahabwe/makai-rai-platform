@@ -33,7 +33,6 @@ export const REVIEW_COPY = Object.freeze({
     /** The field texts the server sends (`POST /api/v1/orgs/[slug]/projects/[id]/reviews` and lib/data/reviews.ts). */
     stageInvalid: 'Choose a stage.',
     noteInvalid: 'This note cannot be saved. Check it and try again.',
-    noteTooLong: 'The note can have at most 120 characters.',
     numberTaken: 'Not opened. Another review of this stage was opened at the same moment. Look at it first. The name above will update. Select Open a stage review again if you still need another.',
     signedOut: 'This request was refused: you have been signed out. Sign in again, then look for the review on the project page.',
     rateLimited: (wait: string): string => `This request was refused: too many requests. ${wait}`,

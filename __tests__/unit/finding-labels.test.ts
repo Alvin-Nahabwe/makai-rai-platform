@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AcceptedRiskView, FindingView, UserRef } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { FindingIntegrityError } from '@/lib/findings/lines';
-import { areaFindingTitle, UnknownFindingSourceError, cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, stageCountHeading, STAGE_NAMES } from '@/lib/findings/labels';
+import { areaFindingTitle, UnknownFindingSourceError, cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, STAGE_NAMES } from '@/lib/findings/labels';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 
 const ANNA: UserRef = { userId: 'u-anna', name: 'Anna K.', formerMember: false };
@@ -42,8 +42,8 @@ describe('finding labels (7.5.6, 7.5.8)', () => {
   });
 
   it('UX-07 UX-06 (R13-7, R13-9): the stage heading carries a whole-number count with the singular for one, and the overdue phrase comes in two parts', () => {
-    expect(stageCountHeading('Pre-processing', 41)).toBe(FINDINGS_COPY.labels.stageCount('Pre-processing', 41));
-    expect(stageCountHeading('In-processing', 1)).toBe(FINDINGS_COPY.labels.stageCount('In-processing', 1));
+    expect(FINDINGS_COPY.labels.stageCountRest(41)).toBe(': 41 findings');
+    expect(FINDINGS_COPY.labels.stageCountRest(1)).toBe(': 1 finding');
     expect(overdueLabel('2026-10-28')).toEqual({ label: FINDINGS_COPY.labels.overdue, rest: FINDINGS_COPY.labels.wasDue('28 Oct 2026') });
     expect(STAGE_NAMES).toEqual({ 'pre-processing': 'Pre-processing', 'in-processing': 'In-processing', 'post-processing': 'Post-processing' });
     expect(STAGE_NAMES).toBe(FINDINGS_COPY.stages);

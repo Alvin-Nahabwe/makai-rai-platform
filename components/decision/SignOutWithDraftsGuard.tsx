@@ -5,7 +5,9 @@ import { signOutClearingDrafts } from '@/lib/client/signOutClearingDrafts';
 import type { SignOutPhase } from '@/lib/client/signOutPress';
 import { Button } from '@/components/ui/Button';
 import '@/components/ui/buttonStyles';
+import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { openDraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { DRAFTS_COPY } from '@/lib/decision/drafts/copy';
 import { clearLastProjects } from '@/lib/client/lastProject';
 
@@ -23,7 +25,9 @@ export type SignOutWithDraftsGuardProps = {
  */
 export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: SignOutPhase) => void): Promise<boolean> {
   onPhase('working');
-  openDraftStore()?.purgeAccount(userId);
+  openDraftStore(heldStorage())?.purgeAccount(userId);
+  // The sign-out can be refused, and the page then stays: nothing on it may go on saying that the text is kept.
+  announceDraftRemoved();
   clearLastProjects(userId);
   try {
     await signOutClearingDrafts(userId, '/login');
@@ -42,7 +46,7 @@ export const m41 = (n: number): string => DRAFTS_COPY.signOut.warning(n);
  * The guard around the sidebar's Sign out button (M-41, UX-26, NFR-PRIV-06, FR-DEC-06). A press is caught before the
  * button's own handler runs: when this device holds drafts of this account, M-41 shows instead, with **Go to them**
  * (S-21's drafts list) and **Delete them and sign out**, which deletes this account's drafts and then signs out. With
- * no draft, or no storage, the press goes through to the button unchanged.
+ * no draft, or no storage to read, the press goes through to the button unchanged.
  *
  * The sign-outs a person starts purge this account's drafts: this guard, account deletion, sign out everywhere, the S-05
  * sign out and the S-04 sign outs (NFR-PRIV-06). Change password keeps them, as the session continues. An idle sign-out
@@ -56,7 +60,7 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
   useEffect(() => { if (count !== null) warning.current?.focus(); }, [count]);
 
   function onClickCapture(e: MouseEvent<HTMLSpanElement>): void {
-    const n = openDraftStore()?.count(userId, new Date()) ?? 0;
+    const n = openDraftStore(heldStorage())?.count(userId, new Date()) ?? 0;
     if (n === 0) return;
     e.preventDefault();
     e.stopPropagation();

@@ -168,7 +168,7 @@ test('UX-17 FR-FND-05: the admin accepts a risk and the sentence follows the cho
   const page = await as(browser, 'admin');
   await page.goto(s15.open);
   await page.getByLabel(AR.acceptedBy).selectOption({ label: AR.outsideWho('Ethics committee') });
-  await expect(page.getByText(AR.willShow('Ethics committee'))).toBeVisible();
+  await expect(page.getByText(`${AR.willShowStart}Ethics committee${AR.willShowEnd}`)).toBeVisible();
   await page.getByLabel(AR.reason).fill('Minutes of 30 Oct 2026, item 4.');
   await page.getByRole('button', { name: AR.submit }).click();
   // The header names the role alone, exactly as the form's sentence said it would.
@@ -330,7 +330,7 @@ test('B1 (ruling L5-4): after a successful send focus goes to something that sta
   await owner.getByLabel(AR.acceptedBy).selectOption({ label: AR.outsideWho('Ethics committee') });
   await owner.getByLabel(AR.reason).fill('Minutes of 30 Oct 2026, item 4.');
   await owner.getByRole('button', { name: AR.submit }).click();
-  await expect(status(owner)).toHaveText(AR.saved('Ethics committee'));
+  await expect(status(owner)).toHaveText(`${AR.savedStart}Ethics committee${AR.savedEnd}`);
   await expect(status(owner)).toBeFocused();
 });
 

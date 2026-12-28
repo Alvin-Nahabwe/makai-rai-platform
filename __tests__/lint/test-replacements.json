@@ -4526,5 +4526,13 @@
     "property": "A status that the content cannot have never reads as an empty list of reasons.",
     "proof": "The function reasonCodesFor is gone with its one caller, so nothing asks for the reasons of a status by name. The loader still refuses a reason with an unknown status.",
     "task": "step 0, held corrections, second round (owner, 27 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/decision-copy.test.ts::UX-12: the reason helper and the live count in text",
+    "replacedBy": "__tests__/unit/decision-copy.test.ts::UX-12: the live count in text",
+    "property": "The live count under the reason reads the number of characters out of 4,000.",
+    "proof": "The count's two assertions are unchanged. The general helper sentence is gone from the copy: no screen showed it, because the reason's hint is the question's own prompt.",
+    "task": "step 0, unused texts (owner, 28 December 2026)"
   }
 ]
