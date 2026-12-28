@@ -135,8 +135,8 @@ describe('the read-only question page (plan 1C Task 7)', () => {
       expect(html).not.toMatch(/<input\b|<select\b|<button\b/);
       expect(html).not.toContain('decision-save-bar');
       expect(html).not.toContain('data-region="answer-form"');
-      expect(html).not.toContain(QUESTION_COPY.headings.record);
-      expect(html).not.toContain(QUESTION_COPY.headings.current);
+      expect(html).not.toContain('Record a decision');
+      expect(html).not.toContain('Current decision');
     }
   });
 
@@ -490,7 +490,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(html).toContain('What the team decided');
     expect(html).not.toContain('data-permission-note');
     expect(html).not.toContain('data-region="answer-form"');
-    expect(html).not.toContain(QUESTION_COPY.headings.record);
+    expect(html).not.toContain('Record a decision');
     // The way on stays.
     expect(aside(html)).toContain('Next: question 2');
   });
@@ -529,7 +529,7 @@ describe('the read-only question page (plan 1C Task 7)', () => {
     expect(withWork).toContain('data-region="answer-form"');
     expect(withWork).toContain('<h2 id="s12-answer-form">Your decision</h2>');
     expect(withWork).not.toContain('data-region="current-decision"');
-    expect(withWork).not.toContain(QUESTION_COPY.headings.current);
+    expect(withWork).not.toContain('Current decision');
     expect(withWork).not.toContain('data-region="open-work"');
     expect(withWork).not.toContain('data-region="reading-aside"');
     expect(withWork).not.toContain('What the team decided');

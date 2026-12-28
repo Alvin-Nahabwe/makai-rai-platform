@@ -33,7 +33,7 @@ const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, userId: 'u', stageFilter: null,
   canRaise: true, canClose: true, canMitigate: true, canAccept: true, usesAreas: false, notApplying: [], shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
-  stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] }],
+  stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [row()], overdue: [], other: [] }],
   lookAgain: [], closed: [], withdrawn: [],
   raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, prefill: null },
   ...over,
@@ -53,8 +53,8 @@ describe('S-14 first-use definitions', () => {
 
   it('each stage group heading marks the stage, and its meaning follows the heading', () => {
     const out = page(data({ stages: [
-      { stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] },
-      { stage: 'in-processing', name: 'In-processing', heading: 'In-processing: 2 findings', count: 2, noMitigation: [], overdue: [], other: [row({ id: 'f2', stage: 'in-processing' }), row({ id: 'f3', stage: 'in-processing' })] },
+      { stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [row()], overdue: [], other: [] },
+      { stage: 'in-processing', name: 'In-processing', count: 2, noMitigation: [], overdue: [], other: [row({ id: 'f2', stage: 'in-processing' }), row({ id: 'f3', stage: 'in-processing' })] },
     ] }));
     expect(out).toContain(`<h2 id="g-pre-processing"><span data-term="stage-1">Pre-processing</span>: 1 finding</h2><p class="ui-definition" data-definition="stage-1">${esc(TERM_STAGE_1.definition)}</p>`);
     expect(out).toContain(`<h2 id="g-in-processing"><span data-term="stage-2">In-processing</span>: 2 findings</h2><p class="ui-definition" data-definition="stage-2">${esc(TERM_STAGE_2.definition)}</p>`);
@@ -79,7 +79,7 @@ describe('S-14 first-use definitions', () => {
   it('defines the decision statuses the rows show, and accepted risk when the page lists one', () => {
     const shortfall = row({ id: 'f9', sourceLabel: FINDINGS_COPY.labels.fromDecisionWith('Partly'), sourceStatus: 'partly' });
     const closed = row({ id: 'f8', state: 'closed_accepted_risk', stateLabel: FINDINGS_COPY.labels.closedByAcceptedRiskBy('Grace A.') });
-    const out = page(data({ stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [shortfall], overdue: [], other: [] }], closed: [closed] }));
+    const out = page(data({ stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [shortfall], overdue: [], other: [] }], closed: [closed] }));
     expect(out).toContain(`<dt><span data-term="partly">${TERM_PARTLY.term}</span></dt>`);
     expect(out).not.toContain('data-definition="not-yet"');
     expect(out).toContain(`<dt><span data-term="accepted-risk">Accepted risk</span></dt>`);
@@ -92,7 +92,7 @@ describe('S-14 first-use definitions', () => {
     const withArea = (over: Partial<FindingListItem>) => page(data({
       usesAreas: true,
       areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-01', name: 'Selection', retired: false, tier: null, findingIds: ['a1'], areaFindingId: 'a1', areaActions: false }],
-      stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [{ ...area, ...over }], overdue: [], other: [] }],
+      stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [{ ...area, ...over }], overdue: [], other: [] }],
     }));
     const shown = withArea({});
     expect(shown).toContain(FINDINGS_COPY.areas.ways(1));

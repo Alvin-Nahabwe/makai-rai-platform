@@ -37,14 +37,9 @@ export const PROJECT_COPY = Object.freeze({
     /** Where an open item sits: page 1's one wording (lib/documents/copy.ts), shared with the PDF. */
     placeOf: WORKING_REPORT_PAGE.placeOf,
   }),
-  /** S-10's one primary action: after a save of the person's in this project, and before one. */
-  continue: 'Continue recording',
+  /** S-10's one primary action before a save of the person's in this project. */
   start: 'Start recording',
-  /**
-   * S-10 as three lines of stops. The interface never says "stop" or
-   * "line": the last stop's label is "Next question".
-   */
-  nextLabel: 'Next question',
+  /** S-10 as three lines of stops. The interface never says "stop" or "line". */
   noDecisionYet: (n: number) => (n === 1 ? '1 question has no decision.' : `${n} questions have no decision.`),
   allDecided: 'Every question in this stage that applies has a decision.',
   beforeSealing: 'Before sealing, look at:',
@@ -72,8 +67,6 @@ export const PROJECT_COPY = Object.freeze({
   otherOpenMitigations: (n: number) => (n === 1 ? '1 other open mitigation' : `${n} other open mitigations`),
   /** The red part of an overdue mitigation's plate (red only on "Overdue" and the date). */
   wasDue: (day: string) => `was due ${day}`,
-  /** The name of a stage's row of marks, one per question. */
-  routeLabel: (stageName: string) => `Questions in ${stageName}`,
   /**
    * The accessible name of the (i) beside a status word in a tally, at its first use on the page: 'What does "Done" mean?'
    * (the same words as the question page's, lib/question/copy.ts).

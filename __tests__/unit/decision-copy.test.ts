@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionVersionView } from '@/types/api';
 import {
-  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemCount, problemSummary, REASON_HELP, reasonCount, REQUEST_MESSAGES, savedLine,
+  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemCount, problemSummary, reasonCount, REQUEST_MESSAGES, savedLine,
   countsAs, savedMessage, SCOPE_OPTIONS, STATUS_OPTIONS, WITHDRAW_COPY, WITHDRAWAL_CODE_LABELS, WITHDRAWAL_CODES,
 } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
@@ -61,8 +61,7 @@ describe('lib/decision/copy.ts', () => {
     ]);
   });
 
-  it('UX-12: the reason helper and the live count in text', () => {
-    expect(REASON_HELP).toBe('Say what is in place, where it is recorded, and what is missing.');
+  it('UX-12: the live count in text', () => {
     expect(reasonCount(212)).toBe('212 / 4,000 characters');
     expect(reasonCount(4001)).toBe('4,001 / 4,000 characters');
   });
@@ -96,7 +95,6 @@ describe('lib/decision/copy.ts', () => {
   it('M-11: the summary counts the problems and keeps the answer', () => {
     expect(problemSummary(1)).toBe('There is a problem with this decision. Your text is kept.');
     expect(problemSummary(2)).toBe('There are 2 problems with this decision. Your text is kept.');
-    expect(M11.webAddress).toBe('Enter a web address that starts with http:// or https://.');
     expect([M11.monthDays(2, 2028), M11.monthDays(4, 2026), M11.reasonTooLong(12345), M11.unchanged(2)]).toEqual([
       'February has 29 days.', 'April has 30 days.', 'The reason is 12,345 characters. The limit is 4,000.',
       'Nothing has changed since the current decision. Change something before you save.',
@@ -281,8 +279,7 @@ describe('lib/question/copy.ts', () => {
     // The reader's way on names the next question's place under "Next: question n".
     expect(QUESTION_COPY.nav.position(10, 24, 'Pre-processing')).toBe('Question 10 of 24 in Pre-processing');
     expect(QUESTION_COPY.headings).not.toHaveProperty('suggestions');
-    expect([QUESTION_COPY.headings.current, QUESTION_COPY.headings.record, QUESTION_COPY.headings.findings])
-      .toEqual(['Current decision', 'Record a decision', 'Findings']);
+    expect(QUESTION_COPY.headings.findings).toBe('Findings');
     expect(QUESTION_COPY.headings).not.toHaveProperty('question');
     expect(QUESTION_COPY.current.none).toBe('No decision yet.');
     expect(QUESTION_COPY.current.version(2)).toBe('version 2');

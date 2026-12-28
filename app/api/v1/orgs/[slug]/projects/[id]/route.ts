@@ -66,7 +66,7 @@ export async function PATCH(
 
     let descriptionValue: string | undefined;
     if (description !== undefined) {
-      const descResult = validateString(description, 'Description', 2000, false, 'description');
+      const descResult = validateString(description, 'Description', 2000, false);
       if (descResult.error) throw new ValidationFailed([{ field: 'description', message: descResult.error.message }]);
       descriptionValue = descResult.value;
     }

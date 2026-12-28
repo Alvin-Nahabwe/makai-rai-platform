@@ -141,7 +141,6 @@ export const FINDINGS_COPY = Object.freeze({
     wasDue: (date: string): string => `: was due ${date}`,
     /** S-14's stage heading after the stage's name, which the heading marks as a defined term: ": 1 finding". */
     stageCountRest: (n: number): string => `: ${n} ${n === 1 ? 'finding' : 'findings'}`,
-    stageCount: (stageName: string, n: number): string => `${stageName}: ${n} ${n === 1 ? 'finding' : 'findings'}`,
   }),
 
   /** M-26: "Only <roles> can <action>." The roles are read from the grants by lib/findings/messages.ts. */
@@ -227,7 +226,6 @@ export const FINDINGS_COPY = Object.freeze({
     descriptionHelp: 'Say what the problem is and who it may affect.',
     stage: 'Stage',
     chooseStage: 'Choose a stage',
-    riskArea: 'Risk area (optional)',
     /** The label's two parts: the term, which the label marks with its definition beside the field, then "(optional)". */
     riskAreaWord: 'Risk area',
     optional: '(optional)',
@@ -399,8 +397,6 @@ export const FINDINGS_COPY = Object.freeze({
     willShowEnd: ')".',
     savedStart: 'Closed by an accepted risk (',
     savedEnd: ').',
-    willShow: (who: string): string => `The finding will show as "Closed by an accepted risk (${who})".`,
-    saved: (who: string): string => `Closed by an accepted risk (${who}).`,
     keepTrigger: 'Keep the risk accepted',
     keepHeading: 'Check this risk again',
     heading: 'Accept the risk',
@@ -471,7 +467,6 @@ export const FINDINGS_COPY = Object.freeze({
     cancelReason: 'Why it is cancelled (required)',
     waitingFor: 'Waiting for',
     toFinishUploading: 'to finish uploading.',
-    waiting: (names: readonly string[]): string => `Waiting for ${names.join(', ')} to finish uploading.`,
     /** Where the hold card was, once the link a Save mitigation waited for is added: the save is not sent by itself. */
     linkAddedSave: 'The link is added. Select Save mitigation.',
     saveWithout: 'Save without it',

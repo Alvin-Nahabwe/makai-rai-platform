@@ -48,9 +48,7 @@ export const QUESTION_COPY = Object.freeze({
     riskAreas: 'Risk areas',
   }),
   headings: Object.freeze({
-    current: 'Current decision',
     seals: 'Sealed reviews',
-    record: 'Record a decision',
     findings: 'Findings',
   }),
   /**

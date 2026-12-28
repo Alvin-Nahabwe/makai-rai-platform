@@ -99,8 +99,8 @@ describe('the decision card (R2)', () => {
       viewer: { ...PANEL.viewer, role: 'owner' } });   // an owner may withdraw any current decision, so More actions shows
     expect(h.startsWith('<section data-region="answer-form" aria-labelledby="s12-answer-form"')).toBe(true);
     expect(h).toContain(`<h2 id="s12-answer-form">${F.card.heading}</h2>`);
-    expect(h).not.toContain(QUESTION_COPY.headings.current);
-    expect(h).not.toContain(QUESTION_COPY.headings.record);
+    expect(h).not.toContain('Current decision');
+    expect(h).not.toContain('Record a decision');
     const at = (needle: string | RegExp) => {
       const i = typeof needle === 'string' ? h.indexOf(needle) : h.search(needle);
       expect(i, String(needle)).toBeGreaterThan(-1);

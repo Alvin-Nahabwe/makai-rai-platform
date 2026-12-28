@@ -65,8 +65,6 @@ export const SCOPE_OPTIONS: ReadonlyArray<{ value: ScopeAnswer; label: string; h
   { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. With this answer, the questions about consent and anonymisation apply.' },
 ]);
 
-export const REASON_HELP = 'Say what is in place, where it is recorded, and what is missing.';
-
 /** UX-12's live count: "212 / 4,000 characters". */
 export function reasonCount(n: number): string {
   return `${count(n)} / 4,000 characters`;
@@ -126,7 +124,7 @@ export const M11: Readonly<{
   status: string; scopeAnswer: string; reasonMissing: string; reasonMissingNotApplicable: string; reasonTooLong: (n: number) => string;
   reasonNul: string; reasonCode: string; reasonCodeNotAllowed: string; decidedBy: string;
   yearMissing: string; dayWithoutMonth: string; monthRange: string; yearFormat: string;
-  dateLater: string; monthDays: (month: number, year: number) => string; webAddress: string; unchanged: (n: number) => string;
+  dateLater: string; monthDays: (month: number, year: number) => string; unchanged: (n: number) => string;
 }> = Object.freeze({
   status: 'Choose a status.',
   scopeAnswer: 'Choose an answer.',
@@ -143,7 +141,6 @@ export const M11: Readonly<{
   yearFormat: 'Enter the year as four digits, for example 2026.',
   dateLater: 'The date cannot be later than today.',
   monthDays: (month: number, year: number) => `${MONTHS[month - 1]} has ${daysInMonth(month, year)} days.`,
-  webAddress: 'Enter a web address that starts with http:// or https://.',
   // The parameter stays (the type is frozen); the sentence names the current decision, not its number.
   unchanged: (_n: number) => 'Nothing has changed since the current decision. Change something before you save.',
 });

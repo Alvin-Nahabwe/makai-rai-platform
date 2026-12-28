@@ -83,7 +83,7 @@ export async function signInAfterCreated(email: string, password: string, load: 
 /** Step 1's checks (7.4.2 row S-04: "Name required; password rules"), the same as the registration route's. */
 export function signUpErrors(name: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
-  const n = validateString(name, 'Name', 100, true, 'name');
+  const n = validateString(name, 'Name', 100, true);
   // An empty or blank name says "Enter your name." here and in the registration route.
   if (n.value.length === 0) errors.name = INVITATION_COPY.nameRequired;
   else if (n.error !== null) errors.name = n.error.message;

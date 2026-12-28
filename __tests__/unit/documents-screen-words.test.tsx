@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { IssuedDocumentView } from '@/types/api';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
-import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY, MSG_PREVIEW_SERVER, MSG_ROLE_CHANGED, MSG_SEAL_CHECK_FAILED, SEAL_CHECK_FAILED } from '@/lib/documents/copy';
+import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY, MSG_PREVIEW_SERVER, MSG_SEAL_CHECK_FAILED, SEAL_CHECK_FAILED } from '@/lib/documents/copy';
 import { generateReducer, type GenerateState } from '@/lib/documents/generate';
 import { GenerateDocumentForm, NeverSealed, fromRecordLine, issuedMessage } from '@/components/documents/GenerateDocumentForm';
 import { IssuedDocumentsList } from '@/components/documents/IssuedDocumentsList';
@@ -81,7 +81,6 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(after(previewing, rejected(409, 'project_archived')).message).toBe('Preview not shown. This project is archived. Owners and Admins can unarchive it.');
     expect(after(issuing, rejected(409, 'project_archived')).message).toBe('Not issued. This project is archived. Owners and Admins can unarchive it.');
     expect(after(issuing, rejected(403, 'forbidden')).message).toBe('This request to issue was refused. Your role in this organisation no longer allows this. Ask an Owner or Admin. If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents.');
-    expect(MSG_ROLE_CHANGED).toBe('Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
     expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again in a new tab. If you selected Issue this document before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.');
     expect(after(issuing, rejected(409, 'x')).message).toBe('This request to issue was refused. If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 60 } }).message).toBe('Preview not shown. Too many attempts. Try again in 1 minute.');

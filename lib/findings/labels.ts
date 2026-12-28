@@ -127,11 +127,6 @@ export function overdueLabel(dueDate: CalendarDate): { label: string; rest: stri
   return { label: FINDINGS_COPY.labels.overdue, rest: FINDINGS_COPY.labels.wasDue(formatDay(dueDate)) };
 }
 
-/** S-14's stage heading with its count: "<Stage>: <n> findings", "<Stage>: 1 finding" for one (UX-07). */
-export function stageCountHeading(stageName: string, n: number): string {
-  return FINDINGS_COPY.labels.stageCount(stageName, n);
-}
-
 /** Every cancel reason the platform has stored for an acceptance; each is shown in the copy sentence. */
 const PLATFORM_CANCEL_REASONS: ReadonlySet<string> = new Set(Object.values(STORED_CANCEL_REASONS));
 

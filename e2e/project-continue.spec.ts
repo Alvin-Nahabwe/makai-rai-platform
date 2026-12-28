@@ -95,7 +95,7 @@ for (const role of ['reviewer', 'viewer'] as const) {
     await page.goto(projectPage(project.id));
     await expect(page.locator('nav.project-actions').getByRole('link', { name: PROJECT_COPY.findings, exact: true })).toBeVisible();   // the page rendered, the role's own row
     await expect(page.getByText(PROJECT_COPY.start)).toHaveCount(0);
-    await expect(page.getByText(PROJECT_COPY.continue)).toHaveCount(0);
+    await expect(page.getByText('Continue recording')).toHaveCount(0);
     await expect(page.getByText(/· Continue$/)).toHaveCount(0);
     await expect(nextLink(page, 'pre-processing', 'View')).toHaveCount(1);
     await expect(page.locator('main .ui-button--primary')).toHaveText(REPORT);
@@ -107,7 +107,7 @@ test('C11 O1: an archived project shows View links and no Continue, to its owner
   await page.goto(projectPage(archived.id));
   await expect(page.getByText(PROJECT_COPY.archivedBanner)).toBeVisible();
   await expect(page.getByText(PROJECT_COPY.start)).toHaveCount(0);
-  await expect(page.getByText(PROJECT_COPY.continue)).toHaveCount(0);
+  await expect(page.getByText('Continue recording')).toHaveCount(0);
   await expect(page.getByText(/· Continue$/)).toHaveCount(0);
   await expect(nextLink(page, 'pre-processing', 'View')).toHaveCount(1);
 });

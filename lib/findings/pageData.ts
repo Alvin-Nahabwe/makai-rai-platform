@@ -20,7 +20,7 @@ import { closureOf, isClosingRecord, recordClosedFinding, reopenedAt, type Closu
 import type { FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
 import { groupFindings, type FindingRank } from '@/lib/findings/groups';
 import {
-  areaFindingTitle, areaOf, countsAsWord, decisionStatusWord, findingSourceLabel, findingStateLabel, STAGE_NAMES, stageCountHeading, unknownFindingSource,
+  areaFindingTitle, areaOf, countsAsWord, decisionStatusWord, findingSourceLabel, findingStateLabel, STAGE_NAMES, unknownFindingSource,
 } from '@/lib/findings/labels';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type FindingState, type MitigationKind, type MitigationStatus, type OutsideRole, type Stage, type StoredDecisionStatus } from '@/types/record';
@@ -115,7 +115,7 @@ export interface AreaHeading {
 }
 
 export interface StageGroupData {
-  stage: Stage; name: string; heading: string; count: number;
+  stage: Stage; name: string; count: number;
   noMitigation: FindingListItem[]; overdue: FindingListItem[]; other: FindingListItem[];
 }
 
@@ -478,7 +478,7 @@ export async function loadFindingsPage(
   const stages: StageGroupData[] = STAGES.map((stage) => {
     const g = groups.openByStage[stage];
     const count = g.noMitigation.length + g.overdue.length + g.other.length;
-    return { stage, name: STAGE_NAMES[stage], heading: stageCountHeading(STAGE_NAMES[stage], count), count,
+    return { stage, name: STAGE_NAMES[stage], count,
       noMitigation: items(g.noMitigation), overdue: items(g.overdue), other: items(g.other) };
   }).filter((g) => g.count > 0);
 

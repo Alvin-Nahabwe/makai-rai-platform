@@ -34,8 +34,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
     Credentials({
       name: 'credentials',
       credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
+        email: { type: 'email' },
+        password: { type: 'password' },
       },
       // The body lives in lib/auth/credentials.ts, where it can be called (and tested)
       // without NextAuth. It logs the account by userId and never by email. `request` is

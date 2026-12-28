@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AUTH_COPY } from '@/lib/auth/copy';
 
 /**
  * NFR-PERF-02 (every public page at most 220 KB on first visit). S-01, S-02 and S-03 once showed the logo as
@@ -24,7 +23,6 @@ describe('the logo on S-01, S-02 and S-03', () => {
   it.each(PAGES)('NFR-PERF-02 (ruling L5-8): %s loads no next/image runtime and draws no logo in its card', (page) => {
     for (const f of [page, ...CLIENTS]) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from 'next\/image'|import\('next\/image'\)/);
     expect(readFileSync(page, 'utf8')).not.toMatch(/<img\b|<Image\b/);
-    expect(AUTH_COPY.logoAlt, 'the logo\'s accessible name, for the pages that still draw it').toBe('MAK-AI');
   });
 
   it('NFR-PERF-02: the old logo files keep their sizes and stay small, and no rule draws them as .auth-logo any more', () => {
