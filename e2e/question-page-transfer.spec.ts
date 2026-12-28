@@ -24,8 +24,9 @@ test.afterEach(closeOpenedContexts);
  * (playwright.perf-content.config.ts). Every question is measured, not the longest by some rule: which page is
  * heaviest depends on how its words compress. The three heaviest are measured four more times: with a saved answer,
  * which adds the answer's card; under a project whose name holds letters outside plain English; as a person who cannot
- * answer sees them, with such letters in a mitigation; and with "Not yet", the finding it raised and the note on a seal that holds it, once
- * for every version that asks the question, because an answer from an earlier version adds that version's words.
+ * answer sees them, with such letters in a mitigation; and with "Not yet", the finding it raised and the note on a seal
+ * that holds it, once for every version that asks the question, because an answer from an earlier version adds that
+ * version's words.
  *
  * The figure is the page, its styles, scripts, fonts and images, headers included, in a browser with an empty cache. It
  * leaves out what the Next.js router fetches ahead for links (the requirement's own clause), so a browser's network
@@ -102,8 +103,10 @@ test.describe('the real content through nginx', () => {
         await expect(page.getByRole('heading', { level: 1 }), shown).toHaveText(heading);
         // The answer's card is what the answered visit is for: without it the figure is the lighter page's.
         if (state === 'answered' || findingId !== undefined) await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
-        if (findingId !== undefined) await expect(page.locator(`.decision-card a[href$="/findings/${findingId}"]`), `${shown}: the link to its finding`).toBeVisible();
-        if (findingId !== undefined) await expect(page.locator('.seal-note'), `${shown}: the note on its seal`).toBeVisible();
+        if (findingId !== undefined) {
+          await expect(page.locator(`.decision-card a[href$="/findings/${findingId}"]`), `${shown}: the link to its finding`).toBeVisible();
+          await expect(page.locator('.seal-note'), `${shown}: the note on its seal`).toBeVisible();
+        }
         if (state === 'read-only') await expect(page.locator('.still-open__what'), shown).toHaveText(/ŋŋanda/);
       });
       expectRendered(m, path, path, shown, true);
