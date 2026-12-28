@@ -512,8 +512,9 @@ test('the mitigation form: a full browser gives back what it kept, and a deletio
   await expect(mitigation).not.toContainText(DECISION_FORM_COPY.draftGone);
 });
 
-test('the mitigation form after "Discard my version" does not say that a text is no longer kept', async ({ page, baseURL }) => {
-  const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
+/** A finding with one mitigation, saved through the API; `next` saves that one's next version and `add` a second one the same way. */
+async function savedMitigation(page: Page, baseURL: string): Promise<{ href: string; next: (change: object) => Promise<void>; add: (change: object) => Promise<void> }> {
+  const projectId = await openQuestion(page, 'assessor', Q, baseURL);
   const base = `/orgs/${fixtureOrgSlug()}/projects/${projectId}/findings`;
   const raised = await page.request.post(`/api/v1${base}`, { data: {
     requestId: crypto.randomUUID(), stage: 'pre-processing', title: 'Labels disagree', description: 'Two annotators label the same record differently.',
@@ -524,18 +525,73 @@ test('the mitigation form after "Discard my version" does not say that a text is
   const first = await page.request.post(`/api/v1${base}/${findingId}/mitigations`, { data: { ...version, requestId: crypto.randomUUID() } });
   expect(first.status(), await first.text()).toBe(201);
   const { mitigationId } = (await first.json()) as { mitigationId: string };
-  await page.goto(`${base}/${findingId}`);
+  const api = `/api/v1${base}/${findingId}/mitigations`;
+  const send = async (url: string, data: object): Promise<void> => {
+    const res = await page.request.post(url, { data: { ...version, ...data, requestId: crypto.randomUUID() } });
+    expect(res.status(), await res.text()).toBe(201);
+  };
+  return {
+    href: `${base}/${findingId}`, add: (change) => send(api, change),
+    next: (change) => send(`${api}/${mitigationId}`, { baseVersionNumber: 1, changeNote: null, ...change }),
+  };
+}
+
+test('the mitigation form when a newer version meets a deleted draft: the comparison says that the text is not kept, and "Discard my version" takes the line away', async ({ page, baseURL }) => {
+  const saved = await savedMitigation(page, baseURL!);
+  await page.goto(saved.href);
   const MF = FINDINGS_COPY.mitigationForm;
   await page.getByRole('button', { name: FINDINGS_COPY.finding.updateMitigation }).click();
   await page.locator('form.finding-form').getByLabel(MF.what).fill('Relabel in two rounds.');
   await expect.poll(() => stored(page)).toContain('two rounds');
-  const second = await page.request.post(`/api/v1${base}/${findingId}/mitigations/${mitigationId}`, { data: { ...version, what: 'Relabel by hand.', baseVersionNumber: 1, changeNote: null, requestId: crypto.randomUUID() } });
-  expect(second.status(), await second.text()).toBe(201);
+  await saved.next({ what: 'Relabel by hand.' });
   await page.reload();
   const discard = page.getByRole('button', { name: MF.discardMine });
   await expect(discard).toBeVisible();
   await deleteInAnotherTab(page);
+  await expect(page.locator('main')).toContainText(DECISION_FORM_COPY.draftGone);
   await discard.click();
   await expect(page.getByLabel(MF.what)).toHaveValue('Relabel by hand.');
   await expect(page.locator('main')).not.toContainText(DECISION_FORM_COPY.draftGone);
+});
+
+test('the mitigation form keeps a link that was added, shows it after a reload, and saves it with one added later', async ({ page, baseURL }) => {
+  // The first mitigation is still planned, so the finding stays open and the done one can be updated.
+  const saved = await savedMitigation(page, baseURL!);
+  await saved.add({ what: 'Check a sample.', status: 'done', closureNote: 'Checked by two people.' });
+  await page.goto(saved.href);
+  const MF = FINDINGS_COPY.mitigationForm;
+  const update = page.locator('li', { hasText: 'Checked by two people.' }).getByRole('button', { name: FINDINGS_COPY.finding.updateMitigation });
+  const mitigation = page.locator('form.finding-form', { has: page.getByLabel(MF.what) });
+  const addLink = async (url: string): Promise<void> => {
+    await mitigation.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+    await mitigation.getByLabel(EVIDENCE_COPY.webAddress).fill(url);
+    await mitigation.getByRole('button', { name: EVIDENCE_COPY.addLink, exact: true }).click();
+    await expect(mitigation.getByRole('link', { name: url })).toBeVisible();
+  };
+  await update.click();
+  // The link is the only change.
+  await addLink('https://example.org/first');
+  await expect(mitigation).toContainText(MF.unsaved(false));
+  await page.reload();
+  await expect(mitigation.getByRole('link', { name: 'https://example.org/first' })).toBeVisible();
+  await addLink('https://example.org/second');
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/mitigations/'));
+  await mitigation.getByRole('button', { name: MF.save }).click();
+  expect(((await sent).postDataJSON() as { evidenceIds: string[] }).evidenceIds).toHaveLength(2);
+});
+
+test('the mitigation form in a browser that filled up: a failed save does not say that the text is kept', async ({ page, baseURL }) => {
+  const saved = await savedMitigation(page, baseURL!);
+  await page.goto(saved.href);
+  const MF = FINDINGS_COPY.mitigationForm;
+  await page.getByRole('button', { name: FINDINGS_COPY.finding.updateMitigation }).click();
+  const mitigation = page.locator('form.finding-form', { has: page.getByLabel(MF.what) });
+  await mitigation.getByLabel(MF.what).fill('Relabel in two rounds.');
+  await expect(mitigation).toContainText(MF.unsaved(false));
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Full.', 'QuotaExceededError'); }; });
+  await page.route('**/mitigations/*', (r) => r.abort('failed'));
+  await mitigation.getByRole('button', { name: MF.save }).click();
+  await expect(mitigation).toContainText(MF.cannotKeep);
+  await expect(mitigation.getByRole('alert')).toContainText(FINDINGS_COPY.failures.keptInForm);
+  await expect(mitigation).not.toContainText(FINDINGS_COPY.failures.keptInBrowser);
 });

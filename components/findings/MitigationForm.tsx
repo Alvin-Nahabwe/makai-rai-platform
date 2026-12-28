@@ -73,7 +73,7 @@ function savedLine(text: string, left: readonly string[]): ReactNode {
  * Dates are written "10 Nov 2026" (7.5.8); a newer version with no wording leaves its clause out.
  */
 export function MitigationConflictView(p: {
-  newer: MitigationVersionView; mine: MitigationFormValue; userId: string; busy: boolean; alert: { text: string; name?: string } | null; status: ReactNode;
+  newer: MitigationVersionView; mine: MitigationFormValue; userId: string; busy: boolean; alert: { text: string; name?: string } | null; status: ReactNode; notKept?: ReactNode;
   onSaveMine: () => void; onEditFirst: () => void; onDiscard: () => void;
 }): ReactElement {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -96,6 +96,7 @@ export function MitigationConflictView(p: {
         <Button variant="secondary" onClick={p.onEditFirst}>{MF.editMine}</Button>
         <Button variant="secondary" onClick={p.onDiscard}>{MF.discardMine}</Button>
       </div>
+      {p.notKept}
       {p.alert === null ? null : <p role="alert" className="finding-alert"><FailureText text={p.alert.text} name={p.alert.name} /></p>}
       <StatusLine>{p.status}</StatusLine>
     </section>
@@ -179,6 +180,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said.
       const added = p.base === null ? addFormControl(r.value, p.initialControl ?? null, p.controls) : { value: r.value, notice: null };
       setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
+      setEvidenceKey((n) => n + 1);   // the evidence block takes its list when it opens, so it opens again with the draft's
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
       if (r.conflict !== null) setConflict(r.conflict);
     } else if (free === null) setRefused(true);
@@ -208,8 +210,10 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   }, []);
 
   const kept = cannotKeep ? KEPT_IN_FORM : KEPT_ON_DEVICE;
-  /** A failure's line, once the draft it says is kept has been deleted. */
-  const said = (text: string): string => (gone ? text.replace(KEPT_ON_DEVICE, KEPT_IN_FORM) : text);
+  /** A failure's or a slow save's line, once the draft it says is kept has been deleted or refused. */
+  const said = (text: string): string => (cannotKeep ? text.replace(KEPT_ON_DEVICE, KEPT_IN_FORM) : text);
+  const shownStatus = typeof status === 'string' ? said(status) : status;
+  const notKept = cannotKeep ? <p>{gone ? MF.draftGone : MF.cannotKeep}</p> : null;
   /**
    * Sends the create or update request. A Retry keeps the alert, and so the Retry button itself, mounted while its own request is in
    * flight (busy, with its focus), until the answer replaces the alert or, on a save, removes it. While a
@@ -327,7 +331,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   if (conflict !== null) {
     return (
       <MitigationConflictView
-        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: said(alert.inView ?? alert.text), name: alert.name }} status={status}
+        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: said(alert.inView ?? alert.text), name: alert.name }} status={shownStatus} notKept={notKept}
         onSaveMine={() => choose('save_mine', conflict)} onEditFirst={() => choose('edit_first', conflict)} onDiscard={() => choose('discard', conflict)}
       />
     );
@@ -382,7 +386,11 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
           <legend>{MF.evidenceLegend}</legend>
           <EvidenceBlock
             key={evidenceKey} orgSlug={p.orgSlug} projectId={p.projectId} initial={value.evidence} disabled={busy} notUploaded={notUploaded}
-            onChange={() => {}} onItemsChange={(items) => { setValue((v) => (v.evidence.length === items.length && v.evidence.every((e, i) => e.id === items[i].id) ? v : { ...v, evidence: items })); }}
+            onChange={() => {}} onItemsChange={(items) => {
+              // The block reports its list when it opens too: only a list that differs is a change to keep.
+              if (items.map((e) => e.id).join() === value.evidence.map((e) => e.id).join()) return;
+              setDirty(true); setValue((v) => ({ ...v, evidence: items }));
+            }}
             onUploadState={(s) => { setUpload(s); }} unaddedLinkRefusals={linkRefusals}
           />
           <Checkbox id={id('noArtefact')} name="noArtefact" label={MF.noArtefact} checked={value.noArtefact} onChange={(e) => change({ noArtefact: e.target.checked })} />
@@ -415,14 +423,14 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         {/* Not beside a line that says the change may be saved, nor while a save is out or a Retry shows: that line says what is known. */}
         {dirty && !busy && !alert?.retry && !alert?.maybeSaved ? <span className="finding-unsaved">{MF.unsaved(cannotKeep)}</span> : null}
       </div>
-      {cannotKeep ? <p>{gone ? MF.draftGone : MF.cannotKeep}</p> : null}
+      {notKept}
       {alert === null ? null : (
         <p role="alert" className="finding-alert" ref={alertBox} tabIndex={-1}>
           <span key={answers}><FailureText text={said(alert.text)} name={alert.name} /></span>
           {alert.retry ? <>{' '}<Button variant="secondary" size="compact" busy={busy} onClick={() => save({ skipGate: upload.uploading.length + upload.failed.length > 0, retrying: true })}>{MF.retry}</Button></> : null}
         </p>
       )}
-      <StatusLine>{status}</StatusLine>
+      <StatusLine>{shownStatus}</StatusLine>
     </form>
   );
 }

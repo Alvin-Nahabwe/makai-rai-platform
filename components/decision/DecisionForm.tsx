@@ -893,8 +893,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     const onOnline = () => {
       const pending = pendingAuto.current;
       // Not while a pressed Save waits for a file or a link: that Save is the newer answer, and it disarms this one when it is sent.
-      // Nor while the link boxes hold something, which the answer would go without.
-      if (pending === null || sending.current || deleted.current || waitingNow.current || linkIsTyped(latest.current.link)) return;
+      // Nor while the link boxes hold something never added, which the answer would go without. A link on its way joins the form when it is in.
+      if (pending === null || sending.current || deleted.current || waitingNow.current || (linkIsTyped(latest.current.link) && !linkAdding.current)) return;
       pendingAuto.current = null;
       const { value: v, base: b } = latest.current;
       const body = toSaveBody(v, data, b) as unknown as Record<string, unknown>;
