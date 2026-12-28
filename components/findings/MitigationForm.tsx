@@ -209,7 +209,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     setValue((v) => ({ ...v, ...patch })); setDirty(true); setGone(false); setErrors([]); setHeld(false);
   }, []);
 
-  const kept = cannotKeep ? KEPT_IN_FORM : KEPT_ON_DEVICE;
+  // A draft is written only of a changed form.
+  const kept = cannotKeep || !dirty ? KEPT_IN_FORM : KEPT_ON_DEVICE;
   /** A failure's or a slow save's line, once the draft it says is kept has been deleted or refused. */
   const said = (text: string): string => (cannotKeep ? text.replace(KEPT_ON_DEVICE, KEPT_IN_FORM) : text);
   const shownStatus = typeof status === 'string' ? said(status) : status;

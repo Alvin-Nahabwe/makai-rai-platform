@@ -298,6 +298,25 @@ test('drafts deleted while a save is out, which then gets no reply: nothing is s
   expect(await draftKeys(page)).toEqual([]);
 });
 
+test('drafts deleted after a save got no reply: a web address typed and cleared does not let the answer be sent by itself', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Deleted after the save was lost');
+  let sent = 0;
+  await page.route('**/decisions', (r) => { sent += 1; return r.abort('failed'); });
+  await save(page).click();
+  await expect(form(page).getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
+  await deleteInAnotherTab(page);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill('h');
+  await expect.poll(() => stored(page)).toContain('typedLink');
+  await address(page).fill('');
+  await expect.poll(() => stored(page)).not.toContain('typedLink');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(500);   // nothing may happen: there is no event to wait for
+  expect(sent).toBe(1);
+});
+
 test('drafts deleted while a pressed Save waits for a file: the answer is not sent when the file is in', async ({ page, baseURL }) => {
   await openQuestion(page, 'assessor', Q, baseURL!);
   await typeReason(page, 'Deleted while Save waited');
@@ -568,6 +587,13 @@ test('the mitigation form keeps a link that was added, shows it after a reload, 
     await mitigation.getByRole('button', { name: EVIDENCE_COPY.addLink, exact: true }).click();
     await expect(mitigation.getByRole('link', { name: url })).toBeVisible();
   };
+  await update.click();
+  // With nothing changed no draft is written, so a lost reply does not say that the text is kept in the browser.
+  await page.route('**/mitigations/*', (r) => r.abort('failed'), { times: 1 });
+  await mitigation.getByRole('button', { name: MF.save }).click();
+  await expect(mitigation.getByRole('alert')).toContainText(FINDINGS_COPY.failures.keptInForm);
+  expect(await draftKeys(page)).toEqual([]);
+  await page.reload();
   await update.click();
   // The link is the only change.
   await addLink('https://example.org/first');
