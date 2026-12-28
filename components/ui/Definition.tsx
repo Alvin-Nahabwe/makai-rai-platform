@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
-import './Definition.css';
 
 /**
  * The hint line beside a term's first use in the main content. Only a term whose `defineOnFirstUse` is true and whose
  * definition is not null gets one. Anything else is a mistake in the screen: it throws outside production so a test
  * or the dev server shows it, and renders nothing in production so a reader never sees a broken page. The type
  * `DefinedEntry` rejects such an entry at compile time; the run-time check covers an entry built at run time.
- * `id`, when given, lets a control name the hint with `aria-describedby`.
+ * `id`, when given, lets a control name the hint with `aria-describedby`. Styles: `.ui-definition` in app/globals.css.
  */
 export function Definition({ of, as: Tag = 'span', id }: { of: DefinedEntry; as?: 'span' | 'p'; id?: string }) {
   if (of.definition === null || !of.defineOnFirstUse) {

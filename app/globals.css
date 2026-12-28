@@ -679,6 +679,15 @@ dialog::backdrop {
   flex: none;
 }
 
+/* Moved from components/ui/Definition.css, unchanged: the one-line definition beside a term's first use
+   (components/ui/Definition.tsx). As a stylesheet of its own this one rule cost every page that shows a definition a
+   request (NFR-PERF-02). Every rule that adjusts it on a page names its container too, so it wins by specificity. */
+.ui-definition {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
 /* Moved from components/layout/shell.css, unchanged: the rules a public page uses (the theme switch, with the
    rail's Sign out that shares its rule; the public header; the footer; their print rule) and the idle warning's.
    A root-layout stylesheet reaches every public page anyway;
