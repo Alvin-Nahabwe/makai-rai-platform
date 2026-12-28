@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Browser } from '@playwright/test';
@@ -99,7 +100,7 @@ test.describe('the real content through nginx', () => {
       const m = await measure(browser, baseURL, path, state === 'read-only' ? viewerSession : session, async (page) => {
         await expect(page.getByRole('heading', { level: 1 }), shown).toHaveText(heading);
         // The answer's card is what the answered visit is for: without it the figure is the lighter page's.
-        if (state === 'answered' || state.startsWith('not yet')) await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
+        if (state === 'answered' || findingId !== undefined) await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
         if (findingId !== undefined) await expect(page.locator(`.decision-card a[href$="/findings/${findingId}"]`), `${shown}: the link to its finding`).toBeVisible();
         if (state === 'read-only') await expect(page.locator('.still-open__what'), shown).toHaveText(/ŋŋanda/);
       });
@@ -133,14 +134,22 @@ test.describe('the real content through nginx', () => {
       await addDecision(fx, answered.id, { stage, questionId, contentVersionId, status: 'done', by: 'owner', reason });
       await visit(answered.id, stage, questionId, 'answered');
     }
+    // One project for each visit, because a project has at most one open finding for a risk area.
     for (const c of listedContents()) {
-      const notYet = await addProject(fx, { name: 'First visit' });
       const { id: version } = await testDb.frameworkVersion.findFirstOrThrow({ where: { semver: c.semver } });
       for (const { questionId } of heaviest.filter((x) => c.questions.has(x.questionId))) {
-        const { stage } = content.questions.get(questionId)!;
-        const { id: decisionVersionId } = await addDecision(fx, notYet.id, { stage, questionId, contentVersionId: version, status: 'not_yet', by: 'owner', reason });
-        const { id: findingId } = await addFinding(fx, notYet.id, { stage, source: 'shortfall', questionId, decisionVersionId });
-        await visit(notYet.id, stage, questionId, `not yet, from ${c.semver}`, findingId);
+        const { stage, primaryArea } = c.questions.get(questionId)!;
+        const { id: projectId } = await addProject(fx, { name: 'First visit' });
+        const { id: decisionVersionId } = await addDecision(fx, projectId, { stage, questionId, contentVersionId: version, status: 'not_yet', by: 'owner', reason });
+        // The finding that a save under this version raises: the area's, with a line for the question, or the question's own.
+        const { id: findingId } = primaryArea === undefined
+          ? await addFinding(fx, projectId, { stage, source: 'shortfall', questionId, decisionVersionId })
+          : await testDb.finding.create({ data: {
+            orgId: fx.org.id, projectId, stage, source: 'area', riskArea: primaryArea, title: null, description: null,
+            raisedById: fx.members.owner.userId, requestId: randomUUID(), requestDigest: 'fixture',
+          } });
+        if (primaryArea !== undefined) await testDb.findingLine.create({ data: { orgId: fx.org.id, projectId, stage, areaFindingId: findingId, questionId, decisionVersionId } });
+        await visit(projectId, stage, questionId, `not yet, from ${c.semver}`, findingId);
       }
     }
     // What is still open on a question shows on its page only to a person who cannot answer.

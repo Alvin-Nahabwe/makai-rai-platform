@@ -635,6 +635,16 @@ dialog::backdrop {
   background: rgba(15, 19, 28, 0.6);
 }
 
+/* Moved from components/ui/Definition.css, unchanged: the one-line definition beside a term's first use
+   (components/ui/Definition.tsx). As a stylesheet of its own this one rule cost every page that shows a definition a
+   request (NFR-PERF-02). Every rule that adjusts it on a page names its container too and
+   wins by specificity, but one: the report's print rule (.report *) wins by coming later. */
+.ui-definition {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
 /* Moved from components/ui/Banner.css, unchanged:
    the kit Banner's rules. The root layout renders the offline banner, so Banner.css was a stylesheet of its own on every
    page's first visit: one more response, about 870 bytes of transfer, for rules that compress to 299 (NFR-PERF-02).
@@ -677,15 +687,6 @@ dialog::backdrop {
 
 .ui-banner__action {
   flex: none;
-}
-
-/* Moved from components/ui/Definition.css, unchanged: the one-line definition beside a term's first use
-   (components/ui/Definition.tsx). As a stylesheet of its own this one rule cost every page that shows a definition a
-   request (NFR-PERF-02). Every rule that adjusts it on a page names its container too, so it wins by specificity. */
-.ui-definition {
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-body);
 }
 
 /* Moved from components/layout/shell.css, unchanged: the rules a public page uses (the theme switch, with the
