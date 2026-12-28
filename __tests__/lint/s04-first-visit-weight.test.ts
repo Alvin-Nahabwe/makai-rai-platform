@@ -119,7 +119,7 @@ describe('NFR-PERF-02 FIX-15: S-04 downloads nothing it does not use', () => {
   });
 
   it('NFR-PERF-02: the shell with its sidebar, which /help loads too, does not import the draft store', () => {
-    // Its warning before a sign-out counts and removes drafts by their keys (lib/client/accountDrafts.ts and
+    // Its warning before a sign-out counts and removes drafts by their keys (lib/client/draftKeys.ts and
     // signOutClearingDrafts.ts); the sign-out itself loads the store after the press, with import().
     const graph = importGraph(join(ROOT, 'app/help/layout.tsx'));
     expect(graph).toContain('components/decision/SignOutWithDraftsGuard.tsx');   // the graph is the real one

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { countLiveDrafts } from '@/lib/client/accountDrafts';
+import { countAccountDrafts } from '@/lib/client/draftKeys';
 import { DRAFT_TTL_DAYS, draftKey, openDraftStore, type DraftTarget } from '@/lib/client/drafts';
 
 /**
- * What M-41 counts before a sign-out (components/decision/SignOutWithDraftsGuard.tsx): the draft store's own count, without
+ * What M-41 counts before a sign-out (components/decision/SignOutWithDraftsGuard.tsx, components/layout/GateSignOut.tsx): the draft store's own count, without
  * the store, whose code every page with the sidebar would otherwise download (NFR-PERF-02).
  */
 const NOW = new Date('2026-12-28T09:00:00.000Z');
@@ -23,6 +23,7 @@ beforeEach(() => {
   held = new Map();
   full = false;
   refused = null;
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   vi.stubGlobal('localStorage', {
     get length() { return held.size; },
     key: (i: number) => [...held.keys()][i] ?? null,
@@ -31,9 +32,9 @@ beforeEach(() => {
     removeItem: (k: string) => { held.delete(k); },
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-describe('countLiveDrafts', () => {
+describe('countAccountDrafts', () => {
   it('counts what the store counts: this account\'s question and mitigation drafts, not another account\'s, not one past its seven days, not a value that is no draft', () => {
     put('u-1', question('Q-PP-01'), 0);
     put('u-1', { kind: 'mitigation', findingId: 'f', mitigationId: null }, DAY);
@@ -43,7 +44,7 @@ describe('countLiveDrafts', () => {
     held.set(draftKey({ userId: 'u-1', orgId: 'o', projectId: 'p', target: question('Q-PP-04') }), 'not json');
     held.set(draftKey({ userId: 'u-1', orgId: 'o', projectId: 'p', target: question('Q-PP-05') }), 'null');
     held.set('other', 'x');
-    expect(countLiveDrafts('u-1', NOW)).toBe(3);
+    expect(countAccountDrafts('u-1')).toBe(3);
     expect(openDraftStore()?.count('u-1', NOW)).toBe(3);
   });
 
@@ -51,19 +52,19 @@ describe('countLiveDrafts', () => {
     put('u-1', question('Q-PP-01'), 0);
     full = true;
     expect(openDraftStore()).toBeNull();
-    expect(countLiveDrafts('u-1', NOW)).toBe(1);
+    expect(countAccountDrafts('u-1')).toBe(1);
   });
 
   it('leaves out one entry the storage refuses to read and counts the others', () => {
     refused = put('u-1', question('Q-PP-01'), 0);
     put('u-1', question('Q-PP-02'), 0);
-    expect(countLiveDrafts('u-1', NOW)).toBe(1);
+    expect(countAccountDrafts('u-1')).toBe(1);
   });
 
   it('counts none for an empty account id, and none where storage is blocked', () => {
     put('', question('Q-PP-01'), 0);
-    expect(countLiveDrafts('', NOW)).toBe(0);
+    expect(countAccountDrafts('')).toBe(0);
     vi.stubGlobal('localStorage', { get length(): number { throw new Error('SecurityError'); } });
-    expect(countLiveDrafts('u-1', NOW)).toBe(0);
+    expect(countAccountDrafts('u-1')).toBe(0);
   });
 });

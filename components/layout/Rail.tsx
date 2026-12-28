@@ -40,7 +40,7 @@ export async function signOutFromRail(userId: string, show: (phase: SignOutPhase
   } catch (err: unknown) {
     console.warn('rail: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
     pending.current = false;
-    // The page stays. Text typed while the sign-out was out was removed with the drafts, so the page's forms look again.
+    // The page stays. Text typed before the drafts were removed went with them, so the page's forms look again.
     announceDraftRemoved();
     show('stillSignedIn');
   }

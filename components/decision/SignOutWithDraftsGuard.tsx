@@ -5,8 +5,8 @@ import { signOutClearingDrafts, sweepAccountDrafts } from '@/lib/client/signOutC
 import type { SignOutPhase } from '@/lib/client/signOutPress';
 import { Button } from '@/components/ui/Button';
 import '@/components/ui/buttonStyles';
-import { countLiveDrafts } from '@/lib/client/accountDrafts';
 import { announceDraftRemoved } from '@/lib/client/draftEvents';
+import { countAccountDrafts } from '@/lib/client/draftKeys';
 import { DRAFTS_COPY } from '@/lib/decision/drafts/copy';
 import { clearLastProjects } from '@/lib/client/lastProject';
 
@@ -33,7 +33,7 @@ export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: Si
     return true;
   } catch (err: unknown) {
     console.warn('drafts guard: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
-    // Again: text typed while the sign-out was out was removed too.
+    // Again: text typed since, before the sign-out removed the drafts once more, went too.
     announceDraftRemoved();
     onPhase('stillSignedIn');
     return false;
@@ -61,7 +61,7 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
   useEffect(() => { if (count !== null) warning.current?.focus(); }, [count]);
 
   function onClickCapture(e: MouseEvent<HTMLSpanElement>): void {
-    const n = countLiveDrafts(userId, new Date());
+    const n = countAccountDrafts(userId);
     if (n === 0) return;
     e.preventDefault();
     e.stopPropagation();
