@@ -44,8 +44,8 @@ export function DraftsWarning({ count, accountReachable, busy, onDelete, onCance
 /**
  * The frame's Sign out. A form, so a press before hydration still signs out: it goes to next-auth's own
  * sign-out page (`GET /api/auth/signout`), which asks once more and posts with next-auth's CSRF token; no token is handled
- * here, and no script of this app runs there, so that path removes no draft (an idle sign-out does not either; the next
- * account's sign-in on this browser does, `purgeOtherAccounts`).
+ * here, and no script of this app runs there, so that path removes no draft (an idle sign-out does not either; another
+ * account's sign-in on this browser's sign-in page does, `purgeOtherAccounts`; one from the invitation page does not).
  *
  * Once hydrated, a press is caught. When this device holds drafts of this account, M-41 shows first, as the rail's Sign out
  * shows it, and only **Delete them and sign out** goes on; with none, the sign-out runs at once. The

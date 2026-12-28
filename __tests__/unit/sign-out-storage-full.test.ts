@@ -62,3 +62,15 @@ it('an empty account id removes nothing', async () => {
   sweepAccountDrafts('');
   expect(removeItem).not.toHaveBeenCalled();
 });
+
+it('a sign-out with an empty account id removes no draft and no last-project key', async () => {
+  const keys = ['makrai.draft.v1::o:p:q:Q-PP-01', 'makrai:last-project::o'];
+  const removeItem = vi.fn();
+  vi.stubGlobal('window', { location: { href: '', reload: () => {} } });
+  vi.stubGlobal('localStorage', { length: keys.length, key: (i: number) => keys[i] ?? null, removeItem });
+  vi.doMock('next-auth/react', () => ({ signOut }));
+  vi.doMock('@/lib/client/drafts', () => ({ openDraftStore: () => null }));
+  const { signOutClearingDrafts } = await import('@/lib/client/signOutClearingDrafts');
+  await signOutClearingDrafts('', '/login');
+  expect(removeItem).not.toHaveBeenCalled();
+});
