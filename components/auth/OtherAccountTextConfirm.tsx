@@ -30,7 +30,7 @@ export type OtherAccountTextConfirmProps = {
  * choice comes first, **Sign out and leave it** (the text stays for its owner), then **Remove it and continue**, the
  * destructive button, never orange. Each consequence is said before the buttons. A failed sign-out is said in the alert
  * region under them (the press never navigates then). Escape and leaving the page choose nothing: the session stays
- * signed in, the text stays, and the next sign-in on this browser asks again.
+ * signed in, the text stays, and the next sign-in on this page asks again.
  */
 export function OtherAccountTextConfirm({ kind, onRemove, onSignOut, removing, leaving, message }: OtherAccountTextConfirmProps): ReactElement {
   const box = useRef<HTMLDivElement | null>(null);

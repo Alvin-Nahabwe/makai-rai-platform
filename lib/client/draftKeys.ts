@@ -1,7 +1,7 @@
 /**
- * `DRAFT_PREFIX` of lib/client/drafts.ts, written here so the store stays out of the pages that only need to know whether
- * an account has drafts on this device (a test pins the two equal, through lib/client/signOutClearingDrafts.ts). This module
- * imports nothing: the gate frame's Sign out reads it on S-05 and S-29, whose first visits are held to their budgets.
+ * `DRAFT_PREFIX` of lib/client/drafts.ts, written here so the store stays out of the pages that only count or remove drafts
+ * (a test pins the two equal, through lib/client/signOutClearingDrafts.ts). This module imports nothing: S-04, S-05 and
+ * S-29 load it, and their first visits are held to their budgets.
  */
 export const DRAFT_KEY_PREFIX = 'makrai.draft.v1:';
 
