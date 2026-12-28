@@ -13,8 +13,9 @@ export const LAST_PROJECT_KEY_PREFIX = 'makrai:last-project:';
 /**
  * Removes every localStorage key that starts with `mine`, each on its own: one that the browser lists but refuses to remove
  * stays on this device and does not keep the others. That is said once per key, in fixed words, because a leftover key keeps
- * ids of this person's work, and a draft's text, on this device. Where no key can be listed there is nothing to remove, or a
- * last-project key stays until the next person's first project page removes it (rememberLastProject).
+ * ids of this person's work, and a draft's text, on this device. Where the keys cannot be
+ * listed nothing is removed: the next account's sign-in removes the drafts (purgeOtherAccounts), and its first project page the
+ * last-project keys (rememberLastProject).
  */
 function sweep(mine: string): void {
   for (const k of storageKeys(mine)) {

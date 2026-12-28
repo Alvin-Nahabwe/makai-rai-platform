@@ -50,8 +50,8 @@ export function DraftsWarning({ count, accountReachable, busy, onDelete, onCance
  * Once hydrated, a press is caught. When this device holds drafts of this account, M-41 shows first, as the rail's Sign out
  * shows it, and only **Delete them and sign out** goes on; with none, the sign-out runs at once. The
  * sign-out itself is S-05's press (lib/client/signOutPress.ts: signOutClearingDrafts to S-01, and on a failure the alert
- * region under the button says the person is still signed in, and nothing navigates). The drafts are counted without
- * the draft store (lib/client/draftKeys.ts), so the draft store is not in this page's first visit. The button wears the rail's Sign out
+ * region under the button says the person is still signed in, and nothing navigates). The drafts are counted by
+ * lib/client/draftKeys.ts, so the draft store is not in this page's first visit. The button wears the rail's Sign out
  * class (app/globals.css) and says aria-busy while a press is carried out.
  */
 export function GateSignOut({ userId, accountReachable }: { userId: string; accountReachable: boolean }): ReactElement {
