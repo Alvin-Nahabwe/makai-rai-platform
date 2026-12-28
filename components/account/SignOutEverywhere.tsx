@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { signOut } from 'next-auth/react';
 import { openDraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { Button } from '@/components/ui/Button';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { SIGN_OUT_EVERYWHERE_COPY } from '@/lib/account/copy';
@@ -59,7 +60,7 @@ export function SignOutEverywhere({ userId }: { userId: string }) {
         if (o.callbackUrl) window.location.assign(o.callbackUrl);
       }
     }, () => {
-      openDraftStore()?.purgeAccount(userId);
+      openDraftStore(heldStorage())?.purgeAccount(userId);
       clearLastProjects(userId);
     }));
   }

@@ -270,35 +270,35 @@ test('in a browser that keeps no draft, the summary of a problem the form finds 
   await expect(page.locator('[data-error-summary] > p')).toHaveText(/^There (is a problem|are \d+ problems) with this decision\.$/);
 });
 
-test('the summary says the text is kept only when this browser holds all of it', async ({ page, baseURL }) => {
+test('the summary says the text is kept only when this browser holds it, what is typed in the link boxes included', async ({ page, baseURL }) => {
   await openQuestion(page, 'admin', Q, baseURL!);
   const line = page.locator('[data-error-summary] > p');
   const save = page.getByRole('button', { name: DECISION_FORM_COPY.save });
   // Nothing typed: nothing to keep.
   await save.click();
   await expect(line).toHaveText(/^There (is a problem|are \d+ problems) with this decision\.$/);
-  // An address that was typed and not added is in no draft, and a reload loses it.
+  // An address that was typed and not added is in the draft too.
   await page.getByRole('radio', { name: 'Done', exact: true }).check();
   await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
   await page.getByLabel(EVIDENCE_COPY.webAddress).fill('https://example.org/typed-not-added');
   await save.click();
   await expect(page.locator('[data-error-summary]')).toContainText(EVIDENCE_COPY.link.typedNotAdded);
-  await expect(line).toHaveText('There is a problem with this decision.');
-  expect((await draftValues(page)).join()).not.toContain('typed-not-added');
+  await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
+  expect((await draftValues(page)).join()).toContain('typed-not-added');
   // The answer is kept, and the form finds a problem in it.
   await page.getByLabel(EVIDENCE_COPY.webAddress).fill('');
   await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`).fill('a'.repeat(4001));
   await save.click();
   await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
-  // It follows the link boxes, also after the refusal. A label alone is lost by a reload too.
-  await page.getByLabel(EVIDENCE_COPY.linkName).fill('A label');
-  await expect(line).toHaveText('There is a problem with this decision.');
-  await page.getByLabel(EVIDENCE_COPY.linkName).fill('');
-  await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
-  await page.getByLabel(EVIDENCE_COPY.webAddress).fill('https://example.org/typed-after');
-  await expect(line).toHaveText('There is a problem with this decision.');
-  await page.getByLabel(EVIDENCE_COPY.webAddress).fill('');
-  await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
+  // It holds after the refusal too, for a label alone as for an address, and a cleared box leaves nothing in the draft.
+  for (const [box, text] of [[EVIDENCE_COPY.linkName, 'A label'], [EVIDENCE_COPY.webAddress, 'https://example.org/typed-after']]) {
+    await page.getByLabel(box).fill(text);
+    await expect.poll(async () => (await draftValues(page)).join()).toContain(text);
+    await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
+    await page.getByLabel(box).fill('');
+    await expect.poll(async () => (await draftValues(page)).join()).not.toContain(text);
+    await expect(line).toHaveText('There is a problem with this decision. Your text is kept.');
+  }
 });
 
 test('text typed while an answer is being saved is kept, and no longer asks to check the answer just saved', async ({ page, baseURL }) => {

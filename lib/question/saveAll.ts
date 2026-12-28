@@ -4,7 +4,8 @@ import { formatTime } from '@/lib/format/dates';
 import { toSaveBody, unpressDraft, type DecisionDraft } from '@/lib/question/draft';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import { isOutOfDate, statusForOutcome } from '@/lib/question/saveOutcome';
-import type { StageRow } from '@/lib/question/stageList';
+import { SAVE_ALL_NOT_KEPT_COPY } from '@/lib/question/saveAll/copy';
+import { resultSaved, type StageRow } from '@/lib/question/stageList';
 import type { DecisionVersionView } from '@/types/api';
 import type { CalendarDate, Stage } from '@/types/record';
 
@@ -23,6 +24,19 @@ export type SaveAllRequest = {
   /** Changes the list's own copy of the drafts, as a state setter does. */
   onDrafts: (change: (drafts: Drafts | null) => Drafts) => void;
 };
+
+/** By message id, what a "Save all" line says once this browser no longer holds its answer; the ids not here keep their sentence. */
+const G = SAVE_ALL_NOT_KEPT_COPY;
+const NOT_KEPT: Readonly<Record<string, string>> = {
+  'M-05': G.unconfirmed, 'M-06': G.unconfirmed, 'M-07': G.unconfirmed, 'M-08': G.signedOut, 'M-10': G.notSaved, 'M-11': G.notSaved, OPEN_FIRST: G.notSaved,
+};
+
+/** A row's "Save all" line, or null with none. Once the browser no longer holds the answer, the line says that and never that the text is kept. */
+export function rowResult(result: { id: string; text: string } | undefined, held: boolean): string | null {
+  if (result === undefined) return null;
+  if (held || resultSaved(result.id) || result.text.endsWith(STAGE_LIST_COPY.notKept)) return result.text;
+  return `${NOT_KEPT[result.id] ?? result.text} ${STAGE_LIST_COPY.notKept}`;
+}
 
 /** The list's drafts after one was sent: gone when this browser no longer holds it, else no longer offered to send. */
 export function draftsAfterSend(drafts: ReadonlyMap<string, DeviceDraft> | null, questionId: string, held: boolean): Drafts {

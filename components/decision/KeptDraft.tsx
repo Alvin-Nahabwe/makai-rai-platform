@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import type { KeptDraftProps } from '@/components/decision/KeptDraftPanel';
+import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { reportClientError } from '@/lib/client/reportClientError';
 import { SLOW_MS } from '@/lib/client/retrySafeWrite';
 
@@ -12,7 +14,7 @@ import { SLOW_MS } from '@/lib/client/retrySafeWrite';
  * - the panel shows when it arrives, or `unreadable` when the stored value is not a draft this page can read;
  * - `failed` shows, and the error watch is told, when the panel does not load or fails while it is made;
  * - `failed` also shows when nothing has arrived after `SLOW_MS`, until something does. Before that nothing shows.
- * With no draft, or no storage to read, nothing shows at all.
+ * With no draft, or no storage to read, nothing shows at all; nor does anything once the draft is deleted, here or in another tab.
  *
  * The two lines are status messages (WCAG 2.2, 4.1.3). A screen reader announces what is put into a status container that
  * already stands in the page, so the container is always drawn, empty until then (workspace.css gives it no room). The panel
@@ -21,9 +23,16 @@ import { SLOW_MS } from '@/lib/client/retrySafeWrite';
 export function KeptDraft(p: KeptDraftProps): ReactNode {
   const [[line, panel], setShown] = useState<[ReactNode?, ReactNode?]>([]);
   useEffect(() => {
-    const store = openDraftStore();
+    const store = openDraftStore(heldStorage());
     if (store?.read(p.draftKey, new Date())) {
+      let deleted = false;
       const late = setTimeout(() => setShown([p.failed]), SLOW_MS);
+      const stop = onDraftsChanged(() => {
+        if (store.read(p.draftKey, new Date())) return;
+        deleted = true;
+        clearTimeout(late);
+        setShown([]);
+      });
       import('@/components/decision/KeptDraftPanel').then((m): [ReactNode?, ReactNode?] => {
         const made = m.keptDraftPanel(p, store, new Date());
         return made ? [null, made] : [p.unreadable];
@@ -32,8 +41,9 @@ export function KeptDraft(p: KeptDraftProps): ReactNode {
         return [p.failed];
       }).then((outcome) => {
         clearTimeout(late);
-        setShown(outcome);
+        if (!deleted) setShown(outcome);
       });
+      return stop;
     }
     // Once per question: the page gives this a key per question.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { DRAFTS_COPY } from '@/lib/decision/drafts/copy';
 import { formatDay } from '@/lib/format/dates';
 import type { CalendarDate } from '@/types/record';
@@ -37,7 +38,7 @@ export function DraftsOnThisDevice({ userId }: DraftsOnThisDeviceProps): ReactEl
   }
 
   useEffect(() => {
-    const s = openDraftStore();
+    const s = openDraftStore(heldStorage());
     // localStorage exists only in the browser, after hydration: a one-shot read on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setStore(s);

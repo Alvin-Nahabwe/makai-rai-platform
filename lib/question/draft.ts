@@ -42,6 +42,12 @@ export interface DecisionDraft {
    * so an edit or a reload does not lose it. Left out when nothing changed.
    */
   sinceTyped?: { outdated: boolean; lost: string[] };
+  /**
+   * The web address and its name typed in the evidence block and not added (`withTypedLink`), so a reload brings them back. Only
+   * what is stored has it: it is no part of the answer, and a save never sends it. `alone` when nothing else is unsaved: the rest
+   * of the draft is then the saved answer, and a restore takes only the link.
+   */
+  typedLink?: { url: string; label: string; alone?: true };
 }
 
 /**
@@ -216,6 +222,11 @@ const isSinceTyped = (v: unknown): boolean => {
   return typeof s === 'object' && s !== null && typeof s.outdated === 'boolean' && Array.isArray(s.lost) && s.lost.every((x) => typeof x === 'string');
 };
 
+const isTypedLink = (v: unknown): boolean => {
+  const l = v as Record<string, unknown> | null;
+  return typeof l === 'object' && l !== null && typeof l.url === 'string' && typeof l.label === 'string' && (l.alone === undefined || l.alone === true);
+};
+
 /**
  * A stored value that has the draft's shape, with a status, scope answer and decider the form can write; anything else
  * (an older shape, a hand edit) is ignored (S-12, S-11).
@@ -233,7 +244,18 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
     && (d.whoWhenChanged === undefined || typeof d.whoWhenChanged === 'boolean')
     && (d.dateChanged === undefined || typeof d.dateChanged === 'boolean')
     && (d.contentSemver === undefined || typeof d.contentSemver === 'string')
-    && (d.sinceTyped === undefined || isSinceTyped(d.sinceTyped));
+    && (d.sinceTyped === undefined || isSinceTyped(d.sinceTyped))
+    && (d.typedLink === undefined || isTypedLink(d.typedLink));
+}
+
+/** Whether the evidence block's link boxes hold anything. */
+export const linkIsTyped = (l: { url: string; label: string }): boolean => `${l.url}${l.label}`.trim() !== '';
+
+/** The answer as it is stored: with what the link boxes hold, or without a trace of them when they are empty. */
+export function withTypedLink(d: DecisionDraft, link: { url: string; label: string }, alone: boolean): DecisionDraft {
+  const rest = { ...d };
+  delete rest.typedLink;
+  return linkIsTyped(link) ? { ...rest, typedLink: { url: link.url, label: link.label, ...(alone && { alone: true as const }) } } : rest;
 }
 
 /**

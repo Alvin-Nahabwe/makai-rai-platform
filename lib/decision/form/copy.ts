@@ -90,6 +90,8 @@ export const DECISION_FORM_COPY = Object.freeze({
   unsavedShort: UNSAVED_SHORT,
   unsavedMore: UNSAVED_MORE,
   noStorage: 'This browser cannot keep a copy of your text. Save before you leave this page.',
+  /** Where the copy this browser kept was deleted while the form was open (in another tab, or by a sign-out that was then refused). */
+  draftGone: 'This browser no longer keeps a copy of your text. Save before you leave this page.',
   conflict: Object.freeze({
     heading: 'Not saved. Another version has been saved for this question.',
     saved: (versionNumber: number): string => `Saved version (${versionNumber})`,

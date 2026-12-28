@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDraftStore, type DraftKey } from '@/lib/client/drafts';
-import { saveAll, type DeviceDraft, type SendResults } from '@/lib/question/saveAll';
+import { rowResult, saveAll, type DeviceDraft, type SendResults } from '@/lib/question/saveAll';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import type { StageRow } from '@/lib/question/stageList';
 
@@ -86,5 +86,24 @@ describe('Save all', () => {
     expect(r.line?.id).toBe('M-07');
     expect(r.listed).toBe(draft);
     expect(r.kept?.savePressedAt).not.toBeNull();
+  });
+});
+
+describe('a row\'s "Save all" line once this browser no longer holds its answer', () => {
+  const GONE = 'This browser no longer keeps your answer.';
+  it.each([
+    ['M-05', 'We could not confirm that this was saved.'], ['M-06', 'We could not confirm that this was saved.'], ['M-07', 'We could not confirm that this was saved.'],
+    ['M-08', 'Not saved. You have been signed out.'], ['M-10', 'Not saved.'], ['M-11', 'Not saved.'], ['OPEN_FIRST', 'Not saved.'],
+  ])('%s says so, and nothing about a kept text or a next step with it', (id, first) => {
+    expect(rowResult({ id, text: 'Your text is kept in this browser.' }, false)).toBe(`${first} ${GONE}`);
+    expect(rowResult({ id, text: 'Your text is kept in this browser.' }, true)).toBe('Your text is kept in this browser.');
+  });
+  it('a refusal that says nothing of the text keeps its sentence', () => {
+    expect(rowResult({ id: 'M-12', text: 'Not saved. This project is archived.' }, false)).toBe(`Not saved. This project is archived. ${GONE}`);
+  });
+  it('a saved answer, and one whose line already says so, stay as they are', () => {
+    expect(rowResult({ id: 'M-03', text: 'Saved.' }, false)).toBe('Saved.');
+    expect(rowResult({ id: 'DOES_NOT_APPLY', text: `No. ${GONE}` }, false)).toBe(`No. ${GONE}`);
+    expect(rowResult(undefined, false)).toBeNull();
   });
 });

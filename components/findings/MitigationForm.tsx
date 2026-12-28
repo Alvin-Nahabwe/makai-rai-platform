@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select';
 import { FieldError as KitFieldError } from '@/components/ui/TextInput';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
@@ -166,16 +167,17 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   useEffect(() => {
     if (mounted.current) return;   // a refresh gives `base` a new identity; the draft is read once
     mounted.current = true;
-    store.current = openDraftStore();
-    if (store.current === null) { setCannotKeep(true); restored.current = true; return; }
-    const r = restoreMitigationDraft(store.current, key, new Date(), p.base);
-    if (r.kind === 'restored') {
+    // A full browser takes no new draft but still holds the earlier ones, so it is read all the same.
+    const free = openDraftStore();
+    store.current = free ?? openDraftStore(heldStorage());
+    const r = store.current === null ? null : restoreMitigationDraft(store.current, key, new Date(), p.base);
+    if (r?.kind === 'restored') {
       // The add form offers only the finding's controls, and "Use this control" wins over the draft's; both are said.
       const added = p.base === null ? addFormControl(r.value, p.initialControl ?? null, p.controls) : { value: r.value, notice: null };
       setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
       if (r.conflict !== null) setConflict(r.conflict);
-    }
+    } else if (free === null) setCannotKeep(true);
     restored.current = true;
   }, [key, p.base, p.initialControl, p.controls]);
 

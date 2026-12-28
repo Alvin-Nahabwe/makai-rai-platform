@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactElement } from 'react';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { HOME_UNSAVED_COPY } from '@/lib/home/unsaved/copy';
 
 /**
@@ -27,7 +28,7 @@ export function HomeUnsavedLine({ userId, orgId }: { userId: string; orgId: stri
   useEffect(() => {
     // localStorage exists only in the browser, after hydration: a one-shot read on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSentence(unsavedSentence(openDraftStore(), userId, orgId, new Date()));
+    setSentence(unsavedSentence(openDraftStore(heldStorage()), userId, orgId, new Date()));
   }, [userId, orgId]);
   return sentence === null ? null : <p className="home-unsaved">{sentence}</p>;
 }

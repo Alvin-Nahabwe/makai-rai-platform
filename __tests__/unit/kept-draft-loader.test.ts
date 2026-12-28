@@ -76,6 +76,28 @@ describe('the kept answer\'s loader', () => {
     expect([seen.loads, seen.calls, seen.reported]).toEqual([1, 1, []]);
   });
 
+  it('in a browser that is full, the draft it already holds still shows', async () => {
+    keep(key);
+    localStorage.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    await mount();
+    await vi.waitFor(() => expect(seen.states).toHaveLength(1), WAIT);
+    expect(await shown()).toMatch(PANEL);
+  });
+
+  it('goes when the draft is deleted in another tab, and stays when another tab changes something else', async () => {
+    const page = new EventTarget();
+    vi.stubGlobal('window', page);
+    const changed = (k: string) => page.dispatchEvent(Object.assign(new Event('storage'), { key: k }));
+    keep(key);
+    await mount();
+    await vi.waitFor(() => expect(seen.states).toHaveLength(1), WAIT);
+    changed('makrai.draft.v1:u1:o1:p1:q:Q-PP-99');
+    expect(await shown()).toMatch(PANEL);
+    openDraftStore()!.remove(key);
+    changed('makrai.draft.v1:u1:o1:p1:q:Q-PP-13');
+    expect(await shown()).toBe(EMPTY);
+  });
+
   it('without one (none, another question\'s, or no storage), never asks for the panel', async () => {
     await mount();
     keep({ ...key, target: { kind: 'question', questionId: 'Q-PP-14' } });

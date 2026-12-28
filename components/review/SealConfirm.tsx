@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { DRAFT_PREFIX, openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { isDraftStorageEvent, onDraftsChanged } from '@/lib/client/draftEvents';
+import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import type { Stage } from '@/types/record';
 import type { SealView } from '@/types/api';
@@ -24,16 +26,7 @@ export type SealConfirmProps = {
   children: ReactNode;
 };
 
-/** The draft store's own probe key (lib/client/drafts.ts), written and removed each time a store is opened. */
-const PROBE_KEY = `${DRAFT_PREFIX}probe`;
-
-/**
- * Whether a storage event can change the draft count: a draft key, or a cleared storage (key null). The probe key and
- * every other key are ignored, so another tab opening its draft store cannot make this tab read again.
- */
-export function isDraftStorageEvent(key: string | null): boolean {
-  return key === null || (key.startsWith(DRAFT_PREFIX) && key !== PROBE_KEY);
-}
+export { isDraftStorageEvent };
 
 /** This account's live drafts of the stage's questions in this project. It opens nothing and writes no probe; the store's `list` may remove an expired draft. */
 export function countStageDrafts(
@@ -43,12 +36,6 @@ export function countStageDrafts(
   const ofStage = new Set(f.questionIds);
   return store.list(f.userId, now, { orgId: f.orgId, projectId: f.projectId })
     .filter((d) => d.key.target.kind === 'question' && ofStage.has(d.key.target.questionId)).length;
-}
-
-function subscribeStorage(onChange: () => void): () => void {
-  const listener = (e: StorageEvent) => { if (isDraftStorageEvent(e.key)) onChange(); };
-  window.addEventListener('storage', listener);
-  return () => window.removeEventListener('storage', listener);
 }
 
 type Phase =
@@ -74,11 +61,11 @@ export function SealConfirm(props: SealConfirmProps): ReactElement {
   // Retry unmounts with the alert it sits in, so focus goes back to the seal button.
   const sealButtonRef = useRef<HTMLButtonElement>(null);
 
-  // The draft store is opened once per mount (its probe write is a storage event in every other tab), null on the
-  // server; the count is read from it after hydration (0 on the server) and again when a draft key changes in another tab.
-  const [store] = useState<DraftStore | null>(() => (typeof window === 'undefined' ? null : openDraftStore()));
+  // The draft store is opened once per mount, null on the server; the count is read from it after hydration (0 on the server)
+  // and again when a draft changes in another tab or this page deletes some.
+  const [store] = useState<DraftStore | null>(() => (typeof window === 'undefined' ? null : openDraftStore(heldStorage())));
   const drafts = useSyncExternalStore(
-    subscribeStorage,
+    onDraftsChanged,
     () => countStageDrafts(store, new Date(), { userId: props.userId, orgId: props.orgId, projectId: props.projectId, questionIds: props.questionIds }),
     () => 0,
   );
