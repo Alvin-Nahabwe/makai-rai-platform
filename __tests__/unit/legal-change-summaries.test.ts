@@ -13,7 +13,7 @@ const { LEGAL_CHANGE_SUMMARIES } = await import('@/lib/legal/copy');
  * to accept it. Copied exactly from the approved summaries (one paragraph per text) plus the approved privacy version 3
  * summary; the pin below is the sha256 of the object's JSON, so a reworded summary fails here.
  */
-const APPROVED_SUMMARIES_SHA256 = '279c7bd34af37acaf8a6cd85494cef252541d965f8da1168247601c22aa8b03a';
+const APPROVED_SUMMARIES_SHA256 = 'ed8c360bb0255497c5cdd6a96487c2f2e3899372508a99b62c063f15640d936d';
 
 describe('LEGAL_CHANGE_SUMMARIES', () => {
   it('Review Focus 5: every published version after 1 of an accepted kind has an approved summary', () => {
@@ -29,6 +29,10 @@ describe('LEGAL_CHANGE_SUMMARIES', () => {
 
   it('D-431: the privacy version 3 summary is the owner-approved wording of 4 December 2026', () => {
     expect(LEGAL_CHANGE_SUMMARIES.privacy['3']).toBe("MAK-AI now counts how far projects get, how long each stage takes, and which parts of the platform teams use, so it can improve the platform. Section 5 explains this new purpose and its lawful basis. The counts come from records the platform already keeps, show projects and organisations only as codes, and contain no names, email addresses or record text.");
+  });
+
+  it('D-359: the privacy version 2 summary does not say that download and deletion were new, in the words the owner approved on 28 December 2026', () => {
+    expect(LEGAL_CHANGE_SUMMARIES.privacy['2']).toMatch(/^The earlier notice said you could not download your data or delete your account\. You can do both on the My account page, and the notice explains what stays after deletion and why\. It now says who is responsible for your data\. /);
   });
 
   it('keys are the three accepted kinds, each summary one paragraph of plain text', () => {
