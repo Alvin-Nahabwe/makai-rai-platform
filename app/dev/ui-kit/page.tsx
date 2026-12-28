@@ -35,6 +35,7 @@ import { BusySubmitDemo, DateStates, DecidedOnDemo, ErrorSummaryDemo, InPlaceDem
 import { DialogDemo, InlineConfirmDemo, LongDialogDemo, StatusRegionDemo } from './FeedbackDemos';
 import { SavedDemo } from './SavedDemo';
 import '@/components/question/workspaceStyles';
+import '@/components/layout/shell.css'; // The term tip's rules: this page stands outside the shell.
 import { SortableTableDemo } from './StructureDemos';
 
 /**

@@ -387,7 +387,8 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
       rail: importersOf('components/layout/Rail.tsx'),
       orgSwitcher: importersOf('components/layout/OrgSwitcher.tsx'),
     }).toEqual({
-      shellCss: ['components/layout/AppShell.tsx', 'components/layout/OrgSwitcher.tsx', 'components/layout/Rail.tsx', 'components/layout/TopBar.tsx'],
+      // The kit's gallery, for development, stands outside the shell and draws the term tip, whose rules are the shell's.
+      shellCss: ['app/dev/ui-kit/page.tsx', 'components/layout/AppShell.tsx', 'components/layout/OrgSwitcher.tsx', 'components/layout/Rail.tsx', 'components/layout/TopBar.tsx'],
       // Help's layout renders the shell only past the gates; /help's signed-out first visit, with whatever its layout's
       // module graph loads, is measured by e2e/first-visit-transfer.spec.ts.
       appShell: ['app/(authenticated)/layout.tsx', 'app/help/layout.tsx'],

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Browser } from '@playwright/test';
@@ -6,8 +7,9 @@ import type { CalendarDate, Stage } from '../types/record';
 // The loopback guard: this file's config points the browser at makrai.org, which a Node-side request would really reach.
 import { test, expect } from './helpers/loopbackOnly';
 import { testDb } from '../__tests__/helpers/db';
-import { addDecision, addFinding, addMitigationVersion, addProject, buildOrg } from '../__tests__/helpers/recordFixture';
-import { runningContent } from '../lib/content/loader';
+import { addDecision, addFinding, addMitigationVersion, addProject, addStageReview, buildOrg } from '../__tests__/helpers/recordFixture';
+import { sealFixture } from '../__tests__/helpers/sealFixture';
+import { listedContents, runningContent } from '../lib/content/loader';
 import { STAGE_TITLE } from '../lib/question/stageList';
 import { closeOpenedContexts } from './helpers/contexts';
 import { expectRendered, ICON_BYTES, ICON_PATH, measure } from './helpers/firstVisit';
@@ -20,9 +22,10 @@ test.afterEach(closeOpenedContexts);
  * NFR-PERF-02 for the pages people open: S-12 of every question of the running content, and S-11 of its three stages,
  * at most 300,000 bytes on a first visit, through the production nginx configuration
  * (playwright.perf-content.config.ts). Every question is measured, not the longest by some rule: which page is
- * heaviest depends on how its words compress. The three heaviest are measured three more times: with a saved answer,
- * which adds the answer's card; under a project whose name holds letters outside plain English; and as a person who
- * cannot answer sees them, with such letters in a mitigation.
+ * heaviest depends on how its words compress. The three heaviest are measured four more times: with a saved answer,
+ * which adds the answer's card; under a project whose name holds letters outside plain English; as a person who cannot
+ * answer sees them, with such letters in a mitigation; and with "Not yet", the finding it raised and the note on a seal that holds it, once
+ * for every version that asks the question, because an answer from an earlier version adds that version's words.
  *
  * The figure is the page, its styles, scripts, fonts and images, headers included, in a browser with an empty cache. It
  * leaves out what the Next.js router fetches ahead for links (the requirement's own clause), so a browser's network
@@ -37,7 +40,7 @@ const HEAVIEST = 3;
  * outside a styles entry, or an entry's file was split because a page imports one of its sheets alone
  * (__tests__/lint/kit-styles-entries.test.ts); fewer, that two were joined: set the new number.
  */
-const QUESTION_STYLESHEETS = 11;
+const QUESTION_STYLESHEETS = 9;
 /** The visits whose page shows typed text with letters outside plain English: a project's name, a mitigation. */
 const TYPED_LETTERS = ['other letters', 'read-only'];
 /** What the first test measured, for the second one: a failed test ends its worker, so a variable would be lost. */
@@ -90,7 +93,7 @@ test.describe('the real content through nginx', () => {
 
     const over: string[] = [];
     const otherSheets: string[] = [];
-    const visit = async (projectId: string, stage: Stage, questionId: string | null, state: string): Promise<number> => {
+    const visit = async (projectId: string, stage: Stage, questionId: string | null, state: string, findingId?: string): Promise<number> => {
       const stagePath = `/orgs/${fx.org.slug}/projects/${projectId}/stages/${stage}`;
       const path = questionId === null ? stagePath : `${stagePath}/questions/${questionId}`;
       const heading = questionId === null ? STAGE_TITLE[stage] : content.questions.get(questionId)!.text;
@@ -98,7 +101,9 @@ test.describe('the real content through nginx', () => {
       const m = await measure(browser, baseURL, path, state === 'read-only' ? viewerSession : session, async (page) => {
         await expect(page.getByRole('heading', { level: 1 }), shown).toHaveText(heading);
         // The answer's card is what the answered visit is for: without it the figure is the lighter page's.
-        if (state === 'answered') await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
+        if (state === 'answered' || findingId !== undefined) await expect(page.locator('.decision-card__saved'), shown).toBeVisible();
+        if (findingId !== undefined) await expect(page.locator(`.decision-card a[href$="/findings/${findingId}"]`), `${shown}: the link to its finding`).toBeVisible();
+        if (findingId !== undefined) await expect(page.locator('.seal-note'), `${shown}: the note on its seal`).toBeVisible();
         if (state === 'read-only') await expect(page.locator('.still-open__what'), shown).toHaveText(/ŋŋanda/);
       });
       expectRendered(m, path, path, shown, true);
@@ -124,12 +129,31 @@ test.describe('the real content through nginx', () => {
     const heaviest = [...measured].sort((a, b) => b.bytes - a.bytes).slice(0, HEAVIEST);
     for (const { questionId } of heaviest) await visit(lettered.id, content.questions.get(questionId)!.stage, questionId, 'other letters');
 
+    const reason = 'We check the share of missing fields and the error rate each month. The data manager looks, and the study lead decides.';
     const { id: contentVersionId } = await testDb.frameworkVersion.findFirstOrThrow({ where: { semver: content.semver } });
     for (const { questionId } of heaviest) {
       const { stage } = content.questions.get(questionId)!;
-      await addDecision(fx, answered.id, { stage, questionId, contentVersionId, status: 'done', by: 'owner',
-        reason: 'We check the share of missing fields and the error rate each month. The data manager looks, and the study lead decides.' });
+      await addDecision(fx, answered.id, { stage, questionId, contentVersionId, status: 'done', by: 'owner', reason });
       await visit(answered.id, stage, questionId, 'answered');
+    }
+    // One project for each visit, because a stage has at most one open area finding for a risk area.
+    for (const c of listedContents()) {
+      const { id: version } = await testDb.frameworkVersion.findFirstOrThrow({ where: { semver: c.semver } });
+      for (const { questionId } of heaviest.filter((x) => c.questions.has(x.questionId))) {
+        const { stage, primaryArea } = c.questions.get(questionId)!;
+        const { id: projectId } = await addProject(fx, { name: 'First visit' });
+        const { id: decisionVersionId } = await addDecision(fx, projectId, { stage, questionId, contentVersionId: version, status: 'not_yet', by: 'owner', reason });
+        // The finding that a save under this version raises: the area's, with a line for the question, or the question's own.
+        const { id: findingId } = primaryArea === undefined
+          ? await addFinding(fx, projectId, { stage, source: 'shortfall', questionId, decisionVersionId })
+          : await testDb.finding.create({ data: {
+            orgId: fx.org.id, projectId, stage, source: 'area', riskArea: primaryArea, title: null, description: null,
+            raisedById: fx.members.owner.userId, requestId: randomUUID(), requestDigest: 'fixture',
+          } });
+        if (primaryArea !== undefined) await testDb.findingLine.create({ data: { orgId: fx.org.id, projectId, stage, areaFindingId: findingId, questionId, decisionVersionId } });
+        await sealFixture(fx, (await addStageReview(fx, projectId, { stage })).id, { projectId });
+        await visit(projectId, stage, questionId, `not yet, from ${c.semver}`, findingId);
+      }
     }
     // What is still open on a question shows on its page only to a person who cannot answer.
     for (const { questionId } of heaviest) {
