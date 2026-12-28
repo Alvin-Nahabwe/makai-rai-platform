@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDraftValue, isLinkOnly, restoreDraft, stampDraft, toSaveBody, withTypedLink, type DecisionDraft } from '@/lib/question/draft';
+import { isDraftValue, isLinkOnly, recordWithLink, restoreDraft, stampDraft, toSaveBody, withTypedLink, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 
 /** A web address typed in the evidence block and not added: the draft holds it, and a save never sends it. */
@@ -27,6 +27,13 @@ describe('a web address typed and not added', () => {
     const rewritten = { baseVersionNumber, value: { ...value, reason: 'Typed there' }, savedAt, savePressedAt, retry };
     expect(isLinkOnly(rewritten)).toBe(false);
     expect(rewritten.value.typedLink).toEqual(LINK);
+  });
+
+  it('the record leaves the press out while a link is typed, and has it again once the boxes are empty', () => {
+    const at = '2026-11-02T08:00:00.000Z';
+    const pressed = { baseVersionNumber: null, value: VALUE, savedAt: at, savePressedAt: at, retry: { requestId: 'r1', sentBody: 'b' } };
+    expect(recordWithLink(pressed, LINK).savePressedAt).toBeNull();
+    expect(recordWithLink(pressed, { url: '', label: '' }).savePressedAt).toBe(at);
   });
 
   it('leaves no trace once the boxes are empty, spaces included', () => {

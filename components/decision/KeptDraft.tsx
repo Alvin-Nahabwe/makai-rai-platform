@@ -29,7 +29,8 @@ export function KeptDraft(p: KeptDraftProps): ReactNode {
       let deleted = false;
       const late = setTimeout(() => setShown([p.failed]), SLOW_MS);
       const stop = onDraftsChanged(() => {
-        if (store.read(p.draftKey, new Date())) return;
+        // A tab with the question open can keep an answer again: what it is shows when the page is opened next.
+        if (store.read(p.draftKey, new Date())) { if (deleted) setShown([]); return; }
         deleted = true;
         clearTimeout(late);
         setShown([<p key="deleted">{STAGE_LIST_COPY.notKept}</p>]);

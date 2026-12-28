@@ -121,12 +121,12 @@ describe('the kept answer on a switched-off question', () => {
   it('shows a web address that was typed and not added, with its name; one that was all the person typed stands alone', () => {
     const typedLink = { url: 'https://example.org/guide', label: 'Guide' };
     const both = html({ ...VALUE, reason: 'Half.', typedLink });
-    expect(both).toContain('<p>Web address typed and not added: https://example.org/guide</p><p>Name of that link: Guide</p>');
+    expect(both).toContain('<p>Web address typed and not added: https://example.org/guide</p><p>Name typed for a link: Guide</p>');
     expect(both).toContain('Status: In part');
     expect(both).not.toContain('href="https://example.org');
     const alone = html({ ...VALUE, reason: 'The saved reason.', typedLink: { ...typedLink, label: '' } }, { linkOnly: true });
     expect(alone).toContain('<p>Web address typed and not added: https://example.org/guide</p>');
-    expect(alone).not.toContain('Name of that link');
+    expect(alone).not.toContain('Name typed for a link');
     expect(alone).not.toContain('Status:');
     expect(alone).not.toContain('The saved reason.');
   });

@@ -96,6 +96,10 @@ describe('the kept answer\'s loader', () => {
     openDraftStore()!.remove(key);
     changed('makrai.draft.v1:u1:o1:p1:q:Q-PP-13');
     expect(await shown()).toBe('<div role="status"><p>This browser no longer keeps your answer.</p></div>');
+    // Another tab that has the question open can keep one again: the line would be false.
+    keep(key);
+    changed('makrai.draft.v1:u1:o1:p1:q:Q-PP-13');
+    expect(await shown()).toBe(EMPTY);
   });
 
   it('without one (none, another question\'s, or no storage), never asks for the panel', async () => {

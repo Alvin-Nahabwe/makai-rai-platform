@@ -22,7 +22,7 @@ export const KEPT_DRAFT_COPY = Object.freeze({
   evidenceRemoved: (n: number): string => `Files or links removed: ${n}`,
   notUploaded: (names: string): string => `Files that did not upload: ${names}`,
   linkTyped: (url: string): string => `Web address typed and not added: ${url}`,
-  linkTypedName: (name: string): string => `Name of that link: ${name}`,
+  linkTypedName: (name: string): string => `Name typed for a link: ${name}`,
   empty: 'Nothing is chosen or typed in it.',
   failed: 'This browser holds an unsaved answer to this question, but this page is not showing it. Reload the page to try again.',
   /** For a stored value that is not a draft: reloading would not help. My account lists it, and its one button deletes them all. */

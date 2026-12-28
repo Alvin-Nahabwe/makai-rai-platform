@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { closeOpenedContexts } from './helpers/contexts';
 import { failOnDialog } from './helpers/dialogs';
-import { draftKeys, draftValues, fixtureOrgSlug, openQuestion, openQuestionIn, saveViaApi, stagePath, waitForQuestionPage } from './helpers/session';
+import { draftKeys, draftValues, fixtureOrgSlug, openQuestion, openQuestionIn, saveViaApi, seatOf, stagePath, waitForQuestionPage } from './helpers/session';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { DRAFTS_COPY } from '../lib/decision/drafts/copy';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
@@ -10,6 +10,7 @@ import { EVIDENCE_COPY } from '../lib/evidence/copy';
 import { FINDINGS_COPY } from '../lib/findings/copy';
 import { HOME_UNSAVED_COPY } from '../lib/home/unsaved/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
+import { UI_COPY } from '../lib/ui/copy';
 
 /**
  * UX-26: what the answer form says about the copy of the text in this browser follows what the browser holds, and a reload
@@ -47,6 +48,24 @@ async function connectionLost(page: Page): Promise<string[]> {
 async function saveUnanswered(page: Page): Promise<void> {
   await save(page).click();
   await expect(form(page).getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
+}
+/** A promise to be opened later in the test. */
+function gate(): { open: Promise<void>; release: () => void } {
+  let release = (): void => {};
+  const open = new Promise<void>((r) => { release = r; });
+  return { open, release: () => release() };
+}
+/** Chooses a file whose upload does not end until `finish`, once the draft names it. */
+async function slowUpload(page: Page): Promise<{ finish: () => Promise<void> }> {
+  const upload = gate();
+  await page.route('**/evidence', async (r) => { await upload.open; await r.continue(); });
+  await page.locator('input[type="file"]').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n') });
+  await expect.poll(() => stored(page)).toContain('plan.pdf');
+  return { finish: async () => {
+    const done = page.waitForResponse('**/evidence');
+    upload.release();
+    expect((await done).status()).toBe(201);
+  } };
 }
 /** Deletes the drafts on this page, by a sign-out that the network then refuses. */
 async function deletedByRefusedSignOut(page: Page): Promise<void> {
@@ -263,18 +282,62 @@ test('an answer deleted while it waits for the connection is not sent, nor kept 
   expect(sent[1]).toBe(sent[0]);
 });
 
+test('drafts deleted while a save is out, which then gets no reply: nothing is sent when the connection returns', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Deleted while the save was out');
+  const reply = gate(); let sent = 0;
+  await page.route('**/decisions', async (r) => { sent += 1; await reply.open; await r.abort('failed'); });
+  await save(page).click();
+  await expect.poll(() => sent).toBe(1);
+  await deletedByRefusedSignOut(page);
+  reply.release();
+  await expect(form(page).getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(500);   // nothing may happen: there is no event to wait for
+  expect(sent).toBe(1);
+  expect(await draftKeys(page)).toEqual([]);
+});
+
+test('drafts deleted while a pressed Save waits for a file: the answer is not sent when the file is in', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Deleted while Save waited');
+  const file = await slowUpload(page);
+  let sent = 0;
+  await page.route('**/decisions', (r) => { sent += 1; return r.continue(); });
+  await save(page).click();
+  await expect(form(page).locator('[data-upload-wait]')).toBeVisible();
+  await deletedByRefusedSignOut(page);
+  await expect(form(page).locator('[data-upload-wait]')).toHaveCount(0);
+  await file.finish();
+  await page.waitForTimeout(500);   // nothing may happen: there is no event to wait for
+  expect(sent).toBe(0);
+  expect(await draftKeys(page)).toEqual([]);
+  await save(page).click();
+  await expect.poll(() => sent).toBe(1);
+});
+
+test('drafts deleted while a save is out: the name typed for a link is not kept again after the save', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Saved after the deletion');
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await linkName(page).fill('Private name');
+  const reply = gate();
+  await page.route('**/decisions', async (r) => { await reply.open; await r.continue(); });
+  await save(page).click();
+  await deletedByRefusedSignOut(page);
+  reply.release();
+  await expect(line(page).getByRole('status')).toContainText('Saved');
+  await expect(linkName(page)).toHaveValue('Private name');
+  expect(await draftKeys(page)).toEqual([]);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
+});
+
 test('a file that finishes uploading after the drafts were deleted does not put the text back', async ({ page, baseURL }) => {
   await openQuestion(page, 'assessor', Q, baseURL!);
   await typeReason(page, 'Deleted while a file uploads');
-  let finish = (): void => {};
-  const held = new Promise<void>((r) => { finish = r; });
-  await page.route('**/evidence', async (r) => { await held; await r.continue(); });
-  await page.locator('input[type="file"]').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n') });
-  await expect.poll(() => stored(page)).toContain('plan.pdf');
+  const file = await slowUpload(page);
   await deletedByRefusedSignOut(page);
-  const done = page.waitForResponse('**/evidence');
-  finish();
-  expect((await done).status()).toBe(201);
+  await file.finish();
   await expect(form(page).getByRole('button', { name: /Remove/ })).toHaveCount(1);
   expect(await draftKeys(page)).toEqual([]);
   await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
@@ -298,6 +361,26 @@ test('the connection returns while a web address waits in the box: the answer is
   await retry(page).click();
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[1]).toBe(sent[0]);
+});
+
+test('a pressed answer that the new questions changed is not one for "Save all" again after a web address was typed and cleared', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Pressed under earlier questions');
+  await connectionLost(page);
+  await saveUnanswered(page);
+  // As after a release: the draft names an earlier content version than the running one.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('makrai.draft.v1:') && x.includes(':q:'))!;
+    const d = JSON.parse(localStorage.getItem(k)!);
+    localStorage.setItem(k, JSON.stringify({ ...d, value: { ...d.value, contentSemver: '0.0.0-earlier' } }));
+  });
+  await reloaded(page);
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill('h');
+  await expect.poll(() => stored(page)).toContain('typedLink');
+  await address(page).fill('');
+  await expect.poll(() => stored(page)).not.toContain('typedLink');
+  expect(JSON.parse((await draftValues(page))[0])).toMatchObject({ savePressedAt: null, value: { reason: 'Pressed under earlier questions' } });
 });
 
 test('a name typed for a link, with no address, is still there after the answer is saved', async ({ page, baseURL }) => {
@@ -404,4 +487,55 @@ test('the mitigation form: a full browser gives back what it kept, and a deletio
   await expect(mitigation).toContainText(DECISION_FORM_COPY.draftGone);
   await expect(mitigation).not.toContainText(MF.unsaved(false));
   await expect(mitigation.getByLabel(MF.what)).toHaveValue('Relabel the disputed records.');
+  // A failure's line does not go on saying that the text is kept.
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('fill-')) localStorage.removeItem(k); });
+  await mitigation.getByLabel(MF.assignedLabel).selectOption({ index: 1 });
+  await mitigation.getByLabel(UI_COPY.date.day).fill('15'); await mitigation.getByLabel(UI_COPY.date.month).fill('3'); await mitigation.getByLabel(UI_COPY.date.year).fill('2027');
+  await page.route('**/mitigations', (r) => r.abort('failed'));
+  await mitigation.getByRole('button', { name: MF.save }).click();
+  await expect(mitigation.getByRole('alert')).toContainText(FINDINGS_COPY.failures.keptInBrowser);
+  await deleteInAnotherTab(page);
+  await expect(mitigation).toContainText(DECISION_FORM_COPY.draftGone);
+  await expect(mitigation.getByRole('alert')).toContainText(FINDINGS_COPY.failures.keptInForm);
+  await expect(mitigation).not.toContainText(FINDINGS_COPY.failures.keptInBrowser);
+  // An upload that ends does not write the text back; the next edit does.
+  await mitigation.getByLabel(MF.what).fill('Relabel the disputed records first.');
+  await mitigation.getByRole('radio', { name: 'Done', exact: true }).check();
+  const file = await slowUpload(page);
+  await deleteInAnotherTab(page);
+  await expect(mitigation).toContainText(DECISION_FORM_COPY.draftGone);
+  await file.finish();
+  await expect(mitigation.getByRole('button', { name: /Remove/ })).toHaveCount(1);
+  expect(await draftKeys(page)).toEqual([]);
+  await mitigation.getByLabel(MF.what).fill('Relabel them all.');
+  await expect.poll(() => stored(page)).toContain('Relabel them all.');
+  await expect(mitigation).not.toContainText(DECISION_FORM_COPY.draftGone);
+});
+
+test('the mitigation form after "Discard my version" does not say that a text is no longer kept', async ({ page, baseURL }) => {
+  const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
+  const base = `/orgs/${fixtureOrgSlug()}/projects/${projectId}/findings`;
+  const raised = await page.request.post(`/api/v1${base}`, { data: {
+    requestId: crypto.randomUUID(), stage: 'pre-processing', title: 'Labels disagree', description: 'Two annotators label the same record differently.',
+    riskArea: null, questionId: null, decisionVersionId: null,
+  } });
+  const findingId = ((await raised.json()) as { id: string }).id;
+  const version = { what: 'Relabel.', ownerUserId: seatOf('assessor').userId, dueDate: '2027-03-15', status: 'planned', followsControl: null, closureNote: null, cancelReason: null, evidenceIds: [] };
+  const first = await page.request.post(`/api/v1${base}/${findingId}/mitigations`, { data: { ...version, requestId: crypto.randomUUID() } });
+  expect(first.status(), await first.text()).toBe(201);
+  const { mitigationId } = (await first.json()) as { mitigationId: string };
+  await page.goto(`${base}/${findingId}`);
+  const MF = FINDINGS_COPY.mitigationForm;
+  await page.getByRole('button', { name: FINDINGS_COPY.finding.updateMitigation }).click();
+  await page.locator('form.finding-form').getByLabel(MF.what).fill('Relabel in two rounds.');
+  await expect.poll(() => stored(page)).toContain('two rounds');
+  const second = await page.request.post(`/api/v1${base}/${findingId}/mitigations/${mitigationId}`, { data: { ...version, what: 'Relabel by hand.', baseVersionNumber: 1, changeNote: null, requestId: crypto.randomUUID() } });
+  expect(second.status(), await second.text()).toBe(201);
+  await page.reload();
+  const discard = page.getByRole('button', { name: MF.discardMine });
+  await expect(discard).toBeVisible();
+  await deleteInAnotherTab(page);
+  await discard.click();
+  await expect(page.getByLabel(MF.what)).toHaveValue('Relabel by hand.');
+  await expect(page.locator('main')).not.toContainText(DECISION_FORM_COPY.draftGone);
 });

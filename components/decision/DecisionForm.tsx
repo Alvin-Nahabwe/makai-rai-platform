@@ -438,10 +438,11 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const afterRetry = useRef(false);
 
   const store = useRef<DraftStore | null>(null);
-  // The draft this form last wrote or restored, while it is there: when it was saved, whether it holds only a typed
-  // link, and when Save was last pressed on its answer (which the record leaves out while the link boxes hold something).
-  const own = useRef<{ savedAt: UtcInstant; alone: boolean; pressed: UtcInstant | null } | null>(null);
-  // That draft was deleted. Only the person's next edit or press writes one again, not a reply or an upload that ends.
+  // The draft this form last wrote or restored, while it is there, and whether it holds only a typed link. It keeps the press
+  // of Save, which the stored record leaves out while the link boxes hold something.
+  const own = useRef<(StoredDraft<DecisionDraft> & { alone: boolean }) | null>(null);
+  // That draft was deleted. Only the person's next edit of the answer or a link box, or a press, writes or sends it again,
+  // not a reply, an upload that ends or the connection coming back.
   const deleted = useRef(false);
   const summary = useRef<HTMLParagraphElement | null>(null);
   const focusSummary = useRef(false);
@@ -518,7 +519,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (restored === null) return;
     const { typedLink: link, ...kept } = restored;
     const alone = isLinkOnly(found);
-    own.current = { savedAt: found.savedAt, alone, pressed: found.savePressedAt };
+    own.current = { ...found, alone };
     setNotKept(null);
     setDraftSavedAt(found.savedAt);
     if (link !== undefined) setTypedLink({ url: link.url, label: link.label });
@@ -544,12 +545,12 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   // The copy this form speaks of can be deleted, or replaced, while the form is open: in another tab, or on this page by "Delete them
   // and sign out" when the sign-out is refused. The form then stops saying that it is kept. The deletion stands until the next edit or
-  // press, so the answer is not sent by itself either when the connection returns.
+  // press (`deleted`), so a Save that waited for a file or a link no longer waits.
   useEffect(() => onDraftsChanged(() => {
     if (own.current === null || store.current?.read(key, new Date())?.savedAt === own.current.savedAt) return;
     own.current = null;
     deleted.current = true;
-    pendingAuto.current = null;
+    hold(false);
     setDraftSavedAt(null);
     setNotKept('deleted');
     // For this question's key only: the page gives the form a key per question.
@@ -676,7 +677,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   /** What this browser holds now, as the form says it: `d` if it was `held`, else nothing, because it was refused. */
   const nowKept = useCallback((held: boolean, d: StoredDraft<DecisionDraft>, alone: boolean): void => {
-    own.current = held ? { savedAt: d.savedAt, alone, pressed: d.savePressedAt } : null;
+    own.current = held ? { ...d, alone } : null;
     if (held) setDraftSavedAt(d.savedAt);
     setNotKept(held ? null : 'refused');
   }, []);
@@ -720,7 +721,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (alone && !linkIsTyped(l)) { forget(); return; }
     // Another tab keeps an answer typed since this form opened: a link alone does not take its place.
     if (alone && own.current === null && store.current?.read(key, new Date())) { setNotKept('deleted'); return; }
-    keep(from, answer, alone ? NO_RETRY : state, own.current?.pressed, alone);
+    // Emptied, the boxes leave the answer as pressed as it was, unless the questions changed since.
+    keep(from, answer, alone ? NO_RETRY : state, own.current?.value.contentSemver === answer.contentSemver ? own.current?.savePressedAt : null, alone);
   }, [forget, keep, key]);
 
   /**
@@ -818,11 +820,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         // the form keeps it when the new version arrives.
         keep(saved, latest.current.value, NO_RETRY);
       } else {
-        forget();
+        // A name typed for a link, with no address, was not in this save: it takes the draft's place.
+        if (linkIsTyped(latest.current.link)) keep(saved, latest.current.value, NO_RETRY, null, true); else forget();
         setExtraEvidenceIds([]);
         setTypedSinceCurrent(false);
-        // A name typed for a link, with no address, was not in this save.
-        if (linkIsTyped(latest.current.link)) keep(saved, latest.current.value, NO_RETRY, null, true);
       }
       // A save that stays: the form is refreshed with the new answer, and the card's change is real news (the saved confirmation).
       router.refresh();
@@ -893,7 +894,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       const pending = pendingAuto.current;
       // Not while a pressed Save waits for a file or a link: that Save is the newer answer, and it disarms this one when it is sent.
       // Nor while the link boxes hold something, which the answer would go without.
-      if (pending === null || sending.current || waitingNow.current || linkIsTyped(latest.current.link)) return;
+      if (pending === null || sending.current || deleted.current || waitingNow.current || linkIsTyped(latest.current.link)) return;
       pendingAuto.current = null;
       const { value: v, base: b } = latest.current;
       const body = toSaveBody(v, data, b) as unknown as Record<string, unknown>;
