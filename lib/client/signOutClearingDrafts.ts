@@ -12,10 +12,11 @@ export const LAST_PROJECT_KEY_PREFIX = 'makrai:last-project:';
 
 /**
  * Removes this account's draft keys from localStorage directly: the store's own `purgeAccount` without the store.
- * Used when the store's chunk cannot load, or loads and cannot open (its probe write refused). Storage that cannot be
+ * Used when the store's chunk cannot load, or loads and cannot open (its probe write refused), and by the sidebar's
+ * warning (SignOutWithDraftsGuard), whose pages do not load the store. Storage that cannot be
  * read or written leaves the keys where they are.
  */
-function sweepAccountDrafts(userId: string): void {
+export function sweepAccountDrafts(userId: string): void {
   if (userId === '') return;
   const mine = `${DRAFT_KEY_PREFIX}${userId}:`;
   try {

@@ -118,6 +118,14 @@ describe('NFR-PERF-02 FIX-15: S-04 downloads nothing it does not use', () => {
     expect(graph.filter((f) => /\bexport function RecordAcceptances\b/.test(readFileSync(join(ROOT, f), 'utf8')))).toEqual(['components/legal/RecordAcceptances.tsx']);
   });
 
+  it('NFR-PERF-02: the sidebar, which every page with the shell loads and /help with it, does not import the draft store', () => {
+    // Its warning before a sign-out counts and removes drafts by their keys (lib/client/accountDrafts.ts and
+    // signOutClearingDrafts.ts); the sign-out itself loads the store after the press, with import().
+    const graph = importGraph(join(ROOT, 'components/layout/Rail.tsx'));
+    expect(graph).toContain('components/decision/SignOutWithDraftsGuard.tsx');   // the graph is the real one
+    expect(graph.filter((f) => ['lib/client/drafts.ts', 'lib/client/heldStorage.ts'].includes(f))).toEqual([]);
+  });
+
   it('NFR-PERF-02 FIX-15: every class app/globals.css styles is one the app writes', () => {
     /*
      * Kept although nothing renders them:

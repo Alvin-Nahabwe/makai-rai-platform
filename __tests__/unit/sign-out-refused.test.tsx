@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const signOutMock = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ usePathname: () => '/orgs/a/dashboard' }));
 vi.mock('next-auth/react', () => ({ signOut: vi.fn() }));
-vi.mock('@/lib/client/signOutClearingDrafts', () => ({ signOutClearingDrafts: signOutMock }));
+vi.mock('@/lib/client/signOutClearingDrafts', () => ({ signOutClearingDrafts: signOutMock, sweepAccountDrafts: vi.fn() }));
 vi.mock('@/lib/client/lastProject', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/client/lastProject')>()), clearLastProjects: vi.fn() }));
 
 import Rail, { signOutFromRail } from '@/components/layout/Rail';

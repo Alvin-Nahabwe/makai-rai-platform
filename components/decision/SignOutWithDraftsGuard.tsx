@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { signOutClearingDrafts } from '@/lib/client/signOutClearingDrafts';
+import { signOutClearingDrafts, sweepAccountDrafts } from '@/lib/client/signOutClearingDrafts';
 import type { SignOutPhase } from '@/lib/client/signOutPress';
 import { Button } from '@/components/ui/Button';
 import '@/components/ui/buttonStyles';
+import { countLiveDrafts } from '@/lib/client/accountDrafts';
 import { announceDraftRemoved } from '@/lib/client/draftEvents';
-import { openDraftStore } from '@/lib/client/drafts';
-import { heldStorage } from '@/lib/client/heldStorage';
 import { DRAFTS_COPY } from '@/lib/decision/drafts/copy';
 import { clearLastProjects } from '@/lib/client/lastProject';
 
@@ -25,7 +24,7 @@ export type SignOutWithDraftsGuardProps = {
  */
 export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: SignOutPhase) => void): Promise<boolean> {
   onPhase('working');
-  openDraftStore(heldStorage())?.purgeAccount(userId);
+  sweepAccountDrafts(userId);
   // The sign-out can be refused, and the page then stays: nothing on it may go on saying that the text is kept.
   announceDraftRemoved();
   clearLastProjects(userId);
@@ -60,7 +59,7 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
   useEffect(() => { if (count !== null) warning.current?.focus(); }, [count]);
 
   function onClickCapture(e: MouseEvent<HTMLSpanElement>): void {
-    const n = openDraftStore(heldStorage())?.count(userId, new Date()) ?? 0;
+    const n = countLiveDrafts(userId, new Date());
     if (n === 0) return;
     e.preventDefault();
     e.stopPropagation();
