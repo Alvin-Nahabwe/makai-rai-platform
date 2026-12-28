@@ -3044,6 +3044,17 @@
                 "5.2.1",
                 "5.3.0"
               ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
+              ],
               "evidenceExamples": [
                 "results by setting",
                 "notes from field testing at different sites",

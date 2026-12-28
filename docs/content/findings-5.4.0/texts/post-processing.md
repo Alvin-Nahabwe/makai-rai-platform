@@ -319,6 +319,7 @@
 | Answer prompt, not_yet | Name the settings you will compare, and when. |
 | Answer prompt, not_applicable | Explain why your system's results need no comparison across places, languages or kinds of user. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | results by setting |
 | Evidence example 2 | notes from field testing at different sites |
 | Evidence example 3 | results of testing with users in each language |
@@ -495,4 +496,4 @@
 | Evidence example 2 | notes from people with limited access |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `10a3aae38cc1db64004352765de29d11c09065564f888a4b11a22422071cfe97`
+Batch `post-processing` sha256: `3592025b21791493ddecee1f9220bc57796141fb3625b0adf2e8e941d2d3d2b3`

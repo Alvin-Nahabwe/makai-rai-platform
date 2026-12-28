@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, post-processing (draft of 27 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, post-processing (draft of 28 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
@@ -220,6 +220,9 @@ Have you compared your system's results across places, languages and kinds of us
 - **Answer prompt, partly**
   - 5.3.0: Name the settings compared so far, what you found and which are still to compare.
   - 5.4.0: Name the settings compared, what you found, and what is still to compare, write down or act on.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.0.0 and 5.1.0: Have you assessed the AI system's performance across the deployment context's diversity (geographic, linguistic, cultural)?
+  - Since then: the same question. 5.2.0 worded it "Have you checked your system's results for each place, language, culture and kind of user?". 5.3.0 has the words above, so only the mark is new.
 
 ### Q-PO-13
 
@@ -538,5 +541,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `10a3aae38cc1db64004352765de29d11c09065564f888a4b11a22422071cfe97` |
+| `post-processing` | `3592025b21791493ddecee1f9220bc57796141fb3625b0adf2e8e941d2d3d2b3` |
 | `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |

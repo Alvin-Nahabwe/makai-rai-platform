@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, pre-processing (draft of 27 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, pre-processing (draft of 28 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 

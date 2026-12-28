@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 27 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 28 Dec 2026, not yet decided)
 
 This file shows every control text, document help line, reason code, stage description and description of the platform that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
