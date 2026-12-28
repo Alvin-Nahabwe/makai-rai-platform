@@ -81,7 +81,7 @@ describe('who opens the draft store', () => {
   });
 
   it('every part that deletes an account\'s drafts says so to the rest of the page, but the list that shows them, which reads itself again', () => {
-    const silent = sources.filter(({ text }) => text.includes('.purgeAccount(') && !text.includes('announceDraftRemoved()'));
+    const silent = sources.filter(({ text }) => /\.purgeAccount\(|\bsweepAccountDrafts\(/.test(text) && !text.includes('announceDraftRemoved()'));
     expect(silent.map(({ file }) => file)).toEqual(['components/decision/DraftsOnThisDevice.tsx']);
   });
 });

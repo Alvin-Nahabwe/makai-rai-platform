@@ -35,3 +35,21 @@ it('L5-24: a full storage (store null) still removes this account\'s drafts, and
   expect(atSignOut).toEqual(['makrai.draft.v1:u-2:o:p:q:Q-PP-01', 'other']);
   expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login', redirect: false });
 });
+
+it('one draft the browser refuses to remove does not keep the account\'s other drafts', async () => {
+  const keys = new Map<string, string>([
+    ['makrai.draft.v1:u-1:o:p:q:Q-PP-01', '{}'], ['makrai.draft.v1:u-1:o:p:q:Q-PP-02', '{}'], ['makrai.draft.v1:u-2:o:p:q:Q-PP-01', '{}'],
+  ]);
+  vi.stubGlobal('localStorage', {
+    get length() { return keys.size; },
+    key: (i: number) => [...keys.keys()][i] ?? null,
+    removeItem: (k: string) => { if (k.endsWith('u-1:o:p:q:Q-PP-01')) throw new Error('refused'); keys.delete(k); },
+  });
+  vi.doMock('next-auth/react', () => ({ signOut }));
+  const { sweepAccountDrafts } = await import('@/lib/client/signOutClearingDrafts');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  sweepAccountDrafts('u-1');
+  expect(warn.mock.calls).toEqual([['A draft could not be removed at sign-out.']]);
+  warn.mockRestore();
+  expect([...keys.keys()]).toEqual(['makrai.draft.v1:u-1:o:p:q:Q-PP-01', 'makrai.draft.v1:u-2:o:p:q:Q-PP-01']);
+});

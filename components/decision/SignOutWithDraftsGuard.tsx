@@ -33,6 +33,8 @@ export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: Si
     return true;
   } catch (err: unknown) {
     console.warn('drafts guard: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
+    // Again: text typed while the sign-out was out was removed too.
+    announceDraftRemoved();
     onPhase('stillSignedIn');
     return false;
   }

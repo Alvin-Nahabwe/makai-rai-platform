@@ -25,7 +25,15 @@ export function sweepAccountDrafts(userId: string): void {
       const k = localStorage.key(i);
       if (k !== null && k.startsWith(mine)) keys.push(k);
     }
-    for (const k of keys) localStorage.removeItem(k);
+    for (const k of keys) {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        // One entry the storage refuses to remove: the others still go, as in the store's purgeAccount. Said once per key,
+        // in fixed words, as for the last-project keys below.
+        console.warn('A draft could not be removed at sign-out.');
+      }
+    }
   } catch {
     // No storage, or storage that refuses access (a privacy mode): there are no drafts this code can reach either.
   }

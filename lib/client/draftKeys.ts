@@ -7,7 +7,8 @@ export const DRAFT_KEY_PREFIX = 'makrai.draft.v1:';
 
 /**
  * How many draft keys of this account this device holds (`makrai.draft.v1:<userId>:…`), by their keys alone: what M-41
- * warns about before a sign-out removes them (SignOutWithDraftsGuard, NFR-PRIV-06). The store's own `count` also leaves out
+ * warns about on the gate pages before a sign-out removes them (GateSignOut, NFR-PRIV-06; the sidebar's own count is in
+ * lib/client/accountDrafts.ts). The store's own `count` also leaves out
  * drafts past their seven days; those are removed by the same sign-out, so counting them here only says so. Storage that
  * cannot be read counts as none, as signOutClearingDrafts' sweep treats it: this code could have kept nothing there either.
  */

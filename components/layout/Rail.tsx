@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { signOutClearingDrafts } from '@/lib/client/signOutClearingDrafts';
 import { Icon } from '@/components/ui/Icon';
 import { StatusRegion } from '@/components/ui/StatusRegion';
@@ -39,6 +40,8 @@ export async function signOutFromRail(userId: string, show: (phase: SignOutPhase
   } catch (err: unknown) {
     console.warn('rail: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
     pending.current = false;
+    // The page stays. Text typed while the sign-out was out was removed with the drafts, so the page's forms look again.
+    announceDraftRemoved();
     show('stillSignedIn');
   }
 }

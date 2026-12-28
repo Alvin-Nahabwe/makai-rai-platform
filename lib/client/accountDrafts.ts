@@ -7,8 +7,8 @@ const KEPT_MS = 7 * 24 * 60 * 60 * 1000;
  * How many drafts of this account the browser holds that are not past their seven days: what M-41 warns about before a
  * sign-out removes them. The draft store's own `count` without the store, whose code would otherwise be part of the first
  * visit of every page with the sidebar, /help included (NFR-PERF-02). It only reads, so a browser whose storage is full,
- * where the store does not open, answers as well. An entry that cannot be read is not counted, as in the store, and
- * storage that cannot be read at all counts as none.
+ * where the store does not open, answers as well. An entry that cannot be read is not counted, as in the store; one with
+ * a date but another part missing is, because the sign-out removes it. Storage that cannot be read at all counts as none.
  */
 export function countLiveDrafts(userId: string, now: Date): number {
   if (userId === '') return 0;
