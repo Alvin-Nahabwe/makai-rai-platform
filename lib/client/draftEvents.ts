@@ -12,7 +12,7 @@ export function announceDraftRemoved(): void {
 }
 
 /** The draft store's own probe key (lib/client/drafts.ts), written and removed each time a store is opened. */
-const PROBE_KEY = `${DRAFT_KEY_PREFIX}probe`;
+export const PROBE_KEY = `${DRAFT_KEY_PREFIX}probe`;
 
 /**
  * Whether a storage event can be about a draft: a draft key, or a cleared storage (key null). The probe key and every other key

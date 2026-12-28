@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { signOut } from 'next-auth/react';
+import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { openDraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { Button } from '@/components/ui/Button';
@@ -62,6 +63,7 @@ export function SignOutEverywhere({ userId }: { userId: string }) {
     }, () => {
       openDraftStore(heldStorage())?.purgeAccount(userId);
       clearLastProjects(userId);
+      announceDraftRemoved();
     }));
   }
   return (

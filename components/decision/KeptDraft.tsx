@@ -7,6 +7,7 @@ import { openDraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { reportClientError } from '@/lib/client/reportClientError';
 import { SLOW_MS } from '@/lib/client/retrySafeWrite';
+import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 
 /**
  * Shows the answer this browser holds for a switched-off question (KeptDraftPanel). Storage is read after mount, and the
@@ -14,9 +15,9 @@ import { SLOW_MS } from '@/lib/client/retrySafeWrite';
  * - the panel shows when it arrives, or `unreadable` when the stored value is not a draft this page can read;
  * - `failed` shows, and the error watch is told, when the panel does not load or fails while it is made;
  * - `failed` also shows when nothing has arrived after `SLOW_MS`, until something does. Before that nothing shows.
- * With no draft, or no storage to read, nothing shows at all; nor does anything once the draft is deleted, here or in another tab.
+ * With no draft, or no storage to read, nothing shows at all. Once the draft is deleted, here or in another tab, a line says that it is gone.
  *
- * The two lines are status messages (WCAG 2.2, 4.1.3). A screen reader announces what is put into a status container that
+ * The lines are status messages (WCAG 2.2, 4.1.3). A screen reader announces what is put into a status container that
  * already stands in the page, so the container is always drawn, empty until then (workspace.css gives it no room). The panel
  * comes after it, not in it: it has its own heading, and the whole answer is not to be read aloud.
  */
@@ -31,7 +32,7 @@ export function KeptDraft(p: KeptDraftProps): ReactNode {
         if (store.read(p.draftKey, new Date())) return;
         deleted = true;
         clearTimeout(late);
-        setShown([]);
+        setShown([<p key="deleted">{STAGE_LIST_COPY.notKept}</p>]);
       });
       import('@/components/decision/KeptDraftPanel').then((m): [ReactNode?, ReactNode?] => {
         const made = m.keptDraftPanel(p, store, new Date());

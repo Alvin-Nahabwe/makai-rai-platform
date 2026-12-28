@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { signOut } from 'next-auth/react';
+import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { openDraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { clearLastProjects } from '@/lib/client/lastProject';
@@ -92,6 +93,7 @@ export function DeleteConfirm({ userId, onCancel }: { userId: string; onCancel: 
       // The account's drafts (its reason text) leave this device first (NFR-PRIV-06).
       openDraftStore(heldStorage())?.purgeAccount(userId);
       clearLastProjects(userId);
+      announceDraftRemoved();
       try {
         await signOut({ callbackUrl: '/login' });
       } catch {

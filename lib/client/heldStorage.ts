@@ -1,6 +1,4 @@
-import { DRAFT_KEY_PREFIX } from '@/lib/client/draftKeys';
-
-const PROBE_KEY = `${DRAFT_KEY_PREFIX}probe`;
+import { PROBE_KEY } from '@/lib/client/draftEvents';
 
 /**
  * The browser's localStorage for a caller that reads or deletes the drafts it holds: `openDraftStore(heldStorage())`. A browser

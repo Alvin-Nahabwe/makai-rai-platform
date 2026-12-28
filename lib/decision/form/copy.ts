@@ -130,7 +130,7 @@ export const DECISION_FORM_COPY = Object.freeze({
     /**
      * The way on, on a phone, in place of `next(<words>)`. Only about 12 characters
      * of the question's words fit there, so they are not shown. It is also the phrase
-     * `lib/project/copy.ts` nextLabel and `lib/question/list/copy.ts` next use to point to the next question.
+     * `lib/question/list/copy.ts` next uses to point to the next question.
      */
     nextQuestion: 'Next question',
     position: (n: number, of: number): string => `Question ${n} of ${of}`,

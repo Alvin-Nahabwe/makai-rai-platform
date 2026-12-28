@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { deciderLabel } from '@/lib/decision/copy';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
-import { isDraftValue, isStamped, keepsStoredDate, type StoredDecisionDraft } from '@/lib/question/draft';
+import { isDraftValue, isLinkOnly, isStamped, keepsStoredDate, type StoredDecisionDraft } from '@/lib/question/draft';
 import { KEPT_DRAFT_COPY as K } from '@/lib/question/kept/copy';
 import { stripBidiControls } from '@/lib/text/bidi';
 import type { DraftKey, DraftStore, StoredDraft } from '@/lib/client/drafts';
@@ -72,7 +72,7 @@ export function keptDraftPanel(p: KeptDraftProps, store: DraftStore | null, now:
   const v = kept.draft.value;
   // What was typed in the link boxes and not added. When that is all the person typed, the rest of the draft is the saved answer.
   const link = v.typedLink;
-  const alone = link?.alone === true;
+  const alone = isLinkOnly(kept.draft);
   const lines = [
     ...(alone ? [] : choices(kept.draft, v, p)),
     ...(link === undefined || link.url === '' ? [] : [K.linkTyped(stripBidiControls(link.url))]),

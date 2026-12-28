@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { afterSignIn, purgeDraftsAfterSignIn } from '@/app/(public)/login/LoginClient';
@@ -65,6 +66,23 @@ describe('what a full browser still holds', () => {
     const s = openDraftStore(heldStorage())!;
     expect(s.read(K('a'), NOW)).toBeNull();
     expect(s.read(K('b'), NOW)?.value).toBe('b typed this');
+  });
+});
+
+describe('who opens the draft store', () => {
+  const sources = ['app', 'components'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f}`))
+    .map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+
+  it('every page part that opens it reads a full browser too; the three that also write ask first whether it takes a draft', () => {
+    const plain = sources.filter(({ text }) => /openDraftStore\(\)/.test(text));
+    expect(plain.map(({ file }) => file).sort()).toEqual(['components/decision/DecisionForm.tsx', 'components/decision/StageQuestionList.tsx', 'components/findings/MitigationForm.tsx']);
+    for (const { file, text } of plain) expect(text, file).toContain('free ?? openDraftStore(heldStorage())');
+    expect(sources.filter(({ text }) => text.includes('openDraftStore(heldStorage())')).length).toBeGreaterThan(8);
+  });
+
+  it('every part that deletes an account\'s drafts says so to the rest of the page, but the list that shows them, which reads itself again', () => {
+    const silent = sources.filter(({ text }) => text.includes('.purgeAccount(') && !text.includes('announceDraftRemoved()'));
+    expect(silent.map(({ file }) => file)).toEqual(['components/decision/DraftsOnThisDevice.tsx']);
   });
 });
 

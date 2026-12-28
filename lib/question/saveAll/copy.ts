@@ -5,6 +5,13 @@
  */
 export const SAVE_ALL_NOT_KEPT_COPY = Object.freeze({
   unconfirmed: 'We could not confirm that this was saved.',
-  signedOut: 'Not saved. You have been signed out.',
-  notSaved: 'Not saved.',
+  // "This time": the answer may have been saved since, on its own page, which also takes it out of this browser.
+  signedOut: 'Not saved this time. You have been signed out.',
+  notSaved: 'Not saved this time.',
 });
+
+/**
+ * On a row whose draft was typed before the questions changed, after "Save all". "This time": an earlier Save whose reply
+ * was lost may have reached the server.
+ */
+export const SAVE_ALL_OPEN_FIRST = 'Not saved this time. The questions may have changed after you wrote this. Open the question, check your answer and save it there.';

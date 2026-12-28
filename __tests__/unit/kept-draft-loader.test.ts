@@ -84,7 +84,7 @@ describe('the kept answer\'s loader', () => {
     expect(await shown()).toMatch(PANEL);
   });
 
-  it('goes when the draft is deleted in another tab, and stays when another tab changes something else', async () => {
+  it('goes when the draft is deleted in another tab, which a line then says, and stays when another tab changes something else', async () => {
     const page = new EventTarget();
     vi.stubGlobal('window', page);
     const changed = (k: string) => page.dispatchEvent(Object.assign(new Event('storage'), { key: k }));
@@ -95,7 +95,7 @@ describe('the kept answer\'s loader', () => {
     expect(await shown()).toMatch(PANEL);
     openDraftStore()!.remove(key);
     changed('makrai.draft.v1:u1:o1:p1:q:Q-PP-13');
-    expect(await shown()).toBe(EMPTY);
+    expect(await shown()).toBe('<div role="status"><p>This browser no longer keeps your answer.</p></div>');
   });
 
   it('without one (none, another question\'s, or no storage), never asks for the panel', async () => {

@@ -47,7 +47,7 @@ export interface DecisionDraft {
    * what is stored has it: it is no part of the answer, and a save never sends it. `alone` when nothing else is unsaved: the rest
    * of the draft is then the saved answer, and a restore takes only the link.
    */
-  typedLink?: { url: string; label: string; alone?: true };
+  typedLink?: { url: string; label: string };
 }
 
 /**
@@ -224,7 +224,7 @@ const isSinceTyped = (v: unknown): boolean => {
 
 const isTypedLink = (v: unknown): boolean => {
   const l = v as Record<string, unknown> | null;
-  return typeof l === 'object' && l !== null && typeof l.url === 'string' && typeof l.label === 'string' && (l.alone === undefined || l.alone === true);
+  return typeof l === 'object' && l !== null && typeof l.url === 'string' && typeof l.label === 'string';
 };
 
 /**
@@ -252,27 +252,39 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
 export const linkIsTyped = (l: { url: string; label: string }): boolean => `${l.url}${l.label}`.trim() !== '';
 
 /** The answer as it is stored: with what the link boxes hold, or without a trace of them when they are empty. */
-export function withTypedLink(d: DecisionDraft, link: { url: string; label: string }, alone: boolean): DecisionDraft {
+export function withTypedLink(d: DecisionDraft, link: { url: string; label: string }): DecisionDraft {
   const rest = { ...d };
   delete rest.typedLink;
-  return linkIsTyped(link) ? { ...rest, typedLink: { url: link.url, label: link.label, ...(alone && { alone: true as const }) } } : rest;
+  return linkIsTyped(link) ? { ...rest, typedLink: link } : rest;
+}
+
+/**
+ * The draft with what the link boxes hold. While they hold something, the answer does not count as pressed: "Save all"
+ * would send it without the link, and remove both.
+ */
+export function recordWithLink(d: StoredDraft<DecisionDraft>, link: { url: string; label: string }): StoredDraft<DecisionDraft> {
+  return { ...d, value: withTypedLink(d.value, link), savePressedAt: linkIsTyped(link) ? null : d.savePressedAt };
 }
 
 /**
  * The stored record as this build writes it: marked as written by a build that keeps `dateChanged` current. Every write
  * of a decision draft goes through it (DecisionForm's `keep`, `draftHeldForGate`). Builds up to v0.11.0 write the outer
  * record anew with its five fields, so a write by one of them drops the mark, while the value, spread, keeps a
- * `dateChanged` it does not update.
+ * `dateChanged` it does not update. `linkOnly`: what the link boxes hold is all the person typed, and the answer in the
+ * record is the saved one. It is dropped the same way, because an earlier build's write can hold a typed answer.
  */
-export function stampDraft<V>(d: StoredDraft<V>): StampedDraft<V> {
-  return { ...d, dateChangedCurrent: true };
+export function stampDraft<V>(d: StoredDraft<V>, linkOnly = false): StampedDraft<V> {
+  return { ...d, dateChangedCurrent: true, ...(linkOnly && { linkOnly }) };
 }
 
 /**
  * A stored record with `stampDraft`'s mark. The store keeps it as written (lib/client/drafts.ts writes the record as JSON and
  * returns it as parsed), so the mark needs no change to the store; a record without it reads as unstamped.
  */
-export type StampedDraft<V> = StoredDraft<V> & { dateChangedCurrent?: true };
+export type StampedDraft<V> = StoredDraft<V> & { dateChangedCurrent?: true; linkOnly?: true };
+
+/** Whether a record the store returned holds only what was typed in the link boxes (`stampDraft`). */
+export const isLinkOnly = (found: StoredDraft<unknown>): boolean => (found as StampedDraft<unknown>).linkOnly === true;
 
 /** Whether a record the store returned carries `stampDraft`'s mark: anything but `true` there reads as no mark. */
 export function isStamped(found: StoredDraft<unknown>): boolean {

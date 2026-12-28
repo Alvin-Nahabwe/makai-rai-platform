@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
+import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { DRAFTS_COPY } from '@/lib/decision/drafts/copy';
@@ -39,10 +40,11 @@ export function DraftsOnThisDevice({ userId }: DraftsOnThisDeviceProps): ReactEl
 
   useEffect(() => {
     const s = openDraftStore(heldStorage());
-    // localStorage exists only in the browser, after hydration: a one-shot read on mount.
+    // localStorage exists only in the browser, after hydration: read on mount, and again when a draft is changed or deleted.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setStore(s);
     setItems(read(s));
+    return onDraftsChanged(() => setItems(read(s)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 

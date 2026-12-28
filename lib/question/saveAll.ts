@@ -4,7 +4,7 @@ import { formatTime } from '@/lib/format/dates';
 import { toSaveBody, unpressDraft, type DecisionDraft } from '@/lib/question/draft';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import { isOutOfDate, statusForOutcome } from '@/lib/question/saveOutcome';
-import { SAVE_ALL_NOT_KEPT_COPY } from '@/lib/question/saveAll/copy';
+import { SAVE_ALL_NOT_KEPT_COPY, SAVE_ALL_OPEN_FIRST } from '@/lib/question/saveAll/copy';
 import { resultSaved, type StageRow } from '@/lib/question/stageList';
 import type { DecisionVersionView } from '@/types/api';
 import type { CalendarDate, Stage } from '@/types/record';
@@ -58,7 +58,7 @@ export async function saveAll({ at, pressed, store, results, onResults, onDrafts
     const row = at.rows.find((r) => r.questionId === questionId);
     if (row === undefined) continue;
     if (d.value.contentSemver !== at.contentSemver) {
-      next.set(questionId, { id: 'OPEN_FIRST', text: STAGE_LIST_COPY.openFirst });
+      next.set(questionId, { id: 'OPEN_FIRST', text: SAVE_ALL_OPEN_FIRST });
       onResults(new Map(next));
       continue;
     }
@@ -69,7 +69,7 @@ export async function saveAll({ at, pressed, store, results, onResults, onDrafts
     );
     const status = statusForOutcome(outcome, { viewerId: at.viewerId, timeText: formatTime });
     const outOfDate = outcome.kind === 'rejected' && outcome.status === 422 && isOutOfDate(outcome.body.fields ?? []);
-    next.set(questionId, outOfDate ? { id: 'OPEN_FIRST', text: STAGE_LIST_COPY.openFirst } : { id: status.id, text: status.text });
+    next.set(questionId, outOfDate ? { id: 'OPEN_FIRST', text: SAVE_ALL_OPEN_FIRST } : { id: status.id, text: status.text });
     const key: DraftKey = { userId: at.viewerId, orgId: at.orgId, projectId: at.projectId, target: { kind: 'question', questionId } };
     if (status.id === 'M-03' || status.id === 'M-04') {
       store?.remove(key);

@@ -1,12 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { closeOpenedContexts } from './helpers/contexts';
 import { failOnDialog } from './helpers/dialogs';
-import { draftKeys, draftValues, openQuestion, openQuestionIn, saveViaApi, stagePath, waitForQuestionPage } from './helpers/session';
+import { draftKeys, draftValues, fixtureOrgSlug, openQuestion, openQuestionIn, saveViaApi, stagePath, waitForQuestionPage } from './helpers/session';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { DRAFTS_COPY } from '../lib/decision/drafts/copy';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { EVIDENCE_COPY } from '../lib/evidence/copy';
+import { FINDINGS_COPY } from '../lib/findings/copy';
+import { HOME_UNSAVED_COPY } from '../lib/home/unsaved/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
 
 /**
@@ -34,6 +36,40 @@ async function reloaded(page: Page): Promise<void> {
   await page.reload();
   await waitForQuestionPage(page);
 }
+const stored = async (page: Page): Promise<string> => (await draftValues(page)).join();
+const retry = (page: Page) => page.getByRole('button', { name: DECISION_FORM_COPY.retry, exact: true });
+/** Every save fails as with a lost connection; gives the request ids that were sent. */
+async function connectionLost(page: Page): Promise<string[]> {
+  const ids: string[] = [];
+  await page.route('**/decisions', (r) => { ids.push((r.request().postDataJSON() as { requestId: string }).requestId); return r.abort('failed'); });
+  return ids;
+}
+async function saveUnanswered(page: Page): Promise<void> {
+  await save(page).click();
+  await expect(form(page).getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
+}
+/** Deletes the drafts on this page, by a sign-out that the network then refuses. */
+async function deletedByRefusedSignOut(page: Page): Promise<void> {
+  await page.route('**/api/auth/signout', (r) => r.abort('failed'));
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: DRAFTS_COPY.signOut.deleteAndSignOut }).click();
+  await expect(form(page)).toContainText(DECISION_FORM_COPY.draftGone);
+}
+const deleteInAnotherTab = async (page: Page): Promise<void> => {
+  const other = await page.context().newPage();
+  await other.goto('/account');
+  await other.locator('#drafts-on-this-device').getByRole('button', { name: DRAFTS_COPY.list.deleteAll }).click();
+  await other.close();
+};
+/** Really full: chunks until the browser refuses, down to one character. */
+async function fillStorage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    let i = 0;
+    for (let size = 1 << 20; size >= 1; size = Math.floor(size / 2)) {
+      try { for (;;) { localStorage.setItem(`fill-${i}`, 'x'.repeat(size)); i += 1; } } catch { /* full for this size */ }
+    }
+  });
+}
 /** The next save says that this page is of an earlier version of the questions, as after a release. */
 async function outOfDateOnce(page: Page): Promise<void> {
   await page.route('**/decisions', (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), contentSemver: '0.0.0-earlier' }) }), { times: 1 });
@@ -50,15 +86,15 @@ test('a draft deleted in another tab: the form stops saying that the text is kep
   const other = await page.context().newPage();
   await other.goto('/account');
   await other.locator('#drafts-on-this-device').getByRole('button', { name: DRAFTS_COPY.list.deleteAll }).click();
-  await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
+  // This page takes no save, so the summary says to copy the text, and the line beside Save does not say to save it.
+  await expect(summary).toContainText(DECISION_OUTCOME_COPY.outOfDateCopyFirst);
+  await expect(line(page)).not.toContainText(DECISION_FORM_COPY.draftGone);
   await expect(line(page)).not.toContainText(DECISION_FORM_COPY.unsaved);
   await expect(form(page)).not.toContainText('Your text is kept');
-  await expect(summary).toContainText(DECISION_OUTCOME_COPY.outOfDateCopyFirst);
   await expect(reason(page)).toHaveValue('Typed in the first tab');
   // The deletion stands until the person types again.
   expect(await draftKeys(page)).toEqual([]);
   await reason(page).fill('Typed in the first tab, and again');
-  await expect(line(page)).not.toContainText(DECISION_FORM_COPY.draftGone);
   await expect(summary.locator('> p')).toHaveText('There is a problem with this decision. Your text is kept.');
   expect((await draftValues(page)).join()).toContain('and again');
   await other.close();
@@ -95,13 +131,7 @@ test('"Delete them and sign out" when the sign-out is refused: the form and the 
 test('a browser whose storage filled up: a kept answer comes back, and the form says when it can no longer keep it', async ({ page, baseURL }) => {
   await openQuestion(page, 'assessor', Q, baseURL!);
   await typeReason(page, 'Kept before the storage filled');
-  // Really full: chunks until the browser refuses, down to one character.
-  await page.evaluate(() => {
-    let i = 0;
-    for (let size = 1 << 20; size >= 1; size = Math.floor(size / 2)) {
-      try { for (;;) { localStorage.setItem(`fill-${i}`, 'x'.repeat(size)); i += 1; } } catch { /* full for this size */ }
-    }
-  });
+  await fillStorage(page);
   expect(await page.evaluate(() => { try { localStorage.setItem('makrai.draft.v1:probe', '1'); return 'kept'; } catch { return 'refused'; } })).toBe('refused');
   await reloaded(page);
   await expect(reason(page)).toHaveValue('Kept before the storage filled');
@@ -182,7 +212,196 @@ test('"Save all" with the drafts deleted in another tab while signed out: the ro
   const other = await page.context().newPage();
   await other.goto('/account');
   await other.locator('#drafts-on-this-device').getByRole('button', { name: DRAFTS_COPY.list.deleteAll }).click();
-  await expect(list).toContainText(`Not saved. You have been signed out. ${STAGE_LIST_COPY.notKept}`);
+  await expect(list).toContainText(`Not saved this time. You have been signed out. ${STAGE_LIST_COPY.notKept}`);
   await expect(list).not.toContainText('kept in this browser');
   await other.close();
+});
+
+test('a web address typed here does not take the place of an answer that another tab keeps', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await waitForQuestionPage(other);
+  await typeReason(other, 'A long answer in the other tab');
+  await other.close();
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill(LINK);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
+  expect(await stored(page)).toContain('A long answer in the other tab');
+  await address(page).fill('');
+  await expect(line(page)).not.toContainText(DECISION_FORM_COPY.draftGone);
+  expect(await stored(page)).toContain('A long answer in the other tab');
+});
+
+test('only a web address typed, deleted in another tab and then cleared: nothing says that text is kept', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill(LINK);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.unsaved);
+  await deleteInAnotherTab(page);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
+  await address(page).fill('');
+  await expect(line(page)).not.toContainText(DECISION_FORM_COPY.draftGone);
+  await expect(line(page)).not.toContainText(DECISION_FORM_COPY.unsaved);
+  expect(await draftKeys(page)).toEqual([]);
+});
+
+test('an answer deleted while it waits for the connection is not sent, nor kept again, when the connection returns', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Deleted before the connection came back');
+  const sent = await connectionLost(page);
+  await saveUnanswered(page);
+  expect(sent).toHaveLength(1);
+  await deletedByRefusedSignOut(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(500);   // nothing may happen: there is no event to wait for
+  expect(sent).toHaveLength(1);
+  expect(await draftKeys(page)).toEqual([]);
+  // The person can still send it.
+  await retry(page).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toBe(sent[0]);
+});
+
+test('a file that finishes uploading after the drafts were deleted does not put the text back', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Deleted while a file uploads');
+  let finish = (): void => {};
+  const held = new Promise<void>((r) => { finish = r; });
+  await page.route('**/evidence', async (r) => { await held; await r.continue(); });
+  await page.locator('input[type="file"]').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n') });
+  await expect.poll(() => stored(page)).toContain('plan.pdf');
+  await deletedByRefusedSignOut(page);
+  const done = page.waitForResponse('**/evidence');
+  finish();
+  expect((await done).status()).toBe(201);
+  await expect(form(page).getByRole('button', { name: /Remove/ })).toHaveCount(1);
+  expect(await draftKeys(page)).toEqual([]);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.draftGone);
+});
+
+test('the connection returns while a web address waits in the box: the answer is not sent without it', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Waits with a link');
+  const sent = await connectionLost(page);
+  await saveUnanswered(page);
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill(LINK);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(500);   // nothing may happen: there is no event to wait for
+  expect(sent).toHaveLength(1);
+  await expect(address(page)).toHaveValue(LINK);
+  // While the box holds an address, the answer is not one that "Save all" may send; once it is empty, the press counts again.
+  await address(page).fill('');
+  await reloaded(page);
+  await expect(retry(page)).toBeVisible();
+  await retry(page).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toBe(sent[0]);
+});
+
+test('a name typed for a link, with no address, is still there after the answer is saved', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Saved beside a half-typed link');
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await linkName(page).fill('Labelling guide');
+  const url = page.url();
+  await save(page).click();
+  await expect(line(page).getByRole('status')).toContainText('Saved');
+  expect(page.url()).toBe(url);
+  await expect(linkName(page)).toHaveValue('Labelling guide');
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.unsaved);
+  await reloaded(page);
+  await expect(linkName(page)).toHaveValue('Labelling guide');
+  await expect(reason(page)).toHaveValue('Saved beside a half-typed link');
+  await expect(page.locator('[data-region="conflict"]')).toHaveCount(0);
+});
+
+test('a save that waited for a link and got no reply is sent again under the same request after a reload', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Saved with the link');
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill(LINK);
+  let go = (): void => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/evidence', async (r) => { await held; await r.continue(); });
+  const sent = await connectionLost(page);
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLink, exact: true }).click();
+  await save(page).click();
+  await expect(form(page).locator('[data-upload-wait]')).toBeVisible();
+  go();
+  await expect(form(page).getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
+  await reloaded(page);
+  await retry(page).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toBe(sent[0]);
+});
+
+test('an answer typed in an earlier build over a kept web address comes back with it', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await page.getByRole('button', { name: EVIDENCE_COPY.addLinkToggle }).click();
+  await address(page).fill(LINK);
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.unsaved);
+  // An earlier build writes the record's five fields anew and spreads the value it read.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('makrai.draft.v1:') && x.includes(':q:'))!;
+    const { baseVersionNumber, value, savedAt, savePressedAt, retry: id } = JSON.parse(localStorage.getItem(k)!);
+    localStorage.setItem(k, JSON.stringify({ baseVersionNumber, value: { ...value, status: 'done', reason: 'Typed in the earlier build' }, savedAt, savePressedAt, retry: id }));
+  });
+  await reloaded(page);
+  await expect(reason(page)).toHaveValue('Typed in the earlier build');
+  await expect(address(page)).toHaveValue(LINK);
+  await address(page).fill('');
+  expect(await stored(page)).toContain('Typed in the earlier build');
+});
+
+test('out of date in a browser that keeps nothing: the form says to copy the text, and does not also say to save it', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Full.', 'QuotaExceededError'); }; });
+  await page.getByRole('radio', { name: 'Done', exact: true }).check();
+  await reason(page).fill('Nowhere but here');
+  await expect(line(page)).toContainText(DECISION_FORM_COPY.noStorage);
+  await outOfDateOnce(page);
+  await save(page).click();
+  await expect(form(page).locator('[data-error-summary]')).toContainText(DECISION_OUTCOME_COPY.outOfDateCopyFirst);
+  await expect(line(page)).not.toContainText(DECISION_FORM_COPY.noStorage);
+});
+
+test('the list of kept answers on the account page and the line on Home follow a deletion in another tab', async ({ page, baseURL }) => {
+  await openQuestion(page, 'assessor', Q, baseURL!);
+  await typeReason(page, 'Counted, then deleted');
+  const home = await page.context().newPage();
+  await home.goto('/');
+  await expect(home.locator('.home-unsaved')).toHaveText(HOME_UNSAVED_COPY.unsaved(1));
+  const account = await page.context().newPage();
+  await account.goto('/account');
+  const list = account.locator('#drafts-on-this-device');
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await deleteInAnotherTab(page);
+  await expect(list.getByRole('listitem')).toHaveCount(0);
+  await expect(home.locator('.home-unsaved')).toHaveCount(0);
+  await Promise.all([home.close(), account.close()]);
+});
+
+test('the mitigation form: a full browser gives back what it kept, and a deletion in another tab is said', async ({ page, baseURL }) => {
+  const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
+  const base = `/orgs/${fixtureOrgSlug()}/projects/${projectId}/findings`;
+  const raised = await page.request.post(`/api/v1${base}`, { data: {
+    requestId: crypto.randomUUID(), stage: 'pre-processing', title: 'Labels disagree', description: 'Two annotators label the same record differently.',
+    riskArea: null, questionId: null, decisionVersionId: null,
+  } });
+  expect(raised.status()).toBe(201);
+  await page.goto(`${base}/${((await raised.json()) as { id: string }).id}`);
+  const MF = FINDINGS_COPY.mitigationForm;
+  await page.getByRole('button', { name: FINDINGS_COPY.finding.addMitigation }).click();
+  const mitigation = page.locator('form.finding-form', { has: page.getByRole('heading', { name: MF.addHeading }) });
+  await mitigation.getByLabel(MF.what).fill('Relabel the disputed records.');
+  await expect(mitigation).toContainText(MF.unsaved(false));
+  await fillStorage(page);
+  await page.reload();
+  await expect(mitigation.getByLabel(MF.what)).toHaveValue('Relabel the disputed records.');
+  await deleteInAnotherTab(page);
+  await expect(mitigation).toContainText(DECISION_FORM_COPY.draftGone);
+  await expect(mitigation).not.toContainText(MF.unsaved(false));
+  await expect(mitigation.getByLabel(MF.what)).toHaveValue('Relabel the disputed records.');
 });

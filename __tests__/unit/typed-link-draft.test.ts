@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDraftValue, restoreDraft, toSaveBody, withTypedLink, type DecisionDraft } from '@/lib/question/draft';
+import { isDraftValue, isLinkOnly, restoreDraft, stampDraft, toSaveBody, withTypedLink, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 
 /** A web address typed in the evidence block and not added: the draft holds it, and a save never sends it. */
@@ -12,30 +12,36 @@ const DATA = { orgSlug: 'o', projectId: 'p', stage: 'pre-processing', question: 
 
 describe('a web address typed and not added', () => {
   it('goes into the draft, with its name, and comes back from it', () => {
-    const kept = withTypedLink(VALUE, LINK, false);
+    const kept = withTypedLink(VALUE, LINK);
     expect(kept.typedLink).toEqual(LINK);
     expect(isDraftValue(JSON.parse(JSON.stringify(kept)))).toBe(true);
     expect(restoreDraft(kept, DATA, null, true)?.typedLink).toEqual(LINK);
   });
 
   it('says when it is all the person typed', () => {
-    expect(withTypedLink(VALUE, LINK, true).typedLink).toEqual({ ...LINK, alone: true });
-    expect(isDraftValue(withTypedLink(VALUE, LINK, true))).toBe(true);
+    const record = { baseVersionNumber: null, value: withTypedLink(VALUE, LINK), savedAt: '2026-11-02T08:00:00.000Z', savePressedAt: null, retry: { requestId: null, sentBody: null } };
+    expect(isLinkOnly(stampDraft(record, true))).toBe(true);
+    expect(isLinkOnly(stampDraft(record))).toBe(false);
+    // An earlier build writes the five fields anew, perhaps with an answer typed there: the mark goes, the link stays.
+    const { baseVersionNumber, value, savedAt, savePressedAt, retry } = stampDraft(record, true);
+    const rewritten = { baseVersionNumber, value: { ...value, reason: 'Typed there' }, savedAt, savePressedAt, retry };
+    expect(isLinkOnly(rewritten)).toBe(false);
+    expect(rewritten.value.typedLink).toEqual(LINK);
   });
 
   it('leaves no trace once the boxes are empty, spaces included', () => {
-    expect(withTypedLink(withTypedLink(VALUE, LINK, false), { url: ' ', label: '' }, false)).toEqual(VALUE);
-    expect(withTypedLink(VALUE, { url: '', label: 'Guide' }, false).typedLink).toEqual({ url: '', label: 'Guide' });
+    expect(withTypedLink(withTypedLink(VALUE, LINK), { url: ' ', label: '' })).toEqual(VALUE);
+    expect(withTypedLink(VALUE, { url: '', label: 'Guide' }).typedLink).toEqual({ url: '', label: 'Guide' });
   });
 
   it('is never sent with a save', () => {
     const data = { stage: 'pre-processing' as const, question: { id: 'Q-PP-01', type: 'likert-5' as const } };
-    expect(toSaveBody(withTypedLink(VALUE, LINK, false), data, null)).toEqual(toSaveBody(VALUE, data, null));
+    expect(toSaveBody(withTypedLink(VALUE, LINK), data, null)).toEqual(toSaveBody(VALUE, data, null));
   });
 
   it('a draft of an earlier build, without one, is still a draft; one with a broken one is not', () => {
     expect(isDraftValue(VALUE)).toBe(true);
-    for (const typedLink of [null, 'https://example.org', { url: 1, label: '' }, { url: 'x' }, { ...LINK, alone: 'yes' }]) {
+    for (const typedLink of [null, 'https://example.org', { url: 1, label: '' }, { url: 'x' }]) {
       expect(isDraftValue({ ...VALUE, typedLink }), JSON.stringify(typedLink)).toBe(false);
     }
   });

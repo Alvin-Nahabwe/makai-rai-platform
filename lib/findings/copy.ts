@@ -478,6 +478,8 @@ export const FINDINGS_COPY = Object.freeze({
       ? 'Not saved yet.'
       : 'Not saved yet. Your text is kept in this browser for up to 7 days. Signing out here, or another person signing in on this browser, removes it.'),
     cannotKeep: 'This browser cannot keep drafts. Save before leaving this page.',
+    /** The kept draft was deleted while the form was open. */
+    draftGone: 'This browser no longer keeps a copy of your text. Save before you leave this page.',
     retry: 'Retry',
   }),
 });

@@ -11,6 +11,7 @@ import { LocalTime } from '@/components/ui/LocalTime';
 import { Select } from '@/components/ui/Select';
 import { FieldError as KitFieldError } from '@/components/ui/TextInput';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
@@ -137,7 +138,10 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   // How many saves were refused for an address typed and never added: the evidence block opens its link form and says so at the box.
   const [linkRefusals, setLinkRefusals] = useState(0);
   const [notUploaded, setNotUploaded] = useState<string[]>([]);
-  const [cannotKeep, setCannotKeep] = useState(false);
+  const [refused, setRefused] = useState(false);
+  // The kept draft was deleted, in another tab or on this page; the next edit keeps one again.
+  const [gone, setGone] = useState(false);
+  const cannotKeep = refused || gone;
   const [controlNotice, setControlNotice] = useState<AddFormNotice | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -177,7 +181,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       setValue(added.value); setControlNotice(added.notice); setDirty(true); setNotUploaded(r.value.uploading);
       retry.current = r.retry; savePressedAt.current = r.savePressedAt;
       if (r.conflict !== null) setConflict(r.conflict);
-    } else if (free === null) setCannotKeep(true);
+    } else if (free === null) setRefused(true);
     restored.current = true;
   }, [key, p.base, p.initialControl, p.controls]);
 
@@ -186,8 +190,13 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     const kept = writeMitigationDraft(store.current, key, {
       restored: restored.current, dirty, conflict, base, value, upload, savePressedAt: savePressedAt.current, retry: retry.current, now: new Date(),
     });
-    if (kept !== null) setCannotKeep(!kept);
+    if (kept !== null) { setRefused(!kept); setGone(false); }
   }, [value, dirty, key, base, upload, conflict]);
+
+  useEffect(() => {
+    if (!dirty || refused) return;
+    return onDraftsChanged(() => { if (!store.current?.read(key, new Date())) setGone(true); });
+  }, [dirty, refused, key]);
 
   useEffect(() => {
     if (focusAlert > 0) alertBox.current?.focus();
@@ -213,7 +222,8 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       retry.current = next.state;
       // The id is written to the draft before the send, so a reload after a timeout retries under the same id (UX-27).
       if (store.current !== null && dirty) {
-        setCannotKeep(!store.current.write(key, { baseVersionNumber: usingBase?.versionNumber ?? null, value: { ...value, uploading: [...upload.uploading, ...upload.failed] },
+        setGone(false);
+        setRefused(!store.current.write(key, { baseVersionNumber: usingBase?.versionNumber ?? null, value: { ...value, uploading: [...upload.uploading, ...upload.failed] },
           savedAt: new Date().toISOString(), savePressedAt: savePressedAt.current, retry: retry.current }));
       }
       const url = `/api/v1/orgs/${encodeURIComponent(p.orgSlug)}/projects/${encodeURIComponent(p.projectId)}/findings/${encodeURIComponent(p.findingId)}/mitigations${usingBase === null ? '' : `/${encodeURIComponent(usingBase.mitigationId)}`}`;
@@ -402,7 +412,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         {/* Not beside a line that says the change may be saved, nor while a save is out or a Retry shows: that line says what is known. */}
         {dirty && !busy && !alert?.retry && !alert?.maybeSaved ? <span className="finding-unsaved">{MF.unsaved(cannotKeep)}</span> : null}
       </div>
-      {cannotKeep ? <p>{MF.cannotKeep}</p> : null}
+      {cannotKeep ? <p>{gone ? MF.draftGone : MF.cannotKeep}</p> : null}
       {alert === null ? null : (
         <p role="alert" className="finding-alert" ref={alertBox} tabIndex={-1}>
           <span key={answers}><FailureText text={alert.text} name={alert.name} /></span>

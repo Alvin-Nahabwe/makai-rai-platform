@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDraftStore, type DraftKey } from '@/lib/client/drafts';
 import { rowResult, saveAll, type DeviceDraft, type SendResults } from '@/lib/question/saveAll';
-import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
+import { SAVE_ALL_OPEN_FIRST } from '@/lib/question/saveAll/copy';
 import type { StageRow } from '@/lib/question/stageList';
 
 /** "Save all n now" (UX-27): what each reply does to the row's line, to the draft in this browser and to the button. */
@@ -64,14 +64,14 @@ describe('Save all', () => {
 
   it('a stage page opened before the questions changed: the server refuses the save, and the row says what to do', async () => {
     const r = await send(json(422, { code: 'validation_failed', error: 'x', fields: [{ field: 'contentSemver', message: 'This page is out of date. Reload it and try again.' }] }));
-    expect(r.line).toEqual({ id: 'OPEN_FIRST', text: STAGE_LIST_COPY.openFirst });
+    expect(r.line).toEqual({ id: 'OPEN_FIRST', text: SAVE_ALL_OPEN_FIRST });
     expect(r.kept?.value).toMatchObject({ reason: 'Typed' });
   });
 
   it('a refusal of another field is not taken for a page that is out of date', async () => {
     const r = await send(json(422, { code: 'validation_failed', error: 'x', fields: [{ field: 'reason', message: 'Write a reason.' }] }));
     expect(r.line?.id).not.toBe('OPEN_FIRST');
-    expect(r.line?.text).not.toContain(STAGE_LIST_COPY.openFirst);
+    expect(r.line?.text).not.toContain(SAVE_ALL_OPEN_FIRST);
   });
 
   it('a saved answer leaves neither the row nor this browser with a draft', async () => {
@@ -93,7 +93,7 @@ describe('a row\'s "Save all" line once this browser no longer holds its answer'
   const GONE = 'This browser no longer keeps your answer.';
   it.each([
     ['M-05', 'We could not confirm that this was saved.'], ['M-06', 'We could not confirm that this was saved.'], ['M-07', 'We could not confirm that this was saved.'],
-    ['M-08', 'Not saved. You have been signed out.'], ['M-10', 'Not saved.'], ['M-11', 'Not saved.'], ['OPEN_FIRST', 'Not saved.'],
+    ['M-08', 'Not saved this time. You have been signed out.'], ['M-10', 'Not saved this time.'], ['M-11', 'Not saved this time.'], ['OPEN_FIRST', 'Not saved this time.'],
   ])('%s says so, and nothing about a kept text or a next step with it', (id, first) => {
     expect(rowResult({ id, text: 'Your text is kept in this browser.' }, false)).toBe(`${first} ${GONE}`);
     expect(rowResult({ id, text: 'Your text is kept in this browser.' }, true)).toBe('Your text is kept in this browser.');
