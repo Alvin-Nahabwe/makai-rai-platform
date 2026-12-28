@@ -9,6 +9,7 @@ import {
 } from '@/components/legal/AcceptancesForm';
 import { PASSWORD_MIN_LENGTH, validatePassword, validateString } from '@/lib/validate';
 import type { AcceptedKind, LegalTextVersion } from '@/types/legal';
+import { DRAFT_KEY_PREFIX, removeKeys } from '@/lib/client/draftKeys';
 import { useHydrated } from '@/lib/client/useHydrated';
 import { INVITATION_COPY } from '@/lib/invitations/copy';
 import { showInvitationStep, type InvitationStep } from './invitationStep';
@@ -70,11 +71,18 @@ async function loadSignIn(): ReturnType<LoadSignIn> {
  * continue." with its link, so no rejection escapes the send. A refused sign-in is read from `error`, as S-01 reads it:
  * the library answers `ok: true` with an `error` when the credentials are refused (node_modules/next-auth/react.js,
  * `signIn` with `redirect: false`). The kind of a rejection is reported, never its message or the password.
+ *
+ * Once the sign-in has worked, every draft in this browser is removed without a question (NFR-PRIV-06, UX-26): the published
+ * privacy notice says that another person's sign-in deletes them, and an account made a moment ago has none of its own.
  */
 export async function signInAfterCreated(email: string, password: string, load: LoadSignIn = loadSignIn): Promise<boolean> {
   return load()
     .then(({ signIn }) => signIn('credentials', { email, password, redirect: false }))
-    .then((r) => r?.ok === true && !r.error, (err: unknown) => {
+    .then((r) => {
+      if (r?.ok !== true || r.error) return false;
+      removeKeys(DRAFT_KEY_PREFIX);
+      return true;
+    }, (err: unknown) => {
       console.warn('invitation: the sign-in after account creation was rejected', err instanceof Error ? err.name : typeof err);
       return false;
     });

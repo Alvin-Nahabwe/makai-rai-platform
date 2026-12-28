@@ -113,7 +113,7 @@ export function ChangePasswordForm({ forced }: { forced: boolean }) {
     if (next.kind === 'done') {
       // This browser is signed out after a change, and the person signs straight back in as the same account.
       // The drafts belong to that account, so they are kept here, unlike the other person-started sign-outs. If another
-      // account signs in next on this device's sign-in page, `purgeOtherAccounts` clears them (NFR-PRIV-06).
+      // account signs in next on this device, that sign-in clears them (NFR-PRIV-06).
       try {
         await signOut({ callbackUrl: '/login?passwordChanged=1' });
       } catch {

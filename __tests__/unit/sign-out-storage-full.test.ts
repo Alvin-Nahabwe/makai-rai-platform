@@ -49,7 +49,7 @@ it('one draft the browser refuses to remove does not keep the account\'s other d
   const { sweepAccountDrafts } = await import('@/lib/client/signOutClearingDrafts');
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   sweepAccountDrafts('u-1');
-  expect(warn.mock.calls).toEqual([['A draft or last-project key could not be removed at sign-out.']]);
+  expect(warn.mock.calls).toEqual([['A draft or last-project key could not be removed.']]);
   warn.mockRestore();
   expect([...keys.keys()]).toEqual(['makrai.draft.v1:u-1:o:p:q:Q-PP-01', 'makrai.draft.v1:u-2:o:p:q:Q-PP-01']);
 });

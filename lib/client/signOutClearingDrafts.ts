@@ -1,5 +1,5 @@
 import { signOut } from 'next-auth/react';
-import { DRAFT_KEY_PREFIX, storageKeys } from '@/lib/client/draftKeys';
+import { DRAFT_KEY_PREFIX, removeKeys } from '@/lib/client/draftKeys';
 
 /** `DRAFT_PREFIX` of lib/client/drafts.ts, kept in lib/client/draftKeys.ts so the store stays out of the page (a test pins the two equal). */
 export { DRAFT_KEY_PREFIX };
@@ -11,36 +11,17 @@ export { DRAFT_KEY_PREFIX };
 export const LAST_PROJECT_KEY_PREFIX = 'makrai:last-project:';
 
 /**
- * Removes every localStorage key that starts with `mine`, each on its own: one that the browser lists but refuses to remove
- * stays on this device and does not keep the others. That is said once per key, in fixed words, because a leftover key keeps
- * ids of this person's work, and a draft's text, on this device.
- *
- * Where the keys cannot be listed nothing is removed. If they can be listed later, another account's sign-in on the sign-in
- * page removes the drafts (purgeOtherAccounts); a sign-in from the invitation page does not. The next person's first project
- * page removes the last-project keys (rememberLastProject).
- */
-function sweep(mine: string): void {
-  for (const k of storageKeys(mine)) {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      console.warn('A draft or last-project key could not be removed at sign-out.');
-    }
-  }
-}
-
-/**
  * Removes this account's draft keys directly: the store's own `purgeAccount` without the store. Used when the store's chunk
  * cannot load, or loads and cannot open (its probe write refused), and by the sidebar's warning (SignOutWithDraftsGuard),
  * whose pages do not load the store.
  */
 export function sweepAccountDrafts(userId: string): void {
-  if (userId !== '') sweep(`${DRAFT_KEY_PREFIX}${userId}:`);
+  if (userId !== '') removeKeys(`${DRAFT_KEY_PREFIX}${userId}:`);
 }
 
 /** Removes this person's last-project keys (`makrai:last-project:<userId>:…`), as lib/client/lastProject.ts's clearLastProjects does. */
 function sweepLastProjects(userId: string): void {
-  if (userId !== '') sweep(`${LAST_PROJECT_KEY_PREFIX}${userId}:`);
+  if (userId !== '') removeKeys(`${LAST_PROJECT_KEY_PREFIX}${userId}:`);
 }
 
 /** How long the sign-out request may take before the press says the person is still signed in (SRS 7.4.1's 30 s). */
@@ -119,8 +100,7 @@ export async function signOutClearingDrafts(userId: string, callbackUrl: string)
     else store.purgeAccount(userId);
   } catch {
     // The sign-out must not depend on a chunk load, nor wait on one that hangs. No later sign-in is
-    // sure to remove these drafts (the same account keeps its own; the invitation page's sign-in purges nothing), so they
-    // are removed here without the store.
+    // sure to remove these drafts (the same account keeps its own), so they are removed here without the store.
     console.warn('Draft store unavailable at sign-out; drafts were removed directly.');
     sweepAccountDrafts(userId);
   }
