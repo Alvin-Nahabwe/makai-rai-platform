@@ -284,9 +284,9 @@ describe('Sign out from the frame: S-05\'s press, after M-41 when this device ho
     expect(readFileSync('components/legal/AcceptancesForm.tsx', 'utf8')).not.toMatch(/export function signOutPress/);
   });
 
-  it('A-1: the drafts of this account are counted by their keys alone, without the draft store, and another account\'s are not', () => {
+  it('A-1: the drafts of this account are counted without the draft store, and another account\'s are not', () => {
     const keys = ['makrai.draft.v1:u1:o:p:q:Q-1', 'makrai.draft.v1:u1:o:p:m:f:new', 'makrai.draft.v1:u10:o:p:q:Q-1', 'makrai.draft.v1:u2:o:p:q:Q-1', 'theme'];
-    vi.stubGlobal('localStorage', { length: keys.length, key: (i: number) => keys[i] ?? null });
+    vi.stubGlobal('localStorage', { length: keys.length, key: (i: number) => keys[i] ?? null, getItem: () => JSON.stringify({ savedAt: new Date().toISOString() }) });
     expect(countAccountDrafts('u1')).toBe(2);
     expect(countAccountDrafts('u2')).toBe(1);
     expect(countAccountDrafts('')).toBe(0);

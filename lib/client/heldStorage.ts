@@ -9,18 +9,17 @@ import { PROBE_KEY } from '@/lib/client/draftEvents';
  */
 export function heldStorage(): Storage | null {
   try {
-    if (typeof localStorage === 'undefined') return null;
     const s = localStorage;
     return {
       get length() { return s.length; },
       key: (i) => s.key(i),
       getItem: (k) => s.getItem(k),
       setItem: (k, v) => { if (k !== PROBE_KEY) s.setItem(k, v); },
-      removeItem: (k) => { if (k !== PROBE_KEY) s.removeItem(k); },
+      removeItem: (k) => { s.removeItem(k); },
       clear: () => { s.clear(); },
     };
   } catch {
-    // Reading the property throws where site data is blocked: nothing can be held there.
+    // Reading the property throws where site data is blocked, and where there is no browser: nothing can be held there.
     return null;
   }
 }
