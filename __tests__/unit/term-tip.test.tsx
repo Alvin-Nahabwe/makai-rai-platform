@@ -99,7 +99,9 @@ describe('TermTip', () => {
   });
 
   it('a 24px target, colour roles only, the focus ring left to the global rule', () => {
-    const css = readFileSync('components/ui/TermTip.css', 'utf8');
+    // The tip's own block of the shell's sheet.
+    const sheet = readFileSync('components/layout/shell.css', 'utf8');
+    const css = sheet.slice(sheet.indexOf('/* Moved from components/ui/TermTip.css'), sheet.indexOf("/* ── Print: the page's content only"));
     expect(css).toMatch(/\.ui-term-tip__button \{[^}]*inline-size: var\(--target-min\);[^}]*block-size: var\(--target-min\);/);
     expect(css).not.toMatch(/outline: none|outline: 0/);
     expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
