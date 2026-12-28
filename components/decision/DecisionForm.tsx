@@ -545,12 +545,13 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   // The copy this form speaks of can be deleted, or replaced, while the form is open: in another tab, or on this page by "Delete them
   // and sign out" when the sign-out is refused. The form then stops saying that it is kept. The deletion stands until the next edit or
-  // press (`deleted`), so a Save that waited for a file or a link no longer waits.
+  // press (`deleted`), so a Save that waited for a file or a link no longer waits, and nothing is left to send by itself.
   useEffect(() => onDraftsChanged(() => {
     if (own.current === null || store.current?.read(key, new Date())?.savedAt === own.current.savedAt) return;
     own.current = null;
     deleted.current = true;
     hold(false);
+    pendingAuto.current = null;
     setDraftSavedAt(null);
     setNotKept('deleted');
     // For this question's key only: the page gives the form a key per question.
@@ -848,8 +849,9 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       if (nav.kind === 'go') router.push(nav.href); else router.refresh();
       return;
     }
-    // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself.
-    if (outcome.kind === 'not_saved' && !auto) pendingAuto.current = { state: id.state, omitted };
+    // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself or once
+    // the draft was deleted.
+    if (outcome.kind === 'not_saved' && !auto && !deleted.current) pendingAuto.current = { state: id.state, omitted };
     if (outcome.kind === 'rejected' && outcome.status !== 401) {
       // A refusal reached the server and was answered: the answer was not pressed into a pending save, so S-11 and a
       // reload do not offer it as one. After request_id_reused the next press must not send the same id (UX-27).
@@ -894,7 +896,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       const pending = pendingAuto.current;
       // Not while a pressed Save waits for a file or a link: that Save is the newer answer, and it disarms this one when it is sent.
       // Nor while the link boxes hold something never added, which the answer would go without. A link on its way joins the form when it is in.
-      if (pending === null || sending.current || deleted.current || waitingNow.current || (linkIsTyped(latest.current.link) && !linkAdding.current)) return;
+      if (pending === null || sending.current || waitingNow.current || (linkIsTyped(latest.current.link) && !linkAdding.current)) return;
       pendingAuto.current = null;
       const { value: v, base: b } = latest.current;
       const body = toSaveBody(v, data, b) as unknown as Record<string, unknown>;
