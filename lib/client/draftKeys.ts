@@ -39,6 +39,25 @@ export function storageKeys(prefix: string): string[] {
   return keys;
 }
 
+/**
+ * Removes every localStorage key that starts with `prefix`, each on its own: one that the browser lists but refuses to remove
+ * stays on this device and does not keep the others. That is said once per key, in fixed words, because a leftover key keeps
+ * ids of a person's work, and a draft's text, on this device.
+ *
+ * Where the keys cannot be listed nothing is removed. If they can be listed later, another account's sign-in removes the
+ * drafts (S-01's purgeOtherAccounts, S-04's signInAfterCreated), and that person's first project page the last-project keys
+ * (rememberLastProject).
+ */
+export function removeKeys(prefix: string): void {
+  for (const k of storageKeys(prefix)) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      console.warn('A draft or last-project key could not be removed.');
+    }
+  }
+}
+
 function isLive(key: string): boolean {
   try {
     return Date.now() - Date.parse((JSON.parse(localStorage.getItem(key) ?? '') as { savedAt: string }).savedAt) <= KEPT_MS;

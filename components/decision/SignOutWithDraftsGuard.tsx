@@ -51,8 +51,7 @@ export const m41 = (n: number): string => DRAFTS_COPY.signOut.warning(n);
  *
  * The sign-outs a person starts purge this account's drafts: this guard, account deletion, sign out everywhere, the S-05
  * sign out and the S-04 sign outs (NFR-PRIV-06). Change password keeps them, as the session continues. An idle sign-out
- * runs no client code, so it keeps them. Another account's sign-in on the sign-in page removes them (`purgeOtherAccounts`);
- * one from the invitation page does not.
+ * runs no client code, so it keeps them, and another account's sign-in on this browser removes them.
  */
 export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWithDraftsGuardProps): ReactElement {
   const [count, setCount] = useState<number | null>(null);
