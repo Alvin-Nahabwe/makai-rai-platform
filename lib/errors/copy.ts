@@ -8,13 +8,14 @@
 /** True of the draft store as built: `DraftTarget` in `lib/client/drafts.ts` has two kinds, a question's answer and a mitigation. */
 const KEPT = 'If you were typing a decision or a mitigation, this browser keeps your text unless its storage is off or full.';
 
-export const ERRORS_COPY = Object.freeze({
-  titles: Object.freeze({ error: 'This page could not be shown' }),
-  error: Object.freeze({
+/** Read-only by its type and not frozen: every page's first load carries this object, and the question page has no bytes to spare. */
+export const ERRORS_COPY = {
+  titles: { error: 'This page could not be shown' },
+  error: {
     heading: 'This page could not be shown',
     tryAgain: 'Try again',
-  }),
-});
+  },
+} as const;
 
 /** A save may have gone through before the page failed, so the paragraph does not say that nothing changed. */
 const CHECK_SAVED = 'If you just saved something, check that it was saved before you save it again.';
