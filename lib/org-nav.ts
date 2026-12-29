@@ -4,8 +4,7 @@
  * infrastructure that the rail, the top bar and lib/shell/nav.ts share.
  *
  * Extracted so the href/active-state logic is unit-testable without React or
- * a DOM (see __tests__/unit/org-nav.test.ts) — this project has neither
- * React Testing Library nor a jsdom vitest environment configured.
+ * a DOM (see __tests__/unit/org-nav.test.ts).
  */
 
 const ORG_SLUG_PATTERN = /^\/orgs\/([^/]+)/;

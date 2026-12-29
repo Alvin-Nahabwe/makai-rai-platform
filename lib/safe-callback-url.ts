@@ -1,10 +1,8 @@
 /**
  * Validates a `?callbackUrl=` query value before it is handed to
  * `router.push`. Extracted (not left inline in `app/(public)/login/page.tsx`)
- * for the same reason `lib/org-nav.ts` is: this project has no React Testing
- * Library / jsdom vitest environment (`vitest.config.ts` runs
- * `environment: 'node'`), so a pure function is what makes this testable at
- * all, and `login/page.tsx` itself imports `next-auth/react` /
+ * for the same reason `lib/org-nav.ts` is: a pure function is tested without
+ * a browser, while `login/page.tsx` itself imports `next-auth/react` /
  * `next/navigation`, which do not resolve cleanly under plain Node.
  *
  * `?callbackUrl=` is attacker-controlled query input (a phishing link can

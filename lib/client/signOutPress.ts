@@ -4,12 +4,23 @@ import { SIGN_OUT_COPY } from '@/lib/client/signOut/copy';
 
 /*
  * The one sign-out press of the pages without a shell, S-04, S-05 and the gate frame (S-29, S-07), and the loading of its
- * code for the shell too: no page carries next-auth/react in its first visit for a sign out (NFR-PERF-02). Its failure path is here once: the press says `stillSignedIn` and never navigates. This
- * module imports next-auth only through the import() below, at the press.
+ * code for the shell too: no page carries next-auth/react in its first visit for a sign out (NFR-PERF-02). Its failure path is
+ * here once: the press says `stillSignedIn` and never navigates. This module imports next-auth only through the import() below, at the press.
  */
 
 /** Where a sign-out press stands: not pressed, being carried out (until the browser leaves), or failed: still signed in, and said so. */
 export type SignOutPhase = 'idle' | 'working' | 'stillSignedIn';
+
+/** How long the sign-out's code may take to arrive before the press says that the person may still be signed in. */
+export const SIGN_OUT_LOAD_MS = 10_000;
+
+/** The sign-out's code did not arrive in SIGN_OUT_LOAD_MS. */
+export class SignOutCodeLate extends Error {
+  constructor() {
+    super('The code of the sign-out did not arrive in time.');
+    this.name = 'SignOutCodeLate';
+  }
+}
 
 /** The sign-out module, loaded when a sign out is pressed; a test passes its own. */
 export type LoadSignOut = () => Promise<Pick<typeof import('@/lib/client/signOutClearingDrafts'), 'signOutClearingDrafts'>>;
@@ -19,7 +30,12 @@ export type LoadSignOut = () => Promise<Pick<typeof import('@/lib/client/signOut
  * the press. Written as import() inside the function so the bundler splits it into its own chunk. The shell's sidebar
  * and its drafts warning load it the same way (NFR-PERF-01), so next-auth/react is in no signed-in page's first load.
  */
-export const loadSignOutClearingDrafts: LoadSignOut = () => import('@/lib/client/signOutClearingDrafts');
+export const loadSignOutClearingDrafts: LoadSignOut = () => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // A connection that stalls neither delivers the code nor fails; the press must still end and say so.
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new SignOutCodeLate()), SIGN_OUT_LOAD_MS); });
+  return Promise.race([import('@/lib/client/signOutClearingDrafts'), late]).finally(() => clearTimeout(timer));
+};
 
 /**
  * One sign-out press for the sign out controls of S-04, S-05 and the gate frame: `show` hears `working`
