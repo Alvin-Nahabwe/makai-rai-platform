@@ -17,6 +17,9 @@ Have you checked whether AI is the best approach, compared with simpler options 
 - **Gap sentence**
   - 5.3.0: No full, written comparison of AI with simpler options.
   - 5.4.0: No complete written comparison of AI with simpler options, including the choice and why.
+- **Evidence example 3**
+  - 5.3.0: minutes of the meeting where you made the choice
+  - 5.4.0: minutes of the meeting where you made the choice, with people's names taken out
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to compare or write down
@@ -89,6 +92,9 @@ Have you assessed how your system might affect protected or vulnerable groups, f
 - **Evidence example 1**
   - 5.3.0: the section on effects by group in the protocol or impact assessment (C-02)
   - 5.4.0: the section on effects by group in the protocol or in a stakeholder impact map (C-07)
+- **Evidence example 2**
+  - 5.3.0: notes from a consultation with group representatives
+  - 5.4.0: notes from a consultation with group representatives, with people's names taken out
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to assess or write down
@@ -134,12 +140,21 @@ Have you checked which perspectives the problem needs (disciplines, lived experi
 - **Why this is asked**
   - 5.3.0: A team whose members share one background misses the same things, so it needs to know which perspectives are missing and bring them in, for example through multi-stakeholder consultation.
   - 5.4.0: People who share a background can miss the same things. Checking can show which perspectives are missing and need bringing in, for example through multi-stakeholder consultation.
+- **Evidence example 1**
+  - 5.3.0: the perspectives list
+  - 5.4.0: the list of perspectives, by team or role and without names
+- **Evidence example 3**
+  - 5.3.0: notes from a review by an outside adviser
+  - 5.4.0: notes from a review by an outside adviser, with people's names taken out
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to do or write down
+- **Answer prompt, done**
+  - 5.3.0: Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details.
+  - 5.4.0: Name any missing perspectives, the team or role providing each, and where the list is kept. Record no one's gender, nationality or other personal details.
 - **Answer prompt, partly**
   - 5.3.0: Name the gaps filled so far, by role, and those still open. Record no one's gender, nationality or other personal details.
-  - 5.4.0: Name the gaps filled, by role, and what is left to check, fill or write down. Record no one's gender, nationality or other personal details.
+  - 5.4.0: Name the gaps filled, by team or role, and what is left to do. Record no one's gender, nationality or other personal details.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer.
   - 5.4.0: Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone.
@@ -275,6 +290,9 @@ Does your data contain information that could identify a person, or other sensit
 
 Have you obtained informed consent to collect and use your data?
 
+- **Evidence example 2**
+  - 5.3.0: the ethics approval letter, or the waiver, or its reference
+  - 5.4.0: the ethics approval letter, or the waiver, or its reference, with private contact details taken out
 - **Answer label, done**
   - 5.3.0: Yes, we obtained consent
   - 5.4.0: Yes, consent or a recorded waiver
@@ -286,6 +304,9 @@ Have you removed or replaced the details in your data that could identify a pers
 - **Gap sentence**
   - 5.3.0: No complete removal of details in the data that could identify a person.
   - 5.4.0: Identifying details not fully removed or replaced, or the result not checked.
+- **Evidence example 3**
+  - 5.3.0: a report of a check for people who could be singled out
+  - 5.4.0: a report of how you checked for people who could be singled out, never naming or describing them
 - **Answer label, done**
   - 5.3.0: Yes, we removed the identifying details
   - 5.4.0: Yes, removed or replaced, and checked
@@ -357,6 +378,9 @@ Have you checked whether past patterns in your data reflect discrimination or sy
 - **Why this is asked**
   - 5.3.0: A model trained on past decisions learns to repeat them, including unfair ones, and records of who received a service often show access, not need.
   - 5.4.0: A model trained on past decisions can learn to repeat them, including unfair ones, and records of who received a service can show access, not need.
+- **Evidence example 2**
+  - 5.3.0: notes from a review with domain experts
+  - 5.4.0: notes from a review with domain experts, with people's names taken out
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to do on past decisions
@@ -426,6 +450,12 @@ Have domain experts reviewed the quality and relevance of your data?
 - **Answer prompt, partly**
   - 5.3.0: Say who has reviewed which part of the data so far, by role, and what is still to review. This prints in the data card.
   - 5.4.0: Say who has reviewed which part of the data so far, by role, what they found, and what is still to do. This prints in the data card.
+- **Evidence example 1**
+  - 5.3.0: notes from the expert review
+  - 5.4.0: notes from the expert review, with people's names taken out
+- **Evidence example 3**
+  - 5.3.0: terms of reference for the reviewers
+  - 5.4.0: terms of reference for the reviewers, saying what data they may see
 
 ## Areas and their controls
 
@@ -630,10 +660,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 49 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 14 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, and the "Not applicable" help of Q-PP-05 follow that reader's answer of 29 December 2026, with small changes to the examples of PP-06. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, and the "Not applicable" help of Q-PP-05 follow that reader's answer of 29 December 2026, with small changes to the examples of PP-06. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `605dd7f26ab35cfbd0a11fa8112e1610c52491ba431af89545f646250b95de27` |
-| `pre-processing` | `9fe55a963dbf47039d6e3dc8df26d029939096385c542152be6b7e31fe1dfe80` |
+| `pre-processing` | `23fcc56d2e152922098f44e22c28948b8d7a1bafa04af5d5700e8556798ecf0a` |
 | `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

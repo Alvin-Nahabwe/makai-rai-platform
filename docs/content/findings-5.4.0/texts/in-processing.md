@@ -63,7 +63,7 @@
 | Answer prompt, not_applicable | Explain why your model makes no predictions whose errors can be measured. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
-| Evidence example 1 | the evaluation report with the confusion matrix |
+| Evidence example 1 | the evaluation report with the confusion matrix, small counts grouped or left out |
 | Evidence example 2 | the summary file from the evaluation notebook |
 | Evidence example 3 | a link to the metrics in the repository |
 
@@ -79,8 +79,8 @@
 | Answer label, partly | Partly, results by group not complete |
 | Answer label, not_yet | Not yet measured by group |
 | Answer label, not_applicable | No measure by group applies |
-| Answer prompt, done | Name the groups and why, any not identified, and the smallest size (write "under 10" if so); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Answer prompt, partly | Name the groups measured, any not measured or not identified, and the smallest size (write "under 10" if so). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, done | Name the groups and why, any not identified, and the smallest size ("under 10" if smaller); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, partly | Name the groups measured, any not measured or not identified, and the smallest size ("under 10" if smaller). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Answer prompt, not_yet | Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Answer prompt, not_applicable | Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose "Not yet measured by group". |
 | Practice same as | none |
@@ -138,7 +138,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the summary file from the explainability analysis notebook (C-18) |
 | Evidence example 2 | an explanation report with its plots |
-| Evidence example 3 | notes from the expert review of the drivers |
+| Evidence example 3 | notes from the expert review of the drivers, with people's names taken out |
 
 ## Q-IP-08
 
@@ -479,4 +479,4 @@
 | Evidence example 1 | results by time period |
 | Evidence example 2 | the evaluation report with a split by time |
 
-Batch `in-processing` sha256: `25546bb4c8266f0d92d7e5220b09f34cbafae877e502cb1969071486e1a6a735`
+Batch `in-processing` sha256: `0e72db773c8b6dca8dda35efaf81384c6d492d963255e92c8fc1ce7c0cc6a200`

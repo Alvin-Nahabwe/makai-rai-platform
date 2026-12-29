@@ -70,6 +70,9 @@ Have you measured the different kinds of error your model makes, for example wit
 - **Answer prompt, partly**
   - 5.3.0: Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists.
   - 5.4.0: Name the measures reported so far, and what is still to measure or decide, such as which error costs most. Give numbers, not judgements; attach the results file, which the model card lists.
+- **Evidence example 1**
+  - 5.3.0: the evaluation report with the confusion matrix
+  - 5.4.0: the evaluation report with the confusion matrix, small counts grouped or left out
 - **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0: Have you evaluated model performance using a confusion matrix and derived metrics (precision, recall, F1, specificity)?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -89,10 +92,10 @@ Have you measured your model's performance separately for each group that matter
   - 5.4.0: Partly, results by group not complete
 - **Answer prompt, done**
   - 5.3.0: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups and why, any not identified, and the smallest size (write "under 10" if so); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups and why, any not identified, and the smallest size ("under 10" if smaller); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, partly**
   - 5.3.0: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups measured, any not measured or not identified, and the smallest size (write "under 10" if so). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups measured, any not measured or not identified, and the smallest size ("under 10" if smaller). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, not_yet**
   - 5.3.0: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
   - 5.4.0: Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
@@ -161,6 +164,9 @@ Have you used feature importance, SHAP, LIME or a similar method to explain your
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your model needs no explanation of how it decides.
   - 5.4.0: Explain why no explanation method is needed, for example because your model is a short list of rules people wrote.
+- **Evidence example 3**
+  - 5.3.0: notes from the expert review of the drivers
+  - 5.4.0: notes from the expert review of the drivers, with people's names taken out
 
 ### Q-IP-08
 
@@ -659,10 +665,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 47 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 12 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow that reader's answer of 29 December 2026, shortened in Q-IP-04. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow that reader's answer of 29 December 2026, shortened in Q-IP-04. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `25546bb4c8266f0d92d7e5220b09f34cbafae877e502cb1969071486e1a6a735` |
+| `in-processing` | `0e72db773c8b6dca8dda35efaf81384c6d492d963255e92c8fc1ce7c0cc6a200` |
 | `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

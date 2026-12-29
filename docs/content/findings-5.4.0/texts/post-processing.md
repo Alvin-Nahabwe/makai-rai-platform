@@ -64,7 +64,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | the workflow showing the review step |
-| Evidence example 2 | a log or summary of overrides |
+| Evidence example 2 | a summary of overrides, with names and case details taken out |
 | Evidence example 3 | the user guide section on overriding |
 
 ## Q-PO-04
@@ -86,7 +86,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | a governance and accountability matrix (C-26) |
 | Evidence example 2 | a memorandum of understanding naming the roles |
-| Evidence example 3 | minutes of the meeting where the roles were agreed |
+| Evidence example 3 | minutes of the meeting where the roles were agreed, with people's names taken out |
 
 ## Q-PO-05
 
@@ -106,7 +106,7 @@
 | Answer prompt, not_applicable | Explain why your system will never be used where it could affect people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the incident response plan |
-| Evidence example 2 | the record of an exercise or a real incident |
+| Evidence example 2 | the record of an exercise or a real incident, with names and case details taken out |
 | Evidence example 3 | the contact route shown to users |
 
 ## Q-PO-06
@@ -147,7 +147,7 @@
 | Answer prompt, not_yet | Say what users will see with each output, and when you will check that they read it correctly. |
 | Answer prompt, not_applicable | Explain why no user sees your system's outputs. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | screenshots of the output screen |
+| Evidence example 1 | screenshots of the output screen, made with test cases |
 | Evidence example 2 | results of testing with users |
 | Evidence example 3 | the user guide section on reading outputs |
 
@@ -170,7 +170,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Evidence example 1 | the rollout plan |
-| Evidence example 2 | results from the first site |
+| Evidence example 2 | results from the first site, small counts grouped or left out |
 | Evidence example 3 | the decision note to expand or to stop |
 
 ## Q-PO-17
@@ -236,7 +236,7 @@
 | Answer prompt, not_applicable | Explain why no one needs a way to report problems with your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | a description of the feedback channels |
-| Evidence example 2 | a summary of the reports received and the actions taken |
+| Evidence example 2 | a summary, by type, of the reports received and the actions taken |
 | Evidence example 3 | the notice telling people how to give feedback |
 
 ## Q-PO-09
@@ -258,7 +258,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the review procedure |
 | Evidence example 2 | the notice to the people affected |
-| Evidence example 3 | a summary of requests and outcomes |
+| Evidence example 3 | a summary, by type, of requests and outcomes |
 
 ## Q-PO-10
 
@@ -300,7 +300,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the terms of reference of the governance or ethics body |
 | Evidence example 2 | the access control policy |
-| Evidence example 3 | approval letters or registrations, with their references |
+| Evidence example 3 | approval letters or registrations, with their references, and private contact details taken out |
 
 ## Q-PO-12
 
@@ -320,8 +320,8 @@
 | Answer prompt, not_applicable | Explain why your system's results need no comparison across places, languages or kinds of user. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
-| Evidence example 1 | results by setting |
-| Evidence example 2 | notes from field testing at different sites |
+| Evidence example 1 | results by setting, small counts grouped or left out |
+| Evidence example 2 | notes from field testing at different sites, with names and identifying details taken out |
 | Evidence example 3 | results of testing with users in each language |
 
 ## Q-PO-13
@@ -405,7 +405,7 @@
 | Answer prompt, not_yet | Say which communities you will involve, how and when. |
 | Answer prompt, not_applicable | Explain why your system affects no community. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | notes from community review sessions |
+| Evidence example 1 | notes from community review sessions, with names and identifying details taken out |
 | Evidence example 2 | the terms of reference of a community advisory group |
 | Evidence example 3 | a note of the changes made after their input |
 
@@ -426,7 +426,7 @@
 | Answer prompt, not_yet | Say how and when you will try your system in the real workflow. |
 | Answer prompt, not_applicable | Explain why no one uses your system as part of their work. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | notes from a trial in the workflow |
+| Evidence example 1 | notes from a trial in the workflow, with names and case details taken out |
 | Evidence example 2 | feedback from users, by role |
 | Evidence example 3 | the updated workflow description |
 
@@ -448,7 +448,7 @@
 | Answer prompt, not_applicable | Explain why your system falls under no data protection, research ethics or sector rule. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
-| Evidence example 1 | approval letters |
+| Evidence example 1 | approval letters, with private contact details taken out |
 | Evidence example 2 | registration documents |
 | Evidence example 3 | a data protection impact assessment |
 | Evidence example 4 | a note from the institution's data protection officer |
@@ -471,7 +471,7 @@
 | Answer prompt, not_applicable | Explain why your system needs no review on a set schedule. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the review schedule |
-| Evidence example 2 | minutes of the last review |
+| Evidence example 2 | minutes of the last review, with people's names taken out |
 | Evidence example 3 | the decision record of a review |
 
 ## Q-PO-24
@@ -493,7 +493,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | results of testing on basic phones or offline |
-| Evidence example 2 | notes from people with limited access |
+| Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `b5027a00afeef6649088b81c5cefff92c82225760c5b3a55434169323eea3015`
+Batch `post-processing` sha256: `6fb2b54ec79734ee616352ef387a6951d0954e6aea80aed893c6318483822ae7`

@@ -35,7 +35,7 @@
               "evidenceExamples": [
                 "an alternatives analysis (C-01), filled in",
                 "the protocol section with the comparison",
-                "minutes of the meeting where you made the choice"
+                "minutes of the meeting where you made the choice, with people's names taken out"
               ],
               "answerLabels": {
                 "done": "Yes, we compared the options",
@@ -171,7 +171,7 @@
               "whyAsked": "Harms from AI systems can fall hardest on groups already disadvantaged or underrepresented in the data, and which groups those are depends on the setting.",
               "evidenceExamples": [
                 "the section on effects by group in the protocol or in a stakeholder impact map (C-07)",
-                "notes from a consultation with group representatives",
+                "notes from a consultation with group representatives, with people's names taken out",
                 "a written analysis of effects by group"
               ],
               "answerLabels": {
@@ -273,9 +273,9 @@
               "expectedPractice": "Your team lists the perspectives the problem needs and compares them with the people it has. It fills the gaps it finds, for example with a domain adviser, a community representative or a reviewer from another discipline. The list says who fills each gap, by role, and how they take part.",
               "whyAsked": "People who share a background can miss the same things. Checking can show which perspectives are missing and need bringing in, for example through multi-stakeholder consultation.",
               "evidenceExamples": [
-                "the perspectives list",
+                "the list of perspectives, by team or role and without names",
                 "terms of reference for an advisory group",
-                "notes from a review by an outside adviser"
+                "notes from a review by an outside adviser, with people's names taken out"
               ],
               "answerLabels": {
                 "done": "Yes, we checked and filled any gaps",
@@ -284,8 +284,8 @@
                 "not_applicable": "No check of perspectives applies"
               },
               "answerPrompts": {
-                "done": "Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details.",
-                "partly": "Name the gaps filled, by role, and what is left to check, fill or write down. Record no one's gender, nationality or other personal details.",
+                "done": "Name any missing perspectives, the team or role providing each, and where the list is kept. Record no one's gender, nationality or other personal details.",
+                "partly": "Name the gaps filled, by team or role, and what is left to do. Record no one's gender, nationality or other personal details.",
                 "not_yet": "Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone.",
                 "not_applicable": "Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone."
               },
@@ -593,7 +593,7 @@
               "whyAsked": "Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data.",
               "evidenceExamples": [
                 "blank consent form and information sheet",
-                "the ethics approval letter, or the waiver, or its reference",
+                "the ethics approval letter, or the waiver, or its reference, with private contact details taken out",
                 "the consent clause of a data-access agreement"
               ],
               "answerLabels": {
@@ -639,7 +639,7 @@
               "evidenceExamples": [
                 "the anonymisation steps in the data management plan",
                 "the summary file from the anonymisation notebook (C-10)",
-                "a report of a check for people who could be singled out"
+                "a report of how you checked for people who could be singled out, never naming or describing them"
               ],
               "answerLabels": {
                 "done": "Yes, removed or replaced, and checked",
@@ -935,7 +935,7 @@
               "whyAsked": "A model trained on past decisions can learn to repeat them, including unfair ones, and records of who received a service can show access, not need.",
               "evidenceExamples": [
                 "a written analysis of past patterns by group",
-                "notes from a review with domain experts",
+                "notes from a review with domain experts, with people's names taken out",
                 "the decision note on changes made"
               ],
               "answerLabels": {
@@ -1115,9 +1115,9 @@
                 "5.3.0"
               ],
               "evidenceExamples": [
-                "notes from the expert review",
+                "notes from the expert review, with people's names taken out",
                 "a list of corrections made after the review",
-                "terms of reference for the reviewers"
+                "terms of reference for the reviewers, saying what data they may see"
               ]
             }
           ]
@@ -1274,7 +1274,7 @@
                 }
               ],
               "evidenceExamples": [
-                "the evaluation report with the confusion matrix",
+                "the evaluation report with the confusion matrix, small counts grouped or left out",
                 "the summary file from the evaluation notebook",
                 "a link to the metrics in the repository"
               ]
@@ -1301,8 +1301,8 @@
                 "not_applicable": "No measure by group applies"
               },
               "answerPrompts": {
-                "done": "Name the groups and why, any not identified, and the smallest size (write \"under 10\" if so); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
-                "partly": "Name the groups measured, any not measured or not identified, and the smallest size (write \"under 10\" if so). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "done": "Name the groups and why, any not identified, and the smallest size (\"under 10\" if smaller); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "partly": "Name the groups measured, any not measured or not identified, and the smallest size (\"under 10\" if smaller). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_yet": "Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_applicable": "Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose \"Not yet measured by group\"."
               },
@@ -1504,7 +1504,7 @@
               "evidenceExamples": [
                 "the summary file from the explainability analysis notebook (C-18)",
                 "an explanation report with its plots",
-                "notes from the expert review of the drivers"
+                "notes from the expert review of the drivers, with people's names taken out"
               ]
             },
             {
@@ -2448,7 +2448,7 @@
               ],
               "evidenceExamples": [
                 "the workflow showing the review step",
-                "a log or summary of overrides",
+                "a summary of overrides, with names and case details taken out",
                 "the user guide section on overriding"
               ]
             },
@@ -2487,7 +2487,7 @@
               "evidenceExamples": [
                 "a governance and accountability matrix (C-26)",
                 "a memorandum of understanding naming the roles",
-                "minutes of the meeting where the roles were agreed"
+                "minutes of the meeting where the roles were agreed, with people's names taken out"
               ]
             },
             {
@@ -2525,7 +2525,7 @@
               ],
               "evidenceExamples": [
                 "the incident response plan",
-                "the record of an exercise or a real incident",
+                "the record of an exercise or a real incident, with names and case details taken out",
                 "the contact route shown to users"
               ]
             },
@@ -2601,7 +2601,7 @@
                 "5.3.0"
               ],
               "evidenceExamples": [
-                "screenshots of the output screen",
+                "screenshots of the output screen, made with test cases",
                 "results of testing with users",
                 "the user guide section on reading outputs"
               ]
@@ -2650,7 +2650,7 @@
               ],
               "evidenceExamples": [
                 "the rollout plan",
-                "results from the first site",
+                "results from the first site, small counts grouped or left out",
                 "the decision note to expand or to stop"
               ]
             },
@@ -2811,7 +2811,7 @@
               ],
               "evidenceExamples": [
                 "a description of the feedback channels",
-                "a summary of the reports received and the actions taken",
+                "a summary, by type, of the reports received and the actions taken",
                 "the notice telling people how to give feedback"
               ]
             },
@@ -2850,7 +2850,7 @@
               "evidenceExamples": [
                 "the review procedure",
                 "the notice to the people affected",
-                "a summary of requests and outcomes"
+                "a summary, by type, of requests and outcomes"
               ]
             },
             {
@@ -3008,7 +3008,7 @@
               "evidenceExamples": [
                 "the terms of reference of the governance or ethics body",
                 "the access control policy",
-                "approval letters or registrations, with their references"
+                "approval letters or registrations, with their references, and private contact details taken out"
               ]
             },
             {
@@ -3056,8 +3056,8 @@
                 }
               ],
               "evidenceExamples": [
-                "results by setting",
-                "notes from field testing at different sites",
+                "results by setting, small counts grouped or left out",
+                "notes from field testing at different sites, with names and identifying details taken out",
                 "results of testing with users in each language"
               ]
             },
@@ -3241,7 +3241,7 @@
                 "5.3.0"
               ],
               "evidenceExamples": [
-                "notes from community review sessions",
+                "notes from community review sessions, with names and identifying details taken out",
                 "the terms of reference of a community advisory group",
                 "a note of the changes made after their input"
               ]
@@ -3281,7 +3281,7 @@
                 "5.3.0"
               ],
               "evidenceExamples": [
-                "notes from a trial in the workflow",
+                "notes from a trial in the workflow, with names and case details taken out",
                 "feedback from users, by role",
                 "the updated workflow description"
               ]
@@ -3297,7 +3297,7 @@
               ],
               "primaryArea": "PO-03",
               "tier": "must-have",
-              "gapSentence": "No complete record of the rules that apply and the approvals, registrations or notifications held.",
+              "gapSentence": "No complete record of the rules that apply and the approvals and registrations held.",
               "noControlCovers": true,
               "expectedPractice": "Your team identifies which data protection, research ethics and sector rules apply where your system is built and where it is used, for example the national data protection law and research ethics guidelines of each country involved. It obtains the approvals and registrations they require, and keeps a record of each with its reference and date.",
               "whyAsked": "Approvals are easy to lose track of when research moves into use, and a missing one can stop a deployment and expose the people whose data is used.",
@@ -3331,7 +3331,7 @@
                 }
               ],
               "evidenceExamples": [
-                "approval letters",
+                "approval letters, with private contact details taken out",
                 "registration documents",
                 "a data protection impact assessment",
                 "a note from the institution's data protection officer"
@@ -3373,7 +3373,7 @@
               ],
               "evidenceExamples": [
                 "the review schedule",
-                "minutes of the last review",
+                "minutes of the last review, with people's names taken out",
                 "the decision record of a review"
               ]
             },
@@ -3424,7 +3424,7 @@
               ],
               "evidenceExamples": [
                 "results of testing on basic phones or offline",
-                "notes from people with limited access",
+                "notes from people with limited access, with names and identifying details taken out",
                 "a note on the changes made"
               ]
             }

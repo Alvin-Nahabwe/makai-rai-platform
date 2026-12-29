@@ -61,6 +61,9 @@ Can a person review and overrule your system's outputs before they are acted on?
 - **Why this is asked**
   - 5.3.0: A person who can check and override your system catches errors before they harm someone, but only if the way to override is clear and people use it.
   - 5.4.0: A person who can override your system may catch errors before they harm someone, but only if they check outputs carefully and know how to override them.
+- **Evidence example 2**
+  - 5.3.0: a log or summary of overrides
+  - 5.4.0: a summary of overrides, with names and case details taken out
 - **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0: Is there a human-in-the-loop mechanism for reviewing and overriding AI decisions?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -75,6 +78,9 @@ Have you written down who is responsible for each part of your system's outcomes
 - **Answer prompt, partly**
   - 5.3.0: List the responsibilities assigned so far, by role and organisation, never by name, and those still open.
   - 5.4.0: List responsibilities assigned so far, by role and organisation, never by name, and those still open, not agreed or not written down.
+- **Evidence example 3**
+  - 5.3.0: minutes of the meeting where the roles were agreed
+  - 5.4.0: minutes of the meeting where the roles were agreed, with people's names taken out
 
 ### Q-PO-05
 
@@ -83,6 +89,9 @@ Do you have a written plan for when your system causes or may cause harm?
 - **Why this is asked**
   - 5.3.0: Harm from a system in use needs a fast response that planning in the moment cannot give, and a written plan shows the people affected that you take problems seriously.
   - 5.4.0: Harm from a system in use needs a fast response, which is harder without a plan. Following a written plan can show the people affected that you take problems seriously.
+- **Evidence example 2**
+  - 5.3.0: the record of an exercise or a real incident
+  - 5.4.0: the record of an exercise or a real incident, with names and case details taken out
 
 ### Q-PO-06
 
@@ -108,6 +117,9 @@ Can your users understand each output, how confident it is and its limits?
 - **Why this is asked**
   - 5.3.0: An output that users misread is as harmful as a wrong one, and seeing the confidence and the reasons lets a user decide when to question the system.
   - 5.4.0: An output that users misread can be as harmful as a wrong one. Seeing the confidence and reasons can help a user decide when to question the system.
+- **Evidence example 1**
+  - 5.3.0: screenshots of the output screen
+  - 5.4.0: screenshots of the output screen, made with test cases
 
 ### Q-PO-16
 
@@ -119,6 +131,9 @@ Have you introduced your system in stages, for example at one site first, before
 - **Answer prompt, partly**
   - 5.3.0: Describe the stages so far, the sites by type and what you compared, and what is still to come.
   - 5.4.0: Describe the stages so far, the sites by type, what you compared, and what is still to do or was left out.
+- **Evidence example 2**
+  - 5.3.0: results from the first site
+  - 5.4.0: results from the first site, small counts grouped or left out
 - **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0: Have you implemented A/B testing or staged rollout procedures for model deployment?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -166,6 +181,9 @@ Can users and the people affected report problems to you?
 - **Why this is asked**
   - 5.3.0: People affected by a system often see its problems first, and a channel they can use, with visible action on what they say, keeps the system accountable.
   - 5.4.0: People affected by a system can see problems its team misses. A channel they can use, with visible action on reports, helps keep the system accountable.
+- **Evidence example 2**
+  - 5.3.0: a summary of the reports received and the actions taken
+  - 5.4.0: a summary, by type, of the reports received and the actions taken
 
 ### Q-PO-09
 
@@ -180,6 +198,9 @@ Can people challenge a decision made with your system's help?
 - **Answer prompt, partly**
   - 5.3.0: Describe the parts in place so far, who reviews, by role, and what is still missing. Give numbers, never personal details.
   - 5.4.0: Describe the parts in place so far, who reviews, by role, and what is still missing. Give any counts of requests and outcomes, never personal details.
+- **Evidence example 3**
+  - 5.3.0: a summary of requests and outcomes
+  - 5.4.0: a summary, by type, of requests and outcomes
 
 ### Q-PO-10
 
@@ -206,6 +227,9 @@ Which of these governance measures do you have in place?
 - **Why this is asked**
   - 5.3.0: Governance measures keep a system's use responsible after the build team moves on, and which ones fit depends on the risk and the setting.
   - 5.4.0: Governance measures help keep a system's use responsible after the build team leaves, and which ones fit depends on the risk and setting.
+- **Evidence example 3**
+  - 5.3.0: approval letters or registrations, with their references
+  - 5.4.0: approval letters or registrations, with their references, and private contact details taken out
 
 ### Q-PO-12
 
@@ -223,6 +247,12 @@ Have you compared your system's results across places, languages and kinds of us
 - **Answer prompt, partly**
   - 5.3.0: Name the settings compared so far, what you found and which are still to compare.
   - 5.4.0: Name the settings compared, what you found, and what is still to compare, write down or act on.
+- **Evidence example 1**
+  - 5.3.0: results by setting
+  - 5.4.0: results by setting, small counts grouped or left out
+- **Evidence example 2**
+  - 5.3.0: notes from field testing at different sites
+  - 5.4.0: notes from field testing at different sites, with names and identifying details taken out
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you assessed the AI system's performance across the deployment context's diversity (geographic, linguistic, cultural)?
   - Since then: the same question. 5.2.0 worded it "Have you checked your system's results for each place, language, culture and kind of user?". 5.3.0 has the words above, so only the mark is new.
@@ -296,6 +326,9 @@ Have you involved representatives of the communities affected in designing and e
 - **Answer prompt, partly**
   - 5.3.0: Describe who has taken part so far, by group or role, and who you still need to involve. Do not upload lists of participants.
   - 5.4.0: Describe who has taken part, by group or role, and what is still to do, record or act on. Do not upload lists of participants.
+- **Evidence example 1**
+  - 5.3.0: notes from community review sessions
+  - 5.4.0: notes from community review sessions, with names and identifying details taken out
 
 ### Q-PO-21
 
@@ -313,6 +346,9 @@ Have you checked how your system changes the work of its users?
 - **Answer prompt, partly**
   - 5.3.0: Describe the changes found so far, naming staff by role, and what is still to check.
   - 5.4.0: Describe the changes found so far, naming staff by role, and what is still to check, record or act on.
+- **Evidence example 1**
+  - 5.3.0: notes from a trial in the workflow
+  - 5.4.0: notes from a trial in the workflow, with names and case details taken out
 
 ### Q-PO-22
 
@@ -320,7 +356,10 @@ Have you identified the data protection and ethics rules that apply and obtained
 
 - **Gap sentence**
   - 5.3.0: No complete set of approvals and registrations required by data protection and ethics rules.
-  - 5.4.0: No complete record of the rules that apply and the approvals, registrations or notifications held.
+  - 5.4.0: No complete record of the rules that apply and the approvals and registrations held.
+- **Evidence example 1**
+  - 5.3.0: approval letters
+  - 5.4.0: approval letters, with private contact details taken out
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you ensured compliance with applicable data protection regulations and ethical guidelines?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -338,6 +377,9 @@ Do you regularly review whether your system works well and is still needed?
 - **Answer prompt, partly**
   - 5.3.0: Say which reviews are set so far, who takes part, by role, and what is still to set.
   - 5.4.0: Say which reviews are set or held, who takes part, by role, and what is still to set, cover, record or act on.
+- **Evidence example 2**
+  - 5.3.0: minutes of the last review
+  - 5.4.0: minutes of the last review, with people's names taken out
 
 ### Q-PO-24
 
@@ -354,7 +396,7 @@ Have you checked who might be unable to reach or use your system?
   - 5.4.0: Name the groups checked, your findings, and what is left to check, record or change.
 - **Evidence example 2**
   - 5.3.0: notes from users with limited access
-  - 5.4.0: notes from people with limited access
+  - 5.4.0: notes from people with limited access, with names and identifying details taken out
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you considered the AI system's impact on equity of access to services?
   - Since then: the same question. 5.2.0 worded it "Have you checked whether people with less access can reach and use your system?". 5.3.0 has the words above, so only the mark is new.
@@ -545,10 +587,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow that reader's answer of 29 December 2026, with one word changed in PO-03. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow that reader's answer of 29 December 2026, with one word changed in PO-03. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `b5027a00afeef6649088b81c5cefff92c82225760c5b3a55434169323eea3015` |
+| `post-processing` | `6fb2b54ec79734ee616352ef387a6951d0954e6aea80aed893c6318483822ae7` |
 | `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

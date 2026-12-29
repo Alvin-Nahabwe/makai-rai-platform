@@ -22,7 +22,7 @@
 | Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | an alternatives analysis (C-01), filled in |
 | Evidence example 2 | the protocol section with the comparison |
-| Evidence example 3 | minutes of the meeting where you made the choice |
+| Evidence example 3 | minutes of the meeting where you made the choice, with people's names taken out |
 
 ## Q-PP-02
 
@@ -87,7 +87,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the section on effects by group in the protocol or in a stakeholder impact map (C-07) |
-| Evidence example 2 | notes from a consultation with group representatives |
+| Evidence example 2 | notes from a consultation with group representatives, with people's names taken out |
 | Evidence example 3 | a written analysis of effects by group |
 
 ## Q-PP-05
@@ -125,15 +125,15 @@
 | Answer label, partly | Partly, more to do or write down |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of perspectives applies |
-| Answer prompt, done | Name any missing perspectives, who now provides each by role, and where the list is kept. Record no one's gender, nationality or other personal details. |
-| Answer prompt, partly | Name the gaps filled, by role, and what is left to check, fill or write down. Record no one's gender, nationality or other personal details. |
+| Answer prompt, done | Name any missing perspectives, the team or role providing each, and where the list is kept. Record no one's gender, nationality or other personal details. |
+| Answer prompt, partly | Name the gaps filled, by team or role, and what is left to do. Record no one's gender, nationality or other personal details. |
 | Answer prompt, not_yet | Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Answer prompt, not_applicable | Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-05 Data Distribution Analysis; C-06 Protected Group Identification |
-| Evidence example 1 | the perspectives list |
+| Evidence example 1 | the list of perspectives, by team or role and without names |
 | Evidence example 2 | terms of reference for an advisory group |
-| Evidence example 3 | notes from a review by an outside adviser |
+| Evidence example 3 | notes from a review by an outside adviser, with people's names taken out |
 
 ## Q-PP-07
 
@@ -278,7 +278,7 @@
 | Answer prompt, not_applicable | Explain why your data needs neither consent nor a waiver. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | blank consent form and information sheet |
-| Evidence example 2 | the ethics approval letter, or the waiver, or its reference |
+| Evidence example 2 | the ethics approval letter, or the waiver, or its reference, with private contact details taken out |
 | Evidence example 3 | the consent clause of a data-access agreement |
 
 ## Q-PP-14
@@ -302,7 +302,7 @@
 | Controls not suggested | C-11 Informed Consent Framework |
 | Evidence example 1 | the anonymisation steps in the data management plan |
 | Evidence example 2 | the summary file from the anonymisation notebook (C-10) |
-| Evidence example 3 | a report of a check for people who could be singled out |
+| Evidence example 3 | a report of how you checked for people who could be singled out, never naming or describing them |
 
 ## Q-PP-16
 
@@ -385,7 +385,7 @@
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | a written analysis of past patterns by group |
-| Evidence example 2 | notes from a review with domain experts |
+| Evidence example 2 | notes from a review with domain experts, with people's names taken out |
 | Evidence example 3 | the decision note on changes made |
 
 ## Q-PP-20
@@ -469,8 +469,8 @@
 | Answer prompt, not_yet | Say which experts, by role, you will ask to review the data, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data needs no review by people who know the field it comes from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | notes from the expert review |
+| Evidence example 1 | notes from the expert review, with people's names taken out |
 | Evidence example 2 | a list of corrections made after the review |
-| Evidence example 3 | terms of reference for the reviewers |
+| Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `9fe55a963dbf47039d6e3dc8df26d029939096385c542152be6b7e31fe1dfe80`
+Batch `pre-processing` sha256: `23fcc56d2e152922098f44e22c28948b8d7a1bafa04af5d5700e8556798ecf0a`
