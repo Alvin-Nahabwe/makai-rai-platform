@@ -7,7 +7,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { computeVersionBundleHash } from '@/lib/content/bundleHash';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
+import { parseContentMigrationDir } from '@/lib/content/registryMigration';
 import { validateContentVersion } from '@/lib/content/validate';
+import { UNFINISHED_SEAL_FORMATS, sealFormatFor } from '@/lib/seal/manifest';
 import { buildRegistryMigration } from '../../scripts/content/registry-release';
 
 // It reads the real bundle: the running version, its sign-offs and its migration.
@@ -241,5 +243,16 @@ describe('the content registry migration command', () => {
   it('FR-CNT-02 NFR-MNT-07: completeness is enforced once any sign-off exists or on the release candidate', () => {
     expect(enforce).toBe(process.env.RELEASE_CANDIDATE === '1' || signoffs(running()).records.length > 0);
     if (!enforce) expect(readdirSync('prisma/migrations').filter((d) => CONTENT_DIR.test(d))).toEqual([]);   // no hash before sign-off
+  });
+});
+
+describe('a content version that a migration registers', () => {
+  // The release command refuses an unfinished format; this holds a migration written by hand to the same rule.
+  it('seals in a finished format: a seal keeps its format for good', () => {
+    const registered = readdirSync(join(process.cwd(), 'prisma', 'migrations')).flatMap((d) => parseContentMigrationDir(d)?.underscoredSemver.replaceAll('_', '.') ?? []);
+    expect(registered).toContain('5.3.0');
+    const unfinished = registered.filter((v) => existsSync(join(process.cwd(), 'data', 'content', v, 'questionBank.json')))
+      .filter((v) => UNFINISHED_SEAL_FORMATS.includes(sealFormatFor(buildLoadedContent(v, (file) => readFileSync(join(process.cwd(), 'data', 'content', v, file))))));
+    expect(unfinished).toEqual([]);
   });
 });

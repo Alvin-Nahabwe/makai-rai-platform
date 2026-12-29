@@ -1,12 +1,13 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { TextArea } from '@/components/ui/TextArea';
 import { reasonCount } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { REASON_MAX } from '@/lib/decision/rules';
 import type { NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
+import type { LostPart } from '@/lib/question/changedSince';
 import type { PanelPart } from '@/lib/question/panelQuestion';
 import type { AnswerParts, FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
@@ -26,6 +27,8 @@ export type AnswerPartFieldsProps = {
   value: AnswerParts; errors: readonly FieldError[]; disabled: boolean;
   /** Which documents print this question's answer, for the line on what an empty part prints. */
   prints: NotApplicablePrints | undefined;
+  /** What the question can no longer hold (`carryParts`): the group of a choice that is gone says so until another is made. */
+  lost?: readonly LostPart[];
   onChange: (next: AnswerParts) => void;
 };
 
@@ -34,13 +37,17 @@ export type AnswerPartFieldsProps = {
  * result has the heading; one or two parts alone have only the line. A controlled component: every change goes to `onChange` with
  * all the parts, those that do not show included.
  */
-export function AnswerPartFields({ parts, value, errors, disabled, prints, onChange }: AnswerPartFieldsProps): ReactElement {
+export function AnswerPartFields({ parts, value, errors, disabled, prints, lost, onChange }: AnswerPartFieldsProps): ReactElement {
   const texts: Readonly<Record<string, string | undefined>> = value.texts;
   const codes: Readonly<Record<string, string | undefined>> = value.codes;
   const heading = parts.some((p) => p.id === 'result');
   const inDocuments = prints === undefined || prints === 'plan' ? '' : C.prints[prints];
   const lead = heading ? C.leadUnderHeading : parts.length === 1 ? C.leadOne : C.leadMore;
   const err = (id: string) => errors.find((e) => e.field === `parts.${id}`)?.message;
+  const hintOf = (p: PanelPart): ReactNode => {
+    const gone = codes[p.id] === undefined ? lost?.find((l) => l.id === p.id && l.code !== undefined) : undefined;
+    return gone === undefined ? p.hint : <>{p.hint}<span className="answer-parts__gone">{DECISION_FORM_COPY.lostChoice(gone.choice)}</span></>;
+  };
   const choose = (id: string, code: string | null) => {
     const { [id]: _was, ...rest } = codes;
     onChange({ ...value, codes: code === null ? rest : { ...rest, [id]: code } });
@@ -58,7 +65,7 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, onCha
       ) : (
         <div key={p.id} className="answer-parts__choice">
           <RadioCards
-            name={`part-${p.id}`} legend={p.label} legendHint={p.hint} disabled={disabled} error={err(p.id)} columns={p.id === 'before' ? 2 : 1} value={codes[p.id] ?? ''}
+            name={`part-${p.id}`} legend={p.label} legendHint={hintOf(p)} disabled={disabled} error={err(p.id)} columns={p.id === 'before' ? 2 : 1} value={codes[p.id] ?? ''}
             options={(p.choices ?? []).map((c) => ({ value: c.code, label: c.label, help: c.help, id: `${idOf(p.id)}-${c.code}` }))}
             onChange={(code) => choose(p.id, code)}
           />

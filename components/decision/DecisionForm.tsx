@@ -1037,7 +1037,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const ofCurrent = new Set(data.current?.evidence.map((e) => e.id));
   const evidenceFromCurrent = isDecision(data.current) && evidenceInitial.every((i) => ofCurrent.has(i.id) || !evidenceItems.some((x) => x.id === i.id));
   // Above the fields, and in the conflict view, whose "Save my version" sends the same answer.
-  const sinceTyped = (outdated: string) => <ChangedSince since={value.sinceTyped} outdated={outdated} />;
+  const sinceTyped = (outdated: string) => <ChangedSince value={value} outdated={outdated} />;
   // Said only when a reload would bring everything back: the draft is stored, with what waits in the link boxes.
   const textKept = !storageUnavailable && draftSavedAt !== null;
   return (

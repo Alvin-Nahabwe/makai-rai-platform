@@ -5,6 +5,7 @@ import { PART_MESSAGES } from '@/lib/decision/copy';
 import { parseParts } from '@/lib/decision/parts';
 import { panelQuestion } from '@/lib/question/panelQuestion';
 import { buildStageRows } from '@/lib/question/stageList';
+import type { LostPart } from '@/lib/question/changedSince';
 import type { DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionVersionView } from '@/types/api';
@@ -14,6 +15,7 @@ import type { AnswerParts, FieldError } from '@/types/record';
 /** The parts of an answer on the question page (FR-DEC-01): what the page is given, what shows, what is kept and what a save sends. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }) }));
 const { DecisionFields, fieldTarget } = await import('@/components/decision/DecisionFields');
+const { AnswerPartFields } = await import('@/components/decision/AnswerPartFields');
 const { answerDiffers } = await import('@/components/decision/DecisionForm');
 const { ChangedSince } = await import('@/components/decision/ChangedSince');
 const { adoptDraft, draftErrors, draftFromCurrent, isDraftValue, patchDraft, restoreDraft, toSaveBody } = await import('@/lib/question/draft');
@@ -208,7 +210,10 @@ describe('what the browser keeps', () => {
     const later = (id: string, semver: string, current: DecisionVersionView | null = null): QuestionPanelData =>
       panel(id, { runningQuestion: panelQuestion(loaded(id, semver)), contentSemver: semver, current, ...(current === null && { question: panelQuestion(loaded(id, semver)) }) });
     const reopened = (d: DecisionDraft, data: QuestionPanelData) => adoptDraft(restoreDraft(JSON.parse(JSON.stringify(d)), data, TODAY, true)!, data, true);
-    const form = (data: QuestionPanelData, d: DecisionDraft) => renderToStaticMarkup(<ChangedSince since={d.sinceTyped} outdated="" />);
+    const form = (data: QuestionPanelData, d: DecisionDraft) => renderToStaticMarkup(<ChangedSince value={d} outdated="" />);
+    const labelOf = (id: string, part: string, semver = '0.0.5-fixture') => loaded(id, semver).answerParts!.find((p) => p.id === part)!.label;
+    const concern = (semver = '0.0.5-fixture') => loaded('Q-IP-04', semver).answerParts!.find((p) => p.id === 'result')!.choices!.find((c) => c.code === 'concern')!.label;
+    const group = (data: QuestionPanelData, d: DecisionDraft) => renderToStaticMarkup(<AnswerPartFields parts={data.runningQuestion.answerParts!} value={d.parts!} lost={d.sinceTyped?.lostParts} errors={[]} disabled={false} prints={undefined} onChange={() => {}} />);
     const IN_PLACE = 'A weekly report to the clinical lead.';
 
     it('a typed text of a part that is no longer asked is taken out and shown, and the answer can be saved', () => {
@@ -233,7 +238,64 @@ describe('what the browser keeps', () => {
       const data = later('Q-IP-04', '0.0.7-fixture');
       const back = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }, { threshold: '5 points' }) }), data);
       expect(back.parts).toEqual(of({}, { threshold: '5 points' }));
-      expect(form(data, back)).toContain(`Your choice under “${data.runningQuestion.answerParts!.find((p) => p.id === 'result')!.label}” is no longer offered. Choose the one that fits now.`);
+      expect(form(data, back)).toContain(`The choice under “${labelOf('Q-IP-04', 'result', '0.0.7-fixture')}” is no longer offered.`);
+    });
+
+    it('the group with the emptied choice says so until one is made, and the notice then drops it', () => {
+      const data = later('Q-IP-04', '0.0.7-fixture', saved(of({ result: 'concern' })));
+      const opened = draftFromCurrent(data, TODAY);
+      expect(group(data, opened)).toContain(`“${concern()}” is no longer offered. Choose the one that fits now.`);
+      const chosen = patchDraft(opened, { parts: of({ result: data.runningQuestion.answerParts!.find((p) => p.id === 'result')!.choices![0].code }) });
+      expect(group(data, chosen)).not.toContain('no longer offered');
+      expect(form(data, chosen)).toBe('');
+    });
+
+    it('nobody is told that they chose what someone else saved, nor to choose where the answer has no parts', () => {
+      const data = later('Q-IP-04', '0.0.7-fixture', saved(of({ result: 'concern' })));
+      const said = form(data, patchDraft(draftFromCurrent(data, TODAY), { status: 'not_yet', reasonCode: null }));
+      expect(said).toContain('is no longer offered.');
+      expect(said).not.toMatch(/Your choice|you filled|Choose the one/);
+    });
+
+    it('a later version that has the choice or the box again puts back what was given', () => {
+      const chosen = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), later('Q-IP-04', '0.0.7-fixture'));
+      expect(chosen.sinceTyped?.lostParts).toHaveLength(1);
+      const again = reopened(chosen, later('Q-IP-04', '0.0.6-fixture'));
+      expect(again.parts?.codes).toEqual({ result: 'concern' });
+      expect(again.sinceTyped?.lostParts).toBeUndefined();
+      const typed = reopened(draft(panel('Q-PO-02'), { status: 'done', parts: of({}, { in_place: IN_PLACE }) }), later('Q-PO-02', '0.0.6-fixture'));
+      const back = reopened(typed, later('Q-PO-02', '0.0.5-fixture'));
+      expect(back.parts?.texts).toEqual({ in_place: IN_PLACE });
+      expect(back.sinceTyped?.lostParts).toBeUndefined();
+    });
+
+    it('what was put in its place since stays: a new choice ends the old one, a new text leaves the old one to copy', () => {
+      const lost = (typed: AnswerParts, lostParts: LostPart[]) => reopened({ ...draft(IP04, { status: 'done', parts: typed }), contentSemver: '0.0.7-fixture', sinceTyped: { outdated: false, lost: [], lostParts } }, IP04);
+      expect(lost(of({ result: 'too_little' }), [{ id: 'result', code: 'concern', asked: true }])).toMatchObject({ parts: { codes: { result: 'too_little' } } });
+      expect(lost(of({ result: 'too_little' }), [{ id: 'result', code: 'concern', asked: true }]).sinceTyped?.lostParts).toBeUndefined();
+      const text = lost(of({}, { threshold: 'New.' }), [{ id: 'threshold', text: 'Old.' }]);
+      expect(text.parts?.texts).toEqual({ threshold: 'New.' });
+      expect(form(IP04, text)).toContain('Old.');
+    });
+
+    it('a text taken out at one change of version is still there to copy after the next', () => {
+      const first = reopened(draft(panel('Q-PO-02'), { status: 'done', parts: of({}, { in_place: IN_PLACE }) }), later('Q-PO-02', '0.0.6-fixture'));
+      const data = later('Q-PO-02', '0.0.7-fixture');
+      expect(form(data, reopened(first, data))).toContain(IN_PLACE);
+    });
+
+    it('a typed choice is never quoted in the words of another version than its own', () => {
+      const under = { ...saved(of({ result: 'nothing' })), content: { ...saved(null).content, semver: '0.0.6-fixture' } };
+      const data = panel('Q-IP-04', { question: panelQuestion(loaded('Q-IP-04', '0.0.6-fixture')), runningQuestion: panelQuestion(loaded('Q-IP-04', '0.0.7-fixture')), contentSemver: '0.0.7-fixture', current: under });
+      expect(concern('0.0.6-fixture')).not.toBe(concern());
+      const said = form(data, reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), data));
+      expect(said).toContain('is no longer offered.');
+      expect(said).not.toContain(concern('0.0.6-fixture'));
+    });
+
+    it('the same sentence for several choices is said once', () => {
+      const d = { ...draft(IP04, { status: 'done' }), sinceTyped: { outdated: false, lost: [], lostParts: [{ id: 'a', code: 'x' }, { id: 'b', code: 'y' }, { id: 'c', code: 'z' }] } };
+      expect(form(IP04, d).match(/answer-parts__lost/g)).toHaveLength(1);
     });
 
     it('a typed one under the saved answer\'s own version is said in the words of that version', () => {
@@ -252,8 +314,8 @@ describe('what the browser keeps', () => {
 
     it('a stored note that is not a list of what was lost makes the value no draft', () => {
       const d = draft(IP04, { status: 'done' });
-      for (const lostParts of [null, {}, [1], [{ part: 1 }], [{ part: 'x', text: 3 }]]) expect(isDraftValue({ ...d, sinceTyped: { outdated: false, lost: [], lostParts } }), JSON.stringify(lostParts)).toBe(false);
-      expect(isDraftValue({ ...d, sinceTyped: { outdated: false, lost: [], lostParts: [{ part: 'x', text: 'y' }] } })).toBe(true);
+      for (const lostParts of [null, {}, [1], [{ id: 'a', part: 1 }], [{ id: 'a', part: 'x', text: 3 }], [{ part: 'x', text: 'y' }]]) expect(isDraftValue({ ...d, sinceTyped: { outdated: false, lost: [], lostParts } }), JSON.stringify(lostParts)).toBe(false);
+      expect(isDraftValue({ ...d, sinceTyped: { outdated: false, lost: [], lostParts: [{ id: 'a', part: 'x', text: 'y' }] } })).toBe(true);
     });
   });
 

@@ -12,6 +12,11 @@ export const KEPT_DRAFT_COPY = Object.freeze({
   options: (names: string): string => `Which of these are in place? ${names}`,
   reasonCode: (label: string): string => `Main reason: ${label}`,
   reason: 'Reason:',
+  /** A part of the answer: its question, and what was chosen. */
+  part: (label: string, choice: string): string => `${label} ${choice}`,
+  /** A choice or a text of a content version whose words the page was not given. */
+  choiceUnknown: 'A choice that this page has no words for',
+  textUnknown: 'Text typed in a box:',
   decidedBy: (name: string): string => `Decided by: ${name}`,
   /** A decider the page was given no name for. */
   someone: 'Another person',

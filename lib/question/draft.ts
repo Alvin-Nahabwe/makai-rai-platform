@@ -99,8 +99,8 @@ export function keptDeciderIsOther(data: Pick<QuestionPanelData, 'current' | 'vi
  * asks for them, and none filled where there are none. `parts` is absent where the question has no parts, so its draft and its request
  * stay as they were.
  */
-function partsFrom(typed: AnswerParts | null | undefined, now: QuestionPanelData['runningQuestion'], then?: QuestionPanelData['question']): { parts?: AnswerParts; lost: LostPart[] } {
-  const carried = carryParts(typed ?? { codes: {}, texts: {} }, now, then);
+function partsFrom(typed: AnswerParts | null | undefined, now: QuestionPanelData['runningQuestion'], then?: QuestionPanelData['question'], earlier?: readonly LostPart[]): { parts?: AnswerParts; lost: LostPart[] } {
+  const carried = carryParts(typed ?? { codes: {}, texts: {} }, now, then, earlier);
   return now.answerParts === undefined ? { lost: carried.lost } : carried;
 }
 
@@ -155,10 +155,10 @@ export function adoptDraft(
   const outdated = touched && (sinceTyped?.outdated === true || draftOutdated(data.runningQuestion, d.contentSemver, d.status));
   const lost = [...new Set([...(sinceTyped?.lost ?? []), ...carried.lost])];
   // `question` has the words of the saved answer's version, which are the draft's own only when it was typed under that one.
-  const { parts, lost: lostParts } = partsFrom(typed, data.runningQuestion, data.current?.content.semver === d.contentSemver ? data.question : undefined);
+  const { parts, lost: lostParts } = partsFrom(typed, data.runningQuestion, data.current?.content.semver === d.contentSemver ? data.question : undefined, sinceTyped?.lostParts);
   return {
     ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }),
-    ...changed(outdated, lost, [...(sinceTyped?.lostParts ?? []), ...lostParts]),
+    ...changed(outdated, lost, lostParts),
   };
 }
 
@@ -262,7 +262,7 @@ function isDraftDecider(v: unknown): v is Decider {
 
 const isLostPart = (v: unknown): boolean => {
   const l = v as Record<string, unknown> | null;
-  return typeof l === 'object' && l !== null && ['part', 'choice', 'text'].every((k) => l[k] === undefined || typeof l[k] === 'string');
+  return typeof l === 'object' && l !== null && typeof l.id === 'string' && ['part', 'code', 'choice', 'text'].every((k) => l[k] === undefined || typeof l[k] === 'string');
 };
 
 const isSinceTyped = (v: unknown): boolean => {

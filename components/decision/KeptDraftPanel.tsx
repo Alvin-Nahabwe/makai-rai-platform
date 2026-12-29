@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { deciderLabel } from '@/lib/decision/copy';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
@@ -16,7 +16,9 @@ export type KeptDraftProps = {
   /** The current version, and the evidence the form puts in a draft that starts from it (`draftFromCurrent`). */
   currentVersionNumber: number | null; currentEvidenceIds: string[];
   /** `status` holds the shared words; `statusOf` a content version's own labels, for a draft typed under it. */
-  labels: { status: Record<AnswerKey, string>; statusOf: Record<string, Record<AnswerKey, string>>; reasonCode: Record<string, string>; person: Record<string, string> };
+  labels: { status: Record<AnswerKey, string>; statusOf: Record<string, Record<AnswerKey, string>>; reasonCode: Record<string, string>; person: Record<string, string>;
+    /** The parts of the answer that a content version asks for, for a question that has any. */
+    partsOf?: Record<string, ReadonlyArray<{ id: string; label: string; choices?: ReadonlyArray<{ code: string; label: string }> }>> };
   /** What stands in this panel's place when its code did not load; made on the server, so the loader stays small. */
   failed: ReactElement;
   /** What stands there when the stored value is not a draft this page can read (this panel is then null); from the server too. */
@@ -47,6 +49,7 @@ function choices(draft: StoredDraft<unknown>, v: StoredDecisionDraft, { labels, 
   return [
     v.status === null ? null : K.status((labels.statusOf[v.contentSemver ?? ''] ?? labels.status)[v.status]),
     v.optionsInPlace.length === 0 ? null : K.options(v.optionsInPlace.join('; ')),
+    ...partsOf(v, labels).choices,
     v.reasonCode === null ? null : K.reasonCode(labels.reasonCode[v.reasonCode] ?? v.reasonCode),
     !whoWhen || who === null ? null
       : K.decidedBy(who.kind === 'member' ? stripBidiControls(labels.person[who.userId] ?? K.someone) : deciderLabel({ kind: 'outside_role', role: who.role }, '', 'record')),
@@ -56,6 +59,22 @@ function choices(draft: StoredDraft<unknown>, v: StoredDecisionDraft, { labels, 
     !sameBase || removed === 0 ? null : K.evidenceRemoved(removed),
     v.notUploaded.length === 0 ? null : K.notUploaded(v.notUploaded.map(stripBidiControls).join(', ')),
   ].filter((line) => line !== null);
+}
+
+/** What the draft holds of the answer's parts, with what a change of content version took out of the form (`lostParts`). */
+function partsOf(v: StoredDecisionDraft, labels: KeptDraftProps['labels']): { choices: string[]; texts: Array<{ label: string; text: string }> } {
+  const asked = labels.partsOf?.[v.contentSemver ?? ''] ?? [];
+  const lost = v.sinceTyped?.lostParts ?? [];
+  const chosen = (part: string | undefined, choice: string | undefined): string => (part === undefined || choice === undefined ? K.choiceUnknown : K.part(part, choice));
+  const choices = [
+    ...Object.entries(v.parts?.codes ?? {}).map(([id, code]) => { const p = asked.find((x) => x.id === id); return chosen(p?.label, p?.choices?.find((c) => c.code === code)?.label); }),
+    ...lost.filter((l) => l.code !== undefined).map((l) => chosen(l.part, l.choice)),
+  ];
+  const texts = [
+    ...Object.entries(v.parts?.texts ?? {}).map(([id, text]) => ({ label: asked.find((x) => x.id === id)?.label ?? K.textUnknown, text })),
+    ...lost.flatMap((l) => (l.text === undefined ? [] : [{ label: l.part ?? K.textUnknown, text: l.text }])),
+  ];
+  return { choices: [...new Set(choices)], texts: texts.filter((t) => t.text.trim() !== '') };
 }
 
 /**
@@ -79,13 +98,15 @@ export function keptDraftPanel(p: KeptDraftProps, store: DraftStore | null, now:
     ...(link === undefined || link.label === '' ? [] : [K.linkTypedName(stripBidiControls(link.label))]),
   ];
   const reason = alone ? '' : v.reason;
+  const texts = alone ? [] : partsOf(v, p.labels).texts;
   return (
     <section data-region="kept-draft" aria-labelledby="s12-kept-draft" className="reading-decision">
       <div className="reading-decision__head"><h2 id="s12-kept-draft">{K.heading}</h2></div>
       <p>{(p.canSave ? K.lead : K.leadReader)(formatDay(kept.keptUntil))}</p>
       {lines.map((line) => <p key={line}>{line}</p>)}
       {reason === '' ? null : <><p>{K.reason}</p><blockquote className="reading-decision__reason">{reason}</blockquote></>}
-      {lines.length === 0 && reason === '' ? <p>{K.empty}</p> : null}
+      {texts.map((t) => <Fragment key={`${t.label} ${t.text}`}><p>{t.label}</p><blockquote className="reading-decision__reason">{t.text}</blockquote></Fragment>)}
+      {lines.length === 0 && reason === '' && texts.length === 0 ? <p>{K.empty}</p> : null}
     </section>
   );
 }

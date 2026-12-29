@@ -69,6 +69,19 @@ describe('the kept answer on a switched-off question', () => {
       'Files or links added: 2', 'Files that did not upload: scan.pdf']) expect(h, line).toContain(`<p>${line}</p>`);
   });
 
+  it('shows the parts of the answer: a choice in its words, every typed text to copy, and what a change of version took out', () => {
+    const partsOf = { '1.0.0': [{ id: 'result', label: 'What did it show?', choices: [{ code: 'concern', label: 'Something of concern' }] }, { id: 'threshold', label: 'What size would concern you?' }] };
+    const props = { ...PROPS, labels: { ...PROPS.labels, partsOf } };
+    const parts = { codes: { result: 'concern' }, texts: { threshold: 'Five points.\nOr <b>more</b>.' } };
+    const h = html({ ...VALUE, contentSemver: '1.0.0', parts }, {}, props);
+    expect(h).toContain('<p>What did it show? Something of concern</p>');
+    expect(h).toContain('<p>What size would concern you?</p><blockquote class="reading-decision__reason">Five points.\nOr &lt;b&gt;more&lt;/b&gt;.</blockquote>');
+    const sinceTyped = { outdated: false, lost: [], lostParts: [{ id: 'in_place', text: 'A weekly report.' }, { id: 'before', part: 'Was it done before?', code: 'yes', choice: 'Before' }] };
+    const other = html({ ...VALUE, contentSemver: '0.9.0', parts, sinceTyped }, {}, props);
+    for (const text of ['Five points.', 'A weekly report.', '<p>Was it done before? Before</p>', '<p>Text typed in a box:</p>', '<p>A choice that this page has no words for</p>']) expect(other, text).toContain(text);
+    expect(html({ ...VALUE, parts: { codes: {}, texts: { threshold: ' ' } } }, {}, props)).not.toContain('blockquote');
+  });
+
   it('leaves out what the person did not choose: the form\'s own decider and date, and the current decision\'s evidence', () => {
     const h = html(VALUE);
     for (const gone of ['Decided by', 'Decided on', 'Files', 'Main reason', 'Reason:', 'in place']) expect(h, gone).not.toContain(gone);

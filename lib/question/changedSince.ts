@@ -65,35 +65,49 @@ export function carryTicks(ticked: readonly string[], now: Pick<ContentQuestion,
 }
 
 /**
- * A part of an answer that the running question cannot hold. `part` and `choice` are the words it was given in, left out where the
- * page does not have them; `asked` when the question still has the part and only the choice is gone.
+ * What was given for the part `id` of an answer and the running question cannot hold: the `code` of a choice or a `text`. `part` and
+ * `choice` are the words it was given in, left out where the page does not have them; `asked` when the question still has the part and
+ * only the choice is gone.
  */
-export interface LostPart { part?: string; choice?: string; text?: string; asked?: true }
+export interface LostPart { id: string; part?: string; code?: string; choice?: string; text?: string; asked?: true }
 
 /** What `carryParts` reads of a question's parts. */
 type PartWords = { answerParts?: ReadonlyArray<{ id: string; type: string; label: string; choices?: ReadonlyArray<{ code: string; label: string }> }> };
 
 /**
  * The parts of an answer from another version, as far as the running question asks for them. The rest is in `lost`, for the form to
- * show, never dropped without a word. `then`: the question the parts were filled in under, where the page has it.
+ * show, never dropped without a word. `then`: the question the parts were filled in under, where the page has it. `earlier`: what an
+ * earlier change of version took out. It goes back where the running question can hold it again and nothing else was given since; a new
+ * choice ends an old one, and an old text stays, because this is the only copy of it.
  */
-export function carryParts(typed: AnswerParts, now: PartWords, then?: PartWords): { parts: AnswerParts; lost: LostPart[] } {
+export function carryParts(typed: AnswerParts, now: PartWords, then?: PartWords, earlier: readonly LostPart[] = []): { parts: AnswerParts; lost: LostPart[] } {
   const find = (q: PartWords | undefined, id: string) => q?.answerParts?.find((p) => p.id === id);
+  const offers = (id: string, code: string): boolean => find(now, id)?.choices?.some((c) => c.code === code) === true;
   const labelOf = (id: string): { part?: string } => { const label = (find(then, id) ?? find(now, id))?.label; return label === undefined ? {} : { part: label }; };
   const codes: Record<string, string> = {};
   const texts: Record<string, string> = {};
   const lost: LostPart[] = [];
   for (const [id, code] of Object.entries(typed.codes)) {
-    const asked = find(now, id)?.choices;
-    if (asked?.some((c) => c.code === code)) { codes[id] = code; continue; }
+    if (offers(id, code)) { codes[id] = code; continue; }
     const choice = find(then, id)?.choices?.find((c) => c.code === code)?.label;
-    lost.push({ ...labelOf(id), ...(choice !== undefined && { choice }), ...(asked !== undefined && { asked: true as const }) });
+    lost.push({ id, ...labelOf(id), code, ...(choice !== undefined && { choice }) });
   }
   for (const [id, text] of Object.entries(typed.texts)) {
     if (find(now, id)?.type === 'text') texts[id] = text;
-    else if (text.trim() !== '') lost.push({ ...labelOf(id), text });
+    else if (text.trim() !== '') lost.push({ id, ...labelOf(id), text });
   }
-  return { parts: { codes, texts }, lost };
+  for (const l of earlier) {
+    if (l.code !== undefined) {
+      if (typed.codes[l.id as keyof typeof typed.codes] !== undefined) continue;
+      if (offers(l.id, l.code)) codes[l.id] = l.code; else lost.push(l);
+    } else if (l.text !== undefined) {
+      if (find(now, l.id)?.type === 'text' && (texts[l.id] ?? '').trim() === '') texts[l.id] = l.text; else lost.push(l);
+    }
+  }
+  return {
+    parts: { codes, texts },
+    lost: lost.map(({ asked: _then, ...l }) => (l.code !== undefined && find(now, l.id)?.choices !== undefined ? { ...l, asked: true as const } : l)),
+  };
 }
 
 /**

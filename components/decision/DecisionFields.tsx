@@ -258,7 +258,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       )}
       {parts.length === 0 || value.parts === undefined ? null : (
         <AnswerPartFields
-          parts={parts} value={value.parts} prints={data.notApplicablePrints} errors={errors} disabled={disabled}
+          parts={parts} value={value.parts} lost={value.sinceTyped?.lostParts} prints={data.notApplicablePrints} errors={errors} disabled={disabled}
           onChange={(next) => set({ parts: next })}
         />
       )}
