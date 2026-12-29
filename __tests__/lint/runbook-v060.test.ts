@@ -543,7 +543,10 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
   it('FR-EVD-05: a request that comes from the person goes to the organisation the same day, and the owner is told to tell whoever received the text', () => {
     const s = section('### 12.6').replace(/\s+/g, ' ');
     expect(s).toContain('privacy@makrai.org');
-    expect(s).toMatch(/pass it on to that organisation's owner the same day/i);
+    expect(s).toMatch(/pass it on to that organisation's owners the same day/i);
+    // The person's own account, an invitation's address and the name of a person or organisation are MAK-AI's to answer (notice 9.3 to 9.5).
+    expect(s).toMatch(/account name or email address, their address in an invitation, or the name of a person or organisation is MAK-AI's to answer/);
+    expect(s.indexOf("is MAK-AI's to answer")).toBeLessThan(s.indexOf('That is not an instruction'));
     // The request is passed on before the steps that need the instruction begin.
     expect(s.indexOf('the same day')).toBeLessThan(s.indexOf('**Before.**'));
     expect(s).toMatch(/Copies that people downloaded or passed on\. Ask the owner to tell everyone who received one/);

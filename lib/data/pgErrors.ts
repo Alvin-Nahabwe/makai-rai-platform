@@ -98,6 +98,8 @@ export function databaseLossCause(e: unknown): DatabaseLossCause | null {
     return e.message.includes(NO_TRANSACTION_STARTED) ? 'no_free_connection' : null;
   }
   const cause = adapterCause(e) ?? (e.name === 'DriverAdapterError' && isObject(e.cause) ? (e.cause as AdapterCause) : null);
+  // Prisma's own code and the adapter's kind for a connection that was closed under a query.
+  if (cause?.kind === 'ConnectionClosed' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P1017')) return 'connection_lost';
   const state = cause?.originalCode;
   if (typeof state === 'string') {
     if (/^57P0[123]$/.test(state)) return 'server_stopping';
