@@ -3312,6 +3312,14 @@ outside any AI session. The instruction's reference goes into the tombstone; kee
 itself outside the repository (SRS 5.6). Here "controller" is the data controller that gave the
 instruction, as in FR-EVD-05 and FR-REV-08, not the person who runs the build.
 
+**A request from the person themselves.** Someone may write to privacy@makrai.org and ask for text
+about them to be corrected or erased. That is not an instruction. The organisation whose record it is
+decides, and it has to answer the person, possibly within days. So pass it on to that organisation's
+owner the same day, and write down when it came and when it was passed on. Tell the person that it was
+passed on and that the organisation will answer. If the message does not name the organisation, ask the
+person which one they mean; do not tell them which organisations hold text about them. Erase only when
+the owner's written instruction comes.
+
 Three SQL functions do the work. Each is owned by a dedicated role that cannot log in, and is
 executable by no application role, so only the owner role `$PGU` (the session block of section 8)
 can call them. Each takes the organisation id, sets the organisation context from it, stops with an
@@ -3454,7 +3462,8 @@ No call reaches these, so name them to the owner before confirming:
 
 - The reason typed when a document was withdrawn. If the words are there, do not confirm the erasure as
   complete: it needs a change to the platform (D-583).
-- Copies that people downloaded or passed on.
+- Copies that people downloaded or passed on. Ask the owner to tell everyone who received one that the
+  text was erased or corrected. The platform does not know who they are.
 - Unsaved text in a member's browser. It is offered again for 7 days and could be saved as a new
   version, so run the list again after 7 days.
 
