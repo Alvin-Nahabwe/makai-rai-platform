@@ -711,4 +711,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
 | `in-processing` | `805351e70db0d4d1f65716c0adb2ad81fe09dee27e27c0e691623b20dede217c` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `areas-and-descriptions` | `60707c9f92ebcf829c712c23fafdc669da1c2a51cdd1afdda6bd7d657566beb6` |
+| `areas-and-descriptions` | `3a75105dacfd8d480e024a465272472591b2cd9b66d87843ae96f2d835c0b2c6` |

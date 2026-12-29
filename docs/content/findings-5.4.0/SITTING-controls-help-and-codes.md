@@ -284,7 +284,7 @@ No page reads this value. The same words are the definition of the platform's na
   - 5.3.0: A structured assessment for evaluating AI systems across the development lifecycle against established responsible AI principles.
   - 5.4.0: A place where your team records its decisions about each AI system, tracks what is open and makes documents.
 
-The group `areas-and-descriptions` signs this description, with the stage descriptions and with each area's principle, description, context, introduced, exposed, mitigated and references. It also signs the titles and descriptions of the modules, which are the same as in 5.3.0. No page shows the descriptions of the modules or stages.
+The group `areas-and-descriptions` signs this description, with the stage descriptions and with each area's principle, description, context, introduced, exposed, mitigated and references. It also signs each module's title, description and list of kinds of bias, which are the same as in 5.3.0. No page shows the stage descriptions, or a module's description and list.
 
 ## Document help lines
 
@@ -345,4 +345,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 |---|---|
 | `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `areas-and-descriptions` | `60707c9f92ebcf829c712c23fafdc669da1c2a51cdd1afdda6bd7d657566beb6` |
+| `areas-and-descriptions` | `3a75105dacfd8d480e024a465272472591b2cd9b66d87843ae96f2d835c0b2c6` |

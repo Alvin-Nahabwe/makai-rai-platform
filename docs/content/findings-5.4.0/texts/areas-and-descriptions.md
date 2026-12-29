@@ -13,16 +13,22 @@ The names of the areas and the texts of their controls are signed with the risk 
 | Stage post-processing, description | Approvals, deployment, human oversight, monitoring, accountability, documentation, work with users and affected communities, barriers to access, and retirement. |
 | Module pre-problem, title | Problem Formulation |
 | Module pre-problem, description | Assess how the problem was defined and whether AI is the appropriate solution. |
+| Module pre-problem, kinds of bias | Techno-solutionist bias; Data availability/scarcity; Historical bias; Population bias |
 | Module pre-data, title | Data Collection & Preparation |
 | Module pre-data, description | Assess the quality, representativeness, and ethical handling of your data. |
+| Module pre-data, kinds of bias | Data availability/scarcity; Historical bias; Labeling bias; Sampling/generalization bias; Survey bias; Survivorship bias |
 | Module in-model-dev, title | Model Development & Training |
 | Module in-model-dev, description | Assess how the model was selected, designed, and trained. |
+| Module in-model-dev, kinds of bias | Algorithmic bias; Aggregation bias; Confirmation bias |
 | Module in-eval-fairness, title | Evaluation, Fairness & Documentation |
 | Module in-eval-fairness, description | Assess model evaluation rigor, fairness analysis, and documentation practices. |
+| Module in-eval-fairness, kinds of bias | Evaluation bias; Aggregation bias; Automation bias |
 | Module post-deploy-monitor, title | Deployment & Monitoring |
 | Module post-deploy-monitor, description | Assess deployment plans, monitoring capabilities, and operational safeguards. |
+| Module post-deploy-monitor, kinds of bias | Deployment bias; Automation bias; Feedback loop bias |
 | Module post-govern-engage, title | Governance & Community Engagement |
 | Module post-govern-engage, description | Assess accountability structures, user engagement, and ongoing governance practices. |
+| Module post-govern-engage, kinds of bias | Emergent bias; Feedback loop bias; Exclusion bias |
 
 ## PP-01 The Case for Using AI
 
@@ -319,4 +325,4 @@ Stage: post-processing. Principle: Transparency & Explainability.
 | Reference 1 | Mitchell, M., et al. (2019). Model Cards for Model Reporting. FAT* '19.; 10.1145/3287560.3287596; https://doi.org/10.1145/3287560.3287596; Most widely adopted AI documentation standard covering intended use, performance metrics, limitations, and ethical considerations. |
 | Reference 2 | Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.; 10.48550/arXiv.1803.09010; https://arxiv.org/abs/1803.09010; Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for. |
 
-Batch `areas-and-descriptions` sha256: `60707c9f92ebcf829c712c23fafdc669da1c2a51cdd1afdda6bd7d657566beb6`
+Batch `areas-and-descriptions` sha256: `3a75105dacfd8d480e024a465272472591b2cd9b66d87843ae96f2d835c0b2c6`
