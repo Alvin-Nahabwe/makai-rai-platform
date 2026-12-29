@@ -1109,15 +1109,15 @@
               "heldParts": [
                 {
                   "part": "missing",
-                  "sentence": "This version of the questions does not ask what was missing."
+                  "sentence": "This version does not ask what was missing."
                 },
                 {
                   "part": "threshold",
-                  "sentence": "This version of the questions does not ask what would have concerned the team."
+                  "sentence": "This version does not ask what would have concerned the team."
                 },
                 {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -2059,7 +2059,7 @@
               "heldParts": [
                 {
                   "part": "in_place",
-                  "sentence": "This version of the questions does not ask what is in place."
+                  "sentence": "This version does not ask what is in place or who runs it."
                 }
               ]
             },

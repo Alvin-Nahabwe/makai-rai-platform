@@ -8,7 +8,7 @@
 //                  pre-processing.
 //   0.0.6-fixture  what a later version may change: Q-IP-04 also asks for the basis and has one result more, its concern is worded
 //                  otherwise under the same code; Q-PO-02 no longer asks for its text; Q-IP-25 is new.
-//   0.0.7-fixture  the code of Q-IP-04's concern is another one; Q-IP-10 is gone.
+//   0.0.7-fixture  the code of Q-IP-04's concern is another one; Q-IP-08, which a document prints, is gone.
 //
 // `content-parts-fixtures.test.ts` checks each of these lines and recomputes every sign-off.
 
@@ -36,10 +36,10 @@ const BEFORE = { id: 'before', type: 'choice', label: 'Did you decide that befor
   { code: 'yes', label: 'Yes', sentence: 'The team set this before it saw the results.' }, { code: 'no', label: 'No', sentence: 'The team set this after it saw the results.' }] };
 const IN_PLACE = { id: 'in_place', type: 'text', label: 'What is in place, and which role runs it?', hint: 'Do not name people.', readingLabel: 'What is in place' };
 const HELD = {
-  missing: 'This version of the questions does not ask what was missing.',
-  threshold: 'This version of the questions does not ask what would have concerned the team.',
-  groups: 'This version of the questions does not ask which groups were compared.',
-  in_place: 'This version of the questions does not ask what is in place.',
+  missing: 'This version does not ask what was missing.',
+  threshold: 'This version does not ask what would have concerned the team.',
+  groups: 'This version does not ask which groups were compared.',
+  in_place: 'This version does not ask what is in place or who runs it.',
 };
 const held = (...parts) => ({ heldParts: parts.map((part) => ({ part, sentence: HELD[part] })) });
 
@@ -54,7 +54,7 @@ const PARTS_4 = {
   'Q-PO-01': safeguard([BASIS], 'in_place'),
 };
 const PARTS_5 = {
-  ...Object.fromEntries(EXAMINATIONS.map((id) => [id, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, BASIS], 'groups')])),
+  ...Object.fromEntries(EXAMINATIONS.map((id) => [id, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, BASIS], 'threshold', 'groups')])),
   'Q-PP-16': examination([result(NONE, FIXED, CONCERN, TOO_LITTLE), MISSING, THRESHOLD, BEFORE, BASIS], 'groups'),
   'Q-IP-04': examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, THRESHOLD], 'groups'),
   'Q-PO-01': safeguard([IN_PLACE, BASIS]),
@@ -77,7 +77,7 @@ const VERSIONS = [
   { version: '0.0.4-fixture', parts: PARTS_4 },
   { version: '0.0.5-fixture', parts: PARTS_5 },
   { version: '0.0.6-fixture', parts: PARTS_6, added: NEW_QUESTION },
-  { version: '0.0.7-fixture', parts: PARTS_7, added: NEW_QUESTION, gone: 'Q-IP-10' },
+  { version: '0.0.7-fixture', parts: PARTS_7, added: NEW_QUESTION, gone: 'Q-IP-08' },
 ];
 
 for (const { version, parts, added, gone } of VERSIONS) {
@@ -86,7 +86,7 @@ for (const { version, parts, added, gone } of VERSIONS) {
   for (const m of Object.values(bank.stages).flatMap((s) => s.modules)) {
     m.questions = m.questions.filter((q) => q.id !== gone).flatMap((q) => {
       const own = left.delete(q.id) ? { ...q, ...parts[q.id] } : q;
-      return q.id === added?.after ? [own, { ...q, id: added.id, text: added.text }] : [own];
+      return q.id === added?.after ? [own, { ...JSON.parse(JSON.stringify(q).replaceAll(q.id, added.id)), text: added.text }] : [own];
     });
   }
   if (left.size > 0) throw new Error(`derive-parts: ${version} has no ${[...left].join(', ')}`);

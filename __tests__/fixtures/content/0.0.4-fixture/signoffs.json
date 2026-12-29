@@ -36,7 +36,7 @@
       "batch": "in-processing",
       "approver": "Product owner, MAK-AI",
       "at": "2026-12-29T17:00:00.000Z",
-      "sha256": "8840642f025713f1cf623057599612d7e7b6363ee782eb21e177a53f866de2d3",
+      "sha256": "462d93d374f19febeb1009ed5ccff5834372a242d3c198417c92663ef9d01319",
       "items": [
         "Q-IP-01",
         "Q-IP-02",
@@ -70,7 +70,7 @@
       "batch": "post-processing",
       "approver": "Product owner, MAK-AI",
       "at": "2026-12-29T17:00:00.000Z",
-      "sha256": "0f90b7040c1d12e88504c470c3ef32bbeb981b518857514698d0fdffba8cfaa1",
+      "sha256": "e6079f0e3b52a9ccb23db11908f21c217f6b906927641d3d2a3f4074dc0d2730",
       "items": [
         "Q-PO-01",
         "Q-PO-02",

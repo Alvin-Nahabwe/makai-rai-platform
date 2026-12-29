@@ -313,8 +313,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             }
@@ -465,8 +469,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -569,8 +577,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -672,8 +684,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -775,8 +791,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1124,7 +1144,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1284,8 +1304,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1388,8 +1412,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1491,8 +1519,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1595,8 +1627,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1760,8 +1796,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1864,8 +1904,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             }
@@ -2066,7 +2110,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },

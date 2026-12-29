@@ -296,8 +296,12 @@ function partRows(a: AnswerPart): string[] {
   rows.push(`| ${at}, where it is read | ${cell(String(a.readingLabel))} |`);
   if (a.choices !== undefined && a.choices.length === 0) rows.push(`| ${at}, choices | none |`);
   for (const c of a.choices ?? []) {
-    const words = [`"${String(c.label)}"`, ...(c.help === undefined ? [] : [`help: ${c.help}`]), `a document prints: ${String(c.sentence)}`, ...(c.meaning === undefined ? [] : [`means ${c.meaning}`])];
-    rows.push(`| ${at}, choice \`${String(c.code)}\` | ${cell(words.join('; '))} |`);
+    // A row for each field: in one row a word could move from one to the next and the sheet would read the same.
+    const of = `${at}, choice \`${String(c.code)}\``;
+    rows.push(`| ${of} | ${cell(String(c.label))} |`);
+    if (c.help !== undefined) rows.push(`| ${of}, help | ${cell(String(c.help))} |`);
+    rows.push(`| ${of}, a document prints | ${cell(String(c.sentence))} |`);
+    if (c.meaning !== undefined) rows.push(`| ${of}, means | ${cell(String(c.meaning))} |`);
   }
   return rows;
 }

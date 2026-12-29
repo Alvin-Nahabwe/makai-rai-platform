@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { PARTS_OF_KIND, checkAnswerParts } from '@/lib/content/answerParts';
+import { CHOICE_FIELDS, HELD_FIELDS, PARTS_OF_KIND, PART_FIELDS, checkAnswerParts } from '@/lib/content/answerParts';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload } from '@/lib/content/signoffs';
 import { validateContentVersion } from '@/lib/content/validate';
@@ -71,10 +71,20 @@ describe('FR-CNT-01: the content check refuses a broken part of an answer', () =
     ['an unknown part', (q) => { q.answerParts.push({ ...BASIS, id: 'extra' }); }, 'the part "extra" is not one of'],
     ['a part of another kind', (q) => { q.answerParts.push(IN_PLACE); }, 'a question of kind examination has no part in_place'],
     ['an examination without a result', (q) => { q.answerParts.shift(); }, 'an examination has no result'],
-    ['a result with nobody asked what was missing', (q) => { q.answerParts.splice(1, 1); }, 'neither asks what was missing nor says that it does not'],
+    ['a result with nobody asked what was missing', (q) => { q.answerParts.splice(1, 1); }, 'neither asks for missing nor says that it does not'],
+    ['an examination silent about the groups', (q) => { delete q.heldParts; }, 'neither asks for groups nor says that it does not'],
+    ['an examination silent about the threshold', (q) => { q.answerParts.splice(2, 2); }, 'neither asks for threshold nor says that it does not'],
+    ['an empty list of held parts', (q) => { q.heldParts = []; }, 'heldParts is empty'],
+    ['a kind given as a list', (q) => { q.kind = ['duty']; }, 'kind ["duty"] is not one of'],
+    ['parts in another order', (q) => { q.answerParts.reverse(); }, 'asks for its parts in the order basis, before, threshold, missing, result'],
+    ['a line break inside a label', (q) => { part(q, 'basis').label = 'What does\nthis rest on?'; }, 'answerParts.basis: label has a line break'],
+    ['two spaces inside a sentence', (q) => { q.heldParts[0].sentence = 'It does  not ask.'; }, 'heldParts.groups: sentence has a line break, a double space'],
+    ['a character with no width', (q) => { part(q, 'result').choices[0].label = 'No\u200b concern'; }, 'label has a line break, a double space or a character that cannot be seen'],
     ['what was missing, shown always', (q) => { delete part(q, 'missing').showsAfter; }, 'answerParts.missing has to show after a result that means too_little'],
     ['another part shown late', (q) => { part(q, 'basis').showsAfter = { part: 'result', meaning: 'too_little' }; }, 'answerParts.basis: only missing has showsAfter'],
     ['a yes or no about a threshold nobody asks for', (q) => { q.answerParts.splice(2, 1); }, 'asks whether the threshold was set before, and not for the threshold'],
+    ['a kind with no source', (q) => { for (const k of ['source', 'answerParts', 'heldParts']) delete q[k]; }, 'has a kind and no source, or a source and no kind'],
+    ['a source with no kind', (q) => { for (const k of ['kind', 'answerParts', 'heldParts']) delete q[k]; }, 'has a kind and no source, or a source and no kind'],
     ['no reading label', (q) => { delete part(q, 'basis').readingLabel; }, 'answerParts.basis: readingLabel is not a text'],
     ['no label', (q) => { part(q, 'basis').label = 3; }, 'answerParts.basis: label is not a text'],
     ['a choice without a sentence', (q) => { delete part(q, 'basis').choices[0].sentence; }, 'answerParts.basis: choice "statement": sentence is not a text'],
@@ -153,7 +163,8 @@ describe('FR-CNT-02: a sign-off covers every word of the parts', () => {
   const signed = hashes(withParts());
   it('the walk reaches every field that a part, a choice and a held part can have', () => {
     const named = new Set(changes().flatMap(([w]) => w.split(' ')[0]!.split('.')).filter((k) => !/^\d+$/.test(k)));
-    expect([...named].sort()).toEqual(['answerParts', 'choices', 'code', 'heldParts', 'help', 'hint', 'id', 'kind', 'label', 'meaning', 'part', 'readingLabel', 'sentence', 'showsAfter', 'source', 'type']);
+    // From the types themselves (lib/content/answerParts.ts), so a field added later is missed here until the walk has it.
+    expect([...named].sort()).toEqual([...new Set(['kind', 'source', 'answerParts', 'heldParts', ...PART_FIELDS, ...CHOICE_FIELDS, ...HELD_FIELDS])].sort());
   });
   it.each(changes())('%s: the sign-off of its stage breaks, and no other', (_what, edit) => {
     const now = hashes(withParts(edit));
@@ -185,6 +196,12 @@ describe("FR-CNT-02: the signer's sheet shows every word that is signed", () => 
     const line = (t: string): string => t.split('\n').filter((l) => !l.startsWith('Batch `')).join('\n');
     expect(line(sheet(withParts(edit)))).not.toBe(line(sheet(withParts())));
   });
+});
+
+it('a word that moves from one field of a choice to the next changes the sheet', () => {
+  const sheet = (help: string, sentence: string): string => renderTextTables(withParts((q) => { Object.assign(part(q, 'result').choices[1], { help, sentence }); }), VERSION)['in-processing'];
+  const body = (t: string): string => t.split('\n').filter((l) => !l.startsWith('Batch `')).join('\n');
+  expect(body(sheet('H; a document prints: S1', 'S2'))).not.toBe(body(sheet('H', 'S1; a document prints: S2')));
 });
 
 describe('PARTS_OF_KIND', () => {

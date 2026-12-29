@@ -369,6 +369,8 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
  * The keys a sign-off covers (lib/content/signoffs.ts `signOffPayload`): question text, expectedPractice, whyAsked,
  * reasonPrompt, evidenceExamples, helpText, example; every documentHelp value; reason codes' label, useWhen and
  * reasonMustSay (code and status are signed too, and excluded above as codes). Only the message uses it.
+ * That a key's words are signed is shown for the parts of an answer by `content-answer-parts.test.ts`, which changes each one; the
+ * search of signoffs.ts below only finds the name.
  */
 const SIGNED_KEYS: SignedKeys = {
   'questionBank.json': ['text', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'helpText', 'example', 'answerLabels', 'answerPrompts', 'gapSentence',

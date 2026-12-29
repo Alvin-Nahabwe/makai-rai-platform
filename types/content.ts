@@ -21,11 +21,6 @@ export interface AskedOtherwise { in: readonly string[]; answers?: readonly Answ
 export const ANSWER_KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
 export type AnswerKey = (typeof ANSWER_KEYS)[number];
 /**
- * The arrays and maps that `LoadedContent` reaches are `readonly`: the loader freezes what it returns because every request
- * shares it, so `q.options.sort()` or `area.controls.push(...)` would be a runtime TypeError; as a type it is a compile error.
- * The 4.0.0-shaped types further down (`NewQuestion`, `SurvivorMapping`) are not reached and keep plain arrays.
- */
-/**
  * What a question asks for: a check that shows something, a protection that somebody runs, something written down, or something owed.
  */
 export type AnswerKind = 'examination' | 'safeguard' | 'record' | 'duty';
@@ -56,6 +51,11 @@ export interface AnswerPart {
 }
 export interface HeldPart { part: PartId; sentence: string }
 
+/**
+ * The arrays and maps that `LoadedContent` reaches are `readonly`: the loader freezes what it returns because every request
+ * shares it, so `q.options.sort()` or `area.controls.push(...)` would be a runtime TypeError; as a type it is a compile error.
+ * The 4.0.0-shaped types further down (`NewQuestion`, `SurvivorMapping`) are not reached and keep plain arrays.
+ */
 export interface ContentQuestion {
   id: string;
   type: QuestionType;

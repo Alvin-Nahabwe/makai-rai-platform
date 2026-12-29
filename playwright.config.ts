@@ -22,7 +22,7 @@ const channel = process.env.E2E_BROWSER_CHANNEL
 // lib/content/root.ts accepts it only because MAKRAI_TEST_SEAMS is exactly 1 and the real
 // path is inside this directory.
 const FIXTURE_CONTENT_ROOT = path.join(process.cwd(), '__tests__', 'fixtures', 'content');
-// `E2E_CONTENT=areas` serves the same three fixture versions with 0.0.3-fixture running
+// `E2E_CONTENT=areas` serves the first three fixture versions, with 0.0.3-fixture running
 // (`running-0.0.3/` holds only an index.json and links to the version folders), so e2e/findings-areas.spec.ts
 // can drive area findings. Opt-in, one fixed value: every other run keeps 0.0.1-fixture running.
 const CONTENT_ROOT = process.env.E2E_CONTENT === 'areas' ? path.join(FIXTURE_CONTENT_ROOT, 'running-0.0.3') : FIXTURE_CONTENT_ROOT;

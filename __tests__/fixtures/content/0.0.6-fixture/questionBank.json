@@ -313,8 +313,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             }
@@ -465,8 +469,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -569,8 +577,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -672,8 +684,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -775,8 +791,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1124,7 +1144,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1284,8 +1304,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1388,8 +1412,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1491,8 +1519,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1595,8 +1627,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1760,8 +1796,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -1864,8 +1904,12 @@
               ],
               "heldParts": [
                 {
+                  "part": "threshold",
+                  "sentence": "This version does not ask what would have concerned the team."
+                },
+                {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             }
@@ -2096,7 +2140,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This version of the questions does not ask which groups were compared."
+                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },
@@ -2905,11 +2949,11 @@
               ],
               "primaryArea": "IP-05",
               "tier": "good-practice",
-              "gapSentence": "Fixture gap for Q-IP-24: the team has not recorded this practice.",
+              "gapSentence": "Fixture gap for Q-IP-25: the team has not recorded this practice.",
               "helpText": "Models trained on historical data may not perform well on recent data due to temporal distribution shifts.",
               "example": "A model trained on 2018-2020 data should be evaluated on 2021-2023 data to check whether it still holds up as conditions change.",
-              "expectedPractice": "Fixture expected practice for Q-IP-24: the team records what it does and where.",
-              "whyAsked": "Fixture reason for asking Q-IP-24: it shows where the team stands.",
+              "expectedPractice": "Fixture expected practice for Q-IP-25: the team records what it does and where.",
+              "whyAsked": "Fixture reason for asking Q-IP-25: it shows where the team stands.",
               "answerLabels": {
                 "done": "Done",
                 "partly": "Partly",
@@ -2917,14 +2961,14 @@
                 "not_applicable": "Not applicable"
               },
               "answerPrompts": {
-                "done": "For Q-IP-24, describe what your team did and why you chose that approach. Name the person who can confirm it and where the supporting evidence is kept.",
-                "partly": "For Q-IP-24, describe which part your team has done and what is still open. Name who owns the rest and the date by which your team expects to finish it.",
-                "not_yet": "For Q-IP-24, say why your team has not started this yet and what is holding it back. Name who will own it and what your team will do first when it begins.",
-                "not_applicable": "For Q-IP-24, explain why this does not apply to your project and what you checked to be sure. Name who agreed that it does not apply, and note the date."
+                "done": "For Q-IP-25, describe what your team did and why you chose that approach. Name the person who can confirm it and where the supporting evidence is kept.",
+                "partly": "For Q-IP-25, describe which part your team has done and what is still open. Name who owns the rest and the date by which your team expects to finish it.",
+                "not_yet": "For Q-IP-25, say why your team has not started this yet and what is holding it back. Name who will own it and what your team will do first when it begins.",
+                "not_applicable": "For Q-IP-25, explain why this does not apply to your project and what you checked to be sure. Name who agreed that it does not apply, and note the date."
               },
               "evidenceExamples": [
-                "Fixture evidence example 1 for Q-IP-24",
-                "Fixture evidence example 2 for Q-IP-24"
+                "Fixture evidence example 1 for Q-IP-25",
+                "Fixture evidence example 2 for Q-IP-25"
               ]
             },
             {
@@ -3138,7 +3182,7 @@
               "heldParts": [
                 {
                   "part": "in_place",
-                  "sentence": "This version of the questions does not ask what is in place."
+                  "sentence": "This version does not ask what is in place or who runs it."
                 }
               ]
             },

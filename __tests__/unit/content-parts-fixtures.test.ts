@@ -53,10 +53,13 @@ describe('the fixture versions with answer parts', () => {
     expect(after!.concern.label).not.toBe(before!.concern.label);
     expect([asked(was, 'Q-PO-02'), asked(is, 'Q-PO-02'), held(is, 'Q-PO-02')]).toEqual([['in_place', 'basis'], ['basis'], ['in_place']]);
     expect([loadContent(was).questions.has('Q-IP-25'), loadContent(is).questions.has('Q-IP-25')]).toEqual([false, true]);
+    expect(JSON.stringify(q(is, 'Q-IP-25'))).not.toContain('Q-IP-24');
   });
   it('0.0.7 gives the concern another code and leaves out one question', () => {
     const codes = (v: string): string[] => results(v, 'Q-IP-04').map((c) => c.code);
     expect([codes('0.0.6-fixture'), codes('0.0.7-fixture')]).toEqual([['none', 'fixed', 'concern', 'too_little'], ['none', 'fixed', 'gap', 'too_little']]);
-    expect([loadContent('0.0.6-fixture').questions.has('Q-IP-10'), loadContent('0.0.7-fixture').questions.has('Q-IP-10')]).toEqual([true, false]);
+    expect([loadContent('0.0.6-fixture').questions.has('Q-IP-08'), loadContent('0.0.7-fixture').questions.has('Q-IP-08')]).toEqual([true, false]);
+    // One that a document prints: a map read against the wrong version finds its question gone.
+    expect(readFileSync('data/fieldmaps/model_card.json', 'utf8')).toContain('"questionId": "Q-IP-08"');
   });
 });

@@ -1,12 +1,12 @@
 import { codePoints } from '@/lib/content/codePoints';
-import type { AnswerKind, AnswerPart, LoadedQuestion, PartId, ResultMeaning } from '@/types/content';
+import type { AnswerKind, AnswerPart, HeldPart, LoadedQuestion, PartChoice, PartId, ResultMeaning } from '@/types/content';
 
 /**
  * The parts an answer can have beside its reason: which kind of question has which, and the content check's rules for them.
  * Pure. A blank text is not named here: `checkBlankTexts` (lib/content/validate.ts) names every blank text of the content.
  */
 
-/** The parts each kind can have. A version may ask for fewer, and says so in `heldParts`. */
+/** The parts each kind can have, in the order the form shows them. A version may ask for fewer; for a text part it says so in `heldParts`. */
 export const PARTS_OF_KIND: Readonly<Record<AnswerKind, readonly PartId[]>> = {
   examination: ['result', 'missing', 'threshold', 'before', 'groups', 'basis'],
   safeguard: ['in_place', 'basis'],
@@ -17,6 +17,12 @@ const TYPE_OF: Readonly<Record<PartId, AnswerPart['type']>> = {
   result: 'choice', missing: 'text', threshold: 'text', before: 'choice', groups: 'text', in_place: 'text', basis: 'choice',
 };
 const PART_IDS = Object.keys(TYPE_OF) as PartId[];
+/** Every field of a part, a choice and a held part. The types make each list complete, so a new field has to be named here. */
+export const PART_FIELDS = Object.keys({ id: 1, type: 1, label: 1, hint: 1, readingLabel: 1, choices: 1, showsAfter: 1 } satisfies Record<keyof AnswerPart, 1>);
+export const CHOICE_FIELDS = Object.keys({ code: 1, label: 1, sentence: 1, help: 1, meaning: 1 } satisfies Record<keyof PartChoice, 1>);
+export const HELD_FIELDS = Object.keys({ part: 1, sentence: 1 } satisfies Record<keyof HeldPart, 1>);
+/** What a signer cannot see on the sheet: a line break, a tab, two spaces, a character with no width. */
+const UNSEEN = /[^\S ]|\p{C}| {2}/u;
 const MEANINGS: readonly ResultMeaning[] = ['none', 'fixed', 'concern', 'too_little'];
 /** A code is stored, sealed and exported, so it is plain and never a label. */
 const CODE_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -39,6 +45,7 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
     if (typeof v !== 'string') return say(`${where} is not a text`);
     if (v.trim() === '') return;
     if (v !== v.trim()) return say(`${where} starts or ends with a space`);
+    if (UNSEEN.test(v)) say(`${where} has a line break, a double space or a character that cannot be seen`);
     if (codePoints(v) > max) say(`${where} has ${codePoints(v)} characters; at most ${max} allowed`);
   };
   /** A field that no rule knows is not on the signer's sheet either, so it is refused and not passed over. */
@@ -46,12 +53,13 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
     for (const k of Object.keys(v)) if (!fields.includes(k)) say(`${where}: ${show(k)} is not a known field`);
   };
 
-  const ofKind = Object.hasOwn(PARTS_OF_KIND, String(kind)) ? PARTS_OF_KIND[kind as AnswerKind] : null;
+  const ofKind = typeof kind === 'string' && Object.hasOwn(PARTS_OF_KIND, kind) ? PARTS_OF_KIND[kind as AnswerKind] : null;
   if (kind !== undefined && ofKind === null) say(`kind ${show(kind)} is not one of ${Object.keys(PARTS_OF_KIND).join(', ')}`);
   if (source !== undefined) text(source, 'source', MAX.source);
   const has = parts !== undefined || held !== undefined;
   if (has && kind === undefined) say('has answer parts and no kind');
   if (has && source === undefined) say('has answer parts and no source');
+  if (!has && (kind === undefined) !== (source === undefined)) say('has a kind and no source, or a source and no kind');
   const fits = (id: unknown): boolean => {
     if (!isPartId(id)) { say(`the part ${show(id)} is not one of ${PART_IDS.join(', ')}`); return false; }
     if (ofKind !== null && !ofKind.includes(id)) { say(`a question of kind ${String(kind)} has no part ${id}`); return false; }
@@ -72,6 +80,7 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
 
   const heldIds = new Set<PartId>();
   if (held !== undefined && !Array.isArray(held)) say('heldParts is not a list');
+  if (Array.isArray(held) && held.length === 0) say('heldParts is empty; a question that holds nothing back has none');
   (Array.isArray(held) ? held : []).forEach((h: unknown, i: number) => {
     if (!isObject(h)) return say(`heldParts[${i}] is not an object`);
     if (!fits(h.part)) return;
@@ -79,19 +88,20 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
     if (heldIds.has(id)) return say(`heldParts names ${id} twice`);
     heldIds.add(id);
     if (asked.has(id)) say(`${id} is both asked and held back`);
-    known(h, `heldParts.${id}`, ['part', 'sentence']);
+    known(h, `heldParts.${id}`, HELD_FIELDS);
     text(h.sentence, `heldParts.${id}: sentence`, MAX.held);
   });
 
-  if (kind === 'examination' && has) {
-    if (!asked.has('result')) say('an examination has no result');
-    else if (!asked.has('missing') && !heldIds.has('missing')) say('has a result that means too_little, and neither asks what was missing nor says that it does not');
-  }
+  if (kind === 'examination' && has && !asked.has('result')) say('an examination has no result');
+  // A document prints nothing where a text is neither asked for nor held back, and its reader takes that for "nothing to say".
+  if (has) for (const id of ofKind ?? []) if (TYPE_OF[id] === 'text' && !asked.has(id) && !heldIds.has(id)) say(`neither asks for ${id} nor says that it does not`);
+  const order = [...asked.keys()];
+  if (ofKind !== null && order.join() !== ofKind.filter((id) => asked.has(id)).join()) say(`asks for its parts in the order ${order.join(', ')}; it is ${ofKind.join(', ')}`);
   if (asked.has('before') && !asked.has('threshold')) say('asks whether the threshold was set before, and not for the threshold');
 
   function checkPart(id: PartId, p: Fields): void {
     const at = `answerParts.${id}`;
-    known(p, at, ['id', 'type', 'label', 'hint', 'readingLabel', 'choices', 'showsAfter']);
+    known(p, at, PART_FIELDS);
     text(p.label, `${at}: label`, MAX.label);
     text(p.readingLabel, `${at}: readingLabel`, MAX.readingLabel);
     if (p.hint !== undefined) text(p.hint, `${at}: hint`, MAX.hint);
@@ -113,7 +123,7 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
         if (seen[f].has(c[f])) say(`${at}: the ${f} ${show(c[f])} is used twice`);
         seen[f].add(c[f]);
       }
-      known(c, of, ['code', 'label', 'sentence', 'help', 'meaning']);
+      known(c, of, CHOICE_FIELDS);
       text(c.label, `${of}: label`, MAX.choiceLabel);
       text(c.sentence, `${of}: sentence`, MAX.sentence);
       if (c.help !== undefined) text(c.help, `${of}: help`, MAX.help);
