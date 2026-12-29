@@ -57,7 +57,14 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
   const [busy, setBusy] = useState(false);
   // An alert dialog takes focus when it opens, so a keyboard or screen-reader user is at the warning, not behind it.
   const warning = useRef<HTMLDivElement | null>(null);
+  const guarded = useRef<HTMLSpanElement | null>(null);
   useEffect(() => { if (count !== null) warning.current?.focus(); }, [count]);
+
+  /** The warning goes and the page stays: the focus returns to the button that opened it, and is not lost with the warning. */
+  function close(): void {
+    setCount(null);
+    guarded.current?.querySelector('button')?.focus();
+  }
 
   function onClickCapture(e: MouseEvent<HTMLSpanElement>): void {
     const n = countAccountDrafts(userId);
@@ -73,13 +80,13 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
     // and the rail's status line says the person is still signed in.
     if (!(await deleteDraftsAndSignOut(userId, onPhase))) {
       setBusy(false);
-      setCount(null);
+      close();
     }
   }
 
   return (
     <>
-      <span onClickCapture={onClickCapture} style={{ display: 'contents' }}>{children}</span>
+      <span ref={guarded} onClickCapture={onClickCapture} style={{ display: 'contents' }}>{children}</span>
       {count !== null ? (
         // The guard sits in the sidebar's narrow footer; the warning is laid out over the page, beside the sidebar, so its
         // text and its three buttons have room (seen live: inside the footer they were clipped).
@@ -93,7 +100,7 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
             <a className="ui-button ui-button--secondary" href="/account#drafts-on-this-device" onClick={() => setCount(null)}>{DRAFTS_COPY.signOut.goToThem}</a>
             {/* Busy, not disabled: the press keeps its focus while the drafts are purged and the sign-out runs (kit Button). */}
             <Button variant="primary" busy={busy} onClick={() => { void deleteAndSignOut(); }}>{DRAFTS_COPY.signOut.deleteAndSignOut}</Button>
-            <Button variant="secondary" onClick={() => setCount(null)}>{DRAFTS_COPY.signOut.cancel}</Button>
+            <Button variant="secondary" onClick={close}>{DRAFTS_COPY.signOut.cancel}</Button>
           </div>
         </div>
       ) : null}
