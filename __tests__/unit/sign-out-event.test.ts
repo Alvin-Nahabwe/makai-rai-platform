@@ -5,7 +5,10 @@ import { requireAuthSecret } from '@/lib/auth/secret';
 import { signOutEvent } from '@/lib/auth/callbacks';
 import { captureLogs } from '../helpers/logCapture';
 
-/** `next-auth` loads only inside Next. It hands the application's settings to `@auth/core`, which the last test calls itself. */
+/**
+ * `next-auth` loads only inside Next. It hands the application's settings to `@auth/core`, which the last test calls itself:
+ * that package comes with `next-auth` and package.json does not name it.
+ */
 const settings = vi.hoisted((): { of?: () => AuthConfig } => ({}));
 vi.mock('next-auth', () => ({ default: (of: () => AuthConfig) => { settings.of = of; return { handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() }; } }));
 
