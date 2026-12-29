@@ -603,7 +603,7 @@ Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
 
-**Not covered by any signature:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
+**Signed in the group `areas-and-descriptions`:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. This group is new in 5.4.0, so no earlier version signed any of its texts. Signing it approves all of them, including those that did not change since 5.3.0. `texts/areas-and-descriptions.md` shows every one.
 
 **Texts that still wait for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We shortened the cautions. We changed one word in PO-03 and left "or notifications" out of Q-PO-22. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
 
@@ -612,3 +612,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
 | `post-processing` | `5559865d469531319318894f483ace7ed39724cd4de68b3e12e15f684ffc44a4` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
+| `areas-and-descriptions` | `60707c9f92ebcf829c712c23fafdc669da1c2a51cdd1afdda6bd7d657566beb6` |

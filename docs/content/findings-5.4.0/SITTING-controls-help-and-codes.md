@@ -284,7 +284,7 @@ No page reads this value. The same words are the definition of the platform's na
   - 5.3.0: A structured assessment for evaluating AI systems across the development lifecycle against established responsible AI principles.
   - 5.4.0: A place where your team records its decisions about each AI system, tracks what is open and makes documents.
 
-No batch covers the description of the platform, the stage descriptions, or an area's description, context, introduced, exposed, mitigated and references: the hashes below do not change with them.
+The group `areas-and-descriptions` signs this description, with the stage descriptions and with each area's principle, description, context, introduced, exposed, mitigated and references. It also signs the titles and descriptions of the modules, which are the same as in 5.3.0. No page shows the descriptions of the modules or stages.
 
 ## Document help lines
 
@@ -339,9 +339,10 @@ No batch covers the description of the platform, the stage descriptions, or an a
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
 
-**Not covered by any signature:** the three stage descriptions and the description of the platform in this file. No batch holds them, in this version or an earlier one. Read them as part of deciding whether to release the version.
+**Signed in the group `areas-and-descriptions`:** the three stage descriptions and the description of the platform in this file. This group is new in 5.4.0, so no earlier version signed any of its texts. Signing it approves all of them, including those that did not change since 5.3.0. `texts/areas-and-descriptions.md` shows every one.
 
 | Batch | Hash |
 |---|---|
 | `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
+| `areas-and-descriptions` | `60707c9f92ebcf829c712c23fafdc669da1c2a51cdd1afdda6bd7d657566beb6` |
