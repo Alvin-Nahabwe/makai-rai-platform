@@ -362,7 +362,8 @@ function otherContentTable(c: LoadedContent, version: string): string {
   if (applies === null) lines.push('Every stage applies to every project.', '');
   else table(['When the project says it is at', 'It sees'], Object.entries(applies).map(([at, stages]) => [at, stages.join(', ')]));
   lines.push(p.controlSuggestionsApproved ? 'Suggested controls are shown.' : 'Suggested controls are hidden.', '');
-  lines.push('## What kind of question each one is', '');
+  lines.push('## What kind of question each one is', '',
+    'The kind is a code. `likert-5` asks for one of four answers, `checklist` adds options to tick, and `gate` decides whether other questions are asked.', '');
   table(['Question', 'Kind', 'Asked', 'Principle (not on a page)', 'Options'], p.questions.map((q) => [q.id, q.type,
     q.condition === null ? 'always' : `unless ${q.condition.questionId} is answered No`, q.principle, q.options === null ? none : q.options.join('; ')]));
   lines.push('## The risk areas', '');
