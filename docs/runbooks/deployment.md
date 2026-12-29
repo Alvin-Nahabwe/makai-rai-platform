@@ -3317,16 +3317,17 @@ outside any AI session. The instruction's reference goes into the tombstone; kee
 itself outside the repository (SRS 5.6). Here "controller" is the data controller that gave the
 instruction, as in FR-EVD-05 and FR-REV-08, not the person who runs the build.
 
-**A request from the person themselves.** This is for text in a team's records. A request about the
-person's own account name or email address, their address in an invitation, or the name of a person or
-organisation is MAK-AI's to answer (privacy notice 9.3, 9.4 and 9.5): do not pass it on, and stop here.
-Someone may write to privacy@makrai.org and ask for text about them in a team's records to be corrected
-or erased. That is not an instruction. The organisation whose record it is decides, and it has to answer
-the person, possibly within days. So pass it on to that organisation's owners the same day, and write
-down when it came and when it was passed on. Tell the person that it was passed on and that the
-organisation will answer. If the message does not name the organisation, ask the
-person which one they mean; do not tell them which organisations hold text about them. Erase only when
-the owner's written instruction comes.
+**A request from the person themselves.** This is for text in a team's records, a person's name
+typed there included. A request about the person's own account name or email address, their address
+in an invitation, or the name of an organisation is MAK-AI's to answer (privacy notice 9.3, 9.4 and
+9.5). Answer it, and do not use the steps below. For a name, tell the organisation too. Someone may
+write to privacy@makrai.org and ask for text about them in a team's records to be corrected or
+erased. That is not an instruction. The organisation whose record it is decides, and it has to
+answer the person, possibly within days. So pass it on to that organisation's owners the same day,
+and write down when it came and when it was passed on. Tell the person that it was passed on and
+that the organisation will answer. If the message does not name the organisation, ask the person
+which one they mean; do not tell them which organisations hold text about them. Erase only when an
+owner's written instruction comes.
 
 Three SQL functions do the work. Each is owned by a dedicated role that cannot log in, and is
 executable by no application role, so only the owner role `$PGU` (the session block of section 8)
