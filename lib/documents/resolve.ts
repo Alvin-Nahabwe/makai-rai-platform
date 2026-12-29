@@ -436,7 +436,8 @@ function findDecision(questionId: string, snap: DocumentSnapshot): Found {
 /**
  * One part of an answer by itself (`record_part`). It is not a use of the question: it never prints "See <field>" and never causes one.
  * An answer other than "Yes" or "Partly" has no parts, so the field gives the answer instead, without its reason. Where the field has
- * another source and does not print this question itself, the question stands above the line, so it is not read as the other's.
+ * another source and does not print this question itself, the question stands above the line, so it is not read as the other's; once
+ * above parts of it that follow each other.
  */
 function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot, entry: FieldMapEntry): ResolvedPart {
   const found = findDecision(questionId, snap);
@@ -444,8 +445,9 @@ function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot, entr
   const { sealed, stageKeys, decision: d } = found;
   const a = printedAnswer(d, sealed, snap);
   const base = { provenance: provenanceOf(d), stageKeys, decisionIds: [d.row.id] };
-  const others = entry.sources.filter((s) => !('questionId' in s && s.questionId === questionId));
-  const named = others.length > 0 && !entry.sources.some((s) => s.kind === 'record' && s.questionId === questionId);
+  const ofThis = (s: FieldSource | undefined): boolean => s !== undefined && 'questionId' in s && s.questionId === questionId;
+  const at = entry.sources.findIndex((s) => s.kind === 'record_part' && ofThis(s) && s.part === id);
+  const named = !entry.sources.every(ofThis) && !entry.sources.some((s) => s.kind === 'record' && ofThis(s)) && !ofThis(entry.sources[at - 1]);
   const under = (line: string): string => (named ? `${a.own.text}\n${line}` : line);
   if (d.row.status === 'done' || d.row.status === 'partly') {
     const p = onePartLine(a, id);

@@ -236,6 +236,13 @@ describe('what the browser keeps', () => {
       expect(form(data, back)).toContain(`Your choice under “${data.runningQuestion.answerParts!.find((p) => p.id === 'result')!.label}” is no longer offered. Choose the one that fits now.`);
     });
 
+    it('a typed one under the saved answer\'s own version is said in the words of that version', () => {
+      const data = later('Q-IP-04', '0.0.7-fixture', saved(of({})));
+      const back = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), data);
+      const chosen = loaded('Q-IP-04').answerParts!.find((p) => p.id === 'result')!.choices!.find((c) => c.code === 'concern')!.label;
+      expect(form(data, back)).toContain(`“${chosen}”`);
+    });
+
     it('parts that the question still asks for come through as typed, and nothing is said', () => {
       const parts = of({ result: 'concern' }, { threshold: '5 points', missing: 'x' });
       const back = reopened(draft(IP04, { status: 'done', parts }), later('Q-IP-04', '0.0.6-fixture'));

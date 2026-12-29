@@ -169,6 +169,10 @@ describe('one part in a field of its own', () => {
     expect(notYet[2]).toMatch(/^Status: /);
     // Beside its own answer the question already stands above.
     expect(lines(print(snapshot(threshold), field('X-01', answer('Q-IP-04'), one('Q-IP-04', 'threshold')))).filter((l) => l === stem)).toHaveLength(1);
+    // Two of its parts in a row have it once; a part that comes after another question has it again.
+    const parts = (...sources: FieldSource[]) => lines(print(snapshot({ 'Q-IP-08': {}, ...threshold }), field('X-01', ...sources))).filter((l) => l === stem).length;
+    expect(parts(answer('Q-IP-08'), one('Q-IP-04', 'result'), one('Q-IP-04', 'threshold'))).toBe(1);
+    expect(parts(one('Q-IP-04', 'result'), answer('Q-IP-08'), one('Q-IP-04', 'threshold'))).toBe(2);
   });
 
   it('a printed text is a source of the document though no other field prints the answer', () => {
