@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, in-processing (draft of 28 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, in-processing (draft of 29 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
@@ -89,10 +89,10 @@ Have you measured your model's performance separately for each group that matter
   - 5.4.0: Partly, results by group not complete
 - **Answer prompt, done**
   - 5.3.0: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups, why those, the smallest size and any your data does not identify; type figures in the card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups and why, the smallest size (or "fewer than 10") and any not identified; type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, partly**
   - 5.3.0: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups measured, the size of the smallest, and those still to measure or that your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups measured, the smallest size (or "fewer than 10") and any not measured or not identified in your data. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, not_yet**
   - 5.3.0: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
   - 5.4.0: Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
@@ -470,12 +470,18 @@ Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disagg
 - **Name**
   - 5.3.0: Algorithmic Discrimination
   - 5.4.0: Model Results Across Groups of People
+- **Description**
+  - 5.3.0: A model that systematically produces different outcomes for protected groups, resulting in unfair treatment or disparate impact.
+  - 5.4.0: Whether the model works as well for each group of people it affects, and whether its errors fall more heavily on some groups. A difference between groups is a reason to look closer. It does not by itself show unfair treatment.
 - **Context**
   - 5.3.0: Prediction models underperforming for minority groups. Differential accuracy across age groups, genders, or income brackets. Screening tools that disproportionately flag one demographic.
   - 5.4.0: A speech recogniser that makes more errors for speakers of one dialect. A screening tool that misses more cases in one age group or district. A model that wrongly flags people from one area more often than others.
 - **Introduced**
   - 5.3.0: Model training — the algorithm learns biased patterns from data or optimizes for the wrong objective.
   - 5.4.0: A difference can arise in training, when the model learns most from the groups with most data or is tuned for an average that hides the rest. It can also come from the data, the labels or the decision threshold.
+- **Exposed**
+  - 5.3.0: Subgroup performance analysis reveals significant disparities across protected groups.
+  - 5.4.0: Comparing results by group, with enough cases in each, can show that the model works less well, or makes a more harmful kind of error, for some groups.
 - **Mitigated**
   - 5.3.0: Fairness metrics evaluation, subgroup analysis, and bias mitigation techniques.
   - 5.4.0: Measure results by group and choose fairness measures that fit the use. If a gap is found, improve the data, adjust the model or its threshold, limit where it is used, or do not deploy it.
@@ -651,12 +657,12 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
 
-**Not covered by any signature:** 45 of the changes in this file, namely 33 area texts (description, context, introduced, exposed, mitigated) and 12 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
+**Not covered by any signature:** 47 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 12 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**One old text under a new name.** IP-01, "Model Results Across Groups of People", still has the description of 5.3.0, because its new wording waits for a legal reader: "A model that systematically produces different outcomes for protected groups, resulting in unfair treatment or disparate impact." Under the new name it can be read as a result about the team's own model. It shows on the framework page and beside a question, in the list of ways teams address it.
+**Texts that waited for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `aa66c32c448c3a5ffc94f1744d38da0ac545daac7b805ba1b86ce4c5c5f1f675` |
-| `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |
+| `in-processing` | `1ba9504fcef97114a5b05d5eb350b6530f55dfc63dd32036d7dc066ccaf7dab8` |
+| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

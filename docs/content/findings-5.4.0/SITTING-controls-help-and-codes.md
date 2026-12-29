@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 28 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, controls, help lines and reason codes (draft of 29 Dec 2026, not yet decided)
 
 This file shows every control text, document help line, reason code, stage description and description of the platform that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
@@ -110,6 +110,11 @@ In: PP-06.
 - **Link 2**
   - 5.3.0: title: UNESCO Recommendation on Ethics of AI: Informed Participation; url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics; type: framework
   - 5.4.0: title: UNESCO Recommendation on the Ethics of Artificial Intelligence; url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics; type: framework
+- **Link 3**
+  - 5.3.0: title: GDPR Articles 13-14: Information Requirements for Consent; url: https://gdpr-info.eu/art-13-gdpr/; type: framework
+  - 5.4.0: title: EU GDPR Article 13: information to be provided where personal data are collected from the data subject; url: https://gdpr-info.eu/art-13-gdpr/; type: framework
+- **Link 4 (new; the earlier link 4 is now link 5)**
+  - 5.4.0: title: EU GDPR Article 14: information to be provided where personal data have not been obtained from the data subject; url: https://gdpr-info.eu/art-14-gdpr/; type: framework
 
 ### C-12 Labelling Quality Assurance
 
@@ -284,6 +289,10 @@ No batch covers the description of the platform, the stage descriptions, or an a
   - 5.3.0: Teams paste this into a model card on a repository such as Hugging Face, or use it to answer a conference or journal checklist. It can help with a regulator's technical file, but it is not one.
   - 5.4.0: You can paste this into a model card on a repository such as Hugging Face, or use it to answer a conference or journal checklist. It can help with a regulator's technical file, but it is not one.
 
+- **mitigation_plan**
+  - 5.3.0: Teams use this where a protocol, a data protection impact assessment or a funder asks for the risks and the measures against them. If you seal the stage again later, the new plan can go with an annual renewal or an amendment. The platform does not estimate likelihood or impact: if your template asks for them, add them outside the platform.
+  - 5.4.0: You can use this where a protocol, a data protection impact assessment or a funder asks for the risks and the measures against them. It is not a complete impact assessment by itself. It covers one stage. Its findings and accepted risks are only those recorded for that stage, so other risks may be missing. If you seal the stage again later, the new plan can go with an annual renewal or an amendment. The platform does not estimate likelihood or impact, or ask whether the use of the data is necessary and in proportion: if your template asks for them, add them outside the platform.
+
 ## Reason codes
 
 ### na_no_personal_data
@@ -317,6 +326,8 @@ No batch covers the description of the platform, the stage descriptions, or an a
   - 5.3.0: Nothing more; this is an honest answer.
   - 5.4.0: You can say the question was new to your team, then say what you will do next.
 
+**Texts that waited for a legal reader.** Links 3 and 4 of C-11 and the help line of the mitigation plan follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
+
 ## Batch hashes
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
@@ -325,5 +336,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 | Batch | Hash |
 |---|---|
-| `help-and-reason-codes` | `ba2fe098288ae4976759872ba42749f107a70bcad8ac1ce590291840560d1817` |
-| `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |
+| `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
+| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

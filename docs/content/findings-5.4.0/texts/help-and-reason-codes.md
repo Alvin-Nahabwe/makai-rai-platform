@@ -6,7 +6,7 @@
 |---|---|
 | data_card | You can use this as the description of the data in a data transfer agreement, or as dataset documentation for a conference or repository. Check what the person asking for it needs. |
 | model_card | You can paste this into a model card on a repository such as Hugging Face, or use it to answer a conference or journal checklist. It can help with a regulator's technical file, but it is not one. |
-| mitigation_plan | Teams use this where a protocol, a data protection impact assessment or a funder asks for the risks and the measures against them. If you seal the stage again later, the new plan can go with an annual renewal or an amendment. The platform does not estimate likelihood or impact: if your template asks for them, add them outside the platform. |
+| mitigation_plan | You can use this where a protocol, a data protection impact assessment or a funder asks for the risks and the measures against them. It is not a complete impact assessment by itself. It covers one stage. Its findings and accepted risks are only those recorded for that stage, so other risks may be missing. If you seal the stage again later, the new plan can go with an annual renewal or an amendment. The platform does not estimate likelihood or impact, or ask whether the use of the data is necessary and in proportion: if your template asks for them, add them outside the platform. |
 
 ## Reason codes
 
@@ -26,4 +26,4 @@
 | `ny_first_considered` | not_yet | Not considered before this record | The question raised something the team had not thought about. | You can say the question was new to your team, then say what you will do next. |
 | `ny_other` | not_yet | Other | None of the above. | Why the practice is not yet in place. |
 
-Batch `help-and-reason-codes` sha256: `ba2fe098288ae4976759872ba42749f107a70bcad8ac1ce590291840560d1817`
+Batch `help-and-reason-codes` sha256: `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d`

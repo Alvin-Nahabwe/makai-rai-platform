@@ -105,7 +105,7 @@
 | Answer prompt, done | Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low. |
 | Answer prompt, partly | Say which rights you have looked at so far, what you found, and what is still to assess or write down. |
 | Answer prompt, not_yet | Say when you will assess the rights at stake and who will do it, by role. |
-| Answer prompt, not_applicable | Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal. |
+| Answer prompt, not_applicable | Explain why your project needs no assessment of effects on people's rights, not even a short note. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-20 Multi-stakeholder Consultation |
@@ -268,7 +268,7 @@
 |---|---|
 | Expected practice | The people whose data your team uses were told, in a language and form they understand, what it is for and that it may be used to build an AI system. They were also told who will use it, how long it is kept and how to withdraw, and they agreed to the uses now planned. Where others collected the data, or an ethics committee waived consent, your team holds the record of that. |
 | Why this is asked | Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data. |
-| Answer label, done | Yes, we obtained consent |
+| Answer label, done | Yes, consent or a recorded waiver |
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet obtained |
 | Answer label, not_applicable | No consent step applies |
@@ -473,4 +473,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers |
 
-Batch `pre-processing` sha256: `e334306925b87f9022fd6d3e6616aaebed5adc1a6d856d60d7e5f59d4f9936b3`
+Batch `pre-processing` sha256: `9fe55a963dbf47039d6e3dc8df26d029939096385c542152be6b7e31fe1dfe80`

@@ -79,8 +79,8 @@
 | Answer label, partly | Partly, results by group not complete |
 | Answer label, not_yet | Not yet measured by group |
 | Answer label, not_applicable | No measure by group applies |
-| Answer prompt, done | Name the groups, why those, the smallest size and any your data does not identify; type figures in the card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
-| Answer prompt, partly | Name the groups measured, the size of the smallest, and those still to measure or that your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, done | Name the groups and why, the smallest size (or "fewer than 10") and any not identified; type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
+| Answer prompt, partly | Name the groups measured, the smallest size (or "fewer than 10") and any not measured or not identified in your data. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Answer prompt, not_yet | Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13). |
 | Answer prompt, not_applicable | Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose "Not yet measured by group". |
 | Practice same as | none |
@@ -479,4 +479,4 @@
 | Evidence example 1 | results by time period |
 | Evidence example 2 | the evaluation report with a split by time |
 
-Batch `in-processing` sha256: `aa66c32c448c3a5ffc94f1744d38da0ac545daac7b805ba1b86ce4c5c5f1f675`
+Batch `in-processing` sha256: `1ba9504fcef97114a5b05d5eb350b6530f55dfc63dd32036d7dc066ccaf7dab8`

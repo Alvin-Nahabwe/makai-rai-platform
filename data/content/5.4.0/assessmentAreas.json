@@ -102,7 +102,7 @@
       "context": "Clinic records that show who reached care, not who needed it. Past lending or hiring decisions that turned some groups away. A village name or a phone type that hints at ethnicity or income.",
       "introduced": "When records of past decisions are used as training data, because they describe how people were treated and not only what they needed.",
       "exposed": "Comparing the outputs with a separate measure of need, group by group, can show that the system repeats an earlier pattern.",
-      "mitigated": "Contextual bias analysis, protected group identification, and bias-aware data preprocessing.",
+      "mitigated": "Naming the groups who could be harmed, studying how past decisions were made, testing inputs that can stand in for a sensitive attribute, and changing labels, inputs or use because of what is found.",
       "controls": [
         "C-04",
         "C-06"
@@ -187,11 +187,11 @@
       "name": "Privacy, Consent and Data Rules",
       "stage": "pre-processing",
       "principle": "Safety & Security",
-      "description": "Collecting, storing, or processing personal data without proper informed consent, legal authorization, or protection measures.",
-      "context": "Data collected without informed consent. Cross-border data sharing without governance frameworks. Insufficient anonymization of sensitive records.",
+      "description": "Whether there is informed consent or another lawful ground for the planned uses of personal data, whether people can be identified from it, and who may use, share and keep the data.",
+      "context": "Consent given for one study and then relied on to train a model for a different use, without checking that the consent or the ethics approval covers it. A shared file with names removed but village, age and diagnosis left in. Data kept on a foreign cloud service or on personal laptops without safeguards.",
       "introduced": "When data is collected, stored or shared before the team has settled who may use it, for what and for how long.",
       "exposed": "Checking a shared file can show that a person could be singled out from a few details. Checking the consent record can show a use that people did not agree to.",
-      "mitigated": "Informed consent protocols, data anonymization techniques, access controls, and compliance with national data protection laws.",
+      "mitigated": "Consent or another lawful ground covering the planned uses, identifying details removed or replaced and checked, access open only to named roles, safeguards for storage and sharing, and a written record of the applicable rules, approvals and registrations.",
       "controls": [
         "C-09",
         "C-10",
@@ -203,6 +203,12 @@
           "doi": "10.1038/s41467-019-10933-3",
           "url": "https://doi.org/10.1038/s41467-019-10933-3",
           "relevance": "Estimates with a statistical model that 99.98% of Americans could be correctly re-identified in any dataset using 15 demographic attributes, even when the dataset is incomplete."
+        },
+        {
+          "citation": "Council for International Organizations of Medical Sciences (CIOMS). (2016). International Ethical Guidelines for Health-related Research Involving Humans, fourth edition.",
+          "doi": "10.56759/rgxl7405",
+          "url": "https://cioms.ch/publications/product/international-ethical-guidelines-for-health-related-research-involving-humans/",
+          "relevance": "Guideline 12 covers how health research data is collected, stored and used, including consent for later use and the rules an institution needs."
         }
       ]
     },
@@ -241,10 +247,10 @@
       "name": "Model Results Across Groups of People",
       "stage": "in-processing",
       "principle": "Fairness & Non-discrimination",
-      "description": "A model that systematically produces different outcomes for protected groups, resulting in unfair treatment or disparate impact.",
+      "description": "Whether the model works as well for each group of people it affects, and whether its errors fall more heavily on some groups. A difference between groups is a reason to look closer. It does not by itself show unfair treatment.",
       "context": "A speech recogniser that makes more errors for speakers of one dialect. A screening tool that misses more cases in one age group or district. A model that wrongly flags people from one area more often than others.",
       "introduced": "A difference can arise in training, when the model learns most from the groups with most data or is tuned for an average that hides the rest. It can also come from the data, the labels or the decision threshold.",
-      "exposed": "Subgroup performance analysis reveals significant disparities across protected groups.",
+      "exposed": "Comparing results by group, with enough cases in each, can show that the model works less well, or makes a more harmful kind of error, for some groups.",
       "mitigated": "Measure results by group and choose fairness measures that fit the use. If a gap is found, improve the data, adjust the model or its threshold, limit where it is used, or do not deploy it.",
       "controls": [
         "C-13",
@@ -506,7 +512,7 @@
       "name": "Responsibility and Governance",
       "stage": "post-processing",
       "principle": "Reproducibility & Accountability",
-      "description": "No clear ownership, liability, or accountability structure when the AI system produces harmful or incorrect outputs.",
+      "description": "Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and required approvals, regular reviews, and written plans for harm and for retiring the system.",
       "context": "A model built by a university and run by a hospital, with no agreement on who acts when an output is wrong. A project whose funding ends while people still use its system. A research assistant who leaves, and nobody else knows who may stop the system.",
       "introduced": "When several people or organisations build and run a system without agreeing who decides and who answers for what.",
       "exposed": "When something goes wrong, each person or organisation may expect another one to act.",
@@ -591,7 +597,7 @@
     },
     {
       "id": "PO-06",
-      "name": "Community Feedback and Appeals",
+      "name": "Community Feedback and Human Review",
       "stage": "post-processing",
       "principle": "Multi-stakeholder Collaboration",
       "description": "Ways for users and the people affected to report problems, ask for a decision to be reviewed and take part in design, and what the team does with what they say.",
@@ -893,8 +899,13 @@
           "type": "framework"
         },
         {
-          "title": "GDPR Articles 13-14: Information Requirements for Consent",
+          "title": "EU GDPR Article 13: information to be provided where personal data are collected from the data subject",
           "url": "https://gdpr-info.eu/art-13-gdpr/",
+          "type": "framework"
+        },
+        {
+          "title": "EU GDPR Article 14: information to be provided where personal data have not been obtained from the data subject",
+          "url": "https://gdpr-info.eu/art-14-gdpr/",
           "type": "framework"
         },
         {

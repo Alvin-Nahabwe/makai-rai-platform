@@ -228,7 +228,7 @@
                 "done": "Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low.",
                 "partly": "Say which rights you have looked at so far, what you found, and what is still to assess or write down.",
                 "not_yet": "Say when you will assess the rights at stake and who will do it, by role.",
-                "not_applicable": "Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal."
+                "not_applicable": "Explain why your project needs no assessment of effects on people's rights, not even a short note."
               },
               "practiceSameAs": [
                 "5.0.0",
@@ -597,7 +597,7 @@
                 "the consent clause of a data-access agreement"
               ],
               "answerLabels": {
-                "done": "Yes, we obtained consent",
+                "done": "Yes, consent or a recorded waiver",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet obtained",
                 "not_applicable": "No consent step applies"
@@ -1301,8 +1301,8 @@
                 "not_applicable": "No measure by group applies"
               },
               "answerPrompts": {
-                "done": "Name the groups, why those, the smallest size and any your data does not identify; type figures in the card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
-                "partly": "Name the groups measured, the size of the smallest, and those still to measure or that your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "done": "Name the groups and why, the smallest size (or \"fewer than 10\") and any not identified; type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "partly": "Name the groups measured, the smallest size (or \"fewer than 10\") and any not measured or not identified in your data. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_yet": "Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_applicable": "Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose \"Not yet measured by group\"."
               },

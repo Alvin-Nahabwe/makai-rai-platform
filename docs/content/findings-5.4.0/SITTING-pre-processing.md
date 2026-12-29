@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, pre-processing (draft of 28 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, pre-processing (draft of 29 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
@@ -8,7 +8,7 @@ The full texts are in `texts/`, and the stems with their "practice same as" list
 
 ## Questions
 
-22 questions, 21 with a change. Nothing changed in Q-PP-13.
+22 questions, 22 with a change.
 
 ### Q-PP-01
 
@@ -116,6 +116,9 @@ Have you assessed how your system could affect human rights?
 - **Answer prompt, partly**
   - 5.3.0: Say which rights you have looked at so far, what you found and which are still to assess.
   - 5.4.0: Say which rights you have looked at so far, what you found, and what is still to assess or write down.
+- **Answer prompt, not_applicable**
+  - 5.3.0: Explain why your system has no bearing on anyone's rights, such as privacy or the chance to appeal.
+  - 5.4.0: Explain why your project needs no assessment of effects on people's rights, not even a short note.
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you conducted a human rights impact assessment for the AI system?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -267,6 +270,14 @@ Does your data contain information that could identify a person, or other sensit
 - **Reason prompt**
   - 5.3.0: Say which data you checked, field by field or file by file, and what you found. Describe the kinds of data, and never copy personal data here. Your answer prints in the data card's fields on consent and personal data, and in the model card's field on sensitive attributes. If you answer Not sure, say what you still need to check.
   - 5.4.0: Say which data you checked, field by field or file by file, and what you found. Describe the kinds of data, and never copy personal data here. What you write prints in the data card's field on consent; your Yes, No or Not sure also prints in the model card. If you answer Not sure, say what you still need to check.
+
+### Q-PP-13
+
+Have you obtained informed consent to collect and use your data?
+
+- **Answer label, done**
+  - 5.3.0: Yes, we obtained consent
+  - 5.4.0: Yes, consent or a recorded waiver
 
 ### Q-PP-14
 
@@ -492,6 +503,9 @@ Controls, the same list as in 5.3.0: C-04 Bias Detection in Data, C-06 Protected
 - **Exposed**
   - 5.3.0: Model predictions systematically disadvantage the same groups that historical practices disadvantaged.
   - 5.4.0: Comparing the outputs with a separate measure of need, group by group, can show that the system repeats an earlier pattern.
+- **Mitigated**
+  - 5.3.0: Contextual bias analysis, protected group identification, and bias-aware data preprocessing.
+  - 5.4.0: Naming the groups who could be harmed, studying how past decisions were made, testing inputs that can stand in for a sensitive attribute, and changing labels, inputs or use because of what is found.
 - **Reference 1**
   - 5.3.0: citation: Buolamwini, J., & Gebru, T. (2018). Gender Shades: Intersectional Accuracy Disparities in Commercial Gender Classification. Proceedings of Machine Learning Research, 81:77-91 (FAT* 2018).; url: https://proceedings.mlr.press/v81/buolamwini18a.html; relevance: Empirical audit measuring accuracy disparities by skin type and gender: error rates up to 34.7% for darker-skinned women against 0.8% for lighter-skinned men, on benchmarks that are 79.6%-86.2% lighter-skinned.
   - 5.4.0: citation: Obermeyer, Z., Powers, B., Vogeli, C., & Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. Science, 366(6464), 447-453.; url: https://doi.org/10.1126/science.aax2342; relevance: A health algorithm predicted cost in place of illness. Less money was spent on caring for Black patients than for White patients, so among patients given the same prediction, Black patients were sicker.; doi: 10.1126/science.aax2342
@@ -561,15 +575,26 @@ Controls, the same list as in 5.3.0: C-09 Data Governance Framework, C-10 Privac
 - **Name**
   - 5.3.0: Privacy & Consent Violations
   - 5.4.0: Privacy, Consent and Data Rules
+- **Description**
+  - 5.3.0: Collecting, storing, or processing personal data without proper informed consent, legal authorization, or protection measures.
+  - 5.4.0: Whether there is informed consent or another lawful ground for the planned uses of personal data, whether people can be identified from it, and who may use, share and keep the data.
+- **Context**
+  - 5.3.0: Data collected without informed consent. Cross-border data sharing without governance frameworks. Insufficient anonymization of sensitive records.
+  - 5.4.0: Consent given for one study and then relied on to train a model for a different use, without checking that the consent or the ethics approval covers it. A shared file with names removed but village, age and diagnosis left in. Data kept on a foreign cloud service or on personal laptops without safeguards.
 - **Introduced**
   - 5.3.0: Data collection and storage — consent and privacy mechanisms are inadequate or absent.
   - 5.4.0: When data is collected, stored or shared before the team has settled who may use it, for what and for how long.
 - **Exposed**
   - 5.3.0: Sensitive personal information is leaked, misused, or shared without authorization.
   - 5.4.0: Checking a shared file can show that a person could be singled out from a few details. Checking the consent record can show a use that people did not agree to.
+- **Mitigated**
+  - 5.3.0: Informed consent protocols, data anonymization techniques, access controls, and compliance with national data protection laws.
+  - 5.4.0: Consent or another lawful ground covering the planned uses, identifying details removed or replaced and checked, access open only to named roles, safeguards for storage and sharing, and a written record of the applicable rules, approvals and registrations.
 - **Reference 1**
   - 5.3.0: citation: Rocher, L., Hendrickx, J. M., & de Montjoye, Y.-A. (2019). Estimating the success of re-identifications in incomplete datasets. Nature Communications, 10, 3069.; doi: 10.1038/s41467-019-10933-3; url: https://doi.org/10.1038/s41467-019-10933-3; relevance: Estimates 99.98% of Americans can be re-identified with 15 attributes — fundamentally challenges the anonymize-and-share paradigm.
   - 5.4.0: citation: Rocher, L., Hendrickx, J. M., & de Montjoye, Y.-A. (2019). Estimating the success of re-identifications in incomplete datasets using generative models. Nature Communications, 10, 3069.; doi: 10.1038/s41467-019-10933-3; url: https://doi.org/10.1038/s41467-019-10933-3; relevance: Estimates with a statistical model that 99.98% of Americans could be correctly re-identified in any dataset using 15 demographic attributes, even when the dataset is incomplete.
+- **Reference 2 (new)**
+  - 5.4.0: citation: Council for International Organizations of Medical Sciences (CIOMS). (2016). International Ethical Guidelines for Health-related Research Involving Humans, fourth edition.; doi: 10.56759/rgxl7405; url: https://cioms.ch/publications/product/international-ethical-guidelines-for-health-related-research-involving-humans/; relevance: Guideline 12 covers how health research data is collected, stored and used, including consent for later use and the rules an institution needs.
 
 ### PP-07 Labels and Expert Review
 
@@ -603,12 +628,12 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
 
-**Not covered by any signature:** 44 of the changes in this file, namely 31 area texts (description, context, introduced, exposed, mitigated) and 13 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
+**Not covered by any signature:** 49 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 14 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Two old texts under a new name.** PP-06 is now "Privacy, Consent and Data Rules". Its description ("Collecting, storing, or processing personal data without proper informed consent, legal authorization, or protection measures.") and its examples are those of 5.3.0, because their new wording waits for a legal reader. The heading promises rules and the texts under it describe bad practice.
+**Texts that waited for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, and the "Not applicable" help of Q-PP-05 follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `605dd7f26ab35cfbd0a11fa8112e1610c52491ba431af89545f646250b95de27` |
-| `pre-processing` | `e334306925b87f9022fd6d3e6616aaebed5adc1a6d856d60d7e5f59d4f9936b3` |
-| `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |
+| `pre-processing` | `9fe55a963dbf47039d6e3dc8df26d029939096385c542152be6b7e31fe1dfe80` |
+| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

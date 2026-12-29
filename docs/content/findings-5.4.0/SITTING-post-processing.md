@@ -1,4 +1,4 @@
-# Sitting: content 5.4.0, post-processing (draft of 28 Dec 2026, not yet decided)
+# Sitting: content 5.4.0, post-processing (draft of 29 Dec 2026, not yet decided)
 
 This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
 
@@ -415,6 +415,9 @@ Controls, the same list as in 5.3.0: C-26 Governance & Accountability Matrix, C-
 - **Name**
   - 5.3.0: Accountability Gap
   - 5.4.0: Responsibility and Governance
+- **Description**
+  - 5.3.0: No clear ownership, liability, or accountability structure when the AI system produces harmful or incorrect outputs.
+  - 5.4.0: Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and required approvals, regular reviews, and written plans for harm and for retiring the system.
 - **Context**
   - 5.3.0: Unclear responsibility when AI-assisted decisions lead to adverse outcomes. No accountability framework for systems shared across multiple organisations.
   - 5.4.0: A model built by a university and run by a hospital, with no agreement on who acts when an output is wrong. A project whose funding ends while people still use its system. A research assistant who leaves, and nobody else knows who may stop the system.
@@ -480,13 +483,13 @@ Controls, the same list as in 5.3.0: C-02 Cost-Benefit & Impact Assessment, C-01
 - **Reference 2 (new)**
   - 5.4.0: citation: Patterson, D., Gonzalez, J., Le, Q., Liang, C., Munguia, L.-M., Rothchild, D., So, D., Texier, M., & Dean, J. (2021). Carbon Emissions and Large Neural Network Training. arXiv:2104.10350.; doi: 10.48550/arXiv.2104.10350; url: https://arxiv.org/abs/2104.10350; relevance: Shows how the model, the data centre and the machines change the emissions of training. Puts the emissions of one published model search 88 times lower than Strubell et al. had estimated.
 
-### PO-06 Community Feedback and Appeals
+### PO-06 Community Feedback and Human Review
 
 Controls, the same list as in 5.3.0: C-24 Human-in-the-Loop Design, C-25 Feedback & Redress Mechanisms, C-20 Multi-stakeholder Consultation.
 
 - **Name**
   - 5.3.0: Feedback Loop Absence
-  - 5.4.0: Community Feedback and Appeals
+  - 5.4.0: Community Feedback and Human Review
 - **Description**
   - 5.3.0: No mechanism for affected communities, end-users, or stakeholders to provide feedback, contest decisions, or report issues.
   - 5.4.0: Ways for users and the people affected to report problems, ask for a decision to be reviewed and take part in design, and what the team does with what they say.
@@ -534,12 +537,12 @@ Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19
 
 A sign-off signs these. A change to a text covered by a batch changes its hash.
 
-**Not covered by any signature:** 43 of the changes in this file, namely 34 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
+**Not covered by any signature:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**One old text under a new name.** PO-03, "Responsibility and Governance", still has the description of 5.3.0, because its new wording waits for a legal reader: "No clear ownership, liability, or accountability structure when the AI system produces harmful or incorrect outputs." Under the new name it can be read as a statement about the team. It shows on the framework page and beside a question, in the list of ways teams address it.
+**Texts that waited for a legal reader.** The description of PO-03 and the name of PO-06 follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
 | `post-processing` | `3592025b21791493ddecee1f9220bc57796141fb3625b0adf2e8e941d2d3d2b3` |
-| `risk-mapping` | `570b921b695c7ad642769b9fdbd91e74fd15adfe84270434951d03f71703841f` |
+| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |
