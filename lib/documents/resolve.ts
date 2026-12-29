@@ -460,9 +460,7 @@ function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: st
   const found = findDecision(questionId, snap);
   const first = seen.get(questionId);
   const later = first !== undefined && first !== entry.fieldId;
-  if ('instead' in found && !found.derived) return found.instead;
-  // `stands`: a part of the same question that follows is not to say the gate's line again.
-  if ('instead' in found) return later ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: true } };
+  if ('instead' in found) return found.derived && later ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: false } };
   const { sealed, stageKeys, decision: d } = found;
   if (later) return part({ text: `See ${first}`, stageKeys });                                // D4, later field
   const wholeDecision = first === entry.fieldId;                                              // D4, first field of several
@@ -1379,40 +1377,43 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
     const firstPlace = places.length === 0 ? null : places[0];
     const placeGap = typedPending ? TYPED_AT_ISSUE : places.find((s) => isGap(s.p.text))?.p.text ?? NOT_RECORDED;
     if (places.length > 0 && !hasValue) incomplete.add(e.fieldId);
-    // A part of an answer by itself does not print its question. It is put above the part unless the field is about that question
-    // alone or the text just above is the question's own. A line that two such parts share (no decision, an answer without parts) prints once.
+    // A part of an answer by itself does not print its question, and nor does the line that stands in an answer's place. In a field that
+    // prints such a part, the question is put above each line of it, unless the field is about that question alone or the line above is
+    // the question's own; a line that would follow itself prints once. A field without one prints as it did before there were parts.
+    const withParts = e.sources.some((s) => s.kind === 'record_part');
     const ofOne = e.sources.every((s) => 'questionId' in s && s.questionId === (e.sources[0] as { questionId?: string }).questionId);
-    let above: { question: string; line: string } | null = null;
+    let above: { question: string; lines: string[] } | null = null;
     let gapPrinted = false;
-    // The gap line of a whole answer, a typed or a project value (never sealed, or not recorded yet) prints once in a field.
+    /** The gap line of a value that is of no question, or of any in a field without parts (never sealed, or not recorded yet): once in a field. */
     const gapLine = (t: string): string[] => {
       if (gapPrinted) return [];
       gapPrinted = true;
       above = null;
       return [t];
     };
-    const underQuestion = (p: ResolvedPart, source: { kind: string }, line: string): string[] => {
-      const last = above;
-      above = p.question === undefined || (source.kind !== 'record_part' && !p.question.stands) ? null : { question: p.question.id, line };
-      if (source.kind !== 'record_part' || p.question === undefined || ofOne) return [line];
-      if (last?.question !== p.question.id) return [p.question.text, line];
-      return last.line === line ? [] : [line];
+    const printed = (text: string, question: ResolvedPart['question']): string[] => {
+      if (!withParts || question === undefined) {
+        if (isGap(text)) return gapLine(text);
+        above = null;
+        return [text];
+      }
+      const last = above?.question === question.id ? above.lines : null;
+      above = { question: question.id, lines: text.split('\n') };
+      if (question.stands) return [text];
+      if (last === null) return ofOne ? [text] : [question.text, text];
+      return last.includes(text) ? [] : [text];
     };
     const texts = slots.flatMap((slot): string[] => {
       const { p, source } = slot;
       if ((several || typedPending) && isPlace(source) && !hasValue) return slot === firstPlace ? gapLine(placeGap) : [];
-      if (p.text === null) {
-        if (!several || !isPlace(source)) return [];
-        if ('questionId' in source) {
-          incomplete.add(e.fieldId);
-          const line = noDecisionLine(source.questionId);
-          const said = above?.line === line;
-          above = { question: source.questionId, line };
-          return said && source.kind === 'record_part' ? [] : [line];
-        }
-        return [];   // an empty typed box or project value beside a value
-      }
-      return isGap(p.text) && source.kind !== 'record_part' ? gapLine(p.text) : underQuestion(p, source, p.text);
+      if (p.text !== null) return printed(p.text, p.question);
+      if (!several || !('questionId' in source)) return [];   // an empty typed box or project value beside a value
+      incomplete.add(e.fieldId);
+      // It names its question itself.
+      const line = noDecisionLine(source.questionId);
+      const said = withParts && above?.question === source.questionId && above.lines.includes(line);
+      above = { question: source.questionId, lines: [line] };
+      return said ? [] : [line];
     });
     if (texts.some(isGap) || own.some((p) => p.gap === true)) incomplete.add(e.fieldId);
     for (const p of all) for (const r of p.sources) sources.set(rowKey(r), r);

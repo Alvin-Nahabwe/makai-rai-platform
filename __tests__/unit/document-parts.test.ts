@@ -216,7 +216,7 @@ describe('one part in a field of its own', () => {
     const never = of(one('Q-PP-16', 'result'))[0];
     expect(of(answer('Q-IP-04'), one('Q-PP-16', 'result')).slice(-2)).toEqual([personal, never]);
     expect(of(part, one('Q-PP-16', 'result'), one('Q-PP-16', 'threshold'), part)).toEqual([own, `${THRESHOLD}Five points.`, personal, never, own, `${THRESHOLD}Five points.`]);
-    expect(of(part, answer('Q-PP-16'), part)).toEqual([own, `${THRESHOLD}Five points.`, never, own, `${THRESHOLD}Five points.`]);
+    expect(of(part, answer('Q-PP-16'), part)).toEqual([own, `${THRESHOLD}Five points.`, personal, never, own, `${THRESHOLD}Five points.`]);
     // Two questions of a stage that was never sealed: each has its line.
     expect(of(part, one('Q-PP-16', 'result'), one('Q-PP-13', 'result')).slice(-4)).toEqual([personal, never, text('Q-PP-13'), never]);
     // A text typed for the document comes between.
@@ -229,6 +229,48 @@ describe('one part in a field of its own', () => {
     const closed = { ...snapshot({ 'Q-PP-GATE-SENSITIVE': { codes: null }, 'Q-IP-04': {} }, {}, { derived: { 'Q-PP-16': 'dv-Q-PP-GATE-SENSITIVE' } }) };
     expect(lines(print(closed, field('X-01', answer('Q-IP-04'), answer('Q-PP-16'), one('Q-PP-16', 'threshold')))).filter((l) => l === GATE_DERIVED_NA)).toHaveLength(1);
   });
+
+  it('in every field of up to four sources, each line stands under its own question and none is said twice running', () => {
+    const text = (id: string) => loadContent(NOW).questions.get(id)!.text;
+    const [A, B, C, D, E] = ['Q-IP-04', 'Q-PP-16', 'Q-PP-13', 'Q-PO-01', 'Q-IP-08'];
+    const answers: Record<string, Answer> = {
+      [A]: { codes: { result: 'concern' }, texts: { threshold: 'Five points.' } }, [E]: {}, [D]: { codes: {}, texts: { in_place: 'Placed.' } }, 'Q-PP-GATE-SENSITIVE': { codes: null },
+    };
+    const closed = snapshot(answers, {}, { derived: { [B]: 'dv-Q-PP-GATE-SENSITIVE', [C]: 'dv-Q-PP-GATE-SENSITIVE' } });
+    const never = { ...closed, stages: { ...closed.stages, 'pre-processing': null } } as typeof closed;
+    const pool: FieldSource[] = [answer(A), answer(B), answer(E), answer(C), one(A, 'threshold'), one(B, 'result'), one(B, 'threshold'), one(C, 'result'), one(D, 'in_place'), { kind: 'typed' }];
+    const stems = new Map([A, B, C, D, E].map((q) => [text(q), q]));
+    const gap = lines(print(never, field('X-01', one(B, 'result'))))[0];
+    const faults: string[] = [];
+    let fields = 0;
+    const walk = (sources: FieldSource[]) => {
+      if (sources.some((s) => s.kind === 'record_part')) {
+        for (const snap of [closed, never]) {
+          fields += 1;
+          const said = resolveFields(mapOf(field('X-01', ...sources)), snap, { 'X-01': 'Typed.' }).fields[0].text!.split('\n');
+          const asked = new Set(sources.flatMap((s) => ('questionId' in s ? [s.questionId] : [])));
+          const name = sources.map((s) => ('questionId' in s ? `${s.questionId}${s.kind === 'record_part' ? `.${s.part}` : ''}` : s.kind)).join(' + ');
+          const fault = (what: string) => faults.push(`${snap === never ? 'never sealed' : 'closed'}: ${name}: ${what}`);
+          said.forEach((l, i) => { if (i > 0 && said[i - 1] === l) fault(`"${l.slice(0, 40)}" twice running`); });
+          if (asked.size + (sources.some((s) => s.kind === 'typed') ? 1 : 0) < 2) continue;   // a field about one question alone needs no name for it
+          if (said.length === 1) continue;   // nothing at all is recorded: the field says so once, for all of it
+          let under: string | undefined;
+          for (const l of said) {
+            if (stems.has(l)) under = stems.get(l);
+            else if (l === 'Typed.') under = undefined;
+            else if (l.startsWith(THRESHOLD) && under !== A) fault('a text of A elsewhere');
+            else if (l.endsWith('Placed.') && under !== D) fault('a text of D elsewhere');
+            else if ((l === GATE_DERIVED_NA || l === gap) && under !== B && under !== C) fault(`"${l.slice(0, 40)}" said of ${under}`);
+          }
+          for (const q of asked) if (!said.some((l) => stems.get(l) === q)) fault(`${q} is not named`);
+        }
+      }
+      if (sources.length < 4) for (const s of pool) if (!sources.includes(s)) walk([...sources, s]);
+    };
+    walk([]);
+    expect(fields).toBeGreaterThan(9_000);
+    expect([...new Set(faults)].slice(0, 12)).toEqual([]);
+  }, 60_000);
 
   it('a printed text is a source of the document though no other field prints the answer', () => {
     const of = (texts?: PartTexts) => print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts } }), field('X-01', one('Q-IP-04', 'threshold'))).sources.filter((s) => s.field === 'partTexts');
