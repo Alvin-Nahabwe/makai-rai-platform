@@ -18,20 +18,40 @@ const LOCAL = new Set(['makrai_dev_password', 'app_dev_password', 'identity_dev_
 /** Words that stand for a password in an instruction or a comment. */
 const PLACEHOLDER = /^(?:PASSWORD|YOUR_PASSWORD|STRONG_[A-Z_]*PASSWORD(?:_HERE)?|pass)$/;
 /** Made-up passwords in tests, whose hosts do not exist or are the test's own; `3000` is a port in an address made to mislead. */
-const IN_TESTS = new Set(['p', 'pw', 'x', 'unused', 'changed', 'hunter2', 's3cret', 's3cr3tpw', 'secret_word', '3000']);
-/** A value put in when the code runs, or a pattern: `${VAR}`, `$p`, `%s`, `<...>`, a character class or a wildcard. */
-const NOT_A_VALUE = /[$%<>[\]{}()*\\?]/;
+const IN_TESTS = new Set(['p', 'pw', 'x', 'unused', 'changed', 'hunter2', 's3cret', 's3cr3tpw', 'secret_word', 'pa%40ss%25word', '3000']);
+/**
+ * A value put in when the code runs: the whole password is `${VAR}`, `$(command)`, `$p`, `%s` or `<words>`. A generated
+ * password may hold any of these signs, so one sign inside a longer value excuses nothing.
+ */
+const NOT_A_VALUE = /^(?:\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_]\w*|%s|<[^>]+>)$/;
+/** Search patterns that read a password out of an address, by file: they hold no value. */
+const PATTERNS: Readonly<Record<string, readonly string[]>> = {
+  '__tests__/lint/helpers/rotate-stubs/docker': [']+):([^@]*)'],
+  'docs/runbooks/deployment.md': ['[0-9a-f]\\{64\\}', '\\([^@]*\\)'],
+  'ops/host/makrai-rotate-secrets.sh': ['?*', '[0-9a-f]{64}'],
+};
 
 /** Long made-up keys, by value: two used in tests, and two that say what to put there. */
 const MADE_UP = new Set(['re_invented_0123456789abcdef', 'a-different-secret-for-the-known-device-test-0123', 'generate-with-openssl-rand-base64-32', 'GENERATE_WITH_openssl_rand_-base64_32']);
 
 const isTest = (file: string) => /^(__tests__|e2e)\//.test(file);
 
+function madeUpPassword(value: string, file: string): boolean {
+  return NOT_A_VALUE.test(value) || LOCAL.has(value) || PLACEHOLDER.test(value) || (isTest(file) && IN_TESTS.has(value))
+    || (Object.hasOwn(PATTERNS, file) && PATTERNS[file].includes(value));
+}
+
 const KINDS: ReadonlyArray<{ kind: string; pattern: RegExp; ok?: (value: string, file: string) => boolean }> = [
   {
+    // A password may hold a slash or an at sign that should have been encoded, so it runs to the last `@` of the address.
+    kind: 'a database address with a password',
+    pattern: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s/:@"'`]*:([^\s"'`]+)@/gi,
+    ok: madeUpPassword,
+  },
+  {
     kind: 'an address with a password',
-    pattern: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@"'`]*:([^\s/@"'`]+)@/gi,
-    ok: (v, file) => NOT_A_VALUE.test(v) || LOCAL.has(v) || PLACEHOLDER.test(v) || (isTest(file) && IN_TESTS.has(v)),
+    pattern: /\b(?!postgres|mysql|mariadb|mongodb|redis|amqp)[a-z][a-z0-9+.-]*:\/\/[^\s/:@"'`]*:([^\s/@"'`]+)@/gi,
+    ok: madeUpPassword,
   },
   { kind: 'a private key', pattern: /(-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----\s*[A-Za-z0-9+/=]{20,})/g },
   { kind: 'a mail provider key', pattern: /\b(re_[A-Za-z0-9]{6,}_[A-Za-z0-9]{14,})\b/g, ok: (v) => MADE_UP.has(v) },
@@ -61,9 +81,14 @@ const plant = (...parts: string[]) => parts.join('');
 
 describe('no secret in the repository', () => {
   it.each([
-    ['an address with a password', plant('DATABASE_URL="postgresql://', 'u:p', '@h/db"'), 'docs/a.md'],
-    ['an address with a password', plant('postgresql://makrai:', 'kT9wQz4rLm', '@localhost:5432/makrai'), '__tests__/a.test.ts'],
-    ['an address with a password', plant('redis://', ':kT9wQz4rLm', '@cache:6379'), 'lib/a.ts'],
+    ['a database address with a password', plant('DATABASE_URL="postgresql://', 'u:p', '@h/db"'), 'docs/a.md'],
+    ['a database address with a password', plant('postgresql://makrai:', 'kT9wQz4rLm', '@localhost:5432/makrai'), '__tests__/a.test.ts'],
+    ['a database address with a password', plant('redis://', ':kT9wQz4rLm', '@cache:6379'), 'lib/a.ts'],
+    ['a database address with a password', plant('postgresql://makrai:', 'kT9w%2FQz4rLm', '@db:5432/makrai'), 'docs/a.md'],
+    ['a database address with a password', plant('postgresql://makrai:', 'kT9w/Qz4+rLm=', '@db:5432/makrai'), 'docs/a.md'],
+    ['a database address with a password', plant('postgresql://makrai:', 'kT$9w*Qz(4)rLm', '@db:5432/makrai'), 'docs/a.md'],
+    ['a database address with a password', plant('postgresql://makrai:', 'kT9w@Qz4rLm', '@db:5432/makrai'), 'docs/a.md'],
+    ['an address with a password', plant('https://deploy:', 'kT$9wQz4rLm', '@example.org/x'), 'ops/a.sh'],
     ['a private key', plant('-----BEGIN ', 'OPENSSH PRIVATE KEY-----\n', 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmU'), 'ops/id'],
     ['a mail provider key', plant('re_', 'Ab12Cd34_', 'Ef56Gh78Ij90Kl12Mn34Op56'), '.env.example'],
     ['a GitHub token', plant('gh', 'p_', 'a1B2c3D4e5F6a1B2c3D4e5F6a1B2c3D4e5F6'), 'ops/a.sh'],
