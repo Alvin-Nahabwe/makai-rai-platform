@@ -936,13 +936,15 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         import pandas as pd
         cell = next("".join(c["source"]) for c in cells_of("C-10") if "C-10_cost.csv" in "".join(c["source"]))
         cost_cell = next("".join(c["source"]) for c in cells_of("C-10") if "original_statistic = " in "".join(c["source"]))
-        before = pd.DataFrame({"g": ["many"] * 50 + ["gone"] * 12 + ["fewer"] * 15 + ["one"], "x": np.arange(78.0)})
-        after = before[(before.g != "gone") & ~((before.g == "fewer") & (before.index % 2 == 0))]
+        before = pd.DataFrame({"g": ["many"] * 50 + ["gone"] * 12 + ["fewer"] * 15 + ["one"] + ["unknown"] * 40 + ["less two"] * 30, "x": np.arange(148.0)})
+        before.loc[(before.g == "unknown") & (before.index > 80), "x"] = np.nan  # 40 rows, 3 of them with a value
+        before.loc[before.index[-1], "x"] = np.nan
+        after = before[(before.g != "gone") & ~((before.g == "fewer") & (before.index % 2 == 0)) & ~before.index.isin([118, 119])]
         space = {"pd": pd, "df": before, "final": after, "released": before, "STATISTIC_GROUP": "g", "STATISTIC_COLUMN": "x", "QUASI_IDENTIFIERS": ["g"]}
         with contextlib.redirect_stdout(io.StringIO()):
             exec(cost_cell, space)
             exec(cell[cell.index("# An average of a few people"):cell.index("# Counts only")], space)
-        self.assertEqual(list(space["file_cost"].index), ["gone", "many"])  # a group that is gone altogether hides no small count
+        self.assertEqual(list(space["file_cost"].index), ["gone", "many"])  # a group that is gone altogether hides no small count; "less two" lost two people, whose average the two others give
 
     def test_c13(self):
         self.need("sklearn", "fairlearn", "matplotlib")
