@@ -193,6 +193,8 @@ describe('the fixture content bundle', () => {
     expect(JSON.parse(readFileSync(join(ROOT, 'index.json'), 'utf8')) as ContentIndexFile).toEqual({
       running: '0.0.1-fixture',
       versions: ['0.0.1-fixture', '0.0.2-fixture', '0.0.3-fixture', '0.0.4-fixture', '0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture'],
+      // Their document field maps, each set by its hash (__tests__/unit/field-map-versions.test.ts reads the files against it).
+      fieldMaps: Object.fromEntries(['0.0.4-fixture', '0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture'].map((v) => [v, expect.stringMatching(/^[0-9a-f]{64}$/)])),
     });
   });
 

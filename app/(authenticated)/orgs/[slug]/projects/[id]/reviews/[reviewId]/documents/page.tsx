@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
+import type { OrgContext } from '@/lib/data/tenant';
 import { can } from '@/lib/authz/policy';
 import { withOrg } from '@/lib/data/tenant';
 import { listStageReviews } from '@/lib/data/reviews';
@@ -12,13 +13,14 @@ import { runningContent } from '@/lib/content/loader';
 import { DOCUMENT_TITLES, DOCUMENTS_COPY } from '@/lib/documents/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
+import type { SealView } from '@/types/api';
 import { DOCUMENT_TYPES, STAGES, type DocumentType } from '@/types/record';
 import { MSG_SEAL_CHECK_FAILED } from '@/lib/documents/copy';
 import { RENDERERS } from '@/lib/documents/render';
 import { AppError } from '@/lib/http/errors';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
-import { GenerateDocumentForm, NeverSealed, type GenerateDocumentFormProps } from '@/components/documents/GenerateDocumentForm';
+import { GenerateDocumentForm, NeverSealed, type GenerateDocumentFormProps, type GenerateFormLayout } from '@/components/documents/GenerateDocumentForm';
 import { IssuedDocumentsList } from '@/components/documents/IssuedDocumentsList';
 import { DocumentTerms, DocumentsLead } from '@/components/documents/DocumentsIntro';
 import RememberProject from '@/components/layout/RememberProject';
@@ -51,6 +53,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /**
+ * The fields, the boxes and the summary of each document follow the map of the chosen seal's questions, so each content version among
+ * the usable seals (newest first) has its own, worked out from its newest seal. The form changes them with the seal.
+ */
+async function layoutsPerVersion(ctx: OrgContext, of: { projectId: string; reviewId: string }, usable: readonly SealView[], drafts: Record<DocumentType, Record<string, string>>) {
+  const newest = usable.filter((s, i) => usable.findIndex((x) => x.contentSemver === s.contentSemver) === i);
+  return Promise.all(newest.map(async (s, i) => {
+    const summaries = await documentSummaries(ctx, { ...of, sealId: s.id }, drafts);
+    const partsOf = (t: DocumentType): GenerateFormLayout => {
+      const own = summaries[t];
+      return {
+        neverSealedStages: own?.neverSealedStages ?? [], typedFields: typedFieldsOf(t, s.contentSemver),
+        fromRecord: own === null ? null : { fields: own.fields, questions: own.questions, notRecorded: own.notRecorded, ...(i > 0 && { sealNumber: s.sealNumber }) },
+      };
+    };
+    return { semver: s.contentSemver, partsOf };
+  }));
+}
+
+/**
  * S-18, the documents of one stage review (W-9; FR-DOC-01 to 05, FR-DOC-08; UX-20). Every member reads it (`record:read`) and sees
  * the issued documents; the generate form is for `document:generate` roles of a live project, and the drafts of typed values are
  * read only for them. A review of another organisation or project is not found (RLS, then the review-to-project check) before
@@ -76,14 +97,14 @@ export default async function DocumentsPage({ params }: PageProps) {
   if (canGenerate && usable.length > 0) {
     try {
       const drafts = Object.fromEntries(await Promise.all(DOCUMENT_TYPES.map(async (t) => [t, await documentDraft(ctx, id, t)] as const))) as Record<DocumentType, Record<string, string>>;
-      const summaries = await documentSummaries(ctx, { projectId: id, reviewId, sealId: usable[0].id }, drafts);
+      const perVersion = await layoutsPerVersion(ctx, { projectId: id, reviewId }, usable, drafts);
       const help = runningContent().documentHelp;
       formProps = {
         orgSlug: slug, projectId: id, reviewId,
-        seals: seals.map((s) => ({ sealId: s.id, sealNumber: s.sealNumber, reviewId, reviewName: review.name, sealedAt: s.sealedAt, latest: s.sealNumber === latestNumber, bytesMatch: s.bytesMatch })),
+        seals: seals.map((s) => ({ sealId: s.id, sealNumber: s.sealNumber, reviewId, reviewName: review.name, sealedAt: s.sealedAt, latest: s.sealNumber === latestNumber, bytesMatch: s.bytesMatch, contentSemver: s.contentSemver })),
         documents: offered.map((t) => ({
-          type: t, title: DOCUMENT_TITLES[t], help: help[t], neverSealedStages: summaries[t]?.neverSealedStages ?? [], typedFields: typedFieldsOf(t), draft: drafts[t],
-          fromRecord: summaries[t] === null ? null : { fields: summaries[t].fields, questions: summaries[t].questions, notRecorded: summaries[t].notRecorded },
+          type: t, title: DOCUMENT_TITLES[t], help: help[t], draft: drafts[t], ...perVersion[0].partsOf(t),
+          otherVersions: Object.fromEntries(perVersion.slice(1).map((v) => [v.semver, v.partsOf(t)])),
         })),
       };
     } catch (e) {
@@ -95,7 +116,7 @@ export default async function DocumentsPage({ params }: PageProps) {
   }
   const form = formProps === null ? null : <GenerateDocumentForm {...formProps} />;
   // The other stages the form's never-sealed notes name, defined under the heading before those notes use them.
-  const named = new Set(formProps?.documents.flatMap((d) => d.neverSealedStages) ?? []);
+  const named = new Set(formProps?.documents.flatMap((d) => [d, ...Object.values(d.otherVersions ?? {})]).flatMap((v) => v.neverSealedStages) ?? []);
   const otherStages = STAGES.filter((st) => st !== review.stage && named.has(st));
 
   return (

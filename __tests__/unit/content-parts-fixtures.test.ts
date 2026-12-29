@@ -1,8 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkAnswerParts } from '@/lib/content/answerParts';
 import { loadContent } from '@/lib/content/loader';
+import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
+import { DOCUMENT_TYPES, type DocumentType } from '@/types/record';
 import { readContentIndex } from '@/lib/content/root';
 import { SIGN_OFF_BATCHES, signOffHash, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
 import type { LoadedQuestion, PartId } from '@/types/content';
@@ -55,11 +58,19 @@ describe('the fixture versions with answer parts', () => {
     expect([loadContent(was).questions.has('Q-IP-25'), loadContent(is).questions.has('Q-IP-25')]).toEqual([false, true]);
     expect(JSON.stringify(q(is, 'Q-IP-25'))).not.toContain('Q-IP-24');
   });
+  it('0.0.4 has the frozen field maps as they are, and the later three change the model card alone, as derive-parts.mjs says', () => {
+    const frozen = (t: DocumentType) => loadFieldMapOf(t, '0.0.3-fixture');
+    for (const t of DOCUMENT_TYPES) expect(loadFieldMapOf(t, '0.0.4-fixture'), t).toEqual(frozen(t));
+    for (const v of ['0.0.5-fixture', '0.0.6-fixture']) for (const t of ['data_card', 'mitigation_plan'] as const) expect(loadFieldMapOf(t, v), `${v} ${t}`).toEqual(frozen(t));
+    const changed = loadFieldMapOf('model_card', '0.0.5-fixture').fields.filter((f) => !frozen('model_card').fields.some((x) => isDeepStrictEqual(x, f)));
+    expect(changed.map((f) => f.fieldId)).toEqual(['MC-90', 'MC-12', 'MC-20']);
+  });
   it('0.0.7 gives the concern another code and leaves out one question', () => {
     const codes = (v: string): string[] => results(v, 'Q-IP-04').map((c) => c.code);
     expect([codes('0.0.6-fixture'), codes('0.0.7-fixture')]).toEqual([['none', 'fixed', 'concern', 'too_little'], ['none', 'fixed', 'gap', 'too_little']]);
     expect([loadContent('0.0.6-fixture').questions.has('Q-IP-08'), loadContent('0.0.7-fixture').questions.has('Q-IP-08')]).toEqual([true, false]);
     // One that a document prints: a map read against the wrong version finds its question gone.
+    expect(JSON.stringify(loadFieldMapOf('model_card', '0.0.7-fixture'))).not.toContain('Q-IP-08');
     expect(readFileSync('data/fieldmaps/model_card.json', 'utf8')).toContain('"questionId": "Q-IP-08"');
   });
 });

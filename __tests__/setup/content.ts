@@ -61,6 +61,10 @@ vi.mock('@/lib/content/root', () => {
       if (pathLike.test(semver) || pathLike.test(file)) throw new Error(`content path refused: ${semver}/${file}`);
       return readFileSync(join(root, semver, file));
     },
+    readFieldMapBytes: (semver, type) => {
+      if (pathLike.test(semver) || pathLike.test(type)) throw new Error(`content path refused: ${semver}/fieldmaps/${type}.json`);
+      return readFileSync(join(root, semver, 'fieldmaps', `${type}.json`));
+    },
     // index.json names 0.0.1-fixture as running; the mutable value wins, as the real module's `running` is the
     // one source of the running version.
     readContentIndex: () => ({ ...(JSON.parse(readFileSync(join(root, 'index.json'), 'utf8')) as ContentIndexFile), running: state.running }),

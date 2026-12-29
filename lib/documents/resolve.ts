@@ -6,7 +6,7 @@ import { STAGES } from '@/types/record';
 import type {
   AcceptedRiskView, ContentRef, DeciderView, ErasedMark, EvidenceItemView, FindingEventView, FindingView, MitigationVersionView, UserRef,
 } from '@/types/api';
-import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
+import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion, PartId } from '@/types/content';
 import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
 import type { SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
@@ -33,6 +33,7 @@ import {
   doneEvidenceLine, evidenceFileLine, fileErasedLine, findingOnQuestion, findingOnRemovedQuestion, findingStatusLine, formatUtcDay, fromQuestion, lastCheckNoteLine, outsideOtherBodyLine, outsideRoleLine, personalDataAnswerLine,
   questionSource, reviewLineText, docTextErasedLine, draftReviewLine, utcSecond, wordsThenCode, AREA_FINDING_SOURCE, LINE_STATUS_WORD, TIER_WORD, areaLineText, shortLineText,
 } from './copy';
+import { allPartLines, onePartLine, type PrintedAnswer } from './answerParts';
 import type { ResolvedField } from './render';
 
 /**
@@ -51,6 +52,8 @@ import {
 export interface SealedDecision {
   row: DecisionVersionRow; content: ContentRef; enteredBy: UserRef; decidedBy: DeciderView | null;
   evidence: EvidenceItemView[]; reasonErased: ErasedMark | null;
+  /** When the typed parts of the answer were erased; absent or null when they were not. */
+  partTextsErased?: ErasedMark | null;
 }
 export interface SealedFinding {
   finding: FindingView; mitigations: MitigationVersionView[]; acceptedRisk: AcceptedRiskView | null; events: FindingEventView[];
@@ -131,7 +134,7 @@ export type SealedSnapshot = DocumentSnapshot & {
 export const OTHER_COMPANIONS: Readonly<Record<string, string>> = { aiSystemType: 'aiSystemTypeOther', deploymentSector: 'deploymentSectorOther', datasetType: 'datasetTypeOther' };
 
 type RowRef = { sourceTable: string; sourceId: string; field: string | null };
-export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[] }
+export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true }
 export type SourceResolver<K extends FieldSource['kind']> = (
   source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>,
 ) => ResolvedPart;
@@ -180,14 +183,26 @@ function running(snap: DocumentSnapshot): LoadedContent {
   if (c === undefined) { c = runningContent(); runningOf.set(snap, c); }
   return c;
 }
-/** The question in the running content, which says what stage it is in (a decision's own version says what it asked). */
+/** The question in the running content, for the words of a finding whose seal names a version that is not listed. */
 function runningQuestion(snap: DocumentSnapshot, questionId: string): LoadedQuestion {
   const c = running(snap);
   const q = c.questions.get(questionId);
-  // The map was checked against the running content when it was loaded (parseFieldMap), so this is a broken deployment.
   if (q === undefined) throw new Error(`documents: question ${questionId} is not in content ${c.semver}`);
   return q;
 }
+
+/**
+ * The question as the document's map has it: the map belongs to the content the chosen seal was made on (in a draft, the running
+ * one), so a question that the running content has lost is still found.
+ */
+function mapQuestion(snap: DocumentSnapshot, questionId: string): LoadedQuestion {
+  const c = mapContent(snap);
+  const q = c.questions.get(questionId);
+  // The map was checked against this content when it was loaded (parseFieldMap), so this is a broken deployment.
+  if (q === undefined) throw new Error(`documents: question ${questionId} is not in content ${c.semver}`);
+  return q;
+}
+const mapContent = (snap: DocumentSnapshot): LoadedContent => namingContent(snap.chosen, snap) ?? running(snap);
 
 function stageSource(stage: SourceStage, snap: DocumentSnapshot): SnapshotStage | null {
   return snap.stages[stage === 'review' ? snap.reviewStage : stage];
@@ -336,12 +351,21 @@ function evidenceLine(d: SealedDecision, snap: DocumentSnapshot): string {
   return d.evidence.length === 0 ? NO_EVIDENCE : `Evidence: ${d.evidence.map((e) => evidenceItem(e, snap)).join('; ')}`;
 }
 
+/** The answer's label with the label of its reason code, both from the decision's own content. */
+function statusWithCode(d: SealedDecision, own: LoadedQuestion, snap: DocumentSnapshot): string {
+  const code = snap.contents.get(d.row.contentVersionId)?.reasonCodes.find((c) => c.code === d.row.reasonCode);
+  if (code === undefined) throw new Error(`documents: reason code ${String(d.row.reasonCode)} of ${d.row.id} is not in content ${d.content.semver}`);
+  return `${answerLabel(own, d.row.status as AnswerKey)} (${code.label})`;
+}
+
 /**
  * The lines and source rows of one decision. `parts` are the record parts to print; `option` restricts the options part to one
  * checklist option (a `record_option` source). The question stem comes first, and the evidence line always comes last, the list
- * or `NO_EVIDENCE` (D9): every evidence file printed is a source row.
+ * or `NO_EVIDENCE` (D9): every evidence file printed is a source row. The answer's own parts (what was found, what it rests on) print
+ * after the rest of it, all of them, whichever record parts the map names, because a result is never read without them; only a source of
+ * one checklist option, which does not print the answer, leaves them out.
  */
-function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<PartName>, option?: string): ResolvedPart {
+function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapshot, parts: ReadonlySet<PartName>, option?: string): ResolvedPart {
   const content = snap.contents.get(d.row.contentVersionId);
   if (content === undefined) throw new Error(`documents: content ${d.row.contentVersionId} is not in the snapshot`);
   const own = content.questions.get(d.row.questionId);
@@ -357,13 +381,7 @@ function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<P
       // SRS 7.5.6: a Not yet decision prints "Not yet (<label>)", the label read from the decision's own content.
       if (!(STATUSES as readonly string[]).includes(d.row.status)) throw new Error(`documents: no word for status "${d.row.status}"`);
       // The question's own word for it, from the decision's own content (D4): the same voice as the stem printed above it.
-      let status = answerLabel(own, d.row.status as AnswerKey);
-      if (d.row.status === 'not_yet') {
-        const code = content.reasonCodes.find((c) => c.code === d.row.reasonCode);
-        if (code === undefined) throw new Error(`documents: reason code ${String(d.row.reasonCode)} of ${d.row.id} is not in content ${content.semver}`);
-        status = `${status} (${code.label})`;
-      }
-      lines.push(`Status: ${status}`);
+      lines.push(`Status: ${d.row.status === 'not_yet' ? statusWithCode(d, own, snap) : answerLabel(own, d.row.status as AnswerKey)}`);
     }
     // A reason never typed (NULL, not erased) prints no line; an erased one prints its erasure line.
     if (parts.has('reason') && (d.reasonErased !== null || d.row.reason !== null)) {
@@ -377,10 +395,59 @@ function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<P
     if (option === undefined && own.options === undefined) throw new Error(`documents: checklist ${d.row.questionId} has no options in content ${content.semver}`);
     for (const o of option === undefined ? [...(own.options as readonly string[])] : [option]) lines.push(`${o}: ${d.row.optionsInPlace.includes(o) ? 'Ticked' : 'Not ticked'}`);
   }
+  const answered = option === undefined ? allPartLines(printedAnswer(d, sealed, snap)) : null;
+  if (answered !== null) lines.push(...answered.lines);
+  if (answered?.texts) sources.push(partTextsRow(d));
   lines.push(evidenceLine(d, snap));
   sources.push(...evidenceRows(d.evidence));
   if (d.decidedBy?.kind === 'outside_role') lines.push(outsideRoleSentence(d.enteredBy.name, d.decidedBy.role));
-  return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id] });
+  return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id], ...(answered?.gap && { gap: true as const }) });
+}
+
+/** The answer with the two versions of its question that its parts are read by: its own, and that of its stage's seal or, in a draft, the running one. */
+function printedAnswer(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapshot): PrintedAnswer {
+  const own = snap.contents.get(d.row.contentVersionId)?.questions.get(d.row.questionId);
+  if (own === undefined) throw new Error(`documents: question ${d.row.questionId} is not in its own content ${d.content.semver}`);
+  const asked = (isDraft(snap) ? running(snap) : sealContentOf(sealed))?.questions.get(d.row.questionId) ?? own;
+  return { row: d.row, own, asked, textsErasedOn: d.partTextsErased?.erasedOn ?? null };
+}
+/** Under this name the operator's erasure of an answer's texts finds the documents that printed one. */
+const partTextsRow = (d: SealedDecision): RowRef => ({ sourceTable: 'decision_versions', sourceId: d.row.id, field: 'partTexts' });
+
+/** The answer of a question in the seal of its stage, or what a field prints in its place: the stage's gap line (D3), the gate's line, or nothing (D1). */
+type Found = { sealed: SnapshotStage; stageKeys: string[]; decision: SealedDecision } | { instead: ResolvedPart; derived: boolean };
+function findDecision(questionId: string, snap: DocumentSnapshot): Found {
+  const sealed = snap.stages[mapQuestion(snap, questionId).stage];
+  const gap = stageGap(snap, sealed);
+  if (gap !== null || sealed === null) return { instead: part({ text: gap }), derived: false };       // D3, as amended for drafts
+  const stageKeys = [stageKey(sealed)];
+  const d = sealed.decisions.get(questionId);
+  const gate = sealed.derived.get(questionId);
+  if (d === undefined && gate !== undefined) {
+    // The gate answered "no": the seal records this question as not applicable because of it (SRS 7.5.6, FR-CNT-04).
+    const from = [...sealed.decisions.values()].find((x) => x.row.id === gate);
+    if (from === undefined) throw new Error(`documents: question ${questionId} is derived from decision version ${gate}, which the seal does not hold`);
+    return { instead: part({ text: GATE_DERIVED_NA, provenance: `${fromQuestion(from.row.questionId, from.row.versionNumber)}.`, stageKeys }), derived: true };
+  }
+  if (d === undefined || d.row.status === 'withdrawn') return { instead: part({ stageKeys }), derived: false };   // D1
+  return { sealed, stageKeys, decision: d };
+}
+
+/**
+ * One part of an answer by itself (`record_part`). It is not a use of the question: it never prints "See <field>" and never causes one.
+ * An answer other than "Yes" or "Partly" has no parts, so the field gives the answer instead, without its reason.
+ */
+function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot): ResolvedPart {
+  const found = findDecision(questionId, snap);
+  if ('instead' in found) return found.instead;
+  const { sealed, stageKeys, decision: d } = found;
+  const a = printedAnswer(d, sealed, snap);
+  const base = { provenance: provenanceOf(d), stageKeys, decisionIds: [d.row.id] };
+  if (d.row.status === 'done' || d.row.status === 'partly') {
+    const p = onePartLine(a, id);
+    return part({ ...base, text: p.text, sources: p.texts ? [partTextsRow(d)] : [], ...(p.gap && { gap: true as const }) });
+  }
+  return part({ ...base, text: `Status: ${statusWithCode(d, a.own, snap)}` });
 }
 
 /**
@@ -389,24 +456,14 @@ function extract(d: SealedDecision, snap: DocumentSnapshot, parts: ReadonlySet<P
  * in any field but the first (D4); otherwise the extract, whole in the first of several fields.
  */
 function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: string | undefined, snap: DocumentSnapshot, entry: FieldMapEntry, seen: Map<string, string>): ResolvedPart {
-  const sealed = snap.stages[runningQuestion(snap, questionId).stage];
-  const gap = stageGap(snap, sealed);
-  if (gap !== null || sealed === null) return part({ text: gap });                            // D3, as amended for drafts
-  const stageKeys = [stageKey(sealed)];
-  const d = sealed.decisions.get(questionId);
+  const found = findDecision(questionId, snap);
   const first = seen.get(questionId);
-  const gate = sealed.derived.get(questionId);
-  if (d === undefined && gate !== undefined) {
-    // The gate answered "no": the seal records this question as not applicable because of it (SRS 7.5.6, FR-CNT-04).
-    if (first !== undefined && first !== entry.fieldId) return part({ text: `See ${first}`, stageKeys });
-    const from = [...sealed.decisions.values()].find((x) => x.row.id === gate);
-    if (from === undefined) throw new Error(`documents: question ${questionId} is derived from decision version ${gate}, which the seal does not hold`);
-    return part({ text: GATE_DERIVED_NA, provenance: `${fromQuestion(from.row.questionId, from.row.versionNumber)}.`, stageKeys });
-  }
-  if (d === undefined || d.row.status === 'withdrawn') return part({ stageKeys });            // D1
-  if (first !== undefined && first !== entry.fieldId) return part({ text: `See ${first}`, stageKeys });   // D4, later field
+  const later = first !== undefined && first !== entry.fieldId;
+  if ('instead' in found) return later && found.derived ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : found.instead;
+  const { sealed, stageKeys, decision: d } = found;
+  if (later) return part({ text: `See ${first}`, stageKeys });                                // D4, later field
   const wholeDecision = first === entry.fieldId;                                              // D4, first field of several
-  const e = extract(d, snap, wholeDecision ? ALL_PARTS : parts, wholeDecision ? undefined : option);
+  const e = extract(d, sealed, snap, wholeDecision ? ALL_PARTS : parts, wholeDecision ? undefined : option);
   return { ...e, stageKeys };
 }
 
@@ -441,8 +498,8 @@ function personalDataMismatchLine(snap: DocumentSnapshot): string | null {
   const form = stored === 'true' ? true : stored === 'false' ? false : null;
   // The question's answer as the snapshot holds it: the sealed one, or in a draft the current one. There is none for a
   // stage the snapshot does not hold, and a withdrawal holds no scope answer.
-  const gateId = gateQuestionId(running(snap));
-  const gate = gateId === null ? null : snap.stages[runningQuestion(snap, gateId).stage]?.decisions.get(gateId)?.row.scopeAnswer ?? null;
+  const gateId = gateQuestionId(mapContent(snap));
+  const gate = gateId === null ? null : snap.stages[mapQuestion(snap, gateId).stage]?.decisions.get(gateId)?.row.scopeAnswer ?? null;
   if (!personalDataMismatch(form, gate)) return null;
   switch (snap.provenance.kind) {
     case 'sealed': return PERSONAL_DATA_DIFFERS_SEALED;
@@ -1233,6 +1290,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
   record: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen),
   record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen),
+  record_part: (s, snap) => answerPart(s.questionId, s.part, snap),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
     if (v === null || v.trim() === '') return part();
@@ -1305,7 +1363,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
       ...own.map((p, j) => ({ p, source: e.sources[j] })), ...(addition === null ? [] : [{ p: addition, source: { kind: 'typed' as const } }]),
     ];
     // A "place" part stands for one thing of the record or the project; the others (findings, mitigations, meta, mapping) print as they are.
-    const isPlace = (s: { kind: string }) => s.kind === 'record' || s.kind === 'record_option' || s.kind === 'project' || s.kind === 'typed';
+    const isPlace = (s: { kind: string }) => s.kind === 'record' || s.kind === 'record_option' || s.kind === 'record_part' || s.kind === 'project' || s.kind === 'typed';
     const isValue = (p: ResolvedPart) => p.text !== null && !isGap(p.text);
     const places = slots.filter((s) => isPlace(s.source));
     // For a field with several parts: beside a value, an empty typed or
@@ -1331,12 +1389,12 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
       if ((several || typedPending) && isPlace(source) && !hasValue) return slot === firstPlace ? once(placeGap) : [];
       if (p.text === null) {
         if (!several || !isPlace(source)) return [];
-        if (source.kind === 'record' || source.kind === 'record_option') { incomplete.add(e.fieldId); return [noDecisionLine(source.questionId)]; }
+        if ('questionId' in source) { incomplete.add(e.fieldId); return [noDecisionLine(source.questionId)]; }
         return [];   // an empty typed box or project value beside a value
       }
       return once(p.text);
     });
-    if (texts.some(isGap)) incomplete.add(e.fieldId);
+    if (texts.some(isGap) || own.some((p) => p.gap === true)) incomplete.add(e.fieldId);
     for (const p of all) for (const r of p.sources) sources.set(rowKey(r), r);
     return {
       fieldId: e.fieldId, label: e.label, section: e.section, text: texts.length === 0 ? null : texts.join('\n'),

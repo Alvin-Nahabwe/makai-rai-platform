@@ -144,7 +144,15 @@ export interface ReasonCodeEntry {
 }
 export interface ReasonCodesFile { codes: ReasonCodeEntry[] }
 export type DocumentHelpFile = Record<DocumentType, string>;
-export interface ContentIndexFile { running: ContentSemver; versions: ContentSemver[] }
+export interface ContentIndexFile {
+  running: ContentSemver;
+  versions: ContentSemver[];
+  /**
+   * The versions that have document field maps of their own (`<version>/fieldmaps/`), each with the hash of its three files
+   * (`hashFieldMaps`), or null while the version is not released. A version it does not name keeps the frozen maps of `data/fieldmaps/`.
+   */
+  fieldMaps?: Readonly<Record<ContentSemver, string | null>>;
+}
 export interface SignOffRecord {
   /** 'pre-processing' | 'in-processing' | 'post-processing' | 'help-and-reason-codes' | 'question-set:<stage>' */
   batch: string;

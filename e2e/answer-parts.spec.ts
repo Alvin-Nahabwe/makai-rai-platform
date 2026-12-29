@@ -1,8 +1,15 @@
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import type { OrgRole } from '@prisma/client';
 import { test, expect, type Page } from '@playwright/test';
+import { testDb } from '../__tests__/helpers/db';
+import { sealStageReview } from '../lib/data/seals';
+import { DOCUMENTS_COPY } from '../lib/documents/copy';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
-import { backToQuestion, draftValues, expectMovedOn, fillValid, newProject, openQuestion } from './helpers/session';
+import { org, seat, signIn } from './helpers/s18';
+import { backToQuestion, draftValues, expectMovedOn, fillValid, newProject, openQuestion, seatRequest } from './helpers/session';
 
 /**
  * The parts of an answer on the question page, in the browser (FR-DEC-01). The server must run 0.0.5-fixture: run this file alone with
@@ -175,3 +182,81 @@ for (const scheme of ['light', 'dark'] as const) for (const width of [375, 1280]
     if (process.env.PARTS_SHOTS) await page.locator('[data-region="answer-form"]').screenshot({ path: `${process.env.PARTS_SHOTS}/checklist-${scheme}-${width}.png` });
   });
 }
+
+/** Posts as this seat, in its own session. */
+async function api<T>(baseURL: string, role: OrgRole, path: string, data: Record<string, unknown>): Promise<T> {
+  const ctx = await seatRequest(baseURL, role);
+  try {
+    const res = await ctx.post(`/api/v1/orgs/${org.slug}${path}`, { data: { requestId: randomUUID(), ...data } });
+    if (!res.ok()) throw new Error(`${path} answered ${res.status()}: ${await res.text()}`);
+    return (await res.json()) as T;
+  } finally {
+    await ctx.dispose();
+  }
+}
+/**
+ * A stage review sealed while 0.0.3-fixture ran, whose questions have no parts: the answer and the seal are made here, by the
+ * application's own seal function on that version's content, because one server runs one version.
+ */
+async function sealedBefore(baseURL: string, projectId: string): Promise<string> {
+  const orgId = (await testDb.organization.findUniqueOrThrow({ where: { slug: org.slug }, select: { id: true } })).id;
+  const owner = seat('owner');
+  const userId = (await testDb.user.findUniqueOrThrow({ where: { email: owner.email }, select: { id: true } })).id;
+  await testDb.decisionVersion.create({ data: {
+    orgId, projectId, stage: 'in-processing', questionId: 'Q-IP-04', contentVersionId: 'fv_fixture_0_0_3', versionNumber: 1, baseVersionNumber: null, status: 'done', scopeAnswer: null,
+    optionsInPlace: [], reasonCode: null, reason: 'Measured in December.', decidedByUserId: userId, declaredOn: new Date('2026-12-01T00:00:00Z'), declaredPrecision: 'day',
+    enteredById: userId, enteredByRole: 'owner', requestId: randomUUID(), requestDigest: 'ab'.repeat(32),
+  } });
+  const { id } = await api<{ id: string }>(baseURL, 'admin', `/projects/${projectId}/reviews`, { stage: 'in-processing', preparedFor: null });
+  const env = { seams: process.env.MAKRAI_TEST_SEAMS, root: process.env.MAKRAI_CONTENT_ROOT };
+  process.env.MAKRAI_TEST_SEAMS = '1';
+  process.env.MAKRAI_CONTENT_ROOT = join(process.cwd(), '__tests__', 'fixtures', 'content', 'running-0.0.3');
+  try {
+    await sealStageReview({ orgId, userId, role: 'owner' } as never, { userId, role: 'owner' }, { requestId: randomUUID(), projectId, reviewId: id }, 'cd'.repeat(32));
+  } finally {
+    if (env.seams === undefined) delete process.env.MAKRAI_TEST_SEAMS; else process.env.MAKRAI_TEST_SEAMS = env.seams;
+    if (env.root === undefined) delete process.env.MAKRAI_CONTENT_ROOT; else process.env.MAKRAI_CONTENT_ROOT = env.root;
+  }
+  return id;
+}
+
+test('a card made from an answer with parts prints them, and the form changes its boxes with the seal that is chosen', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  const project = await newProject(baseURL!);
+  const review = await sealedBefore(baseURL!, project);
+  await openQuestion(page, 'owner', 'Q-IP-04', baseURL!, project);
+  await pick(page, 'Done').check();
+  await pick(page, CONCERN).check();
+  await box(page, THRESHOLD).fill('A gap of 5 percentage points');
+  await fillValid(page, { reason: 'Measured again.' });
+  await saveButton(page).click();
+  await expectMovedOn(page, 'Q-IP-04');
+  await api(baseURL!, 'owner', `/projects/${project}/reviews/${review}/seals`, {});
+
+  await signIn(page, 'owner');
+  const documents = `/orgs/${org.slug}/projects/${project}/reviews/${review}/documents`;
+  const seal = page.getByLabel(DOCUMENTS_COPY.form.sealLabel);
+  const choose = async (n: number) => { await page.goto(documents); await page.getByRole('radio', { name: 'Model card' }).check(); await seal.selectOption({ index: 2 - n }); };
+  const preview = async (): Promise<string> => { await page.getByRole('button', { name: 'Preview document' }).click(); return (await page.locator('.document-preview').innerText()).replace(/\s+/g, ' '); };
+
+  await choose(2);
+  await expect(page.getByRole('textbox', { name: 'Licence' })).toHaveCount(0);
+  await box(page, 'Where the model can be used').fill('Mulago only');
+  await seal.selectOption({ index: 1 });
+  await expect(box(page, 'Where the model can be used')).toHaveCount(0);
+  await expect(page.locator('.documents-summary')).toContainText('going by seal 1');
+  await box(page, 'Licence').fill('CC BY 4.0');
+  const older = await preview();
+  expect(older).toContain('CC BY 4.0');
+  for (const s of ['Mulago only', 'What the comparison showed']) expect(older).not.toContain(s);
+
+  await page.getByRole('button', { name: DOCUMENTS_COPY.preview.back }).click();
+  await seal.selectOption({ index: 0 });
+  await expect(box(page, 'Where the model can be used')).toHaveValue('Mulago only');
+  const newer = await preview();
+  for (const s of ['Mulago only', 'What the comparison showed: The team saw a difference that concerns it.', 'What would have concerned the team: A gap of 5 percentage points',
+    'This version does not ask which groups were compared.']) expect(newer).toContain(s);
+  expect(newer).not.toContain('CC BY 4.0');
+  await expectNoSeriousA11yViolations(page, 'the preview of a card with parts');
+  if (process.env.PARTS_SHOTS) await page.screenshot({ path: `${process.env.PARTS_SHOTS}/card-preview.png`, fullPage: true });
+});

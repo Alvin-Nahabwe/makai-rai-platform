@@ -7,7 +7,7 @@ import type { SealRef } from '@/types/seal';
 import type { UtcInstant } from '@/types/record';
 import { requestIdFor, sendWrite, type RetryState, type SendOutcome } from '@/lib/client/retrySafeWrite';
 import { useRouter } from 'next/navigation';
-import { generateReducer, isFailed, typedToSend, type GenerateState } from '@/lib/documents/generate';
+import { generateReducer, isFailed, typedOf, typedToSend, type GenerateState } from '@/lib/documents/generate';
 import { DOCUMENT_TERMS, DOCUMENTS_COPY, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_STATES, STATEMENT, formatUtcDay } from '@/lib/documents/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { TERM_FINGERPRINT } from '@/lib/vocabulary/terms';
@@ -110,17 +110,24 @@ export function PreviewPane({ text }: { text: string }): ReactElement {
   );
 }
 
-export type GenerateFormSeal = SealRef & { sealedAt: UtcInstant; latest: boolean; bytesMatch: boolean };
-export type GenerateFormDocument = {
-  type: DocumentType; title: string; help: string; neverSealedStages: Stage[];
+export type GenerateFormSeal = SealRef & { sealedAt: UtcInstant; latest: boolean; bytesMatch: boolean; contentSemver?: string };
+/** What the form shows of a document by the questions its seal was made on: another version may have other fields. */
+export type GenerateFormLayout = {
+  neverSealedStages: Stage[];
   typedFields: Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }>;
-  draft: Record<string, string>;
-  /** Null while the document has no generator yet. */
-  fromRecord: { fields: number; questions: number; notRecorded: number } | null;
+  /** Null while the document has no generator yet. `sealNumber` where the figures are of another seal than the newest usable one. */
+  fromRecord: { fields: number; questions: number; notRecorded: number; sealNumber?: number } | null;
 };
+/** Its own layout is that of the newest usable seal; `otherVersions` has one for each other version among the usable seals. */
+export type GenerateFormDocument = GenerateFormLayout & {
+  type: DocumentType; title: string; help: string;
+  draft: Record<string, string>;
+  otherVersions?: Record<string, GenerateFormLayout>;
+};
+const layoutFor = (d: GenerateFormDocument, seal: GenerateFormSeal | undefined): GenerateFormLayout => d.otherVersions?.[seal?.contentSemver ?? ''] ?? d;
 export type GenerateDocumentFormProps = { orgSlug: string; projectId: string; reviewId: string; seals: GenerateFormSeal[]; documents: GenerateFormDocument[] };
 
-export function TypedGroup({ doc, values, set, hidden, refused }: { doc: GenerateFormDocument; values: Record<string, string>; set: (id: string, v: string) => void; hidden: boolean; refused: Map<string, string> }): ReactElement {
+export function TypedGroup({ doc, values, set, hidden, refused }: { doc: Pick<GenerateFormDocument, 'type' | 'title' | 'typedFields'>; values: Record<string, string>; set: (id: string, v: string) => void; hidden: boolean; refused: Map<string, string> }): ReactElement {
   const markId = `typed-mark-${doc.type}`;
   const input = (id: string, label: string) => (
     <div className="ui-field" key={id}>
@@ -180,20 +187,21 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
   const issueRef = useRef<HTMLButtonElement>(null);
   const doc = props.documents.find((d) => d.type === selected) as GenerateFormDocument;
   const chosen = props.seals.find((s) => s.sealId === sealId);
+  const { typedFields, fromRecord } = layoutFor(doc, chosen);
 
   useEffect(() => { if (state.phase === 'preview') headingRef.current?.focus(); }, [state.phase]);
   useEffect(() => { if (state.phase === 'issued') issuedRef.current?.focus(); }, [state.phase]);
   // A refused typed field takes focus: the first one, in the form's order (UX-42).
   useEffect(() => {
     if (state.phase !== 'failed' || state.refused === undefined) return;
-    const first = props.documents.find((d) => d.type === selected)?.typedFields.flatMap((f) => (f.structured === 'ethics_approval' ? [f.fieldId, `${f.fieldId}:state`, ...['committee', 'reference', 'date', 'why', 'decidedBy'].map((x) => `${f.fieldId}:${x}`)] : [f.fieldId]))
+    const first = typedFields.flatMap((f) => (f.structured === 'ethics_approval' ? [f.fieldId, `${f.fieldId}:state`, ...['committee', 'reference', 'date', 'why', 'decidedBy'].map((x) => `${f.fieldId}:${x}`)] : [f.fieldId]))
       .find((id) => state.refused?.some((r) => r.fieldId === id));
     if (first !== undefined) document.getElementById(`typed-${first}`)?.focus();
-  }, [state.phase, state.refused, props.documents, selected]);
+  }, [state.phase, state.refused, typedFields]);
 
   const body = (): PreviewDocumentRequest => ({
     documentType: selected, sealId,
-    typedFields: typedToSend(values[selected]),
+    typedFields: typedToSend(typedOf(values[selected], typedFields)),
   });
   const busy = state.phase === 'generating' || state.phase === 'issuing' || state.phase === 'slow';
   const onSlow = () => dispatch({ kind: 'slow' });
@@ -273,8 +281,8 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
             {/* The document's name is first used here: its definition, then the content's help, both describe the choice. */}
             <Definition of={DOCUMENT_TERMS[d.type]} as="p" id={`define-${d.type}`} />
             <p id={`help-${d.type}`}>{d.help}</p>
-            {d.neverSealedStages.length > 0 ? (
-              <p>{C.form.neverSealedStages(d.neverSealedStages.map((st) => FINDINGS_COPY.stages[st]))}</p>
+            {layoutFor(d, chosen).neverSealedStages.length > 0 ? (
+              <p>{C.form.neverSealedStages(layoutFor(d, chosen).neverSealedStages.map((st) => FINDINGS_COPY.stages[st]))}</p>
             ) : null}
           </div>
         ))}
@@ -296,13 +304,13 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
       </div>
 
       {props.documents.map((d) => (
-        <TypedGroup key={d.type} doc={d} hidden={selected !== d.type} values={values[d.type]}
+        <TypedGroup key={d.type} doc={{ ...d, typedFields: layoutFor(d, chosen).typedFields }} hidden={selected !== d.type} values={values[d.type]}
           refused={new Map(selected === d.type && state.phase === 'failed' ? (state.refused ?? []).map((r) => [r.fieldId, r.message]) : [])}
           set={(id, v) => setValues((all) => ({ ...all, [d.type]: { ...all[d.type], [id]: v } }))} />
       ))}
 
-      {doc.fromRecord === null ? null : (
-        <p className="documents-summary">{fromRecordLine(doc.fromRecord)}</p>
+      {fromRecord === null ? null : (
+        <p className="documents-summary">{fromRecordLine(fromRecord)}</p>
       )}
       <Button variant="primary" type="submit" ref={generateRef} busy={busy}>{C.form.previewButton}</Button>
       <p role="status" className="documents-line">{busy ? state.message : ''}</p>
@@ -315,6 +323,6 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
  * The summary line under the form: how many fields, how many questions they come from, and how many have something not recorded. A document
  * whose fields take no question (the mitigation plan reads findings and mitigations) says "<n> fields" and leaves the questions out.
  */
-export function fromRecordLine(r: { fields: number; questions: number; notRecorded: number }): string {
+export function fromRecordLine(r: { fields: number; questions: number; notRecorded: number; sealNumber?: number }): string {
   return C.form.fromRecord(r);
 }

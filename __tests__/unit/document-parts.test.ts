@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import type { DecisionVersionRow, PartTexts, Stage, StoredDecisionStatus } from '@/types/record';
+import { STAGES } from '@/types/record';
+import type { UserRef } from '@/types/api';
+import type { FieldMap, FieldMapEntry, FieldSource } from '@/types/documents';
+import { loadContent } from '@/lib/content/loader';
+import { parseFieldMap } from '@/lib/documents/fieldMaps';
+import { partTextsJson } from '@/lib/decision/partTexts';
+import { GATE_DERIVED_NA } from '@/lib/documents/copy';
+import { NOT_RECORDED, resolveFields, type DocumentSnapshot, type SealedDecision, type SealedStage } from '@/lib/documents/resolve';
+
+/** The parts of an answer as a document prints them (FR-DOC-02): beside the answer, and one by itself where the map asks for it. */
+
+const BEFORE = '0.0.3-fixture';   // no question has parts
+const NOW = '0.0.5-fixture';      // Q-IP-04: result, what was missing, threshold; Q-PP-16: five parts; Q-PO-01: in place, basis
+const LATER = '0.0.6-fixture';    // Q-IP-04 also asks for the basis; its concern has the same code and other words
+const user: UserRef = { userId: 'u', name: 'Amina N.', formerMember: false };
+
+interface Answer {
+  status?: StoredDecisionStatus; reason?: string | null; reasonCode?: string | null; codes?: Record<string, string> | null; texts?: PartTexts; erased?: string;
+  /** The version the answer was saved under. */
+  under?: string;
+}
+function snapshot(answers: Record<string, Answer>, seals: Partial<Record<Stage, string>> = {}, over: { chosen?: Stage; derived?: Record<string, string> } = {}): DocumentSnapshot {
+  const versionOf = (s: Stage): string => seals[s] ?? NOW;
+  const contents = new Map([BEFORE, NOW, LATER].map((v) => [v, loadContent(v)]));
+  const stages = Object.fromEntries(STAGES.map((stage, i) => {
+    const decisions = new Map<string, SealedDecision>();
+    for (const [questionId, a] of Object.entries(answers)) {
+      const under = a.under ?? versionOf(stage);
+      if (loadContent(under).questions.get(questionId)?.stage !== stage) continue;
+      const has = a.codes !== null && a.under !== BEFORE && (a.status ?? 'done') !== 'not_yet' && a.status !== 'not_applicable';
+      const row = {
+        id: `dv-${questionId}`, stage, questionId, contentVersionId: under, versionNumber: 1, status: a.status ?? 'done', scopeAnswer: null, optionsInPlace: [],
+        reasonCode: a.reasonCode ?? null, reason: a.reason === undefined ? 'Why it is so.' : a.reason, partCodes: has ? a.codes ?? {} : null,
+        partTexts: has && a.erased === undefined ? partTextsJson(a.texts ?? {}) : null, declaredOn: null, declaredPrecision: null, evidenceIds: [],
+      } as unknown as DecisionVersionRow;
+      decisions.set(questionId, {
+        row, content: { contentVersionId: under, semver: under, contentHash: 'h' }, enteredBy: user, decidedBy: { kind: 'member', user }, evidence: [], reasonErased: null,
+        partTextsErased: a.erased === undefined ? null : { erasedOn: a.erased },
+      });
+    }
+    return [stage, {
+      stage, preparedFor: null, manifest: { content: { semver: versionOf(stage) } } as never, decisions, lines: [], findings: [],
+      derived: new Map(Object.entries(over.derived ?? {}).filter(([q]) => loadContent(versionOf(stage)).questions.get(q)?.stage === stage)),
+      seal: { kind: 'sealed', sealId: `seal-${stage}`, sealNumber: i + 1, reviewId: `r-${stage}`, reviewName: 'Review', fingerprint: 'ab'.repeat(32), sealedAt: '2027-01-05T09:00:00.000Z', sealedBy: user, sealedByRole: 'owner', enteredByPeople: 1 },
+    } satisfies SealedStage];
+  })) as unknown as Record<Stage, SealedStage>;
+  const reviewStage = over.chosen ?? 'in-processing';
+  return {
+    provenance: { kind: 'sealed' }, documentType: 'model_card', reviewStage, chosen: stages[reviewStage], stages, contents,
+    project: { name: 'Cough', description: null, metadata: {} }, organisationName: 'Org', today: '2027-01-06',
+    erasures: { evidence: new Map(), findings: new Map(), mitigation_versions: new Map(), accepted_risks: new Map(), stage_reviews: new Map() },
+  };
+}
+const field = (fieldId: string, ...sources: FieldSource[]): FieldMapEntry => ({ fieldId, label: fieldId, section: 'S', sources, typedAddition: false });
+const answer = (questionId: string): FieldSource => ({ kind: 'record', questionId, parts: ['status', 'evidence'] });
+const one = (questionId: string, part: 'threshold' | 'basis' | 'result' | 'in_place'): FieldSource => ({ kind: 'record_part', questionId, part });
+const mapOf = (...fields: FieldMapEntry[]): FieldMap => ({ documentType: 'model_card', homeStage: 'in-processing', templateVersion: 't', fields });
+const print = (snap: DocumentSnapshot, ...fields: FieldMapEntry[]) => resolveFields(mapOf(...fields), snap, {});
+const lines = (r: ReturnType<typeof resolveFields>, id = 'X-01'): string[] => (r.fields.find((f) => f.fieldId === id)?.text ?? '').split('\n');
+/** The lines of the answer's parts: what stands between its status and its evidence. */
+const partLines = (r: ReturnType<typeof resolveFields>, id = 'X-01'): string[] => lines(r, id).slice(2, -1);
+
+const RESULT = 'What the comparison showed: The team saw a difference that concerns it.';
+const THRESHOLD = 'What would have concerned the team: ';
+const GROUPS_HELD = 'This version does not ask which groups were compared.';
+
+describe('the parts beside the answer', () => {
+  it('a result prints with the rest of its answer: each part on a line of its own, an empty one as not recorded, a held one by its sentence', () => {
+    const r = print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' } } }), field('X-01', answer('Q-IP-04')));
+    expect(partLines(r)).toEqual([RESULT, `${THRESHOLD}${NOT_RECORDED}`, GROUPS_HELD]);
+  });
+
+  it('the reason stays beside a result that says the opposite', () => {
+    const r = print(snapshot({ 'Q-IP-04': { codes: { result: 'none' }, reason: 'Children were misheard twice as often.' } }), field('X-01', { kind: 'record', questionId: 'Q-IP-04', parts: ['status', 'reason'] }));
+    expect(lines(r)).toContain('Reason: Children were misheard twice as often.');
+    expect(lines(r)).toContain('What the comparison showed: The team saw no difference that concerns it.');
+  });
+
+  it('"what was missing" prints only after the result that asks for it, filled or not', () => {
+    const missing = (codes: Record<string, string>, texts?: PartTexts) => partLines(print(snapshot({ 'Q-IP-04': { codes, texts } }), field('X-01', answer('Q-IP-04')))).filter((l) => l.startsWith('What was missing'));
+    expect(missing({ result: 'too_little' }, { missing: 'Only 96 people over 60.' })).toEqual(['What was missing: Only 96 people over 60.']);
+    expect(missing({ result: 'too_little' })).toEqual([`What was missing: ${NOT_RECORDED}`]);
+    expect([missing({ result: 'concern' }), missing({})]).toEqual([[], []]);
+  });
+
+  it.each([
+    [{ before: 'yes' }, { threshold: 'A gap of 5 points.' }, 'A gap of 5 points.', 'The team set this before it saw the results.'],
+    [{ before: 'no' }, { threshold: 'A gap of 5 points.' }, 'A gap of 5 points.', 'The team set this after it saw the results.'],
+    [{}, { threshold: 'A gap of 5 points.' }, 'A gap of 5 points.', NOT_RECORDED],
+    [{ before: 'yes' }, {}, NOT_RECORDED, 'The team set this before it saw the results.'],
+  ])('the threshold and when it was set print as two: %j %j', (codes, texts, threshold, before) => {
+    const r = partLines(print(snapshot({ 'Q-PP-16': { codes: { result: 'concern', ...codes }, texts } }), field('X-01', answer('Q-PP-16'))));
+    expect(r).toContain(`${THRESHOLD}${threshold}`);
+    expect(r).toContain(`Set before the results were seen: ${before}`);
+  });
+
+  it.each([['not_yet', 'ny_planned_later'], ['not_applicable', 'na_no_human_subjects']] as const)('an answer "%s" has no part and says nothing of one', (status, reasonCode) => {
+    const code = loadContent(NOW).reasonCodes.find((c) => c.status === status)?.code ?? reasonCode;
+    const text = lines(print(snapshot({ 'Q-IP-04': { status, reasonCode: code } }), field('X-01', answer('Q-IP-04')))).join('\n');
+    for (const s of ['What the comparison showed', 'What would have concerned', GROUPS_HELD, NOT_RECORDED]) expect(text).not.toContain(s);
+  });
+
+  it('erased texts print as one line, and the choices stay', () => {
+    const r = print(snapshot({ 'Q-IP-04': { codes: { result: 'too_little' }, erased: '2027-03-02' } }), field('X-01', answer('Q-IP-04')));
+    expect(partLines(r)).toEqual([
+      'What the comparison showed: The team had too little information to say.', "The texts of this answer were erased on 2 Mar 2027 at the organisation's request.", GROUPS_HELD,
+    ]);
+  });
+
+  it('a printed text is a source of the document, so erasing it reaches the file; an answer with no text is none', () => {
+    const of = (texts?: PartTexts) => print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts } }), field('X-01', answer('Q-IP-04'))).sources.filter((s) => s.field === 'partTexts');
+    expect(of({ threshold: 'Five points.' })).toEqual([{ sourceTable: 'decision_versions', sourceId: 'dv-Q-IP-04', field: 'partTexts' }]);
+    expect(of()).toEqual([]);
+  });
+});
+
+describe('which version says what an answer should hold', () => {
+  it('a stage sealed before the parts prints its answers as before, beside one sealed after', () => {
+    const answers = { 'Q-PP-16': { under: BEFORE }, 'Q-IP-04': { under: BEFORE } };
+    const r = print(snapshot(answers, { 'pre-processing': BEFORE }), field('X-01', answer('Q-PP-16')), field('X-02', answer('Q-IP-04')));
+    expect(partLines(r, 'X-01')).toEqual([]);
+    expect(partLines(r, 'X-02')).toEqual([`What the comparison showed: ${NOT_RECORDED}`, `${THRESHOLD}${NOT_RECORDED}`, GROUPS_HELD]);
+  });
+
+  it('a choice prints in the words it was answered in, and a part that the seal\'s version added is not recorded', () => {
+    const r = print(snapshot({ 'Q-IP-04': { under: NOW, codes: { result: 'concern' } } }, { 'in-processing': LATER }), field('X-01', answer('Q-IP-04')));
+    expect(partLines(r)).toEqual([RESULT, `${THRESHOLD}${NOT_RECORDED}`, `What this answer rests on: ${NOT_RECORDED}`, GROUPS_HELD]);
+  });
+
+  it('a part that the answer holds and the seal\'s version no longer asks for still prints, in its own words', () => {
+    const r = print(snapshot({ 'Q-PO-02': { under: NOW, codes: { basis: 'record' }, texts: { in_place: 'A weekly report to the clinical lead.' } } }, { 'post-processing': LATER }, { chosen: 'post-processing' }), field('X-01', answer('Q-PO-02')));
+    expect(partLines(r)).toEqual(['What this answer rests on: A record that someone else can check.', 'What is in place: A weekly report to the clinical lead.']);
+  });
+
+  it('an older seal chosen: a question of its map prints, with every part, though the answer is in a newer seal', () => {
+    const r = print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: 'Five points.' } } }, { 'pre-processing': BEFORE }, { chosen: 'pre-processing' }), field('X-01', answer('Q-IP-04')));
+    expect(partLines(r)).toEqual([RESULT, `${THRESHOLD}Five points.`, GROUPS_HELD]);
+  });
+});
+
+describe('one part in a field of its own', () => {
+  const both = [field('X-01', answer('Q-IP-04')), field('X-02', one('Q-IP-04', 'threshold')), field('X-03', answer('Q-IP-04'))];
+
+  it('prints the part again, and is never the first use that sends a later field to another', () => {
+    const r = print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: 'Five points.' } } }), field('X-00', one('Q-IP-04', 'threshold')), ...both);
+    expect(lines(r, 'X-00')).toEqual([`${THRESHOLD}Five points.`]);
+    expect(lines(r, 'X-02')).toEqual([`${THRESHOLD}Five points.`]);
+    expect(partLines(r, 'X-01')).toContain(`${THRESHOLD}Five points.`);
+    expect(lines(r, 'X-03')).toEqual(['See X-01']);
+  });
+
+  it('says why there is none: empty, held back, erased, or asked before the platform had it', () => {
+    const of = (a: Answer, source: FieldSource, seals?: Partial<Record<Stage, string>>) => {
+      const r = print(snapshot({ 'Q-IP-04': a, 'Q-PO-02': a }, seals), field('X-01', source));
+      return { text: lines(r).join('\n'), gap: r.notRecordedFields };
+    };
+    const t = one('Q-IP-04', 'threshold');
+    expect(of({ codes: {} }, t)).toEqual({ text: `${THRESHOLD}${NOT_RECORDED}`, gap: ['X-01'] });
+    expect(of({ codes: {}, erased: '2027-03-02' }, t).text).toBe("The texts of this answer were erased on 2 Mar 2027 at the organisation's request.");
+    expect(of({ codes: {} }, one('Q-PO-02', 'in_place'), { 'post-processing': LATER }).text).toBe('This version does not ask what is in place or who runs it.');
+    expect(of({ under: BEFORE }, t, { 'in-processing': BEFORE }).text).toBe('This was answered before the platform asked for it.');
+  });
+
+  it('gives the answer where the answer has no parts, and never "Not recorded" for the part', () => {
+    const code = (s: string) => loadContent(NOW).reasonCodes.find((c) => c.status === s)!;
+    for (const status of ['not_yet', 'not_applicable'] as const) {
+      const r = print(snapshot({ 'Q-IP-04': { status, reasonCode: code(status).code, reason: 'Private words.' } }), field('X-01', one('Q-IP-04', 'threshold')));
+      const label = loadContent(NOW).questions.get('Q-IP-04')!.answerLabels![status];
+      expect(lines(r)).toEqual([`Status: ${label} (${code(status).label})`]);
+      expect(r.notRecordedFields).toEqual([]);
+    }
+  });
+
+  it('follows the rules of any other question: no answer, and one that the scope answer leaves out', () => {
+    expect(print(snapshot({}), field('X-01', one('Q-IP-04', 'threshold')))).toMatchObject({ fields: [{ text: null }], notRecordedFields: ['X-01'] });
+    const gate = { ...snapshot({ 'Q-PP-GATE-SENSITIVE': { codes: null }, 'Q-IP-04': {} }, {}, { derived: { 'Q-PP-16': 'dv-Q-PP-GATE-SENSITIVE' } }) };
+    expect(lines(print(gate, field('X-01', one('Q-PP-16', 'threshold'))))).toEqual([GATE_DERIVED_NA]);
+  });
+});
+
+describe('the map check', () => {
+  const parse = (source: object, v = NOW) => () => parseFieldMap({ documentType: 'model_card', fields: [field('X-01', source as FieldSource)] }, loadContent(v));
+  it('takes a part that the question asks for or holds back', () => {
+    expect(parse(one('Q-IP-04', 'threshold'))).not.toThrow();
+    expect(parse(one('Q-PO-02', 'in_place'), LATER)).not.toThrow();
+  });
+  it.each([
+    ['a part of no kind of its question', one('Q-IP-04', 'basis'), /question Q-IP-04 has no part "basis"/],
+    ['a question without parts', one('Q-IP-08' as never, 'result'), /question Q-IP-08 has no part "result"/],
+    // It stands beside its result only: under any other result there is nothing it could say.
+    ['what was missing', { kind: 'record_part', questionId: 'Q-IP-04', part: 'missing' }, /part missing/],
+    ['another key', { ...one('Q-IP-04', 'threshold'), parts: [] }, /no key "parts"/],
+  ])('refuses %s', (_n, source, message) => {
+    expect(parse(source)).toThrow(message);
+  });
+});

@@ -55,6 +55,8 @@ export const draftReviewLine = (stageName: string, openReviewName: string | null
 export const draftLine = (takenAt: UtcInstant): string =>
   `Draft · from answers as of ${formatDay(takenAt, PLATFORM_ZONE)}, ${formatTime(takenAt, PLATFORM_ZONE)}`;
 /** A question with no decision inside a field that has another value. */
+/** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */
+export const PART_ASKED_LATER = 'This was answered before the platform asked for it.';
 export const noDecisionLine = (questionId: string): string => `No decision is recorded for question ${questionId}.`;
 export const PROJECT_MARK = 'From the project details on the day of issue. Not part of the sealed record.'; // FR-DOC-02
 export const TYPED_MARK = 'Typed for this document; not part of the sealed record and not checked by MAK-AI';   // FR-DOC-03
@@ -97,7 +99,7 @@ export const PROJECT_FIELDS: readonly string[] = ['name', 'description', ...META
 
 // The lines that stand in place of erased text (SRS 7.5.6), screen and document forms together: they live in the erasure copy
 // module, so a client component can show the screen line without loading this module; named here too for documents and tests.
-export { AT_ORGANISATION_REQUEST, AT_YOUR_ORGANISATION_REQUEST, FILE_NAME_ERASED, docTextErasedLine, fileErasedLine, textErasedLine } from '@/lib/erasure/copy';
+export { AT_ORGANISATION_REQUEST, AT_YOUR_ORGANISATION_REQUEST, FILE_NAME_ERASED, docTextErasedLine, fileErasedLine, partTextsErasedLine, textErasedLine } from '@/lib/erasure/copy';
 /** The gate-derived line (SRS 7.5.6 "Gate-derived N/A", FR-CNT-04). */
 export const GATE_DERIVED_NA = 'Does not apply: the team answered No to the personal data question';
 
@@ -300,10 +302,10 @@ export const DOCUMENTS_COPY = Object.freeze({
     whyNotRequired: 'Why approval is not required',
     whoDecided: 'Who decided it is not required',
     /** With the singular at one. */
-    fromRecord: (r: { fields: number; questions: number; notRecorded: number }): string => {
+    fromRecord: (r: { fields: number; questions: number; notRecorded: number; sealNumber?: number }): string => {
       const fields = (n: number) => `${n} ${n === 1 ? 'field' : 'fields'}`;
       const from = r.questions === 0 ? fields(r.fields) : `${fields(r.fields)} from ${r.questions} ${r.questions === 1 ? 'question' : 'questions'}`;
-      return `${from}\u00a0· ${fields(r.notRecorded)} with something not recorded, going by the newest seal that can be used and what was typed last time`;
+      return `${from}\u00a0· ${fields(r.notRecorded)} with something not recorded, going by ${r.sealNumber === undefined ? 'the newest seal that can be used' : `seal ${r.sealNumber}`} and what was typed last time`;
     },
     previewButton: 'Preview document',
     retry: 'Retry',

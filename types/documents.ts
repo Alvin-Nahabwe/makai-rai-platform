@@ -1,3 +1,4 @@
+import type { PartId } from './content';
 import type { DocumentType, Stage } from './record';
 
 export type RecordPart = 'status' | 'reason' | 'options' | 'evidence' | 'scope';
@@ -6,6 +7,8 @@ export type FieldSource =
   | { kind: 'record'; questionId: string; parts: RecordPart[] }
   // `status` prints the answer's status before its reason, as a `record` source does; absent, the option's block has no status line.
   | { kind: 'record_option'; questionId: string; option: string; status?: true }
+  // One part of an answer by itself. It never counts as the question's first use, so the answer still prints whole where a `record` names it.
+  | { kind: 'record_part'; questionId: string; part: Exclude<PartId, 'missing'> }
   // `preface` prints before the findings, `noneText` where "None" prints when there is none; `counts` prints numbers and takes neither.
   | { kind: 'findings'; stage: SourceStage; filter: 'all' | 'open' | 'open_and_closed' | 'closed_by_mitigation'; areas?: string[]; preface?: string; noneText?: string }
   | { kind: 'findings'; stage: SourceStage; filter: 'counts'; areas?: string[] }

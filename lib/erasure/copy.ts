@@ -18,5 +18,7 @@ export const AT_YOUR_ORGANISATION_REQUEST = "at your organisation's request.";
 export const textErasedLine = (date: string): string => `Text erased on ${formatDay(date)} ${AT_YOUR_ORGANISATION_REQUEST}`;
 /** The erased-text line in a DOCUMENT, read by outsiders: "the organisation's request". */
 export const docTextErasedLine = (date: string): string => `Text erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST}`;
+/** The line in a DOCUMENT for the typed parts of an answer, erased together: it does not say which boxes had been filled. */
+export const partTextsErasedLine = (date: string): string => `The texts of this answer were erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST}`;
 export const fileErasedLine = (name: string, date: string): string =>
   `${name}: file erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST} Its fingerprint is kept, so seals that include it can still be checked.`;

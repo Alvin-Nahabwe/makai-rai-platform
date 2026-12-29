@@ -104,6 +104,12 @@ const ETHICS_SUB: Readonly<Record<string, readonly string[]>> = {
   [ETHICS_NOT_REQUIRED]: ['why', 'decidedBy'],
 };
 
+/** The typed values of the fields a document has: what was typed for a field of another seal's map stays in the form and is not sent. */
+export function typedOf(values: Readonly<Record<string, string>>, fields: ReadonlyArray<{ fieldId: string }>): Record<string, string> {
+  const own = new Set(fields.map((f) => f.fieldId));
+  return Object.fromEntries(Object.entries(values).filter(([id]) => own.has(id.split(':')[0])));
+}
+
 /**
  * The typed values a request carries: every filled value, except a sub-field of a state the person moved away from (it is hidden in the
  * form but still held, and the server refuses a sub-field its state does not use). A restored draft is cleaned the same way.

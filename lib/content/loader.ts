@@ -226,6 +226,13 @@ function checkedIndex(raw: unknown): ContentIndexFile {
   if (!Array.isArray(raw.versions) || raw.versions.some((v) => typeof v !== 'string')) {
     throw new Error('content index.json: versions is not a list of strings');
   }
+  if (raw.fieldMaps !== undefined) {
+    if (!isRecord(raw.fieldMaps)) throw new Error('content index.json: fieldMaps is not an object');
+    for (const [semver, hash] of Object.entries(raw.fieldMaps)) {
+      if (!raw.versions.includes(semver)) throw new Error(`content index.json: fieldMaps names ${semver}, which versions does not list`);
+      if (hash !== null && !(typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash))) throw new Error(`content index.json: fieldMaps ${semver} is neither a hash nor null`);
+    }
+  }
   return raw as unknown as ContentIndexFile;
 }
 
@@ -243,6 +250,18 @@ function readIndex(): ContentIndexFile {
     throw e;
   }
   return checkedIndex(raw);
+}
+
+/**
+ * Whether a version has document field maps of its own, and the hash they must have: absent where it keeps the frozen maps, null
+ * while the version is not released. The running version is released, so its maps without a hash are a defect of the deployment.
+ */
+export function ownFieldMaps(semver: ContentSemver): { hash: string | null } | null {
+  const { fieldMaps, running } = readIndex();
+  if (fieldMaps === undefined || !Object.hasOwn(fieldMaps, semver)) return null;
+  const hash = fieldMaps[semver];
+  if (hash === null && semver === running) throw new Error(`content index.json: the running version ${semver} has field maps without a hash`);
+  return { hash };
 }
 
 /** A version that is a semver and is listed in the (already checked) index, built once per process. */

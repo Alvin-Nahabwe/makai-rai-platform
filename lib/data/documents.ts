@@ -9,19 +9,19 @@ import type {
 } from '@/types/api';
 import type { FieldMap } from '@/types/documents';
 import type { SealManifest } from '@/types/seal';
-import type { AnswerKey, LoadedContent } from '@/types/content';
+import type { AnswerKey, ContentSemver, LoadedContent } from '@/types/content';
 import { AppError, ConflictError, ErasedError, NotImplementedError, ValidationFailed } from '@/lib/http/errors';
 import { FINDING_MESSAGES, NOT_STORABLE, textLength } from '@/lib/findings/validate';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
-import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 // Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in.
 import type { RenderInput, Renderer } from '@/lib/documents/render';
 import { ethicsFieldIds, resolveFields, typedEntries } from '@/lib/documents/resolve';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
-import { loadContent, questionsInStage, runningContent } from '@/lib/content/loader';
+import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { answerLabel } from '@/lib/question/answerWords';
@@ -235,6 +235,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         row, content: contentRefs.get(row.contentVersionId) as ContentRef, enteredBy: person(row.id, row.enteredById), decidedBy,
         evidence: row.evidenceIds.map((id) => item(row.id, id)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
         reasonErased: e !== undefined && e.fields.includes('reason') ? { erasedOn: e.erasedOn } : null,
+        partTextsErased: e !== undefined && e.fields.includes('partTexts') ? { erasedOn: e.erasedOn } : null,
       });
     }
 
@@ -869,9 +870,8 @@ function assertSealedProvenance(provenance: SnapshotProvenance): void {
 }
 
 /** Resolves and renders outside every transaction (NFR-PERF-04: CPU in the one Node process). */
-async function build(type: DocumentType, renderer: Renderer, snap: SealedSnapshot, typed: Record<string, string>, issuedAt: Date) {
+async function build(renderer: Renderer, snap: SealedSnapshot, map: FieldMap, typed: Record<string, string>, issuedAt: Date) {
   assertSealedProvenance(snap.provenance);
-  const map = loadFieldMap(type);
   const resolved = resolveFields(map, snap, typed);
   const input: RenderInput = {
     map, fields: resolved.fields, stamp: { kind: 'issued', issuedAt: issuedAt.toISOString(), seals: sealsOf(snap, resolved.sealIds) },
@@ -879,6 +879,9 @@ async function build(type: DocumentType, renderer: Renderer, snap: SealedSnapsho
   };
   return { map, resolved, rendered: await renderer(input) };
 }
+
+/** The map a document of this type follows: that of the content version its chosen seal was made on, never the running one. */
+const mapOfSeal = (type: DocumentType, snap: SealedSnapshot): FieldMap => loadFieldMapOf(type, snap.chosen.manifest.content.semver);
 
 /** The renderer of a type, loaded here and only here: the draft pages read documents without pulling React PDF in. */
 async function rendererFor(type: DocumentType): Promise<Renderer> {
@@ -893,9 +896,9 @@ export async function previewDocument(ctx: OrgContext, actor: Actor, a: Document
   assertCan(ctx, 'document:generate');
   const type = checkType(a.documentType);
   const renderer = await rendererFor(type);
-  const typed = checkTyped(loadFieldMap(type), a.typedFields);
   const { snap, issuedAt } = await readForDocument(ctx, { ...a, documentType: type });
-  const { resolved, rendered } = await build(type, renderer, snap, typed, issuedAt);
+  const map = mapOfSeal(type, snap);
+  const { resolved, rendered } = await build(renderer, snap, map, checkTyped(map, a.typedFields), issuedAt);
   return { documentType: type, sealId: a.sealId, text: rendered.plainText, notRecordedFields: resolved.notRecordedFields, typedFields: resolved.typedFieldIds };
 }
 
@@ -955,7 +958,6 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
   if (!isRequestId(a.requestId)) throw new ValidationFailed([{ field: 'requestId', message: 'requestId must be a UUID (8-4-4-4-12 hexadecimal).' }]);
   const type = checkType(a.documentType);
   const renderer = await rendererFor(type);
-  const typed = checkTyped(loadFieldMap(type), a.typedFields);
 
   const replay = (tx: TenantTx, rowId: string) => documentViews(tx, [rowId]).then((m) => {
     const view = m.get(rowId);
@@ -977,7 +979,9 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
   for (let retry = 0; ; retry += 1) {
     if (last !== null) await waitPast(ctx, last, () => issueBusy(ctx, a, type, retry + 1));
     const { snap, issuedAt, tombstoneIds } = await readForDocument(ctx, { ...a, documentType: type });
-    const { map, resolved, rendered } = await build(type, renderer, snap, typed, issuedAt);
+    const map = mapOfSeal(type, snap);
+    const typed = checkTyped(map, a.typedFields);
+    const { resolved, rendered } = await build(renderer, snap, map, typed, issuedAt);
     const sha256 = createHash('sha256').update(rendered.pdf).digest('hex');
     try {
       const out = await idempotentWrite<IssuedDocumentView>(ctx, {
@@ -1002,10 +1006,15 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
           if (resolved.sources.length > 0) {
             await tx.issuedDocumentSource.createMany({ data: resolved.sources.map((s) => ({ orgId: ctx.orgId, documentId: created.id, ...s })) });
           }
+          const draftOf = { orgId_projectId_documentType: { orgId: ctx.orgId, projectId: a.projectId, documentType: type } };
+          const before = await tx.documentDraftFields.findUnique({ where: draftOf, select: { fieldValues: true } });
+          // A field that this seal's map does not have keeps what was typed for it: the project has another seal whose map has it.
+          const own = typedKeys(map);
+          const others = Object.entries((before?.fieldValues ?? {}) as Record<string, string>).filter(([id]) => !own.has(id));
+          const fieldValues = { ...Object.fromEntries(others), ...typed };
           await tx.documentDraftFields.upsert({
-            where: { orgId_projectId_documentType: { orgId: ctx.orgId, projectId: a.projectId, documentType: type } },
-            create: { orgId: ctx.orgId, projectId: a.projectId, documentType: type, fieldValues: typed, updatedById: actor.userId },
-            update: { fieldValues: typed, updatedById: actor.userId },
+            where: draftOf, create: { orgId: ctx.orgId, projectId: a.projectId, documentType: type, fieldValues, updatedById: actor.userId },
+            update: { fieldValues, updatedById: actor.userId },
           });
           return replay(tx, created.id);
         },
@@ -1051,9 +1060,9 @@ export async function documentDraft(ctx: OrgContext, projectId: string, type: Do
   return row === null ? {} : { ...(row.fieldValues as Record<string, string>) };
 }
 
-/** The fields a person types into for a document type (FR-DOC-03), in map order: S-18 shows these inputs. */
-export function typedFieldsOf(type: DocumentType): Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }> {
-  return typedEntries(loadFieldMap(type));
+/** The fields a person types into for a document type (FR-DOC-03) made from a seal on this content version, in map order: S-18 shows these inputs. */
+export function typedFieldsOf(type: DocumentType, semver: ContentSemver): Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }> {
+  return typedEntries(loadFieldMapOf(type, semver));
 }
 
 /**
@@ -1069,12 +1078,13 @@ export async function documentSummaries(
   const types = DOCUMENT_TYPES.filter((t) => RENDERERS[t] !== null);
   const snap = await withOrg(ctx, (tx) => readDocumentSnapshot(tx, { ...a, documentType: types[0] }), { isolationLevel: 'RepeatableRead', timeoutMs: READ_TIMEOUT_MS });
   const out = { data_card: null, model_card: null, mitigation_plan: null } as Record<DocumentType, { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[] } | null>;
-  const running = runningContent();
   for (const type of types) {
-    const map = loadFieldMap(type);
+    const map = mapOfSeal(type, snap);
     const resolved = resolveFields(map, { ...snap, documentType: type }, drafts[type]);
-    const questions = new Set(map.fields.flatMap((e) => e.sources.flatMap((s) => (s.kind === 'record' || s.kind === 'record_option' ? [s.questionId] : []))));
-    const needed = new Set<Stage>([...questions].map((q) => (running.questions.get(q) as { stage: Stage }).stage));
+    const questions = new Set(map.fields.flatMap((e) => e.sources.flatMap((s) => ('questionId' in s ? [s.questionId] : []))));
+    // The map was checked against this content when it was loaded, so each question is in it.
+    const content = loadContent(snap.chosen.manifest.content.semver);
+    const needed = new Set<Stage>([...questions].map((q) => (content.questions.get(q) as { stage: Stage }).stage));
     for (const e of map.fields) for (const s of e.sources) if ('stage' in s && s.stage !== undefined) needed.add(s.stage === 'review' ? snap.reviewStage : s.stage);
     out[type] = {
       fields: map.fields.length, questions: questions.size, notRecorded: resolved.notRecordedFields.length,

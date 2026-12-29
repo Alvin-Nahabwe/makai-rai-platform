@@ -10,8 +10,13 @@
 //                  otherwise under the same code; Q-PO-02 no longer asks for its text; Q-IP-25 is new.
 //   0.0.7-fixture  the code of Q-IP-04's concern is another one; Q-IP-08, which a document prints, is gone.
 //
+// Each has document field maps of its own, made from the frozen ones of `data/fieldmaps/`: 0.0.4 the same, 0.0.5 and later with a field
+// that prints one part (MC-20), a typed field of their own (MC-90), another label on a typed field (MC-12), one typed field fewer (MC-08)
+// and two fields in the other order (MC-18, MC-19). Their hashes go into the index files.
+//
 // `content-parts-fixtures.test.ts` checks each of these lines and recomputes every sign-off.
 
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +85,26 @@ const VERSIONS = [
   { version: '0.0.7-fixture', parts: PARTS_7, added: NEW_QUESTION, gone: 'Q-IP-08' },
 ];
 
+const MAPS = join(here, '..', '..', '..', 'data', 'fieldmaps');
+const TYPES = ['data_card', 'model_card', 'mitigation_plan'];
+const LATER = new Set(['0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture']);
+function mapOf(type, version, gone) {
+  const map = JSON.parse(readFileSync(join(MAPS, `${type}.json`), 'utf8'));
+  if (gone !== undefined) for (const f of map.fields) f.sources = f.sources.filter((s) => s.questionId !== gone);
+  if (type !== 'model_card' || !LATER.has(version)) return map;
+  const at = (id) => map.fields.findIndex((f) => f.fieldId === id);
+  map.fields[at('MC-12')].label = 'Name of the training dataset';
+  map.fields[at('MC-20')].sources.push({ kind: 'record_part', questionId: 'Q-IP-04', part: 'threshold' });
+  const [overall, groups] = [at('MC-18'), at('MC-19')];
+  [map.fields[overall], map.fields[groups]] = [map.fields[groups], map.fields[overall]];
+  const licence = at('MC-08');
+  map.fields.splice(licence, 1, { fieldId: 'MC-90', label: 'Where the model can be used', section: map.fields[licence].section, sources: [{ kind: 'typed' }], typedAddition: false });
+  return map;
+}
+const hashes = {};
+/** `hashFieldMaps` of lib/content/bundleHash.ts, which this plain module cannot import; the loader refuses a map whose hash differs. */
+const sha256 = (s) => createHash('sha256').update(s).digest('hex');
+
 for (const { version, parts, added, gone } of VERSIONS) {
   const bank = read('questionBank.json');
   const left = new Set(Object.keys(parts));
@@ -97,4 +122,11 @@ for (const { version, parts, added, gone } of VERSIONS) {
   write(join(dir, 'questionBank.json'), bank);
   write(join(dir, 'assessmentAreas.json'), { ...areas, meta: { ...areas.meta, version } });
   for (const file of ['projectConfig.json', 'reasonCodes.json', 'documentHelp.json']) copyFileSync(join(here, FROM, file), join(dir, file));
+  mkdirSync(join(dir, 'fieldmaps'), { recursive: true });
+  for (const type of TYPES) write(join(dir, 'fieldmaps', `${type}.json`), mapOf(type, version, gone));
+  hashes[version] = sha256(TYPES.map((t) => `fieldmaps/${t}.json:${sha256(readFileSync(join(dir, 'fieldmaps', `${t}.json`)))}`).join('\n'));
+}
+for (const file of [join(here, 'index.json'), join(here, 'running-0.0.5', 'index.json')]) {
+  const index = JSON.parse(readFileSync(file, 'utf8'));
+  write(file, { running: index.running, versions: index.versions, fieldMaps: Object.fromEntries(index.versions.filter((v) => hashes[v] !== undefined).map((v) => [v, hashes[v]])) });
 }

@@ -1,17 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DocumentType } from '@/types/record';
+import { DOCUMENT_TYPES, type DocumentType } from '@/types/record';
 import type { FieldMap, FieldMapEntry, FieldSource } from '@/types/documents';
-import type { LoadedContent } from '@/types/content';
-import { runningContent } from '@/lib/content/loader';
+import type { ContentSemver, LoadedContent } from '@/types/content';
+import { hashFieldMaps } from '@/lib/content/bundleHash';
+import { loadContent, ownFieldMaps, runningContent } from '@/lib/content/loader';
+import { readFieldMapBytes } from '@/lib/content/root';
 import { PROJECT_FIELDS } from './copy';
 
-const KINDS: readonly string[] = ['record', 'record_option', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping'];
+const KINDS: readonly string[] = ['record', 'record_option', 'record_part', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping'];
 
 /**
- * The field maps of the three documents (FR-DOC-01, FR-DOC-02; SRS 10.3). The files are `data/fieldmaps/<type>.json`;
- * this module reads one by a literal path under `process.cwd()` (so the image traces it) and
- * checks it against the running content, so a map that names a question the content lacks fails loudly.
+ * The field maps of the three documents (FR-DOC-01, FR-DOC-02; SRS 10.3). `data/fieldmaps/<type>.json` holds the maps of every
+ * content version before 5.4.0, read by a literal path under `process.cwd()` (so the image traces it); a later version has its own
+ * beside its content. Each is checked against its own version, so a map that names a question that version lacks fails loudly.
  */
 
 const fail = (fieldId: string, why: string): never => {
@@ -26,6 +28,7 @@ type KeysOf<K extends Kind, S = Extract<FieldSource, { kind: K }>> = S extends u
 const SOURCE_KEYS: { readonly [K in Kind]: Readonly<Record<KeysOf<K>, true>> } = {
   record: { kind: true, questionId: true, parts: true },
   record_option: { kind: true, questionId: true, option: true, status: true },
+  record_part: { kind: true, questionId: true, part: true },
   findings: { kind: true, stage: true, filter: true, areas: true, preface: true, noneText: true },
   mitigations: { kind: true, stage: true, filter: true },
   accepted_risks: { kind: true, stage: true },
@@ -59,9 +62,15 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
   checkFindingsText(entry, s);
   if (s.kind === 'project' && !PROJECT_FIELDS.includes(s.field)) return fail(entry.fieldId, `project field "${s.field}" is not a project column`);
   if (s.kind === 'typed' && s.structured !== undefined && s.structured !== 'ethics_approval') return fail(entry.fieldId, `typed structure "${String(s.structured)}" is not known`);
-  if (s.kind !== 'record' && s.kind !== 'record_option') return;
+  if (s.kind !== 'record' && s.kind !== 'record_option' && s.kind !== 'record_part') return;
   const q = content.questions.get(s.questionId);
   if (q === undefined) return fail(entry.fieldId, `question ${s.questionId} is not in content ${content.semver}`);
+  if (s.kind === 'record_part') {
+    const part: string = s.part;
+    if (part === 'missing') fail(entry.fieldId, 'part missing prints beside its result only, never by itself');
+    if (!q.answerParts?.some((p) => p.id === part) && !q.heldParts?.some((p) => p.part === part)) fail(entry.fieldId, `question ${s.questionId} has no part "${part}"`);
+    return;
+  }
   if (s.kind === 'record_option') {
     if (Object.hasOwn(s, 'status') && s.status !== true) fail(entry.fieldId, 'status must be true on a record_option source, or absent');
     if (!q.options?.includes(s.option)) fail(entry.fieldId, `question ${s.questionId} has no option "${s.option}"`);
@@ -82,10 +91,30 @@ export function parseFieldMap(json: unknown, content: LoadedContent): FieldMap {
   return map;
 }
 
-/** The committed map of a document type, checked against the running content version. */
-export function loadFieldMap(type: DocumentType): FieldMap {
-  const json: unknown = JSON.parse(readFileSync(join(process.cwd(), 'data', 'fieldmaps', `${type}.json`), 'utf8'));
-  const map = parseFieldMap(json, runningContent());
+/** The parsed file of a document type, checked against the content of the version it belongs to. */
+function mapOf(type: DocumentType, bytes: Uint8Array, content: LoadedContent): FieldMap {
+  const map = parseFieldMap(JSON.parse(Buffer.from(bytes).toString('utf8')), content);
   if (map.documentType !== type) throw new Error(`field map ${type}: the file says ${map.documentType}`);
   return map;
+}
+
+/**
+ * The map that a document type has in one content version: the version's own where `index.json` names it, else the frozen one, which
+ * every version before 5.4.0 shares. A document takes the version of its chosen seal, so that a new map never changes what an earlier
+ * seal prints. A version's own maps must match their hash, all three together, so one that is changed after its release is refused.
+ */
+export function loadFieldMapOf(type: DocumentType, semver: ContentSemver): FieldMap {
+  const content = loadContent(semver);
+  const own = ownFieldMaps(semver);
+  if (own === null) return mapOf(type, readFileSync(join(process.cwd(), 'data', 'fieldmaps', `${type}.json`)), content);
+  const bytes = new Map(DOCUMENT_TYPES.map((t) => [t, readFieldMapBytes(semver, t)]));
+  if (own.hash !== null && hashFieldMaps((t) => bytes.get(t) as Buffer) !== own.hash) {
+    throw new Error(`field maps of content ${semver}: the files do not match the hash in index.json`);
+  }
+  return mapOf(type, bytes.get(type) as Buffer, content);
+}
+
+/** The running content's map, for what has no seal: the working report and the question page. A document takes `loadFieldMapOf`. */
+export function loadFieldMap(type: DocumentType): FieldMap {
+  return loadFieldMapOf(type, runningContent().semver);
 }
