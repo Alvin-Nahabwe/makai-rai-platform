@@ -201,7 +201,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Controls not suggested | C-07 Stakeholder Impact Mapping |
 | Evidence example 1 | the summary file from the data distribution notebook (C-05) |
-| Evidence example 2 | a table comparing the data and the population by group |
+| Evidence example 2 | a table comparing the data and the population by group, small counts grouped or left out |
 | Evidence example 3 | the section of a report or paper that gives the comparison |
 
 ## Q-PP-11
@@ -365,7 +365,7 @@
 | Answer prompt, not_applicable | Explain why no one eligible could be missing from your data. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the sampling section of the protocol |
-| Evidence example 2 | a comparison of who is in the data with who was eligible |
+| Evidence example 2 | a comparison of who is in the data with who was eligible, small counts grouped or left out |
 | Evidence example 3 | a note on corrections made |
 
 ## Q-PP-19
@@ -474,4 +474,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `27b5c815a316d5a08b936296a820578ef84c78aa094abb4fafcda046fccc027b`
+Batch `pre-processing` sha256: `0e0a5806d3ef092ba14b678cd92dfda5b110a377bb8f088fbec4f05821425f2b`

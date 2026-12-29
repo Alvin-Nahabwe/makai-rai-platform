@@ -55,6 +55,9 @@ Have you checked that your training, validation and test sets do not leak into e
 - **Answer prompt, not_yet**
   - 5.3.0: Say how you plan to split the data and when you will check the splits. This prints in the model card.
   - 5.4.0: Say how you split the data, or plan to, and when you will check the splits. This prints in the model card.
+- **Evidence example 2**
+  - 5.3.0: a table comparing the sets by group and source
+  - 5.4.0: a table comparing the sets by group and source, small counts grouped or left out
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-03
@@ -130,6 +133,9 @@ Which fairness measures have you computed?
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why fairness between groups of people does not arise for your model.
   - 5.4.0: Explain why your model's data, results and errors involve no groups of people. If there are groups that your data does not identify, choose "No measures computed yet".
+- **Evidence example 2**
+  - 5.3.0: a fairness report with the measures by group
+  - 5.4.0: a fairness report with the measures by group, small counts grouped or left out
 - **Options.** A tick given under the old name counts as the new one when a team edits its answer. Sealed records keep the old name.
 
   | 5.3.0 | 5.4.0 |
@@ -184,6 +190,9 @@ Have you tested your model on data that differs from its training data, such as 
 - **Answer prompt, partly**
   - 5.3.0: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.
   - 5.4.0: Say which changes to the inputs you have tested so far, how much performance moved, and what is still to test or decide. This prints in the model card.
+- **Evidence example 3**
+  - 5.3.0: results on a held-out site or device
+  - 5.4.0: results on a held-out site or device, small counts grouped or left out
 
 ### Q-IP-16
 
@@ -198,6 +207,9 @@ Have you compared your model with a simple baseline, such as always predicting t
 - **Answer prompt, partly**
   - 5.3.0: Name the baselines compared so far, with both results, and those still to run.
   - 5.4.0: Give the baselines compared so far, the results, and what is still to do.
+- **Evidence example 1**
+  - 5.3.0: the evaluation report with the baseline results
+  - 5.4.0: the evaluation report with the baseline results, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
   - 5.4.0: a table of the model's and the baseline's results on the same test data
@@ -215,6 +227,9 @@ Have you checked whether your model relies on shortcuts in the data that will no
 - **Answer prompt, partly**
   - 5.3.0: Name the features checked so far, how you checked them, what you found and those still to check.
   - 5.4.0: Name the features checked so far, how you checked them, what you found and what is still to do.
+- **Evidence example 2**
+  - 5.3.0: results on data from another site
+  - 5.4.0: results on data from another site, small counts grouped or left out
 
 ### Q-IP-18
 
@@ -277,6 +292,9 @@ Have you checked that no records are lost or changed as you move and process you
 - **Answer prompt, partly**
   - 5.3.0: Name the checks running so far and at which steps, and the steps still without one.
   - 5.4.0: Name the checks running so far and their steps, and what is still to check or write down.
+- **Evidence example 2**
+  - 5.3.0: a pipeline log showing the checks
+  - 5.4.0: a pipeline log showing the checks, with no personal data in it
 
 ### Q-IP-12
 
@@ -326,6 +344,9 @@ Which of these evaluation methods have you used?
 - **Answer prompt, not_yet**
   - 5.3.0: Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card.
   - 5.4.0: Write that none of these methods is used yet, name any other you used, and say which you plan and when. This prints in the model card.
+- **Evidence example 1**
+  - 5.3.0: the evaluation report
+  - 5.4.0: the evaluation report, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
   - 5.4.0: the summary file from the stratified model evaluation notebook (C-16)
@@ -381,6 +402,9 @@ Have you checked whether tuning your model's settings, such as the decision thre
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your model has no settings that you tune.
   - 5.4.0: Explain why your model has nothing to tune, or involves no groups of people. If there are groups your data does not identify, choose "Not yet checked".
+- **Evidence example 1**
+  - 5.3.0: results by group before and after tuning
+  - 5.4.0: results by group before and after tuning, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the summary file from the bias mitigation notebook (C-15)
   - 5.4.0: the summary files from the disaggregated performance notebook (C-14), one saved for each setting
@@ -469,6 +493,12 @@ Have you tested your model on data from a later time than its training data?
 - **Answer prompt, partly**
   - 5.3.0: Give the periods tested so far, how the results changed and what is still to test.
   - 5.4.0: Give the periods tested so far, how the results changed and what is still to do.
+- **Evidence example 1**
+  - 5.3.0: results by time period
+  - 5.4.0: results by time period, small counts grouped or left out
+- **Evidence example 2**
+  - 5.3.0: the evaluation report with a split by time
+  - 5.4.0: the evaluation report with a split by time, small counts grouped or left out
 - **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0: Have you tested the model's performance on data from different time periods to assess temporal stability?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -676,5 +706,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `6543e398b13ded49ef501dd6b6efb4b2a7f88af4446fc9b73135b4828485c00e` |
+| `in-processing` | `b23a9ecdda7d3b5d922eb913e8f727299927a90985f993a3aaa8be2987c0689d` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

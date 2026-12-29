@@ -448,7 +448,7 @@
               "whyAsked": "A model learns from the people in its data, who may differ from those it will serve, and it can work less well for groups with few examples without anyone noticing.",
               "evidenceExamples": [
                 "the summary file from the data distribution notebook (C-05)",
-                "a table comparing the data and the population by group",
+                "a table comparing the data and the population by group, small counts grouped or left out",
                 "the section of a report or paper that gives the comparison"
               ],
               "answerLabels": {
@@ -911,7 +911,7 @@
               "whyAsked": "Data gathered only from people who are easy to reach leaves out the rest, so your model may work least well for those already hardest to serve.",
               "evidenceExamples": [
                 "the sampling section of the protocol",
-                "a comparison of who is in the data with who was eligible",
+                "a comparison of who is in the data with who was eligible, small counts grouped or left out",
                 "a note on corrections made"
               ],
               "answerLabels": {
@@ -1240,7 +1240,7 @@
               ],
               "evidenceExamples": [
                 "the data split code or its description",
-                "a table comparing the sets by group and source",
+                "a table comparing the sets by group and source, small counts grouped or left out",
                 "the evaluation section of the protocol"
               ]
             },
@@ -1479,7 +1479,7 @@
               "practiceSameAs": [],
               "evidenceExamples": [
                 "the summary file from the subgroup fairness notebook (C-13)",
-                "a fairness report with the measures by group",
+                "a fairness report with the measures by group, small counts grouped or left out",
                 "the decision note on which measures fit"
               ]
             },
@@ -1557,7 +1557,7 @@
               "evidenceExamples": [
                 "the summary file from the perturbation part of the explainability analysis notebook (C-18)",
                 "a robustness test report",
-                "results on a held-out site or device"
+                "results on a held-out site or device, small counts grouped or left out"
               ]
             },
             {
@@ -1595,7 +1595,7 @@
                 "5.3.0"
               ],
               "evidenceExamples": [
-                "the evaluation report with the baseline results",
+                "the evaluation report with the baseline results, small counts grouped or left out",
                 "a table of the model's and the baseline's results on the same test data"
               ]
             },
@@ -1634,7 +1634,7 @@
               ],
               "evidenceExamples": [
                 "an explanation report showing the main drivers",
-                "results on data from another site",
+                "results on data from another site, small counts grouped or left out",
                 "a note on the features removed and why"
               ]
             },
@@ -1821,7 +1821,7 @@
               ],
               "evidenceExamples": [
                 "the validation rules or test code",
-                "a pipeline log showing the checks",
+                "a pipeline log showing the checks, with no personal data in it",
                 "a note on the errors found and fixed"
               ]
             },
@@ -2004,7 +2004,7 @@
                 }
               ],
               "evidenceExamples": [
-                "the evaluation report",
+                "the evaluation report, small counts grouped or left out",
                 "the summary file from the stratified model evaluation notebook (C-16)"
               ]
             },
@@ -2104,7 +2104,7 @@
                 }
               ],
               "evidenceExamples": [
-                "results by group before and after tuning",
+                "results by group before and after tuning, small counts grouped or left out",
                 "the summary files from the disaggregated performance notebook (C-14), one saved for each setting",
                 "the tuning configuration with notes"
               ]
@@ -2319,8 +2319,8 @@
                 }
               ],
               "evidenceExamples": [
-                "results by time period",
-                "the evaluation report with a split by time"
+                "results by time period, small counts grouped or left out",
+                "the evaluation report with a split by time, small counts grouped or left out"
               ]
             }
           ]

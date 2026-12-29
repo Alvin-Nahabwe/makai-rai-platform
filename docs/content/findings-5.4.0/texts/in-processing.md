@@ -42,7 +42,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Evidence example 1 | the data split code or its description |
-| Evidence example 2 | a table comparing the sets by group and source |
+| Evidence example 2 | a table comparing the sets by group and source, small counts grouped or left out |
 | Evidence example 3 | the evaluation section of the protocol |
 
 ## Q-IP-03
@@ -116,7 +116,7 @@
 | Option 9 | What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) (before: Test Fairness / Well-Calibration) |
 | Option 10 | Quality of transcribed, translated or generated output, compared by group, such as word error rate |
 | Evidence example 1 | the summary file from the subgroup fairness notebook (C-13) |
-| Evidence example 2 | a fairness report with the measures by group |
+| Evidence example 2 | a fairness report with the measures by group, small counts grouped or left out |
 | Evidence example 3 | the decision note on which measures fit |
 
 ## Q-IP-07
@@ -159,7 +159,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the summary file from the perturbation part of the explainability analysis notebook (C-18) |
 | Evidence example 2 | a robustness test report |
-| Evidence example 3 | results on a held-out site or device |
+| Evidence example 3 | results on a held-out site or device, small counts grouped or left out |
 
 ## Q-IP-16
 
@@ -178,7 +178,7 @@
 | Answer prompt, not_yet | Name the baseline you will use, and when you will run the comparison. |
 | Answer prompt, not_applicable | Explain why your team trains no model to compare with a baseline. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | the evaluation report with the baseline results |
+| Evidence example 1 | the evaluation report with the baseline results, small counts grouped or left out |
 | Evidence example 2 | a table of the model's and the baseline's results on the same test data |
 
 ## Q-IP-17
@@ -199,7 +199,7 @@
 | Answer prompt, not_applicable | Explain why your model does not learn from data, for example because it is a fixed set of rules. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | an explanation report showing the main drivers |
-| Evidence example 2 | results on data from another site |
+| Evidence example 2 | results on data from another site, small counts grouped or left out |
 | Evidence example 3 | a note on the features removed and why |
 
 ## Q-IP-18
@@ -284,7 +284,7 @@
 | Answer prompt, not_applicable | Explain why your data is never moved or changed before training. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the validation rules or test code |
-| Evidence example 2 | a pipeline log showing the checks |
+| Evidence example 2 | a pipeline log showing the checks, with no personal data in it |
 | Evidence example 3 | a note on the errors found and fixed |
 
 ## Q-IP-12
@@ -328,7 +328,7 @@
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the label of not_applicable |
-| Evidence example 1 | the evaluation report |
+| Evidence example 1 | the evaluation report, small counts grouped or left out |
 | Evidence example 2 | the summary file from the stratified model evaluation notebook (C-16) |
 
 ## Q-IP-14
@@ -370,7 +370,7 @@
 | Answer prompt, not_applicable | Explain why your model has nothing to tune, or involves no groups of people. If there are groups your data does not identify, choose "Not yet checked". |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
-| Evidence example 1 | results by group before and after tuning |
+| Evidence example 1 | results by group before and after tuning, small counts grouped or left out |
 | Evidence example 2 | the summary files from the disaggregated performance notebook (C-14), one saved for each setting |
 | Evidence example 3 | the tuning configuration with notes |
 
@@ -476,7 +476,7 @@
 | Answer prompt, not_applicable | Explain why your model will not be used on data from after its training period. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
-| Evidence example 1 | results by time period |
-| Evidence example 2 | the evaluation report with a split by time |
+| Evidence example 1 | results by time period, small counts grouped or left out |
+| Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `6543e398b13ded49ef501dd6b6efb4b2a7f88af4446fc9b73135b4828485c00e`
+Batch `in-processing` sha256: `b23a9ecdda7d3b5d922eb913e8f727299927a90985f993a3aaa8be2987c0689d`

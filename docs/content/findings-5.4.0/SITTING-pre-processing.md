@@ -89,6 +89,7 @@ Have you assessed how your system might affect groups who could be harmed, for e
 - **Gap sentence**
   - 5.3.0: No finished assessment of how the system could affect protected or vulnerable groups.
   - 5.4.0: No complete account of effects on groups who could be harmed and the planned response.
+  - You chose the change on 29 December 2026 ("Change and mark (Recommended)"). You have not seen these words before this sheet.
 - **Why this is asked**
   - 5.3.0: Harms from AI systems fall most often on groups already disadvantaged and least present in the data, and which groups those are depends on the setting.
   - 5.4.0: Harms from AI systems can fall hardest on groups already disadvantaged or underrepresented in the data, and which groups those are depends on the setting.
@@ -226,6 +227,9 @@ Have you checked whether your data represents the people your system will serve?
 - **Why this is asked**
   - 5.3.0: Your model learns the population in its data, not the one it will serve, so thin groups get worse results that nobody notices unless someone compares.
   - 5.4.0: A model learns from the people in its data, who may differ from those it will serve, and it can work less well for groups with few examples without anyone noticing.
+- **Evidence example 2**
+  - 5.3.0: a table comparing the data and the population by group
+  - 5.4.0: a table comparing the data and the population by group, small counts grouped or left out
 - **Evidence example 3**
   - 5.3.0: the representativeness section of the protocol
   - 5.4.0: the section of a report or paper that gives the comparison
@@ -365,6 +369,9 @@ Have you checked whether the way your data was collected could leave some people
 - **Why this is asked**
   - 5.3.0: Data gathered only from people who are easy to reach leaves out the rest, so your model works least well for those already hardest to serve.
   - 5.4.0: Data gathered only from people who are easy to reach leaves out the rest, so your model may work least well for those already hardest to serve.
+- **Evidence example 2**
+  - 5.3.0: a comparison of who is in the data with who was eligible
+  - 5.4.0: a comparison of who is in the data with who was eligible, small counts grouped or left out
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to do on who is left out
@@ -672,5 +679,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
-| `pre-processing` | `27b5c815a316d5a08b936296a820578ef84c78aa094abb4fafcda046fccc027b` |
+| `pre-processing` | `0e0a5806d3ef092ba14b678cd92dfda5b110a377bb8f088fbec4f05821425f2b` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
