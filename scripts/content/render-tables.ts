@@ -12,7 +12,8 @@
  *   npx tsx scripts/content/render-tables.ts texts <version> <out-dir>
  *
  * `texts` renders, from the loaded content `<version>`, one file per stage with each question's texts, and
- * `help-and-reason-codes.md` with the document help lines and the reason codes. Every file is built from
+ * `help-and-reason-codes.md` with the document help lines and the reason codes; from 5.4.0 also `other-content.md` with
+ * everything that no other batch holds. Every file is built from
  * `signOffPayload` of its batch and ends with that batch's hash, so a table shows exactly what the owner's approval signs.
  *
  * Without `--bank` the v0.5.0 bank is read with `git show <base.commit>:<base.file>` and must hash to
@@ -28,7 +29,7 @@ import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { loadContent } from '@/lib/content/loader';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
-import { signsAreaTexts } from '@/lib/content/validate';
+import { signsOtherContent } from '@/lib/content/validate';
 import { ANSWER_KEYS, type LoadedContent, type QuestionText } from '@/types/content';
 import type { Stage } from '@/types/record';
 
@@ -287,11 +288,11 @@ export function renderQuestionSetTables(i: {
 /** A text of a question as the sheet's reader finds it in the rows above. */
 const textName = (t: QuestionText): string => (t === 'text' ? 'the question' : t.replace(/^answerLabels\./, 'the label of ').replace(/^answerPrompts\./, 'the help for '));
 
-type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'areas-and-descriptions'?: string };
+type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'other-content'?: string };
 
 /**
  * The text tables of `c`, content `version`: `<stage>` for each stage, `help-and-reason-codes` and, for a version whose owner signs
- * them, `areas-and-descriptions`: each a Markdown file built from the batch's sign-off payload and ending with its SHA-256.
+ * them, `other-content`: each a Markdown file built from the batch's sign-off payload and ending with its SHA-256.
  */
 export function renderTextTables(c: LoadedContent, version: string): TextTables {
   const out = {} as TextTables;
@@ -338,25 +339,43 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
   for (const r of h.reasonCodes) lines.push(`| \`${r.code}\` | ${r.status} | ${cell(r.label)} | ${cell(r.useWhen)} | ${cell(r.reasonMustSay)} |`);
   lines.push('', `Batch \`help-and-reason-codes\` sha256: \`${signOffHash(h)}\``);
   out['help-and-reason-codes'] = `${lines.join('\n')}\n`;
-  if (signsAreaTexts(version)) out['areas-and-descriptions'] = areaTextTable(c, version);
+  if (signsOtherContent(version)) out['other-content'] = otherContentTable(c, version);
   return out;
 }
 
-/** The areas-and-descriptions batch as a sheet: every text of its payload, then its SHA-256. */
-function areaTextTable(c: LoadedContent, version: string): string {
-  const p = signOffPayload(c, 'areas-and-descriptions') as Extract<SignOffPayload, { batch: 'areas-and-descriptions' }>;
-  const lines = [`# The texts of the risk areas, stages, modules and the platform of content ${version}`, '',
-    'The names of the areas and the texts of their controls are signed with the risk mapping.', '', '| Text | Wording |', '|---|---|'];
-  const row = (what: string, text: string | null) => { if (text !== null) lines.push(`| ${what} | ${cell(text)} |`); };
-  row('The platform', p.platform);
-  for (const s of p.stages) { row(`Stage ${s.stage}, label`, s.label); row(`Stage ${s.stage}, description`, s.description); }
-  for (const m of p.modules) { row(`Module ${m.id}, title`, m.title); row(`Module ${m.id}, description`, m.description); row(`Module ${m.id}, kinds of bias`, Array.isArray(m.momentsOfBias) ? m.momentsOfBias.join('; ') : null); }
+/** The other-content batch as a sheet: every value of its payload, then its SHA-256. */
+function otherContentTable(c: LoadedContent, version: string): string {
+  const p = signOffPayload(c, 'other-content') as Extract<SignOffPayload, { batch: 'other-content' }>;
+  const lines = [`# What the other signatures do not cover, content ${version}`, '',
+    'The names of the risk areas and the texts of their controls are signed with the risk mapping. No page shows the texts marked "not on a page".', ''];
+  const table = (head: string[], rows: string[][]) => { lines.push(`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`), ''); };
+  const none = '(none)';
+  const applies = p.stageApplicability;
+  lines.push('## The platform, the stages and the modules', '');
+  table(['Text', 'Wording'], [
+    ['Description of the platform (not on a page)', p.platform ?? none],
+    ...p.stages.flatMap((s) => [[`Stage ${s.stage}: label (not on a page)`, s.label ?? none], [`Stage ${s.stage}: description (not on a page)`, s.description ?? none]]),
+    ...p.modules.flatMap((m) => [[`Module ${m.id}: title`, m.title], [`Module ${m.id}: description (not on a page)`, m.description ?? none],
+      [`Module ${m.id}: kinds of bias (not on a page)`, Array.isArray(m.momentsOfBias) ? m.momentsOfBias.join('; ') : none]]),
+  ]);
+  lines.push('## Which stages a project sees', '');
+  if (applies === null) lines.push('Every stage applies to every project.', '');
+  else table(['When the project says it is at', 'It sees'], Object.entries(applies).map(([at, stages]) => [at, stages.join(', ')]));
+  lines.push(p.controlSuggestionsApproved ? 'Suggested controls are shown.' : 'Suggested controls are hidden.', '');
+  lines.push('## What kind of question each one is', '');
+  table(['Question', 'Kind', 'Asked', 'Principle (not on a page)', 'Options'], p.questions.map((q) => [q.id, q.type,
+    q.condition === null ? 'always' : `unless ${q.condition.questionId} is answered No`, q.principle, q.options === null ? none : q.options.join('; ')]));
+  lines.push('## The risk areas', '');
   for (const a of p.areas) {
-    lines.push('', `## ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '', '| Text | Wording |', '|---|---|');
-    for (const k of ['description', 'context', 'introduced', 'exposed', 'mitigated'] as const) row(k[0]!.toUpperCase() + k.slice(1), a[k]);
-    a.references.forEach((r, i) => row(`Reference ${i + 1}`, [r.citation, r.doi, r.url, r.relevance].filter((x) => x !== null).join('; ')));
+    lines.push(`### ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '');
+    table(['Text', 'Wording'], [
+      ['Description', a.description], ['Context (pages call it "Examples")', a.context ?? none], ['Introduced (not on a page)', a.introduced ?? none],
+      ['Exposed (not on a page)', a.exposed ?? none], ['Mitigated (not on a page)', a.mitigated ?? none],
+      ...a.references.flatMap((r, i) => [[`Reference ${i + 1}`, r.citation], [`Reference ${i + 1}: DOI`, r.doi ?? none], [`Reference ${i + 1}: link`, r.url ?? none],
+        [`Reference ${i + 1}: why it is here`, r.relevance ?? none]]),
+    ]);
   }
-  return `${lines.join('\n')}\n\nBatch \`areas-and-descriptions\` sha256: \`${signOffHash(p)}\`\n`;
+  return `${lines.join('\n')}\nBatch \`other-content\` sha256: \`${signOffHash(p)}\`\n`;
 }
 
 function loadBank(proposal: QuestionSetProposal, bankPath: string | undefined): CoverageBank {

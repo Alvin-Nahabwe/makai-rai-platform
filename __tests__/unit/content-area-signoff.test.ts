@@ -4,21 +4,21 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload } from '@/lib/content/signoffs';
-import { validateContentVersion } from '@/lib/content/validate';
+import { checkBlankTexts, validateContentVersion } from '@/lib/content/validate';
 import { renderTextTables } from '@/scripts/content/render-tables';
 import { buildRecord } from '@/scripts/content/sign-off';
 import { STAGES } from '@/types/record';
 
 /**
- * The batch `areas-and-descriptions`, which a version from 5.4.0 on needs signed: every text of the risk areas, stages, modules and
- * the platform that no other batch holds. Each case is a copy of content 5.3.0 under a later name, beside the published versions.
+ * The batch `other-content`, which a version from 5.4.0 on needs signed: every text and setting that a page or a rule reads and
+ * no other batch holds. Each case is a copy of content 5.3.0 under a later name, beside the published versions.
  */
 
 type Json = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any -- the files are edited as plain JSON
 const REAL = join(process.cwd(), 'data', 'content');
 const PROPOSAL = join(process.cwd(), 'docs', 'content', 'question-set-5.3.0', 'proposal.json');
 const EARLIER = ['5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0'];
-const BATCH = 'areas-and-descriptions';
+const BATCH = 'other-content';
 const SIGNED = [...STAGES, 'help-and-reason-codes', 'risk-mapping', ...STAGES.map((s) => `question-set:${s}` as const), BATCH] as const;
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
@@ -49,9 +49,10 @@ function change(dir: string, edit: (f: Files) => void): void {
   for (const [k, name] of Object.entries(FILE)) write(join(dir, name), f[k as keyof Files]);
 }
 const check = (dir: string) => validateContentVersion(dir, { baselineDir: 'data', proposalFile: PROPOSAL, completeness: true });
+const question = (f: Files, id: string): Json => Object.values(f.bank.stages as Json).flatMap((s: Json) => s.modules.flatMap((m: Json) => m.questions)).find((q: Json) => q.id === id);
 const area = (f: Files, id: string): Json => f.areas.areas.find((a: Json) => a.id === id);
 
-describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platform are signed from 5.4.0 on', () => {
+describe('FR-CNT-02: what no other batch holds is signed from 5.4.0 on', () => {
   it('a version with the ninth record passes; without it, it is refused by name', () => {
     expect(check(copy())).toEqual([]);
     const said = check(copy(undefined, SIGNED.filter((b) => b !== BATCH)));
@@ -73,6 +74,13 @@ describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platfo
     ["a module's description", (f) => { f.bank.stages['pre-processing'].modules[0].description += ' More.'; }],
     ["a module's list of kinds of bias", (f) => { f.bank.stages['pre-processing'].modules[0].momentsOfBias[0] += ' again'; }],
     ["the platform's description", (f) => { f.config.description += ' More.'; }],
+    ['the table of the stages that apply', (f) => { f.config.stageApplicability.deployed.pop(); }],
+    ['the whole table of the stages that apply', (f) => { delete f.config.stageApplicability; }],
+    ["a question's kind and options", (f) => { Object.assign(question(f, 'Q-PP-08'), { type: 'checklist', options: ['An option nobody signed'] }); }],
+    ["a question's options", (f) => { question(f, 'Q-PP-16').options.push('An option nobody signed'); }],
+    ["a question's principle", (f) => { question(f, 'Q-PP-08').principle = question(f, 'Q-PP-14').principle; }],
+    ["a question's condition, taken out", (f) => { delete question(f, 'Q-PP-13').condition; }],
+    ["a question's condition, added", (f) => { question(f, 'Q-PP-08').condition = { ...question(f, 'Q-PP-13').condition }; }],
   ];
   it.each(EDITS)('%s changed after the signing is refused, and no other batch notices it', (_what, edit) => {
     const dir = copy();
@@ -91,7 +99,7 @@ describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platfo
       return SIGNED.map((b) => signOffHash(signOffPayload(c, b))).join();
     };
     const base = hashes('', '');
-    const signed = new Map<string, boolean>();
+    const signed = new Map<string, 'signed' | 'unsigned' | 'refused'>();
     for (const [file, text] of raw) {
       const doc: Json = JSON.parse(text);
       const walk = (node: Json, path: string): void => {
@@ -100,33 +108,37 @@ describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platfo
           if (v !== null && typeof v === 'object') { walk(v, at); continue; }
           if (typeof v !== 'string' || signed.has(at)) continue;
           node[k] = `${v} more`;
-          // A change that the loader or a payload refuses cannot be served, so it needs no signature.
-          try { signed.set(at, hashes(file, JSON.stringify(doc)) !== base); } catch { signed.set(at, true); }
+          try { signed.set(at, hashes(file, JSON.stringify(doc)) !== base ? 'signed' : 'unsigned'); } catch { signed.set(at, 'refused'); }
           node[k] = v;
         }
       };
       walk(doc, file);
     }
     expect(signed.size).toBeGreaterThan(50);
-    expect([...signed].filter(([, ok]) => !ok).map(([at]) => at).sort()).toEqual([
-      // No page reads these.
+    const having = (state: string) => [...signed].filter(([, x]) => x === state).map(([at]) => at).sort();
+    // No page and no rule reads these.
+    expect(having('unsigned')).toEqual([
       'assessmentAreas.json.meta.framework', 'assessmentAreas.json.meta.lastUpdated', 'assessmentAreas.json.meta.version',
       'assessmentAreas.json.stages.<stage>.color', 'assessmentAreas.json.stages.<stage>.icon', 'assessmentAreas.json.stages.<stage>.id',
       'projectConfig.json.institution', 'projectConfig.json.principlesSource', 'projectConfig.json.principlesSourceUrl',
       'projectConfig.json.projectName', 'projectConfig.json.version', 'questionBank.json.meta.version',
       'questionBank.json.stages.<stage>.modules.*.questions.*.optionGapMap.<option>.*.role',
-      // An option must be a key of the question's optionGapMap (the content check), and `risk-mapping` signs those keys.
-      'questionBank.json.stages.<stage>.modules.*.questions.*.options.*',
-      // A kept question keeps its principle, and a new one has the approved proposal's (the content check). No page reads it.
-      'questionBank.json.stages.<stage>.modules.*.questions.*.principle',
     ].sort());
+    // "<value> more" is no id, kind or stage, so the loader refuses it. The cases above change a kind, a condition and the table of
+    // stages to another valid value; `risk-mapping` signs the ids of controls, and `help-and-reason-codes` a code's status.
+    expect(having('refused')).toEqual([
+      'assessmentAreas.json.areas.*.controls.*', 'assessmentAreas.json.controls.*.id',
+      ...['concept', 'deployed', 'development', 'retired', 'testing'].map((at) => `projectConfig.json.stageApplicability.${at}.*`),
+      ...['condition.questionId', 'condition.value', 'type'].map((f) => `questionBank.json.stages.<stage>.modules.*.questions.*.${f}`),
+      'reasonCodes.json.codes.*.status',
+    ]);
   });
 
   it('the record lists the areas, stages, modules and the platform, and the sign-off script writes it', () => {
     const c = load(copy());
     const r = buildRecord(c, BATCH, { approver: 'Product owner, MAK-AI', at: '2026-12-29T09:00:00.000Z' });
-    expect(r.items).toHaveLength(21 + 3 + 6 + 1);
-    expect(r.items).toEqual(expect.arrayContaining(['area:PP-01', 'stage:post-processing', 'module:pre-problem', 'platform']));
+    expect(r.items).toHaveLength(21 + 3 + 6 + 67 + 2);
+    expect(r.items).toEqual(expect.arrayContaining(['area:PP-01', 'stage:post-processing', 'module:pre-problem', 'question:Q-PP-08', 'platform', 'settings']));
     expect(r.sha256).toBe(signOffHash(signOffPayload(c, BATCH)));
   });
 
@@ -141,14 +153,36 @@ describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platfo
   });
 });
 
-describe('FR-CNT-01: a blank text is refused', () => {
-  const questions = (f: Files): Json[] => Object.values(f.bank.stages as Json).flatMap((s: Json) => s.modules.flatMap((m: Json) => m.questions));
+describe('FR-CNT-01: a blank or missing text is refused', () => {
   const said = (edit: (f: Files) => void) => validateContentVersion(copy(edit), { baselineDir: 'data', proposalFile: PROPOSAL, completeness: false });
-  it('a module title, a question, a help line, a stage and the platform each need words', () => {
-    expect(said((f) => { f.bank.stages['pre-processing'].modules[0].title = '  '; })).toContainEqual(expect.stringContaining('module pre-problem: title is blank'));
-    expect(said((f) => { questions(f)[0]!.text = ' '; })).toContainEqual(expect.stringMatching(/question \S+: text is blank/));
-    expect(said((f) => { questions(f)[0]!.helpText = '\n'; })).toContainEqual(expect.stringMatching(/question \S+: helpText is blank/));
-    expect(said((f) => { f.areas.stages['pre-processing'].description = ''; })).toContainEqual(expect.stringContaining('stage pre-processing: description is blank'));
-    expect(said((f) => { f.config.description = ' '; })).toContainEqual(expect.stringContaining('projectConfig.json: description is blank'));
+  const BLANK: Array<[string, (f: Files) => void]> = [
+    ['module pre-problem: title', (f) => { f.bank.stages['pre-processing'].modules[0].title = '  '; }],
+    ['question Q-PP-08: text', (f) => { question(f, 'Q-PP-08').text = ' '; }],
+    ['question Q-PP-08: helpText', (f) => { question(f, 'Q-PP-08').helpText = '\n'; }],
+    ['question Q-PP-08: whyAsked', (f) => { question(f, 'Q-PP-08').whyAsked = '\u200b'; }],
+    ['question Q-PP-08: answerPrompts.partly', (f) => { question(f, 'Q-PP-08').answerPrompts.partly = ' '; }],
+    ['question Q-PP-08: evidenceExamples.0', (f) => { question(f, 'Q-PP-08').evidenceExamples[0] = ''; }],
+    ['risk area PP-03: context', (f) => { area(f, 'PP-03').context = ' '; }],
+    ['control C-01: description', (f) => { f.areas.controls.find((c: Json) => c.id === 'C-01').description = '\t'; }],
+    ['stage pre-processing: description', (f) => { f.areas.stages['pre-processing'].description = ''; }],
+    ['projectConfig.json: description', (f) => { f.config.description = ' '; }],
+  ];
+  it.each(BLANK)('%s', (what, edit) => { expect(said(edit)).toContain(`5.4.0: ${what} is blank`); });
+
+  it('a help line and a reason code need words too', () => {
+    const c = load(copy());
+    const say = (over: Json) => { const out: string[] = []; checkBlankTexts({ ...c, ...over } as never, (p) => out.push(p)); return out; };
+    expect(say({})).toEqual([]);
+    expect(say({ documentHelp: { ...c.documentHelp, data_card: ' ' } })).toEqual(['documentHelp.json: data_card is blank']);
+    expect(say({ reasonCodes: c.reasonCodes.map((r, i) => (i === 0 ? { ...r, useWhen: '' } : r)) })).toEqual([`reason code ${c.reasonCodes[0]!.code}: useWhen is blank`]);
   });
+
+  const MISSING: Array<[string, (f: Files) => void]> = [
+    ['projectConfig.json has no description', (f) => { delete f.config.description; }],
+    ['stage in-processing has no description', (f) => { delete f.areas.stages['in-processing'].description; }],
+    ['stage post-processing has no label', (f) => { delete f.areas.stages; }],
+    ['module pre-problem has no description', (f) => { f.bank.stages['pre-processing'].modules[0].description = 7; }],
+    ['module pre-problem: momentsOfBias is not a list of texts', (f) => { f.bank.stages['pre-processing'].modules[0].momentsOfBias = 'x'; }],
+  ];
+  it.each(MISSING)('from 5.4.0 on: %s', (what, edit) => { expect(said(edit)).toContain(`5.4.0: ${what}`); });
 });
