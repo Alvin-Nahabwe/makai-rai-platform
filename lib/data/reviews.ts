@@ -9,7 +9,7 @@ import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { uniqueViolationIndex } from '@/lib/data/pgErrors';
-import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
+import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { currentDecisionRows } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
@@ -67,13 +67,12 @@ type ReviewRow = { id: string; projectId: string; stage: string; numberInStage: 
 /** `StageReviewView` of review rows, in the order given. The seal fields are filled by the change comparison (FR-REV-05). */
 async function reviewViews(tx: TenantTx, rows: readonly ReviewRow[]): Promise<StageReviewView[]> {
   const ids = rows.map((r) => r.id);
-  const [refs, erased] = await Promise.all([userRefs(tx, rows.map((r) => r.openedById)), erasedFields(tx, 'stage_reviews', ids)]);
+  const [refs, erased] = await Promise.all([userRefs(tx, rows.map((r) => r.openedById)), erasureDates(tx, 'stage_reviews', ids)]);
   return rows.map((r) => {
     const openedBy = refs.get(r.openedById);
     // Accounts are scrubbed, never deleted (FR-EXP-03): an opener with no account row is a defect, not a blank name.
     if (openedBy === undefined) throw new Error(`reviews: no account for the opener of review ${r.id}`);
-    const e = erased.get(r.id);
-    const preparedForErased = e !== undefined && e.fields.includes('preparedFor') ? { erasedOn: e.erasedOn } : null;
+    const preparedForErased = erasedMark(erased.get(r.id), 'preparedFor');
     const stage = r.stage as Stage;
     return {
       id: r.id, projectId: r.projectId, stage, numberInStage: r.numberInStage, name: stageReviewName(stage, r.numberInStage),

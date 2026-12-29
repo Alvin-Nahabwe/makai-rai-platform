@@ -96,22 +96,27 @@ export async function evidenceViews(tx: TenantTx, ids: readonly string[]): Promi
   return out;
 }
 
-/**
- * FR-REV-08: for each id of `targetTable` with an erased free-text field, the erased fields
- * (digest field names, sorted) and the UTC date of the latest erasure.
- */
-export async function erasedFields(
-  tx: TenantTx,
-  targetTable: string,
-  ids: readonly string[],
-): Promise<Map<string, { fields: string[]; erasedOn: CalendarDate }>> {
+/** FR-REV-08: for each id of `targetTable` with an erased free-text field, the UTC date each such field was erased, by its digest field name. */
+export async function erasureDates(tx: TenantTx, targetTable: string, ids: readonly string[]): Promise<Map<string, Map<string, CalendarDate>>> {
   const wanted = [...new Set(ids)];
-  if (wanted.length === 0) return new Map();
-  const rows = await tx.$queryRaw<{ targetId: string; fields: string[]; erasedOn: CalendarDate }[]>`
-    SELECT "targetId", array_agg(DISTINCT "field" ORDER BY "field") AS "fields",
-      to_char(max("at") AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "erasedOn"
-    FROM "tombstones"
-    WHERE "targetTable" = ${targetTable} AND "field" IS NOT NULL AND "targetId" = ANY (${wanted}::text[])
-    GROUP BY "targetId"`;
-  return new Map(rows.map((r) => [r.targetId, { fields: r.fields, erasedOn: r.erasedOn }]));
+  const out = new Map<string, Map<string, CalendarDate>>();
+  if (wanted.length === 0) return out;
+  const rows = await tx.$queryRaw<{ targetId: string; field: string; erasedOn: CalendarDate }[]>`
+    SELECT "targetId", "field", to_char(min("at") AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "erasedOn"
+    FROM "tombstones" WHERE "targetTable" = ${targetTable} AND "field" IS NOT NULL AND "targetId" = ANY (${wanted}::text[])
+    GROUP BY "targetId", "field"`;
+  for (const r of rows) out.set(r.targetId, (out.get(r.targetId) ?? new Map<string, CalendarDate>()).set(r.field, r.erasedOn));
+  return out;
+}
+
+/** The mark of one field among a row's erasures: when it was erased, or null. */
+export function erasedMark(row: ReadonlyMap<string, CalendarDate> | undefined, field: string): { erasedOn: CalendarDate } | null {
+  const erasedOn = row?.get(field);
+  return erasedOn === undefined ? null : { erasedOn };
+}
+
+/** For a reader that only names a row's erased fields: their names, sorted, and the date of the latest. A date shown for one field is `erasedMark`'s. */
+export async function erasedFields(tx: TenantTx, targetTable: string, ids: readonly string[]): Promise<Map<string, { fields: string[]; erasedOn: CalendarDate }>> {
+  const dates = await erasureDates(tx, targetTable, ids);
+  return new Map([...dates].map(([id, byField]) => [id, { fields: [...byField.keys()].sort(), erasedOn: [...byField.values()].sort().at(-1) as CalendarDate }]));
 }

@@ -11,7 +11,7 @@ import type {
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { assertProjectWritable, assertProjectWritableAlone } from '@/lib/data/projectGuard';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
-import { erasedFields, evidenceViews, memberHistory, userRefs, userRefsFrom } from '@/lib/data/views';
+import { erasedMark, erasureDates, evidenceViews, memberHistory, userRefs, userRefsFrom } from '@/lib/data/views';
 import { lookupUserNames } from '@/lib/data/identity';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { idempotentWrite } from '@/lib/data/idempotency';
@@ -122,7 +122,7 @@ function declaredColumns(d: DeclaredDate): { declaredOn: Date; declaredPrecision
 
 /**
  * The one view builder every read uses: names with the former-member mark (`userRefs`), evidence with its
- * erased mark (`evidenceViews`), the reason's erased mark (`erasedFields`), and each version's own content
+ * erased mark (`evidenceViews`), the reason's erased mark (`erasureDates`), and each version's own content
  * version (FR-CNT-07), all read in the caller's transaction.
  */
 async function toView(tx: TenantTx, rows: readonly DecisionVersionRow[]): Promise<DecisionVersionView[]> {
@@ -133,7 +133,7 @@ async function toView(tx: TenantTx, rows: readonly DecisionVersionRow[]): Promis
   const [refs, evidence, erased, contents] = await Promise.all([
     userRefs(tx, people),
     evidenceViews(tx, rows.flatMap((r) => r.evidenceIds)),
-    erasedFields(tx, 'decision_versions', ids),
+    erasureDates(tx, 'decision_versions', ids),
     Promise.all(contentIds.map(async (id) => [id, await contentRefById(tx, id)] as const)),
   ]);
   const content = new Map<string, ContentRef>(contents);
@@ -160,7 +160,7 @@ async function savedView(
 /** The one view of one version, from what `toView` or `savedView` read for it. */
 function assembleView(r: DecisionVersionRow, parts: {
   refs: ReadonlyMap<string, UserRef>; evidence: ReadonlyMap<string, EvidenceItemView>;
-  erased: { fields: string[]; erasedOn: CalendarDate } | undefined; content: ContentRef;
+  erased: ReadonlyMap<string, CalendarDate> | undefined; content: ContentRef;
 }): DecisionVersionView {
   const { refs, evidence, erased: e, content } = parts;
   // Integrity faults, never a user's: ids only in the message (NFR-PRIV-03), so the row can be found.
@@ -180,8 +180,8 @@ function assembleView(r: DecisionVersionRow, parts: {
     id: r.id, projectId: r.projectId, stage: r.stage, questionId: r.questionId, versionNumber: r.versionNumber,
     baseVersionNumber: r.baseVersionNumber, content, status: r.status,
     scopeAnswer: r.scopeAnswer, optionsInPlace: [...r.optionsInPlace], reasonCode: r.reasonCode as ReasonCode | null, reason: r.reason,
-    reasonErased: e !== undefined && e.fields.includes('reason') ? { erasedOn: e.erasedOn } : null,
-    parts: storedParts(r), partTextsErased: e !== undefined && e.fields.includes('partTexts') ? { erasedOn: e.erasedOn } : null,
+    reasonErased: erasedMark(e, 'reason'),
+    parts: storedParts(r), partTextsErased: erasedMark(e, 'partTexts'),
     decidedBy: r.decidedByUserId !== null ? { kind: 'member', user: person(r.decidedByUserId) }
       : r.decidedByRole !== null ? { kind: 'outside_role', role: r.decidedByRole } : null,
     declaredDate: declaredDateOf(r.declaredOn, r.declaredPrecision), declaredPrecision: r.declaredPrecision,

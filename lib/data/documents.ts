@@ -20,7 +20,7 @@ import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import type { RenderInput, Renderer } from '@/lib/documents/render';
 import { ethicsFieldIds, resolveFields, typedEntries } from '@/lib/documents/resolve';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
-import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
+import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
@@ -151,19 +151,6 @@ function toDecisionRow(r: DecisionRow): DecisionVersionRow {
   };
 }
 
-/** For each row id, the UTC date each of its fields was erased, the earliest tombstone of that field (each field prints its own date). */
-async function erasureDates(tx: TenantTx, table: string, ids: readonly string[]): Promise<Map<string, Map<string, CalendarDate>>> {
-  const wanted = [...new Set(ids)];
-  const out = new Map<string, Map<string, CalendarDate>>();
-  if (wanted.length === 0) return out;
-  const rows = await tx.$queryRaw<{ targetId: string; field: string; erasedOn: CalendarDate }[]>`
-    SELECT "targetId", "field", to_char(min("at") AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "erasedOn"
-    FROM "tombstones" WHERE "targetTable" = ${table} AND "field" IS NOT NULL AND "targetId" = ANY (${wanted}::text[])
-    GROUP BY "targetId", "field"`;
-  for (const r of rows) out.set(r.targetId, new Map([...(out.get(r.targetId) ?? []), [r.field, r.erasedOn]]));
-  return out;
-}
-
 /** The review a sealed origin names; a draft origin names none (it reads reviews only for their names and states, ADR 0023). */
 function sealedReviewOf(origin: StageOrigin): SealRow['stageReview'] | null {
   switch (origin.kind) {
@@ -197,10 +184,10 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
   const [refs, evidence, erasedDecisions, erasedMitigations, erasedRisks, erasedReviews, erasedFindings, erasedEvidence] = [
     await userRefs(tx, people),
     await evidenceViews(tx, evidenceIds),
-    await erasedFields(tx, 'decision_versions', all.flatMap((r) => r.decisions.map((d) => d.id))),
-    await erasedFields(tx, 'mitigation_versions', all.flatMap((r) => r.mitigations.map((m) => m.id))),
-    await erasedFields(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
-    await erasedFields(tx, 'stage_reviews', reviewIds),
+    await erasureDates(tx, 'decision_versions', all.flatMap((r) => r.decisions.map((d) => d.id))),
+    await erasureDates(tx, 'mitigation_versions', all.flatMap((r) => r.mitigations.map((m) => m.id))),
+    await erasureDates(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
+    await erasureDates(tx, 'stage_reviews', reviewIds),
     await erasureDates(tx, 'findings', all.flatMap((r) => r.findings.map((f) => f.id))),
     await erasureDates(tx, 'evidence', evidenceIds),
   ];
@@ -234,8 +221,8 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
       decisions.set(row.questionId, {
         row, content: contentRefs.get(row.contentVersionId) as ContentRef, enteredBy: person(row.id, row.enteredById), decidedBy,
         evidence: row.evidenceIds.map((id) => item(row.id, id)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
-        reasonErased: e !== undefined && e.fields.includes('reason') ? { erasedOn: e.erasedOn } : null,
-        partTextsErased: e !== undefined && e.fields.includes('partTexts') ? { erasedOn: e.erasedOn } : null,
+        reasonErased: erasedMark(e, 'reason'),
+        partTextsErased: erasedMark(e, 'partTexts'),
       });
     }
 
@@ -254,7 +241,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
             cancelReason: m.cancelReason, enteredBy: person(m.id, m.enteredById), enteredByRole: m.enteredByRole as OrgRole,
             findingSeq: m.findingSeq, receivedAt: m.receivedAt.toISOString(),
             evidence: m.evidence.map((x) => item(m.id, x.evidenceId)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
-            erasedFields: e?.fields ?? [],
+            erasedFields: [...(e?.keys() ?? [])].sort(),
           };
         });
         const riskRow = r.risks.find((x: RiskRow) => x.id === listed.acceptedRisk?.id);
@@ -269,7 +256,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
             id: riskRow.id, findingId: riskRow.findingId, acceptedBy, accepterRole: riskRow.accepterRole, reason: riskRow.reason,
             lookAgainNote: riskRow.lookAgainNote, lookAgainOn: riskRow.lookAgainOn === null ? null : day(riskRow.lookAgainOn),
             enteredBy: person(riskRow.id, riskRow.enteredById), enteredByRole: riskRow.enteredByRole as OrgRole, findingSeq: riskRow.findingSeq,
-            receivedAt: riskRow.receivedAt.toISOString(), erasedFields: e?.fields ?? [],
+            receivedAt: riskRow.receivedAt.toISOString(), erasedFields: [...(e?.keys() ?? [])].sort(),
           };
         }
         const state = stateOf.get(f.id) as FindingView['state'];
@@ -295,7 +282,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
       case 'sealed': {
         const row = r.origin.row;
         const review = row.stageReview;
-        const erasedNote = erasedReviews.get(review.id)?.fields.includes('preparedFor') === true;
+        const erasedNote = erasedReviews.get(review.id)?.has('preparedFor') === true;
         seal = {
           kind: 'sealed', sealId: row.id, sealNumber: row.sealNumber, reviewId: review.id, reviewName: stageReviewName(stage, review.numberInStage),
           fingerprint: row.fingerprint, sealedAt: row.sealedAt.toISOString(), sealedBy: person(row.id, row.sealedById),
@@ -320,9 +307,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     stages, contents,
     erasures: {
       evidence: erasedEvidence, findings: erasedFindings,
-      stage_reviews: await erasureDates(tx, 'stage_reviews', reviewIds),
-      mitigation_versions: await erasureDates(tx, 'mitigation_versions', all.flatMap((r) => r.mitigations.map((m) => m.id))),
-      accepted_risks: await erasureDates(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
+      stage_reviews: erasedReviews, mitigation_versions: erasedMitigations, accepted_risks: erasedRisks,
     },
   };
 }

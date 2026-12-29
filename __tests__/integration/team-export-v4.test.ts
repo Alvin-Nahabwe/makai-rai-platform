@@ -63,6 +63,12 @@ describe('makrai.team-export/4', () => {
     const [out] = (await snapshot()).projects[0]!.decisionVersions;
     expect(out).toMatchObject({ partTextsErasedAt: at.toISOString(), parts: { result: { code: 'concern' }, threshold: null } });
   });
+  it('a reason that was erased does not mark the texts of the parts', async () => {
+    await decide({}, { codes: { result: 'concern' }, texts: { threshold: '5 points' } });
+    const [v] = await testDb.decisionVersion.findMany({ where: { projectId } });
+    await testDb.tombstone.create({ data: { orgId: fx.org.id, targetTable: 'decision_versions', targetId: v!.id, field: 'reason', digest: 'a'.repeat(64), erasureCode: 'ER-1', instructionReference: 'INSTR-1' } });
+    expect((await snapshot()).projects[0]!.decisionVersions[0]).toMatchObject({ partTextsErasedAt: null, parts: { threshold: '5 points' } });
+  });
   it('a withdrawal has none, and the version it withdraws keeps its own', async () => {
     await decide({}, { codes: { result: 'none' }, texts: {} });
     const w: WithdrawDecisionRequest = { requestId: randomUUID(), stage: 'in-processing', baseVersionNumber: 1, withdrawalCode: 'entered_in_error', reason: 'Wrong file.' };

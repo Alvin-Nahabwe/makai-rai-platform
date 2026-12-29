@@ -5,6 +5,8 @@ import type { OrgRole } from '@prisma/client';
 import type { DecisionVersionView, SaveDecisionBody } from '@/types/api';
 import type { AnswerParts } from '@/types/record';
 import { currentDecisions, decisionHistory, withdrawDecision } from '@/lib/data/decisions';
+import { readDraftRecord } from '@/lib/data/documents';
+import { withOrg, type TenantTx } from '@/lib/data/tenant';
 import { requestDigest } from '@/lib/data/idempotency';
 import { runningContent } from '@/lib/content/loader';
 import { REQUEST_MESSAGES } from '@/lib/decision/copy';
@@ -57,6 +59,31 @@ describe('FR-DEC-01, FR-DEC-02: saving the parts of an answer', () => {
     const ctx = ctxFor(fx, 'viewer');
     expect((await currentDecisions(ctx, project.id, 'in-processing')).get('Q-IP-04')).toEqual(view);
     expect(await decisionHistory(ctx, project.id, 'Q-IP-04')).toEqual([view]);
+  });
+  const draftOf = (tx: TenantTx) => readDraftRecord(tx, project.id, { userId: fx.members.owner.userId, role: 'owner' });
+  it.each([['reason', [true, false]], ['partTexts', [false, true]]])('FR-REV-08: an erasure of %s marks that text alone, in the history and to a document', async (field, marks) => {
+    const view = await saved(body(CONCERN));
+    await testDb.tombstone.create({ data: { orgId: fx.org.id, targetTable: 'decision_versions', targetId: view.id, field, digest: 'a'.repeat(64), erasureCode: 'ER-1', instructionReference: 'INSTR-1' } });
+    const [seen] = await decisionHistory(ctxFor(fx, 'viewer'), project.id, 'Q-IP-04');
+    expect([seen!.reasonErased, seen!.partTextsErased].map((m) => m !== null)).toEqual(marks);
+    const draft = await withOrg(ctxFor(fx, 'owner'), draftOf, { isolationLevel: 'RepeatableRead' });
+    const printed = draft.stages['in-processing'].decisions.get('Q-IP-04')!;
+    expect([printed.reasonErased, printed.partTextsErased].map((m) => m !== null)).toEqual(marks);
+  });
+  it('FR-REV-08: two texts erased on two days are each shown with their own', async () => {
+    const view = await saved(body(CONCERN));
+    // The database sets the time of a real one, so a table of this transaction's own stands in for it. The application's role may make none.
+    const draft = await testDb.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.current_org_id', ${fx.org.id}, true)`;
+      await tx.$executeRaw`CREATE TEMP TABLE tombstones (LIKE public.tombstones) ON COMMIT DROP`;
+      for (const [field, at] of [['reason', '2026-12-01T10:00:00Z'], ['partTexts', '2026-12-20T10:00:00Z']]) {
+        await tx.$executeRaw`INSERT INTO tombstones ("id", "orgId", "targetTable", "targetId", "field", "digest", "erasureCode", "instructionReference", "at")
+          VALUES (${randomUUID()}, ${fx.org.id}, 'decision_versions', ${view.id}, ${field}, ${'a'.repeat(64)}, 'ER-1', 'INSTR-1', ${at}::timestamptz)`;
+      }
+      return draftOf(tx as unknown as TenantTx);
+    });
+    const printed = draft.stages['in-processing'].decisions.get('Q-IP-04')!;
+    expect([printed.reasonErased, printed.partTextsErased]).toEqual([{ erasedOn: '2026-12-01' }, { erasedOn: '2026-12-20' }]);
   });
   it('a missing part never blocks a save and is not filled in', async () => {
     let base: number | null = null;
