@@ -296,6 +296,10 @@
     "a04f64406291d05a": {
       "status": "not-run",
       "reason": "troubleshooting.md section 6, Fix 3, printing the schema the database has (db pull --print): not run on the host. On the build machine, on 2026-12-29, the same compose line ran with this repository's docker-compose.prod.yml, a scratch .env, a project name of its own and a local build of the migrator stage, on a throwaway Postgres with all 43 migrations: exit 0 and 36 models printed. Without --print it exits 1, because the image's user cannot write prisma/schema.prisma."
+    },
+    "aaed7c1020db5325": {
+      "status": "not-run",
+      "reason": "deployment.md 8.1, the browser cases that read RELEASE_CANDIDATE: not run in exactly this form. On the build machine, on 2026-12-29, the same five spec files ran with RELEASE_CANDIDATE=1, CI=1, one worker and no retries against a production build of version 0.14.0 and a local database, with installed Chrome (E2E_BROWSER_CHANNEL=chrome) in place of Playwright's own Chromium: 66 passed in 6.0 minutes."
     }
   }
 }

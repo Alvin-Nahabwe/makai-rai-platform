@@ -1192,6 +1192,34 @@ A run that refuses a tag (not a plain `vX.Y.Z`, not equal to `package.json`, not
 `main`, or already released) has built and published nothing. Correct the cause,
 usually a version that was not raised, and tag the corrected version.
 
+**The release cases.** The run repeats every unit and integration test on the tagged commit with
+`RELEASE_CANDIDATE=1` (the `candidate` job), and builds nothing when one fails. A failing release case
+names something the release still lacks. Supply it, or, where the owner accepts shipping without it,
+add a waiver entry the owner records for this release in `docs/releases/release-waivers.json`; both
+change the commit, so the corrected version is a new tag. When a test failed for a reason outside the
+code, such as a download that timed out, run the failed jobs of the same run again:
+`gh run rerun "$ID" --failed -R <owner>/<repo>`.
+
+A failure after the tag costs a version number, so run the same cases before step 2, on the commit to
+be tagged. First run `node scripts/release/claims-markers.mjs`; if `docs/releases/claims-markers.md`
+changed, commit it and merge it, and use that commit. Then the unit cases, with the test database up
+(`CONTRIBUTING.md:11-23`) and `pdftotext` installed:
+
+```bash
+RELEASE_CANDIDATE=1 npx vitest run
+```
+
+Then the browser cases that read the same variable, which no workflow runs. They need the end-to-end
+database and variables of `CONTRIBUTING.md` and a production build (`npm run build`):
+
+```bash
+CI=1 RELEASE_CANDIDATE=1 npx playwright test --project=chromium --workers=1 e2e/claims-crawl.spec.ts e2e/shell-checks.spec.ts e2e/findings.spec.ts e2e/fup-screens.spec.ts e2e/evidence-block.spec.ts
+```
+
+Not run on the host; both run on a workstation. On the build machine on 29 December 2026 the second
+command ran on version 0.14.0 with installed Chrome (`E2E_BROWSER_CHANNEL=chrome`): 66 passed in six
+minutes.
+
 **After the tag, before the deploy: the image scan.** Start it from the owner's own machine and
 wait for the run:
 
@@ -1218,9 +1246,8 @@ its dead-man check alerts. A secret fails only a run started with `scanners=vuln
 owner deploys with one, no daily run fails or alerts for it.
 
 **Before the v0.6.1 tag.** No v0.6.1 tag before the pull request that publishes version 2 of the
-legal texts is merged. CI does not run the release-candidate cases (`.github/workflows/ci.yml:241`
-runs `npx vitest run` without `RELEASE_CANDIDATE`), and `.github/workflows/release.yml` runs no
-tests on a tag. So the tag gate is the unit run. Whoever prepares the release may run it, on a
+legal texts is merged. At v0.6.1 no workflow ran the release-candidate cases, so the tag gate was the
+unit run. Whoever prepares the release may run it, on a
 checkout of the commit to be tagged; the owner tags (8.1 step 2).
 
 First regenerate the list of claims markers with `node scripts/release/claims-markers.mjs`. The
@@ -1232,11 +1259,7 @@ be tagged.
 Run it with the test database
 up, migrated and provisioned (`CONTRIBUTING.md:11-23`)
 and `pdftotext` installed (CI's unit job installs `poppler-utils`, `.github/workflows/ci.yml:224`),
-and see it pass first:
-
-```bash
-RELEASE_CANDIDATE=1 npx vitest run
-```
+and see it pass first: `RELEASE_CANDIDATE=1 npx vitest run`.
 
 If any test fails, do not tag. A failing release-candidate case names something the release still
 lacks. Clear it by supplying what is missing or, where the owner accepts shipping without it, by a
@@ -1260,10 +1283,6 @@ rollback of v0.6.2 returns to v0.6.0 (9.1), whose nginx image holds the same unf
 (D-339), and a return deploy after 9.6's emergency stop is to v0.6.2 or later. The tag gate is the
 same command. The walk is deferred again, by a waiver entry for 0.6.2 with the owner's words
 (register D-301); the entries for 0.6.0 and 0.6.1 waive nothing in it.
-
-Some end-to-end cases also read `RELEASE_CANDIDATE` (`e2e/claims-crawl.spec.ts:53,719`). No job
-runs them and no command for them has been rehearsed, so they are not part of the gate yet
-(register D-308).
 
 ### 8.2 Pre-check
 

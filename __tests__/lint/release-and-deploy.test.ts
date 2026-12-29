@@ -499,7 +499,38 @@ describe('release.yml', () => {
       gate.steps.filter((s) => /\bdocker\b/.test(s.run) || s.uses?.startsWith('docker/')),
       'the gate builds and pushes nothing',
     ).toEqual([]);
-    expect(w.jobs.map((j) => j.id).sort(), 'two jobs: the gate and the release').toEqual(['gate', 'release']);
+    expect(w.jobs.map((j) => j.id).sort(), 'three jobs: the gate, the release cases and the release').toEqual(['candidate', 'gate', 'release']);
+  });
+
+  it('release publishes nothing when a test fails on the tagged commit with the release cases on', () => {
+    const w = load();
+    const candidate = jobOf(w, 'candidate');
+    // A job with no `if:` runs only when every job it needs succeeded, so a failed shard stops the release.
+    expect(jobOf(w, 'release').needs).toEqual(['gate', 'candidate']);
+    expect(candidate.needs).toEqual(['gate']);
+    const jobs = jobsOf(loadDoc(RELEASE)) as Record<string, Doc>;
+    for (const id of ['candidate', 'release']) expect('if' in jobs[id], `${id} has no condition of its own`).toBe(false);
+    expect(jobs.candidate['continue-on-error']).toBeUndefined();
+    expect(jobs.candidate.permissions, 'it can write nothing').toEqual({ contents: 'read' });
+
+    const steps = jobs.candidate.steps as { name: string; run?: string; env?: Record<string, string>; 'continue-on-error'?: unknown }[];
+    expect(steps.every((s) => s['continue-on-error'] === undefined)).toBe(true);
+    const tests = steps.filter((s) => /\bvitest\b/.test(s.run ?? ''));
+    expect(tests).toHaveLength(1);
+
+    // The same tests, database and shards as CI's unit job: the switch is the one difference.
+    const unit = jobsOf(loadDoc(`${WORKFLOWS_DIR}/ci.yml`)).unit as Doc & { steps: typeof steps };
+    for (const key of ['strategy', 'services', 'env', 'timeout-minutes']) expect(jobs.candidate[key], key).toEqual(unit[key]);
+    const names = (list: typeof steps) => list.map((s) => s.name);
+    expect(names(steps)).toEqual(names(unit.steps));
+    const own = ['Checkout', tests[0].name];
+    expect(steps.filter((s) => !own.includes(s.name))).toEqual(unit.steps.filter((s) => !own.includes(s.name)));
+    // This file keeps expressions out of its scripts, so the shard reaches the command as a variable.
+    const { RELEASE_CANDIDATE, SHARD, ...rest } = tests[0].env ?? {};
+    const inCi = unit.steps.find((s) => s.name === tests[0].name);
+    expect(RELEASE_CANDIDATE).toBe('1');
+    expect(rest).toEqual(inCi?.env);
+    expect(tests[0].run?.replace('"$SHARD"', SHARD)).toBe(inCi?.run);
   });
 
   it('only the release job can write packages and contents, bar the one named exception (P1)', () => {
