@@ -160,7 +160,8 @@ export interface QuestionSetProposal {
 export interface ContentDescriptions {
   platform: string | null;
   stages: ReadonlyArray<{ stage: Stage; label: string | null; description: string | null }>;
-  modules: ReadonlyArray<{ id: string; title: string; description: string | null }>;
+  /** `momentsOfBias` is as the file has it, or null. */
+  modules: ReadonlyArray<{ id: string; title: string; description: string | null; momentsOfBias: unknown }>;
 }
 export interface LoadedContent {
   semver: ContentSemver;

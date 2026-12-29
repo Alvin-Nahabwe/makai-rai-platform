@@ -131,7 +131,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
         references: (a.references ?? []).map((r) => ({ citation: r.citation, doi: r.doi ?? null, url: r.url ?? null, relevance: r.relevance ?? null })),
       })),
       stages: stages.map(({ stage, label, description }) => ({ stage, label, description })),
-      modules: modules.map(({ id, title, description }) => ({ id, title, description })),
+      modules: modules.map(({ id, title, description, momentsOfBias }) => ({ id, title, description, momentsOfBias })),
     };
   }
   if (isStage(batch)) {
