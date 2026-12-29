@@ -284,7 +284,7 @@ No page reads this value. The same words are the definition of the platform's na
   - 5.3.0: A structured assessment for evaluating AI systems across the development lifecycle against established responsible AI principles.
   - 5.4.0: A place where your team records its decisions about each AI system, tracks what is open and makes documents.
 
-The group `other-content` holds this description. It also holds the names and descriptions of the stages; the principle, description, context, introduced, exposed, mitigated and references of each risk area; the title, description and kinds of bias of each module; the kind, options, condition and principle of each question; and the list of stages that a project sees. The modules, conditions, principles and that list are the same as in 5.3.0.
+The group `other-content` holds this description. It also holds the names and descriptions of the stages; the principle, description, context, introduced, exposed, mitigated and references of each risk area; the title, description and kinds of bias of each module; the module, kind, options, condition and principle of each question; the order of the questions and of the controls; and the list of stages that apply to a project. Of these, the modules, the kinds, conditions and principles of the questions, both orders and the list of stages are the same as in 5.3.0.
 
 **On no page:** the description of the platform, the names and descriptions of the stages, the description and kinds of bias of a module, the principle of a question, and what a risk area says under introduced, exposed and mitigated.
 
@@ -341,10 +341,10 @@ The group `other-content` holds this description. It also holds the names and de
 
 You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
 
-**To be signed in the group `other-content`:** the three stage descriptions and the description of the platform in this file. The ninth group is new in 5.4.0. It holds everything that the other eight leave out, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
+**To be signed in the group `other-content`:** the three stage descriptions and the description of the platform in this file. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
 
 | Group | Code (hash) |
 |---|---|
 | `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `e80360edeb42b80b13cb9a7c7698b50289a23688cea87042e94e311adc610e9e` |
+| `other-content` | `0d806c560ca50d59d986140e0b5e9ab26bc11573cb56b9848120ee0fd27bcf21` |

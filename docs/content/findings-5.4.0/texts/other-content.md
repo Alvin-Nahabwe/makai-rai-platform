@@ -1,4 +1,4 @@
-# What the other signatures do not cover, content 5.4.0
+# The ninth group: everything else that a page or a rule reads, content 5.4.0
 
 The names of the risk areas and the texts of their controls are signed with the risk mapping. No page shows the texts marked "not on a page".
 
@@ -32,9 +32,11 @@ The names of the risk areas and the texts of their controls are signed with the 
 | Module post-govern-engage: description (not on a page) | Assess accountability structures, user engagement, and ongoing governance practices. |
 | Module post-govern-engage: kinds of bias (not on a page) | Emergent bias; Feedback loop bias; Exclusion bias |
 
-## Which stages a project sees
+## Which stages apply to a project
 
-| When the project says it is at | It sees |
+A project sees all three stages. A stage that does not apply yet says so. A project that has not said where it stands has all three.
+
+| When the project says it is at | These apply |
 |---|---|
 | concept | pre-processing |
 | development | pre-processing, in-processing |
@@ -48,75 +50,81 @@ Suggested controls are shown.
 
 The kind is a code. `likert-5` asks for one of four answers, `checklist` adds options to tick, and `gate` decides whether other questions are asked.
 
-| Question | Kind | Asked | Principle (not on a page) | Options |
-|---|---|---|---|---|
-| Q-PP-01 | likert-5 | always | Proportionality & Do Not Harm | (none) |
-| Q-PP-02 | likert-5 | always | Proportionality & Do Not Harm | (none) |
-| Q-PP-03 | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-PP-04 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-05 | likert-5 | always | Proportionality & Do Not Harm | (none) |
-| Q-PP-24 | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-PP-07 | likert-5 | always | Sustainability | (none) |
-| Q-PP-08 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PP-09 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-11 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-12 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-GATE-SENSITIVE | gate | always | Transparency & Explainability | (none) |
-| Q-PP-13 | likert-5 | unless Q-PP-GATE-SENSITIVE is answered No | Transparency & Explainability | (none) |
-| Q-PP-14 | likert-5 | unless Q-PP-GATE-SENSITIVE is answered No | Safety & Security | (none) |
-| Q-PP-16 | checklist | always | Proportionality & Do Not Harm | Missing data analysis; Outlier detection; Duplicate detection; Class imbalance analysis; Correlation matrix analysis; Distribution analysis across subgroups; Data lineage/provenance tracking; Temporal consistency checks |
-| Q-PP-17 | checklist | always | Fairness & Non-discrimination | Historical bias; Population bias; Sampling/generalization bias; Labeling bias; Survey bias; Survivorship bias; Measurement bias; Exclusion bias |
-| Q-PP-18 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-19 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-20 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PP-21 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PP-22 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PP-23 | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-IP-01 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-IP-02 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-IP-03 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-IP-04 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-IP-06 | checklist | always | Fairness & Non-discrimination | Share predicted positive, compared by group (statistical parity); Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity); Precision, compared by group (predictive parity); False positive rate, compared by group (false positive error rate balance); False negative rate, compared by group (false negative error rate balance); Accuracy, compared by group (overall accuracy equality); Ratio of false negatives to false positives, compared by group (treatment equality); How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality); What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group); Quality of transcribed, translated or generated output, compared by group, such as word error rate |
-| Q-IP-07 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-IP-08 | likert-5 | always | Safety & Security | (none) |
-| Q-IP-16 | likert-5 | always | Proportionality & Do Not Harm | (none) |
-| Q-IP-17 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-IP-18 | likert-5 | always | Safety & Security | (none) |
-| Q-IP-09 | likert-5 | always | Proportionality & Do Not Harm | (none) |
-| Q-IP-10 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-IP-11 | likert-5 | always | Safety & Security | (none) |
-| Q-IP-12 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-IP-13 | checklist | always | Reproducibility & Accountability | Cross-validation (k-fold); Bootstrapping; Nested cross-validation; Learning curves analysis; Calibration analysis; Error analysis by subgroup; Sensitivity/perturbation analysis; AUC-ROC curve analysis |
-| Q-IP-14 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-IP-15 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-IP-19 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-IP-20 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-IP-21 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-IP-22 | likert-5 | always | Safety & Security | (none) |
-| Q-IP-24 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-01 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-02 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-03 | likert-5 | always | Awareness & Literacy | (none) |
-| Q-PO-04 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-05 | likert-5 | always | Safety & Security | (none) |
-| Q-PO-06 | likert-5 | always | Awareness & Literacy | (none) |
-| Q-PO-07 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PO-16 | likert-5 | always | Safety & Security | (none) |
-| Q-PO-17 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PO-18 | likert-5 | always | Safety & Security | (none) |
-| Q-PO-08 | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-PO-09 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PO-10 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PO-11 | checklist | always | Reproducibility & Accountability | Data governance committee; Ethics review board/process; Audit trail/logging; Version control for models and data; Access control policies; Compliance with national data protection laws; Regular third-party audits; Community advisory board |
-| Q-PO-12 | likert-5 | always | Fairness & Non-discrimination | (none) |
-| Q-PO-13 | likert-5 | always | Sustainability | (none) |
-| Q-PO-14 | likert-5 | always | Safety & Security | (none) |
-| Q-PO-15 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PO-20 | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-PO-21 | likert-5 | always | Awareness & Literacy | (none) |
-| Q-PO-22 | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PO-23 | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-24 | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Question | Module | Kind | Asked | Principle (not on a page) | Options |
+|---|---|---|---|---|---|
+| Q-PP-01 | pre-problem | likert-5 | always | Proportionality & Do Not Harm | (none) |
+| Q-PP-02 | pre-problem | likert-5 | always | Proportionality & Do Not Harm | (none) |
+| Q-PP-03 | pre-problem | likert-5 | always | Multi-stakeholder Collaboration | (none) |
+| Q-PP-04 | pre-problem | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-05 | pre-problem | likert-5 | always | Proportionality & Do Not Harm | (none) |
+| Q-PP-24 | pre-problem | likert-5 | always | Multi-stakeholder Collaboration | (none) |
+| Q-PP-07 | pre-problem | likert-5 | always | Sustainability | (none) |
+| Q-PP-08 | pre-data | likert-5 | always | Transparency & Explainability | (none) |
+| Q-PP-09 | pre-data | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-11 | pre-data | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-12 | pre-data | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-GATE-SENSITIVE | pre-data | gate | always | Transparency & Explainability | (none) |
+| Q-PP-13 | pre-data | likert-5 | unless Q-PP-GATE-SENSITIVE is answered No | Transparency & Explainability | (none) |
+| Q-PP-14 | pre-data | likert-5 | unless Q-PP-GATE-SENSITIVE is answered No | Safety & Security | (none) |
+| Q-PP-16 | pre-data | checklist | always | Proportionality & Do Not Harm | Missing data analysis; Outlier detection; Duplicate detection; Class imbalance analysis; Correlation matrix analysis; Distribution analysis across subgroups; Data lineage/provenance tracking; Temporal consistency checks |
+| Q-PP-17 | pre-data | checklist | always | Fairness & Non-discrimination | Historical bias; Population bias; Sampling/generalization bias; Labeling bias; Survey bias; Survivorship bias; Measurement bias; Exclusion bias |
+| Q-PP-18 | pre-data | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-19 | pre-data | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-20 | pre-data | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PP-21 | pre-data | likert-5 | always | Transparency & Explainability | (none) |
+| Q-PP-22 | pre-data | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PP-23 | pre-data | likert-5 | always | Multi-stakeholder Collaboration | (none) |
+| Q-IP-01 | in-model-dev | likert-5 | always | Transparency & Explainability | (none) |
+| Q-IP-02 | in-model-dev | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-IP-03 | in-model-dev | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-IP-04 | in-model-dev | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-IP-06 | in-model-dev | checklist | always | Fairness & Non-discrimination | Share predicted positive, compared by group (statistical parity); Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity); Precision, compared by group (predictive parity); False positive rate, compared by group (false positive error rate balance); False negative rate, compared by group (false negative error rate balance); Accuracy, compared by group (overall accuracy equality); Ratio of false negatives to false positives, compared by group (treatment equality); How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality); What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group); Quality of transcribed, translated or generated output, compared by group, such as word error rate |
+| Q-IP-07 | in-model-dev | likert-5 | always | Transparency & Explainability | (none) |
+| Q-IP-08 | in-model-dev | likert-5 | always | Safety & Security | (none) |
+| Q-IP-16 | in-model-dev | likert-5 | always | Proportionality & Do Not Harm | (none) |
+| Q-IP-17 | in-model-dev | likert-5 | always | Transparency & Explainability | (none) |
+| Q-IP-18 | in-model-dev | likert-5 | always | Safety & Security | (none) |
+| Q-IP-09 | in-eval-fairness | likert-5 | always | Proportionality & Do Not Harm | (none) |
+| Q-IP-10 | in-eval-fairness | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-IP-11 | in-eval-fairness | likert-5 | always | Safety & Security | (none) |
+| Q-IP-12 | in-eval-fairness | likert-5 | always | Transparency & Explainability | (none) |
+| Q-IP-13 | in-eval-fairness | checklist | always | Reproducibility & Accountability | Cross-validation (k-fold); Bootstrapping; Nested cross-validation; Learning curves analysis; Calibration analysis; Error analysis by subgroup; Sensitivity/perturbation analysis; AUC-ROC curve analysis |
+| Q-IP-14 | in-eval-fairness | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-IP-15 | in-eval-fairness | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-IP-19 | in-eval-fairness | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-IP-20 | in-eval-fairness | likert-5 | always | Transparency & Explainability | (none) |
+| Q-IP-21 | in-eval-fairness | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-IP-22 | in-eval-fairness | likert-5 | always | Safety & Security | (none) |
+| Q-IP-24 | in-eval-fairness | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PO-01 | post-deploy-monitor | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PO-02 | post-deploy-monitor | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PO-03 | post-deploy-monitor | likert-5 | always | Awareness & Literacy | (none) |
+| Q-PO-04 | post-deploy-monitor | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PO-05 | post-deploy-monitor | likert-5 | always | Safety & Security | (none) |
+| Q-PO-06 | post-deploy-monitor | likert-5 | always | Awareness & Literacy | (none) |
+| Q-PO-07 | post-deploy-monitor | likert-5 | always | Transparency & Explainability | (none) |
+| Q-PO-16 | post-deploy-monitor | likert-5 | always | Safety & Security | (none) |
+| Q-PO-17 | post-deploy-monitor | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PO-18 | post-deploy-monitor | likert-5 | always | Safety & Security | (none) |
+| Q-PO-08 | post-govern-engage | likert-5 | always | Multi-stakeholder Collaboration | (none) |
+| Q-PO-09 | post-govern-engage | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PO-10 | post-govern-engage | likert-5 | always | Transparency & Explainability | (none) |
+| Q-PO-11 | post-govern-engage | checklist | always | Reproducibility & Accountability | Data governance committee; Ethics review board/process; Audit trail/logging; Version control for models and data; Access control policies; Compliance with national data protection laws; Regular third-party audits; Community advisory board |
+| Q-PO-12 | post-govern-engage | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PO-13 | post-govern-engage | likert-5 | always | Sustainability | (none) |
+| Q-PO-14 | post-govern-engage | likert-5 | always | Safety & Security | (none) |
+| Q-PO-15 | post-govern-engage | likert-5 | always | Transparency & Explainability | (none) |
+| Q-PO-20 | post-govern-engage | likert-5 | always | Multi-stakeholder Collaboration | (none) |
+| Q-PO-21 | post-govern-engage | likert-5 | always | Awareness & Literacy | (none) |
+| Q-PO-22 | post-govern-engage | likert-5 | always | Transparency & Explainability | (none) |
+| Q-PO-23 | post-govern-engage | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PO-24 | post-govern-engage | likert-5 | always | Fairness & Non-discrimination | (none) |
+
+The questions are in the order in which the pages show them.
+
+## The order of the controls
+
+C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, C-10, C-11, C-12, C-13, C-14, C-15, C-16, C-17, C-18, C-19, C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28.
 
 ## The risk areas
 
@@ -544,4 +552,4 @@ Stage: post-processing. Principle: Transparency & Explainability.
 | Reference 2: link | https://arxiv.org/abs/1803.09010 |
 | Reference 2: why it is here | Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for. |
 
-Batch `other-content` sha256: `e80360edeb42b80b13cb9a7c7698b50289a23688cea87042e94e311adc610e9e`
+Batch `other-content` sha256: `0d806c560ca50d59d986140e0b5e9ab26bc11573cb56b9848120ee0fd27bcf21`

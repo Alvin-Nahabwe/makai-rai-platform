@@ -603,7 +603,7 @@ Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19
 
 You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
 
-**To be signed in the group `other-content`:** 44 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 9 references. The ninth group is new in 5.4.0. It holds everything that the other eight leave out, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
+**To be signed in the group `other-content`:** 44 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 9 references. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
 
 **Texts that still wait for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We shortened the cautions. We changed one word in PO-03 and left "or notifications" out of Q-PO-22. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
 
@@ -612,4 +612,4 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
 | `post-processing` | `5559865d469531319318894f483ace7ed39724cd4de68b3e12e15f684ffc44a4` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `e80360edeb42b80b13cb9a7c7698b50289a23688cea87042e94e311adc610e9e` |
+| `other-content` | `0d806c560ca50d59d986140e0b5e9ab26bc11573cb56b9848120ee0fd27bcf21` |
