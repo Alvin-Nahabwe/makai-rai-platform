@@ -907,7 +907,7 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         for name in ("C-05_group_counts.csv", "C-05_class_balance.csv", "C-05_reference_comparison.csv"):
             self.assertIn("islands + north", files[name])
         self.assertIn("A gap here can be smaller than the one on the screen", files["C-05_summary.md"])
-        self.assertIn("Not compared with the reference in the files: disability\n", files["C-05_summary.md"])
+        self.assertIn("or because only one group was left: disability\n", files["C-05_summary.md"])
 
         # Where a small group is put together with one that the reference does not have, the joined share would be a false one.
         def many_abroad(_, small):
@@ -919,7 +919,7 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         abroad = self.assert_the_same("C-05", change=many_abroad, few=(1, 5, 9))
         self.assertIn("abroad + islands", abroad["C-05_group_counts.csv"])
         self.assertNotIn("region", abroad["C-05_reference_comparison.csv"])
-        self.assertIn("Not compared with the reference in the files: disability, region\n", abroad["C-05_summary.md"])
+        self.assertIn("or because only one group was left: disability, region\n", abroad["C-05_summary.md"])
         # A cell with nobody in it hides no count, so the crossed table stays and shows who is missing.
         nobody = self.people(0)
         nobody["disability"] = "no"
@@ -936,15 +936,16 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         import pandas as pd
         cell = next("".join(c["source"]) for c in cells_of("C-10") if "C-10_cost.csv" in "".join(c["source"]))
         cost_cell = next("".join(c["source"]) for c in cells_of("C-10") if "original_statistic = " in "".join(c["source"]))
-        before = pd.DataFrame({"g": ["many"] * 50 + ["gone"] * 12 + ["fewer"] * 15 + ["one"] + ["unknown"] * 40 + ["less two"] * 30, "x": np.arange(148.0)})
+        before = pd.DataFrame({"g": ["many"] * 50 + ["gone"] * 12 + ["fewer"] * 15 + ["one"] + ["unknown"] * 40 + ["less two"] * 30 + ["rare"] * 20 + ["a few"] * 5, "x": np.arange(173.0)})
         before.loc[(before.g == "unknown") & (before.index > 80), "x"] = np.nan  # 40 rows, 3 of them with a value
-        before.loc[before.index[-1], "x"] = np.nan
+        before.loc[147, "x"] = np.nan
         after = before[(before.g != "gone") & ~((before.g == "fewer") & (before.index % 2 == 0)) & ~before.index.isin([118, 119])]
+        after = after.assign(g=after.g.replace({"rare": "other", "a few": "other"}))  # the notebook merges rare values of a column it is told to
         space = {"pd": pd, "df": before, "final": after, "released": before, "STATISTIC_GROUP": "g", "STATISTIC_COLUMN": "x", "QUASI_IDENTIFIERS": ["g"]}
         with contextlib.redirect_stdout(io.StringIO()):
             exec(cost_cell, space)
             exec(cell[cell.index("# An average of a few people"):cell.index("# Counts only")], space)
-        self.assertEqual(list(space["file_cost"].index), ["gone", "many"])  # a group that is gone altogether hides no small count; "less two" lost two people, whose average the two others give
+        self.assertEqual(list(space["file_cost"].index), ["gone", "many", "other", "rare"])  # a group that is gone altogether hides no small count; "less two" lost two people, whose average the two others give
 
     def test_c13(self):
         self.need("sklearn", "fairlearn", "matplotlib")
@@ -989,6 +990,23 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         cells = {i: "".join(c["source"]) for i, c in enumerate(cells_of("C-16"))}
         imports, adapt = next(s for s in cells.values() if "def put_together(" in s), next(s for s in cells.values() if s.startswith("# ADAPT HERE"))
         steps = [next(s for s in cells.values() if mark in s) for mark in ("def intervals_by_group(", "def decision_table_of(", "# For the files and the picture")]
+        save = next(s for s in cells.values() if "C-16_decision_table.csv" in s and "write_text(" in s)
+        blanks = dict.fromkeys(("DESIGN_WE_CHOSE", "WHO_THIS_SERVES_WORST", "DATA_WE_WILL_COLLECT", "LEAKAGE_SOURCES_WE_NAMED", "WHO_DECIDED"), "")
+
+        def files_saved(space, shares_a_key):
+            space.update(blanks, GROUPS=["a", "b"], PACKAGES=[], DATA_SHA256_USED={}, leakage=pd.Series({"rows that share a key": shares_a_key, "macro F1": .5}),
+                         curve=pd.DataFrame({"training articles from it": [30], "separate model macro F1": [.5], "pooled model macro F1": [.5]}))
+            here = os.getcwd()
+            with contextlib.redirect_stdout(io.StringIO()), tempfile.TemporaryDirectory() as folder:
+                os.chdir(folder)
+                try:
+                    exec(steps[2][steps[2].index("# For the files and the picture"):], space)
+                    exec(save, space)
+                finally:
+                    os.chdir(here)
+                    matplotlib.pyplot.close("all")
+                return {f.name: f.read_bytes() for f in (Path(folder) / "evidence").iterdir()}
+
         for in_test in (True, False):  # the small group is small in the test part, or in the part for development
             saved = []
             for small in range(1, 10):
@@ -1009,11 +1027,19 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
                                  curve=pd.DataFrame({"training articles from it": [small], "separate model macro F1": [.5], "pooled model macro F1": [.5]}), leakage=pd.Series({"rows": small}))
                     for step in steps:
                         exec(step[step.index("# For the files and the picture"):] if "# For the files and the picture" in step else step, space)
-                saved.append("".join(space[name].to_csv() for name in ("file_intervals", "file_decisions", "file_curve", "file_leakage")))
+                saved.append(files_saved(space, small))
                 self.assertIn("islands", set(space["intervals"].group))  # the screen shows every group
-            self.assertIn("islands + north", saved[0])
-            self.assertIn("Not saved", saved[0])
-            self.assertTrue(all(s == saved[0] for s in saved))
+            for files in saved:
+                self.assertEqual([name for name in files if files[name] != saved[0][name]], [])
+            words = saved[0]["C-16_summary.md"].decode()
+            self.assertIn("islands + north", words)
+            self.assertIn("Not saved: islands is put together with others in the files, because a group has fewer than 10 rows", words)
+            self.assertIn("can be the opposite of the reading for a small group in it", words)
+        # The smallest group is large enough here, and four of its rows share a key.
+        space["smallest_group"] = "south"
+        self.assertIn("south", set(space["put_together"](table[space["GROUP_COLUMN"]], split)))
+        self.assertIn("rows that share a key,fewer than 10", files_saved(space, 4)["C-16_leakage_check.csv"].decode())
+        self.assertIn("rows that share a key,12.0", files_saved(space, 12)["C-16_leakage_check.csv"].decode())
 
     def test_c21(self):
         self.need("sklearn", "scipy", "fairlearn", "matplotlib")
