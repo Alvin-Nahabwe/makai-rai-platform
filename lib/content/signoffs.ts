@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { questionsInStage } from '@/lib/content/loader';
+import { isEarlier } from '@/lib/content/semver';
 import type { AnswerKey, AnswerPart, AskedOtherwise, ContentDescriptions, DocumentHelpFile, FindingTier, HeldPart, LoadedContent, ReasonCodeEntry } from '@/types/content';
-import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
+import type { FieldMap } from '@/types/documents';
+import { DOCUMENT_TYPES, STAGES, type DocumentType, type Stage } from '@/types/record';
 
 /**
  * What an owner's sign-off covers, and its digest (FR-CNT-02; 10.1.0 step 4). Every version
@@ -17,6 +19,9 @@ import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
  */
 
 export type QuestionSetBatch = `question-set:${Stage}`;
+/** The first content version that has document field maps of its own; the ones before it share `data/fieldmaps/`. */
+export const OWN_FIELD_MAPS_FROM = '5.4.0';
+
 export type SignOffBatch = Stage | 'help-and-reason-codes' | QuestionSetBatch | 'risk-mapping' | 'other-content';
 export type SignOffPayload =
   | {
@@ -48,6 +53,7 @@ export type SignOffPayload =
       questions: Array<{ id: string; moduleId: string; type: string; principle: string; condition: { questionId: string; value: string } | null; options: string[] | null }>;
       stageApplicability: LoadedContent['stageApplicability'];
       controlSuggestionsApproved: boolean;
+      fieldMaps?: Readonly<Record<DocumentType, FieldMap>>;
     };
 
 /** A question-set batch's payload: the one type the sign-off and the rendered tables (`scripts/content/render-tables.ts`) both build. */
@@ -134,6 +140,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
     };
   }
   if (batch === 'other-content') {
+    if (c.fieldMaps === undefined && !isEarlier(c.semver, OWN_FIELD_MAPS_FROM)) throw new Error(`signOffPayload: content ${c.semver} is without its field maps, which this signature covers`);
     if (c.descriptions === undefined) throw new Error('signOffPayload: the content holds no descriptions of its stages and modules');
     const { platform, stages, modules } = c.descriptions;
     return {
@@ -154,6 +161,8 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
         options: q.options === undefined ? null : [...q.options],
       })),
       stageApplicability: c.stageApplicability, controlSuggestionsApproved: c.controlSuggestionsApproved,
+      // What each document prints, under which label and in which order.
+      ...(c.fieldMaps !== undefined && { fieldMaps: c.fieldMaps }),
     };
   }
   if (isStage(batch)) {

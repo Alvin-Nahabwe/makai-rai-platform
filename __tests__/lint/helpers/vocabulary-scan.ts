@@ -343,7 +343,7 @@ function scan(files: string[], texts: (f: string) => TextUnit[]): ScopeResult {
 }
 
 export const scopeCopyModules = () => scan(filesMatching(/^lib\/(?:.*\/)?copy\.ts$/), (f) => tsLiterals(f, read(f)));
-export const scopeFieldMaps = () => scan(filesMatching(/^data\/fieldmaps\/[^/]+\.json$/), (f) => fieldMapTexts(f, read(f)));
+export const scopeFieldMaps = () => scan(filesMatching(/^data\/(?:content\/[^/]+\/)?fieldmaps\/[^/]+\.json$/), (f) => fieldMapTexts(f, read(f)));
 export const scopeEmail = () => scan(
   ['lib/email/templates.ts', ...filesMatching(/^lib\/email\/templates\/[^/]+\.ts$/), 'ops/host/break-glass-notice.txt'],
   (f) => f.endsWith('.txt') ? textBlocks(read(f), false).map((b) => ({ text: b.text, where: (i: number) => `${f}:${b.lineAt(i)}` })) : tsLiterals(f, read(f)),

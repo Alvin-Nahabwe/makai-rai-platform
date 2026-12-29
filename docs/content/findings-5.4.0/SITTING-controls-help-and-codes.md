@@ -341,10 +341,10 @@ The group `other-content` holds this description. It also holds the names and de
 
 You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
 
-**To be signed in the group `other-content`:** the three stage descriptions and the description of the platform in this file. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
+**To be signed in the group `other-content`:** the three stage descriptions and the description of the platform in this file. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, and what each of the three documents prints under which label, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
 
 | Group | Code (hash) |
 |---|---|
 | `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `0d806c560ca50d59d986140e0b5e9ab26bc11573cb56b9848120ee0fd27bcf21` |
+| `other-content` | `5aed0aa4171e4ee81871a8d92c8c85aa763b0195a581c377919d9086145fda42` |

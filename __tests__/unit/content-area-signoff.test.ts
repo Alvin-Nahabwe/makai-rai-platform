@@ -5,6 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload } from '@/lib/content/signoffs';
 import { checkBlankTexts, validateContentVersion } from '@/lib/content/validate';
+import { hashFieldMaps } from '@/lib/content/fieldMapHash';
+import { withFieldMaps } from '@/lib/documents/fieldMaps';
 import { renderTextTables } from '@/scripts/content/render-tables';
 import { buildRecord } from '@/scripts/content/sign-off';
 import { STAGES } from '@/types/record';
@@ -24,7 +26,8 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 const json = (p: string): Json => JSON.parse(readFileSync(p, 'utf8'));
 const write = (p: string, v: unknown) => writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`);
-const load = (dir: string, semver = '5.4.0') => buildLoadedContent(semver as never, (f) => readFileSync(join(dir, f)));
+const MAPS = join(process.cwd(), 'data', 'fieldmaps');
+const load = (dir: string, semver = '5.4.0') => withFieldMaps(buildLoadedContent(semver as never, (f) => readFileSync(join(dir, f))), (t) => readFileSync(join(MAPS, `${t}.json`)));
 type Files = { areas: Json; bank: Json; config: Json };
 const FILE = { areas: 'assessmentAreas.json', bank: 'questionBank.json', config: 'projectConfig.json' } as const;
 
@@ -32,9 +35,10 @@ function copy(edit: (f: Files) => void = () => {}, batches: readonly string[] = 
   const root = mkdtempSync(join(tmpdir(), 'cnt-areas-'));
   roots.push(root);
   for (const v of EARLIER) symlinkSync(join(REAL, v), join(root, v));
-  write(join(root, 'index.json'), { running: '5.3.0', versions: [...EARLIER, '5.4.0'] });
+  write(join(root, 'index.json'), { running: '5.3.0', versions: [...EARLIER, '5.4.0'], fieldMaps: { '5.4.0': hashFieldMaps((t) => readFileSync(join(MAPS, `${t}.json`))) } });
   const dir = join(root, '5.4.0');
   cpSync(join(REAL, '5.3.0'), dir, { recursive: true });
+  cpSync(MAPS, join(dir, 'fieldmaps'), { recursive: true });
   change(dir, (f) => { f.areas.meta.version = '5.4.0'; f.bank.meta.version = '5.4.0'; edit(f); });
   const c = load(dir);
   write(join(dir, 'signoffs.json'), { records: batches.map((batch) => {
@@ -97,8 +101,9 @@ describe('FR-CNT-02: what no other batch holds is signed from 5.4.0 on', () => {
   it('every kind of value in the files is signed, except the ones named here', () => {
     const dir = copy();
     const raw = new Map(['assessmentAreas.json', 'questionBank.json', 'projectConfig.json', 'documentHelp.json', 'reasonCodes.json'].map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+    const { fieldMaps } = load(dir);
     const hashes = (over: string, text: string) => {
-      const c = buildLoadedContent('5.4.0' as never, (f) => Buffer.from(f === over ? text : raw.get(f)!));
+      const c = { ...buildLoadedContent('5.4.0' as never, (f) => Buffer.from(f === over ? text : raw.get(f)!)), fieldMaps };
       return SIGNED.map((b) => signOffHash(signOffPayload(c, b))).join();
     };
     const base = hashes('', '');

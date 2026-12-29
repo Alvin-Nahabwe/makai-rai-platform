@@ -6,6 +6,7 @@ import { CHOICE_FIELDS, HELD_FIELDS, PARTS_OF_KIND, PART_FIELDS, checkAnswerPart
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload } from '@/lib/content/signoffs';
 import { validateContentVersion } from '@/lib/content/validate';
+import { withFieldMaps } from '@/lib/documents/fieldMaps';
 import { renderTextTables } from '@/scripts/content/render-tables';
 import type { AnswerPart, LoadedContent, LoadedQuestion } from '@/types/content';
 import type { Stage } from '@/types/record';
@@ -16,7 +17,10 @@ const VERSION = '5.4.0';
 const STAGES: readonly Stage[] = ['pre-processing', 'in-processing', 'post-processing'];
 type Json = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any -- the content is edited as plain JSON
 /** The committed content itself: the test setup points `loadContent` at the fixtures. */
-const load = (semver: string): LoadedContent => buildLoadedContent(semver, (f) => readFileSync(join('data', 'content', semver, f)));
+const load = (semver: string): LoadedContent => {
+  const c = buildLoadedContent(semver, (f) => readFileSync(join('data', 'content', semver, f)));
+  return semver === VERSION ? withFieldMaps(c, (t) => readFileSync(join('data', 'content', semver, 'fieldmaps', `${t}.json`))) : c;
+};
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 

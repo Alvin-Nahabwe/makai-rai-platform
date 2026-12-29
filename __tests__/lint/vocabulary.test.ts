@@ -14,7 +14,7 @@ import {
  * `data/vocabulary.json` whose class is `phrase` may not appear in:
  *   (1) `lib/**\/copy.ts` string and template literals, except inside `verbatim('legal-text' | 'giz-credit', …)`;
  *   (2) the running content bundle's rendered fields (`data/content/<running>/`), signed and unsigned;
- *   (3) `data/fieldmaps/*.json` `label` and `section`;
+ *   (3) `data/fieldmaps/*.json` and `data/content/<version>/fieldmaps/*.json` `label` and `section`;
  *   (4) `lib/email/templates.ts`, `lib/email/templates/*.ts` literals and `ops/host/break-glass-notice.txt`;
  *   (5) `public/templates/*.html` text nodes (report-only);
  *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only).
@@ -440,7 +440,8 @@ describe('the vocabulary lint, on the repository', () => {
     console.log(`vocabulary lint: copy modules ${copy.files.length} files / ${copy.strings} strings, field maps ${fieldMaps.files.length} / ${fieldMaps.strings}, email ${email.files.length} / ${email.strings}`);
     expect(copy.files).toEqual(expect.arrayContaining(['lib/decision/copy.ts', 'lib/documents/copy.ts', 'lib/evidence/copy.ts', 'lib/followup/copy.ts']));
     expect(copy.strings).toBeGreaterThanOrEqual(COPY_STRINGS_FLOOR);
-    expect(fieldMaps.files).toEqual(['data/fieldmaps/data_card.json', 'data/fieldmaps/mitigation_plan.json', 'data/fieldmaps/model_card.json']);
+    expect(fieldMaps.files).toEqual(['data/content/5.4.0/fieldmaps/data_card.json', 'data/content/5.4.0/fieldmaps/mitigation_plan.json', 'data/content/5.4.0/fieldmaps/model_card.json',
+      'data/fieldmaps/data_card.json', 'data/fieldmaps/mitigation_plan.json', 'data/fieldmaps/model_card.json']);
     expect(fieldMaps.strings).toBeGreaterThanOrEqual(FIELD_MAP_STRINGS_FLOOR);
     expect(email.files).toEqual(expect.arrayContaining(['lib/email/templates.ts', 'ops/host/break-glass-notice.txt']));
     expect(email.files.filter((f) => f.startsWith('lib/email/templates/')).length).toBeGreaterThanOrEqual(6);

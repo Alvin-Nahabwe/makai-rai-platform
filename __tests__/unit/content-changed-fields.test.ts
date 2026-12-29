@@ -6,6 +6,7 @@ import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload } from '@/lib/content/signoffs';
 import { checkChanges } from '@/lib/content/changeRules';
 import { validateContentVersion } from '@/lib/content/validate';
+import { withFieldMaps } from '@/lib/documents/fieldMaps';
 import { renderTextTables } from '@/scripts/content/render-tables';
 
 /**
@@ -186,7 +187,7 @@ describe('controlsNotSuggested in the content check', () => {
 });
 
 describe('the three fields are signed and printed', () => {
-  const load = (dir: string) => buildLoadedContent('5.4.0' as never, (f) => readFileSync(join(dir, f)));
+  const load = (dir: string) => withFieldMaps(buildLoadedContent('5.4.0' as never, (f) => readFileSync(join(dir, f))), (t) => readFileSync(join('data', 'fieldmaps', `${t}.json`)));
   const asked = [{ in: ['5.2.1', '5.3.0'], answers: ['done'], changed: ['text', 'answerPrompts.not_yet'] }, { in: ['5.0.0'], changed: ['answerLabels.done'] }];
   const plain = load(copy({}));
   const c = load(copy({ [Q]: set({ askedOtherwise: asked, controlsNotSuggested: ['C-03'] }), [CHECKLIST]: (q) => { q.optionsBefore = { [q.options[0]]: ['An older name'] }; } }));

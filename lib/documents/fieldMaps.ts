@@ -92,7 +92,7 @@ export function parseFieldMap(json: unknown, content: LoadedContent): FieldMap {
 }
 
 /** The parsed file of a document type, checked against the content of the version it belongs to. */
-function mapOf(type: DocumentType, bytes: Uint8Array, content: LoadedContent): FieldMap {
+export function fieldMapFrom(type: DocumentType, bytes: Uint8Array, content: LoadedContent): FieldMap {
   const map = parseFieldMap(JSON.parse(Buffer.from(bytes).toString('utf8')), content);
   if (map.documentType !== type) throw new Error(`field map ${type}: the file says ${map.documentType}`);
   return map;
@@ -106,12 +106,23 @@ function mapOf(type: DocumentType, bytes: Uint8Array, content: LoadedContent): F
 export function loadFieldMapOf(type: DocumentType, semver: ContentSemver): FieldMap {
   const content = loadContent(semver);
   const own = ownFieldMaps(semver);
-  if (own === null) return mapOf(type, readFileSync(join(process.cwd(), 'data', 'fieldmaps', `${type}.json`)), content);
+  if (own === null) return fieldMapFrom(type, readFileSync(join(process.cwd(), 'data', 'fieldmaps', `${type}.json`)), content);
   const bytes = new Map(DOCUMENT_TYPES.map((t) => [t, readFieldMapBytes(semver, t)]));
   if (own.hash !== null && hashFieldMaps((t) => bytes.get(t) as Buffer) !== own.hash) {
     throw new Error(`field maps of content ${semver}: the files do not match the hash in index.json`);
   }
-  return mapOf(type, bytes.get(type) as Buffer, content);
+  return fieldMapFrom(type, bytes.get(type) as Buffer, content);
+}
+
+/** `content` with the field maps that `read` gives, each checked against it. */
+export function withFieldMaps(content: LoadedContent, read: (type: DocumentType) => Uint8Array): LoadedContent {
+  return { ...content, fieldMaps: Object.fromEntries(DOCUMENT_TYPES.map((t) => [t, fieldMapFrom(t, read(t), content)])) as Record<DocumentType, FieldMap> };
+}
+
+/** A listed version with its own field maps, where it has them: what the signing tool and its sheets read. */
+export function contentWithFieldMaps(semver: ContentSemver): LoadedContent {
+  const content = loadContent(semver);
+  return ownFieldMaps(semver) === null ? content : withFieldMaps(content, (t) => readFieldMapBytes(semver, t));
 }
 
 /** The running content's map, for what has no seal: the working report and the question page. A document takes `loadFieldMapOf`. */

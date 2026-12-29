@@ -26,12 +26,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
-import { loadContent } from '@/lib/content/loader';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
 import { signsOtherContent } from '@/lib/content/validate';
+import { DOCUMENT_TITLES } from '@/lib/documents/copy';
+import { contentWithFieldMaps } from '@/lib/documents/fieldMaps';
 import { ANSWER_KEYS, type AnswerPart, type LoadedContent, type QuestionText } from '@/types/content';
-import type { Stage } from '@/types/record';
+import type { FieldSource } from '@/types/documents';
+import { DOCUMENT_TYPES, type Stage } from '@/types/record';
 
 import {
   baseQuestions,
@@ -365,6 +367,23 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
   return out;
 }
 
+/** Where a document field takes its text from, in words; every key of the source is said. */
+function sourceWords(s: FieldSource): string {
+  switch (s.kind) {
+    case 'record': return `the answer to ${s.questionId} (${s.parts.join(', ')})`;
+    case 'record_option': return `the option "${s.option}" of ${s.questionId}${s.status === true ? ', with the status of the answer' : ''}`;
+    case 'record_part': return `the part "${s.part}" of the answer to ${s.questionId}`;
+    case 'findings': return [`findings of ${s.stage} (${s.filter})`, ...(s.areas === undefined ? [] : [`areas ${s.areas.join(', ')}`]),
+      ...(s.filter === 'counts' ? [] : [...(s.preface === undefined ? [] : [`before them "${s.preface}"`]), ...(s.noneText === undefined ? [] : [`with none "${s.noneText}"`])])].join('; ');
+    case 'mitigations': return `actions of ${s.stage} (${s.filter})`;
+    case 'accepted_risks': return `accepted risks of ${s.stage}`;
+    case 'project': return `the project form (${s.field})`;
+    case 'typed': return s.structured === undefined ? 'typed when the document is made' : `typed when the document is made (${s.structured})`;
+    case 'meta': return `the record itself (${s.item})`;
+    case 'mapping': return 'the table of which field answers which requirement';
+  }
+}
+
 /** The other-content batch as a sheet: every value of its payload, then its SHA-256. */
 function otherContentTable(c: LoadedContent, version: string): string {
   const p = signOffPayload(c, 'other-content') as Extract<SignOffPayload, { batch: 'other-content' }>;
@@ -398,6 +417,14 @@ function otherContentTable(c: LoadedContent, version: string): string {
         [`Reference ${i + 1}: why it is here`, r.relevance ?? none]]),
     ]);
   }
+  if (p.fieldMaps !== undefined) {
+    lines.push('## What each document prints', '', 'Each row is one field, in the order of the document. Several sources print one after the other.', '');
+    for (const t of DOCUMENT_TYPES) {
+      const m = p.fieldMaps[t];
+      lines.push(`### ${DOCUMENT_TITLES[t]}`, '', `Stage of its own: ${m.homeStage}. Version of the template: ${m.templateVersion}.`, '');
+      table(['Field', 'Section', 'Label', 'Text from', 'Words can be added'], m.fields.map((f) => [f.fieldId, f.section, f.label, f.sources.map(sourceWords).join('. '), f.typedAddition ? 'yes' : 'no']));
+    }
+  }
   return `${lines.join('\n')}\nBatch \`other-content\` sha256: \`${signOffHash(p)}\`\n`;
 }
 
@@ -414,7 +441,7 @@ function loadBank(proposal: QuestionSetProposal, bankPath: string | undefined): 
 if (isMainModule(import.meta.url)) {
   const [mode, proposalPath, outDir, ...rest] = process.argv.slice(2);
   if (mode === 'texts' && proposalPath !== undefined && outDir !== undefined && rest.length === 0) {
-    const tables = renderTextTables(loadContent(proposalPath), proposalPath);
+    const tables = renderTextTables(contentWithFieldMaps(proposalPath), proposalPath);
     mkdirSync(outDir, { recursive: true });
     for (const [name, text] of Object.entries(tables)) {
       const file = path.join(outDir, `${name}.md`);

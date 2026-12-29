@@ -552,4 +552,107 @@ Stage: post-processing. Principle: Transparency & Explainability.
 | Reference 2: link | https://arxiv.org/abs/1803.09010 |
 | Reference 2: why it is here | Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for. |
 
-Batch `other-content` sha256: `0d806c560ca50d59d986140e0b5e9ab26bc11573cb56b9848120ee0fd27bcf21`
+## What each document prints
+
+Each row is one field, in the order of the document. Several sources print one after the other.
+
+### Data card
+
+Stage of its own: pre-processing. Version of the template: 5.1.0.
+
+| Field | Section | Label | Text from | Words can be added |
+|---|---|---|---|---|
+| DC-01 | Motivation | Purpose: why was this dataset created? | the answer to Q-PP-08 (reason) | no |
+| DC-02 | Motivation | Dataset creators, and the project's institution and department | typed when the document is made. the project form (institution). the project form (department) | no |
+| DC-03 | Motivation | Project funding, and who paid for the dataset | the project form (fundingSource) | yes |
+| DC-04 | Composition | What do the instances represent? | the project form (datasetDescription) | yes |
+| DC-05 | Composition | Total instance count | typed when the document is made. the project form (datasetSize) | no |
+| DC-06 | Composition | Data types included | the project form (datasetType) | yes |
+| DC-07 | Composition | Is this a sample or complete collection? How was the sample chosen? | the answer to Q-PP-18 (status, reason) | no |
+| DC-08 | Composition | Target variable / labels | typed when the document is made | no |
+| DC-09 | Composition | What is known about missing data? Which data quality checks does the team report? | the option "Missing data analysis" of Q-PP-16 | yes |
+| DC-10 | Composition | Predefined splits (train/validation/test) | typed when the document is made | no |
+| DC-11 | Collection process | How was the data collected? | the answer to Q-PP-08 (reason, evidence) | no |
+| DC-12 | Collection process | Who collected the data? | typed when the document is made | no |
+| DC-13 | Collection process | Time period | typed when the document is made. the answer to Q-PP-20 (status, reason) | no |
+| DC-14 | Collection process | The project's country, and the places the data covers | the project form (country) | yes |
+| DC-15 | Collection process | Ethics review | typed when the document is made (ethics_approval) | no |
+| DC-16 | Collection process | Informed consent or a recorded waiver | the answer to Q-PP-GATE-SENSITIVE (scope). the answer to Q-PP-13 (status, reason, evidence) | no |
+| DC-35 | Collection process | Personal or sensitive data, and de-identification | the answer to Q-PP-GATE-SENSITIVE (scope). the project form (processesPersonalData). the answer to Q-PP-14 (status, reason) | no |
+| DC-17 | Preprocessing and labelling | What preprocessing or cleaning was applied? | typed when the document is made. the answer to Q-PP-14 (status, reason). the answer to Q-PP-16 (options) | no |
+| DC-18 | Preprocessing and labelling | Is the raw (unprocessed) data available? | typed when the document is made | no |
+| DC-19 | Preprocessing and labelling | How were labels assigned? By whom? | the answer to Q-PP-12 (reason) | no |
+| DC-20 | Preprocessing and labelling | What quality checks were applied to labels? Which bias types does the team report assessing? | the answer to Q-PP-12 (status, evidence). the answer to Q-PP-23 (status, reason, evidence). the option "Labeling bias" of Q-PP-17 | no |
+| DC-21 | Uses and restrictions | What problem is the project's system meant to solve? | the answer to Q-PP-02 (status, reason) | no |
+| DC-22 | Uses and restrictions | Inappropriate uses | typed when the document is made | no |
+| DC-23 | Uses and restrictions | Could the dataset's make-up harm future uses? Which bias checks were run, and what did they show? | the answer to Q-PP-09 (status, reason). the answer to Q-PP-19 (status, reason). the answer to Q-PP-22 (status, reason). the answer to Q-PP-17 (options). findings of pre-processing (all); areas PP-02, PP-03, PP-04, PP-05, PP-07; before them "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found."; with none "No finding is listed here." | yes |
+| DC-24 | Distribution and maintenance | Distribution method | typed when the document is made | no |
+| DC-25 | Distribution and maintenance | Licence | typed when the document is made | no |
+| DC-26 | Distribution and maintenance | Rules for using, sharing, storing and keeping the data | the answer to Q-PP-21 (status, reason, evidence) | no |
+| DC-27 | Distribution and maintenance | Maintainer | typed when the document is made | no |
+| DC-28 | Distribution and maintenance | Update frequency | typed when the document is made | no |
+| DC-29 | Distribution and maintenance | Retention policy and versioning | the answer to Q-PP-21 (reason). the option "Data lineage/provenance tracking" of Q-PP-16 | yes |
+| DC-30 | Distribution and maintenance | Data ownership and benefit-sharing | typed when the document is made | no |
+| DC-31 | Stage record and seal | Does the team keep its own datasheet? Where? | typed when the document is made | no |
+| DC-32 | Stage record and seal | Decisions above were made by | the record itself (deciders) | no |
+| DC-33 | Stage record and seal | Sealed by, seal number and date | the record itself (seals) | no |
+| DC-34 | Stage record and seal | Next review date | typed when the document is made | no |
+
+### Model card
+
+Stage of its own: in-processing. Version of the template: 5.1.0.
+
+| Field | Section | Label | Text from | Words can be added |
+|---|---|---|---|---|
+| MC-01 | Model details | Model name | typed when the document is made | no |
+| MC-02 | Model details | Version | typed when the document is made | no |
+| MC-03 | Model details | Model type | the project form (aiSystemType) | yes |
+| MC-04 | Model details | Architecture | typed when the document is made. the answer to Q-IP-01 (status, reason) | no |
+| MC-05 | Model details | Framework | typed when the document is made | no |
+| MC-06 | Model details | Developer(s) | typed when the document is made | no |
+| MC-07 | Model details | Date | typed when the document is made | no |
+| MC-08 | Model details | Licence | typed when the document is made | no |
+| MC-09 | Intended use | Primary use case | the answer to Q-PP-02 (status, reason) | no |
+| MC-10 | Intended use | Intended users, others the system affects, and the sector | the answer to Q-PP-03 (status, reason). the project form (deploymentSector) | no |
+| MC-11 | Intended use | Out-of-scope uses | the answer to Q-IP-20 (status, reason, evidence) | no |
+| MC-12 | Training and evaluation data | Dataset name | typed when the document is made. the answer to Q-PP-08 (status, evidence) | no |
+| MC-13 | Training and evaluation data | Dataset size | typed when the document is made. the project form (datasetSize) | no |
+| MC-14 | Training and evaluation data | Features used | typed when the document is made | no |
+| MC-15 | Training and evaluation data | Geographic scope and demographic composition | the answer to Q-PP-09 (status, reason). the project form (country) | no |
+| MC-16 | Training and evaluation data | Known limitations and under-represented populations | the answer to Q-PP-09 (reason). the answer to Q-PP-22 (status, reason) | no |
+| MC-17 | Training and evaluation data | Evaluation data and how it differs from training data | typed when the document is made. the answer to Q-IP-02 (status, reason) | no |
+| MC-18 | Performance | Overall metrics (accuracy, precision, recall, specificity, F1, AUC-ROC) | typed when the document is made. the answer to Q-IP-03 (status, evidence). the option "AUC-ROC curve analysis" of Q-IP-13, with the status of the answer | no |
+| MC-19 | Performance | Performance for each group | typed when the document is made. the answer to Q-IP-04 (status, evidence). the answer to Q-IP-15 (status, reason) | no |
+| MC-20 | Performance | Fairness metrics with the team's own threshold | typed when the document is made. the answer to Q-IP-06 (status, reason, options) | no |
+| MC-21 | Ethical considerations | Sensitive attributes and personal data: what the team reported | the answer to Q-PP-11 (status, reason). the answer to Q-PP-GATE-SENSITIVE (scope) | no |
+| MC-22 | Ethical considerations | Potential consequences of model errors | the answer to Q-IP-19 (status, reason) | no |
+| MC-23 | Ethical considerations | Fairness evaluations: what this record holds | findings of in-processing (open_and_closed); areas IP-01, IP-02, IP-04; before them "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found."; with none "No open or closed finding is listed here." | no |
+| MC-24 | Ethical considerations | Mitigations marked done on findings of the in-processing stage | actions of in-processing (done) | no |
+| MC-25 | Ethical considerations | Risks accepted on findings of the in-processing stage | accepted risks of in-processing | no |
+| MC-26 | Limitations and recommendations | Known limitations and conditions where the model should not be relied on | the answer to Q-IP-20 (reason). the answer to Q-IP-08 (status, reason) | no |
+| MC-27 | Limitations and recommendations | Deployment recommendations | the answer to Q-PO-15 (status, reason) | yes |
+| MC-28 | Limitations and recommendations | Monitoring requirements and retraining triggers | the answer to Q-PO-01 (status, reason). the answer to Q-PO-02 (status, reason) | no |
+| MC-33 | Environmental impact | Environmental note: compute and energy | the answer to Q-PP-07 (status, reason). typed when the document is made | no |
+| MC-29 | Stage record and seal | Does the team keep its own model card? Where? | the answer to Q-IP-12 (status, evidence) | no |
+| MC-30 | Stage record and seal | Decisions above were made by | the record itself (deciders) | no |
+| MC-31 | Stage record and seal | Sealed by, seal numbers and dates | the record itself (seals) | no |
+| MC-32 | Stage record and seal | Next review date | typed when the document is made | no |
+
+### Mitigation plan
+
+Stage of its own: review. Version of the template: 5.1.0.
+
+| Field | Section | Label | Text from | Words can be added |
+|---|---|---|---|---|
+| MP-01 | Scope | Stage and review | the record itself (review) | no |
+| MP-02 | Scope | Number of findings and mitigations | findings of review (counts). actions of review (counts) | no |
+| MP-03 | Open findings and accepted risks | Open findings and their mitigations | findings of review (open). actions of review (current) | no |
+| MP-04 | Open findings and accepted risks | Controls the framework suggests for open findings | the table of which field answers which requirement | no |
+| MP-06 | Open findings and accepted risks | Accepted risks | accepted risks of review | no |
+| MP-05 | Findings closed by a mitigation or a changed decision | What the team recorded about each closed finding | findings of review (closed_by_mitigation). actions of review (done) | no |
+| MP-07 | Questions left unanswered or recorded as not applicable | Questions of this stage with no decision | the record itself (no_decision) | no |
+| MP-08 | Questions left unanswered or recorded as not applicable | Questions recorded as not applicable, and why | the record itself (not_applicable) | no |
+| MP-09 | Notes and stage seal | Team note to the reader | typed when the document is made | no |
+| MP-10 | Notes and stage seal | Sealed by, seal number and date | the record itself (seals) | no |
+
+Batch `other-content` sha256: `5aed0aa4171e4ee81871a8d92c8c85aa763b0195a581c377919d9086145fda42`

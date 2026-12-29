@@ -1,0 +1,100 @@
+{
+  "documentType": "mitigation_plan",
+  "homeStage": "review",
+  "templateVersion": "5.1.0",
+  "fields": [
+    {
+      "fieldId": "MP-01",
+      "label": "Stage and review",
+      "section": "Scope",
+      "sources": [
+        {"kind": "meta", "item": "review"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-02",
+      "label": "Number of findings and mitigations",
+      "section": "Scope",
+      "sources": [
+        {"kind": "findings", "stage": "review", "filter": "counts"},
+        {"kind": "mitigations", "stage": "review", "filter": "counts"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-03",
+      "label": "Open findings and their mitigations",
+      "section": "Open findings and accepted risks",
+      "sources": [
+        {"kind": "findings", "stage": "review", "filter": "open"},
+        {"kind": "mitigations", "stage": "review", "filter": "current"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-04",
+      "label": "Controls the framework suggests for open findings",
+      "section": "Open findings and accepted risks",
+      "sources": [
+        {"kind": "mapping"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-06",
+      "label": "Accepted risks",
+      "section": "Open findings and accepted risks",
+      "sources": [
+        {"kind": "accepted_risks", "stage": "review"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-05",
+      "label": "What the team recorded about each closed finding",
+      "section": "Findings closed by a mitigation or a changed decision",
+      "sources": [
+        {"kind": "findings", "stage": "review", "filter": "closed_by_mitigation"},
+        {"kind": "mitigations", "stage": "review", "filter": "done"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-07",
+      "label": "Questions of this stage with no decision",
+      "section": "Questions left unanswered or recorded as not applicable",
+      "sources": [
+        {"kind": "meta", "item": "no_decision"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-08",
+      "label": "Questions recorded as not applicable, and why",
+      "section": "Questions left unanswered or recorded as not applicable",
+      "sources": [
+        {"kind": "meta", "item": "not_applicable"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-09",
+      "label": "Team note to the reader",
+      "section": "Notes and stage seal",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-10",
+      "label": "Sealed by, seal number and date",
+      "section": "Notes and stage seal",
+      "sources": [
+        {"kind": "meta", "item": "seals"}
+      ],
+      "typedAddition": false
+    }
+  ]
+}

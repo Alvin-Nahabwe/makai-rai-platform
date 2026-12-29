@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { principleSlugMap } from '@/data/constants';
 import { checkAnswerParts } from '@/lib/content/answerParts';
@@ -7,11 +7,13 @@ import { codePoints } from '@/lib/content/codePoints';
 import { AREA_LINES_MAX, FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { riskAreaIdsOf } from '@/lib/content/riskAreas';
-import { SEMVER_RE } from '@/lib/content/semver';
-import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
+import { SEMVER_RE, isEarlier } from '@/lib/content/semver';
+import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, OWN_FIELD_MAPS_FROM, type SignOffBatch } from '@/lib/content/signoffs';
 import { checkChanges } from '@/lib/content/changeRules';
+import { hashFieldMaps } from '@/lib/content/fieldMapHash';
 import { ANSWER_KEYS, type ContentArea, type LoadedContent, type LoadedQuestion, type RevisionAction } from '@/types/content';
-import { STAGES } from '@/types/record';
+import { DOCUMENT_TYPES, STAGES } from '@/types/record';
+import { fieldMapFrom, withFieldMaps } from '@/lib/documents/fieldMaps';
 
 /**
  * The content check of a version directory (FR-CNT-01, FR-CNT-02; SRS 10.1.0, 10.1.1, 10.1.10 QC-01, QC-02, QC-05,
@@ -324,6 +326,7 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
     }
   }
 
+  const own = checkFieldMaps(c, versionDir, opts.completeness, say);
   checkSourceLinks(c, opts.completeness, say);
   checkBlankTexts(c, say);
   for (const q of questions) checkAnswerParts(q, say);
@@ -345,7 +348,7 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
       checkTexts(q, versionUsesLabels, say);
       checkWordingFields(q, versionUsesLabels, say, released);
     }
-    if (records !== null) checkSignOffs(c, records, say);
+    if (records !== null) checkSignOffs(own, records, say);
   }
 }
 
@@ -716,6 +719,52 @@ function listedVersions(versionDir: string, say: (p: string) => void, what: stri
   return null;
 }
 
+/**
+ * The document field maps of the version's own (`<version>/fieldmaps/`), which a version from `OWN_FIELD_MAPS_FROM` on must have. Each
+ * is read against the version's questions, and `index.json` names them: with their hash in a complete version, with null before. Returns
+ * the content with its maps, for the signature that covers them, or the content as it is where they are absent or refused.
+ */
+function checkFieldMaps(c: LoadedContent, versionDir: string, completeness: boolean, say: (p: string) => void): LoadedContent {
+  const dir = join(/*turbopackIgnore: true*/ versionDir, 'fieldmaps');
+  if (!existsSync(/*turbopackIgnore: true*/ dir)) {
+    if (completeness && !isEarlier(c.semver, OWN_FIELD_MAPS_FROM)) say(`field maps: a version from ${OWN_FIELD_MAPS_FROM} on has its own, in ${dir}`);
+    return c;
+  }
+  const bytes = new Map<string, Buffer>();
+  let good = true;
+  for (const t of DOCUMENT_TYPES) {
+    try {
+      bytes.set(t, readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ dir, `${t}.json`)));
+    } catch (e) {
+      say(`field maps: ${t}.json cannot be read: ${errorCode(e)}`);
+      good = false;
+      continue;
+    }
+    try {
+      fieldMapFrom(t, bytes.get(t)!, c);
+    } catch (e) {
+      say(`field maps: ${t}.json: ${(e as Error).message}`);
+      good = false;
+    }
+  }
+  if (!good) return c;
+  const hash = hashFieldMaps((t) => bytes.get(t)!);
+  const file = join(/*turbopackIgnore: true*/ dirname(versionDir), 'index.json');
+  let named: unknown;
+  try {
+    const maps = (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.fieldMaps;
+    named = isRecord(maps) ? maps[c.semver] : undefined;
+  } catch (e) {
+    say(`field maps: ${file} cannot be read: ${errorCode(e)}`);
+    return c;
+  }
+  if (named === undefined) say(`field maps: index.json does not name them, so documents would keep the shared ones; write "fieldMaps": { "${c.semver}": null }`);
+  else if (named === null) {
+    if (completeness) say(`field maps: index.json holds no hash for them; write "fieldMaps": { "${c.semver}": "${hash}" }`);
+  } else if (named !== hash) say(`field maps: the hash in index.json is not theirs, which is ${hash}`);
+  return withFieldMaps(c, (t) => bytes.get(t)!);
+}
+
 /** The published versions before `semver`, oldest first, from the directories beside `versionDir`; null when one cannot be read. */
 function earlierVersions(semver: string, versionDir: string, say: (p: string) => void): LoadedContent[] | null {
   const listed = listedVersions(versionDir, say, 'what changed since earlier versions');
@@ -731,14 +780,6 @@ function earlierVersions(semver: string, versionDir: string, say: (p: string) =>
     }
   }
   return out;
-}
-
-/** True when semver `a` is earlier than `b` by major, minor, patch; the same triple (a pre-release tag included) is not earlier. */
-export function isEarlier(a: string, b: string): boolean {
-  const n = (v: string): number[] => v.split('-')[0].split('.').map(Number);
-  const [x, y] = [n(a), n(b)];
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
-  return false;
 }
 
 /** The first content version whose non-gate questions word their answers per question (per-question wording). */

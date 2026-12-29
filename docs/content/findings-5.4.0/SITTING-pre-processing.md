@@ -687,7 +687,7 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 
 You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
 
-**To be signed in the group `other-content`:** 49 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 14 references. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
+**To be signed in the group `other-content`:** 49 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 14 references. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, and what each of the three documents prints under which label, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
 
 **Texts that still wait for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, the "Not applicable" help of Q-PP-05, and the "Yes" and "Partly" help of Q-PP-24 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We shortened the cautions. We made small changes to the examples of PP-06. The help of Q-PP-24 takes only part of the answer's caution on job roles and personal details. The answer says that it is not formal legal advice. Three more were chosen by the platform's owner after that answer: the question and gap sentence of Q-PP-04 ("groups who could be harmed"), and the first answer of Q-PP-13 ("Yes, consent or a recorded waiver"). No legal reader and no advocate has read these texts.
 
@@ -696,4 +696,4 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 | `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
 | `pre-processing` | `883bd8d16657c6a807406ae46739b29a5cf9cb8a3194878f79437ddf45cb0709` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `0d806c560ca50d59d986140e0b5e9ab26bc11573cb56b9848120ee0fd27bcf21` |
+| `other-content` | `5aed0aa4171e4ee81871a8d92c8c85aa763b0195a581c377919d9086145fda42` |

@@ -1,4 +1,5 @@
 import type { DevelopmentStage } from '@prisma/client';
+import type { FieldMap } from './documents';
 import type { Stage, DocumentType } from './record';
 
 export type ContentSemver = string;
@@ -223,6 +224,8 @@ export interface LoadedContent {
    * here. The loader always fills them in; content built by hand may leave them out, and then cannot be signed.
    */
   descriptions?: ContentDescriptions;
+  /** The version's own document field maps, for the owner's signature and its sheet (`contentWithFieldMaps`). The loader leaves them out: a document reads its map by itself. */
+  fieldMaps?: Readonly<Record<DocumentType, FieldMap>>;
   /**
    * Which stages apply at each development stage (`projectConfig.json` stageApplicability); null when the content has no
    * table, which leaves every stage applying.
