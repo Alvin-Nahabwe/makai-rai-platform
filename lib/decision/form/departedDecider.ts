@@ -1,7 +1,7 @@
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionVersionView } from '@/types/api';
 import type { Decider } from '@/types/record';
-import { WHO_WHEN_COPY } from '@/lib/decision/copy';
+import { DELETED_USER, WHO_WHEN_COPY } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 
 /** An account as a version names it. */
@@ -16,9 +16,10 @@ export const memberDecider = (v: DecisionVersionView | null): NamedAccount | nul
 export const departedLabel = (u: DepartedDecider): string => (u.name === null ? WHO_WHEN_COPY.formerMember : DECISION_FORM_COPY.formerMember(u.name));
 
 /**
- * `names` once `accounts` have been heard from the server: an account already there takes the name just heard (the latest wins:
- * a deleted account's name becomes "Deleted user", FR-EXP-03), a new one is added. The same array when nothing changes, so the
- * form can record what it heard during render and settle.
+ * `names` once `accounts` have been heard from the server: an account already there takes the name just heard, a new one is
+ * added. "Deleted user" is the exception and stays: an account's name changes only when the account is deleted, and that is
+ * final, so an earlier name heard after it comes from an answer read before the deletion (FR-EXP-03). The same array when
+ * nothing changes, so the form can record what it heard during render and settle.
  */
 export function heardNames(names: readonly NamedAccount[], accounts: ReadonlyArray<NamedAccount | null>): readonly NamedAccount[] {
   let out: NamedAccount[] | null = null;
@@ -26,7 +27,7 @@ export function heardNames(names: readonly NamedAccount[], accounts: ReadonlyArr
     if (a === null) continue;
     const list: readonly NamedAccount[] = out ?? names;
     const at = list.findIndex((u) => u.userId === a.userId);
-    if (at >= 0 && list[at].name === a.name) continue;
+    if (at >= 0 && (list[at].name === a.name || list[at].name === DELETED_USER)) continue;
     out ??= [...names];
     if (at >= 0) out[at] = { userId: a.userId, name: a.name }; else out.push({ userId: a.userId, name: a.name });
   }
@@ -38,7 +39,7 @@ export type Heard = { page: QuestionPanelData | null; newest: DecisionVersionVie
 
 /**
  * The one name source of the decision form. `prev` once the form holds `page` and `newest`, each heard when it is a
- * new object, as it arrives (for each account, the name shown is the one the server sent last, by arrival). A new page
+ * new object, as it arrives (for each account, the name shown is the one the server sent last; `heardNames`). A new page
  * gives every name it carries: its viewer, its listed members, its `formerDeciders` and its current version's decider and author
  * (who entered it); a new `newest` (a version a save's reply named, even one the page already holds) gives its decider and author.
  * One source never re-hears the other: page data arriving after a reply wins over the reply's names, and a reply arriving after
@@ -106,9 +107,8 @@ export function panelWithLatestNames(panel: QuestionPanelData, names: readonly N
  * - everyone the page names as having decided an earlier version of this question and since left (`data.formerDeciders`), in
  *   every state of the page, "Discard my version" included.
  * Each is named by the latest name the server sent for that account in this tab: `names` (DecisionForm, `heardNames`), then the
- * page (`data.formerDeciders`), then the name the version carried. "Latest" is by arrival: page data read before an account was
- * deleted but arriving after a reply that named it "Deleted user" brings the earlier name back until the next save or reload
- * (FR-EXP-03 asks for "Deleted user"). Nothing names a member who left without deciding a version: they are listed with no name
+ * page (`data.formerDeciders`), then the name the version carried. Once "Deleted user" has been heard for an account, page data
+ * read before the deletion does not bring its earlier name back (FR-EXP-03). Nothing names a member who left without deciding a version: they are listed with no name
  * ("a former member"). Two deleted accounts both read "Deleted user" (FR-EXP-03 keeps no other name for them).
  */
 export function departedDeciders(
