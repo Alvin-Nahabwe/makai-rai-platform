@@ -638,7 +638,7 @@ def _has_tabulate():
 class SmallCountsTest(unittest.TestCase):
     """The tables that leave the notebook give no count under ten, and none can be worked out from the rest."""
 
-    HELPER = ("SMALLEST_COUNT", "nearest_5", "safe_count")
+    HELPER = ("SMALLEST_COUNT", "nearest_5", "safe_count", "enough_people")
 
     def names_of(self, control, *functions):
         """The named functions and constants of one notebook, defined on their own, with nothing else of it run."""
@@ -700,7 +700,7 @@ class SmallCountsTest(unittest.TestCase):
 
     def test_c05_tables(self):
         import pandas as pd
-        space = self.names_of("C-05", "groups_to_save", "crossed_to_save", "balance_to_save", "reference_to_save")
+        space = self.names_of("C-05", "groups_to_save", "crossed_to_save", "balance_to_save", "reference_to_save", "fit_to_save")
         groups = pd.DataFrame({"column": "x", "group": ["a", "b"], "people": [7, 993], "share": [0.007, 0.993], "small": [True, False]})
         saved = space["groups_to_save"](groups, 1000)
         self.assertEqual(saved["people"].tolist(), ["under 10", "995"])
@@ -723,15 +723,47 @@ class SmallCountsTest(unittest.TestCase):
         self.assertTrue(pd.isna(saved.loc[0, "difference (points)"]) and pd.isna(saved.loc[0, "data share / reference share"]))
         self.assertAlmostEqual(saved.loc[1, "data share"], 0.995)
 
-    def test_c13_and_c14_leave_out_the_groups_set_aside(self):
+        # Two groups: with the total known, a full-precision statistic would give the hidden count back.
+        fit = pd.DataFrame({"column": ["x", "y"], "chi-square": [972.2, 3.1], "degrees of freedom": [1, 2], "p-value": [0.0, 0.2]})
+        saved = space["fit_to_save"](fit, saved)
+        self.assertEqual(saved["chi-square"].isna().tolist(), [True, False])
+        self.assertEqual(saved["p-value"].isna().tolist(), [True, False])
+
+    def test_a_share_needs_enough_people_on_both_sides(self):
         import pandas as pd
-        table = pd.DataFrame({"count": [6.0, 99.0, 1203.0], "selection rate": [0.5, 0.2, 0.3]}, index=["a", "b", "c"])
+        enough = self.names_of("C-04")["enough_people"]
+        whole = pd.Series([100.0] * 5)
+        self.assertEqual(enough(pd.Series([9.0, 10.0, 90.0, 91.0, float("nan")]), whole).tolist(), [False, True, True, False, False])
+
+    def test_c13_rates(self):
+        import pandas as pd
+        space = self.names_of("C-13", "metrics_to_save")
+        outcomes = pd.DataFrame({"tp": [2, 30, 200], "fp": [1, 9, 100], "fn": [1, 30, 103], "tn": [2, 30, 800]}, index=["a", "b", "c"])
+        count = outcomes.sum(axis=1).astype(float)
+        table = pd.DataFrame({"count": count, "selection rate": (outcomes.tp + outcomes.fp) / count, "true positive rate": outcomes.tp / (outcomes.tp + outcomes.fn),
+                              "false positive rate": outcomes.fp / (outcomes.fp + outcomes.tn), "false negative rate": outcomes.fn / (outcomes.tp + outcomes.fn),
+                              "precision": outcomes.tp / (outcomes.tp + outcomes.fp), "accuracy": (outcomes.tp + outcomes.tn) / count})
         for smallest, kept in ((100, ["c"]), (5, ["b", "c"])):
-            saved = self.names_of("C-13", "metrics_to_save")["metrics_to_save"](table, smallest)
+            saved = space["metrics_to_save"](table, smallest, outcomes)
             self.assertEqual(saved.index.tolist(), kept)
             self.assertEqual(saved.loc["c", "count"], "1205")
-        saved = self.names_of("C-14", "reported_to_save")["reported_to_save"](pd.DataFrame({"people": [1203, 340], "cases": [131, 32], "recall": [0.61234, 0.5]}))
-        self.assertEqual((saved["people"].tolist(), saved["cases"].tolist()), (["1205", "340"], ["130", "30"]))
+        # b has 9 false positives: the two rates that rest on them are left out, and only those.
+        self.assertEqual([c for c in saved.columns if pd.isna(saved.loc["b", c])], ["false positive rate", "precision"])
+        self.assertFalse(saved.loc["c"].isna().any())
+        self.assertAlmostEqual(saved.loc["c", "accuracy"], 0.83)
+
+    def test_c14_rates(self):
+        import pandas as pd
+        table = pd.DataFrame({"group": ["a", "b", "c"], "people": [1203, 340, 340], "cases": [131, 32, 32],
+                              "recall": [80 / 131, 9 / 32, 16 / 32], "recall low": 0.1234, "recall high": 0.9,
+                              "precision": [80 / 200, 9 / 40, 16 / 20], "precision low": 0.1, "precision high": 0.9, "AUC": 0.6789, "AUC low": 0.6, "AUC high": 0.7})
+        saved = self.names_of("C-14", "reported_to_save")["reported_to_save"](table)
+        self.assertEqual((saved["people"].tolist(), saved["cases"].tolist()), (["1205", "340", "340"], ["130", "30", "30"]))
+        for column in ("recall", "recall low", "recall high"):   # b catches 9 cases
+            self.assertEqual(saved[column].isna().tolist(), [False, True, False], column)
+        for column in ("precision", "precision low", "precision high"):   # b again, and c flags 4 people wrongly
+            self.assertEqual(saved[column].isna().tolist(), [False, True, True], column)
+        self.assertEqual((saved.loc[0, "recall"], saved.loc[0, "recall low"], saved.loc[1, "AUC"]), (0.61, 0.12, 0.68))
 
 
 if __name__ == "__main__":
