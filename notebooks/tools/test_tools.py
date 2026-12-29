@@ -8,6 +8,9 @@ Three things are proved here:
   * check_evidence.py refuses an evidence folder that holds a row of the data, a long
     CSV, or a summary without package versions and the data file's SHA-256 (NB-AC-04);
   * check_evidence.py accepts a folder that has none of those faults.
+
+SmallCountsTest shows that a group of fewer than ten people cannot be read from, or worked out from, a table that a
+notebook saves.
 """
 import ast
 import hashlib
@@ -630,6 +633,105 @@ def _has_tabulate():
     except ImportError:
         return False
     return True
+
+
+class SmallCountsTest(unittest.TestCase):
+    """The tables that leave the notebook give no count under ten, and none can be worked out from the rest."""
+
+    HELPER = ("SMALLEST_COUNT", "nearest_5", "safe_count")
+
+    def names_of(self, control, *functions):
+        """The named functions and constants of one notebook, defined on their own, with nothing else of it run."""
+        import numpy as np
+        import pandas as pd
+        path = next((REPO / "notebooks" / "technical").glob(f"{control}_*.ipynb"))
+        wanted, found = set(self.HELPER + functions), {}
+        for cell in json.loads(path.read_text(encoding="utf-8"))["cells"]:
+            if cell["cell_type"] != "code" or "optional" in cell["metadata"].get("tags", []):
+                continue
+            for node in ast.parse("".join(cell["source"])).body:
+                name = getattr(node, "name", None) or (isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None))
+                if name in wanted:
+                    self.assertNotIn(name, found, f"{control} defines {name} once")
+                    found[name] = node
+        self.assertEqual(set(found), wanted, control)
+        space = {"np": np, "pd": pd}
+        exec(compile(ast.Module(body=[found[n] for n in found], type_ignores=[]), path.name, "exec"), space)
+        return space
+
+    def test_the_helper_is_the_same_in_every_notebook(self):
+        sources = set()
+        for control in ("C-03", "C-04", "C-05", "C-13", "C-14"):
+            cells = json.loads(next((REPO / "notebooks" / "technical").glob(f"{control}_*.ipynb")).read_text(encoding="utf-8"))["cells"]
+            text = next("".join(c["source"]) for c in cells if "def safe_count(" in "".join(c["source"]))
+            sources.add(text[text.index("SMALLEST_COUNT = "):text.index("PACKAGES = ")])
+        self.assertEqual(len(sources), 1)
+
+    def test_a_count(self):
+        space = self.names_of("C-05")
+        self.assertEqual([space["safe_count"](n) for n in (0, 1, 9, 10, 12, 13, 48, 1000)],
+                         ["under 10", "under 10", "under 10", "10", "10", "15", "50", "1000"])
+
+    def test_c03_make_up(self):
+        import pandas as pd
+        space = self.names_of("C-03", "makeup_to_save")
+        table = pd.DataFrame({"people in data": [4.0, 48.0, 948.0], "people in reference": [10.0, 40.0, 50.0],
+                              "data share": [0.004, 0.048, 0.948], "reference share": [0.1, 0.4, 0.5], "difference (points)": [-9.6, -35.2, 44.8], "data share / reference share": [0.04, 0.12, 1.9],
+                              "flag": ["small in the data", "", ""]}, index=["a", "b", "c"])
+        saved = space["makeup_to_save"](table)
+        self.assertEqual(saved["people in data"].tolist(), ["under 10", "50", "950"])
+        self.assertTrue(saved.loc["a", ["data share", "difference (points)", "data share / reference share"]].isna().all())
+        self.assertAlmostEqual(saved.loc["b", "data share"], 0.05)
+        self.assertAlmostEqual(saved.loc["b", "difference (points)"], -35)
+        self.assertEqual(list(saved.columns), ["people in data", "people in reference", "data share", "reference share",
+                                               "difference (points)", "data share / reference share", "flag"])
+
+    def test_c04_label_rates(self):
+        import pandas as pd
+        space = self.names_of("C-04", "rates_to_save")
+        table = pd.DataFrame({"grouping": "sex", "group": ["a", "b", "c", "d"], "people": [6, 203, 40, 500], "favourable share": [0.5, 3 / 203, 33 / 40, 0.3017],
+                              "low": 0.1, "high": 0.9, "small": [True, False, True, False]})
+        saved = space["rates_to_save"](table)
+        self.assertEqual(saved["people"].tolist(), ["under 10", "205", "40", "500"])
+        # b holds 3 people with the favourable label and c 7 without it: their shares would give those counts away.
+        self.assertEqual(saved["favourable share"].isna().tolist(), [True, True, True, False])
+        self.assertEqual(saved["low"].isna().tolist(), [True, True, True, False])
+        self.assertAlmostEqual(saved.loc[3, "favourable share"], 0.30)
+
+    def test_c05_tables(self):
+        import pandas as pd
+        space = self.names_of("C-05", "groups_to_save", "crossed_to_save", "balance_to_save", "reference_to_save")
+        groups = pd.DataFrame({"column": "x", "group": ["a", "b"], "people": [7, 993], "share": [0.007, 0.993], "small": [True, False]})
+        saved = space["groups_to_save"](groups, 1000)
+        self.assertEqual(saved["people"].tolist(), ["under 10", "995"])
+        self.assertTrue(pd.isna(saved.loc[0, "share"]))
+        self.assertAlmostEqual(saved.loc[1, "share"], 0.995)
+        crossed = pd.DataFrame({"yes": [0, 12], "no": [9, 303]}, index=["a", "b"])
+        self.assertEqual(space["crossed_to_save"](crossed).to_numpy().tolist(), [["under 10", "under 10"], ["10", "305"]])
+        balance = pd.DataFrame({"column": "x", "group": ["a", "b", "c"], "people": [8, 60, 200], "share with the smaller class": [0.5, 0.05, 0.3],
+                                "examples of the smaller class": [4, 3, 60], "examples of the other class": [4, 57, 140], "too few examples of a class": [True, True, False]})
+        saved = space["balance_to_save"](balance)
+        self.assertEqual(saved["examples of the smaller class"].tolist(), ["under 10", "under 10", "60"])
+        self.assertEqual(saved["share with the smaller class"].isna().tolist(), [True, True, False])
+        self.assertEqual(saved["people"].tolist(), ["under 10", "60", "200"])
+        # With one class hidden, the other must not give it away: 60 people less 57 examples is 3.
+        self.assertEqual(saved["examples of the other class"].tolist(), ["under 10", "", "140"])
+        reference = pd.DataFrame({"column": "x", "group": ["a", "b"], "data share": [0.007, 0.993], "reference share (illustrative)": [0.5, 0.5],
+                                  "difference (points)": [-49.3, 49.3], "data share / reference share": [0.014, 1.986]})
+        saved = space["reference_to_save"](reference, {"x": 1000})
+        self.assertEqual(saved["data share"].isna().tolist(), [True, False])
+        self.assertTrue(pd.isna(saved.loc[0, "difference (points)"]) and pd.isna(saved.loc[0, "data share / reference share"]))
+        self.assertAlmostEqual(saved.loc[1, "data share"], 0.995)
+
+    def test_c13_and_c14_leave_out_the_groups_set_aside(self):
+        import pandas as pd
+        table = pd.DataFrame({"count": [6.0, 99.0, 1203.0], "selection rate": [0.5, 0.2, 0.3]}, index=["a", "b", "c"])
+        for smallest, kept in ((100, ["c"]), (5, ["b", "c"])):
+            saved = self.names_of("C-13", "metrics_to_save")["metrics_to_save"](table, smallest)
+            self.assertEqual(saved.index.tolist(), kept)
+            self.assertEqual(saved.loc["c", "count"], "1205")
+        saved = self.names_of("C-14", "reported_to_save")["reported_to_save"](pd.DataFrame({"people": [1203, 340], "cases": [131, 32], "recall": [0.61234, 0.5]}))
+        self.assertEqual((saved["people"].tolist(), saved["cases"].tolist()), (["1205", "340"], ["130", "30"]))
 
 
 if __name__ == "__main__":
