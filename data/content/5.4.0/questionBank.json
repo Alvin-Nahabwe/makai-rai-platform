@@ -1301,8 +1301,8 @@
                 "not_applicable": "No measure by group applies"
               },
               "answerPrompts": {
-                "done": "Name the groups and why, the smallest size (or \"fewer than 10\") and any not identified; type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
-                "partly": "Name the groups measured, the smallest size (or \"fewer than 10\") and any not measured or not identified in your data. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "done": "Name the groups and why, any not identified, and the smallest size (write \"under 10\" if so); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
+                "partly": "Name the groups measured, any not measured or not identified, and the smallest size (write \"under 10\" if so). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_yet": "Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).",
                 "not_applicable": "Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose \"Not yet measured by group\"."
               },
@@ -2827,7 +2827,7 @@
               "tier": "good-practice",
               "gapSentence": "No complete way, with records, for people affected to challenge decisions the system supports.",
               "expectedPractice": "When your system supports a decision, the people it affects are told they can ask for a review, and have a simple way to do so. A person in a set role reviews the case, and your team records the requests and their outcomes.",
-              "whyAsked": "A person who cannot challenge a decision about them has no remedy for an error, and review by a person catches what the system got wrong.",
+              "whyAsked": "Without a way to challenge a decision, a person may have to live with an error that a second look could have found.",
               "answerLabels": {
                 "done": "Yes, we offer a review on request",
                 "partly": "Partly, some of it in place",
@@ -3297,7 +3297,7 @@
               ],
               "primaryArea": "PO-03",
               "tier": "must-have",
-              "gapSentence": "No complete set of approvals and registrations required by data protection and ethics rules.",
+              "gapSentence": "No complete record of the rules that apply and the approvals, registrations or notifications held.",
               "noControlCovers": true,
               "expectedPractice": "Your team identifies which data protection, research ethics and sector rules apply where your system is built and where it is used, for example the national data protection law and research ethics guidelines of each country involved. It obtains the approvals and registrations they require, and keeps a record of each with its reference and date.",
               "whyAsked": "Approvals are easy to lose track of when research moves into use, and a missing one can stop a deployment and expose the people whose data is used.",

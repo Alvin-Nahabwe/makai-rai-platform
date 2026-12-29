@@ -89,10 +89,10 @@ Have you measured your model's performance separately for each group that matter
   - 5.4.0: Partly, results by group not complete
 - **Answer prompt, done**
   - 5.3.0: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups and why, the smallest size (or "fewer than 10") and any not identified; type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups and why, any not identified, and the smallest size (write "under 10" if so); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, partly**
   - 5.3.0: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups measured, the smallest size (or "fewer than 10") and any not measured or not identified in your data. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Name the groups measured, any not measured or not identified, and the smallest size (write "under 10" if so). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, not_yet**
   - 5.3.0: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
   - 5.4.0: Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
@@ -659,10 +659,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 47 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 12 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow that reader's answer of 29 December 2026, shortened in Q-IP-04. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `1ba9504fcef97114a5b05d5eb350b6530f55dfc63dd32036d7dc066ccaf7dab8` |
+| `in-processing` | `25546bb4c8266f0d92d7e5220b09f34cbafae877e502cb1969071486e1a6a735` |
 | `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

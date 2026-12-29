@@ -512,7 +512,7 @@
       "name": "Responsibility and Governance",
       "stage": "post-processing",
       "principle": "Reproducibility & Accountability",
-      "description": "Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and required approvals, regular reviews, and written plans for harm and for retiring the system.",
+      "description": "Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and outside approvals, regular reviews, and written plans for harm and for retiring the system.",
       "context": "A model built by a university and run by a hospital, with no agreement on who acts when an output is wrong. A project whose funding ends while people still use its system. A research assistant who leaves, and nobody else knows who may stop the system.",
       "introduced": "When several people or organisations build and run a system without agreeing who decides and who answers for what.",
       "exposed": "When something goes wrong, each person or organisation may expect another one to act.",

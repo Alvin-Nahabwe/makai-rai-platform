@@ -174,6 +174,9 @@ Can people challenge a decision made with your system's help?
 - **Gap sentence**
   - 5.3.0: No complete way for the people affected to challenge a decision the system supports.
   - 5.4.0: No complete way, with records, for people affected to challenge decisions the system supports.
+- **Why this is asked**
+  - 5.3.0: A person who cannot challenge a decision about them has no remedy for an error, and review by a person catches what the system got wrong.
+  - 5.4.0: Without a way to challenge a decision, a person may have to live with an error that a second look could have found.
 - **Answer prompt, partly**
   - 5.3.0: Describe the parts in place so far, who reviews, by role, and what is still missing. Give numbers, never personal details.
   - 5.4.0: Describe the parts in place so far, who reviews, by role, and what is still missing. Give any counts of requests and outcomes, never personal details.
@@ -315,6 +318,9 @@ Have you checked how your system changes the work of its users?
 
 Have you identified the data protection and ethics rules that apply and obtained the approvals and registrations they require?
 
+- **Gap sentence**
+  - 5.3.0: No complete set of approvals and registrations required by data protection and ethics rules.
+  - 5.4.0: No complete record of the rules that apply and the approvals, registrations or notifications held.
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you ensured compliance with applicable data protection regulations and ethical guidelines?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -417,7 +423,7 @@ Controls, the same list as in 5.3.0: C-26 Governance & Accountability Matrix, C-
   - 5.4.0: Responsibility and Governance
 - **Description**
   - 5.3.0: No clear ownership, liability, or accountability structure when the AI system produces harmful or incorrect outputs.
-  - 5.4.0: Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and required approvals, regular reviews, and written plans for harm and for retiring the system.
+  - 5.4.0: Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and outside approvals, regular reviews, and written plans for harm and for retiring the system.
 - **Context**
   - 5.3.0: Unclear responsibility when AI-assisted decisions lead to adverse outcomes. No accountability framework for systems shared across multiple organisations.
   - 5.4.0: A model built by a university and run by a hospital, with no agreement on who acts when an output is wrong. A project whose funding ends while people still use its system. A research assistant who leaves, and nobody else knows who may stop the system.
@@ -539,10 +545,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description of PO-03 and the name of PO-06 follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow that reader's answer of 29 December 2026, with one word changed in PO-03. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `3592025b21791493ddecee1f9220bc57796141fb3625b0adf2e8e941d2d3d2b3` |
+| `post-processing` | `b5027a00afeef6649088b81c5cefff92c82225760c5b3a55434169323eea3015` |
 | `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |

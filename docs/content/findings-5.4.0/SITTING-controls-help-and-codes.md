@@ -326,7 +326,7 @@ No batch covers the description of the platform, the stage descriptions, or an a
   - 5.3.0: Nothing more; this is an honest answer.
   - 5.4.0: You can say the question was new to your team, then say what you will do next.
 
-**Texts that waited for a legal reader.** Links 3 and 4 of C-11 and the help line of the mitigation plan follow that reader's answer of 29 December 2026. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** Links 3 and 4 of C-11 and the help line of the mitigation plan follow that reader's answer of 29 December 2026, with changes. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 ## Batch hashes
 

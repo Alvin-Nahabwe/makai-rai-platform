@@ -246,7 +246,7 @@
 | Text | Wording |
 |---|---|
 | Expected practice | When your system supports a decision, the people it affects are told they can ask for a review, and have a simple way to do so. A person in a set role reviews the case, and your team records the requests and their outcomes. |
-| Why this is asked | A person who cannot challenge a decision about them has no remedy for an error, and review by a person catches what the system got wrong. |
+| Why this is asked | Without a way to challenge a decision, a person may have to live with an error that a second look could have found. |
 | Answer label, done | Yes, we offer a review on request |
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet offered |
@@ -496,4 +496,4 @@
 | Evidence example 2 | notes from people with limited access |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `3592025b21791493ddecee1f9220bc57796141fb3625b0adf2e8e941d2d3d2b3`
+Batch `post-processing` sha256: `b5027a00afeef6649088b81c5cefff92c82225760c5b3a55434169323eea3015`
