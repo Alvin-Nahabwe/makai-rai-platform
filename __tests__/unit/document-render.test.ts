@@ -116,7 +116,10 @@ describe('document renderers', () => {
       expect(t).toContain(STATEMENT);
       expect(t).toContain(SEALED_NOTE);
     }
-    expect(pages.flat().join(' ')).not.toMatch(/verif/i);                       // no verification code or address (ruling 5)
+    // No verification code or address (ruling 5). The statement's "unverified" is the one use of the word.
+    const outside = (t: string): string => squash(t).replaceAll(STATEMENT, '');
+    expect(outside(pages.map((p) => p.join(' ')).join(' '))).not.toMatch(/verif/i);
+    expect(outside(`${STATEMENT} Verification code: 1234`)).toMatch(/verif/i);   // the check is live
   });
 
   it('FR-DOC-05: the seals list prints each full fingerprint in groups of four', async () => {

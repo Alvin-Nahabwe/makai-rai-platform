@@ -8,11 +8,11 @@ import type { AcceptedKind } from '@/types/legal';
  * types only, and nothing else goes in it. Words only a server reads live in `lib/legal/copy.ts`.
  */
 
-/** The sentence each box carries as its label (W-11 note 2). Signed with the legal texts by the owner: not one character changes. */
+/** The sentence each box carries as its label (W-11 note 2). Signed with the legal texts by the owner: not one character changes without them. */
 export const ACCEPT_LABEL: Record<AcceptedKind, string> = {
   terms: verbatim('legal-text', 'I accept the terms of service.'),
   privacy: verbatim('legal-text', 'I have read the privacy notice.'),
-  'cross-border-consent': verbatim('legal-text', 'I agree that my data is stored in Finland and handled by Cloudflare, around the world, and Resend, in the United States, as the consent to storage abroad describes.'),
+  'cross-border-consent': verbatim('legal-text', 'I agree that my personal data, including my account and my team\'s records, is stored in Finland and handled by Cloudflare, around the world, and Resend, in the United States, as the consent to storage abroad describes.'),
 };
 
 /** "a", "a and b", "a, b and c". */

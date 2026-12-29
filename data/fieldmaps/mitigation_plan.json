@@ -81,7 +81,7 @@
     {
       "fieldId": "MP-09",
       "label": "Team note to the reader",
-      "section": "Notes and sign-off",
+      "section": "Notes and stage seal",
       "sources": [
         {"kind": "typed"}
       ],
@@ -90,7 +90,7 @@
     {
       "fieldId": "MP-10",
       "label": "Sealed by, seal number and date",
-      "section": "Notes and sign-off",
+      "section": "Notes and stage seal",
       "sources": [
         {"kind": "meta", "item": "seals"}
       ],

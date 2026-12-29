@@ -4534,5 +4534,13 @@
     "property": "The live count under the reason reads the number of characters out of 4,000.",
     "proof": "The count's two assertions are unchanged. The general helper sentence is gone from the copy: no screen showed it, because the reason's hint is the question's own prompt.",
     "task": "step 0, unused texts (owner, 28 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-render.test.ts::FR-DOC-02 (D8): every page carries the type, the issue time to the second in UTC, the statement and the sealed note",
+    "replacedBy": "__tests__/unit/document-render.test.ts::FR-DOC-02 (D8): every page carries the type, the issue time to the second in UTC, the statement and the sealed note",
+    "property": "No page of a document prints a verification code, link or address (ruling 5).",
+    "proof": "The owner chose the statement's new words on 29 December 2026 (\"Use the reader's (Recommended)\"), and they hold \"unverified\". The same match now runs on every page with the statement taken out, and a new line shows that a verification code beside the statement is still caught. Every other assertion is unchanged.",
+    "task": "legal reader's document lines (owner, 29 December 2026)"
   }
 ]

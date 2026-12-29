@@ -294,7 +294,7 @@ describe('the mitigation plan records what it prints, so an erasure reaches it (
 
 describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
   it('FR-DOC-02 (AL-1, AL-2): the statement and the sealed note on every document, word for word', () => {
-    expect(STATEMENT).toBe("Made from this team's own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.");
+    expect(STATEMENT).toBe("Made from this team's own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is not legal advice, an ethics approval, an audit, a certification or a compliance statement.");
     expect(SEALED_NOTE).toBe('The platform keeps this seal. No outside body has time-stamped it.');
   });
 
