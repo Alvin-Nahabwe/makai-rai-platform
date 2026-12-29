@@ -48,7 +48,7 @@ export const ABOUT_COPY = Object.freeze({
     sourceLink: 'UNESCO Recommendation on the Ethics of Artificial Intelligence',
     fairness: Object.freeze({
       summary:
-        'AI systems should not systematically disadvantage people based on characteristics like race, gender, age, disability, or socioeconomic status.',
+        'AI systems should not systematically disadvantage people because of, for example, their sex or gender, age, ethnic origin or language, disability, religion, social or economic standing, or where they live, such as a rural district.',
       body: 'Bias can enter through data that leaves some groups out, through labels that repeat past unfair treatment, or through a model that is accurate on average but often wrong for a smaller group. For example, a model trained mostly on data from city hospitals may miss disease in rural patients. Test how well the model works for each group separately. That test can miss unfair treatment that is already in the labels, so check the data and the labels too.',
       checks:
         'Whether the data matches the people the system will serve. Whether past unfair treatment is in the data. How well the model works for each group. Whether labels were given consistently.',

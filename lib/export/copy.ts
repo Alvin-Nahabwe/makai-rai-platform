@@ -2,8 +2,8 @@
 export const EXPORT_COPY = Object.freeze({
   titles: Object.freeze({ downloadRecords: 'Download records' }),
   intro: Object.freeze({
-    organisation: 'The records of every project in your organisation, with the evidence files and issued documents still held. Decisions, findings, mitigations, accepted risks and reviews come with their history. Project details come only as they stand now. Invitations, changes to members, and wording typed for a document not yet issued are not included.',
-    project: "This project's records, with the evidence files and issued documents still held. Decisions, findings, mitigations, accepted risks and reviews come with their history. Project details come only as they stand now. The names and roles of all members of your organisation are included. Check this before you share the file outside your organisation. Wording typed for a document not yet issued is not included.",
+    organisation: 'The records of every project in your organisation, with the evidence files and issued documents still held. Answers, and the work that follows from them, come with their history. Project details come only as they stand now. Invitations, changes to members, and wording typed for a document that is still a draft are not included.',
+    project: "This project's records, with the evidence files and issued documents still held. Answers, and the work that follows from them, come with their history. Project details come only as they stand now. The names and roles of all members of your organisation are included. Check this before you share the file outside your organisation. Wording typed for a document that is still a draft is not included.",
   }),
   panel: Object.freeze({
     download: 'Download records',
