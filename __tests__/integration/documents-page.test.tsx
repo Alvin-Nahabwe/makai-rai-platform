@@ -7,13 +7,12 @@ import { addDecision, addEvidence, addProject, addStageReview, buildOrg, type Or
 import { randomUUID } from 'node:crypto';
 import { sealFixture } from '../helpers/sealFixture';
 import { withTriggersDisabled } from '../helpers/triggers';
-import { AppError } from '../../lib/http/errors';
 import { addIssuedDocument } from '../helpers/recordFixture';
 import * as documents from '../../lib/data/documents';
 import { NO_DOCUMENTS_LINE } from '../../components/documents/GenerateDocumentForm';
 import { captureLogs } from '../helpers/logCapture';
 import { can } from '../../lib/authz/policy';
-import { DOCUMENTS_COPY, MSG_SEAL_CHECK_FAILED } from '../../lib/documents/copy';
+import { DOCUMENTS_COPY, MSG_SEAL_CHECK_FAILED, otherStageSealFailed } from '../../lib/documents/copy';
 import { REVIEW_COPY } from '../../lib/review/copy';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -124,15 +123,19 @@ describe('S-18', () => {
     }
   });
 
-  it('NFR-INT-05 (C4 CR-6): a seal failure while the summaries are read does not take S-18 down: the failed-check line stands where the form was, and the issued list and its download stay', async () => {
+  it('NFR-INT-05 (C4 CR-6): another stage\'s seal that fails its check does not take S-18 down: a line naming the stage stands where the form was, and the issued list and its download stay', async () => {
     const issued = await addIssuedDocument(fxA, reviewOfA, { documentType: 'data_card', sealIds: [sealOfA] });
-    vi.spyOn(documents, 'documentSummaries').mockRejectedValue(new AppError(500, 'integrity_failure', 'Document integrity check failed'));
-    const { result: html, lines } = await captureLogs(() => render(reviewOfA));
-    expect(lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l))).toEqual([expect.objectContaining({ level: 'error', details: expect.objectContaining({ sealId: sealOfA }) })]);
-    expect(html).toContain(MSG_SEAL_CHECK_FAILED);
+    const elsewhere = (await addStageReview(fxA, projectOfA, { stage: 'post-processing' })).id;
+    const other = (await sealFixture(fxA, elsewhere, { projectId: projectOfA })).id;
+    const appendSpace = () => withTriggersDisabled('seals', () => testDb.$executeRaw`UPDATE seals SET manifest = manifest || '\x20'::bytea WHERE id = ${other}`);
+    const restore = () => withTriggersDisabled('seals', () => testDb.$executeRaw`UPDATE seals SET manifest = substring(manifest from 1 for octet_length(manifest) - 1) WHERE id = ${other}`);
+    await appendSpace();
+    const { result: html, lines } = await captureLogs(() => render(reviewOfA)).finally(restore);
+    // The line names the seal that failed, not the healthy one of this review.
+    expect(lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l))).toEqual([expect.objectContaining({ level: 'critical', details: expect.objectContaining({ sealId: other }) })]);
+    expect(html).toContain(otherStageSealFailed('Post-processing'));
     expect(html).not.toContain('type="radio"');
     expect(html).toContain(`/documents/${issued.id}/pdf`);
-    vi.restoreAllMocks();
   });
 
   it('NFR-INT-05 (C4 F11): when every seal of the review fails its check the page says so in place of the form, and keeps the issued list', async () => {

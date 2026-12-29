@@ -6,7 +6,8 @@ import type { GenerateDocumentFormProps } from '@/components/documents/GenerateD
 import { saveDecision } from '@/lib/data/decisions';
 import * as documents from '@/lib/data/documents';
 import { documentDraft, issueDocument, previewDocument } from '@/lib/data/documents';
-import { AppError } from '@/lib/http/errors';
+import { ValidationFailed } from '@/lib/http/errors';
+import { MSG_SEAL_CHECK_FAILED, otherStageSealFailed } from '@/lib/documents/copy';
 import { requestDigest } from '@/lib/data/idempotency';
 import { runningContent } from '@/lib/content/loader';
 import { parseSaveDecisionRequest } from '@/lib/decision/parse';
@@ -16,6 +17,7 @@ import { clearSession, sessionFor } from '../helpers/authSession';
 import { addDecision, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 import { captureLogs } from '../helpers/logCapture';
 import { sealFixture } from '../helpers/sealFixture';
+import { withTriggersDisabled } from '../helpers/triggers';
 
 /**
  * A project with one seal from before the questions asked for a result and one from after. Each document follows the field map of the
@@ -152,21 +154,57 @@ describe('a document follows the map of its seal', () => {
     expect([card.fromRecord?.sealNumber, before.fromRecord?.sealNumber]).toEqual([undefined, 1]);
   });
 
-  it('one version whose seal cannot be read is logged by its own seal and cannot be chosen; the other keeps the form', async () => {
+  /** The page's log lines about seals, and the form's props, or null where the page shows the failed-check line instead. */
+  async function openPage(): Promise<{ failed: Array<{ level: string; sealId: string; chosen?: boolean }>; form: GenerateDocumentFormProps | null; html: string }> {
     sessionFor(fx.members.owner.userId);
-    const real = documents.documentSummaries;
-    for (const [bad, left] of [[older, '0.0.5-fixture'], [newer, '0.0.3-fixture']]) {
-      shown.props = null;
-      vi.spyOn(documents, 'documentSummaries').mockImplementation(async (ctx, a, drafts) => {
-        if (a.sealId === bad) throw new AppError(500, 'integrity_failure', 'Document integrity check failed');
-        return real(ctx, a, drafts);
-      });
-      const { lines } = await captureLogs(async () => renderToStaticMarkup(await DocumentsPage({ params: Promise.resolve({ slug: fx.org.slug, id: project, reviewId: review }) })));
-      vi.restoreAllMocks();
-      expect(lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l).details)).toEqual([expect.objectContaining({ sealId: bad, code: 'integrity_failure' })]);
-      const { seals, documents: offered } = shown.props as GenerateDocumentFormProps;
-      expect(seals.filter((s) => s.bytesMatch).map((s) => s.contentSemver)).toEqual([left]);
-      expect(offered.map((d) => Object.keys(d.otherVersions ?? {}))).toEqual([[], [], []]);
-    }
+    shown.props = null;
+    const { result: html, lines } = await captureLogs(async () => renderToStaticMarkup(await DocumentsPage({ params: Promise.resolve({ slug: fx.org.slug, id: project, reviewId: review }) })));
+    const failed = lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l)).map((l) => ({ level: l.level, sealId: l.details.sealId, chosen: l.details.chosen }));
+    return { failed, form: shown.props as GenerateDocumentFormProps | null, html };
+  }
+  /** Bytes and a fingerprint that match each other and name another seal: only reading the seal finds it. */
+  const copyInto = (id: string, from: string) => withTriggersDisabled('seals', () => testDb.$executeRaw`
+    UPDATE seals SET manifest = (SELECT manifest FROM seals WHERE id = ${from}), fingerprint = (SELECT fingerprint FROM seals WHERE id = ${from}) WHERE id = ${id}`);
+
+  it('a version whose only seal cannot be read is logged once, by that seal, and cannot be chosen; the other version keeps the form', async () => {
+    await copyInto(older, newer);
+    const { failed, form } = await openPage();
+    expect(failed).toEqual([{ level: 'critical', sealId: older, chosen: true }]);
+    expect(form!.seals.map((s) => [s.sealId, s.bytesMatch])).toEqual([[newer, true], [older, false]]);
+    expect(form!.documents.map((d) => Object.keys(d.otherVersions ?? {}))).toEqual([[], [], []]);
+  });
+
+  it('where the newest seal of a version cannot be read, the seal before it stands for the version, and only the bad one is refused', async () => {
+    const newest = (await sealFixture(fx, review, { projectId: project })).id;
+    await copyInto(newest, newer);
+    const { failed, form } = await openPage();
+    expect(failed).toEqual([{ level: 'critical', sealId: newest, chosen: true }]);
+    expect(form!.seals.map((s) => [s.sealId, s.bytesMatch])).toEqual([[newest, false], [newer, true], [older, true]]);
+    expect(form!.documents[0].fromRecord).not.toHaveProperty('sealNumber');
+    expect(Object.keys(form!.documents[0].otherVersions ?? {})).toEqual(['0.0.3-fixture']);
+  });
+
+  it('a seal whose bytes do not match is logged also while another seal of the review can be used', async () => {
+    await withTriggersDisabled('seals', () => testDb.$executeRaw`UPDATE seals SET manifest = manifest || '\x20'::bytea WHERE id = ${older}`);
+    const { failed, form } = await openPage();
+    expect(failed).toEqual([{ level: 'error', sealId: older, chosen: undefined }]);
+    expect(form!.seals.map((s) => s.bytesMatch)).toEqual([true, false]);
+  });
+
+  it('another stage\'s bad seal is logged once and by its own id, no seal of this review is called bad, and the page names the stage', async () => {
+    const elsewhere = (await addStageReview(fx, project, { stage: 'pre-processing' })).id;
+    const other = (await sealFixture(fx, elsewhere, { projectId: project })).id;
+    await withTriggersDisabled('seals', () => testDb.$executeRaw`UPDATE seals SET manifest = manifest || '\x20'::bytea WHERE id = ${other}`);
+    const { failed, form, html } = await openPage();
+    expect(failed).toEqual([{ level: 'critical', sealId: other, chosen: false }]);
+    expect(form).toBeNull();
+    expect(html).toContain(otherStageSealFailed('Pre-processing'));
+    expect(html).not.toContain(MSG_SEAL_CHECK_FAILED);
+  });
+
+  it('a fault that is no bad seal stops the page', async () => {
+    vi.spyOn(documents, 'documentSummaries').mockRejectedValue(new ValidationFailed([{ field: 'sealId', message: 'This seal is not one of this review.' }]));
+    await expect(openPage()).rejects.toThrow(ValidationFailed);
+    vi.restoreAllMocks();
   });
 });

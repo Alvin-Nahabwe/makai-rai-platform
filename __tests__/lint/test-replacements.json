@@ -4598,5 +4598,21 @@
     "replacedBy": "__tests__/integration/v060-operator-functions.test.ts::FR-REV-08 NFR-MNT-05: erasing each free-text field nulls text and salt, writes a tombstone with the digest, keeps the row, and nulls the documents that printed it",
     "property": "Every erasable free text of every table is erased by erase_text_field with its salt, its tombstone carries the digest Node computes, and each document that printed it loses its bytes. The list has one field more, decision_versions.partTexts.",
     "proof": "The pair joins ERASABLE and the made-up answer row holds a text in that column; nothing else in the module changes. Without the migration that adds the pair the case fails on it: partTexts is not an erasable field."
+  },
+  {
+    "task": "parts of an answer, documents by content version",
+    "kind": "rule",
+    "deleted": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): a seal failure while the summaries are read does not take S-18 down: the failed-check line stands where the form was, and the issued list and its download stay",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): another stage's seal that fails its check does not take S-18 down: a line naming the stage stands where the form was, and the issued list and its download stay",
+    "property": "A seal failure while the summaries are read leaves the documents page up, with a line in the form's place and the issued list and its download. The log names the seal that failed.",
+    "proof": "The earlier case replaced the reading of the summaries by an error, and asked for a log line that names the healthy seal of the review. This one changes the stored bytes of another stage's seal, so the real reading fails, and asks for the id of that seal. The case fails if the page logs its own seal or lets the error through."
+  },
+  {
+    "task": "parts of an answer, documents by content version",
+    "kind": "rule",
+    "changed": "__tests__/integration/documents-page.test.tsx::(module)",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): another stage's seal that fails its check does not take S-18 down: a line naming the stage stands where the form was, and the issued list and its download stay",
+    "property": "A seal failure while the summaries are read leaves the documents page up, with a line in the form's place and the issued list and its download. The log names the seal that failed.",
+    "proof": "Only an import goes: the case that made the error by hand was its one user, and the case that replaces it breaks a stored seal. The new sentence joins the import of the copy."
   }
 ]

@@ -239,6 +239,9 @@ export const MSG_PREVIEW_SERVER = 'Preview not shown. The server had a problem. 
  */
 export const MSG_ISSUE_NO_REPLY = 'We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.';
 export const MSG_SEAL_CHECK_FAILED = 'A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.';
+/** In the form's place on S-18 when the latest seal of another stage fails its check: no document of this review can be made then. */
+export const otherStageSealFailed = (stage: string): string =>
+  `No document can be made here for now, because the latest seal of the ${stage} stage no longer matches the record. Contact MAK-AI through Help and contact.`;
 /**
  * The PDF download's failure (app/api/v1/orgs/[slug]/documents/[documentId]/pdf/route.ts). The reference is its own field beside
  * the message in the answer (lib/http/toResponse.ts), which the browser shows as it is (the PDF link is a plain link), so the

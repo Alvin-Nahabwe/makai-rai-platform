@@ -11,6 +11,7 @@ import type { FieldMap } from '@/types/documents';
 import type { SealManifest } from '@/types/seal';
 import type { AnswerKey, ContentSemver, LoadedContent } from '@/types/content';
 import { AppError, ConflictError, ErasedError, NotImplementedError, ValidationFailed } from '@/lib/http/errors';
+import { VALIDATION_COPY } from '@/lib/http/copy';
 import { FINDING_MESSAGES, NOT_STORABLE, textLength } from '@/lib/findings/validate';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
@@ -102,6 +103,19 @@ function metadataText(v: unknown): string | null {
   if (v === null || v === undefined) return null;
   if (v instanceof Date) return day(v);
   return String(v);
+}
+
+/**
+ * A seal that cannot be read, with the id and the stage it has, which the answer never carries. It is what the route answered before:
+ * 422 on `sealId` for the chosen seal, 500 `integrity_failure` for another stage's latest. The seal is logged where it is found.
+ */
+export class SealUnreadableError extends AppError {
+  constructor(readonly seal: { id: string; stage: Stage; chosen: boolean }) {
+    super(
+      seal.chosen ? 422 : 500, seal.chosen ? 'validation' : 'integrity_failure', seal.chosen ? VALIDATION_COPY.failed : MSG_OTHER_SEAL_CHECK_FAILED,
+      seal.chosen ? { fields: [{ field: 'sealId', message: MSG_SEAL_CHECK_FAILED }] } : undefined,
+    );
+  }
 }
 
 /** The id the 500 `integrity_failure` of a seal that cannot vouch for itself carries in the log, never in the answer. */
@@ -370,8 +384,8 @@ export async function readDocumentSnapshot(
     throw new ValidationFailed([{ field: 'sealId', message: DOCUMENTS_COPY.fieldMessages.sealNotOfReview }]);
   }
   const chosenManifest = trusted(chosenRow, true);
-  if (chosenManifest === null) throw new ValidationFailed([{ field: 'sealId', message: MSG_SEAL_CHECK_FAILED }]);
   const reviewStage = chosenRow.stageReview.stage as Stage;
+  if (chosenManifest === null) throw new SealUnreadableError({ id: chosenRow.id, stage: reviewStage, chosen: true });
 
   const sealed = new Map<Stage, { row: SealRow; manifest: SealManifest }>([[reviewStage, { row: chosenRow, manifest: chosenManifest }]]);
   for (const stage of STAGES) {
@@ -382,7 +396,7 @@ export async function readDocumentSnapshot(
     if (row === null) continue;
     const manifest = trusted(row, false);
     // Skipping it would print "Not recorded at the time of issue" for a stage that was sealed (D3): a false statement on a document that cannot be recalled.
-    if (manifest === null) throw new AppError(500, 'integrity_failure', MSG_OTHER_SEAL_CHECK_FAILED);
+    if (manifest === null) throw new SealUnreadableError({ id: row.id, stage, chosen: false });
     sealed.set(stage, { row, manifest });
   }
 

@@ -57,6 +57,13 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(DOCUMENTS_COPY.preview.nothingSaved).toBe('Nothing is saved until you select Issue this document.');
   });
 
+  it('a seal that cannot be used is explained beside the list of seals, and the list points to the words', () => {
+    const said = (bytesMatch: boolean) => renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(2, { latest: true }), seal(1, { bytesMatch })] })} />);
+    expect(said(false)).toContain(MSG_SEAL_CHECK_FAILED);
+    expect(said(false)).toMatch(/<select[^>]*aria-describedby="document-seal-damaged"/);
+    expect(said(true)).not.toContain(MSG_SEAL_CHECK_FAILED);
+  });
+
   it('the seal options, the unsealed stages by name, and the plural at one', () => {
     const html = renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(1, { bytesMatch: false }), seal(2, { latest: true })] })} />);
     expect(html).toMatch(/<option[^>]*disabled[^>]*>Seal 1, 1 Nov 2026: cannot be used<\/option>/);
