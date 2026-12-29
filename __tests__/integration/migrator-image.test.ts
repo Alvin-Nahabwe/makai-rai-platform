@@ -86,6 +86,23 @@ describe('the packages', () => {
   });
 });
 
+it('the collected folder holds a Prisma CLI that runs from there and accepts the schema', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'migrator-files-'));
+  const out = join(parent, 'app');
+  try {
+    const node = (args: string[], cwd: string) => spawnSync(process.execPath, args, { cwd, encoding: 'utf8', timeout: 60_000 });
+    const collect = node(['scripts/migrator-image.mjs', out], ROOT);
+    expect(collect.status, collect.stderr).toBe(0);
+    const validate = node(['node_modules/prisma/build/index.js', 'validate'], out);
+    expect(validate.status, `${validate.stdout}${validate.stderr}`).toBe(0);
+    expect(validate.stdout).toContain('is valid');
+    // A second run does not write over the first.
+    expect(node(['scripts/migrator-image.mjs', out], ROOT).status).not.toBe(0);
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}, 60_000);
+
 describe('the seed as one file, run the way the image runs it', () => {
   const dir = mkdtempSync(join(tmpdir(), 'migrator-seed-'));
   const EMAIL = 'seed-bundle-admin@example.test';
