@@ -159,11 +159,14 @@ async function signUpIsGone() {
   await expectStatus(res, 404);
 }
 
-/** Twenty at once are more than the four password comparisons the server makes at a time: each is refused or asked to wait. */
-async function burstOfWrongPasswords() {
+/**
+ * Twenty at once for an address nobody has: each is refused or asked to wait. It does not show that a password was compared,
+ * nor that the limit on comparisons at a time was reached: an answer looks the same without either.
+ */
+async function burstForAnUnknownAddress() {
   const answers = await Promise.all(Array.from({ length: 20 }, () => signIn('nobody@example.org', 'not-the-password')));
   for (const a of answers) {
-    assert(a.jar === null, 'a wrong password got a session');
+    assert(a.jar === null, 'a sign-in for an unknown address got a session');
     assert((a.status === 302 && a.location.includes('error=')) || a.status === 429 || a.status === 503, `unexpected answer ${a.status} ${a.location}`);
   }
 }
@@ -268,7 +271,7 @@ async function crossOriginWrite() {
 
 console.log(`Security probes of ${BASE_URL}\n`);
 await test('the open sign-up route answers 404', signUpIsGone);
-await test('twenty wrong passwords at once: none signs in', burstOfWrongPasswords);
+await test('twenty sign-ins at once for an unknown address: none gets a session', burstForAnUnknownAddress);
 await test('SQL in a registration on an unknown invitation answers 410', () => hostileBodyOnUnknownInvitation("x'; DROP TABLE users;--"));
 await test('a script in a registration on an unknown invitation answers 410', () => hostileBodyOnUnknownInvitation('<script>alert(1)</script>'));
 await test('the security headers are there', securityHeaders);

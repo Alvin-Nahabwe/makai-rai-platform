@@ -1196,21 +1196,25 @@ usually a version that was not raised, and tag the corrected version.
 `RELEASE_CANDIDATE=1` (the `candidate` job), and builds nothing when one fails. A failing release case
 names something the release still lacks. Supply it, or, where the owner accepts shipping without it,
 add a waiver entry the owner records for this release in `docs/releases/release-waivers.json`; both
-change the commit, so the corrected version is a new tag. When a test failed for a reason outside the
+change the commit, so the corrected version is a new tag. Only the three cases in `WAIVABLE_CASES`
+(`__tests__/helpers/releaseWaivers.ts`) can be waived, and an entry counts only when its `release` is the
+version being tagged, so write it for the new number. The screen-reader walk needs its own entry in
+every release until it is done. When a test failed for a reason outside the
 code, such as a download that timed out, run the failed jobs of the same run again:
 `gh run rerun "$ID" --failed -R <owner>/<repo>`.
 
 A failure after the tag costs a version number, so run the same cases before step 2, on the commit to
 be tagged. First run `node scripts/release/claims-markers.mjs`; if `docs/releases/claims-markers.md`
-changed, commit it and merge it, and use that commit. Then the unit cases, with the test database up
-(`CONTRIBUTING.md:11-23`) and `pdftotext` installed:
+changed, commit it and merge it, and use that commit. Then the unit cases, with the test database up,
+`E2E_DB_CONTAINER` naming its container and `pdftotext` installed (README.md, "Running it locally" and
+"Checks"):
 
 ```bash
 RELEASE_CANDIDATE=1 npx vitest run
 ```
 
-Then the browser cases that read the same variable, which no workflow runs. They need the end-to-end
-database and variables of `CONTRIBUTING.md` and a production build (`npm run build`):
+Then the browser cases that read the same variable, which no workflow runs. They need a production build
+(`npm run build`), `AUTH_TRUST_HOST=true` and a database you can discard (README.md, "Checks"):
 
 ```bash
 CI=1 RELEASE_CANDIDATE=1 npx playwright test --project=chromium --workers=1 e2e/claims-crawl.spec.ts e2e/shell-checks.spec.ts e2e/findings.spec.ts e2e/fup-screens.spec.ts e2e/evidence-block.spec.ts
@@ -2908,7 +2912,8 @@ it to `/usr/local/bin/npx` with mode 0755, after the deletion. The web image has
 **Commands that work unchanged from v0.13.1 on.** Every `migrator npx prisma ...` command in
 sections 6, 8 and 9 and in `troubleshooting.md`, and the call in the rotation script:
 `migrate status`, `migrate resolve --rolled-back`, `migrate resolve --applied`, `db seed` and
-`db pull`, and the migrator's own `migrate deploy`. The commands need no edit: no operator command
+`db pull` (from the release after v0.14.0, only as `db pull --print`), and the migrator's own
+`migrate deploy`. The commands need no edit: no operator command
 in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and, up to
 v0.14.0, `tsx` inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
 path: `npx -y prisma` (written in the release notes only to show the refusal),
@@ -3312,11 +3317,14 @@ outside any AI session. The instruction's reference goes into the tombstone; kee
 itself outside the repository (SRS 5.6). Here "controller" is the data controller that gave the
 instruction, as in FR-EVD-05 and FR-REV-08, not the person who runs the build.
 
-**A request from the person themselves.** Someone may write to privacy@makrai.org and ask for text
-about them to be corrected or erased. That is not an instruction. The organisation whose record it is
-decides, and it has to answer the person, possibly within days. So pass it on to that organisation's
-owner the same day, and write down when it came and when it was passed on. Tell the person that it was
-passed on and that the organisation will answer. If the message does not name the organisation, ask the
+**A request from the person themselves.** This is for text in a team's records. A request about the
+person's own account name or email address, their address in an invitation, or the name of a person or
+organisation is MAK-AI's to answer (privacy notice 9.3, 9.4 and 9.5): do not pass it on, and stop here.
+Someone may write to privacy@makrai.org and ask for text about them in a team's records to be corrected
+or erased. That is not an instruction. The organisation whose record it is decides, and it has to answer
+the person, possibly within days. So pass it on to that organisation's owners the same day, and write
+down when it came and when it was passed on. Tell the person that it was passed on and that the
+organisation will answer. If the message does not name the organisation, ask the
 person which one they mean; do not tell them which organisations hold text about them. Erase only when
 the owner's written instruction comes.
 

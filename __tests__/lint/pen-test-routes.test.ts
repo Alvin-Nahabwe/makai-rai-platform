@@ -37,8 +37,8 @@ it('the rule finds an address that was removed', () => {
 });
 
 it('the live site is refused before anything is sent, and a test copy is not', () => {
-  for (const host of ['makrai.org', 'www.makrai.org', 'MAKRAI.ORG']) expect(isLiveSite(host), host).toBe(true);
-  for (const host of ['localhost', '127.0.0.1', 'staging.makrai.org', 'makrai.org.example', 'notmakrai.org']) expect(isLiveSite(host), host).toBe(false);
+  for (const host of ['makrai.org', 'www.makrai.org', 'MAKRAI.ORG', 'makrai.org.', 'staging.www.makrai.org', 'staging.makrai.org.www.makrai.org']) expect(isLiveSite(host), host).toBe(true);
+  for (const host of ['localhost', '127.0.0.1', 'staging.makrai.org', 'staging.makrai.org.', 'makrai.org.example', 'notmakrai.org']) expect(isLiveSite(host), host).toBe(false);
   // The check stands before the first request in the script.
   const at = SCRIPT.indexOf('if (isLiveSite(hostname)) {');
   expect(at).toBeGreaterThan(0);
