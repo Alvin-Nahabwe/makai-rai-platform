@@ -109,13 +109,14 @@ const backup = async (): Promise<Backup> => ({ users: await testDb.user.findMany
   pending: (await testDb.invitation.findMany({ where: { status: 'pending' } })).map((i) => i.id) });
 async function restore(b: Backup): Promise<void> {
   await testDb.membership.deleteMany();
+  await testDb.user.updateMany({ data: { role: 'assessor' } }); // the database allows one platform administrator at a time
   for (const u of b.users) await testDb.user.update({ where: { id: u.id }, data: u });
   await testDb.membership.createMany({ data: b.memberships });
   await testDb.invitation.updateMany({ where: { id: { in: b.pending } }, data: { status: 'pending', acceptedAt: null } });
 }
 const fingerprint = (passwordHash: string) => createHash('sha256').update(passwordHash).digest('hex');
-/** The list's lines about passwords: one for each account of the old database that was not deleted. */
-const passwordLines = async () => (await testDb.user.findMany()).filter((u) => u.passwordHash !== '!').map((u) => `password,"",${u.id},${fingerprint(u.passwordHash)}`);
+/** The list's lines about passwords: one for each account of the old database, a blocked one included. */
+const passwordLines = async () => (await testDb.user.findMany()).map((u) => `password,"",${u.id},${fingerprint(u.passwordHash)}`);
 const NEW_PASSWORD = 'Quiet-Harbour-71';
 const changePassword = (m: FixtureAccount) => as(m.userId, 'app/api/users/me/password/route.ts', 'POST', { body: { currentPassword: m.password, newPassword: NEW_PASSWORD } });
 async function resetPassword(m: FixtureAccount) {
@@ -234,6 +235,58 @@ describe('backup-restore.md 4.1b and 4.4c: access that was taken away stays away
     expect(repeat()).toContain('passwords blocked|0');
     await resetPassword(changed);
     expect(await signIn({ ...changed, password: NEW_PASSWORD })).not.toBeNull();
+  });
+
+  it('D-584: a second restore of the same backup does not bring back the password of somebody who was blocked after the first', async () => {
+    const changed = await person('changed');
+    const before = await backup();
+    await changePassword(changed);
+    save();
+    await restore(before);
+    expect(repeat()).toContain('passwords blocked|1');
+    rmSync(list()); // a new restore needs a new list
+    save();
+    await restore(before);
+    expect(repeat()).toContain('passwords blocked|1');
+    expect(await signIn(changed)).toBeNull();
+  });
+
+  it('D-584: an administrator who took over since the backup is named once the handover is repeated, and gets a password', async () => {
+    const heir = await person('heir');
+    await testDb.membership.deleteMany({ where: { userId: heir.userId } }); // the platform administrator belongs to no organisation
+    const handOver = () => testDb.$transaction([testDb.user.update({ where: { id: admin.userId }, data: { role: 'assessor' } }), testDb.user.update({ where: { id: heir.userId }, data: { role: 'admin' } })]);
+    const before = await backup();
+    await changePassword(heir);
+    await handOver();
+    save();
+    await restore(before);
+    const first = repeat();
+    expect(first).toContain(`other administrator|${admin.userId}|${heir.userId}`);
+    expect(first).toContain('passwords blocked|1');
+    await handOver();
+    expect(repeat()).toContain(`administrator password|${heir.userId}`);
+    const password = /New password: (\S+)/.exec(ok(run(command('4.4c', 'bcryptjs'))))?.[1] ?? '';
+    expect(await signIn({ ...heir, password })).not.toBeNull();
+  });
+
+  it('D-584: a reset link that the backup holds as unused stops working', async () => {
+    const p = await person('link');
+    save();
+    const token = randomBytes(32).toString('hex');
+    await testDb.passwordResetToken.create({ data: { userId: p.userId, tokenHash: hashInvitationToken(token), expiresAt: new Date(Date.now() + 60_000) } });
+    repeat();
+    expect((await callRoute('app/api/password-reset/complete/route.ts', 'POST', { slug: '', body: { token, newPassword: NEW_PASSWORD } })).status).not.toBe(204);
+    expect(await signIn(p)).not.toBeNull();
+  });
+
+  it('D-584: a list with no word on passwords says so, and a complete one does not', async () => {
+    writeFileSync(list(), `kind,org,id,value\nadministrator,"",${admin.userId},""\n`);
+    expect(repeat()).toContain('passwords not checked');
+    rmSync(list());
+    save();
+    expect(repeat()).not.toContain('passwords not checked');
+    writeFileSync(list(), `kind,org,id,value\nfrom_log,"","",""\n`);
+    expect(repeat()).not.toContain('passwords not checked');
   });
 
   it("D-584: the platform administrator's old password is reported and not blocked; one command gives the account a new one", async () => {

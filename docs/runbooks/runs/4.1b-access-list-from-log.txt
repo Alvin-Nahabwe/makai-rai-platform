@@ -2,7 +2,7 @@ Command block: 577a4bb2b0c0b50b
 Runbook: docs/runbooks/backup-restore.md
 Run on: 2026-12-29 (UTC)
 Where: build machine
-Input: made-up accounts in a test database, by the test of these commands: /srv/makrai was a folder of its own, and a stand-in named docker sent the container name of the runbook to the test database. A stand-in named journalctl printed the lines that the application logged in the test
+Input: made-up accounts in a test database, set up as __tests__/integration/runbook-access-after-restore.test.ts does, in a run made for this record. /srv/makrai was a folder of its own, whose owner is shown as operator, and a stand-in named docker sent the container name of the runbook to the test database. A stand-in named journalctl printed the lines that the application had logged
 Exit: 0
 Command:
 test -s /srv/makrai/access-before-restore.csv || ( umask 077; set -o pipefail; journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since "$SINCE" -o cat | python3 -I -c '
@@ -42,6 +42,6 @@ out.writerows([*k, v] for k, v in sorted(rows.items()))
 ' > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv )
 ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
 Output:
-13 log lines read, the first of 2026-12-29T14:43:37.070Z
--rw------- 1 operator operator 731 Dec 29 17:43 /srv/makrai/access-before-restore.csv
+13 log lines read, the first of 2026-12-29T15:00:23.041Z
+-rw------- 1 operator operator 731 Dec 29 18:00 /srv/makrai/access-before-restore.csv
 12 /srv/makrai/access-before-restore.csv

@@ -338,7 +338,7 @@ copy (
   union all select 'member_role', m."orgId", m."userId", m."role"::text from memberships m
   union all select 'invitation_closed', i."orgId", i."id", '' from invitations i where i."status" <> 'pending'
   union all select 'administrator', '', u."id", '' from users u where u."role" = 'admin' and u."isActive"
-  union all select 'password', '', u."id", encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex') from users u where u."passwordHash" <> '!'
+  union all select 'password', '', u."id", encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex') from users u
   order by 1, 2, 3
 ) to stdout with (format csv, header);
 SQL
@@ -420,7 +420,7 @@ The log says less than the database did, and four things follow:
 - Somebody who tried to delete their account and was refused, because an organisation would have been left with
   no owner, may already have left their other organisations. No log line says so.
 - It does not say who the platform administrator is. If the role was handed over since the backup, tell the
-  platform owner before 4.5.
+  platform owner before 4.5, and run 4.4c again once the handover has been repeated.
 
 After 4.6, ask the owners of each organisation to check their list of members.
 
@@ -744,6 +744,7 @@ update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Delet
   "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
 update users u set "passwordHash" = '!', "updatedAt" = now() at time zone 'UTC' from stale s where u."id" = s.id and s.role <> 'admin';
 update users set "sessionEpoch" = "sessionEpoch" + 1000;
+update password_reset_tokens set "voidedAt" = now() where "usedAt" is null and "voidedAt" is null;
 
 create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
   join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId"
@@ -772,7 +773,8 @@ select 'no active owner', o.org from ownerless o where not exists (select 1 from
 select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
   where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
 select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
-select 'administrator password', id from stale where role = 'admin';
+select 'administrator password', u."id" from users u where u."role" = 'admin' and u."isActive" and (u."passwordHash" = '!' or u."id" in (select id from stale));
+select 'passwords not checked' where not exists (select 1 from listed where kind in ('password', 'from_log'));
 SQL
 } | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
 ```
@@ -793,7 +795,8 @@ that the list is missing or empty: go back to 4.1b.
 - `other administrator` gives two account ids: the platform administrator in this backup, then the one in the old
   database. The role was handed over since. Do not start the application until the platform owner has had the
   handover repeated. `not repeated` means the same for an administrator who was deleted or deactivated after
-  the handover: once it has been repeated, run 4.4c again.
+  the handover. In both cases run 4.4c again once the handover has been repeated: only then does it say whether
+  the new platform administrator needs a password.
 - `invitations to send again` appears when the list came from the log. It names an organisation and how many of
   its invitations were closed. After 4.6, ask its owners to send again those that are still wanted. If
   `no active owner` names it too, there is nobody to ask: do what that line says.
@@ -803,9 +806,17 @@ that the list is missing or empty: go back to 4.1b.
   person who joined, an account that was made active again. It has to be given again.
 - `passwords blocked` counts the accounts whose password was changed or reset since the backup. Neither the old
   password nor the new one works there: each of these people uses "Forgot your password?" on the sign-in page.
-- `administrator password` means that the platform administrator changed the password since the backup, so the old
-  one works again. That link does not help this account, so the step does not block it: run the command below before
-  4.5.
+  Nothing tells them so. After 4.6, ask the owners of each organisation to tell their members.
+- `administrator password` means that the platform administrator's password was changed since the backup. Either the
+  old one works again, or, after a handover, none does. "Forgot your password?" does not help this account: run the
+  command below before 4.5.
+- `passwords not checked` means that the list was made by an older copy of 4.1b. Passwords are those of the
+  backup, and nothing says whose had changed: after 4.6, ask everybody who changed or reset theirs since the
+  backup to change it again, the platform administrator too.
+
+Do not run this step again after 4.5: it would block the passwords that people have just set. If you run it again
+before 4.5, the line `administrator password` appears again although that account has its new password. The
+command below need not be repeated then.
 
 **If the step printed `administrator password`,** give that account a new password now. The command makes one,
 stores it, and prints it once, for the platform administrator alone:
@@ -821,8 +832,8 @@ printf 'update users set "passwordHash" = \047%s\047, "mustChangePassword" = tru
 echo "New password: $pw" )
 ```
 
-It prints `UPDATE 1` and the password. If no `New password` line appears, nothing was changed: find the cause
-before 4.5. After 4.5 the platform administrator signs in with it, and the application asks for another at once.
+It must print `UPDATE 1` and the password. If either is missing, find the cause and run the command again before
+4.5: each run makes a new password, and only the last one works. After 4.5 the platform administrator signs in with it, and the application asks for another at once.
 
 Then clear away the old rows, which still hold the names and addresses:
 
