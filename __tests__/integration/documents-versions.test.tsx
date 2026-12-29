@@ -155,11 +155,11 @@ describe('a document follows the map of its seal', () => {
   });
 
   /** The page's log lines about seals, and the form's props, or null where the page shows the failed-check line instead. */
-  async function openPage(): Promise<{ failed: Array<{ level: string; sealId: string; chosen?: boolean }>; form: GenerateDocumentFormProps | null; html: string }> {
+  async function openPage(): Promise<{ failed: Array<{ level: string; sealId: string; chosen?: boolean; at?: string }>; form: GenerateDocumentFormProps | null; html: string }> {
     sessionFor(fx.members.owner.userId);
     shown.props = null;
     const { result: html, lines } = await captureLogs(async () => renderToStaticMarkup(await DocumentsPage({ params: Promise.resolve({ slug: fx.org.slug, id: project, reviewId: review }) })));
-    const failed = lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l)).map((l) => ({ level: l.level, sealId: l.details.sealId, chosen: l.details.chosen }));
+    const failed = lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l)).map((l) => ({ level: l.level, sealId: l.details.sealId, chosen: l.details.chosen, ...(l.details.at !== undefined && { at: l.details.at }) }));
     return { failed, form: shown.props as GenerateDocumentFormProps | null, html };
   }
   /** Bytes and a fingerprint that match each other and name another seal: only reading the seal finds it. */
@@ -169,7 +169,7 @@ describe('a document follows the map of its seal', () => {
   it('a version whose only seal cannot be read is logged once, by that seal, and cannot be chosen; the other version keeps the form', async () => {
     await copyInto(older, newer);
     const { failed, form } = await openPage();
-    expect(failed).toEqual([{ level: 'critical', sealId: older, chosen: true }]);
+    expect(failed).toEqual([{ level: 'critical', sealId: older, chosen: true, at: 'seal.id' }]);
     expect(form!.seals.map((s) => [s.sealId, s.bytesMatch])).toEqual([[newer, true], [older, false]]);
     expect(form!.documents.map((d) => Object.keys(d.otherVersions ?? {}))).toEqual([[], [], []]);
   });
@@ -178,10 +178,17 @@ describe('a document follows the map of its seal', () => {
     const newest = (await sealFixture(fx, review, { projectId: project })).id;
     await copyInto(newest, newer);
     const { failed, form } = await openPage();
-    expect(failed).toEqual([{ level: 'critical', sealId: newest, chosen: true }]);
+    expect(failed).toEqual([{ level: 'critical', sealId: newest, chosen: true, at: 'seal.id' }]);
     expect(form!.seals.map((s) => [s.sealId, s.bytesMatch])).toEqual([[newest, false], [newer, true], [older, true]]);
     expect(form!.documents[0].fromRecord).not.toHaveProperty('sealNumber');
     expect(Object.keys(form!.documents[0].otherVersions ?? {})).toEqual(['0.0.3-fixture']);
+  });
+
+  it('a seal in a format that this version of the application does not know is told apart from a damaged one in the log', async () => {
+    await withTriggersDisabled('seals', () => testDb.$executeRaw`
+      WITH changed AS (SELECT id, convert_to(regexp_replace(convert_from(manifest, 'UTF8'), '"format":"[^"]+"', '"format":"a-later-format"'), 'UTF8') AS bytes FROM seals WHERE id = ${older})
+      UPDATE seals s SET manifest = c.bytes, fingerprint = encode(sha256(c.bytes), 'hex') FROM changed c WHERE s.id = c.id`);
+    expect((await openPage()).failed).toEqual([{ level: 'critical', sealId: older, chosen: true, at: 'format' }]);
   });
 
   it('a seal whose bytes do not match is logged also while another seal of the review can be used', async () => {

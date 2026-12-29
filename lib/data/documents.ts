@@ -118,17 +118,20 @@ export class SealUnreadableError extends AppError {
   }
 }
 
-/** The id the 500 `integrity_failure` of a seal that cannot vouch for itself carries in the log, never in the answer. */
-function sealIntegrityFailure(sealId: string, kind: 'mismatch' | 'fingerprint_mismatch', stage: Stage, chosen: boolean): void {
+/**
+ * The id the 500 `integrity_failure` of a seal that cannot vouch for itself carries in the log, never in the answer. `at` is `format`
+ * for bytes in no format this version of the application knows, which after a rollback is a newer seal and no damage.
+ */
+function sealIntegrityFailure(sealId: string, kind: 'mismatch' | 'fingerprint_mismatch', stage: Stage, chosen: boolean, at?: string): void {
   // As serious as a PDF whose bytes do not hash to the stored value (readDocumentPdf logs that at 'critical').
-  logSecurityEvent('SEAL_CHECK_FAILED', 'critical', { details: { sealId, kind, stage, chosen } });
+  logSecurityEvent('SEAL_CHECK_FAILED', 'critical', { details: { sealId, kind, stage, chosen, ...(at !== undefined && { at }) } });
 }
 
 /** A seal whose stored bytes vouch for it (fingerprint, a readable manifest that names this seal), else null (NFR-INT-05). */
 function trusted(seal: SealRow, chosen: boolean): SealManifest | null {
   const gate = trustedManifest({ sealId: seal.id, manifestBytes: seal.manifest, fingerprint: seal.fingerprint });
   if (gate.kind === 'trusted') return gate.manifest;
-  sealIntegrityFailure(seal.id, gate.kind, seal.stageReview.stage as Stage, chosen);
+  sealIntegrityFailure(seal.id, gate.kind, seal.stageReview.stage as Stage, chosen, gate.kind === 'mismatch' ? gate.firstDifference : undefined);
   return null;
 }
 
