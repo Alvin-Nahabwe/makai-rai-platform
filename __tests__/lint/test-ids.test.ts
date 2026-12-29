@@ -154,7 +154,7 @@ it('NFR-MNT-03 FIX-4: the ids verified outside tests are each named with their p
     // A test title that names the id claims test coverage; then it does not belong here.
     expect(named.has(id), `${id} is named by a test title and also listed as verified outside tests`).toBe(false);
   }
-});
+}, 20_000); // reads every test file
 
 it('NFR-MNT-03: every MUST id is named by a test title in __tests__ or e2e', () => {
   const missing = mustIdsWithoutTest(); // titles of it(, test(, describe( and their .each/.skip forms
@@ -162,7 +162,7 @@ it('NFR-MNT-03: every MUST id is named by a test title in __tests__ or e2e', () 
   expect(missing.length).toBeLessThan(170); // the parser sees at least this file's own id
   expect(missing).not.toContain('NFR-MNT-03');
   if (process.env.RELEASE_CANDIDATE === '1') expect(missing).toEqual([]);
-});
+}, 20_000); // reads every test file
 
 it('NFR-MNT-03: the title reader takes titles of every test form and nothing from comments, bodies or other strings', () => {
   const src = [
@@ -227,7 +227,7 @@ it('NFR-MNT-03: a skipped, quarantined or todo test is not coverage, and nothing
 it('NFR-MNT-03: the five ids a regex literal used to hide read as covered', () => {
   const named = idsNamedByTests(['__tests__', 'e2e']);
   for (const id of ['FR-ACC-04', 'FR-DEC-06', 'FR-MEM-04', 'FR-MEM-05', 'FR-PRJ-03']) expect(named.has(id), id).toBe(true);
-});
+}, 20_000); // reads every test file
 
 it('NFR-MNT-03: the id reader takes whole ids only, with their digits', () => {
   const found = (s: string) => [...s.matchAll(ID_PATTERN)].map((m) => m[1]);

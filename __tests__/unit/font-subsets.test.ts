@@ -506,7 +506,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
       }
     }
     expect(uncovered).toEqual([]);
-  });
+  }, 20_000); // reads every copy and content file
 
   /**
    * S-04 shows the inviter's name in Overpass. One latin-ext letter in it (Luganda's U+014B, say) fetched the
@@ -597,7 +597,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
     // To fix a failure here: rewrite the copy, or move the character into CORE in scripts/fonts/subset.sh and the four
     // core and rest ranges in app/layout.tsx, run the script, and re-pin the files in __tests__/unit/local-fonts.test.ts.
     expect(needRest, 'copy characters only the rest file holds (see the comment above this line)').toEqual([]);
-  });
+  }, 20_000); // reads every copy and content file
 
   it('(harness) a rest-range character added to the copy of a LIB_NOT_COPY file is reported; its excused code points are not', () => {
     const f = 'lib/text/bidi.ts';

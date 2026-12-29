@@ -16,12 +16,12 @@ const write = () => idempotentWrite({ orgId: 'org_1' } as never, {
 
 beforeEach(() => withOrg.mockReset());
 
-const adapterClosed = Object.assign(new Error('ConnectionClosed'), { name: 'DriverAdapterError', cause: { kind: 'ConnectionClosed' } });
+const adapterError = (kind: string) => Object.assign(new Error(kind), { name: 'DriverAdapterError', cause: { kind } });
 const knownClosed = new Prisma.PrismaClientKnownRequestError('x', {
   code: 'P2010', clientVersion: 'test', meta: { driverAdapterError: { name: 'DriverAdapterError', cause: { kind: 'ConnectionClosed' } } },
 });
 
-it.each([known('P2010', 'x', '57P01'), new Error('Connection terminated unexpectedly'), known('P1017', 'Server has closed the connection.'), adapterClosed, knownClosed])(
+it.each([known('P2010', 'x', '57P01'), new Error('Connection terminated unexpectedly'), known('P1017', 'Server has closed the connection.'), adapterError('ConnectionClosed'), adapterError('SocketTimeout'), knownClosed])(
   'looks the request up again when the connection went during the write, so a saved answer is not reported as failed: %s', async (lost) => {
     withOrg.mockRejectedValueOnce(lost).mockResolvedValueOnce({ replayed: true, value: 'saved' });
     await expect(write()).resolves.toEqual({ replayed: true, value: 'saved' });

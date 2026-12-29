@@ -24,7 +24,7 @@ export type FieldErrors = Partial<Record<keyof CreateDraft, string>>;
 const C = ADMIN_FORMS_COPY.create;
 const I = ADMIN_FORMS_COPY.invitation;
 
-/** The one sentence for an invitation email that could not be sent, with the link on the screen (the copy-link box's own words). */
+/** The one sentence for an invitation email that may not have been sent, with the link on the screen (the copy-link box's own words). */
 export const EMAIL_FAILED = COPY_LINK_COPY.emailFailed;
 /**
  * The email-failed sentence that is true of the screen: with the link shown it says to send the link
