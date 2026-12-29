@@ -58,6 +58,15 @@ export function removeKeys(prefix: string): void {
   }
 }
 
+/**
+ * Removes this account's draft keys directly: the store's own `purgeAccount` without the store. Used by a sign-out when the
+ * store's chunk cannot load, or loads and cannot open (its probe write refused), and by the sidebar's warning
+ * (SignOutWithDraftsGuard), whose pages do not load the store.
+ */
+export function sweepAccountDrafts(userId: string): void {
+  if (userId !== '') removeKeys(`${DRAFT_KEY_PREFIX}${userId}:`);
+}
+
 function isLive(key: string): boolean {
   try {
     return Date.now() - Date.parse((JSON.parse(localStorage.getItem(key) ?? '') as { savedAt: string }).savedAt) <= KEPT_MS;

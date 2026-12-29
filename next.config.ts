@@ -49,6 +49,12 @@ const nextConfig: NextConfig = {
     '/*': ['.env*'],
   },
   experimental: {
+    /**
+     * Fewer, larger script files (NFR-PERF-01, NFR-PERF-02). With Turbopack's own 20000 the question page's code came in five
+     * files where it had been three, and each file costs about 600 bytes of headers and compresses alone. Over all 71 pages, built both
+     * ways: none is larger, the question page is 7.1 KB smaller, the finding page 4.9 KB, most signed-in pages 1.2 KB.
+     */
+    turbopackChunking: { minChunkSize: 40_000 },
     serverActions: {
       bodySizeLimit: '2mb',
     },

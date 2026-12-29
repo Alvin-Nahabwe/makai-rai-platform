@@ -183,7 +183,7 @@ describe('L2-66 S4: every person-started sign-out clears this person\'s last-pro
 
   it('L2-66 (3): the drafts guard\'s "Delete them and sign out" clears them beside purgeAccount, before signOut', () => {
     expect(read('components/decision/SignOutWithDraftsGuard.tsx')).toMatch(
-      /sweepAccountDrafts\(userId\);[^{}]*announceDraftRemoved\(\);\s*clearLastProjects\(userId\);\s*try \{\s*await signOutClearingDrafts\(userId, '\/login'\);/,
+      /sweepAccountDrafts\(userId\);[^{}]*announceDraftRemoved\(\);\s*clearLastProjects\(userId\);\s*try \{\s*await \(await load\(\)\)\.signOutClearingDrafts\(userId, '\/login'\);/,
     );
   });
 

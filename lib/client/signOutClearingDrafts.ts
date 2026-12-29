@@ -1,23 +1,14 @@
 import { signOut } from 'next-auth/react';
-import { DRAFT_KEY_PREFIX, removeKeys } from '@/lib/client/draftKeys';
+import { DRAFT_KEY_PREFIX, removeKeys, sweepAccountDrafts } from '@/lib/client/draftKeys';
 
-/** `DRAFT_PREFIX` of lib/client/drafts.ts, kept in lib/client/draftKeys.ts so the store stays out of the page (a test pins the two equal). */
-export { DRAFT_KEY_PREFIX };
+/** Both live in lib/client/draftKeys.ts, so the store and next-auth stay out of a page that needs only them (a test pins the prefix to `DRAFT_PREFIX` of lib/client/drafts.ts). */
+export { DRAFT_KEY_PREFIX, sweepAccountDrafts };
 
 /**
  * `LAST_PROJECT_PREFIX` of lib/client/lastProject.ts, written here for the same reason:
  * this module is on two public pages, and importing the store put it in their first visit. A test pins the two equal.
  */
 export const LAST_PROJECT_KEY_PREFIX = 'makrai:last-project:';
-
-/**
- * Removes this account's draft keys directly: the store's own `purgeAccount` without the store. Used when the store's chunk
- * cannot load, or loads and cannot open (its probe write refused), and by the sidebar's warning (SignOutWithDraftsGuard),
- * whose pages do not load the store.
- */
-export function sweepAccountDrafts(userId: string): void {
-  if (userId !== '') removeKeys(`${DRAFT_KEY_PREFIX}${userId}:`);
-}
 
 /** Removes this person's last-project keys (`makrai:last-project:<userId>:…`), as lib/client/lastProject.ts's clearLastProjects does. */
 function sweepLastProjects(userId: string): void {

@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { signOutClearingDrafts, sweepAccountDrafts } from '@/lib/client/signOutClearingDrafts';
-import type { SignOutPhase } from '@/lib/client/signOutPress';
+import { loadSignOutClearingDrafts, type LoadSignOut, type SignOutPhase } from '@/lib/client/signOutPress';
 import { Button } from '@/components/ui/Button';
 import '@/components/ui/buttonStyles';
 import { announceDraftRemoved } from '@/lib/client/draftEvents';
-import { countAccountDrafts } from '@/lib/client/draftKeys';
+import { countAccountDrafts, sweepAccountDrafts } from '@/lib/client/draftKeys';
 import { DRAFTS_COPY } from '@/lib/decision/drafts/copy';
 import { clearLastProjects } from '@/lib/client/lastProject';
 
@@ -19,17 +18,17 @@ export type SignOutWithDraftsGuardProps = {
 
 /**
  * Deletes this account's drafts and last-project keys, then signs out. True when the sign-out went on (the browser is
- * leaving); false when it was refused (signOutClearingDrafts rejected: no navigation, still signed in), reported to
- * `onPhase` as `stillSignedIn`. The drafts are already gone by then (M-41).
+ * leaving); false when it was refused (its code did not load, or signOutClearingDrafts rejected: no navigation, still signed
+ * in), reported to `onPhase` as `stillSignedIn`. The drafts are already gone by then (M-41), so they never wait on a load.
  */
-export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: SignOutPhase) => void): Promise<boolean> {
+export async function deleteDraftsAndSignOut(userId: string, onPhase: (phase: SignOutPhase) => void, load: LoadSignOut = loadSignOutClearingDrafts): Promise<boolean> {
   onPhase('working');
   sweepAccountDrafts(userId);
   // The sign-out can be refused, and the page then stays: nothing on it may go on saying that the text is kept.
   announceDraftRemoved();
   clearLastProjects(userId);
   try {
-    await signOutClearingDrafts(userId, '/login');
+    await (await load()).signOutClearingDrafts(userId, '/login');
     return true;
   } catch (err: unknown) {
     console.warn('drafts guard: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);

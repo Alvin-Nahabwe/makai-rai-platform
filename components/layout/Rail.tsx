@@ -5,10 +5,9 @@ import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { announceDraftRemoved } from '@/lib/client/draftEvents';
-import { signOutClearingDrafts } from '@/lib/client/signOutClearingDrafts';
 import { Icon } from '@/components/ui/Icon';
 import { StatusRegion } from '@/components/ui/StatusRegion';
-import { signOutMessage, type SignOutPhase } from '@/lib/client/signOutPress';
+import { loadSignOutClearingDrafts, signOutMessage, type LoadSignOut, type SignOutPhase } from '@/lib/client/signOutPress';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
 import { ReportTrigger } from '@/components/layout/ReportTrigger';
 import ThemeToggle from '@/components/layout/ThemeToggle';
@@ -25,18 +24,19 @@ import './shell.css';
 
 /**
  * The rail's Sign out press. `show` hears `working` first (it empties the line, so a second identical refusal is announced
- * again), then `stillSignedIn` when signOutClearingDrafts REJECTS (SignOutNotEnded, SignOutTimedOut or the request's own
- * error: the session did not end and nothing navigated). Success leaves the phase at `working`, as the browser is leaving.
+ * again), then `stillSignedIn` when the sign-out's code cannot be loaded (it is not in the page: `load`) or
+ * signOutClearingDrafts REJECTS (SignOutNotEnded, SignOutTimedOut or the request's own error): the session did not end and
+ * nothing navigated. Success leaves the phase at `working`, as the browser is leaving.
  * `pending` is the press's latch: a second press while one is unsettled is ignored; a refusal opens it again.
  * The kind of error is logged, never its message: the callbackUrl can hold a token.
  */
-export async function signOutFromRail(userId: string, show: (phase: SignOutPhase) => void, pending: { current: boolean }): Promise<void> {
+export async function signOutFromRail(userId: string, show: (phase: SignOutPhase) => void, pending: { current: boolean }, load: LoadSignOut = loadSignOutClearingDrafts): Promise<void> {
   if (pending.current) return;
   pending.current = true;
   show('working');
   clearLastProjects(userId);
   try {
-    await signOutClearingDrafts(userId, '/login');
+    await (await load()).signOutClearingDrafts(userId, '/login');
   } catch (err: unknown) {
     console.warn('rail: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
     pending.current = false;

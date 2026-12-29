@@ -104,6 +104,17 @@ describe('NFR-PERF-02 FIX-15: S-04 downloads nothing it does not use', () => {
     expect(found).toEqual([]);
   });
 
+  /** The files of `entry`'s static graph that import one of `modules` (a package name or a file of the repository). */
+  const importers = (entry: string, modules: readonly string[]): string[] => importGraph(join(ROOT, entry)).filter((f) =>
+    [...readFileSync(join(ROOT, f), 'utf8').matchAll(/(?:^|\n)\s*(?:import|export)\s(?!type\s)(?:[^'"]*?from\s+)?['"]([^'"]+)['"]/g)]
+      .some(([, spec]) => modules.includes(spec) || modules.includes(relative(ROOT, resolveImport(join(ROOT, f), spec) ?? ''))));
+
+  it('NFR-PERF-01: the shell of every signed-in page loads the sign-out and next-auth only at the press', () => {
+    const graph = importGraph(join(ROOT, 'components/layout/AppShell.tsx'));
+    expect(graph).toContain('components/decision/SignOutWithDraftsGuard.tsx');   // the graph is the real one
+    expect(importers('components/layout/AppShell.tsx', ['next-auth/react', 'lib/client/signOutClearingDrafts.ts'])).toEqual([]);
+  });
+
   it('NFR-PERF-02 (owner, 15 Nov 15:35, lean frame): S-04\'s client draws no route: no GateRoute, no step store, no shell copy', () => {
     // The route is drawn on the server (InvitationRoute.tsx, both steps); the client only names its step on the route's
     // wrapper (invitationStep.ts). GateRoute, components/auth/doorStep.ts and lib/shell/copy.ts stay with sign-in and reset.

@@ -3,8 +3,8 @@ import { flushSync } from 'react-dom';
 import { SIGN_OUT_COPY } from '@/lib/client/signOut/copy';
 
 /*
- * The one sign-out press of the pages that must not carry next-auth/react in their first visit (NFR-PERF-02): S-04, S-05
- * and the gate frame (S-29, S-07). Its failure path is here once: the press says `stillSignedIn` and never navigates. This
+ * The one sign-out press of the pages without a shell, S-04, S-05 and the gate frame (S-29, S-07), and the loading of its
+ * code for the shell too: no page carries next-auth/react in its first visit for a sign out (NFR-PERF-02). Its failure path is here once: the press says `stillSignedIn` and never navigates. This
  * module imports next-auth only through the import() below, at the press.
  */
 
@@ -16,10 +16,10 @@ export type LoadSignOut = () => Promise<Pick<typeof import('@/lib/client/signOut
 
 /**
  * NFR-PERF-02: the sign-out module (and next-auth/react with it) is not in S-04's first visit; it is loaded here, at
- * the press. Written as import() inside the function so the bundler splits it into its own chunk. S-05 and S-29
- * have no shell, so there it keeps next-auth/react out of their first visit too.
+ * the press. Written as import() inside the function so the bundler splits it into its own chunk. The shell's sidebar
+ * and its drafts warning load it the same way (NFR-PERF-01), so next-auth/react is in no signed-in page's first load.
  */
-const loadSignOutClearingDrafts: LoadSignOut = () => import('@/lib/client/signOutClearingDrafts');
+export const loadSignOutClearingDrafts: LoadSignOut = () => import('@/lib/client/signOutClearingDrafts');
 
 /**
  * One sign-out press for the sign out controls of S-04, S-05 and the gate frame: `show` hears `working`

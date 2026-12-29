@@ -6,6 +6,7 @@ import { buildOrg, type FixtureAccount, type OrgFixture } from '../__tests__/hel
 import { draftKeys } from './helpers/session';
 import { INVITATION_COPY } from '../lib/invitations/copy';
 import { ACCEPTANCES_COPY } from '../lib/legal/acceptances/copy';
+import { DRAFTS_COPY } from '../lib/decision/drafts/copy';
 import { closeOpenedContexts } from './helpers/contexts';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
@@ -226,6 +227,43 @@ test.describe('T16-Q11: the sign-out controls load their code when pressed', () 
     expect(posts()).toBe(1);
     expect(await draftKeys(page, viewer.userId)).toEqual([]);
     await page.context().close();
+  });
+
+  test('NFR-PERF-01 NFR-PRIV-06: a failed load at the sidebar\'s Sign out says the person is still signed in, and the next press signs out with no reload', async ({ browser }) => {
+    const fx = await buildOrg({ label: 'laterail' });
+    const page = await newPage(browser);
+    await signIn(page, fx.members.viewer);
+    await page.goto(`/orgs/${fx.org.slug}/dashboard`);
+    await expect(page.locator('.shell-rail__signout')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const posts = countSignOutPosts(page);
+    const control = page.locator('.shell-rail__signout');
+    const fail = await failLateScripts(page);
+    await control.click();
+    await expect(page.getByRole('alert').filter({ hasText: ACCEPTANCES_COPY.stillSignedIn })).toBeVisible();
+    expect(fail.failed()).toBeGreaterThan(0);
+    expect(posts()).toBe(0);
+    await expect(control).toBeFocused();
+    await fail.stop();
+    await Promise.all([page.waitForURL((url) => url.pathname === '/login'), control.click()]);
+    expect(posts()).toBe(1);
+  });
+
+  test('NFR-PRIV-06 M-41: with a draft on the device, "Delete them and sign out" deletes it even when the sign-out\'s code cannot load', async ({ browser }) => {
+    const fx = await buildOrg({ label: 'lateguard' });
+    const viewer = fx.members.viewer;
+    const page = await newPage(browser);
+    await signIn(page, viewer);
+    await page.goto(`/orgs/${fx.org.slug}/dashboard`);
+    await expect(page.locator('.shell-rail__signout')).toBeVisible();
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ savedAt: new Date().toISOString() })), `makrai.draft.v1:${viewer.userId}:${fx.org.id}:p:q:Q-PP-01`);
+    await page.waitForLoadState('networkidle');
+    await page.locator('.shell-rail__signout').click();
+    const fail = await failLateScripts(page);
+    await page.getByRole('button', { name: DRAFTS_COPY.signOut.deleteAndSignOut }).click();
+    await expect(page.getByRole('alert').filter({ hasText: ACCEPTANCES_COPY.stillSignedIn })).toBeVisible();
+    expect(fail.failed()).toBeGreaterThan(0);
+    expect(await draftKeys(page, viewer.userId)).toEqual([]);
   });
 
   test('FR-ACC-01 T16-Q11: when the sign-in library cannot load after Create account, S-04 says the account was created, and signing in with the typed password works', async ({ browser }) => {
