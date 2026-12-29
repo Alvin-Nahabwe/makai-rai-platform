@@ -294,7 +294,7 @@
 | Answer label, partly | Partly, removal or checks still to do |
 | Answer label, not_yet | Not yet removed or replaced |
 | Answer label, not_applicable | No anonymisation step applies |
-| Answer prompt, done | Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself. |
+| Answer prompt, done | Say which identifiers you removed or replaced, what you coarsened and how you checked the result; this prints in the data card. Say which role keeps any linking key, never the key itself. |
 | Answer prompt, partly | Say which identifiers you have removed or replaced so far, which remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself. |
 | Answer prompt, not_yet | Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no detail in your data, alone or combined with others, could identify a person. |
@@ -359,7 +359,7 @@
 | Answer label, partly | Partly, more to do on who is left out |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of who is left out applies |
-| Answer prompt, done | Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card. |
+| Answer prompt, done | Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it. This prints in the data card. |
 | Answer prompt, partly | Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no one eligible could be missing from your data. |
@@ -380,7 +380,7 @@
 | Answer label, partly | Partly, more to do on past decisions |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of past decisions applies |
-| Answer prompt, done | Say which past decisions you examined, what you found and what you changed, facts first. This prints in the data card. |
+| Answer prompt, done | Say which past decisions you examined, what you found and what you changed. This prints in the data card. |
 | Answer prompt, partly | Say which past decisions you have examined so far, what you found and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say which past decisions in your data you will examine, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
@@ -474,4 +474,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `0f33b962cc48283560e6a0c7b8f54e3e4e4bd2c33a9b57f6adcf3f23d83454e0`
+Batch `pre-processing` sha256: `883bd8d16657c6a807406ae46739b29a5cf9cb8a3194878f79437ddf45cb0709`

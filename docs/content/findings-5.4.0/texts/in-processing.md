@@ -152,7 +152,7 @@
 | Answer label, partly | Partly, more to test or write down |
 | Answer label, not_yet | Not yet tested |
 | Answer label, not_applicable | No test on other inputs applies |
-| Answer prompt, done | Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card. |
+| Answer prompt, done | Say which changes to the inputs you tested and how much performance moved, then what you changed or stated as a limit. This prints in the model card. |
 | Answer prompt, partly | Say which changes to the inputs you have tested so far, how much performance moved, and what is still to test or decide. This prints in the model card. |
 | Answer prompt, not_yet | Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your model needs no testing on data that differs from its training data. |
@@ -479,4 +479,4 @@
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `c79232204b25af163995b81385e4ddf1a1ccac92e8d432f022ff3af796308fb3`
+Batch `in-processing` sha256: `805351e70db0d4d1f65716c0adb2ad81fe09dee27e27c0e691623b20dede217c`

@@ -662,7 +662,7 @@
                 "not_applicable": "No anonymisation step applies"
               },
               "answerPrompts": {
-                "done": "Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself.",
+                "done": "Say which identifiers you removed or replaced, what you coarsened and how you checked the result; this prints in the data card. Say which role keeps any linking key, never the key itself.",
                 "partly": "Say which identifiers you have removed or replaced so far, which remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.",
                 "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
                 "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
@@ -921,7 +921,7 @@
                 "not_applicable": "No check of who is left out applies"
               },
               "answerPrompts": {
-                "done": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card.",
+                "done": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it. This prints in the data card.",
                 "partly": "Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to do. This prints in the data card.",
                 "not_yet": "Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card.",
                 "not_applicable": "Explain why no one eligible could be missing from your data."
@@ -959,7 +959,7 @@
                 "not_applicable": "No check of past decisions applies"
               },
               "answerPrompts": {
-                "done": "Say which past decisions you examined, what you found and what you changed, facts first. This prints in the data card.",
+                "done": "Say which past decisions you examined, what you found and what you changed. This prints in the data card.",
                 "partly": "Say which past decisions you have examined so far, what you found and what is still to do. This prints in the data card.",
                 "not_yet": "Say which past decisions in your data you will examine, and when. This prints in the data card.",
                 "not_applicable": "Explain why your data records no past decisions about people."
@@ -1542,7 +1542,7 @@
                 "not_applicable": "No test on other inputs applies"
               },
               "answerPrompts": {
-                "done": "Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card.",
+                "done": "Say which changes to the inputs you tested and how much performance moved, then what you changed or stated as a limit. This prints in the model card.",
                 "partly": "Say which changes to the inputs you have tested so far, how much performance moved, and what is still to test or decide. This prints in the model card.",
                 "not_yet": "Name the changes to the inputs you expect in use, and when you will test them. This prints in the model card.",
                 "not_applicable": "Explain why your model needs no testing on data that differs from its training data."

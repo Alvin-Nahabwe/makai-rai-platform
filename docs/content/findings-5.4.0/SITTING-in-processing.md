@@ -187,6 +187,9 @@ Have you tested your model on data that differs from its training data, such as 
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to test or write down
+- **Answer prompt, done**
+  - 5.3.0: Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card.
+  - 5.4.0: Say which changes to the inputs you tested and how much performance moved, then what you changed or stated as a limit. This prints in the model card.
 - **Answer prompt, partly**
   - 5.3.0: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.
   - 5.4.0: Say which changes to the inputs you have tested so far, how much performance moved, and what is still to test or decide. This prints in the model card.
@@ -701,10 +704,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 47 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 12 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that still wait for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow an answer of 29 December 2026 that was made with an AI tool, shortened in Q-IP-04. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
+**Texts that still wait for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The help of Q-IP-04 is shortened. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `c79232204b25af163995b81385e4ddf1a1ccac92e8d432f022ff3af796308fb3` |
+| `in-processing` | `805351e70db0d4d1f65716c0adb2ad81fe09dee27e27c0e691623b20dede217c` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

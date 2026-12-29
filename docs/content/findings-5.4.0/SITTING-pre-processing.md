@@ -321,6 +321,9 @@ Have you removed or replaced the details in your data that could identify a pers
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, removal or checks still to do
+- **Answer prompt, done**
+  - 5.3.0: Say which identifiers you removed or replaced, what you coarsened and how you checked the result, facts first; this prints in the data card. Say which role keeps any linking key, never the key itself.
+  - 5.4.0: Say which identifiers you removed or replaced, what you coarsened and how you checked the result; this prints in the data card. Say which role keeps any linking key, never the key itself.
 - **Answer prompt, partly**
   - 5.3.0: Say which identifiers you have removed or replaced so far and which remain; this prints in the data card. Never give a linking key itself.
   - 5.4.0: Say which identifiers you have removed or replaced so far, which remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.
@@ -375,6 +378,9 @@ Have you checked whether the way your data was collected could leave some people
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to do on who is left out
+- **Answer prompt, done**
+  - 5.3.0: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it, facts first. This prints in the data card.
+  - 5.4.0: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it. This prints in the data card.
 - **Answer prompt, partly**
   - 5.3.0: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to check. This prints in the data card.
   - 5.4.0: Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to do. This prints in the data card.
@@ -398,6 +404,9 @@ Have you checked whether past patterns in your data reflect discrimination or sy
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to do on past decisions
+- **Answer prompt, done**
+  - 5.3.0: Say which past decisions you examined, what you found and what you changed, facts first. This prints in the data card.
+  - 5.4.0: Say which past decisions you examined, what you found and what you changed. This prints in the data card.
 - **Answer prompt, partly**
   - 5.3.0: Say which past decisions you have examined so far, what you found and what is still to examine. This prints in the data card.
   - 5.4.0: Say which past decisions you have examined so far, what you found and what is still to do. This prints in the data card.
@@ -680,10 +689,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 49 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 14 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that still wait for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, and the "Not applicable" help of Q-PP-05 follow an answer of 29 December 2026 that was made with an AI tool, with small changes to the examples of PP-06. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
+**Texts that still wait for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, the "Not applicable" help of Q-PP-05, and the "Yes" and "Partly" help of Q-PP-24 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We made small changes to the examples of PP-06. The answer says that it is not formal legal advice. Three more were chosen by the platform's owner after that answer: the question and gap sentence of Q-PP-04 ("groups who could be harmed"), and the first answer of Q-PP-13 ("Yes, consent or a recorded waiver"). No legal reader and no advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
-| `pre-processing` | `0f33b962cc48283560e6a0c7b8f54e3e4e4bd2c33a9b57f6adcf3f23d83454e0` |
+| `pre-processing` | `883bd8d16657c6a807406ae46739b29a5cf9cb8a3194878f79437ddf45cb0709` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
