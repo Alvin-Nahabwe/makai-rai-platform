@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { EmailNoAnswerError } from './failure';
 
 /**
  * The ONE transport export. No template logic lives
@@ -47,9 +48,12 @@ export async function sendEmail(message: {
   }
 
   const resend = new Resend(apiKey);
-  // Past the limit the SDK folds the abort into its own `application_error`, which is thrown below. The provider may still
-  // deliver: a timeout says that no answer came, not that nothing was sent.
-  const { data, error } = await resend.emails.send(message, { signal: AbortSignal.timeout(EMAIL_SEND_TIMEOUT_MS) });
+  const limit = AbortSignal.timeout(EMAIL_SEND_TIMEOUT_MS);
+  const { data, error } = await resend.emails.send(message, { signal: limit });
+
+  // Past the limit the SDK folds the abort into its own `application_error`, which reads like a refusal. It is not one: no
+  // answer came, and the provider may still deliver.
+  if (error && limit.aborted) throw new EmailNoAnswerError(`The mail provider did not answer within ${EMAIL_SEND_TIMEOUT_MS} ms.`);
 
   // `!data.id` closes a half-success gap: the SDK's `id: string` is a
   // compile-time guarantee only, not a runtime one — a shell object

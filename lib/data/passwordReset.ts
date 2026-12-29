@@ -6,6 +6,7 @@ import { AppError, ValidationFailed } from '../http/errors';
 import { M22 } from '@/lib/http/messages';
 import { validatePassword } from '../validate';
 import { mailUnavailable, sendEmail } from '../email/send';
+import { sendFailure, type EmailSendFailure } from '../email/failure';
 import { passwordResetEmail } from '../email/templates/passwordReset';
 import { passwordChangedEmail } from '../email/templates/passwordChanged';
 import { publicOrigin } from '../publicOrigin';
@@ -35,7 +36,7 @@ const RAW_TOKEN = /^[0-9a-f]{64}$/;
 
 const isDeletedAddress = (email: string) => email.startsWith('deleted-') && email.endsWith('@invalid');
 
-type SendFailure = 'sender_unset' | 'api_key_unset' | 'send_failed';
+type SendFailure = 'sender_unset' | 'api_key_unset' | EmailSendFailure;
 
 /** Sends one message; null when it went, else a fixed reason for the log line (the error can carry the address). */
 async function send(to: string, content: { subject: string; html: string; text: string }): Promise<SendFailure | null> {
@@ -44,8 +45,8 @@ async function send(to: string, content: { subject: string; html: string; text: 
   try {
     await sendEmail({ to, from: process.env.EMAIL_FROM_ADDRESS as string, ...content });
     return null;
-  } catch {
-    return 'send_failed';
+  } catch (e) {
+    return sendFailure(e);
   }
 }
 
