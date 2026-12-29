@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { contentRootOf } from './e2e/helpers/contentRoot';
 import { e2eBaseURL, e2ePort } from './e2e/helpers/port';
 
 // Outside CI an unset E2E_PORT throws here, at config load, so a run can never
@@ -24,8 +25,9 @@ const channel = process.env.E2E_BROWSER_CHANNEL
 const FIXTURE_CONTENT_ROOT = path.join(process.cwd(), '__tests__', 'fixtures', 'content');
 // `E2E_CONTENT=areas` serves the first three fixture versions, with 0.0.3-fixture running
 // (`running-0.0.3/` holds only an index.json and links to the version folders), so e2e/findings-areas.spec.ts
-// can drive area findings. Opt-in, one fixed value: every other run keeps 0.0.1-fixture running.
-const CONTENT_ROOT = process.env.E2E_CONTENT === 'areas' ? path.join(FIXTURE_CONTENT_ROOT, 'running-0.0.3') : FIXTURE_CONTENT_ROOT;
+// can drive area findings; `E2E_CONTENT=parts` serves the first five with 0.0.5-fixture running, whose questions ask for the
+// parts of an answer (e2e/answer-parts.spec.ts). Opt-in, fixed values: every other run keeps 0.0.1-fixture running.
+const CONTENT_ROOT = contentRootOf(process.env.E2E_CONTENT, FIXTURE_CONTENT_ROOT);
 
 export default defineConfig({
   testDir: './e2e',

@@ -1,4 +1,4 @@
-import type { LoadedQuestion } from '@/types/content';
+import type { PanelQuestion } from '@/lib/question/panelQuestion';
 import type { ReactElement, ReactNode } from 'react';
 import { TermLeadLine, TermLine } from '@/components/review/TermList';
 import { Definition, Term } from '@/components/ui/Definition';
@@ -9,7 +9,7 @@ import { TERM_CONTROL, TERM_RISK_AREA } from '@/lib/vocabulary/terms';
 import '@/components/question/workspaceStyles';
 
 export type QuestionContentProps = {
-  question: LoadedQuestion;
+  question: PanelQuestion;
   /** n in "Suggested controls (n)": `suggestionCount`. At 0 there is no folded list. */
   suggestionCount: number;
   /** True where the list would stand but no control covers the practice: the finding page's sentence stands there. */

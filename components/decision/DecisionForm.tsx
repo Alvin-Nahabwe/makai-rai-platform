@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EvidenceBlock } from '@/components/evidence/EvidenceBlock';
 import { ConflictView } from '@/components/decision/ConflictView';
-import { DecisionFields, FIELD_LABEL, FIELD_TARGET, isWhoWhenError, whoWhenUnreadable } from '@/components/decision/DecisionFields';
+import { DecisionFields, FIELD_LABEL, FIELD_TARGET, fieldTarget, isWhoWhenError, whoWhenUnreadable } from '@/components/decision/DecisionFields';
 import { SaveStatus, unsavedShown } from '@/components/decision/SaveStatus';
 import { HELD_ON_SAVE, SaveHeldContext } from '@/components/decision/SaveHeld';
 import { cardScroller, SCROLLER_ATTRIBUTE, scrollerView } from '@/components/decision/scroller';
@@ -35,6 +35,7 @@ import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
 import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isLinkOnly, isStamped, keptEvidenceLine, linkIsTyped, recordWithLink, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
+import { missingAfter, partsFor, partsToSend } from '@/lib/decision/parts';
 import { conflictCurrent, conflictText, gateStatus, isOutOfDate, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
@@ -187,6 +188,13 @@ export function ConsequenceWords({ text, finding, tips }: { text: string; findin
   return <>{parts}</>;
 }
 
+/** The parts a save would send, as one text in one order, so two answers' parts compare. */
+const partsText = (d: DecisionDraft, data: QuestionPanelData): string => {
+  const p = partsToSend(d.parts, d.status, missingAfter(data.runningQuestion));
+  const list = (x: Readonly<Record<string, string>>) => Object.entries(x).map(([id, v]) => [id, v.trim()]).sort(([a], [b]) => (a! < b! ? -1 : 1));
+  return p === undefined ? '' : JSON.stringify([list(p.codes), list(p.texts)]);
+};
+
 /**
  * Whether the form's answer differs from the saved version: any answer differs when there is no saved decision (none yet,
  * or a withdrawal); otherwise any field the save sends, the evidence in any order, and the date when the form holds one;
@@ -208,6 +216,7 @@ export function answerDiffers(d: DecisionDraft, data: QuestionPanelData): boolea
   const sorted = (a: readonly string[]) => [...a].sort().join('\n');
   if (d.status !== o.status || d.scopeAnswer !== o.scopeAnswer || d.reasonCode !== o.reasonCode || d.reason !== o.reason) return true;
   if (sorted(d.optionsInPlace) !== sorted(o.optionsInPlace) || sorted(d.evidenceIds) !== sorted(o.evidenceIds)) return true;
+  if (partsText(d, data) !== partsText(o, data)) return true;
   if (JSON.stringify(d.decidedBy) !== JSON.stringify(o.decidedBy)) return true;
   if (d.date.day === '' && d.date.month === '' && d.date.year === '') return false;
   const typed = declaredDateFromParts(d.date);
@@ -996,6 +1005,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     : status.id === 'M-03' && !moving ? { ...status, text: savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId) }
     : status;
 
+  // Only a control that shows is a target. A part's message names its part, so the line needs no label before it.
+  const targetOf = (e: FieldError) => fieldTarget(e.field, { answerParts: partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {}) });
   const signInHref = signInAgainHref(value.href, '');
   const waitingFiles = [...uploads.uploading, ...uploads.failed];
   const consequence = consequenceOf(value, data, base, behind);
@@ -1098,8 +1109,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
               {/* Worded by what this browser can keep now, which can change after the refusal. */}
               {refusalLines(errors, storageUnavailable).map((e) => (
                 <li key={`${e.field}:${e.message}`}>
-                  {FIELD_TARGET[e.field] !== undefined
-                    ? <a href={`#${FIELD_TARGET[e.field]}`} onClick={(ev) => { if (land(FIELD_TARGET[e.field])) ev.preventDefault(); }}>{`${FIELD_LABEL[e.field]}: ${e.message}`}</a>
+                  {targetOf(e) !== undefined
+                    ? <a href={`#${targetOf(e)}`} onClick={(ev) => { if (land(targetOf(e)!)) ev.preventDefault(); }}>{FIELD_LABEL[e.field] === undefined ? e.message : `${FIELD_LABEL[e.field]}: ${e.message}`}</a>
                     : e.message}
                 </li>
               ))}

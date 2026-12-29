@@ -1,3 +1,4 @@
+import { missingAfter } from '@/lib/decision/parts';
 import { STATUS_OPTIONS } from '@/lib/decision/copy';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import type { LoadedQuestion } from '@/types/content';
@@ -24,6 +25,8 @@ export interface StageRow {
   /** The kind of status, which the filters count: no decision, a shortfall, done, not applicable, the gate answered. */
   kind: 'none' | 'shortfall' | 'done' | 'not_applicable' | 'scope' | 'not_applicable_by_gate';
   evidenceCount: number;
+  /** The code of the result that asks what was missing, where the question asks it: "Save all" leaves that text out after any other. */
+  missingAfter?: string;
 }
 
 /** The status words of a version: a status label, or the gate's scope answer (FR-CNT-04). Words, never colour alone (UX-06). */
@@ -72,6 +75,7 @@ export function buildStageRows(i: {
   askedOtherwise?: readonly string[];
 }): StageRow[] {
   return i.questions.map((q) => {
+    const after = missingAfter(q);
     const v = i.current.get(q.id) ?? null;
     const decided = v !== null && v.status !== 'withdrawn' ? v : null;
     let statusText: string = STAGE_LIST_COPY.status.noDecision;
@@ -91,7 +95,7 @@ export function buildStageRows(i: {
       openFindings: i.openFindingsByQuestion.get(q.id) ?? 0, changedSinceSeal: i.changed.includes(q.id), reworded: applies && i.reworded.includes(q.id),
       ...(applies && i.askedOtherwise?.includes(q.id) === true && { questionChanged: true as const }),
       inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: (i.answered?.get(q.id) ?? q).options?.length ?? 0 } : null,
-      evidenceCount: decided?.evidence.length ?? 0,
+      evidenceCount: decided?.evidence.length ?? 0, ...(after !== null && { missingAfter: after }),
     };
   });
 }

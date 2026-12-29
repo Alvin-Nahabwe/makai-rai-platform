@@ -62,7 +62,7 @@ export async function saveAll({ at, pressed, store, results, onResults, onDrafts
       onResults(new Map(next));
       continue;
     }
-    const body = toSaveBody(d.value, { stage: at.stage, question: { id: questionId, type: row.questionType } }, d.base) as unknown as Record<string, unknown>;
+    const body = toSaveBody(d.value, { stage: at.stage, question: { id: questionId, type: row.questionType }, ...(row.missingAfter !== undefined && { missingAfter: row.missingAfter }) }, d.base) as unknown as Record<string, unknown>;
     const id = requestIdFor(d.retry, body);
     const outcome = await sendWrite<DecisionVersionView>(
       `/api/v1/orgs/${at.orgSlug}/projects/${at.projectId}/decisions`, 'POST', { ...body, requestId: id.requestId }, { onSlow: () => {} },

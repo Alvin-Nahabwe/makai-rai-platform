@@ -7,7 +7,7 @@ import {
   type ManifestPlan, type SealSourceRows, type TombstoneRow,
 } from '@/lib/integrity/sealCheck.mjs';
 import type { SealManifestV3 } from '@/types/seal';
-import { partTextsJson } from '@/lib/decision/parts';
+import { partTextsJson } from '@/lib/decision/partTexts';
 
 /** The third seal format: the second's manifest plus the parts of each answer. Rows in `row_to_json` form, from a `/1` vector's shapes. */
 

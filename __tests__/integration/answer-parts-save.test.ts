@@ -89,7 +89,7 @@ describe('FR-DEC-01, FR-DEC-02: saving the parts of an answer', () => {
   });
   it('the problems of a save come in the order of the form, the parts between the main reason and the reason', async () => {
     const r = await post(body({ codes: { result: 'fine' }, texts: { threshold: 'x'.repeat(4001) } }, { reason: 'y'.repeat(4001), declaredDate: '' }));
-    expect(r.json.fields.map((f: { field: string }) => f.field)).toEqual(['parts.result', 'parts.threshold', 'reason', 'declaredDate']);
+    expect(r.json.fields.map((f: { field: string }) => f.field)).toEqual(['reason', 'parts.result', 'parts.threshold', 'declaredDate']);
   });
 });
 

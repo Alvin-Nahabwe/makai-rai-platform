@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@/lib/content/loader';
-import { parseParts, partTextsJson, partsFor, storedParts, type ParsedParts } from '@/lib/decision/parts';
+import { parseParts, partsFor, storedParts, type ParsedParts } from '@/lib/decision/parts';
+import { partTextsJson } from '@/lib/decision/partTexts';
 import { parseSaveDecisionRequest } from '@/lib/decision/parse';
 import { ValidationFailed } from '@/lib/http/errors';
 import type { LoadedQuestion } from '@/types/content';

@@ -22,7 +22,8 @@ import { loadContent, questionApplies, runningContent } from '@/lib/content/load
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
 import { M11, QUESTION_DOES_NOT_APPLY, REQUEST_MESSAGES } from '@/lib/decision/copy';
 import { withdrawalFieldErrors } from '@/lib/decision/parse';
-import { parseParts, partTextsJson, storedParts } from '@/lib/decision/parts';
+import { parseParts, storedParts } from '@/lib/decision/parts';
+import { partTextsJson } from '@/lib/decision/partTexts';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { logSecurityEvent } from '@/lib/security-logger';
 
@@ -38,7 +39,7 @@ import { logSecurityEvent } from '@/lib/security-logger';
 const VERSION_INDEX = 'decision_versions_orgId_projectId_questionId_versionNumber_key';
 
 /** The order fields are reported in: the request's own order, so a summary lists them as the form does. */
-const FIELD_ORDER = ['questionId', 'stage', 'status', 'scopeAnswer', 'optionsInPlace', 'reasonCode', 'parts', 'reason', 'decidedBy', 'declaredDate', 'evidenceIds'];
+const FIELD_ORDER = ['questionId', 'stage', 'status', 'scopeAnswer', 'optionsInPlace', 'reasonCode', 'reason', 'parts', 'decidedBy', 'declaredDate', 'evidenceIds'];
 /** `parts.result` stands where `parts` does; the parts keep the order `parseParts` gave them, because the sort is stable. */
 const placeOf = (field: string) => FIELD_ORDER.indexOf(field.startsWith('parts.') ? 'parts' : field);
 const byField = (a: FieldError, b: FieldError) => placeOf(a.field) - placeOf(b.field);

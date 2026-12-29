@@ -8,7 +8,7 @@ const VALUE: DecisionDraft = {
   date: { day: '12', month: '10', year: '2026' }, evidenceIds: [], notUploaded: [], href: '/x', whoWhenChanged: true, dateChanged: true, contentSemver: '1.0.0',
 };
 const LINK = { url: 'https://example.org/guide', label: 'Guide' };
-const DATA = { orgSlug: 'o', projectId: 'p', stage: 'pre-processing', question: { id: 'Q-PP-01', type: 'likert-5' }, current: null, viewer: { userId: 'u' }, contentSemver: '1.0.0' } as unknown as QuestionPanelData;
+const DATA = { orgSlug: 'o', projectId: 'p', stage: 'pre-processing', question: { id: 'Q-PP-01', type: 'likert-5' }, runningQuestion: { id: 'Q-PP-01', type: 'likert-5' }, current: null, viewer: { userId: 'u' }, contentSemver: '1.0.0' } as unknown as QuestionPanelData;
 
 describe('a web address typed and not added', () => {
   it('goes into the draft, with its name, and comes back from it', () => {

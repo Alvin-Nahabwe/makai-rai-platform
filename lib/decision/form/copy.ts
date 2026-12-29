@@ -56,6 +56,17 @@ export const DECISION_FORM_COPY = Object.freeze({
     model_card: 'Your reason prints in the working report, the mitigation plan and the model card.',
     both: 'Your reason prints in the working report, the mitigation plan, the data card and the model card.',
   },
+  /** The parts of an answer, under the reason. "Not recorded" is what a document prints for an empty one. */
+  parts: Object.freeze({
+    heading: 'What you found (optional)',
+    leadUnderHeading: (inDocuments: string): string => `You can save at any point. A part left empty prints as “Not recorded”${inDocuments}.`,
+    leadOne: (inDocuments: string): string => `The next part is optional. Left empty, it prints as “Not recorded”${inDocuments}.`,
+    leadTwo: (inDocuments: string): string => `The next two parts are optional. A part left empty prints as “Not recorded”${inDocuments}.`,
+    prints: Object.freeze({ data_card: ' in the data card', model_card: ' in the model card', both: ' in the data card and the model card' }),
+    clear: 'Clear this choice',
+    clearOf: (label: string): string => `Clear this choice: ${label}`,
+    arrived: (label: string): string => `The box "${label}" is now below.`,
+  }),
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
   sameAsMyLast: (date: string): string => `Same date as my last decision (${date})`,
   sameAsCurrent: (date: string): string => `Same date as the current decision (${date})`,

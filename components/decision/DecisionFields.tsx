@@ -7,9 +7,11 @@ import { DateField } from '@/components/ui/DateField';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { Select } from '@/components/ui/Select';
 import { TextArea } from '@/components/ui/TextArea';
+import { AnswerPartFields, partTarget } from '@/components/decision/AnswerPartFields';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { partsFor } from '@/lib/decision/parts';
 import { departedDeciders, departedLabel, type DepartedDecider, type NamedAccount } from '@/lib/decision/form/departedDecider';
 import { textErasedLine } from '@/lib/erasure/copy';
 import { REASON_MAX, declaredDateFromParts, reasonRequiredFor } from '@/lib/decision/rules';
@@ -80,6 +82,11 @@ export const FIELD_TARGET: Readonly<Record<string, string>> = Object.freeze({
   status: 'decision-status-done', scopeAnswer: 'decision-scope-yes', optionsInPlace: 'decision-option-0', reasonCode: 'decision-reason-code',
   reason: 'decision-reason', decidedBy: 'decision-decided-by', declaredDate: 'decision-day',
 });
+
+/** The control a field error points to, a part of the answer included; undefined where the page has none, and the line is then plain text. */
+export function fieldTarget(field: string, q: Pick<QuestionPanelData['runningQuestion'], 'answerParts'>): string | undefined {
+  return field.startsWith('parts.') ? partTarget(q.answerParts?.find((p) => `parts.${p.id}` === field)) : FIELD_TARGET[field];
+}
 
 /** The label a field error is listed under in the M-11 summary. */
 export const FIELD_LABEL: Readonly<Record<string, string>> = F.fields;
@@ -202,6 +209,8 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // Where a Not applicable reason prints, by the group the server gives this question.
   const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
+  const parts = partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {});
+
   // A former member who decided the current version, or the version this answer was opened from, stays selectable, named as the
   // record names them; so does a former member the answer holds or has held since the form was drawn, by the latest name the server
   // sent or, when nothing names them, "a former member".
@@ -241,6 +250,13 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         {erased === null ? null : <p id="decision-reason-erased" className="decision-fields__help">{textErasedLine(erased)}</p>}
       </div>
       ) : null}
+
+      {parts.length === 0 || value.parts === undefined ? null : (
+        <AnswerPartFields
+          parts={parts} value={value.parts} prints={data.notApplicablePrints} errors={errors} disabled={disabled}
+          onChange={(next) => set({ parts: next })}
+        />
+      )}
 
       {open ? (
         <>

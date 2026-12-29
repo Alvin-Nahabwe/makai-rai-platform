@@ -2,7 +2,7 @@ import type { OrgRole } from '@prisma/client';
 import { NotFoundError, withOrg, type OrgContext } from '@/lib/data/tenant';
 import type { Identity } from '@/lib/auth/identity';
 import type { DeclaredDate, DeclaredPrecision, ScopeAnswer, Stage } from '@/types/record';
-import type { LoadedQuestion, ReasonCodeEntry } from '@/types/content';
+import type { ReasonCodeEntry } from '@/types/content';
 import type { SealRef } from '@/types/seal';
 import type { DecisionVersionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
@@ -16,14 +16,9 @@ import { sealsIncludingRows } from '@/lib/data/seals';
 import { userRefs } from '@/lib/data/views';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { notApplicablePrints, type NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
+import { panelQuestion, type PanelQuestion } from '@/lib/question/panelQuestion';
 
-/**
- * A question as S-12 carries it: without its gap sentence. The panel passes whole question objects
- * to the client decision form, so the gap sentence (findings pages only) is stripped here, explicitly, and never reaches the
- * question page's payload.
- */
-export type PanelQuestion = Omit<LoadedQuestion, 'gapSentence'>;
-const withoutGapSentence = ({ gapSentence: _gap, ...q }: LoadedQuestion): PanelQuestion => q;
+export type { PanelQuestion } from '@/lib/question/panelQuestion';
 
 /** What S-12 (the question panel) shows, loaded once for the page (FR-DEC-01, FR-CNT-02, UX-08). */
 export interface QuestionPanelData {
@@ -150,7 +145,7 @@ export async function loadQuestionPanel(
   const formerDeciders = formerDecidersOf(history.slice(1));
   const dropped = Object.entries(reasonLabels()).filter(([code]) => !running.reasonCodes.some((c) => c.code === code));
   // One object for both when the versions are the same: React writes an object it has already written as a reference.
-  const shown = withoutGapSentence(runningQuestion);
+  const shown = panelQuestion(runningQuestion);
 
   // R7: the form's answer is the stored boolean, or null with no form details (or on any other question, where they are not
   // read). The question's answer is the one this page shows, `current`'s (none with no version or after a withdrawal), not
@@ -161,7 +156,7 @@ export async function loadQuestionPanel(
   return {
     personalDataDiffers,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
-    question: answeredAgainst === undefined ? shown : withoutGapSentence(answeredAgainst), runningQuestion: shown,
+    question: answeredAgainst === undefined ? shown : panelQuestion(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
     current, historyCount: history.length, seals, reasonCodes: [...running.reasonCodes],
     members: read.memberships

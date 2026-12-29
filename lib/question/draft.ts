@@ -3,11 +3,12 @@ import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import type { DraftKey, DraftStore, StoredDraft } from '@/lib/client/drafts';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { LoadedQuestion } from '@/types/content';
+import { missingAfter, parseParts, partsToSend } from '@/lib/decision/parts';
 import { can } from '@/lib/authz/policy';
 import type { OrgRole } from '@prisma/client';
 import type { DecisionVersionView, DeciderView, SaveDecisionBody } from '@/types/api';
 import { carryTicks, draftOutdated } from '@/lib/question/changedSince';
-import { OUTSIDE_ROLES, type Decider, type DecisionStatus, type DeclaredDate, type FieldError, type ReasonCode, type ScopeAnswer } from '@/types/record';
+import { OUTSIDE_ROLES, type AnswerParts, type Decider, type DecisionStatus, type DeclaredDate, type FieldError, type ReasonCode, type ScopeAnswer } from '@/types/record';
 
 /**
  * The answer a person is writing on S-12, as the form holds it and as the per-account draft store keeps it
@@ -48,6 +49,11 @@ export interface DecisionDraft {
    * of the draft is then the saved answer, and a restore takes only the link.
    */
   typedLink?: { url: string; label: string };
+  /**
+   * The parts of the answer as typed, whatever of them the present answer shows, so choosing another answer and coming back finds
+   * them (`partsToSend` picks what a save sends). Absent where the question has none, and in a draft whose page never showed them.
+   */
+  parts?: AnswerParts;
 }
 
 /**
@@ -88,6 +94,20 @@ export function keptDeciderIsOther(data: Pick<QuestionPanelData, 'current' | 'vi
 }
 
 /**
+ * The parts a form of this question opens with: the version's own, as far as the running question asks for them, and none filled
+ * for an answer from before. Undefined where the question has no parts, so its draft and its request stay as they were.
+ */
+function partsOf(c: DecisionVersionView | null, q: QuestionPanelData['runningQuestion']): AnswerParts | undefined {
+  if (q.answerParts === undefined) return undefined;
+  const has = (id: string, code?: string) => q.answerParts!.some((p) => p.id === id && (code === undefined ? p.type === 'text' : p.choices?.some((x) => x.code === code)));
+  const { codes, texts } = c?.parts ?? { codes: {}, texts: {} };
+  return {
+    codes: Object.fromEntries(Object.entries(codes).filter(([id, code]) => has(id, code))),
+    texts: Object.fromEntries(Object.entries(texts).filter(([id]) => has(id))),
+  };
+}
+
+/**
  * FR-DEC-01: a new version opens from the current version's fields. Who and when open filled in: "Decided by" is the
  * viewer on a first answer and after a withdrawal, and the current version's decider on a change (the viewer if that
  * version names none); "Decided on" is `today`, the device's date as three boxes, or empty when `today` is null (the
@@ -102,16 +122,17 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
   const viewer: Decider = { kind: 'member', userId: data.viewer.userId };
   const date = { ...(today === null || keptDeciderIsOther(data) ? EMPTY_DATE : today) };
   const c = data.current;
+  const parts = partsOf(isDecision(c) ? c : null, data.runningQuestion);
   if (!isDecision(c)) {
     return { status: null, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: '', decidedBy: viewer,
-      date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false, contentSemver: data.contentSemver };
+      date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }) };
   }
   const { ticks, lost } = carryTicks(c.optionsInPlace, data.runningQuestion);
   return {
     status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: ticks, reasonCode: c.reasonCode,
     reason: c.reason ?? '', decidedBy: deciderOf(c.decidedBy) ?? viewer,
     date, evidenceIds: c.evidence.map((e) => e.id), notUploaded: [], href, whoWhenChanged: false, dateChanged: false,
-    contentSemver: data.contentSemver, ...(lost.length > 0 && { sinceTyped: { outdated: false, lost } }),
+    contentSemver: data.contentSemver, ...(lost.length > 0 && { sinceTyped: { outdated: false, lost } }), ...(parts !== undefined && { parts }),
   };
 }
 
@@ -119,7 +140,8 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
  * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, and
  * in `sinceTyped` what changed for this answer, so the form asks the person to check it before saving. A draft of the running
  * version comes back as it is, with what an earlier opening found. `touched` is false for an answer the person has not changed:
- * that is the saved one, which the page marks above the form, so it is not called outdated here.
+ * that is the saved one, which the page marks above the form, so it is not called outdated here. A draft from before its question
+ * had parts gets the empty set, because the page shows them from now on.
  */
 export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>, touched: boolean): DecisionDraft {
   if (d.contentSemver === data.contentSemver) return d;
@@ -127,7 +149,8 @@ export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'cont
   const carried = carryTicks(d.optionsInPlace, data.runningQuestion);
   const outdated = touched && (sinceTyped?.outdated === true || draftOutdated(data.runningQuestion, d.contentSemver, d.status));
   const lost = [...new Set([...(sinceTyped?.lost ?? []), ...carried.lost])];
-  return { ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
+  const parts = rest.parts ?? partsOf(null, data.runningQuestion);
+  return { ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }), ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
 }
 
 /**
@@ -172,6 +195,12 @@ export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date
     optionsInPlace: data.question.type === 'checklist' ? d.optionsInPlace : [], reasonCode: d.reasonCode, reason: d.reason,
     decidedBy: d.decidedBy, declaredDate: dateError === null ? (parsed as { date: DeclaredDate }).date : null,
   }, utcPlus14Date(now));
+  const sent = partsToSend(d.parts, data.question.type === 'gate' ? null : d.status, missingAfter(data.runningQuestion));
+  const checked = parseParts(sent, data.runningQuestion, d.status);
+  if ('errors' in checked) {
+    const at = errors.findIndex((e) => e.field === 'decidedBy' || e.field === 'declaredDate');
+    errors.splice(at === -1 ? errors.length : at, 0, ...checked.errors);
+  }
   return dateError === null ? errors : [...errors.filter((e) => e.field !== 'declaredDate'), dateError];
 }
 
@@ -181,10 +210,14 @@ export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date
  * Call it only on a draft `draftErrors` passed: a date the fields cannot form is sent as '' and the server refuses it.
  */
 export function toSaveBody(
-  d: DecisionDraft, data: Pick<QuestionPanelData, 'stage'> & { question: Pick<LoadedQuestion, 'id' | 'type'> }, base: number | null,
+  d: DecisionDraft,
+  /** `missingAfter`: from the stage list, whose row has the code and not the question's parts. */
+  data: Pick<QuestionPanelData, 'stage'> & { question: Pick<LoadedQuestion, 'id' | 'type'>; runningQuestion?: Parameters<typeof missingAfter>[0]; missingAfter?: string },
+  base: number | null,
 ): Omit<SaveDecisionBody, 'requestId'> {
   const gate = data.question.type === 'gate';
   const parsed = declaredDateFromParts(d.date);
+  const parts = gate ? undefined : partsToSend(d.parts, d.status, data.missingAfter ?? missingAfter(data.runningQuestion ?? {}));
   return {
     stage: data.stage, questionId: data.question.id, baseVersionNumber: base,
     status: gate ? null : d.status, scopeAnswer: gate ? d.scopeAnswer : null,
@@ -194,6 +227,7 @@ export function toSaveBody(
     evidenceIds: [...d.evidenceIds],
     // A draft without one is not sent: the form adopts it, and "Save all" leaves it out.
     contentSemver: d.contentSemver ?? '',
+    ...(parts !== undefined && { parts }),
   };
 }
 
@@ -222,6 +256,12 @@ const isSinceTyped = (v: unknown): boolean => {
   return typeof s === 'object' && s !== null && typeof s.outdated === 'boolean' && Array.isArray(s.lost) && s.lost.every((x) => typeof x === 'string');
 };
 
+const isPartsValue = (v: unknown): boolean => {
+  const list = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x) && Object.values(x).every((s) => typeof s === 'string');
+  const p = v as Record<string, unknown> | null;
+  return typeof p === 'object' && p !== null && list(p.codes) && list(p.texts);
+};
+
 const isTypedLink = (v: unknown): boolean => {
   const l = v as Record<string, unknown> | null;
   return typeof l === 'object' && l !== null && typeof l.url === 'string' && typeof l.label === 'string';
@@ -245,7 +285,8 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
     && (d.dateChanged === undefined || typeof d.dateChanged === 'boolean')
     && (d.contentSemver === undefined || typeof d.contentSemver === 'string')
     && (d.sinceTyped === undefined || isSinceTyped(d.sinceTyped))
-    && (d.typedLink === undefined || isTypedLink(d.typedLink));
+    && (d.typedLink === undefined || isTypedLink(d.typedLink))
+    && (d.parts === undefined || isPartsValue(d.parts));
 }
 
 /** Whether the evidence block's link boxes hold anything. */

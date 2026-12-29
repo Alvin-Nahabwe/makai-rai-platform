@@ -1,6 +1,7 @@
 import { loadContent } from '@/lib/content/loader';
 import { practiceChanged } from '@/lib/question/answerWords';
 import { askedOtherwise } from '@/lib/question/changedSince';
+import type { PanelQuestion } from '@/lib/question/panelQuestion';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
 
@@ -11,7 +12,7 @@ import type { DecisionVersionView } from '@/types/api';
  * decision was measured against. A running question that lists the answered version in `practiceSameAs` is
  * not reworded (see `practiceChanged`).
  */
-export function isReworded(answeredAgainst: LoadedQuestion, answeredSemver: string, running: LoadedQuestion): boolean {
+export function isReworded(answeredAgainst: PanelQuestion, answeredSemver: string, running: PanelQuestion): boolean {
   return practiceChanged(answeredAgainst, answeredSemver, running);
 }
 

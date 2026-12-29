@@ -1,6 +1,6 @@
 /**
  * The question page's styles entry: the kit's record controls, then the page's own sheets, as two built files. The page
- * draws all of them, and as nineteen files the page's own cost a request and its headers each on a first visit.
+ * draws all of them, and as twenty files the page's own cost a request and its headers each on a first visit.
  *
  * The order matters. The kit comes first, because the page's rules override it: the answer cards keep their two columns
  * on a phone. A component of this list that another page draws (the term list, the control card, a finding's tier, the
@@ -20,6 +20,7 @@ import '@/components/question/QuestionContent.css';
 import '@/components/question/SavedArrival.css';
 import '@/components/decision/DecisionCard.css';
 import '@/components/decision/DecisionFields.css';
+import '@/components/decision/AnswerPartFields.css';
 import '@/components/decision/DecisionForm.css';
 import '@/components/decision/ConflictView.css';
 import '@/components/decision/WithdrawDecision.css';

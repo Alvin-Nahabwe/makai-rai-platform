@@ -31,7 +31,7 @@ export const riskAreaHref = (id: string): string => `/explore/framework#area-car
  * content does not hold is a defect in the content (the validator refuses such a bundle), so it throws naming it rather
  * than dropping a label the reader should see.
  */
-export function riskAreasOf(q: LoadedQuestion, c: LoadedContent): Array<{ id: string; name: string; href: string }> {
+export function riskAreasOf(q: Parameters<typeof riskAreaIdsOf>[0] & Pick<LoadedQuestion, 'id'>, c: LoadedContent): Array<{ id: string; name: string; href: string }> {
   return riskAreaIdsOf(q).map((id) => {
     const area = c.areas.get(id);
     if (area === undefined) throw new Error(`riskAreasOf: question ${q.id} names risk area ${id}, which content ${c.semver} does not hold`);

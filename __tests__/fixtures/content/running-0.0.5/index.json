@@ -1,0 +1,10 @@
+{
+  "running": "0.0.5-fixture",
+  "versions": [
+    "0.0.1-fixture",
+    "0.0.2-fixture",
+    "0.0.3-fixture",
+    "0.0.4-fixture",
+    "0.0.5-fixture"
+  ]
+}

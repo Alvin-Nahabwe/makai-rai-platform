@@ -815,13 +815,19 @@ jobs:
       # Findings release: e2e/findings-areas.spec.ts drives area findings, so its server must run 0.0.3-fixture
       # (playwright.config.ts serves __tests__/fixtures/content/running-0.0.3 when E2E_CONTENT=areas). Under the suite's
       # content it skips, so it runs here, in a command of its own, once. --no-deps reuses the fixture the "Build e2e
-      # fixture" step left (the content project publishes all three fixture versions, 0.0.3-fixture included); the spec
+      # fixture" step left (the content project publishes every fixture version, 0.0.3-fixture included); the spec
       # builds its own organisation and signs its own users in. It follows the outage test, which must come straight after
-      # the suite. Shard 4 runs no other extra command; its time is not yet measured in CI (the note above
+      # the suite. Shard 4 runs no other extra commands than this one and the next; its time is not yet measured in CI (the note above
       # "Pull the nginx image" says how a shard is picked).
       - name: Run the area findings spec (E2E_CONTENT=areas)
         if: matrix.shard == 4
         run: E2E_CONTENT=areas npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 e2e/findings-areas.spec.ts
+
+      # The same for the parts of an answer: e2e/answer-parts.spec.ts needs a server running 0.0.5-fixture
+      # (__tests__/fixtures/content/running-0.0.5) and skips under any other content.
+      - name: Run the answer parts spec (E2E_CONTENT=parts)
+        if: matrix.shard == 4
+        run: E2E_CONTENT=parts npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 e2e/answer-parts.spec.ts
 
       # The working report's focus tests (SC 2.4.11) in Firefox (playwright.config.ts, the `firefox-focus` project):
       # Firefox scrolls to a focused control by its own rule, which Chromium does not share. One shard only, and not the
