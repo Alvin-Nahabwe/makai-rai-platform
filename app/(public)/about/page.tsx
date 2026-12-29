@@ -4,6 +4,9 @@ import { ABOUT_COPY } from '@/lib/about/copy';
 import { pageTitle } from '@/lib/ui/title';
 import { readHelpEmail } from '@/lib/help/contact';
 import { HELP_COPY } from '@/lib/help/copy';
+import { principleSlugMap } from '@/data/constants';
+import { runningContent } from '@/lib/content/loader';
+import { riskAreaHref } from '@/lib/content/riskAreas';
 import { SEAL_PROOF_HREF } from '@/components/review/reviewText';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TERM_RISK_AREA, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3 } from '@/lib/vocabulary/terms';
@@ -28,75 +31,6 @@ import './AboutPage.css';
 export const metadata = { title: pageTitle(ABOUT_COPY.titles.about) };
 
 type PrincipleSlug = Exclude<keyof typeof ABOUT_COPY.principles, 'heading' | 'lead' | 'areasLine' | 'asks' | 'areas' | 'sourceBefore' | 'sourceLink'>;
-
-/** The titles and the risk areas are the content's (`data/constants.ts`); the words about each are the copy module's. */
-const PRINCIPLES: Array<{ slug: PrincipleSlug; title: string; areas: Array<[code: string, name: string]> }> = [
-  {
-    slug: 'fairness',
-    title: 'Fairness & Non-discrimination',
-    areas: [
-      ['PP-02', 'Data Scarcity & Availability Bias'],
-      ['PP-03', 'Historical & Societal Bias'],
-      ['PP-04', 'Population Bias'],
-      ['PP-07', 'Labeling Bias'],
-      ['IP-01', 'Algorithmic Discrimination'],
-      ['IP-02', 'Aggregation Bias'],
-    ],
-  },
-  {
-    slug: 'proportionality',
-    title: 'Proportionality & Do Not Harm',
-    areas: [
-      ['PP-01', 'Techno-solutionist Bias'],
-      ['PP-05', 'Sampling & Generalization Bias'],
-    ],
-  },
-  {
-    slug: 'transparency',
-    title: 'Transparency & Explainability',
-    areas: [
-      ['IP-03', 'Opacity & Unexplainability'],
-      ['PO-07', 'Documentation Deficit'],
-    ],
-  },
-  {
-    slug: 'accountability',
-    title: 'Reproducibility & Accountability',
-    areas: [
-      ['IP-04', 'Metric Selection Bias'],
-      ['IP-06', 'Reproducibility Failure'],
-      ['PO-01', 'Deployment Drift'],
-      ['PO-03', 'Accountability Gap'],
-    ],
-  },
-  {
-    slug: 'safety',
-    title: 'Safety & Security',
-    areas: [
-      ['PP-06', 'Privacy & Consent Violations'],
-      ['IP-05', 'Model Robustness Failure'],
-      ['IP-07', 'Data Integrity Compromise'],
-    ],
-  },
-  {
-    slug: 'awareness',
-    title: 'Awareness & Literacy',
-    areas: [
-      ['PO-02', 'Lack of Human Oversight'],
-      ['PO-04', 'User Literacy Deficit'],
-    ],
-  },
-  {
-    slug: 'collaboration',
-    title: 'Multi-stakeholder Collaboration',
-    areas: [['PO-06', 'Feedback Loop Absence']],
-  },
-  {
-    slug: 'sustainability',
-    title: 'Sustainability',
-    areas: [['PO-05', 'Environmental Impact']],
-  },
-];
 
 /** The stage names are the content's; the meaning beside each is the vocabulary's `Definition`. */
 const STAGES: ReadonlyArray<readonly [name: string, entry: DefinedEntry]> = [
@@ -132,6 +66,8 @@ function PrincipleBody({ slug }: { slug: PrincipleSlug }) {
 export default function AboutPage() {
   const credit = readCreditLine();
   const helpEmail = readHelpEmail();
+  // The principles in the order of `principleSlugMap`; each one's risk areas and their names are the running content's.
+  const areas = [...runningContent().areas.values()];
 
   const { hero, whatItDoes, principles, credit: creditWords, help } = ABOUT_COPY;
 
@@ -178,27 +114,27 @@ export default function AboutPage() {
           <Definition of={TERM_RISK_AREA} as="p" />
 
           <div className="stage-details">
-            {PRINCIPLES.map((p) => (
-              <div key={p.slug} className="stage-detail" id={`principle-${p.slug}`}>
+            {(Object.entries(principleSlugMap) as Array<[title: string, slug: PrincipleSlug]>).map(([title, slug]) => (
+              <div key={slug} className="stage-detail" id={`principle-${slug}`}>
                 <div className="stage-detail__header">
                   <div>
-                    <h3>{p.title}</h3>
-                    <p className="stage-detail__summary">{principles[p.slug].summary}</p>
+                    <h3>{title}</h3>
+                    <p className="stage-detail__summary">{principles[slug].summary}</p>
                   </div>
                 </div>
                 <div className="stage-detail__body">
                   <div className="stage-detail__areas">
-                    <PrincipleBody slug={p.slug} />
+                    <PrincipleBody slug={slug} />
                     <h4>{principles.asks}</h4>
-                    <p>{principles[p.slug].checks}</p>
+                    <p>{principles[slug].checks}</p>
                   </div>
                   <div className="stage-detail__assessment">
                     <h4>{principles.areas}</h4>
                     <ul>
-                      {p.areas.map(([code, name]) => (
-                        <li key={code}>
-                          <Link href={`/explore/framework#area-card-${code}`}>
-                            {code} {name}
+                      {areas.filter((a) => a.principle === title).map((a) => (
+                        <li key={a.id}>
+                          <Link href={riskAreaHref(a.id)}>
+                            {a.id} {a.name}
                           </Link>
                         </li>
                       ))}

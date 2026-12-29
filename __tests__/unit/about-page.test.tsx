@@ -19,6 +19,8 @@ vi.mock('node:fs', async (importOriginal) => {
 
 import AboutPage, { metadata } from '@/app/(public)/about/page';
 import { ABOUT_COPY } from '@/lib/about/copy';
+import { principleSlugMap } from '@/data/constants';
+import { listedContents, runningContent } from '@/lib/content/loader';
 import { pageTitle } from '@/lib/ui/title';
 import { TERM_FINDING, TERM_MITIGATION, TERM_RISK_AREA, TERM_SEAL, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3, TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 
@@ -236,6 +238,22 @@ describe('S-28 About page', () => {
     ]) {
       expect(html, slug).toContain(`id="principle-${slug}"`);
     }
+  });
+
+  it('FR-PUB-05 FR-CNT-05: each principle lists the risk areas of the running content, by its names, and none is left out', () => {
+    const areas = [...runningContent().areas.values()];
+    expect(new Set(areas.map((x) => x.principle))).toEqual(new Set(Object.keys(principleSlugMap)));
+    for (const [title, slug] of Object.entries(principleSlugMap)) {
+      const card = html.slice(html.indexOf(`id="principle-${slug}"`)).split('id="principle-')[1];
+      expect(plain(card), slug).toContain(plain(esc(title)));
+      const links = [...card.matchAll(/href="\/explore\/framework#area-card-([^"]+)"[^>]*>(.*?)<\/a>/g)].map((m) => [m[1], plain(m[2])]);
+      expect(links, slug).toEqual(areas.filter((x) => x.principle === title).map((x) => [x.id, `${x.id} ${x.name}`]));
+    }
+  });
+
+  it('FR-PUB-05: the page writes no risk area name of its own', () => {
+    const source = readFileSync('app/(public)/about/page.tsx', 'utf8');
+    for (const c of listedContents()) for (const x of c.areas.values()) expect(source, x.name).not.toContain(x.name);
   });
 
   it('NFR-SEC-11: markup in the Help and contact address is refused at read, so it never reaches the page', () => {
