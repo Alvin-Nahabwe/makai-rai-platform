@@ -296,8 +296,8 @@ export const DOCUMENTS_COPY = Object.freeze({
     sealOption: (n: number, day: string, latest: boolean): string => `Seal ${n}, ${day}${latest ? ' (latest)' : ''}`,
     /** Beside the list of seals, for those that cannot be chosen. */
     sealsUnusable: (numbers: readonly number[]): string => numbers.length === 1
-      ? `Seal ${numbers[0]} no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.`
-      : `Seals ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)} no longer match the record, so they cannot be used. Contact MAK-AI through Help and contact.`,
+      ? `Seal ${numbers[0]} failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.`
+      : `Seals ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)} failed their check against the record, so they cannot be used. Contact MAK-AI through Help and contact.`,
     sealOptionUnusable: (n: number, day: string): string => `Seal ${n}, ${day}: ${SEAL_CHECK_FAILED.toLowerCase()}`,
     olderSeal: (chosen: number, latest: number): string => `Seal ${latest} is newer. This document will list seal ${chosen} as its source.`,
     typedHeading: (title: string): string => `${title}: fields to type in`,

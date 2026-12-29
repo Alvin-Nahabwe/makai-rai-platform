@@ -59,11 +59,15 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
 
   it('a seal that cannot be used is explained beside the list of seals, and the list points to the words', () => {
     const said = (bytesMatch: boolean) => renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(2, { latest: true }), seal(1, { bytesMatch })] })} />);
-    expect(said(false)).toContain('Seal 1 no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.');
-    expect(DOCUMENTS_COPY.form.sealsUnusable([1, 2, 4])).toMatch(/^Seals 1, 2 and 4 no longer match the record, so they cannot be used\./);
+    expect(said(false)).toContain('Seal 1 failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.');
+    expect(DOCUMENTS_COPY.form.sealsUnusable([1, 2, 4])).toMatch(/^Seals 1, 2 and 4 failed their check against the record, so they cannot be used\./);
+    const three = renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(3, { bytesMatch: false }), seal(2, { latest: true }), seal(1, { bytesMatch: false })] })} />);
+    expect(three).toContain('Seals 1 and 3 failed');
     // Not the sentence for a document that needs the bad seal: another one is chosen here.
     expect(said(false)).not.toContain(MSG_SEAL_CHECK_FAILED);
     expect(said(false)).toMatch(/<select[^>]*aria-describedby="document-seal-damaged"/);
+    // Not in the muted style of a hint: it asks for something to be done.
+    expect(said(false)).toMatch(/<p class="ui-field__error" id="document-seal-damaged"><svg/);
     expect(said(true)).not.toContain('document-seal-damaged');
   });
 

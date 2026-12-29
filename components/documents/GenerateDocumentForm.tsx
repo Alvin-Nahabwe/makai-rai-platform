@@ -302,7 +302,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
         <span className="ui-select__icon"><Icon name="chevron-down" size={20} /></span>
         </div>
         {older === null ? null : <p className="ui-field__hint" id="document-seal-note">{older}</p>}
-        {damaged.length > 0 ? <p className="ui-field__hint" id="document-seal-damaged">{C.form.sealsUnusable(damaged)}</p> : null}
+        {damaged.length > 0 ? <p className="ui-field__error" id="document-seal-damaged"><Icon name="triangle-alert" size={20} /><span>{C.form.sealsUnusable(damaged)}</span></p> : null}
       </div>
 
       {props.documents.map((d) => (
