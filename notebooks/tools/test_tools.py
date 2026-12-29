@@ -945,7 +945,7 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         with contextlib.redirect_stdout(io.StringIO()):
             exec(cost_cell, space)
             exec(cell[cell.index("# An average of a few people"):cell.index("# Counts only")], space)
-        self.assertEqual(list(space["file_cost"].index), ["gone", "many", "other", "rare"])  # a group that is gone altogether hides no small count; "less two" lost two people, whose average the two others give
+        self.assertEqual(list(space["file_cost"].index), ["gone", "many", "rare"])  # "other" less "rare" would give the average of "a few"; a group that is gone altogether hides no small count; "less two" lost two people, whose average the two others give
 
     def test_c13(self):
         self.need("sklearn", "fairlearn", "matplotlib")
