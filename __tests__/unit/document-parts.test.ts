@@ -175,6 +175,37 @@ describe('one part in a field of its own', () => {
     expect(parts(one('Q-IP-04', 'result'), answer('Q-IP-08'), one('Q-IP-04', 'threshold'))).toBe(2);
   });
 
+  it('names its question by what stands directly above it, not by what the field prints elsewhere', () => {
+    const text = (id: string) => loadContent(NOW).questions.get(id)!.text;
+    const [own, other] = [text('Q-IP-04'), text('Q-IP-08')];
+    const snap = snapshot({ 'Q-IP-08': {}, 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: 'Five points.' } } });
+    /** The question that a reader finds above the part's line. */
+    const above = (...sources: FieldSource[]): string | undefined => {
+      const all = lines(print(snap, field('X-00', ...sources)), 'X-00');
+      return all.slice(0, all.lastIndexOf(`${THRESHOLD}Five points.`)).filter((l) => l === own || l === other).at(-1);
+    };
+    const part = one('Q-IP-04', 'threshold');
+    expect(above(answer('Q-IP-04'), answer('Q-IP-08'), part)).toBe(own);
+    const first = lines(print(snap, field('X-01', part, answer('Q-IP-04'), answer('Q-IP-08'))));
+    expect(first.slice(0, 2)).toEqual([own, `${THRESHOLD}Five points.`]);
+    // Its answer is only pointed to here, so its question is nowhere in the field.
+    const pointed = lines(print(snap, field('X-01', answer('Q-IP-04')), field('X-02', answer('Q-IP-08'), answer('Q-IP-04'), part)), 'X-02');
+    expect(pointed.slice(-3)).toEqual(['See X-01', own, `${THRESHOLD}Five points.`]);
+  });
+
+  it('names a question that the scope answer closed, and says each line of an answer without parts once', () => {
+    const personal = loadContent(NOW).questions.get('Q-PP-16')!.text;
+    const closed = { ...snapshot({ 'Q-PP-GATE-SENSITIVE': { codes: null }, 'Q-IP-04': {} }, {}, { derived: { 'Q-PP-16': 'dv-Q-PP-GATE-SENSITIVE' } }) };
+    const two = [one('Q-PP-16', 'result'), one('Q-PP-16', 'threshold')];
+    expect(lines(print(closed, field('X-01', answer('Q-IP-04'), ...two))).slice(-2)).toEqual([personal, GATE_DERIVED_NA]);
+    const parts = [one('Q-IP-04', 'result'), one('Q-IP-04', 'threshold')];
+    expect(lines(print(snapshot({ 'Q-IP-08': {} }), field('X-01', answer('Q-IP-08'), ...parts))).filter((l) => l.startsWith('No decision'))).toHaveLength(1);
+    const code = loadContent(NOW).reasonCodes.find((c) => c.status === 'not_yet')!.code;
+    const notYet = lines(print(snapshot({ 'Q-IP-08': {}, 'Q-IP-04': { status: 'not_yet', reasonCode: code } }), field('X-01', answer('Q-IP-08'), ...parts)));
+    expect(notYet.slice(-2)).toEqual([loadContent(NOW).questions.get('Q-IP-04')!.text, notYet.at(-1)]);
+    expect(notYet.filter((l) => l === notYet.at(-1))).toHaveLength(1);
+  });
+
   it('a printed text is a source of the document though no other field prints the answer', () => {
     const of = (texts?: PartTexts) => print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts } }), field('X-01', one('Q-IP-04', 'threshold'))).sources.filter((s) => s.field === 'partTexts');
     expect(of({ threshold: 'Five points.' })).toEqual([{ sourceTable: 'decision_versions', sourceId: 'dv-Q-IP-04', field: 'partTexts' }]);

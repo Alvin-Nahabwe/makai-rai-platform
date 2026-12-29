@@ -134,7 +134,7 @@ export type SealedSnapshot = DocumentSnapshot & {
 export const OTHER_COMPANIONS: Readonly<Record<string, string>> = { aiSystemType: 'aiSystemTypeOther', deploymentSector: 'deploymentSectorOther', datasetType: 'datasetTypeOther' };
 
 type RowRef = { sourceTable: string; sourceId: string; field: string | null };
-export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true }
+export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true; /** The question its text speaks of, and whether the text begins with it. */ question?: { id: string; text: string; stands: boolean } }
 export type SourceResolver<K extends FieldSource['kind']> = (
   source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>,
 ) => ResolvedPart;
@@ -401,7 +401,7 @@ function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapsho
   lines.push(evidenceLine(d, snap));
   sources.push(...evidenceRows(d.evidence));
   if (d.decidedBy?.kind === 'outside_role') lines.push(outsideRoleSentence(d.enteredBy.name, d.decidedBy.role));
-  return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id], ...(answered?.gap && { gap: true as const }) });
+  return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id], question: { id: own.id, text: own.text, stands: true }, ...(answered?.gap && { gap: true as const }) });
 }
 
 /** The answer with the two versions of its question that its parts are read by: its own, and that of its stage's seal or, in a draft, the running one. */
@@ -435,25 +435,20 @@ function findDecision(questionId: string, snap: DocumentSnapshot): Found {
 
 /**
  * One part of an answer by itself (`record_part`). It is not a use of the question: it never prints "See <field>" and never causes one.
- * An answer other than "Yes" or "Partly" has no parts, so the field gives the answer instead, without its reason. Where the field has
- * another source and does not print this question itself, the question stands above the line, so it is not read as the other's; once
- * above parts of it that follow each other.
+ * An answer other than "Yes" or "Partly" has no parts, so the field gives the answer instead, without its reason. The question is
+ * named, not printed: `resolveFields` puts it above the line where the reader would otherwise take the line for another question's.
  */
-function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot, entry: FieldMapEntry): ResolvedPart {
+function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot): ResolvedPart {
   const found = findDecision(questionId, snap);
-  if ('instead' in found) return found.instead;
+  if ('instead' in found) return found.derived ? { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: false } } : found.instead;
   const { sealed, stageKeys, decision: d } = found;
   const a = printedAnswer(d, sealed, snap);
-  const base = { provenance: provenanceOf(d), stageKeys, decisionIds: [d.row.id] };
-  const ofThis = (s: FieldSource | undefined): boolean => s !== undefined && 'questionId' in s && s.questionId === questionId;
-  const at = entry.sources.findIndex((s) => s.kind === 'record_part' && ofThis(s) && s.part === id);
-  const named = !entry.sources.every(ofThis) && !entry.sources.some((s) => s.kind === 'record' && ofThis(s)) && !ofThis(entry.sources[at - 1]);
-  const under = (line: string): string => (named ? `${a.own.text}\n${line}` : line);
+  const base = { provenance: provenanceOf(d), stageKeys, decisionIds: [d.row.id], question: { id: questionId, text: a.own.text, stands: false } };
   if (d.row.status === 'done' || d.row.status === 'partly') {
     const p = onePartLine(a, id);
-    return part({ ...base, text: under(p.text), sources: p.texts ? [partTextsRow(d)] : [], ...(p.gap && { gap: true as const }) });
+    return part({ ...base, text: p.text, sources: p.texts ? [partTextsRow(d)] : [], ...(p.gap && { gap: true as const }) });
   }
-  return part({ ...base, text: under(`Status: ${statusWithCode(d, a.own, snap)}`) });
+  return part({ ...base, text: `Status: ${statusWithCode(d, a.own, snap)}` });
 }
 
 /**
@@ -1296,7 +1291,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
   record: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen),
   record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen),
-  record_part: (s, snap, _typed, entry) => answerPart(s.questionId, s.part, snap, entry),
+  record_part: (s, snap) => answerPart(s.questionId, s.part, snap),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
     if (v === null || v.trim() === '') return part();
@@ -1390,15 +1385,32 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
       gapPrinted = true;
       return [t];
     };
+    // A part of an answer by itself does not print its question. It is put above the part unless the field is about that question
+    // alone or the text just above is the question's own. A line that two such parts share (no decision, an answer without parts) prints once.
+    const ofOne = e.sources.every((s) => 'questionId' in s && s.questionId === (e.sources[0] as { questionId?: string }).questionId);
+    let above: { question: string; line: string } | null = null;
+    const underQuestion = (p: ResolvedPart, source: { kind: string }, line: string): string[] => {
+      const last = above;
+      above = p.question === undefined || (source.kind !== 'record_part' && !p.question.stands) ? null : { question: p.question.id, line };
+      if (source.kind !== 'record_part' || p.question === undefined || ofOne) return [line];
+      if (last?.question !== p.question.id) return [p.question.text, line];
+      return last.line === line ? [] : [line];
+    };
     const texts = slots.flatMap((slot): string[] => {
       const { p, source } = slot;
       if ((several || typedPending) && isPlace(source) && !hasValue) return slot === firstPlace ? once(placeGap) : [];
       if (p.text === null) {
         if (!several || !isPlace(source)) return [];
-        if ('questionId' in source) { incomplete.add(e.fieldId); return [noDecisionLine(source.questionId)]; }
+        if ('questionId' in source) {
+          incomplete.add(e.fieldId);
+          const line = noDecisionLine(source.questionId);
+          const said = above?.line === line;
+          above = { question: source.questionId, line };
+          return said && source.kind === 'record_part' ? [] : [line];
+        }
         return [];   // an empty typed box or project value beside a value
       }
-      return once(p.text);
+      return isGap(p.text) ? once(p.text) : underQuestion(p, source, p.text);
     });
     if (texts.some(isGap) || own.some((p) => p.gap === true)) incomplete.add(e.fieldId);
     for (const p of all) for (const r of p.sources) sources.set(rowKey(r), r);
