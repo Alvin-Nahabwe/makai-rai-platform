@@ -6,8 +6,8 @@
 # image needs npm, so the Dockerfile deletes it from both. Every operator command in the
 # runbooks is written `migrator npx prisma ...`, and the migrator's CMD is `npx prisma migrate
 # deploy`, so the migrator gets this stand-in under the name `npx` and those commands keep
-# working unchanged. Prisma also runs its seed command (`npx tsx prisma/seed.ts`) through a
-# shell, which finds this file on PATH.
+# working unchanged. The image's seed command is
+# `node prisma/seed.mjs`, which does not come through here.
 #
 # What it does: runs one tool from /app/node_modules/.bin, with that directory first on PATH,
 # and hands the remaining arguments over exactly as they came (quoted "$@").

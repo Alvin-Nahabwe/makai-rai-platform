@@ -399,8 +399,8 @@ said until 2026-08-29 and it cannot work: `prisma` and `tsx` are both
 devDependencies and neither reaches the serving image, so `npx` would try to
 fetch the CLI from the network at run time as an unprivileged user. Migrations
 run from their own short-lived image instead — `docker/Dockerfile`'s `migrator`
-stage, which is `builder` plus a default command, kept out of `up` by the
-`tools` profile.
+stage, which holds the Prisma command, the schema, the migrations and the seed,
+kept out of `up` by the `tools` profile.
 
 ```bash
 cd /srv/makrai/app/docker
@@ -512,7 +512,7 @@ holds no owner-role URL.
 
 ### 6.5 Seed the admin user
 
-Same image, same reason as 6.3. `prisma/seed.ts` imports `lib/data/identity` and
+Same image, same reason as 6.3. The seed (`prisma/seed.ts`, bundled into the image) imports `lib/data/identity` and
 `lib/data/preauth`, so it runs the application's own connection code and needs
 6.4 to have happened first.
 
@@ -1686,7 +1686,7 @@ before 8.3 step 4: the BACKUP taken at step 5 holds that failed `_prisma_migrati
 restore of it would stop on Prisma's refusal (P3009) of a history with a failed migration.
 
 When the cause is corrected, record the migration as rolled back, inside the migrator image, which
-carries the full `node_modules` (the `migrator` stage of `docker/Dockerfile`):
+carries the Prisma command (the `migrator` stage of `docker/Dockerfile`):
 
 ```bash
 $C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back 20261030000000_v060_00_owner_check
@@ -2863,7 +2863,7 @@ the commands.
 (CVE-2026-137199, GHSA-ghv9-86vm-4v8m, fixed in 7.1.0), and the image scan failed on it for
 v0.13.0 (register row D-456). Neither production image needs npm. The `runner` and `migrator`
 stages of `docker/Dockerfile` now delete `/usr/local/lib/node_modules/npm`, `/usr/local/bin/npm`
-and `/usr/local/bin/npx`. The `deps` and `builder` stages keep npm, because the build uses it. The
+and `/usr/local/bin/npx`. The `builder` stage keeps npm, because the build uses it. The
 deleted files stay as unreachable bytes in the image's lower layers, and the final filesystem has
 none. Scanners read the final filesystem, so the finding should clear; the scan after the tag
 (8.1) is the check. D-456 closes when it passes and the owner reports v0.13.1 "deployed"; until the
@@ -2882,15 +2882,16 @@ it to `/usr/local/bin/npx` with mode 0755, after the deletion. The web image has
 - It refuses, with exit code 127 and one line on stderr that begins `npx stand-in:`, in four cases:
   no argument; a first argument that starts with `-` (`-y`, `--yes`, `-p`); a first argument that
   contains `/`; and a name that is not an executable file in `/app/node_modules/.bin`.
-- Prisma's seed command, `npx tsx prisma/seed.ts`, runs through a shell that finds the stand-in on
-  `PATH`, so `migrator npx prisma db seed` works.
+- Up to v0.14.0, Prisma's seed command was `npx tsx prisma/seed.ts`, which also came through the
+  stand-in. From the release after it, the image runs its seed as one file, `node prisma/seed.mjs`.
+  The operator's command is the same: `migrator npx prisma db seed`.
 
 **Commands that work unchanged from v0.13.1 on.** Every `migrator npx prisma ...` command in
 sections 6, 8 and 9 and in `troubleshooting.md`, and the call in the rotation script:
 `migrate status`, `migrate resolve --rolled-back`, `migrate resolve --applied`, `db seed` and
 `db pull`, and the migrator's own `migrate deploy`. The commands need no edit: no operator command
-in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and `tsx`
-inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
+in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and, up to
+v0.14.0, `tsx` inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
 path: `npx -y prisma` (written in the release notes only to show the refusal),
 `npx prisma@7.10.1 ...` and `npx ./script` all exit 127. A tool that is not in
 `/app/node_modules/.bin` is a change to the Dockerfile and a release; do not add one to a running
@@ -2907,8 +2908,8 @@ run on the host, and not run in the compose form.
 **If the scan after the tag fails,** for the npm directory or for anything else, do not deploy. For
 this release the scan is a stop: say so in the session, and do not run the host steps. A later
 change to the base image keeps the deletions: `__tests__/lint/no-npm-in-images.test.ts` fails if
-either stage stops removing the three paths, if the stand-in leaves the migrator, or if `deps` or
-`builder` start deleting npm.
+either stage stops removing the three paths, if the stand-in leaves the migrator, or if
+`builder` starts deleting npm.
 
 **Rollback to v0.13.0** is the app rollback of 9.2: the checkout back to `v0.13.0` and the two
 image references in `.env` back to PREV's, then the swap. No migration ran, so 9.3 does not apply,

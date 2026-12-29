@@ -471,8 +471,8 @@ describe('runbook command runs', () => {
         const r = spawnSync(process.execPath, [join(process.cwd(), 'scripts/runbook-commands.mjs'), '--root', root], { encoding: 'utf8' });
         expect(r.status).toBe(1);
         const lines = r.stdout.trimEnd().split('\n');
-        expect(lines).toHaveLength(327);
-        expect(lines[326]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
+        expect(lines).toHaveLength(328);
+        expect(lines[327]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
       } finally {
         rmSync(root, { recursive: true, force: true });
       }

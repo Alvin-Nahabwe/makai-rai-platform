@@ -292,6 +292,10 @@
     "18acf09afa7407f3": {
       "status": "run",
       "record": "docs/runbooks/runs/4.4c-end-every-session.txt"
+    },
+    "a04f64406291d05a": {
+      "status": "not-run",
+      "reason": "troubleshooting.md section 6, Fix 3, printing the schema the database has (db pull --print): not run on the host. On the build machine, on 2026-12-29, the same compose line ran with this repository's docker-compose.prod.yml, a scratch .env, a project name of its own and a local build of the migrator stage, on a throwaway Postgres with all 43 migrations: exit 0 and 36 models printed. Without --print it exits 1, because the image's user cannot write prisma/schema.prisma."
     }
   }
 }

@@ -13,12 +13,6 @@
 # __tests__/lint/compose-image-pins.test.ts fails if the digest goes missing.
 FROM node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402 AS base
 
-# --- Dependencies stage ---
-FROM base AS deps
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-
 # --- Builder stage ---
 FROM base AS builder
 WORKDIR /app
@@ -26,7 +20,7 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 # `prisma generate` sends no usage check to checkpoint.prisma.io (the owner's answer of 2 Dec 2026).
-# Guarded by __tests__/lint/telemetry-off.test.ts. The migrator stage inherits it.
+# Guarded by __tests__/lint/telemetry-off.test.ts.
 ENV CHECKPOINT_DISABLE=1
 RUN npx prisma generate
 # No anonymous telemetry from `next build` (the owner's answer of 2 Dec 2026).
@@ -40,40 +34,36 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # __tests__/lint/standalone-check-wiring.test.ts runs this line.
 RUN npm run build > /tmp/build.log 2>&1; status=$?; cat /tmp/build.log; test "$status" -eq 0 && node scripts/check-standalone.mjs /tmp/build.log
 
-# --- Migrator stage ---
-# `prisma` and `tsx` are devDependencies, and the runner stage below ships
-# neither: it copies `.next/standalone` (whose dependency trace holds only what
-# the APP imports) plus the generated client at `node_modules/.prisma`. So
-# `docker exec <container> npx prisma migrate deploy` -- what
-# `docs/runbooks/deployment.md` instructed for months -- cannot work against any
-# image this file builds. `npx` would try to fetch the CLI over the network at
-# run time, as the unprivileged `nextjs` user, pulling an unpinned version into
-# production. That is finding DEP-05 of the 2026-08-17 platform audit.
+# --- Migrator stages ---
+# Migrations and the first administrator's account are run from an image of their own. The runner stage below holds no Prisma
+# CLI: it copies `.next/standalone`, whose dependency trace holds only what the application imports. `npx` there would have to
+# fetch an unpinned CLI from the network, in production.
 #
-# Rather than fatten the long-lived serving image with a CLI it must never need
-# while serving, the migration tooling gets its own short-lived image. `builder`
-# already carries full node_modules, the schema, the migrations and a generated
-# client, so this stage deletes npm, installs the npx stand-in described below,
-# and adds a default command.
+# scripts/migrator-image.mjs collects what the migrator needs from the installed packages: the Prisma CLI and what it depends
+# on by package-lock.json, the schema and migrations, a Prisma configuration, and the seed as one file. Nothing else of the
+# project is in the image: no source, no tests, no build output.
+# __tests__/integration/migrator-image.test.ts holds both stages.
+FROM builder AS migrator-files
+RUN node scripts/migrator-image.mjs /migrator
+
+# This stage stands before `runner` so that a plain `docker build` with no `--target` still produces the serving image. In
+# compose it sits behind the `tools` profile, so `up` never starts it (docker/docker-compose.prod.yml).
 #
-# Deliberately placed BEFORE `runner` so that a plain `docker build` with no
-# `--target` still produces the serving image, not this one. In compose it sits
-# behind the `tools` profile, so `up` never starts it -- see
-# docker/docker-compose.prod.yml.
-#
-# `npx` here is a stand-in, not npm's. The npm CLI in the base image carries
-# cross-spawn 7.0.6 (CVE-2026-137199, register row D-456), so this stage deletes
-# npm, its two bin links and npx. Every operator command is written
-# `migrator npx prisma ...`, and the CMD below is too, so docker/npx-standin.sh is
-# installed under the name `npx`. It runs one tool from /app/node_modules/.bin,
-# passes the arguments through unchanged, and refuses (exit 127) a missing tool,
-# any flag (-y, --yes) and anything that is not a bare tool name; it never
-# downloads. The rm comes first: it would delete the stand-in otherwise.
+# `npx` here is a stand-in, not npm's. The npm CLI in the base image carries cross-spawn 7.0.6 (CVE-2026-137199, register row
+# D-456), so this stage deletes npm, its two bin links and npx. Every operator command is written `migrator npx prisma ...`,
+# and the CMD below is too, so docker/npx-standin.sh is installed under the name `npx`. It runs one tool from
+# /app/node_modules/.bin, passes the arguments through unchanged, and refuses (exit 127) a missing tool, any flag (-y, --yes)
+# and anything that is not a bare tool name; it never downloads. The rm comes first: it would delete the stand-in otherwise.
 # __tests__/lint/no-npm-in-images.test.ts holds this.
-FROM builder AS migrator
+FROM base AS migrator
 WORKDIR /app
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --chmod=0755 docker/npx-standin.sh /usr/local/bin/npx
+COPY --from=migrator-files /migrator ./
+# No usage check to checkpoint.prisma.io, also when the image is run without the compose file.
+ENV CHECKPOINT_DISABLE=1
+# The files belong to root, so the user that runs them cannot change them.
+USER node
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 # --- Runner stage (production) ---
