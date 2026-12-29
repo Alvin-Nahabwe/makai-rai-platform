@@ -93,6 +93,37 @@ test('a reload brings the typed parts back from this browser', async ({ page, ba
   await expect(pick(page, TOO_LITTLE)).toBeChecked();
 });
 
+test('a draft typed under other questions says what they no longer ask for, keeps it to copy, and saves the rest', async ({ page, baseURL }) => {
+  const sent = sentParts(page);
+  await openQuestion(page, 'assessor', 'Q-IP-04', baseURL!);
+  await pick(page, 'Done').check();
+  await pick(page, CONCERN).check();
+  await box(page, THRESHOLD).fill('A gap of 5 percentage points');
+  await fillValid(page, { reason: 'Compared by age group.' });
+  await expect.poll(async () => JSON.stringify(await draftValues(page))).toContain('A gap of 5 percentage points');
+  // As another version of the question would have left it: a result with another code, and a box this version does not have.
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter((k) => k.startsWith('makrai.draft.v1:'))) {
+      const d = JSON.parse(localStorage.getItem(key)!);
+      d.value = { ...d.value, contentSemver: '0.0.7-fixture', parts: { codes: { result: 'gap' }, texts: { ...d.value.parts.texts, in_place: 'Checked each month\nby the clinical lead' } } };
+      localStorage.setItem(key, JSON.stringify(d));
+    }
+  });
+  await page.reload();
+  const said = page.locator('[data-changed-under]');
+  await expect(said).toContainText(`Your choice under “${RESULT}” is no longer offered. Choose the one that fits now.`);
+  await expect(said).toContainText('A box that you filled in is no longer in the question, so its text is not part of this answer.');
+  await expect(said).toContainText('by the clinical lead');
+  await expect(box(page, THRESHOLD)).toHaveValue('A gap of 5 percentage points');
+  await expect(pick(page, CONCERN)).not.toBeChecked();
+  await shoot(page, page.locator('[data-region="answer-form"]'), 'form-changed-since');
+  expect(await sideways(page)).toBe(0);
+  await pick(page, CONCERN).check();
+  await saveButton(page).click();
+  await expectMovedOn(page, 'Q-IP-04');
+  expect(sent).toEqual([{ codes: { result: 'concern' }, texts: { threshold: 'A gap of 5 percentage points' } }]);
+});
+
 test('by keyboard at 375 px: a text over the limit is refused at its box, nothing is saved by half, and the corrected answer goes', async ({ page, baseURL }) => {
   const sent = sentParts(page);
   await page.setViewportSize({ width: 375, height: 812 });
@@ -112,7 +143,7 @@ test('by keyboard at 375 px: a text over the limit is refused at its box, nothin
   await expect(page.getByRole('button', { name: C.clearOf(RESULT) })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(box(page, MISSING), 'the box that arrived is next').toBeFocused();
-  await expect(parts(page).getByRole('status')).toHaveText(C.arrived(MISSING));
+  await expect(page.getByRole('status').filter({ hasText: C.arrived(MISSING) })).toHaveCount(1);
   await page.keyboard.press('Tab');
   await expect(box(page, THRESHOLD)).toBeFocused();
   await box(page, THRESHOLD).fill('x'.repeat(4001));

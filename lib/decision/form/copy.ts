@@ -36,6 +36,13 @@ export const DECISION_FORM_COPY = Object.freeze({
   /** Above the fields: options ticked before that the question no longer has. */
   lostTicks: (names: readonly string[]): string => (names.length === 1
     ? `This option is no longer in the question, so it is not ticked: ${names[0]}.` : `These options are no longer in the question, so they are not ticked: ${names.join('; ')}.`),
+  /** Above the fields: a part of the answer that the question can no longer hold, in the words it was given in where the page has them. */
+  lostPart: ({ part, choice, text, asked }: { part?: string; choice?: string; text?: string; asked?: true }): string => {
+    if (text !== undefined) return `${part === undefined ? 'A box that you filled in' : `The box “${part}”`} is no longer in the question, so its text is not part of this answer. Copy it if you still need it: “${text}”`;
+    const under = part === undefined ? '' : ` under “${part}”`;
+    const what = choice === undefined ? `Your choice${under}` : `Your choice${under}, “${choice}”,`;
+    return asked === true ? `${what} is no longer offered. Choose the one that fits now.` : `${what} is not part of this answer, because the question no longer asks for it.`;
+  },
   /** Above the main reason's select: the one the answer holds is not in the list any more. */
   droppedReason: (label: string): string => `The main reason "${label}" is no longer offered. Choose the one that fits now.`,
   /** Above the fields when they open from the current version `n`. */
@@ -61,7 +68,7 @@ export const DECISION_FORM_COPY = Object.freeze({
     heading: 'What you found (optional)',
     leadUnderHeading: (inDocuments: string): string => `You can save at any point. A part left empty prints as “Not recorded”${inDocuments}.`,
     leadOne: (inDocuments: string): string => `The next part is optional. Left empty, it prints as “Not recorded”${inDocuments}.`,
-    leadTwo: (inDocuments: string): string => `The next two parts are optional. A part left empty prints as “Not recorded”${inDocuments}.`,
+    leadMore: (inDocuments: string): string => `The next parts are optional. A part left empty prints as “Not recorded”${inDocuments}.`,
     prints: Object.freeze({ data_card: ' in the data card', model_card: ' in the model card', both: ' in the data card and the model card' }),
     clear: 'Clear this choice',
     clearOf: (label: string): string => `Clear this choice: ${label}`,

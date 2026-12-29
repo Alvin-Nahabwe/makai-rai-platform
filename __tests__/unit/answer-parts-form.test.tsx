@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { PART_MESSAGES } from '@/lib/decision/copy';
 import { parseParts } from '@/lib/decision/parts';
 import { panelQuestion } from '@/lib/question/panelQuestion';
+import { buildStageRows } from '@/lib/question/stageList';
 import type { DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionVersionView } from '@/types/api';
@@ -14,11 +15,12 @@ import type { AnswerParts, FieldError } from '@/types/record';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }) }));
 const { DecisionFields, fieldTarget } = await import('@/components/decision/DecisionFields');
 const { answerDiffers } = await import('@/components/decision/DecisionForm');
+const { ChangedSince } = await import('@/components/decision/ChangedSince');
 const { adoptDraft, draftErrors, draftFromCurrent, isDraftValue, patchDraft, restoreDraft, toSaveBody } = await import('@/lib/question/draft');
 
-const bank = JSON.parse(readFileSync('__tests__/fixtures/content/0.0.5-fixture/questionBank.json', 'utf8')) as QuestionBankFile;
-const loaded = (id: string): LoadedQuestion => {
-  for (const [stage, s] of Object.entries(bank.stages)) for (const m of s.modules) {
+const bankOf = (semver: string) => JSON.parse(readFileSync(`__tests__/fixtures/content/${semver}/questionBank.json`, 'utf8')) as QuestionBankFile;
+const loaded = (id: string, semver = '0.0.5-fixture'): LoadedQuestion => {
+  for (const [stage, s] of Object.entries(bankOf(semver).stages)) for (const m of s.modules) {
     const q = m.questions.find((x) => x.id === id);
     if (q !== undefined) return { ...q, stage, moduleId: m.id, moduleTitle: m.title, order: 1 } as unknown as LoadedQuestion;
   }
@@ -83,6 +85,8 @@ describe('what shows', () => {
 
   it('what was missing shows only after the result that means too little, and its arrival is said in a region that was there', () => {
     const at = (code?: string) => html(IP04, { status: 'done', parts: of(code === undefined ? {} : { result: code }, { missing: 'only 3 recordings' }) });
+    // The region is on the page before any part shows, so a change of answer that brings the box back is read out too.
+    expect(html(IP04, { status: 'not_yet' })).toContain('<p role="status" class="visually-hidden"></p>');
     for (const code of [undefined, 'none', 'concern']) {
       expect(partsOnPage(at(code)), String(code)).not.toContain('missing');
       expect(at(code)).toContain('<p role="status" class="visually-hidden"></p>');
@@ -97,7 +101,7 @@ describe('what shows', () => {
     expect(exam).toContain('<h3 id="answer-parts-heading" class="answer-parts__heading">What you found (optional)</h3>');
     expect(exam).toContain('You can save at any point. A part left empty prints as “Not recorded” in the model card.');
     expect(exam.match(/optional/g), 'the reason says it too').toHaveLength(2);
-    expect(html(panel('Q-PO-01'), { status: 'done' })).toContain('The next two parts are optional. A part left empty prints as “Not recorded” in the model card.');
+    expect(html(panel('Q-PO-01'), { status: 'done' })).toContain('The next parts are optional. A part left empty prints as “Not recorded” in the model card.');
     expect(html(panel('Q-PP-21', { notApplicablePrints: 'data_card' }), { status: 'done' })).toContain('The next part is optional. Left empty, it prints as “Not recorded” in the data card.');
     expect(html(panel('Q-PP-21', { notApplicablePrints: 'both' }), { status: 'done' })).toContain('in the data card and the model card.');
   });
@@ -132,6 +136,17 @@ describe('what a save sends', () => {
     expect(body(IP04, { status: 'done', parts: of({ result: 'too_little' }, { missing: 'only 3 recordings' }) }).parts).toEqual(of({ result: 'too_little' }, { missing: 'only 3 recordings' }));
   });
 
+  it('"Save all" on the stage list sends the same as the question page, with only the list\'s row to go by', () => {
+    const row = buildStageRows({ questions: [loaded('Q-IP-04')], current: new Map(), gate: null, openFindingsByQuestion: new Map(), changed: [], reworded: [] })[0];
+    expect(row.missingAfter).toBe('too_little');
+    for (const result of ['concern', 'too_little']) {
+      const d = draft(IP04, { status: 'done', parts: of({ result }, { missing: 'only 3 recordings', threshold: '5 points' }) });
+      const listed = toSaveBody(d, { stage: IP04.stage, question: { id: 'Q-IP-04', type: row.questionType }, missingAfter: row.missingAfter }, null);
+      expect(listed, result).toEqual(toSaveBody(d, IP04, null));
+      expect('missing' in (listed.parts?.texts ?? {}), result).toBe(result === 'too_little');
+    }
+  });
+
   it('no key under the other answers, on a question without parts, and for a draft whose page never showed them', () => {
     const typed = { parts: of({ result: 'concern' }, { threshold: '5 points' }) };
     expect(body(IP04, { status: 'not_yet', ...typed })).not.toHaveProperty('parts');
@@ -142,7 +157,7 @@ describe('what a save sends', () => {
   });
 
   it('what the form sends is what the server takes, for every question of the test content that has parts', () => {
-    const ids = Object.values(bank.stages).flatMap((s) => s.modules).flatMap((m) => m.questions).filter((q) => q.answerParts !== undefined).map((q) => q.id);
+    const ids = Object.values(bankOf('0.0.5-fixture').stages).flatMap((s) => s.modules).flatMap((m) => m.questions).filter((q) => q.answerParts !== undefined).map((q) => q.id);
     expect(ids.length).toBeGreaterThan(10);
     for (const id of ids) {
       const data = panel(id);
@@ -186,6 +201,53 @@ describe('what the browser keeps', () => {
     const back = adoptDraft(restoreDraft(JSON.parse(JSON.stringify(old)), IP04, TODAY, true)!, IP04, true);
     expect(back).toMatchObject({ status: 'done', reason: 'Compared by sex.', parts: { codes: {}, texts: {} } });
     expect(toSaveBody(back, IP04, null).parts).toEqual({ codes: {}, texts: {} });
+  });
+
+  describe('when the question changed', () => {
+    /** The page of a question that now runs in another version; its saved answer, if any, is of 0.0.5. */
+    const later = (id: string, semver: string, current: DecisionVersionView | null = null): QuestionPanelData =>
+      panel(id, { runningQuestion: panelQuestion(loaded(id, semver)), contentSemver: semver, current, ...(current === null && { question: panelQuestion(loaded(id, semver)) }) });
+    const reopened = (d: DecisionDraft, data: QuestionPanelData) => adoptDraft(restoreDraft(JSON.parse(JSON.stringify(d)), data, TODAY, true)!, data, true);
+    const form = (data: QuestionPanelData, d: DecisionDraft) => renderToStaticMarkup(<ChangedSince since={d.sinceTyped} outdated="" />);
+    const IN_PLACE = 'A weekly report to the clinical lead.';
+
+    it('a typed text of a part that is no longer asked is taken out and shown, and the answer can be saved', () => {
+      const data = later('Q-PO-02', '0.0.6-fixture');
+      const back = reopened(draft(panel('Q-PO-02'), { status: 'done', reason: 'We check it.', parts: of({ basis: 'record' }, { in_place: IN_PLACE }) }), data);
+      expect(back.parts).toEqual(of({ basis: 'record' }));
+      expect(draftErrors(back, data, new Date('2026-12-29T12:00:00Z')).filter((e) => e.field.startsWith('parts'))).toEqual([]);
+      expect(form(data, back)).toContain(IN_PLACE);
+      // A second opening finds the same: neither the answer nor what was taken out is lost.
+      expect(reopened(back, data)).toEqual(back);
+    });
+
+    it('a saved result whose choice is gone is said, in the words it was chosen in', () => {
+      const data = later('Q-IP-04', '0.0.7-fixture', saved(of({ result: 'concern' }, { threshold: '5 points' })));
+      const opened = draftFromCurrent(data, TODAY);
+      expect(opened.parts).toEqual(of({}, { threshold: '5 points' }));
+      const chosen = loaded('Q-IP-04').answerParts!.find((p) => p.id === 'result')!.choices!.find((c) => c.code === 'concern')!.label;
+      expect(form(data, opened)).toContain(chosen);
+    });
+
+    it('so is a typed one, whose words this page does not have', () => {
+      const data = later('Q-IP-04', '0.0.7-fixture');
+      const back = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }, { threshold: '5 points' }) }), data);
+      expect(back.parts).toEqual(of({}, { threshold: '5 points' }));
+      expect(form(data, back)).toContain(`Your choice under “${data.runningQuestion.answerParts!.find((p) => p.id === 'result')!.label}” is no longer offered. Choose the one that fits now.`);
+    });
+
+    it('parts that the question still asks for come through as typed, and nothing is said', () => {
+      const parts = of({ result: 'concern' }, { threshold: '5 points', missing: 'x' });
+      const back = reopened(draft(IP04, { status: 'done', parts }), later('Q-IP-04', '0.0.6-fixture'));
+      expect(back.parts).toEqual(parts);
+      expect(back.sinceTyped?.lostParts).toBeUndefined();
+    });
+
+    it('a stored note that is not a list of what was lost makes the value no draft', () => {
+      const d = draft(IP04, { status: 'done' });
+      for (const lostParts of [null, {}, [1], [{ part: 1 }], [{ part: 'x', text: 3 }]]) expect(isDraftValue({ ...d, sinceTyped: { outdated: false, lost: [], lostParts } }), JSON.stringify(lostParts)).toBe(false);
+      expect(isDraftValue({ ...d, sinceTyped: { outdated: false, lost: [], lostParts: [{ part: 'x', text: 'y' }] } })).toBe(true);
+    });
   });
 
   it('a stored value whose parts are not two lists of texts is no draft', () => {

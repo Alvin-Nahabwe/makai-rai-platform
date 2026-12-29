@@ -10,6 +10,7 @@ import { SaveStatus, unsavedShown } from '@/components/decision/SaveStatus';
 import { HELD_ON_SAVE, SaveHeldContext } from '@/components/decision/SaveHeld';
 import { cardScroller, SCROLLER_ATTRIBUTE, scrollerView } from '@/components/decision/scroller';
 import { Button } from '@/components/ui/Button';
+import { ChangedSince } from '@/components/decision/ChangedSince';
 import { Callout } from '@/components/ui/Callout';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
@@ -1036,14 +1037,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const ofCurrent = new Set(data.current?.evidence.map((e) => e.id));
   const evidenceFromCurrent = isDecision(data.current) && evidenceInitial.every((i) => ofCurrent.has(i.id) || !evidenceItems.some((x) => x.id === i.id));
   // Above the fields, and in the conflict view, whose "Save my version" sends the same answer.
-  const sinceTyped = (outdated: string) => (value.sinceTyped === undefined ? null : (
-    <div data-changed-under>
-      <Callout kind="caution">
-        {value.sinceTyped.outdated ? <p>{outdated}</p> : null}
-        {value.sinceTyped.lost.length > 0 ? <p>{F.lostTicks(value.sinceTyped.lost)}</p> : null}
-      </Callout>
-    </div>
-  ));
+  const sinceTyped = (outdated: string) => <ChangedSince since={value.sinceTyped} outdated={outdated} />;
   // Said only when a reload would bring everything back: the draft is stored, with what waits in the link boxes.
   const textKept = !storageUnavailable && draftSavedAt !== null;
   return (

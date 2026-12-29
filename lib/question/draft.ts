@@ -7,7 +7,7 @@ import { missingAfter, parseParts, partsToSend } from '@/lib/decision/parts';
 import { can } from '@/lib/authz/policy';
 import type { OrgRole } from '@prisma/client';
 import type { DecisionVersionView, DeciderView, SaveDecisionBody } from '@/types/api';
-import { carryTicks, draftOutdated } from '@/lib/question/changedSince';
+import { carryParts, carryTicks, draftOutdated, type LostPart } from '@/lib/question/changedSince';
 import { OUTSIDE_ROLES, type AnswerParts, type Decider, type DecisionStatus, type DeclaredDate, type FieldError, type ReasonCode, type ScopeAnswer } from '@/types/record';
 
 /**
@@ -39,10 +39,11 @@ export interface DecisionDraft {
   contentSemver?: string;
   /**
    * What changed about the question since this was typed, which the form shows until the answer is saved or discarded: `outdated`
-   * when the question or its good practice changed for the answer, and in `lost` the ticks the question no longer has. In the draft,
+   * when the question or its good practice changed for the answer, in `lost` the ticks the question no longer has, and in `lostParts` the
+   * parts of the answer that it no longer asks for or whose choice it no longer offers. In the draft,
    * so an edit or a reload does not lose it. Left out when nothing changed.
    */
-  sinceTyped?: { outdated: boolean; lost: string[] };
+  sinceTyped?: { outdated: boolean; lost: string[]; lostParts?: LostPart[] };
   /**
    * The web address and its name typed in the evidence block and not added (`withTypedLink`), so a reload brings them back. Only
    * what is stored has it: it is no part of the answer, and a save never sends it. `alone` when nothing else is unsaved: the rest
@@ -94,17 +95,18 @@ export function keptDeciderIsOther(data: Pick<QuestionPanelData, 'current' | 'vi
 }
 
 /**
- * The parts a form of this question opens with: the version's own, as far as the running question asks for them, and none filled
- * for an answer from before. Undefined where the question has no parts, so its draft and its request stay as they were.
+ * The parts a form of the running question opens with, from those `typed` or saved in an answer to `then`: as far as the question
+ * asks for them, and none filled where there are none. `parts` is absent where the question has no parts, so its draft and its request
+ * stay as they were.
  */
-function partsOf(c: DecisionVersionView | null, q: QuestionPanelData['runningQuestion']): AnswerParts | undefined {
-  if (q.answerParts === undefined) return undefined;
-  const has = (id: string, code?: string) => q.answerParts!.some((p) => p.id === id && (code === undefined ? p.type === 'text' : p.choices?.some((x) => x.code === code)));
-  const { codes, texts } = c?.parts ?? { codes: {}, texts: {} };
-  return {
-    codes: Object.fromEntries(Object.entries(codes).filter(([id, code]) => has(id, code))),
-    texts: Object.fromEntries(Object.entries(texts).filter(([id]) => has(id))),
-  };
+function partsFrom(typed: AnswerParts | null | undefined, now: QuestionPanelData['runningQuestion'], then?: QuestionPanelData['question']): { parts?: AnswerParts; lost: LostPart[] } {
+  const carried = carryParts(typed ?? { codes: {}, texts: {} }, now, then);
+  return now.answerParts === undefined ? { lost: carried.lost } : carried;
+}
+
+/** `sinceTyped`, or nothing when nothing changed. */
+function changed(outdated: boolean, lost: string[], lostParts: LostPart[]): Pick<DecisionDraft, 'sinceTyped'> {
+  return outdated || lost.length > 0 || lostParts.length > 0 ? { sinceTyped: { outdated, lost, ...(lostParts.length > 0 && { lostParts }) } } : {};
 }
 
 /**
@@ -115,14 +117,15 @@ function partsOf(c: DecisionVersionView | null, q: QuestionPanelData['runningQue
  * (`keptDeciderIsOther`) the date opens empty, as in v0.9.0, so one press of Save cannot record that person deciding
  * today.
  * `whoWhenChanged` and `dateChanged` start false: the person has not yet touched either.
- * The ticks are in the running question's names (`carryTicks`), because the form asks the running question.
+ * The ticks are in the running question's names (`carryTicks`), and the parts those it asks for (`carryParts`), because the form asks
+ * the running question. What it cannot hold is in `sinceTyped`.
  */
 export function draftFromCurrent(data: QuestionPanelData, today: DateParts | null): DecisionDraft {
   const href = questionHref(data, data.question.id);
   const viewer: Decider = { kind: 'member', userId: data.viewer.userId };
   const date = { ...(today === null || keptDeciderIsOther(data) ? EMPTY_DATE : today) };
   const c = data.current;
-  const parts = partsOf(isDecision(c) ? c : null, data.runningQuestion);
+  const { parts, lost: lostParts } = partsFrom(isDecision(c) ? c.parts : null, data.runningQuestion, data.question);
   if (!isDecision(c)) {
     return { status: null, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: '', decidedBy: viewer,
       date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }) };
@@ -132,25 +135,31 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
     status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: ticks, reasonCode: c.reasonCode,
     reason: c.reason ?? '', decidedBy: deciderOf(c.decidedBy) ?? viewer,
     date, evidenceIds: c.evidence.map((e) => e.id), notUploaded: [], href, whoWhenChanged: false, dateChanged: false,
-    contentSemver: data.contentSemver, ...(lost.length > 0 && { sinceTyped: { outdated: false, lost } }), ...(parts !== undefined && { parts }),
+    contentSemver: data.contentSemver, ...changed(false, lost, lostParts), ...(parts !== undefined && { parts }),
   };
 }
 
 /**
- * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, and
- * in `sinceTyped` what changed for this answer, so the form asks the person to check it before saving. A draft of the running
+ * A draft typed while another content version was on screen, as a draft of the running one: its ticks in today's names, the parts the
+ * running question asks for, and in `sinceTyped` what changed for this answer, so the form asks the person to check it before saving. A draft of the running
  * version comes back as it is, with what an earlier opening found. `touched` is false for an answer the person has not changed:
  * that is the saved one, which the page marks above the form, so it is not called outdated here. A draft from before its question
  * had parts gets the empty set, because the page shows them from now on.
  */
-export function adoptDraft(d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'>, touched: boolean): DecisionDraft {
+export function adoptDraft(
+  d: DecisionDraft, data: Pick<QuestionPanelData, 'contentSemver' | 'runningQuestion'> & Partial<Pick<QuestionPanelData, 'question' | 'current'>>, touched: boolean,
+): DecisionDraft {
   if (d.contentSemver === data.contentSemver) return d;
-  const { sinceTyped, ...rest } = d;
+  const { sinceTyped, parts: typed, ...rest } = d;
   const carried = carryTicks(d.optionsInPlace, data.runningQuestion);
   const outdated = touched && (sinceTyped?.outdated === true || draftOutdated(data.runningQuestion, d.contentSemver, d.status));
   const lost = [...new Set([...(sinceTyped?.lost ?? []), ...carried.lost])];
-  const parts = rest.parts ?? partsOf(null, data.runningQuestion);
-  return { ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }), ...((outdated || lost.length > 0) && { sinceTyped: { outdated, lost } }) };
+  // `question` has the words of the saved answer's version, which are the draft's own only when it was typed under that one.
+  const { parts, lost: lostParts } = partsFrom(typed, data.runningQuestion, data.current?.content.semver === d.contentSemver ? data.question : undefined);
+  return {
+    ...rest, optionsInPlace: carried.ticks, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }),
+    ...changed(outdated, lost, [...(sinceTyped?.lostParts ?? []), ...lostParts]),
+  };
 }
 
 /**
@@ -251,9 +260,15 @@ function isDraftDecider(v: unknown): v is Decider {
     || (d.kind === 'outside_role' && (OUTSIDE_ROLES as readonly unknown[]).includes(d.role));
 }
 
+const isLostPart = (v: unknown): boolean => {
+  const l = v as Record<string, unknown> | null;
+  return typeof l === 'object' && l !== null && ['part', 'choice', 'text'].every((k) => l[k] === undefined || typeof l[k] === 'string');
+};
+
 const isSinceTyped = (v: unknown): boolean => {
   const s = v as Record<string, unknown> | null;
-  return typeof s === 'object' && s !== null && typeof s.outdated === 'boolean' && Array.isArray(s.lost) && s.lost.every((x) => typeof x === 'string');
+  return typeof s === 'object' && s !== null && typeof s.outdated === 'boolean' && Array.isArray(s.lost) && s.lost.every((x) => typeof x === 'string')
+    && (s.lostParts === undefined || (Array.isArray(s.lostParts) && s.lostParts.every(isLostPart)));
 };
 
 const isPartsValue = (v: unknown): boolean => {

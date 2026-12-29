@@ -5,3 +5,5 @@
 .answer-parts__choice { margin-block-end: var(--space-5); }
 .answer-parts .ui-radio-cards { margin-block-end: 0; }
 .answer-parts__clear { min-block-size: var(--target-min); margin-block-start: var(--space-2); padding: 0; border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }
+.answer-parts__lost { white-space: pre-line; overflow-wrap: anywhere; }
+p + .answer-parts__lost { margin-block-start: var(--space-2); }

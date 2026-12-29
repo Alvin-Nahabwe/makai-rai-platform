@@ -39,8 +39,7 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, onCha
   const codes: Readonly<Record<string, string | undefined>> = value.codes;
   const heading = parts.some((p) => p.id === 'result');
   const inDocuments = prints === undefined || prints === 'plan' ? '' : C.prints[prints];
-  const lead = heading ? C.leadUnderHeading : parts.length === 1 ? C.leadOne : C.leadTwo;
-  const arrived = parts.find((p) => p.showsAfter !== undefined);
+  const lead = heading ? C.leadUnderHeading : parts.length === 1 ? C.leadOne : C.leadMore;
   const err = (id: string) => errors.find((e) => e.field === `parts.${id}`)?.message;
   const choose = (id: string, code: string | null) => {
     const { [id]: _was, ...rest } = codes;
@@ -50,8 +49,6 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, onCha
     <div className="answer-parts" role="group" aria-labelledby={heading ? 'answer-parts-heading' : 'answer-parts-lead'}>
       {heading ? <h3 id="answer-parts-heading" className="answer-parts__heading">{C.heading}</h3> : null}
       <p id="answer-parts-lead" className="answer-parts__lead">{lead(inDocuments)}</p>
-      {/* On the page before the box that it announces, so the change is read out. */}
-      <p role="status" className="visually-hidden">{arrived === undefined ? '' : C.arrived(arrived.label)}</p>
       {parts.map((p) => (p.type === 'text' ? (
         <TextArea
           key={p.id} id={idOf(p.id)} name={`part-${p.id}`} label={p.label} hint={p.hint} value={texts[p.id] ?? ''} rows={p.id === 'in_place' || p.id === 'groups' ? 4 : 2}

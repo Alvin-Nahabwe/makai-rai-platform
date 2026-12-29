@@ -210,6 +210,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
   const parts = partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {});
+  const arrived = value.parts === undefined ? undefined : parts.find((p) => p.showsAfter !== undefined);
 
   // A former member who decided the current version, or the version this answer was opened from, stays selectable, named as the
   // record names them; so does a former member the answer holds or has held since the form was drawn, by the latest name the server
@@ -251,6 +252,10 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       </div>
       ) : null}
 
+      {/* On the page before the box that it announces, whatever the answer, so its arrival is read out. */}
+      {data.runningQuestion.answerParts === undefined ? null : (
+        <p role="status" className="visually-hidden">{arrived === undefined ? '' : DECISION_FORM_COPY.parts.arrived(arrived.label)}</p>
+      )}
       {parts.length === 0 || value.parts === undefined ? null : (
         <AnswerPartFields
           parts={parts} value={value.parts} prints={data.notApplicablePrints} errors={errors} disabled={disabled}

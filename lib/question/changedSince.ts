@@ -1,6 +1,6 @@
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import type { AnswerKey, ContentQuestion, QuestionText } from '@/types/content';
-import type { StoredDecisionStatus } from '@/types/record';
+import type { AnswerParts, StoredDecisionStatus } from '@/types/record';
 
 /**
  * What the running question says of an answer or a draft from an earlier content version. It goes by the question's own signed
@@ -62,6 +62,38 @@ export function carryTicks(ticked: readonly string[], now: Pick<ContentQuestion,
   for (const [option, before] of Object.entries(now.optionsBefore ?? {})) for (const name of before) if (!today.has(name)) today.set(name, option);
   const on = new Set(ticked.map((t) => today.get(t)));
   return { ticks: options.filter((o) => on.has(o)), lost: ticked.filter((t) => !today.has(t)) };
+}
+
+/**
+ * A part of an answer that the running question cannot hold. `part` and `choice` are the words it was given in, left out where the
+ * page does not have them; `asked` when the question still has the part and only the choice is gone.
+ */
+export interface LostPart { part?: string; choice?: string; text?: string; asked?: true }
+
+/** What `carryParts` reads of a question's parts. */
+type PartWords = { answerParts?: ReadonlyArray<{ id: string; type: string; label: string; choices?: ReadonlyArray<{ code: string; label: string }> }> };
+
+/**
+ * The parts of an answer from another version, as far as the running question asks for them. The rest is in `lost`, for the form to
+ * show, never dropped without a word. `then`: the question the parts were filled in under, where the page has it.
+ */
+export function carryParts(typed: AnswerParts, now: PartWords, then?: PartWords): { parts: AnswerParts; lost: LostPart[] } {
+  const find = (q: PartWords | undefined, id: string) => q?.answerParts?.find((p) => p.id === id);
+  const labelOf = (id: string): { part?: string } => { const label = (find(then, id) ?? find(now, id))?.label; return label === undefined ? {} : { part: label }; };
+  const codes: Record<string, string> = {};
+  const texts: Record<string, string> = {};
+  const lost: LostPart[] = [];
+  for (const [id, code] of Object.entries(typed.codes)) {
+    const asked = find(now, id)?.choices;
+    if (asked?.some((c) => c.code === code)) { codes[id] = code; continue; }
+    const choice = find(then, id)?.choices?.find((c) => c.code === code)?.label;
+    lost.push({ ...labelOf(id), ...(choice !== undefined && { choice }), ...(asked !== undefined && { asked: true as const }) });
+  }
+  for (const [id, text] of Object.entries(typed.texts)) {
+    if (find(now, id)?.type === 'text') texts[id] = text;
+    else if (text.trim() !== '') lost.push({ ...labelOf(id), text });
+  }
+  return { parts: { codes, texts }, lost };
 }
 
 /**
