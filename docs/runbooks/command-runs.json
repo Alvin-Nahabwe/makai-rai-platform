@@ -269,21 +269,9 @@
       "status": "run",
       "record": "docs/runbooks/runs/4.4b-remove-the-list.txt"
     },
-    "1bd6df6b79753e29": {
-      "status": "run",
-      "record": "docs/runbooks/runs/4.1b-save-access-list.txt"
-    },
     "578db72e0b580118": {
       "status": "run",
       "record": "docs/runbooks/runs/4.1b-ask-backup-time.txt"
-    },
-    "61c70f23bb40a21a": {
-      "status": "run",
-      "record": "docs/runbooks/runs/4.1b-access-list-from-log.txt"
-    },
-    "dea5dffbff2dbca1": {
-      "status": "run",
-      "record": "docs/runbooks/runs/4.4c-take-access-away.txt"
     },
     "98ee1377c94a5768": {
       "status": "run",
@@ -300,6 +288,22 @@
     "aaed7c1020db5325": {
       "status": "not-run",
       "reason": "deployment.md 8.1, the browser cases that read RELEASE_CANDIDATE: not run in exactly this form. On the build machine, on 2026-12-29, the same five spec files ran with RELEASE_CANDIDATE=1, CI=1, one worker and no retries against a production build of version 0.14.0 and a local database, with installed Chrome (E2E_BROWSER_CHANNEL=chrome) in place of Playwright's own Chromium: 66 passed in 6.0 minutes."
+    },
+    "45e39567278412b1": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-save-access-list.txt"
+    },
+    "577a4bb2b0c0b50b": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-access-list-from-log.txt"
+    },
+    "722b69b3e8308017": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-take-access-away.txt"
+    },
+    "7e87c92711cf7092": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-new-administrator-password.txt"
     }
   }
 }

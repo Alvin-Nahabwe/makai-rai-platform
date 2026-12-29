@@ -320,8 +320,10 @@ double quotes round a value that holds a comma. No empty lines.
 The backup also holds every account, membership and role as it was when it was taken. Restoring it gives a
 deleted account its name, address and password back, lets in the people who were deactivated or removed since,
 gives a member whose role was lowered the higher one, and makes an invitation link that was used or cancelled
-work again. 4.4c takes all of that away again, from a list that only the old database has. The list holds
-account, organisation and invitation ids and roles, and no name, address or password:
+work again. Somebody who changed their password because another person knew it is open to that person again.
+4.4c takes all of that away again, from a list that only the old database has. The list holds account,
+organisation and invitation ids, roles, and a fingerprint of each stored password, from which no password can be
+worked out. It holds no name, address or password:
 
 ```bash
 cd /srv/makrai/app
@@ -336,6 +338,7 @@ copy (
   union all select 'member_role', m."orgId", m."userId", m."role"::text from memberships m
   union all select 'invitation_closed', i."orgId", i."id", '' from invitations i where i."status" <> 'pending'
   union all select 'administrator', '', u."id", '' from users u where u."role" = 'admin' and u."isActive"
+  union all select 'password', '', u."id", encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex') from users u where u."passwordHash" <> '!'
   order by 1, 2, 3
 ) to stdout with (format csv, header);
 SQL
@@ -387,6 +390,8 @@ for line in sys.stdin:
         rows["member_gone", d["orgId"], e["userId"]] = ""
     elif did == ("ORG_MEMBER_ACTION", "role_change"):
         rows["member_role", d["orgId"], d["targetUserId"]] = d["role"]
+    elif (e["event"], d.get("result")) == ("AUTH_PASSWORD_CHANGED", "success") or (e["event"], d.get("sessionsRevoked")) == ("PASSWORD_RESET_COMPLETED", True):
+        rows["password", "", e["userId"]] = ""
 if not read:
     sys.exit("no line of the application in the log")
 rows["from_log", "", ""] = ""
@@ -697,8 +702,8 @@ set -a; . ./.env; set +a
 docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000'
 ```
 
-It prints `UPDATE` and the number of accounts. Passwords are now those of the backup: see the last point of the
-list below.
+It prints `UPDATE` and the number of accounts. Passwords are now those of the backup, and nothing says whose had
+changed: after 4.6, ask everybody who changed or reset theirs since the backup to change it again.
 
 After any restore for which 4.1b made a list, and before 4.5: until this has run, people who deleted their
 account, were deactivated or removed, or left, can sign in or open records again. It uses the list of 4.1b, in one
@@ -709,7 +714,7 @@ cd /srv/makrai/app
 set -a; . ./.env; set +a
 test -s /srv/makrai/access-before-restore.csv && {
 cat <<'SQL'
-create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'from_log')), org text, id text, value text);
+create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'password', 'from_log')), org text, id text, value text);
 copy listed from stdin with (format csv, header match);
 SQL
 sed -e '$a\' /srv/makrai/access-before-restore.csv
@@ -727,6 +732,8 @@ create temp table idle as select u."id" as id from users u where u."role" <> 'ad
   and exists (select 1 from listed l where l.kind = 'account_inactive' and l.id = u."id");
 create temp table shut as select i."id" as id, i."orgId" as org from invitations i where i."status" = 'pending'
   and exists (select 1 from listed l where l.kind = 'from_log' or (l.kind = 'invitation_closed' and l.id = i."id"));
+create temp table stale as select u."id" as id, u."role"::text as role from users u where u."passwordHash" <> '!' and exists (select 1 from listed l
+  where l.kind = 'password' and l.id = u."id" and l.value is distinct from encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex'));
 
 update invitations i set "status" = 'revoked' from shut s where i."id" = s.id;
 delete from memberships m using gone g where m."orgId" = g.org and m."userId" = g.id;
@@ -735,6 +742,7 @@ insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action"
 select admin_set_account_active(w.admin, o.id, false, w.reason, array(select m."orgId" from memberships m where m."userId" = o.id)) from idle o, why w \g /dev/null
 update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Deleted user', "passwordHash" = '!', "isActive" = false,
   "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
+update users u set "passwordHash" = '!', "updatedAt" = now() at time zone 'UTC' from stale s where u."id" = s.id and s.role <> 'admin';
 update users set "sessionEpoch" = "sessionEpoch" + 1000;
 
 create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
@@ -758,11 +766,13 @@ select 'memberships ended again', count(*) from gone;
 select 'roles lowered again', count(*) from lowered;
 select 'owners put back', count(*) from heir;
 select 'invitations closed again', count(*) from shut;
+select 'passwords blocked', count(*) from stale where role <> 'admin' and id not in (select id from scrub);
 select 'invitations to send again', s.org, count(*) from shut s where exists (select 1 from listed where kind = 'from_log') group by 2 order by 2;
 select 'no active owner', o.org from ownerless o where not exists (select 1 from heir h where h.org = o.org) order by 2;
 select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
   where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
 select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
+select 'administrator password', id from stale where role = 'admin';
 SQL
 } | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
 ```
@@ -791,8 +801,28 @@ that the list is missing or empty: go back to 4.1b.
   today's date, as made by the MAK-AI administrator, with the reason "Repeated after a backup was restored".
 - What was given since the backup is lost with everything else that was done since: a role that was raised, a
   person who joined, an account that was made active again. It has to be given again.
-- Passwords go back too (D-584). Somebody who changed their password since the backup has to sign in with the old
-  one, or use "Forgot your password?". The platform administrator cannot use that link and needs the old password.
+- `passwords blocked` counts the accounts whose password was changed or reset since the backup. Neither the old
+  password nor the new one works there: each of these people uses "Forgot your password?" on the sign-in page.
+- `administrator password` means that the platform administrator changed the password since the backup, so the old
+  one works again. That link does not help this account, so the step does not block it: run the command below before
+  4.5.
+
+**If the step printed `administrator password`,** give that account a new password now. The command makes one,
+stores it, and prints it once, for the platform administrator alone:
+
+```bash
+cd /srv/makrai/app
+( set -euo pipefail; set -a; . ./.env; set +a
+pw=$(openssl rand -hex 12)
+hash=$(printf %s "$pw" | docker run --rm -i --network none --entrypoint node "$WEB_IMAGE" -e 'process.stdout.write(require("bcryptjs").hashSync(require("fs").readFileSync(0, "utf8"), 12))')
+[ "${#hash}" = 60 ]
+printf 'update users set "passwordHash" = \047%s\047, "mustChangePassword" = true where "role" = \047admin\047 and "isActive";\n' "$hash" |
+  docker exec -i docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
+echo "New password: $pw" )
+```
+
+It prints `UPDATE 1` and the password. If no `New password` line appears, nothing was changed: find the cause
+before 4.5. After 4.5 the platform administrator signs in with it, and the application asks for another at once.
 
 Then clear away the old rows, which still hold the names and addresses:
 

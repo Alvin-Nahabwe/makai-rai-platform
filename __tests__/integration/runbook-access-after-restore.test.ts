@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,6 +16,7 @@ import { hashInvitationToken } from '../../lib/data/invitationToken';
 import { DELETED_USER_NAME } from '../../lib/data/identity';
 import { invitationByToken } from '../../lib/data/preauth';
 
+vi.mock('next/server', async (real) => ({ ...(await real<object>()), after: () => {} })); // no notice email
 vi.mock('next/headers', () => ({ cookies: async () => ({ set: () => {} }) }));
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
@@ -112,6 +113,17 @@ async function restore(b: Backup): Promise<void> {
   await testDb.membership.createMany({ data: b.memberships });
   await testDb.invitation.updateMany({ where: { id: { in: b.pending } }, data: { status: 'pending', acceptedAt: null } });
 }
+const fingerprint = (passwordHash: string) => createHash('sha256').update(passwordHash).digest('hex');
+/** The list's lines about passwords: one for each account of the old database that was not deleted. */
+const passwordLines = async () => (await testDb.user.findMany()).filter((u) => u.passwordHash !== '!').map((u) => `password,"",${u.id},${fingerprint(u.passwordHash)}`);
+const NEW_PASSWORD = 'Quiet-Harbour-71';
+const changePassword = (m: FixtureAccount) => as(m.userId, 'app/api/users/me/password/route.ts', 'POST', { body: { currentPassword: m.password, newPassword: NEW_PASSWORD } });
+async function resetPassword(m: FixtureAccount) {
+  const token = randomBytes(32).toString('hex');
+  await testDb.passwordResetToken.create({ data: { userId: m.userId, tokenHash: hashInvitationToken(token), expiresAt: new Date(Date.now() + 60_000) } });
+  const r = await callRoute('app/api/password-reset/complete/route.ts', 'POST', { slug: '', body: { token, newPassword: NEW_PASSWORD } });
+  expect(r.status).toBe(204);
+}
 const signIn = (a: { email: string; password: string }) => authorizeCredentials(a, new Request('http://localhost/api/auth/callback/credentials', { method: 'POST' }));
 const repeated = () => testDb.organisationEvent.findMany({ where: { OR: [{ reason: REASON }, { requestReference: REASON }] }, orderBy: [{ action: 'asc' }, { targetUserId: 'asc' }] });
 
@@ -119,8 +131,8 @@ beforeEach(async () => {
   await resetDb();
   dir = mkdtempSync(path.join(tmpdir(), 'access-after-restore-'));
   for (const d of ['app', 'bin']) mkdirSync(path.join(dir, d));
-  writeFileSync(path.join(dir, 'app', '.env'), 'POSTGRES_USER=makrai\nPOSTGRES_DB=makrai_test\n');
-  writeFileSync(path.join(dir, 'bin', 'docker'), '#!/bin/bash\na=(); for x in "$@"; do [ "$x" = docker-postgres-1 ] && x=$E2E_DB_CONTAINER; a+=("$x"); done; exec /usr/bin/docker "${a[@]}"\n');
+  writeFileSync(path.join(dir, 'app', '.env'), 'POSTGRES_USER=makrai\nPOSTGRES_DB=makrai_test\nWEB_IMAGE=web@sha256:0\n');
+  writeFileSync(path.join(dir, 'bin', 'docker'), `#!/bin/bash\n[ "$1" = run ] && { [ -e ${dir}/no-node ] && exit 1; [[ " $* " = *" --entrypoint node web@sha256:0 -e "* ]] || exit 9; cd ${process.cwd()} && exec ${process.execPath} -e "\${@: -1}"; }\na=(); for x in "$@"; do [ "$x" = docker-postgres-1 ] && x=$E2E_DB_CONTAINER; a+=("$x"); done; exec /usr/bin/docker "\${a[@]}"\n`);
   writeFileSync(path.join(dir, 'bin', 'journalctl'), `#!/bin/bash\nprintf '%s\\n' "$*" > ${dir}/journalctl.args; cat ${dir}/app.log\n`);
   for (const f of ['docker', 'journalctl']) chmodSync(path.join(dir, 'bin', f), 0o755);
   admin = await buildPlatformAdmin();
@@ -162,7 +174,7 @@ describe('backup-restore.md 4.1b and 4.4c: access that was taken away stays away
       `administrator,"",${admin.userId},""`, `account_deleted,"",${p.deleted.userId},""`, `account_inactive,"",${p.off.userId},""`,
       `invitation_closed,${fx.org.id},${inv.accepted.id},""`, `invitation_closed,${fx.org.id},${inv.revoked.id},""`,
       ...[p.deleted, p.joinedAndRemoved, p.left, p.removed].map((x) => `member_gone,${fx.org.id},${x.userId},""`), `member_gone,${other.org.id},${p.deleted.userId},""`,
-      ...after.memberships.map((m) => `member_role,${m.orgId},${m.userId},${m.role}`),
+      ...after.memberships.map((m) => `member_role,${m.orgId},${m.userId},${m.role}`), ...await passwordLines(),
     ].sort());
     expect(statSync(list()).mode & 0o777).toBe(0o600);
     for (const u of before.users) for (const secret of [u.email, u.name, u.passwordHash]) expect(file).not.toContain(secret);
@@ -182,7 +194,7 @@ describe('backup-restore.md 4.1b and 4.4c: access that was taken away stays away
     expect(await invitationByToken(inv.accepted.token)).toBeNull();
     expect(await invitationByToken(inv.revoked.token)).toBeNull();
     expect(await invitationByToken(inv.open.token)).not.toBeNull();
-    expect(out.trim().split('\n')).toEqual([`lines listed|${lines().length}`, 'accounts deleted again|1', 'accounts deactivated again|1', 'memberships ended again|4', 'roles lowered again|1', 'owners put back|0', 'invitations closed again|2']);
+    expect(out.trim().split('\n')).toEqual([`lines listed|${lines().length}`, 'accounts deleted again|1', 'accounts deactivated again|1', 'memberships ended again|4', 'roles lowered again|1', 'owners put back|0', 'invitations closed again|2', 'passwords blocked|0']);
 
     // Each change is in the organisation's own list, as the administrator's, so a former member is shown as one (FR-DEC-01).
     const events = await repeated();
@@ -199,6 +211,56 @@ describe('backup-restore.md 4.1b and 4.4c: access that was taken away stays away
     ok(run(command('4.4c', "-c 'update users")));
     const { users } = await backup();
     expect(users.map((u) => [u.id, u.sessionEpoch]).sort()).toEqual(before.users.map((u) => [u.id, u.sessionEpoch + 1000]).sort());
+  });
+
+  it.each(['the old database', 'the log'])('D-584: with a list from %s, a password that was changed or reset since the backup stops working, and only that one', async (from) => {
+    const [changed, reset, wrong, same] = [await person('changed'), await person('reset'), await person('wrong'), await person('same')];
+    const before = await backup();
+    const { lines: log } = await captureLogs(async () => {
+      await changePassword(changed);
+      await resetPassword(reset);
+      sessionAs(wrong.userId);
+      expect((await callRoute('app/api/users/me/password/route.ts', 'POST', { slug: '', body: { currentPassword: 'not this one', newPassword: NEW_PASSWORD } })).status).toBe(400);
+    });
+    if (from === 'the log') { writeFileSync(path.join(dir, 'app.log'), log.join('\n') + '\n'); ok(saveFromLog()); } else save();
+    await restore(before);
+    expect(await signIn(changed), 'the control: a restore alone brings the old password back').not.toBeNull();
+    const out = repeat();
+    expect(out).toContain('passwords blocked|2');
+    expect(out).not.toContain('administrator password');
+    for (const p of [changed, reset]) for (const password of [p.password, NEW_PASSWORD]) expect(await signIn({ ...p, password })).toBeNull();
+    for (const p of [wrong, same]) expect(await signIn(p)).not.toBeNull();
+    // A second repeat finds nothing left to block, and "Forgot your password?" gives the person a new one.
+    expect(repeat()).toContain('passwords blocked|0');
+    await resetPassword(changed);
+    expect(await signIn({ ...changed, password: NEW_PASSWORD })).not.toBeNull();
+  });
+
+  it("D-584: the platform administrator's old password is reported and not blocked; one command gives the account a new one", async () => {
+    const before = await backup();
+    await changePassword(admin);
+    save();
+    await restore(before);
+    const out = repeat();
+    expect(out).toContain('passwords blocked|0');
+    expect(out).toContain(`administrator password|${admin.userId}`);
+    expect(await signIn(admin), 'nobody else can let the administrator in again').not.toBeNull();
+    const printed = ok(run(command('4.4c', 'bcryptjs')));
+    expect(printed).toContain('UPDATE 1');
+    const password = /New password: (\S+)/.exec(printed)?.[1] ?? '';
+    expect(password).toMatch(/^[0-9a-f]{24}$/);
+    expect(await signIn(admin)).toBeNull();
+    expect(await signIn({ ...admin, password })).not.toBeNull();
+    expect((await testDb.user.findUniqueOrThrow({ where: { id: admin.userId } })).mustChangePassword).toBe(true);
+    expect((await testDb.user.findUniqueOrThrow({ where: { id: id('owner') } })).passwordHash).toBe(before.users.find((u) => u.id === id('owner'))!.passwordHash);
+  });
+
+  it('D-584: a failed step leaves the administrator the password that works, and prints none', async () => {
+    writeFileSync(path.join(dir, 'no-node'), '');
+    const r = run(command('4.4c', 'bcryptjs'));
+    expect(r.status).not.toBe(0);
+    expect(r.out).not.toContain('New password');
+    expect(await signIn(admin)).not.toBeNull();
   });
 
   it('D-582: a deleted account that an administrator reactivates still has no password', async () => {
