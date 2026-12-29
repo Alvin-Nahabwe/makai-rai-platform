@@ -1492,7 +1492,7 @@ These are the steps of the v0.6.0 release, in order, with their commands. Where 
 rehearsal on a local copy with the release images. Steps 5 to 13 come to about 2 hours 40 minutes
 of the 3-hour window, 18:00 to 21:00.
 
-**Before the deploy day (by Saturday)**
+**Before the deploy day**
 
 **Step 1.** Verify the Resend sending domain `makrai.org` in the Resend dashboard (A-4, K-8). It
 must show as verified. Until it does, invitations and reminders reach only the address that owns
@@ -1570,7 +1570,7 @@ the renewal date. No command.
 **Step 4d.** Name the monitored MAK-AI address that the Help and contact page gives (UX-03), and
 tell the release team before the deploy day. It is a public address, not a secret.
 
-**Deploy day (Monday 2 November, or Tuesday 3 November), by 14:00**
+**Deploy day, by 14:00**
 
 **Step 4f.** Estimate: 13:30 to 14:00, at the latest at the 17:00 cut-off. Once the candidate has
 passed the full live run, and its CI run on `release/0.6.0` shows the `verify` job within 15 minutes
