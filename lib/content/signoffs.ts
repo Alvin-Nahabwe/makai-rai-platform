@@ -12,7 +12,8 @@ import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
  * them from the current files, so the writer and the checker hash the same bytes and a text changed after its
  * sign-off leaves its batch unsigned. Two more batches are signed only by a version that needs them: the risk mapping, and
  * `other-content`, which holds each text and setting that a page or a rule reads and no other batch holds: the areas' texts, the
- * stages, the modules, the platform's description, each question's kind, principle, condition and options, and which stages apply.
+ * stages, the modules, the platform's description, each question's module, kind, principle, condition and options,
+ * the order of the questions and of the controls, and which stages apply.
  */
 
 export type QuestionSetBatch = `question-set:${Stage}`;
@@ -42,7 +43,8 @@ export type SignOffPayload =
       stages: Array<ContentDescriptions['stages'][number]>;
       modules: Array<ContentDescriptions['modules'][number]>;
       platform: string | null;
-      questions: Array<{ id: string; type: string; principle: string; condition: { questionId: string; value: string } | null; options: string[] | null }>;
+      controls: string[];
+      questions: Array<{ id: string; moduleId: string; type: string; principle: string; condition: { questionId: string; value: string } | null; options: string[] | null }>;
       stageApplicability: LoadedContent['stageApplicability'];
       controlSuggestionsApproved: boolean;
     };
@@ -136,8 +138,10 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       })),
       stages: stages.map(({ stage, label, description }) => ({ stage, label, description })),
       modules: modules.map(({ id, title, description, momentsOfBias }) => ({ id, title, description, momentsOfBias })),
+      // The texts of the controls are in `risk-mapping`; the controls page lists them in this order.
+      controls: [...c.controls.keys()],
       questions: [...c.questions.values()].map((q) => ({
-        id: q.id, type: q.type, principle: q.principle,
+        id: q.id, moduleId: q.moduleId, type: q.type, principle: q.principle,
         condition: q.condition === undefined ? null : { questionId: q.condition.questionId, value: q.condition.value },
         options: q.options === undefined ? null : [...q.options],
       })),

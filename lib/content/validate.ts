@@ -637,7 +637,7 @@ const isBlank = (t: string): boolean => t.replace(/[\s\p{Cf}]/gu, '') === '';
 
 /**
  * Every text that the files give needs words, whoever reads it. From the version whose owner signs `other-content` on, the
- * platform, each stage and each module must have their texts too: the signature would otherwise cover a text that is not there.
+ * platform, each stage, each module and each risk area must have their texts too: the signature would otherwise cover a text that is not there.
  */
 export function checkBlankTexts(c: LoadedContent, say: (p: string) => void): void {
   const walk = (value: unknown, where: string, path: string): void => {
@@ -654,6 +654,10 @@ export function checkBlankTexts(c: LoadedContent, say: (p: string) => void): voi
   if (c.descriptions === undefined) return;
   const { platform, stages, modules } = c.descriptions;
   const needed = signsOtherContent(c.semver);
+  if (needed) for (const a of c.areas.values()) {
+    for (const k of ['description', 'context', 'introduced', 'exposed', 'mitigated'] as const) if (!isText(a[k])) say(`risk area ${a.id}: ${k} is not a text`);
+    a.references?.forEach((r, i) => { for (const k of ['citation', 'relevance'] as const) if (!isText(r[k])) say(`risk area ${a.id}: references.${i}.${k} is not a text`); });
+  }
   const text = (value: string | null, where: string, field: string): void => {
     if (value === null) { if (needed) say(`${where} has no ${field}`); } else walk(value, where, field);
   };

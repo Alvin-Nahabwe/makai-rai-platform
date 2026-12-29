@@ -346,7 +346,7 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
 /** The other-content batch as a sheet: every value of its payload, then its SHA-256. */
 function otherContentTable(c: LoadedContent, version: string): string {
   const p = signOffPayload(c, 'other-content') as Extract<SignOffPayload, { batch: 'other-content' }>;
-  const lines = [`# What the other signatures do not cover, content ${version}`, '',
+  const lines = [`# The ninth group: everything else that a page or a rule reads, content ${version}`, '',
     'The names of the risk areas and the texts of their controls are signed with the risk mapping. No page shows the texts marked "not on a page".', ''];
   const table = (head: string[], rows: string[][]) => { lines.push(`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`), ''); };
   const none = '(none)';
@@ -358,15 +358,15 @@ function otherContentTable(c: LoadedContent, version: string): string {
     ...p.modules.flatMap((m) => [[`Module ${m.id}: title`, m.title], [`Module ${m.id}: description (not on a page)`, m.description ?? none],
       [`Module ${m.id}: kinds of bias (not on a page)`, Array.isArray(m.momentsOfBias) ? m.momentsOfBias.join('; ') : none]]),
   ]);
-  lines.push('## Which stages a project sees', '');
+  lines.push('## Which stages apply to a project', '', 'A project sees all three stages. A stage that does not apply yet says so. A project that has not said where it stands has all three.', '');
   if (applies === null) lines.push('Every stage applies to every project.', '');
-  else table(['When the project says it is at', 'It sees'], Object.entries(applies).map(([at, stages]) => [at, stages.join(', ')]));
+  else table(['When the project says it is at', 'These apply'], Object.entries(applies).map(([at, stages]) => [at, stages.join(', ')]));
   lines.push(p.controlSuggestionsApproved ? 'Suggested controls are shown.' : 'Suggested controls are hidden.', '');
   lines.push('## What kind of question each one is', '',
     'The kind is a code. `likert-5` asks for one of four answers, `checklist` adds options to tick, and `gate` decides whether other questions are asked.', '');
-  table(['Question', 'Kind', 'Asked', 'Principle (not on a page)', 'Options'], p.questions.map((q) => [q.id, q.type,
+  table(['Question', 'Module', 'Kind', 'Asked', 'Principle (not on a page)', 'Options'], p.questions.map((q) => [q.id, q.moduleId, q.type,
     q.condition === null ? 'always' : `unless ${q.condition.questionId} is answered No`, q.principle, q.options === null ? none : q.options.join('; ')]));
-  lines.push('## The risk areas', '');
+  lines.push('The questions are in the order in which the pages show them.', '', '## The order of the controls', '', `${p.controls.join(', ')}.`, '', '## The risk areas', '');
   for (const a of p.areas) {
     lines.push(`### ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '');
     table(['Text', 'Wording'], [
