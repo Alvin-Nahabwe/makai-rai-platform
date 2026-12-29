@@ -324,6 +324,7 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
   }
 
   checkSourceLinks(c, opts.completeness, say);
+  checkBlankTexts(c, say);
   if (opts.completeness) {
     // Decided by the version, never read from its data, so a later version that lost its labels fails here.
     const versionUsesLabels = wordsAnswersPerQuestion(c.semver);
@@ -632,6 +633,15 @@ function checkNewQuestions(questions: readonly LoadedQuestion[], approved: Appro
   }
 }
 
+/** A question, a help line, a stage, a module and the platform each need words where their file gives them a text. */
+function checkBlankTexts(c: LoadedContent, say: (p: string) => void): void {
+  const blank = (t: string | null): boolean => t !== null && t.trim() === '';
+  for (const q of c.questions.values()) for (const k of ['text', 'helpText'] as const) if (blank(q[k] ?? null)) say(`question ${q.id}: ${k} is blank`);
+  if (blank(c.descriptions?.platform ?? null)) say('projectConfig.json: description is blank');
+  for (const s of c.descriptions?.stages ?? []) for (const k of ['label', 'description'] as const) if (blank(s[k])) say(`stage ${s.stage}: ${k} is blank`);
+  for (const m of c.descriptions?.modules ?? []) for (const k of ['title', 'description'] as const) if (blank(m[k])) say(`module ${m.id}: ${k} is blank`);
+}
+
 /** QC-01 (IC-6) and QC-06 for one question. */
 function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void): void {
   const limit = (field: 'expectedPractice' | 'whyAsked' | 'reasonPrompt', min: number, max: number, sentences: number | null): void => {
@@ -708,6 +718,10 @@ export const AREA_FINDINGS_FROM = '5.3.0';
 export const CHANGES_FROM = '5.4.0';
 /** The first content version whose approved proposal gives each question's `practiceSameAs`. */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
+/** The first content version whose owner also signs the texts of its areas, stages, modules and the platform. */
+export const AREA_TEXTS_SIGNED_FROM = '5.4.0';
+/** Whether version `semver` needs the `areas-and-descriptions` sign-off, by its version alone. */
+export const signsAreaTexts = (semver: string): boolean => !isEarlier(semver, AREA_TEXTS_SIGNED_FROM);
 /** Whether version `semver` words its answers per question, by its version alone. */
 export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
 /**
@@ -851,7 +865,7 @@ export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string,
   if (own.length > 0 && own.every((id) => leftOut.includes(id))) say(`${at}: controlsNotSuggested leaves no control of ${String(area)}, its primary area`);
 }
 
-/** Every batch a record may name: the seven required ones and the conditional `risk-mapping`. */
+/** Every batch a record may name: the seven required ones and the two conditional ones. */
 const KNOWN_BATCHES: readonly SignOffBatch[] = [...SIGN_OFF_BATCHES, ...CONDITIONAL_SIGN_OFF_BATCHES];
 
 /** For each batch, its latest record (by `at`) must match the current texts (FR-CNT-02); malformed records are named. */
@@ -861,7 +875,7 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
     const where = `signoffs.json records[${i}]`;
     if (!isRecord(r)) return say(`${where} is not an object`);
     const batch = r.batch;
-    if (typeof batch !== 'string' || !(KNOWN_BATCHES as readonly string[]).includes(batch)) return say(`${where}: batch ${JSON.stringify(batch)} is not one of the seven batches or risk-mapping`);
+    if (typeof batch !== 'string' || !(KNOWN_BATCHES as readonly string[]).includes(batch)) return say(`${where}: batch ${JSON.stringify(batch)} is not one of the seven batches, risk-mapping or areas-and-descriptions`);
     const label = `${where} (${batch})`;
     let ok = true;
     if (typeof r.approver !== 'string' || r.approver.trim() === '') { say(`${label}: approver is empty`); ok = false; }
@@ -875,7 +889,9 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
   });
   // A version that turns suggested controls on, or uses area findings, also needs the owner's risk-mapping sign-off (G6, docs/content/mapping-5.2.0/),
   // so content alone cannot switch controls on or change the mapping.
-  const required = c.controlSuggestionsApproved || usesAreaFindings(c) ? KNOWN_BATCHES : SIGN_OFF_BATCHES;
+  const required: SignOffBatch[] = [...SIGN_OFF_BATCHES];
+  if (c.controlSuggestionsApproved || usesAreaFindings(c)) required.push('risk-mapping');
+  if (signsAreaTexts(c.semver)) required.push('areas-and-descriptions');
   for (const batch of required) {
     const l = latest.get(batch);
     if (l === undefined) {
