@@ -281,6 +281,19 @@ describe('what the browser keeps', () => {
       expect(back.sinceTyped?.lostParts).toBeUndefined();
     });
 
+    it('a choice ends only the lost choice of its own part: a lost text and the choice of another part stay to be read', () => {
+      const lostParts: LostPart[] = [{ id: 'result', code: 'concern', asked: true }, { id: 'before', code: 'yes', asked: true }, { id: 'threshold', text: 'Old words.' }];
+      const made = patchDraft({ ...draft(IP04, { status: 'done' }), sinceTyped: { outdated: false, lost: [], lostParts } }, { parts: of({ result: 'too_little' }) });
+      expect(made.sinceTyped?.lostParts).toEqual(lostParts.slice(1));
+    });
+
+    it('a lost text is shown for an answer without parts too, and says that its box is there again', () => {
+      const d = { ...draft(IP04, { status: 'not_yet' }), sinceTyped: { outdated: false, lost: [], lostParts: [{ id: 'threshold', part: labelOf('Q-IP-04', 'threshold'), text: 'Old words.', asked: true as const }, { id: 'result', code: 'concern', asked: true as const }] } };
+      expect(form(IP04, d)).toContain(`An earlier text of the box “${labelOf('Q-IP-04', 'threshold')}” is not part of this answer.`);
+      expect(form(IP04, d)).toContain('Old words.');
+      expect(form(IP04, d)).not.toContain('The choice under');
+    });
+
     it('a choice whose part goes too says so: what is said of it is worked out at every version', () => {
       const first = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), later('Q-IP-04', '0.0.7-fixture'));
       const without = later('Q-IP-04', '0.0.6-fixture');
