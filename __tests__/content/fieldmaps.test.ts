@@ -83,6 +83,10 @@ const RULED_SECTIONS: Array<{ documentType: DocumentType; fieldId: string; from:
   { documentType: 'mitigation_plan', fieldId: 'MP-05', from: 'Findings closed by a mitigation', section: 'Findings closed by a mitigation or a changed decision' },
   ...['MP-07', 'MP-08'].map((fieldId) => ({ documentType: 'mitigation_plan' as const, fieldId,
     from: 'Gaps the reader should know about', section: 'Questions left unanswered or recorded as not applicable' })),
+  // The owner, 29 December 2026 ("Use the reader's (Recommended)"): "sign-off" can read as an approval of the content.
+  ...['DC-31', 'DC-32', 'DC-33', 'DC-34'].map((fieldId) => ({ documentType: 'data_card' as const, fieldId, from: 'Record and sign-off', section: 'Stage record and seal' })),
+  ...['MC-29', 'MC-30', 'MC-31', 'MC-32'].map((fieldId) => ({ documentType: 'model_card' as const, fieldId, from: 'Record and sign-off', section: 'Stage record and seal' })),
+  ...['MP-09', 'MP-10'].map((fieldId) => ({ documentType: 'mitigation_plan' as const, fieldId, from: 'Notes and sign-off', section: 'Notes and stage seal' })),
 ];
 
 /**
@@ -542,13 +546,13 @@ describe('CW-11 field maps: transcription of SRS 10.3', () => {
 
   it('CW-11 FR-DOC-02: sections in 10.3 order', () => {
     expect(distinctInOrder(readMap('data_card').fields.map((f) => f.section))).toEqual(['Motivation', 'Composition',
-      'Collection process', 'Preprocessing and labelling', 'Uses and restrictions', 'Distribution and maintenance', 'Record and sign-off']);
+      'Collection process', 'Preprocessing and labelling', 'Uses and restrictions', 'Distribution and maintenance', 'Stage record and seal']);
     expect(distinctInOrder(readMap('model_card').fields.map((f) => f.section))).toEqual(['Model details', 'Intended use',
       'Training and evaluation data', 'Performance', 'Ethical considerations', 'Limitations and recommendations',
-      'Environmental impact', 'Record and sign-off']);
+      'Environmental impact', 'Stage record and seal']);
     expect(distinctInOrder(readMap('mitigation_plan').fields.map((f) => f.section))).toEqual(['Scope',
       'Open findings and accepted risks', 'Findings closed by a mitigation or a changed decision',
-      'Questions left unanswered or recorded as not applicable', 'Notes and sign-off']);
+      'Questions left unanswered or recorded as not applicable', 'Notes and stage seal']);
   });
 
   it('CW-11 FR-DOC-02: each field sits in the section 10.3 gives it', () => {
@@ -557,16 +561,16 @@ describe('CW-11 field maps: transcription of SRS 10.3', () => {
       ['Motivation', ids('DC', 1, 3)], ['Composition', ids('DC', 4, 10)],
       ['Collection process', [...ids('DC', 11, 16), 'DC-35']], ['Preprocessing and labelling', ids('DC', 17, 20)],
       ['Uses and restrictions', ids('DC', 21, 23)], ['Distribution and maintenance', ids('DC', 24, 30)],
-      ['Record and sign-off', ids('DC', 31, 34)]]);
+      ['Stage record and seal', ids('DC', 31, 34)]]);
     expect(fieldsBySection(readMap('model_card'))).toEqual([
       ['Model details', ids('MC', 1, 8)], ['Intended use', ids('MC', 9, 11)], ['Training and evaluation data', ids('MC', 12, 17)],
       ['Performance', ids('MC', 18, 20)], ['Ethical considerations', ids('MC', 21, 25)],
       ['Limitations and recommendations', ids('MC', 26, 28)], ['Environmental impact', ['MC-33']],
-      ['Record and sign-off', ids('MC', 29, 32)]]);
+      ['Stage record and seal', ids('MC', 29, 32)]]);
     expect(fieldsBySection(readMap('mitigation_plan'))).toEqual([
       ['Scope', ids('MP', 1, 2)], ['Open findings and accepted risks', ['MP-03', 'MP-04', 'MP-06']],
       ['Findings closed by a mitigation or a changed decision', ['MP-05']], ['Questions left unanswered or recorded as not applicable', ids('MP', 7, 8)],
-      ['Notes and sign-off', ids('MP', 9, 10)]]);
+      ['Notes and stage seal', ids('MP', 9, 10)]]);
   });
 
   it('CW-11b FR-DOC-02: kind counts of the final maps, re-derived from the approved set (SRS 10.3.7, line 4285)', () => {

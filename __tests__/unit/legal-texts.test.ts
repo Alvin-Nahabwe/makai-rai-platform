@@ -185,7 +185,7 @@ describe('FR-PUB-01 FR-ACC-02: the texts a person is asked to accept now (curren
     expect(ACCEPT_LABEL).toEqual({
       terms: 'I accept the terms of service.',
       privacy: 'I have read the privacy notice.',
-      'cross-border-consent': 'I agree that my data is stored in Finland and handled by Cloudflare, around the world, and Resend, in the United States, as the consent to storage abroad describes.',
+      'cross-border-consent': 'I agree that my personal data, including my account and my team\'s records, is stored in Finland and handled by Cloudflare, around the world, and Resend, in the United States, as the consent to storage abroad describes.',
     });
   });
 

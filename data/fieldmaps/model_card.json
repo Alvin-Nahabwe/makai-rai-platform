@@ -285,7 +285,7 @@
     {
       "fieldId": "MC-29",
       "label": "Does the team keep its own model card? Where?",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "record", "questionId": "Q-IP-12", "parts": ["status", "evidence"]}
       ],
@@ -294,7 +294,7 @@
     {
       "fieldId": "MC-30",
       "label": "Decisions above were made by",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "deciders"}
       ],
@@ -303,7 +303,7 @@
     {
       "fieldId": "MC-31",
       "label": "Sealed by, seal numbers and dates",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "seals"}
       ],
@@ -312,7 +312,7 @@
     {
       "fieldId": "MC-32",
       "label": "Next review date",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "typed"}
       ],

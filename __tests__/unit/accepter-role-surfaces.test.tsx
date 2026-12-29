@@ -211,7 +211,7 @@ const FIRST_PAGE = [
   'No question is recorded as not applying.',
   '',
   'Working report · Draft · from answers as of 19 Nov 2026, 17:05 EAT',
-  'Made from this team\'s own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.',
+  'Made from this team\'s own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is not legal advice, an ethics approval, an audit, a certification or a compliance statement.',
   '',
 ].join('\n');
 

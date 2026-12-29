@@ -98,6 +98,9 @@ const CAPTURED: Record<'data_card' | 'mitigation_plan', Array<[fieldId: string, 
   ],
 };
 
+/** The statement in the footer when `issued-baseline.json` was captured; the owner changed it on 29 December 2026. */
+const CAPTURED_STATEMENT = "Made from this team's own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.";
+
 describe('issued documents are unchanged by the stamp', () => {
   const baseline = JSON.parse(readFileSync('__tests__/fixtures/render/issued-baseline.json', 'utf8')) as Record<string, { plainText: string; pages: string[][] }>;
   for (const type of ['data_card', 'mitigation_plan'] as const) {
@@ -108,8 +111,11 @@ describe('issued documents are unchanged by the stamp', () => {
       }));
       const seals = [{ sealId: 's1', sealNumber: 2, reviewId: 'r1', reviewName: 'Pre-processing review 1', fingerprint: 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90' }];
       const r = await RENDERERS[type]!({ map, fields, stamp: { kind: 'issued', issuedAt: '2026-11-03T10:42:07.000Z', seals }, organisationName: 'Org', projectName: 'Project' });
-      expect(r.plainText).toBe(baseline[type].plainText);
-      expect(pdfPageRuns(r.pdf)).toEqual(baseline[type].pages);
+      expect(baseline[type].plainText.split(CAPTURED_STATEMENT)).toHaveLength(2);
+      expect(r.plainText).toBe(baseline[type].plainText.replace(CAPTURED_STATEMENT, STATEMENT));
+      // The new statement takes two printed lines, so each page's runs are compared as one text.
+      const printed = (pages: string[][]): string[] => pages.map((runs) => squash(runs.join(' ')));
+      expect(printed(pdfPageRuns(r.pdf))).toEqual(printed(baseline[type].pages).map((p) => p.replace(CAPTURED_STATEMENT, STATEMENT)));
     });
   }
 });

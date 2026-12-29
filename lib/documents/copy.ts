@@ -10,7 +10,7 @@ import { TERM_DATA_CARD, TERM_MITIGATION_PLAN, TERM_MODEL_CARD, TERM_STAGE_1, TE
 import type { DocumentType, Stage, UtcInstant } from '@/types/record';
 
 /** Used in place of FR-DOC-02's wording. */
-export const STATEMENT = 'Made from this team\'s own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.';
+export const STATEMENT = 'Made from this team\'s own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is not legal advice, an ethics approval, an audit, a certification or a compliance statement.';
 /** Used in place of D8's wording. */
 export const SEALED_NOTE = 'The platform keeps this seal. No outside body has time-stamped it.';
 /**
@@ -57,7 +57,7 @@ export const draftLine = (takenAt: UtcInstant): string =>
 /** A question with no decision inside a field that has another value. */
 export const noDecisionLine = (questionId: string): string => `No decision is recorded for question ${questionId}.`;
 export const PROJECT_MARK = 'From the project details on the day of issue. Not part of the sealed record.'; // FR-DOC-02
-export const TYPED_MARK = 'Typed for this document; not part of the sealed record';   // FR-DOC-03
+export const TYPED_MARK = 'Typed for this document; not part of the sealed record and not checked by MAK-AI';   // FR-DOC-03
 export const NO_EVIDENCE = 'Evidence: none attached';                                 // FR-DOC-02, D9
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;

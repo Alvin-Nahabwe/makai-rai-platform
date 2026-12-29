@@ -303,7 +303,7 @@
     {
       "fieldId": "DC-31",
       "label": "Does the team keep its own datasheet? Where?",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "typed"}
       ],
@@ -312,7 +312,7 @@
     {
       "fieldId": "DC-32",
       "label": "Decisions above were made by",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "deciders"}
       ],
@@ -321,7 +321,7 @@
     {
       "fieldId": "DC-33",
       "label": "Sealed by, seal number and date",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "seals"}
       ],
@@ -330,7 +330,7 @@
     {
       "fieldId": "DC-34",
       "label": "Next review date",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "typed"}
       ],
