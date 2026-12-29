@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnswerParts } from '@/types/record';
 import type { GenerateDocumentFormProps } from '@/components/documents/GenerateDocumentForm';
 import { saveDecision } from '@/lib/data/decisions';
+import * as documents from '@/lib/data/documents';
 import { documentDraft, issueDocument, previewDocument } from '@/lib/data/documents';
+import { AppError } from '@/lib/http/errors';
 import { requestDigest } from '@/lib/data/idempotency';
 import { runningContent } from '@/lib/content/loader';
 import { parseSaveDecisionRequest } from '@/lib/decision/parse';
@@ -12,6 +14,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { clearSession, sessionFor } from '../helpers/authSession';
 import { addDecision, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { captureLogs } from '../helpers/logCapture';
 import { sealFixture } from '../helpers/sealFixture';
 
 /**
@@ -53,6 +56,8 @@ const issue = async (sealId: string, typed: Record<string, string>) => {
   return testDb.issuedDocument.findUniqueOrThrow({ where: { id: value.id }, include: { sources: true } });
 };
 const flat = (text: string): string => text.replace(/\s+/g, ' ');
+/** Without the times of making, which two previews made a second apart do not share. */
+const untimed = (text: string): string => flat(text).replace(/\d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} UTC/g, 'TIME');
 
 beforeEach(async () => {
   await resetDb();
@@ -85,10 +90,11 @@ describe('a document follows the map of its seal', () => {
   });
 
   it('a seal whose question the running content has lost still makes its document', async () => {
-    const before = (await preview(older)).text;
+    const before = untimed((await preview(older)).text);
+    expect(before).toContain('TIME');
     await switchContent('0.0.7-fixture');
     expect(runningContent().questions.has('Q-IP-08')).toBe(false);
-    expect((await preview(older)).text).toBe(before);
+    expect(untimed((await preview(older)).text)).toBe(before);
   });
 
   it('a typed value is checked against, and printed under, the field of the seal\'s own map', async () => {
@@ -144,5 +150,23 @@ describe('a document follows the map of its seal', () => {
     const before = card.otherVersions!['0.0.3-fixture'];
     expect(own(before.typedFields)).toEqual(['MC-08']);
     expect([card.fromRecord?.sealNumber, before.fromRecord?.sealNumber]).toEqual([undefined, 1]);
+  });
+
+  it('one version whose seal cannot be read is logged by its own seal and cannot be chosen; the other keeps the form', async () => {
+    sessionFor(fx.members.owner.userId);
+    const real = documents.documentSummaries;
+    for (const [bad, left] of [[older, '0.0.5-fixture'], [newer, '0.0.3-fixture']]) {
+      shown.props = null;
+      vi.spyOn(documents, 'documentSummaries').mockImplementation(async (ctx, a, drafts) => {
+        if (a.sealId === bad) throw new AppError(500, 'integrity_failure', 'Document integrity check failed');
+        return real(ctx, a, drafts);
+      });
+      const { lines } = await captureLogs(async () => renderToStaticMarkup(await DocumentsPage({ params: Promise.resolve({ slug: fx.org.slug, id: project, reviewId: review }) })));
+      vi.restoreAllMocks();
+      expect(lines.filter((l) => l.includes('SEAL_CHECK_FAILED')).map((l) => JSON.parse(l).details)).toEqual([expect.objectContaining({ sealId: bad, code: 'integrity_failure' })]);
+      const { seals, documents: offered } = shown.props as GenerateDocumentFormProps;
+      expect(seals.filter((s) => s.bytesMatch).map((s) => s.contentSemver)).toEqual([left]);
+      expect(offered.map((d) => Object.keys(d.otherVersions ?? {}))).toEqual([[], [], []]);
+    }
   });
 });

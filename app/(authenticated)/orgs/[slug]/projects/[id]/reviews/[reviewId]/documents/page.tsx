@@ -54,12 +54,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /**
  * The fields, the boxes and the summary of each document follow the map of the chosen seal's questions, so each content version among
- * the usable seals (newest first) has its own, worked out from its newest seal. The form changes them with the seal.
+ * the usable seals (newest first) has its own, worked out from its newest seal. The form changes them with the seal. A version whose
+ * seal cannot be read as a seal of this project is left out and logged; the others keep the form.
  */
 async function layoutsPerVersion(ctx: OrgContext, of: { projectId: string; reviewId: string }, usable: readonly SealView[], drafts: Record<DocumentType, Record<string, string>>) {
   const newest = usable.filter((s, i) => usable.findIndex((x) => x.contentSemver === s.contentSemver) === i);
-  return Promise.all(newest.map(async (s, i) => {
-    const summaries = await documentSummaries(ctx, { ...of, sealId: s.id }, drafts);
+  const read = await Promise.all(newest.map(async (s) => {
+    try {
+      return [{ s, summaries: await documentSummaries(ctx, { ...of, sealId: s.id }, drafts) }];
+    } catch (e) {
+      // Only a seal that cannot be read is caught (the snapshot has logged its id); anything else is a fault and goes on.
+      if (!(e instanceof AppError && (e.code === 'integrity_failure' || e.code === 'validation'))) throw e;
+      logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: s.id, reviewId: of.reviewId, kind: 'summary_failed', code: e.code } });
+      return [];
+    }
+  }));
+  return read.flat().map(({ s, summaries }, i) => {
     const partsOf = (t: DocumentType): GenerateFormLayout => {
       const own = summaries[t];
       return {
@@ -68,7 +78,7 @@ async function layoutsPerVersion(ctx: OrgContext, of: { projectId: string; revie
       };
     };
     return { semver: s.contentSemver, partsOf };
-  }));
+  });
 }
 
 /**
@@ -95,23 +105,21 @@ export default async function DocumentsPage({ params }: PageProps) {
   let sealsFailed = canGenerate && seals.length > 0 && usable.length === 0;
   if (sealsFailed) for (const s of seals) logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: s.id, reviewId, kind: 'bytes_mismatch' } });
   if (canGenerate && usable.length > 0) {
-    try {
-      const drafts = Object.fromEntries(await Promise.all(DOCUMENT_TYPES.map(async (t) => [t, await documentDraft(ctx, id, t)] as const))) as Record<DocumentType, Record<string, string>>;
-      const perVersion = await layoutsPerVersion(ctx, { projectId: id, reviewId }, usable, drafts);
+    const drafts = Object.fromEntries(await Promise.all(DOCUMENT_TYPES.map(async (t) => [t, await documentDraft(ctx, id, t)] as const))) as Record<DocumentType, Record<string, string>>;
+    const perVersion = await layoutsPerVersion(ctx, { projectId: id, reviewId }, usable, drafts);
+    sealsFailed = perVersion.length === 0;
+    if (perVersion.length > 0) {
       const help = runningContent().documentHelp;
+      const read = new Set(perVersion.map((v) => v.semver));
       formProps = {
         orgSlug: slug, projectId: id, reviewId,
-        seals: seals.map((s) => ({ sealId: s.id, sealNumber: s.sealNumber, reviewId, reviewName: review.name, sealedAt: s.sealedAt, latest: s.sealNumber === latestNumber, bytesMatch: s.bytesMatch, contentSemver: s.contentSemver })),
+        // A seal of a version that could not be read is shown as one that failed its check, and cannot be chosen.
+        seals: seals.map((s) => ({ sealId: s.id, sealNumber: s.sealNumber, reviewId, reviewName: review.name, sealedAt: s.sealedAt, latest: s.sealNumber === latestNumber, bytesMatch: s.bytesMatch && read.has(s.contentSemver), contentSemver: s.contentSemver })),
         documents: offered.map((t) => ({
           type: t, title: DOCUMENT_TITLES[t], help: help[t], draft: drafts[t], ...perVersion[0].partsOf(t),
           otherVersions: Object.fromEntries(perVersion.slice(1).map((v) => [v.semver, v.partsOf(t)])),
         })),
       };
-    } catch (e) {
-      // Only a seal that cannot be read as a seal of this project is caught (the snapshot has logged its id); anything else is a fault and goes on.
-      if (!(e instanceof AppError && (e.code === 'integrity_failure' || e.code === 'validation'))) throw e;
-      logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: usable[0].id, reviewId, kind: 'summary_failed', code: e.code } });
-      sealsFailed = true;
     }
   }
   const form = formProps === null ? null : <GenerateDocumentForm {...formProps} />;

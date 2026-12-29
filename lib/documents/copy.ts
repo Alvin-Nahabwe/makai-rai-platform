@@ -54,9 +54,9 @@ export const draftReviewLine = (stageName: string, openReviewName: string | null
 /** The line on every page of a draft: when its answers were read, in the platform's zone, which formatTime names. */
 export const draftLine = (takenAt: UtcInstant): string =>
   `Draft · from answers as of ${formatDay(takenAt, PLATFORM_ZONE)}, ${formatTime(takenAt, PLATFORM_ZONE)}`;
-/** A question with no decision inside a field that has another value. */
 /** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */
 export const PART_ASKED_LATER = 'This was answered before the platform asked for it.';
+/** A question with no decision inside a field that has another value. */
 export const noDecisionLine = (questionId: string): string => `No decision is recorded for question ${questionId}.`;
 export const PROJECT_MARK = 'From the project details on the day of issue. Not part of the sealed record.'; // FR-DOC-02
 export const TYPED_MARK = 'Typed for this document; not part of the sealed record and not checked by MAK-AI';   // FR-DOC-03

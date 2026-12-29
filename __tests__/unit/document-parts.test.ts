@@ -72,6 +72,13 @@ describe('the parts beside the answer', () => {
     expect(partLines(r)).toEqual([RESULT, `${THRESHOLD}${NOT_RECORDED}`, GROUPS_HELD]);
   });
 
+  it('a field with an empty part is counted among those with something not recorded, and a held part is no gap', () => {
+    const of = (a: Answer) => print(snapshot({ 'Q-IP-04': a }), field('X-01', answer('Q-IP-04'))).notRecordedFields;
+    expect(of({ codes: {}, texts: { threshold: 'Five points.' } })).toEqual(['X-01']);
+    expect(of({ codes: { result: 'concern' } })).toEqual(['X-01']);
+    expect(of({ codes: { result: 'concern' }, texts: { threshold: 'Five points.' } })).toEqual([]);
+  });
+
   it('the reason stays beside a result that says the opposite', () => {
     const r = print(snapshot({ 'Q-IP-04': { codes: { result: 'none' }, reason: 'Children were misheard twice as often.' } }), field('X-01', { kind: 'record', questionId: 'Q-IP-04', parts: ['status', 'reason'] }));
     expect(lines(r)).toContain('Reason: Children were misheard twice as often.');
@@ -149,6 +156,25 @@ describe('one part in a field of its own', () => {
     expect(lines(r, 'X-02')).toEqual([`${THRESHOLD}Five points.`]);
     expect(partLines(r, 'X-01')).toContain(`${THRESHOLD}Five points.`);
     expect(lines(r, 'X-03')).toEqual(['See X-01']);
+  });
+
+  it('names its question where the field has another one too, so a line is never read as that one\'s', () => {
+    const stem = loadContent(NOW).questions.get('Q-IP-04')!.text;
+    const threshold = { 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: 'Five points.' } } };
+    const of = (answers: Record<string, Answer>) => lines(print(snapshot(answers), field('X-01', answer('Q-IP-08'), one('Q-IP-04', 'threshold'))));
+    expect(of(threshold)).toEqual(['No decision is recorded for question Q-IP-08.', stem, `${THRESHOLD}Five points.`]);
+    expect(of({ 'Q-IP-08': {}, ...threshold }).slice(-2)).toEqual([stem, `${THRESHOLD}Five points.`]);
+    const notYet = of({ 'Q-IP-04': { status: 'not_yet', reasonCode: loadContent(NOW).reasonCodes.find((c) => c.status === 'not_yet')!.code } });
+    expect(notYet[1]).toBe(stem);
+    expect(notYet[2]).toMatch(/^Status: /);
+    // Beside its own answer the question already stands above.
+    expect(lines(print(snapshot(threshold), field('X-01', answer('Q-IP-04'), one('Q-IP-04', 'threshold')))).filter((l) => l === stem)).toHaveLength(1);
+  });
+
+  it('a printed text is a source of the document though no other field prints the answer', () => {
+    const of = (texts?: PartTexts) => print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts } }), field('X-01', one('Q-IP-04', 'threshold'))).sources.filter((s) => s.field === 'partTexts');
+    expect(of({ threshold: 'Five points.' })).toEqual([{ sourceTable: 'decision_versions', sourceId: 'dv-Q-IP-04', field: 'partTexts' }]);
+    expect(of()).toEqual([]);
   });
 
   it('says why there is none: empty, held back, erased, or asked before the platform had it', () => {

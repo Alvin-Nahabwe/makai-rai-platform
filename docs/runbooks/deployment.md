@@ -3490,7 +3490,8 @@ No call reaches these, so name them to the owner before confirming:
 
 **A typed field of an issued document (FR-REV-08, `erase_typed_field`).** Erases one typed field of
 an issued document, its draft value when it is equal, and the document's bytes; the document row
-and its SHA-256 stay.
+and its SHA-256 stay. A draft value whose field the current questions no longer have is on no screen:
+this is the way to erase it.
 
 ```bash
 $C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "ref=$REF" -v "code=$CODE" <<'SQL'

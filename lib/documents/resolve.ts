@@ -435,19 +435,23 @@ function findDecision(questionId: string, snap: DocumentSnapshot): Found {
 
 /**
  * One part of an answer by itself (`record_part`). It is not a use of the question: it never prints "See <field>" and never causes one.
- * An answer other than "Yes" or "Partly" has no parts, so the field gives the answer instead, without its reason.
+ * An answer other than "Yes" or "Partly" has no parts, so the field gives the answer instead, without its reason. Where the field has
+ * another source and does not print this question itself, the question stands above the line, so it is not read as the other's.
  */
-function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot): ResolvedPart {
+function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot, entry: FieldMapEntry): ResolvedPart {
   const found = findDecision(questionId, snap);
   if ('instead' in found) return found.instead;
   const { sealed, stageKeys, decision: d } = found;
   const a = printedAnswer(d, sealed, snap);
   const base = { provenance: provenanceOf(d), stageKeys, decisionIds: [d.row.id] };
+  const others = entry.sources.filter((s) => !('questionId' in s && s.questionId === questionId));
+  const named = others.length > 0 && !entry.sources.some((s) => s.kind === 'record' && s.questionId === questionId);
+  const under = (line: string): string => (named ? `${a.own.text}\n${line}` : line);
   if (d.row.status === 'done' || d.row.status === 'partly') {
     const p = onePartLine(a, id);
-    return part({ ...base, text: p.text, sources: p.texts ? [partTextsRow(d)] : [], ...(p.gap && { gap: true as const }) });
+    return part({ ...base, text: under(p.text), sources: p.texts ? [partTextsRow(d)] : [], ...(p.gap && { gap: true as const }) });
   }
-  return part({ ...base, text: `Status: ${statusWithCode(d, a.own, snap)}` });
+  return part({ ...base, text: under(`Status: ${statusWithCode(d, a.own, snap)}`) });
 }
 
 /**
@@ -1290,7 +1294,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
   record: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen),
   record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen),
-  record_part: (s, snap) => answerPart(s.questionId, s.part, snap),
+  record_part: (s, snap, _typed, entry) => answerPart(s.questionId, s.part, snap, entry),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
     if (v === null || v.trim() === '') return part();
