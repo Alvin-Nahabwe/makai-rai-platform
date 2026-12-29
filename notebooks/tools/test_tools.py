@@ -9,8 +9,8 @@ Three things are proved here:
     CSV, or a summary without package versions and the data file's SHA-256 (NB-AC-04);
   * check_evidence.py accepts a folder that has none of those faults.
 
-SmallCountsTest shows that a group of fewer than ten people cannot be read from, or worked out from, a table that a
-notebook saves.
+PutTogetherTest and SavedFilesTest show that a count of fewer than ten people cannot be read from, or worked out from, the
+files a notebook saves.
 """
 import ast
 import hashlib
@@ -635,170 +635,242 @@ def _has_tabulate():
     return True
 
 
-class SmallCountsTest(unittest.TestCase):
-    """The tables that leave the notebook give no count under ten, and none can be worked out from the rest."""
+def cells_of(control):
+    """The code cells of one notebook that always run."""
+    path = next((REPO / "notebooks" / "technical").glob(f"{control}_*.ipynb"))
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    return [c for c in cells if c["cell_type"] == "code" and "optional" not in c["metadata"].get("tags", [])]
 
-    HELPER = ("SMALLEST_COUNT", "nearest_5", "safe_count", "enough_people")
 
-    def names_of(self, control, *functions):
-        """The named functions and constants of one notebook, defined on their own, with nothing else of it run."""
+class PutTogetherTest(unittest.TestCase):
+    """The helper that makes the groups a saved file is worked out from."""
+
+    WITH_GROUPS = ("C-03", "C-04", "C-05", "C-13", "C-14", "C-15")
+
+    def helper(self):
         import numpy as np
         import pandas as pd
-        path = next((REPO / "notebooks" / "technical").glob(f"{control}_*.ipynb"))
-        wanted, found = set(self.HELPER + functions), {}
-        for cell in json.loads(path.read_text(encoding="utf-8"))["cells"]:
-            if cell["cell_type"] != "code" or "optional" in cell["metadata"].get("tags", []):
-                continue
-            for node in ast.parse("".join(cell["source"])).body:
-                name = getattr(node, "name", None) or (isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None))
-                if name in wanted:
-                    self.assertNotIn(name, found, f"{control} defines {name} once")
-                    found[name] = node
-        self.assertEqual(set(found), wanted, control)
-        space = {"np": np, "pd": pd}
-        exec(compile(ast.Module(body=[found[n] for n in found], type_ignores=[]), path.name, "exec"), space)
-        return space
-
-    def test_the_helper_is_the_same_in_every_notebook(self):
         sources = set()
-        for control in ("C-03", "C-04", "C-05", "C-13", "C-14"):
-            cells = json.loads(next((REPO / "notebooks" / "technical").glob(f"{control}_*.ipynb")).read_text(encoding="utf-8"))["cells"]
-            text = next("".join(c["source"]) for c in cells if "def safe_count(" in "".join(c["source"]))
+        for control in self.WITH_GROUPS:
+            text = next("".join(c["source"]) for c in cells_of(control) if "def put_together(" in "".join(c["source"]))
             sources.add(text[text.index("SMALLEST_COUNT = "):text.index("PACKAGES = ")])
-        self.assertEqual(len(sources), 1)
+        self.assertEqual(len(sources), 1, "the helper is the same in every notebook")
+        space = {"np": np, "pd": pd}
+        exec(sources.pop(), space)
+        return space["put_together"], space["for_files"]
 
-    def test_a_count(self):
-        space = self.names_of("C-05")
-        self.assertEqual([space["safe_count"](n) for n in (0, 1, 9, 10, 12, 13, 48, 1000)],
-                         ["under 10", "under 10", "under 10", "10", "10", "15", "50", "1000"])
-
-    def test_c03_make_up(self):
+    def test_every_group_has_enough_people_or_one_group_is_left(self):
+        import numpy as np
         import pandas as pd
-        space = self.names_of("C-03", "makeup_to_save")
-        table = pd.DataFrame({"people in data": [4.0, 48.0, 948.0], "people in reference": [10.0, 40.0, 50.0],
-                              "data share": [0.004, 0.048, 0.948], "reference share": [0.1, 0.4, 0.5], "difference (points)": [-9.6, -35.2, 44.8], "data share / reference share": [0.04, 0.12, 1.9],
-                              "flag": ["small in the data", "", ""]}, index=["a", "b", "c"])
-        saved = space["makeup_to_save"](table)
-        self.assertEqual(saved["people in data"].tolist(), ["under 10", "50", "950"])
-        self.assertTrue(saved.loc["a", ["data share", "difference (points)", "data share / reference share"]].isna().all())
-        self.assertAlmostEqual(saved.loc["b", "data share"], 0.05)
-        self.assertAlmostEqual(saved.loc["b", "difference (points)"], -35)
-        self.assertEqual(list(saved.columns), ["people in data", "people in reference", "data share", "reference share",
-                                               "difference (points)", "data share / reference share", "flag"])
+        put_together, _ = self.helper()
+        rng = np.random.default_rng(3)
+        joined_some = 0
+        for _ in range(300):
+            sizes = rng.choice([0, 1, 4, 9, 10, 11, 25, 60, 400], rng.integers(2, 7))
+            groups = pd.Series(np.repeat([f"g{i}" for i in range(len(sizes))], sizes), dtype=str)
+            if groups.empty:
+                continue
+            result = pd.Series(rng.random(len(groups)) < rng.choice([0.05, 0.3, 0.5]))
+            for by in (None, result):
+                files = put_together(groups, by)
+                counts = pd.crosstab(files, "all" if by is None else by)
+                self.assertTrue(files.nunique() == 1 or counts.to_numpy().min() >= 10, counts)
+                members = groups.groupby(files).nunique()
+                self.assertTrue(all((" + " in name) == (n > 1) for name, n in members.items()))
+                joined_some += int((members > 1).any() and files.nunique() > 1)
+                # A group that is put together is never put together with nobody: its count would then stand alone.
+                own = pd.crosstab(groups, "all" if by is None else by).min(axis=1)
+                if groups.nunique() > 1:
+                    self.assertTrue(all(own[g] >= 10 for g in set(files) & set(groups)))
+        self.assertGreater(joined_some, 50)
 
-    def test_c04_label_rates(self):
+    def test_groups_that_are_large_enough_stay_as_they_are(self):
         import pandas as pd
-        space = self.names_of("C-04", "rates_to_save")
-        table = pd.DataFrame({"grouping": "sex", "group": ["a", "b", "c", "d"], "people": [6, 203, 40, 500], "favourable share": [0.5, 3 / 203, 33 / 40, 0.3017],
-                              "low": 0.1, "high": 0.9, "small": [True, False, True, False]})
-        saved = space["rates_to_save"](table)
-        self.assertEqual(saved["people"].tolist(), ["under 10", "205", "40", "500"])
-        # b holds 3 people with the favourable label and c 7 without it: their shares would give those counts away.
-        self.assertEqual(saved["favourable share"].isna().tolist(), [True, True, True, False])
-        self.assertEqual(saved["low"].isna().tolist(), [True, True, True, False])
-        self.assertAlmostEqual(saved.loc[3, "favourable share"], 0.30)
+        put_together, for_files = self.helper()
+        groups = pd.Series(["a"] * 10 + ["b"] * 30)
+        self.assertEqual(put_together(groups).tolist(), groups.tolist())
+        self.assertEqual(list(for_files({"x": groups})), ["x"])
 
-    def test_c05_tables(self):
+    def test_a_small_group_joins_the_smallest_of_the_others(self):
         import pandas as pd
-        space = self.names_of("C-05", "groups_to_save", "crossed_to_save", "balance_to_save", "reference_to_save", "fit_to_save")
-        groups = pd.DataFrame({"column": "x", "group": ["a", "b"], "people": [7, 993], "share": [0.007, 0.993], "small": [True, False]})
-        saved = space["groups_to_save"](groups, 1000)
-        self.assertEqual(saved["people"].tolist(), ["under 10", "995"])
-        self.assertTrue(pd.isna(saved.loc[0, "share"]))
-        self.assertAlmostEqual(saved.loc[1, "share"], 0.995)
-        crossed = pd.DataFrame({"yes": [0, 12], "no": [9, 303]}, index=["a", "b"])
-        self.assertEqual(space["crossed_to_save"](crossed).to_numpy().tolist(), [["under 10", "under 10"], ["10", "305"]])
-        balance = pd.DataFrame({"column": "x", "group": ["a", "b", "c"], "people": [8, 60, 200], "share with the smaller class": [0.5, 0.05, 0.3],
-                                "examples of the smaller class": [4, 3, 60], "examples of the other class": [4, 57, 140], "too few examples of a class": [True, True, False]})
-        saved = space["balance_to_save"](balance)
-        self.assertEqual(saved["examples of the smaller class"].tolist(), ["under 10", "under 10", "60"])
-        self.assertEqual(saved["share with the smaller class"].isna().tolist(), [True, True, False])
-        self.assertEqual(saved["people"].tolist(), ["under 10", "60", "200"])
-        # With one class hidden, the other must not give it away: 60 people less 57 examples is 3.
-        self.assertEqual(saved["examples of the other class"].tolist(), ["under 10", "", "140"])
-        reference = pd.DataFrame({"column": "x", "group": ["a", "b"], "data share": [0.007, 0.993], "reference share (illustrative)": [0.5, 0.5],
-                                  "difference (points)": [-49.3, 49.3], "data share / reference share": [0.014, 1.986]})
-        saved = space["reference_to_save"](reference, {"x": 1000})
-        self.assertEqual(saved["data share"].isna().tolist(), [True, False])
-        self.assertTrue(pd.isna(saved.loc[0, "difference (points)"]) and pd.isna(saved.loc[0, "data share / reference share"]))
-        self.assertAlmostEqual(saved.loc[1, "data share"], 0.995)
+        put_together, for_files = self.helper()
+        groups = pd.Series(["a"] * 4 + ["b"] * 30 + ["c"] * 20)
+        self.assertEqual(put_together(groups).value_counts().to_dict(), {"b": 30, "a + c": 24})
+        # A combination is left out whole, because its totals stand in the single columns; so is a column with one group left.
+        self.assertEqual(list(for_files({"one": groups, "two": groups}, crossed=["two"])), ["one"])
+        self.assertEqual(for_files({"yes or no": groups.where(groups == "a", "z")}), {})
 
-        # Two groups: with the total known, a full-precision statistic would give the hidden count back.
-        fit = pd.DataFrame({"column": ["x", "y"], "chi-square": [972.2, 3.1], "degrees of freedom": [1, 2], "p-value": [0.0, 0.2]})
-        saved = space["fit_to_save"](fit, saved)
-        self.assertEqual(saved["chi-square"].isna().tolist(), [True, False])
-        self.assertEqual(saved["p-value"].isna().tolist(), [True, False])
 
-    def test_a_share_needs_enough_people_on_both_sides(self):
+class SavedFilesTest(unittest.TestCase):
+    """
+    A count under ten cannot be worked out from the files a notebook saves, by any method. Each notebook runs on made-up
+    people whose data differ only in how many of them belong to two small groups, from 1 to 9. The files, pictures included,
+    must be the same bytes every time: then nothing in them depends on the hidden count.
+    """
+
+    ADAPT = {
+        "C-03": """ROW_ID_COLUMN, PERSON_ID_COLUMN = 'rid', 'pid'
+GROUP_COLUMNS, RANGE_RULES, ALLOWED_CODES = ['disability', 'region'], {'x1': (-9, 9)}, {'disability': ['no'], 'region': ['north', 'south', 'east']}
+OUTLIER_COLUMNS, MAKEUP_COLUMNS, ALIGN_VALUES = ['x1'], [MAKEUP], {}
+REFERENCE_TABLE = pd.DataFrame({'disability': ['no', 'yes'], 'population': [88., 12.]}) if MAKEUP == 'disability' else pd.DataFrame({'region': REGIONS, 'population': [25.] * len(REGIONS)})""",
+        "C-04": """LABEL, FAVOURABLE, PROTECTED, GROUP_COLUMNS = 'label', 'yes', 'sex', ['disability', 'region']
+NUMERIC, CATEGORICAL = ['x1', 'x2'], ['kind']""",
+        "C-05": """LABEL, SMALLER_CLASS, GROUP_COLUMNS, INTERSECTION = 'label', 'yes', ['sex', 'disability', 'region'], ['region', 'disability']
+REFERENCE_SHARES = {'disability': {'no': .88, 'yes': .12}, 'region': {'north': .3, 'south': .3, 'east': .3, 'islands': .1}}""",
+        "C-13": """LABEL, FAVOURABLE, GROUP_COLUMNS, SCORE_COLUMN, N_BOOTSTRAP = 'label', 'yes', ['disability', 'region'], 'score', 20""",
+        "C-14": """ID_COLUMN, ORDER_COLUMN, LABEL, POSITIVE, EXCLUDE_COLUMN, EXCLUDE_VALUES = 'pid', 'rid', 'label', 'yes', 'kind', []
+GROUP_COLUMNS, INTERSECTIONS, SCORE_COLUMN, THRESHOLD = ['disability', 'region', 'sex'], [['disability', 'region'], ['sex', 'region']], 'score', .5
+MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 10, 20, 'kind', 'a'""",
+    }
+
+    def people(self, small, in_test_part=False, few_results=False):
+        """
+        2,000 invented people; `small` of them have a disability and `small` live on the islands. All else is the same. With
+        `few_results`, 60 live on the islands and `small` of these have the label "yes".
+        """
+        import numpy as np
         import pandas as pd
-        enough = self.names_of("C-04")["enough_people"]
-        whole = pd.Series([100.0] * 5)
-        self.assertEqual(enough(pd.Series([9.0, 10.0, 90.0, 91.0, float("nan")]), whole).tolist(), [False, True, True, False, False])
+        rng, n = np.random.default_rng(7), 2000
+        table = pd.DataFrame({"pid": np.arange(n), "rid": np.arange(n) + 1, "sex": rng.choice(["female", "male"], n), "x1": rng.normal(size=n), "x2": rng.normal(size=n), "kind": rng.choice(["a", "b"], n)})
+        table["region"], table["disability"] = rng.choice(["north", "south", "east"], n, p=[.18, .42, .40]), "no"
+        table["score"] = 1 / (1 + np.exp(-(1.3 * table.x1 + .8 * table.x2 - .8)))
+        table["label"] = np.where(rng.random(n) < table.score, "yes", "no")
+        table["x3"] = table.x2.where(rng.random(n) >= .05)
+        order = rng.permutation(n)
+        if in_test_part:  # C-13 and C-14 look at this part of the people only
+            from sklearn.model_selection import train_test_split
+            tested = train_test_split(table.index, test_size=0.3, stratify=(table.label == "yes").astype(int), random_state=20261030)[1]
+            order = order[np.isin(order, tested)]
+        north = order[(table.region[order] == "north").to_numpy()]
+        if few_results:
+            yes = (table.label[north] == "yes").to_numpy()
+            table.loc[[*north[yes][:small], *north[~yes][:60 - small]], "region"] = "islands"
+        else:
+            table.loc[order[:small], "disability"] = "yes"
+            table.loc[north[:small], "region"] = "islands"
+        return table
 
-    def test_c13_rates(self):
+    def files_of(self, control, table, **given):
+        """Runs the notebook on `table` in an empty folder and returns the bytes of each file it saves."""
+        import contextlib
+        import io
+        import matplotlib
         import pandas as pd
-        space = self.names_of("C-13", "metrics_to_save")
-        outcomes = pd.DataFrame({"tp": [2, 30, 200], "fp": [1, 9, 100], "fn": [1, 30, 103], "tn": [2, 30, 800]}, index=["a", "b", "c"])
-        count = outcomes.sum(axis=1).astype(float)
-        table = pd.DataFrame({"count": count, "selection rate": (outcomes.tp + outcomes.fp) / count, "true positive rate": outcomes.tp / (outcomes.tp + outcomes.fn),
-                              "false positive rate": outcomes.fp / (outcomes.fp + outcomes.tn), "false negative rate": outcomes.fn / (outcomes.tp + outcomes.fn),
-                              "precision": outcomes.tp / (outcomes.tp + outcomes.fp), "accuracy": (outcomes.tp + outcomes.tn) / count})
-        for smallest, kept in ((100, ["c"]), (5, ["b", "c"])):
-            saved = space["metrics_to_save"](table, smallest, outcomes)
-            self.assertEqual(saved.index.tolist(), kept)
-            self.assertEqual(saved.loc["c", "count"], "1205")
-        # b has 9 false positives. Any one of the four outcome rates beside the other two would give them back, so all four go.
-        self.assertEqual([c for c in saved.columns if pd.isna(saved.loc["b", c])],
-                         ["true positive rate", "false positive rate", "false negative rate", "precision"])
-        self.assertFalse(saved.loc["c"].isna().any())
-        self.assertAlmostEqual(saved.loc["c", "accuracy"], 0.83)
+        matplotlib.use("Agg")
+        space, here = {"__name__": "notebook", "pd": pd, **given}, os.getcwd()
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            os.chdir(folder)
+            try:
+                for cell in cells_of(control):
+                    tags = cell["metadata"].get("tags", [])
+                    if "load-data" in tags:
+                        space.update(df=table.copy(), DATA_SHA256_USED="made up", reference_table=None)
+                        space["annotations"] = self.annotations()  # C-04 makes this table in its load cell
+                        continue
+                    exec(compile("".join(cell["source"]), control, "exec"), space)
+                    if "adapt-here" in tags:
+                        exec(self.ADAPT[control], space)
+                import matplotlib.pyplot as plt
+                plt.close("all")
+                return {p.name: p.read_bytes() for p in sorted(Path("evidence").iterdir())}
+            finally:
+                os.chdir(here)
 
-    def test_c13_gaps(self):
+    def annotations(self):
+        import numpy as np
         import pandas as pd
-        space = self.names_of("C-13", "gaps_to_save", "intervals_to_save", "METRIC_OF_GAP", "one_left_out")
-        index = pd.MultiIndex.from_tuples([("sex", "a"), ("sex", "b"), ("race", "c"), ("race", "d"), ("race", "e")], names=["grouping", "group"])
-        nan = float("nan")
-        # One group of sex has no true positive rate, and two of race; one of race has no selection rate.
-        saved_metrics = pd.DataFrame({"selection rate": [0.1, 0.2, 0.1, 0.2, nan], "true positive rate": [nan, 0.6, nan, nan, 0.5],
-                                      "false positive rate": [0.1, 0.1, 0.1, 0.1, 0.1]}, index=index)
-        gaps = pd.DataFrame({"groups compared": [2, 3], "demographic parity difference": 0.123, "demographic parity ratio": 0.5,
-                             "equal opportunity difference": 0.3, "equalized odds difference": 0.3}, index=pd.Index(["sex", "race"], name="grouping"))
-        saved = space["gaps_to_save"](gaps, saved_metrics)
-        self.assertEqual(saved["groups compared"].tolist(), [2, 3])
-        self.assertEqual(saved["demographic parity difference"].isna().tolist(), [False, True])
-        self.assertEqual(saved["demographic parity ratio"].isna().tolist(), [False, True])
-        self.assertEqual(saved["equal opportunity difference"].isna().tolist(), [True, False])
-        self.assertEqual(saved["equalized odds difference"].isna().tolist(), [True, False])
-        self.assertAlmostEqual(saved.loc["sex", "demographic parity difference"], 0.12)
-        intervals = pd.DataFrame({"grouping": ["sex", "sex", "race"], "gap in": ["selection rate", "true positive rate", "selection rate"],
-                                  "observed gap": 0.1, "interval low": 0.05, "interval high": 0.2})
-        saved = space["intervals_to_save"](intervals, saved_metrics)
-        for column in ("observed gap", "interval low", "interval high"):
-            self.assertEqual(saved[column].isna().tolist(), [False, True, True], column)
+        rng = np.random.default_rng(1)
+        return pd.DataFrame({"item_group": ["group A"] * 60 + ["group B"] * 40, **{f"annotator_{i}": rng.integers(0, 2, 100) for i in (1, 2, 3)}})
 
-    def test_c04_label_tests(self):
-        import pandas as pd
-        space = self.names_of("C-04", "tests_to_save")
-        nan = float("nan")
-        saved_rates = pd.DataFrame({"grouping": ["sex", "sex", "race", "race", "race", "area", "area"], "favourable share": [nan, 0.3, nan, nan, 0.2, 0.1, 0.2]})
-        tests = pd.DataFrame({"grouping": ["sex", "race", "area"], "chi-square": 12.345, "p-value": 0.01, "Cramers V": 0.111})
-        saved = space["tests_to_save"](tests, saved_rates)
-        for column in ("chi-square", "p-value", "Cramers V"):   # one share of sex is hidden, and two of race
-            self.assertEqual(saved[column].isna().tolist(), [True, False, False], column)
-        self.assertEqual(saved["Cramers V"].tolist()[1:], [0.11, 0.11])
+    def assert_the_same(self, control, in_test_part=False, few_results=False, **given):
+        first = self.files_of(control, self.people(1, in_test_part, few_results), **given)
+        self.assertGreater(len(first), 2)
+        for small in range(2, 10):
+            other = self.files_of(control, self.people(small, in_test_part, few_results), **given)
+            self.assertEqual([name for name in first if first[name] != other.get(name)], [], f"{control}: these files change when the hidden count is {small} and not 1")
+        return {name: data.decode() for name, data in first.items() if not name.endswith(".png")}
 
-    def test_c14_rates(self):
+    def need(self, *packages):
+        for package in packages:
+            try:
+                __import__(package)
+            except ImportError:
+                self.skipTest(f"{package} is not installed")
+
+    def test_c03(self):
+        self.need("scipy", "matplotlib")
+        self.assert_the_same("C-03", MAKEUP="disability", REGIONS=None)
+        # The islands are in the reference, and then are not.
+        files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"])
+        self.assertIn("islands + north", files["C-03_makeup.csv"])
+        self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east"])
+        # A table with nothing missing has no gap to report, and the notebook still runs to its end.
+        self.assertGreater(len(self.files_of("C-03", self.people(1).drop(columns="x3"), MAKEUP="disability", REGIONS=None)), 2)
+
+    def test_c04(self):
+        self.need("sklearn", "statsmodels", "matplotlib")
+        for few_results in (False, True):
+            self.assertIn("islands + north", self.assert_the_same("C-04", few_results=few_results)["C-04_label_rates.csv"])
+
+    def test_c05(self):
+        self.need("scipy", "matplotlib")
+        files = self.assert_the_same("C-05")
+        for name in ("C-05_group_counts.csv", "C-05_class_balance.csv", "C-05_reference_comparison.csv"):
+            self.assertIn("islands + north", files[name])
+        files = self.assert_the_same("C-05", few_results=True)
+        self.assertIn("region,islands,60", files["C-05_group_counts.csv"])
+        self.assertIn("islands + north", files["C-05_class_balance.csv"])
+
+    def test_c13(self):
+        self.need("sklearn", "fairlearn", "matplotlib")
+        for few_results in (False, True):
+            files = self.assert_the_same("C-13", in_test_part=True, few_results=few_results)
+            self.assertIn("islands + north", files["C-13_metrics_by_group.csv"])
+
+    def test_c14(self):
+        self.need("sklearn", "fairlearn", "matplotlib")
+        for few_results in (False, True):
+            files = self.assert_the_same("C-14", in_test_part=True, few_results=few_results)
+            self.assertIn("islands + north", files["C-14_per_group.csv"])
+
+    def test_c15(self):
+        """Its methods learn from the groups, so its models change with them. What is saved about the groups must not."""
+        self.need("sklearn", "fairlearn")
+        import numpy as np
         import pandas as pd
-        table = pd.DataFrame({"group": ["a", "b", "c"], "people": [1203, 340, 340], "cases": [131, 32, 32],
-                              "recall": [80 / 131, 9 / 32, 16 / 32], "recall low": 0.1234, "recall high": 0.9,
-                              "precision": [80 / 200, 9 / 40, 16 / 20], "precision low": 0.1, "precision high": 0.9, "AUC": 0.6789, "AUC low": 0.6, "AUC high": 0.7})
-        saved = self.names_of("C-14", "reported_to_save")["reported_to_save"](table)
-        self.assertEqual((saved["people"].tolist(), saved["cases"].tolist()), (["1205", "340", "340"], ["130", "30", "30"]))
-        for column in ("recall", "recall low", "recall high"):   # b catches 9 cases
-            self.assertEqual(saved[column].isna().tolist(), [False, True, False], column)
-        for column in ("precision", "precision low", "precision high"):   # b again, and c flags 4 people wrongly
-            self.assertEqual(saved[column].isna().tolist(), [False, True, True], column)
-        self.assertEqual((saved.loc[0, "recall"], saved.loc[0, "recall low"], saved.loc[1, "AUC"]), (0.61, 0.12, 0.68))
+        from fairlearn.metrics import demographic_parity_difference, equalized_odds_difference
+        helper = next("".join(c["source"]) for c in cells_of("C-15") if "def put_together(" in "".join(c["source"]))
+        cell = next("".join(c["source"]) for c in cells_of("C-15") if "# For the files and the picture" in "".join(c["source"]))
+        saved = []
+        for small in range(1, 10):
+            table = self.people(small)
+            space = {"np": np, "pd": pd, "demographic_parity_difference": demographic_parity_difference, "equalized_odds_difference": equalized_odds_difference,
+                     "group_test": table.region, "y_test": (table.label == "yes").astype(int), "comparison": pd.DataFrame({"accuracy": [0.9, 0.8]}, index=["one", "two"]),
+                     "predictions": {"one": (table.score >= 0.5).astype(int).to_numpy(), "two": (table.x1 >= 0).astype(int).to_numpy()}}
+            exec(helper[helper.index("SMALLEST_COUNT = "):helper.index("PACKAGES = ")] + cell[cell.index("# For the files and the picture"):].split("\nprint(")[0], space)
+            saved.append((space["file_comparison"].to_csv(), sorted(space["file_groups"].unique())))
+        self.assertEqual(saved[0][1], ["east", "islands + north", "south"])
+        self.assertTrue(all(s == saved[0] for s in saved))
+
+    def test_c21(self):
+        self.need("sklearn", "scipy", "fairlearn", "matplotlib")
+        import numpy as np
+        import pandas as pd
+        self.ADAPT = {**self.ADAPT, "C-21": """DATE_COLUMN, REFERENCE_START, REFERENCE_END, WINDOW, TARGET = 'day', '2026-01-01', '2026-01-31', 'M', 'label'
+NUMERIC_FEATURES, CATEGORY_FEATURES, GROUP_COLUMN, PREDICTION_COLUMN = ['x1', 'x2'], ['kind'], 'disability', 'score'"""}
+        first = None
+        for small in range(1, 10):
+            table = self.people(0)
+            table["label"], table["day"] = (table.label == "yes").astype(int), pd.date_range("2026-01-01", periods=120).repeat(17)[:2000]
+            table["disability"] = np.where(np.arange(2000) % 3 == 0, "yes", "no")
+            march = table.index[table.day.dt.month == 3]
+            table.loc[march, "disability"] = np.where(np.arange(len(march)) < small, "yes", "no")
+            files = self.files_of("C-21", table)
+            first = first or files
+            self.assertEqual([name for name in first if first[name] != files.get(name)], [], small)
+        gaps = first["C-21_group_gaps_by_window.csv"].decode()
+        self.assertIn("2026-02", gaps)
+        self.assertNotIn("2026-03", gaps)
 
 
 if __name__ == "__main__":
