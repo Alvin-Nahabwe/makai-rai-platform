@@ -119,7 +119,7 @@ describe('FR-CNT-02: what no other batch holds is signed from 5.4.0 on', () => {
     }
     expect(signed.size).toBeGreaterThan(50);
     const having = (state: string) => [...signed].filter(([, x]) => x === state).map(([at]) => at).sort();
-    // No page and no rule reads these.
+    // No page reads these.
     expect(having('unsigned')).toEqual([
       'assessmentAreas.json.meta.framework', 'assessmentAreas.json.meta.lastUpdated', 'assessmentAreas.json.meta.version',
       'assessmentAreas.json.stages.<stage>.color', 'assessmentAreas.json.stages.<stage>.icon', 'assessmentAreas.json.stages.<stage>.id',
