@@ -24,7 +24,7 @@ const hex64 = (seed: string) => createHash('sha256').update(seed).digest('hex');
 
 /** Every erasable free-text field: table, digest field name (the manifest key), column. */
 const ERASABLE: Array<[string, string, string]> = [
-  ['decision_versions', 'reason', 'reason'],
+  ['decision_versions', 'reason', 'reason'], ['decision_versions', 'partTexts', 'partTexts'],
   ['evidence', 'fileName', 'filename'], ['evidence', 'url', 'url'], ['evidence', 'label', 'label'],
   ['findings', 'title', 'title'], ['findings', 'description', 'description'],
   ['finding_events', 'reason', 'reason'],
@@ -115,8 +115,8 @@ async function addRecordRows(o: Org): Promise<Record<string, string>> {
     decision_versions: randomUUID(), evidence: randomUUID(), findings: randomUUID(), finding_events: randomUUID(),
     mitigation_versions: randomUUID(), accepted_risks: randomUUID(), stage_reviews: o.review,
   };
-  await q(`INSERT INTO decision_versions (id, "orgId", "projectId", stage, "questionId", "contentVersionId", "versionNumber", status, reason, "enteredById", "enteredByRole", "requestId", "requestDigest")
-    VALUES ($1, $2, $3, 'pre-processing', $4, $5, 1, 'partly', 'ZZMARK-reason-1-QX', $6, 'owner', gen_random_uuid(), 'd')`,
+  await q(`INSERT INTO decision_versions (id, "orgId", "projectId", stage, "questionId", "contentVersionId", "versionNumber", status, reason, "partCodes", "partTexts", "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES ($1, $2, $3, 'pre-processing', $4, $5, 1, 'partly', 'ZZMARK-reason-1-QX', '{"result":"concern"}', '{"threshold":"ZZMARK-partTexts-1-QX"}', $6, 'owner', gen_random_uuid(), 'd')`,
     [ids.decision_versions, o.org, o.project, `Q-${randomUUID().slice(0, 6)}`, FV, o.user]);
   await q(`INSERT INTO evidence (id, "orgId", "projectId", kind, filename, url, label, "uploadedById", "requestId", "requestDigest")
     VALUES ($1, $2, $3, 'link', 'ZZMARK-fileName-1-QX', 'https://x.test/ZZMARK-url-1-QX', 'ZZMARK-label-1-QX', $4, gen_random_uuid(), 'd')`,
@@ -230,6 +230,20 @@ describe('operator erasure functions (SRS 5.6)', () => {
     await expect(asOperatorIn(A.org, `UPDATE decision_versions SET reason = 'rewritten' WHERE id = '${fresh}'`)).rejects.toThrow(/append-only/);
     await expect(asOperatorIn(A.org, `UPDATE decision_versions SET reason = NULL WHERE id = '${fresh}'`)).rejects.toThrow(/append-only/);   // text without its salt
     await expect(asOperatorIn(A.org, `UPDATE decision_versions SET reason = NULL, "reasonSalt" = NULL WHERE id = '${fresh}'`)).resolves.toBeUndefined();   // together: the exception
+  });
+
+  it('FR-REV-08 NFR-INT-01: the texts of an answer\'s parts go together with their salt, and a code never changes', async () => {
+    const id = (await addRecordRows(A)).decision_versions;
+    for (const set of [`"partTexts" = '{"threshold":"other words"}'`, `"partTexts" = '{}'`, `"partTexts" = NULL`, `"partTextsSalt" = NULL`]) {
+      await expect(asOperatorIn(A.org, `UPDATE decision_versions SET ${set} WHERE id = '${id}'`), set).rejects.toThrow(/append-only/);
+    }
+    await expect(asOperatorIn(A.org, `UPDATE decision_versions SET "partCodes" = NULL WHERE id = '${id}'`)).rejects.toThrow(/permission denied/);
+    await expect(asOperatorIn(A.org, `DELETE FROM decision_versions WHERE id = '${id}'`)).rejects.toThrow(/permission denied/);
+    await expect(asOperatorIn(A.org, `UPDATE decision_versions SET "partTexts" = NULL, "partTextsSalt" = NULL WHERE id = '${id}'`)).resolves.toBeUndefined();
+    await asOperator(`SELECT erase_text_field($1, 'decision_versions', $2, 'partTexts', 'ER', 'I')`, [A.org, id]);
+    // The reason, which the instruction did not name, and the codes stay.
+    expect(await q(`SELECT reason, "partCodes", "partTexts", "partTextsSalt" FROM decision_versions WHERE id = $1`, [id]))
+      .toEqual([{ reason: 'ZZMARK-reason-1-QX', partCodes: { result: 'concern' }, partTexts: null, partTextsSalt: null }]);
   });
 
   it('NFR-INT-01 (C4 DBSEC-1, SEC-3): on evidence and consent rows the operator may only null a text with its salt, and null an IP address', async () => {

@@ -206,12 +206,13 @@ export const reviewLineText = (stageName: string, reviewName: string, note: stri
   `Stage: ${stageName}. Review: ${reviewName}.${note === null ? '' : ` Prepared for: ${note}`}`;
 
 /**
- * The erasable text fields as erase_text_field names them: [table, key, column] (migration 20261030000500_v060_05_functions, the VALUES
- * list at the top of the function). A tombstone carries the key; the function nulls a document through a source row whose field is the
+ * The erasable text fields as erase_text_field names them: [table, key, column] (the VALUES list at the top of the function, in the newest
+ * migration that defines it). A tombstone carries the key; the function nulls a document through a source row whose field is the
  * key or the column. `__tests__/unit/document-field-maps.test.ts` reads the migration and fails when this list and the SQL differ.
  */
 export const ERASABLE_FIELDS: ReadonlyArray<readonly [table: string, key: string, column: string]> = [
   ['decision_versions', 'reason', 'reason'],
+  ['decision_versions', 'partTexts', 'partTexts'],
   ['evidence', 'fileName', 'filename'],
   ['evidence', 'url', 'url'],
   ['evidence', 'label', 'label'],

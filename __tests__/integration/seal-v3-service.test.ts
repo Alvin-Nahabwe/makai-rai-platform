@@ -64,6 +64,15 @@ describe('a seal under content that asks for parts', () => {
     expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
     expect(await check(row)).toMatchObject({ kind: 'valid', erasedFields: 0 });
   });
+  it('FR-REV-08: the texts erased from the database afterwards leave the seal valid, and it says that a field was erased', async () => {
+    await start('0.0.5-fixture');
+    await decide('Q-IP-04', 'in-processing', { codes: { result: 'too_little' }, texts: { missing: 'Too few recordings.\n\u0301' } });
+    const { row } = await seal('in-processing');
+    const [v] = await testDb.decisionVersion.findMany({ where: { projectId } });
+    await testDb.$executeRawUnsafe(`SELECT erase_text_field($1, 'decision_versions', $2, 'partTexts', 'ER-1', 'INSTR-1')`, fx.org.id, v!.id);
+    expect(await testDb.decisionVersion.findUniqueOrThrow({ where: { id: v!.id } })).toMatchObject({ partTexts: null, partTextsSalt: null, partCodes: { result: 'too_little' }, reason: 'Checked.' });
+    expect(await check(row)).toMatchObject({ kind: 'valid', erasedFields: 1 });
+  });
   it('a stage without a single part gets the same format, so one content version has one', async () => {
     await start('0.0.4-fixture');
     await decide('Q-PP-01', 'pre-processing');

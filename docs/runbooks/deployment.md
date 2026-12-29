@@ -3341,7 +3341,7 @@ error unless exactly one target row matches, and writes one `tombstones` row. Ru
 which are the evidence id; or the table, the row id and the field name (for example table
 `decision_versions` and field `reason`; the function accepts only the pairs it lists, and refuses
 any other); or the document id and the typed field id; and the erasure code and the instruction
-reference that the instruction gives. For the reason of an answer, the project id and the question
+reference that the instruction gives. For the texts of an answer, the project id and the question
 id do instead of row ids; for the texts of a finding and of its mitigations, the finding id. Never
 the text to be erased: no procedure needs it, and nothing in this section prints a record field, so
 nothing erased reaches the screen or a log.
@@ -3388,29 +3388,35 @@ keeps the one before it, and members can read it in the history. The call above 
 the instruction has to say whether it covers one version or all of them. If it does not say, ask the
 organisation's owner before erasing, and do not confirm an erasure that left a version unasked about.
 
-For all versions of an answer's reason, list them first. The list prints version numbers and row ids,
-never the text:
+An answer has two such texts, each in a field of its own. `reason` is the explanation. `partTexts` is
+everything typed under the question's further fields, such as what was missing; those texts are kept
+and erased together. If the instruction covers all the text of an answer, do the list and the erasure
+below for each of the two.
+
+For all versions of one of them, list them first. The list prints version numbers and row ids, never the
+text:
 
 ```bash
 read -r -p 'Organisation id: ' ORG
 read -r -p 'Project id: ' PROJECT
 read -r -p 'Question id: ' QUESTION
-$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'
+read -r -p 'Field, reason or partTexts: ' FIELD
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD" <<'SQL'
 select v."versionNumber", v."id" from decision_versions v
-where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''
 order by v."versionNumber";
 SQL
 ```
 
-No line means that an id was mistyped or that nothing is left to erase: read the ids again. Compare the
-versions with the instruction before going on, because an erasure cannot be undone. If it covers only
-some of them, erase each with the single call above, with its row id. If it covers all, erase them
-together. It prints the same lines, one for each version it erased:
+No line means that an id or the field was mistyped, or that nothing is left to erase: read them again.
+Compare the versions with the instruction before going on, because an erasure cannot be undone. If it
+covers only some of them, erase each with the single call above, with its row id. If it covers all,
+erase them together. It prints the same lines, one for each version it erased:
 
 ```bash
-$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "ref=$REF" -v "code=$CODE" <<'SQL'
-select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v
-where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD" -v "ref=$REF" -v "code=$CODE" <<'SQL'
+select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", :'field', :'code', :'ref') from decision_versions v
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''
 order by v."versionNumber";
 SQL
 ```

@@ -66,7 +66,7 @@ describe('deployment.md 12.6, every version of a text', () => {
     const kept = await reasonOf(other.id);
     const elsewhere = await addDecision(fx, (await addProject(fx)).id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, declaredDate: '2026-10-20' });
     const keptElsewhere = await reasonOf(elsewhere.id); // the same question in another project of the organisation
-    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', code: 'ER-1', ref: "O'Hara $7" };
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'reason', code: 'ER-1', ref: "O'Hara $7" };
     expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, vars))).toEqual([{ versionNumber: 1, id: a.id }, { versionNumber: 2, id: b.id }]);
     await testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
     expect([await reasonOf(a.id), await reasonOf(b.id)].filter(Boolean)).toEqual([]);
@@ -75,6 +75,24 @@ describe('deployment.md 12.6, every version of a text', () => {
     expect(await reasonOf(elsewhere.id)).toBe(keptElsewhere);
     expect((await tombstones()).map((t) => [t.targetTable, t.field, t.erasureCode, t.instructionReference]))
       .toEqual([1, 2].map(() => ['decision_versions', 'reason', 'ER-1', "O'Hara $7"]));
+  });
+
+  it('FR-REV-08: the same two commands erase the texts of an answer\'s parts in every version, and leave its reason and its codes', async () => {
+    const [a, b, none] = [await answer(), await answer(), await answer()];
+    // As the application writes them. The table refuses a change, so the rows are written again with their parts.
+    const withParts = async (row: { id: string }, text: string | null) => {
+      const { id: _id, partCodes: _c, ...rest } = await testDb.decisionVersion.findUniqueOrThrow({ where: { id: row.id } });
+      return (await testDb.decisionVersion.create({ data: { ...rest, versionNumber: rest.versionNumber + 10, requestId: randomUUID(), partCodes: { result: 'concern' }, partTexts: text, partTextsSalt: undefined } as never })).id;
+    };
+    const ids = [await withParts(a, '{"threshold":"made-up words"}'), await withParts(b, '{"missing":"more made-up words"}'), await withParts(none, null)];
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'partTexts', code: 'ER-1', ref: 'INSTR-7' };
+    const reasons = await Promise.all(ids.map(reasonOf));
+    expect(reasons.every((r) => r !== null && r !== '')).toBe(true);
+    expect((await testDb.$queryRawUnsafe<{ id: string }[]>(fill(LIST_ANSWER, vars))).map((x) => x.id)).toEqual(ids.slice(0, 2));
+    await testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
+    expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, vars))).toEqual([]);
+    for (const [i, id] of ids.entries()) expect(await testDb.decisionVersion.findUniqueOrThrow({ where: { id } })).toMatchObject({ partCodes: { result: 'concern' }, partTexts: null, reason: reasons[i] });
+    expect((await tombstones()).map((t) => [t.targetId, t.field]).sort()).toEqual(ids.slice(0, 2).map((id) => [id, 'partTexts']).sort());
   });
 
   it('FR-REV-08 D-580: the finding list names every text on the finding by id; one field of one mitigation is erased in all its versions and nowhere else', async () => {

@@ -599,7 +599,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     const scope = (a: string) => `where ${a}."orgId" = :'org' and ${a}."findingId" = :'finding'`;
     expect(reads).toEqual([
       'select v."versionNumber", v."id" from decision_versions v',
-      `select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v`,
+      `select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", :'field', :'code', :'ref') from decision_versions v`,
       'select x.tbl, k.field, x.record, x.n, x.id',
       `select 'findings' as tbl, f."id" as id, f."id" as record, 1 as n, to_jsonb(f) as j from findings f where f."orgId" = :'org' and f."id" = :'finding'`,
       `union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e ${scope('e')}`,
@@ -608,9 +608,9 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
       `select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v`,
       `docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c ${LIST_COPY} < /dev/null`,
     ]);
-    const ofOneAnswer = `where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''`;
+    const ofOneAnswer = `where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''`;
     expect(code.filter((l) => l.startsWith('where v."orgId" = :\'org\' and v.'))).toEqual([ofOneAnswer, ofOneAnswer]);
-    const answer = `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION"`;
+    const answer = `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD"`;
     const allVersions = [
       `${answer} <<'SQL'`,
       `${answer} -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
@@ -631,9 +631,14 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
   });
 
   it('FR-REV-08 D-580: the list for a finding covers every free text that erase_text_field erases on it', () => {
-    const sql = readFileSync('prisma/migrations/20261105210000_v060_doc_erasure_lock/migration.sql', 'utf8');
+    // The newest migration that defines the function is the one in force.
+    const sql = readdirSync('prisma/migrations', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
+      .map((d) => readFileSync(join('prisma/migrations', d, 'migration.sql'), 'utf8')).filter((text) => /FUNCTION\s+erase_text_field\s*\(/.test(text)).at(-1)!;
     const erasable = [...sql.matchAll(/^\s+\('(\w+)',\s+'(\w+)',\s+'(\w+)',\s+'\w+'\),?$/gm)].map((m) => ({ table: m[1]!, field: m[2]! }));
-    expect(erasable).toHaveLength(14);
+    expect(erasable).toHaveLength(15);
+    // Every text of an answer is offered at the step's prompt.
+    const prompt = fenced(section('### 12.6')).find((l) => l.startsWith("read -r -p 'Field, "))!;
+    for (const e of erasable.filter((x) => x.table === 'decision_versions')) expect(prompt).toContain(e.field);
     const code = fenced(section('### 12.6')).join('\n');
     const listed = [...code.matchAll(/(?:select|union all select) '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!);
     const fields = [...code.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
