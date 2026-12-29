@@ -39,13 +39,13 @@ export const PERSONAL_DATA_COPY = Object.freeze({
   download: 'Download my data',
   preparing: 'Download requested.',
   /** Said before the link, so a person reads it before downloading. */
-  downloadIntro: 'You can download a file with your data. It has your account details, your memberships, the legal texts you accepted and your reminder setting. It also lists the records you entered or were named in. It does not include the text of those records. That text belongs to your organisation.',
+  downloadIntro: 'You can download a file with your data. It has your account details, your memberships, the legal texts you accepted, your reminder setting, and your browser and password reset records. For the organisations you belong to now, it also lists the invitations sent to you and the records that give you as their author, decider, owner or accepter. It does not include the text of those records. That text belongs to your institution.',
   deleteHeading: 'Delete my account',
   /**
    * The shown name is written by `lib/data/identity.ts` (`DELETED_USER_NAME`): "Deleted user", as the approved
    * legal texts say.
    */
-  deleteConsequence: 'Your name and email are removed and you are signed out everywhere. Records you entered stay with your organisations, shown as entered by "Deleted user". This cannot be undone.',
+  deleteConsequence: 'Your name and email are removed from your account. You are signed out everywhere and you leave every organisation. Records you entered stay with your organisations, shown as entered by "Deleted user". Your name stays in documents already issued and in text that names you, and your email stays in invitations sent to you. A record of the legal texts you accepted stays, linked only to an account number. Logs and backups are deleted on their own schedule. This cannot be undone.',
   objectName: 'Your account',
   deleteAction: 'Delete my account',
   deleteTrigger: 'Delete my account...',

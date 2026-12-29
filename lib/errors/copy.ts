@@ -6,7 +6,7 @@
  */
 
 /** True of the draft store as built: `DraftTarget` in `lib/client/drafts.ts` has two kinds, a question's answer and a mitigation. */
-const KEPT = 'If you were typing a decision or a mitigation, your text is kept in this browser.';
+const KEPT = 'If you were typing a decision or a mitigation, this browser keeps your text unless its storage is off or full.';
 
 export const ERRORS_COPY = Object.freeze({
   titles: Object.freeze({ error: 'This page could not be shown' }),

@@ -11,10 +11,11 @@ const { LEGAL_CHANGE_SUMMARIES } = await import('@/lib/legal/copy');
 /**
  * The plain summary of what changed in each published version after version 1, shown on S-05 to an account asked
  * to accept it. Copied exactly from the approved summaries (one paragraph per text) plus the approved privacy version 3
- * summary and the approved correction of the second sentence for privacy version 2; the pin below is the sha256 of the
+ * summary and three approved corrections: the second sentence for privacy version 2, where each company handles data
+ * (privacy version 2), and what members, owners and admins can do (terms version 2). The pin below is the sha256 of the
  * object's JSON, so a reworded summary fails here.
  */
-const APPROVED_SUMMARIES_SHA256 = 'ed8c360bb0255497c5cdd6a96487c2f2e3899372508a99b62c063f15640d936d';
+const APPROVED_SUMMARIES_SHA256 = '39cf6bf562d02952faaa3a5c9f09e3cd4cc3bb1442d76d428cd529ce33dee550';
 
 describe('LEGAL_CHANGE_SUMMARIES', () => {
   it('Review Focus 5: every published version after 1 of an accepted kind has an approved summary', () => {
@@ -34,6 +35,11 @@ describe('LEGAL_CHANGE_SUMMARIES', () => {
 
   it('D-359: the privacy version 2 summary does not say that download and deletion were new, in the words the owner approved on 28 December 2026', () => {
     expect(LEGAL_CHANGE_SUMMARIES.privacy['2']).toMatch(/^The earlier notice said you could not download your data or delete your account\. You can do both on the My account page, and the notice explains what stays after deletion and why\. It now says who is responsible for your data\. /);
+  });
+
+  it('the version 2 summaries say what the two texts hold: where each company handles data, and what every member can read', () => {
+    expect(LEGAL_CHANGE_SUMMARIES.privacy['2']).toContain('It names every company that stores or carries your data, including the one that runs the server, and says where each one handles it. ');
+    expect(LEGAL_CHANGE_SUMMARIES.terms['2']).toContain('They explain what it means to use the platform for your institution, what every member can read, what owners and admins can do, and what MAK-AI promises when it handles your team\'s records. ');
   });
 
   it('keys are the three accepted kinds, each summary one paragraph of plain text', () => {

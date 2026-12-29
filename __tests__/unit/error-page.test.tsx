@@ -96,7 +96,7 @@ it('1A spec 7.5 (WCAG 2.4.2): the error page names itself in the tab, because a 
 });
 
 it('1A-16c (A 8, 9 and the plan\'s note): the four sentences, word for word, by whether there is a reference and a footer', () => {
-  const kept = 'If you were typing a decision or a mitigation, your text is kept in this browser.';
+  const kept = 'If you were typing a decision or a mitigation, this browser keeps your text unless its storage is off or full.';
   const saved = 'If you just saved something, check that it was saved before you save it again.';
   expect(errorBody(false, true)).toBe(`This page did not load. ${saved} ${kept} Select Try again. If this keeps happening, contact MAK-AI through Help and contact at the bottom of the page.`);
   expect(errorBody(false, false)).toBe(`This page did not load. ${saved} ${kept} Select Try again. If this keeps happening, contact MAK-AI through Help and contact.`);
@@ -105,7 +105,7 @@ it('1A-16c (A 8, 9 and the plan\'s note): the four sentences, word for word, by 
   expect(supportReferenceLine('abc-123')).toBe('Support reference: abc-123');
 });
 
-it('1A-16c: "your text is kept in this browser" is true of decisions and mitigations only: the draft store has exactly those two targets', () => {
+it('1A-16c: "this browser keeps your text" is true of decisions and mitigations only: the draft store has exactly those two targets', () => {
   const src = readFileSync('lib/client/drafts.ts', 'utf8');
   const union = src.match(/export type DraftTarget =([\s\S]*?)\n\nexport/)?.[1] ?? '';
   expect([...union.matchAll(/kind: '(\w+)'/g)].map((m) => m[1])).toEqual(['question', 'mitigation']);

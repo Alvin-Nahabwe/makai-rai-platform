@@ -99,7 +99,7 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
     const html = await kindPage('privacy');
     expect(html).toContain('Version 2, published 1 Dec 2026');
     // The link's words are "Link to version 2", and the sentence follows the link in the same paragraph.
-    expect(html).toMatch(/<p[^>]*><a[^>]*href="\/legal\/privacy\/2"[^>]*>Link to version 2<\/a> This text will not change\.<\/p>/);
+    expect(html).toMatch(/<p[^>]*><a[^>]*href="\/legal\/privacy\/2"[^>]*>Link to version 2<\/a> This version will not change\.<\/p>/);
     expect(html).not.toContain('Permanent link');
     expect(html).toContain(groupsOfFour(PRIVACY_V2.sha256));
     expect(html).not.toContain(groupsOfFour(PRIVACY_V1.sha256));

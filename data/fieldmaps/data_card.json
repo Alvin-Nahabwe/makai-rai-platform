@@ -256,7 +256,7 @@
     },
     {
       "fieldId": "DC-26",
-      "label": "Access controls and geographic restrictions",
+      "label": "Rules for using, sharing, storing and keeping the data",
       "section": "Distribution and maintenance",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-21", "parts": ["status", "reason", "evidence"]}

@@ -25,7 +25,7 @@ export const INVITATION_COPY = Object.freeze({
   email: 'Email',
   emailHint: 'This is the email the invitation is for. You cannot change it.',
   name: 'Your name',
-  nameHint: 'Your colleagues will see this name. You cannot change it later.',
+  nameHint: 'Your colleagues will see this name. You cannot change it yourself later. To correct it, write to privacy@makrai.org.',
   password: 'Password',
   showPassword: 'Show password',
   passwordHint: (min: number): string => `At least ${min} characters.`,
