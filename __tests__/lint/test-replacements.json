@@ -4531,7 +4531,7 @@
     "kind": "wording",
     "changed": "__tests__/unit/document-render.test.ts::FR-DOC-02 (D8): every page carries the type, the issue time to the second in UTC, the statement and the sealed note",
     "replacedBy": "__tests__/unit/document-render.test.ts::FR-DOC-02 (D8): every page carries the type, the issue time to the second in UTC, the statement and the sealed note",
-    "property": "No page of a document prints a verification code, link or address (ruling 5).",
+    "property": "No page of a document prints a text about verifying it, apart from the statement (ruling 5).",
     "proof": "The owner chose the statement's new words on 29 December 2026 (\"Use the reader's (Recommended)\"), and they hold \"unverified\". The same match now runs on every page with the statement taken out, and a new line shows that a verification code beside the statement is still caught. Every other assertion is unchanged.",
     "task": "legal reader's document lines (owner, 29 December 2026)"
   }

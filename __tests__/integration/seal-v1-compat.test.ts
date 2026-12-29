@@ -13,7 +13,8 @@ import { readSeal1Fixture, restoreSeal1Fixture, seal1Ctx, type Seal1Output } fro
 
 /**
  * Review Focus 1: a stage sealed under `makrai.seal/1` before the release still verifies, and every
- * document of it renders exactly as v0.12.0 rendered it, except in the fields `CHANGED_SINCE` names, whether the running content
+ * document of it renders exactly as v0.12.0 rendered it, except in the fields `CHANGED_SINCE` names, the section
+ * names of `CHANGED_SECTIONS` and the statement in the footer, whether the running content
  * is the seal's own (0.0.1-fixture) or a version that uses area findings (0.0.3-fixture, as 5.3.0 will be in production). The
  * expected values were produced by v0.12.0 itself (__tests__/fixtures/seal-1-v0.12.0.json) and are never regenerated.
  */
@@ -76,6 +77,7 @@ const CHANGED_SINCE: readonly ChangedField[] = [
   { output: 1, fieldId: 'DC-03', label: 'Project funding, and who paid for the dataset' },
   { output: 1, fieldId: 'DC-09', label: 'What is known about missing data? Which data quality checks does the team report?' },
   { output: 1, fieldId: 'DC-14', label: "The project's country, and the places the data covers" },
+  { output: 1, fieldId: 'DC-16', label: 'Informed consent or a recorded waiver' },
   // DC-19 has one source left, so its gap is the empty field itself; the document prints "Not recorded" either way.
   { output: 1, fieldId: 'DC-19', text: null },
   { output: 1, fieldId: 'DC-20', label: 'What quality checks were applied to labels? Which bias types does the team report assessing?' },
@@ -88,6 +90,7 @@ const CHANGED_SINCE: readonly ChangedField[] = [
     '',
     '2. Fixture title 9', 'Source: Raised by the team', 'Risk area: Historical & Societal Bias (PP-03)', 'Description: Fixture description 9', 'Status: Withdrawn',
   ].join('\n') },
+  { output: 1, fieldId: 'DC-26', label: 'Rules for using, sharing, storing and keeping the data' },
   { output: 2, fieldId: 'MC-09', text: PROBLEM_FIELD },
   { output: 2, fieldId: 'MC-10', label: 'Intended users, others the system affects, and the sector', text: [
     'Have you identified all stakeholders who are directly or indirectly affected by the AI system?', 'Status: Not yet (Planned for a later point in the project)',
@@ -126,12 +129,22 @@ const CHANGED_SINCE: readonly ChangedField[] = [
   { output: 3, fieldId: 'MP-08', label: MP08 },
 ];
 
-/** The sections of the mitigation plan (outputs 0 and 3) that have new names, for the same reason: old name, new name, fields. */
-const CHANGED_SECTIONS: ReadonlyArray<{ was: string; is: string; fieldIds: readonly string[] }> = [
+/** The sections that have new names, for the same reason: old name, new name, fields of each document. */
+const PLAN_SECTIONS: ReadonlyArray<{ was: string; is: string; fieldIds: readonly string[] }> = [
   { was: 'Remaining risks: open findings and accepted risks', is: 'Open findings and accepted risks', fieldIds: ['MP-03', 'MP-04', 'MP-06'] },
   { was: 'Findings closed by a mitigation', is: 'Findings closed by a mitigation or a changed decision', fieldIds: ['MP-05'] },
   { was: 'Gaps the reader should know about', is: 'Questions left unanswered or recorded as not applicable', fieldIds: ['MP-07', 'MP-08'] },
+  { was: 'Notes and sign-off', is: 'Notes and stage seal', fieldIds: ['MP-09', 'MP-10'] },
 ];
+const CHANGED_SECTIONS: Readonly<Record<Seal1Output['documentType'], typeof PLAN_SECTIONS>> = {
+  mitigation_plan: PLAN_SECTIONS,
+  data_card: [{ was: 'Record and sign-off', is: 'Stage record and seal', fieldIds: ['DC-31', 'DC-32', 'DC-33', 'DC-34'] }],
+  model_card: [{ was: 'Record and sign-off', is: 'Stage record and seal', fieldIds: ['MC-29', 'MC-30', 'MC-31', 'MC-32'] }],
+};
+
+/** The statement in the footer of every page: v0.12.0 printed it on one line; the owner's words of 29 December 2026 take two. */
+const STATEMENT_WAS = "Made from this team's own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.";
+const STATEMENT_IS = ["Made from this team's own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is ", 'not legal advice, an ethics approval, an audit, a certification or a compliance statement.'];
 
 /** The fields v0.12.0 counted as not recorded that are recorded now: MC-24 lists a finished mitigation and no longer reads question Q-IP-15. */
 const NO_LONGER_A_GAP: Readonly<Record<number, readonly string[]>> = { 2: ['MC-24'] };
@@ -141,7 +154,7 @@ const NO_LONGER_A_GAP: Readonly<Record<number, readonly string[]>> = { 2: ['MC-2
  * stands in the v0.12.0 pages `times` times. Keyed as `output` above.
  */
 const PLAN_LINES: ReadonlyArray<{ was: string; is: string; times: number }> = [
-  ...CHANGED_SECTIONS.map(({ was, is }) => ({ was, is, times: 1 })),
+  ...PLAN_SECTIONS.map(({ was, is }) => ({ was, is, times: 1 })),
   { was: 'MP-04 Controls the framework suggests for each open finding', is: `MP-04 ${MP04}`, times: 1 },
   { was: 'MP-05 Findings closed, with their evidence', is: `MP-05 ${MP05}`, times: 1 },
   { was: 'MP-08 Questions marked Not applicable, and why', is: `MP-08 ${MP08}`, times: 1 },
@@ -174,6 +187,19 @@ const PAGE_STARTS: Readonly<Record<number, readonly string[]>> = {
 
 const fx = readSeal1Fixture();
 
+/** `o` with the statement's new words in its texts and in the footer of every page. Each must hold the old words: a page once, a text once. */
+function withStatement(o: Seal1Output): Seal1Output {
+  const inText = (text: string): string => {
+    expect(text.split(STATEMENT_WAS).length, `${o.sealId}: the statement stands in the v0.12.0 text once`).toBe(2);
+    return text.split(STATEMENT_WAS).join(STATEMENT_IS.join(''));
+  };
+  const pages = o.pages.map((runs) => {
+    expect(runs.filter((run) => run === STATEMENT_WAS).length, `${o.sealId}: the statement stands on each v0.12.0 page once`).toBe(1);
+    return runs.flatMap((run) => (run === STATEMENT_WAS ? [...STATEMENT_IS] : [run]));
+  });
+  return { ...o, pages, plainText: inText(o.plainText), previewText: inText(o.previewText) };
+}
+
 /** The preview's one line that names the moment of the preview (`previewDocument` stamps now); everything else is compared as is. */
 const issuedLine = /^(.*), issued \d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} UTC$/m;
 const withoutIssuedAt = (text: string) => text.replace(issuedLine, '$1, issued <time>');
@@ -202,15 +228,13 @@ function expectedOf(o: Seal1Output, changes: readonly ChangedField[]): { resolve
     previewText = previewText.split(old).join(block(now));
     Object.assign(field, { label, text });
   }
-  if (o.documentType === 'mitigation_plan') {
-    for (const { was, is, fieldIds } of CHANGED_SECTIONS) {
-      expect(resolved.fields.filter((f) => f.section === was).map((f) => f.fieldId), `the fields under "${was}"`).toEqual(fieldIds);
-      for (const f of resolved.fields) if (f.section === was) f.section = is;
-      const heading = (name: string) => `\n\n${name}\n`;
-      for (const whole of [plainText, previewText]) expect(whole.split(heading(was)).length, `"${was}" is a heading once`).toBe(2);
-      plainText = plainText.split(heading(was)).join(heading(is));
-      previewText = previewText.split(heading(was)).join(heading(is));
-    }
+  for (const { was, is, fieldIds } of CHANGED_SECTIONS[o.documentType]) {
+    expect(resolved.fields.filter((f) => f.section === was).map((f) => f.fieldId), `the fields under "${was}"`).toEqual(fieldIds);
+    for (const f of resolved.fields) if (f.section === was) f.section = is;
+    const heading = (name: string) => `\n\n${name}\n`;
+    for (const whole of [plainText, previewText]) expect(whole.split(heading(was)).length, `"${was}" is a heading once`).toBe(2);
+    plainText = plainText.split(heading(was)).join(heading(is));
+    previewText = previewText.split(heading(was)).join(heading(is));
   }
   const recordedNow = NO_LONGER_A_GAP[changes[0]?.output] ?? [];
   expect(resolved.notRecordedFields, 'the fields listed as recorded now were not recorded').toEqual(expect.arrayContaining([...recordedNow]));
@@ -218,7 +242,7 @@ function expectedOf(o: Seal1Output, changes: readonly ChangedField[]): { resolve
   return { resolved, plainText, previewText };
 }
 
-const FOOTER_LINES = 3;
+const FOOTER_LINES = 4;
 const words = (runs: string[]): string => runs.join(' ').replace(/\s+/g, ' ').trim();
 /**
  * The PDF of a document with changed fields: a longer field moves the page breaks after it, so the pages are read as one run of words.
@@ -238,6 +262,10 @@ function expectedPdfWords(o: Seal1Output, changes: readonly ChangedField[]): { b
     const old = words([block(field)]);
     expect(body.split(old).length, `${change.fieldId} is in the v0.12.0 PDF once`).toBe(2);
     body = body.split(old).join(words([block(changedField(field, change))]));
+  }
+  for (const { was, is } of CHANGED_SECTIONS[o.documentType]) {
+    expect(body.split(was).length, `"${was}" is in the v0.12.0 PDF once`).toBe(2);
+    body = body.split(was).join(is);
   }
   return { body, footers: before.footers };
 }
@@ -275,7 +303,8 @@ describe.each<FixtureSemver>(['0.0.1-fixture', '0.0.3-fixture'])('a v0.12.0 /1 s
     }
     expect(fx.outputs.map((o) => o.documentType)).toEqual(['mitigation_plan', 'data_card', 'model_card', 'mitigation_plan']);
     expect(CHANGED_SINCE.filter((c) => fx.outputs[c.output] === undefined), 'every entry of CHANGED_SINCE names a document of the fixture').toEqual([]);
-    for (const [i, o] of fx.outputs.entries()) {
+    for (const [i, printed] of fx.outputs.entries()) {
+      const o = withStatement(printed);
       const changes = CHANGED_SINCE.filter((c) => c.output === i);
       const expected = expectedOf(o, changes);
       const got = await render(o);

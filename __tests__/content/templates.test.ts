@@ -880,7 +880,7 @@ describe('review findings, SRS 10.4.2', () => {
     const map = JSON.parse(readFileSync(path.join(ROOT, 'data', 'fieldmaps', `${type}.json`), 'utf8')) as FieldMap;
     const seen: string[] = [];
     for (const f of map.fields) if (!seen.includes(f.section)) seen.push(f.section);
-    return norm(seen).map((n) => (n === 'record and sign-off' ? 'team sign-off' : n));
+    return norm(seen).map((n) => (n === 'stage record and seal' ? 'team sign-off' : n));
   };
 
   it('TC-4: C-19 and C-17 sections follow the data card and model card maps', () => {
