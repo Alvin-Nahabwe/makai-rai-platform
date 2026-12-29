@@ -698,17 +698,17 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 - **Reference 2 (new)**
   - 5.4.0: citation: Breck, E., Polyzotis, N., Roy, S., Whang, S. E., & Zinkevich, M. (2019). Data Validation for Machine Learning. Proceedings of the 2nd SysML Conference.; url: https://mlsys.org/Conferences/2019/doc/2019/167.pdf; relevance: Shows how a small data error can slip into training and lower results without anyone noticing, and describes checking data against written expectations at each stage.
 
-## Batch hashes
+## What you sign
 
-A sign-off signs these. A change to a text covered by a batch changes its hash.
+You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
 
-**Signed in the group `areas-and-descriptions`:** 47 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 12 references. This group is new in 5.4.0, so no earlier version signed any of its texts. Signing it approves all of them, including those that did not change since 5.3.0. `texts/areas-and-descriptions.md` shows every one.
+**To be signed in the group `other-content`:** 47 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 12 references. The ninth group is new in 5.4.0. It holds everything that the other eight leave out, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
 
 **Texts that still wait for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We shortened the cautions. The help of Q-IP-04 is shortened. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
 
-| Batch | Hash |
+| Group | Code (hash) |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
 | `in-processing` | `805351e70db0d4d1f65716c0adb2ad81fe09dee27e27c0e691623b20dede217c` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `areas-and-descriptions` | `3a75105dacfd8d480e024a465272472591b2cd9b66d87843ae96f2d835c0b2c6` |
+| `other-content` | `e80360edeb42b80b13cb9a7c7698b50289a23688cea87042e94e311adc610e9e` |

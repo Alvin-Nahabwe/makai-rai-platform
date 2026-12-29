@@ -683,17 +683,17 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 - **Reference 2 (new)**
   - 5.4.0: citation: Artstein, R., & Poesio, M. (2008). Inter-Coder Agreement for Computational Linguistics. Computational Linguistics, 34(4), 555-596.; doi: 10.1162/coli.07-034-R2; url: https://aclanthology.org/J08-4004/; relevance: Surveys ways to measure agreement between annotators, and explains that good agreement is needed for trustworthy labels but does not show that they are right.
 
-## Batch hashes
+## What you sign
 
-A sign-off signs these. A change to a text covered by a batch changes its hash.
+You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
 
-**Signed in the group `areas-and-descriptions`:** 49 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 14 references. This group is new in 5.4.0, so no earlier version signed any of its texts. Signing it approves all of them, including those that did not change since 5.3.0. `texts/areas-and-descriptions.md` shows every one.
+**To be signed in the group `other-content`:** 49 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 14 references. The ninth group is new in 5.4.0. It holds everything that the other eight leave out, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
 
 **Texts that still wait for a legal reader.** The description, the examples and "Mitigated" of PP-06, its reference 2, "Mitigated" of PP-03, the "Not applicable" help of Q-PP-05, and the "Yes" and "Partly" help of Q-PP-24 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We shortened the cautions. We made small changes to the examples of PP-06. The help of Q-PP-24 takes only part of the answer's caution on job roles and personal details. The answer says that it is not formal legal advice. Three more were chosen by the platform's owner after that answer: the question and gap sentence of Q-PP-04 ("groups who could be harmed"), and the first answer of Q-PP-13 ("Yes, consent or a recorded waiver"). No legal reader and no advocate has read these texts.
 
-| Batch | Hash |
+| Group | Code (hash) |
 |---|---|
 | `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
 | `pre-processing` | `883bd8d16657c6a807406ae46739b29a5cf9cb8a3194878f79437ddf45cb0709` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `areas-and-descriptions` | `3a75105dacfd8d480e024a465272472591b2cd9b66d87843ae96f2d835c0b2c6` |
+| `other-content` | `e80360edeb42b80b13cb9a7c7698b50289a23688cea87042e94e311adc610e9e` |
