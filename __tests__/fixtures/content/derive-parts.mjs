@@ -1,0 +1,100 @@
+// node __tests__/fixtures/content/derive-parts.mjs && npx tsx __tests__/fixtures/content/sign-parts.ts
+//
+// Writes the four versions whose questions have answer parts, from the committed 0.0.3-fixture, which stays the version without any.
+// A second run leaves `git status` clean.
+//
+//   0.0.4-fixture  an examination, a safeguard: every text part held back, each with the sentence a document prints in its place.
+//   0.0.5-fixture  a question of each kind; Q-IP-04 with three parts; Q-PP-16 with five and a fourth result; twelve examinations in
+//                  pre-processing.
+//   0.0.6-fixture  what a later version may change: Q-IP-04 also asks for the basis and has one result more, its concern is worded
+//                  otherwise under the same code; Q-PO-02 no longer asks for its text; Q-IP-25 is new.
+//   0.0.7-fixture  the code of Q-IP-04's concern is another one; Q-IP-10 is gone.
+//
+// `content-parts-fixtures.test.ts` checks each of these lines and recomputes every sign-off.
+
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const FROM = '0.0.3-fixture';
+const read = (file) => JSON.parse(readFileSync(join(here, FROM, file), 'utf8'));
+const write = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+
+const BASIS = { id: 'basis', type: 'choice', label: 'What does this answer rest on?', readingLabel: 'What this answer rests on', choices: [
+  { code: 'statement', label: 'Our own statement', sentence: 'The team\'s own statement.' },
+  { code: 'record', label: 'A record someone else can check', sentence: 'A record that someone else can check.', help: 'Add it, or a link to it, under Evidence below.' },
+  { code: 'independent', label: 'A check by someone who did not do the work', sentence: 'A check by someone who did not do the work.' }] };
+const NONE = { code: 'none', label: 'No difference that concerns us', sentence: 'The team saw no difference that concerns it.', meaning: 'none' };
+const FIXED = { code: 'fixed', label: 'A difference, now fixed', sentence: 'The team saw a difference and reports that it is fixed.', meaning: 'fixed' };
+const CONCERN = { code: 'concern', label: 'A difference that concerns us', sentence: 'The team saw a difference that concerns it.', meaning: 'concern' };
+const TOO_LITTLE = { code: 'too_little', label: 'Too little information to say', sentence: 'The team had too little information to say.', meaning: 'too_little' };
+const result = (...choices) => ({ id: 'result', type: 'choice', label: 'What did the comparison show?', readingLabel: 'What the comparison showed', choices });
+const MISSING = { id: 'missing', type: 'text', label: 'What was missing for a firm answer?', hint: 'For example, too few people in one group.', readingLabel: 'What was missing', showsAfter: { part: 'result', meaning: 'too_little' } };
+const THRESHOLD = { id: 'threshold', type: 'text', label: 'What size of difference would have concerned you?', hint: 'Give a figure where you have one.', readingLabel: 'What would have concerned the team' };
+const BEFORE = { id: 'before', type: 'choice', label: 'Did you decide that before you saw the results?', readingLabel: 'Set before the results were seen', choices: [
+  { code: 'yes', label: 'Yes', sentence: 'The team set this before it saw the results.' }, { code: 'no', label: 'No', sentence: 'The team set this after it saw the results.' }] };
+const IN_PLACE = { id: 'in_place', type: 'text', label: 'What is in place, and which role runs it?', hint: 'Do not name people.', readingLabel: 'What is in place' };
+const HELD = {
+  missing: 'This version of the questions does not ask what was missing.',
+  threshold: 'This version of the questions does not ask what would have concerned the team.',
+  groups: 'This version of the questions does not ask which groups were compared.',
+  in_place: 'This version of the questions does not ask what is in place.',
+};
+const held = (...parts) => ({ heldParts: parts.map((part) => ({ part, sentence: HELD[part] })) });
+
+const examination = (answerParts, ...heldParts) => ({ kind: 'examination', source: 'Fixture source of an examination.', answerParts, ...held(...heldParts) });
+const safeguard = (answerParts, ...heldParts) => ({ kind: 'safeguard', source: 'Fixture source of a safeguard.', answerParts, ...(heldParts.length > 0 && held(...heldParts)) });
+const only = (kind) => ({ kind, source: `Fixture source of a ${kind}.`, answerParts: [BASIS] });
+
+/** The other eleven of the twelve pre-processing examinations; Q-PP-16 is the twelfth. */
+const EXAMINATIONS = ['Q-PP-07', 'Q-PP-09', 'Q-PP-10', 'Q-PP-11', 'Q-PP-12', 'Q-PP-17', 'Q-PP-18', 'Q-PP-19', 'Q-PP-20', 'Q-PP-22', 'Q-PP-23'];
+const PARTS_4 = {
+  'Q-IP-04': examination([result(NONE, CONCERN, TOO_LITTLE)], 'missing', 'threshold', 'groups'),
+  'Q-PO-01': safeguard([BASIS], 'in_place'),
+};
+const PARTS_5 = {
+  ...Object.fromEntries(EXAMINATIONS.map((id) => [id, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, BASIS], 'groups')])),
+  'Q-PP-16': examination([result(NONE, FIXED, CONCERN, TOO_LITTLE), MISSING, THRESHOLD, BEFORE, BASIS], 'groups'),
+  'Q-IP-04': examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, THRESHOLD], 'groups'),
+  'Q-PO-01': safeguard([IN_PLACE, BASIS]),
+  'Q-PO-02': safeguard([IN_PLACE, BASIS]),
+  'Q-PP-21': only('record'),
+  'Q-PP-13': only('duty'),
+};
+const REWORDED = { ...CONCERN, label: 'A gap that worries us', sentence: 'The team saw a gap that worries it.' };
+const PARTS_6 = {
+  ...PARTS_5,
+  'Q-IP-04': examination([result(NONE, FIXED, REWORDED, TOO_LITTLE), MISSING, THRESHOLD, BASIS], 'groups'),
+  'Q-PO-02': safeguard([BASIS], 'in_place'),
+};
+const PARTS_7 = {
+  ...PARTS_6,
+  'Q-IP-04': examination([result(NONE, FIXED, { ...REWORDED, code: 'gap' }, TOO_LITTLE), MISSING, THRESHOLD, BASIS], 'groups'),
+};
+const NEW_QUESTION = { after: 'Q-IP-24', id: 'Q-IP-25', text: 'Have you tested the model on data from a site that gave no training data?' };
+const VERSIONS = [
+  { version: '0.0.4-fixture', parts: PARTS_4 },
+  { version: '0.0.5-fixture', parts: PARTS_5 },
+  { version: '0.0.6-fixture', parts: PARTS_6, added: NEW_QUESTION },
+  { version: '0.0.7-fixture', parts: PARTS_7, added: NEW_QUESTION, gone: 'Q-IP-10' },
+];
+
+for (const { version, parts, added, gone } of VERSIONS) {
+  const bank = read('questionBank.json');
+  const left = new Set(Object.keys(parts));
+  for (const m of Object.values(bank.stages).flatMap((s) => s.modules)) {
+    m.questions = m.questions.filter((q) => q.id !== gone).flatMap((q) => {
+      const own = left.delete(q.id) ? { ...q, ...parts[q.id] } : q;
+      return q.id === added?.after ? [own, { ...q, id: added.id, text: added.text }] : [own];
+    });
+  }
+  if (left.size > 0) throw new Error(`derive-parts: ${version} has no ${[...left].join(', ')}`);
+  bank.meta = { ...bank.meta, version, totalQuestions: Object.values(bank.stages).flatMap((s) => s.modules).flatMap((m) => m.questions).length };
+  const areas = read('assessmentAreas.json');
+  const dir = join(here, version);
+  mkdirSync(dir, { recursive: true });
+  write(join(dir, 'questionBank.json'), bank);
+  write(join(dir, 'assessmentAreas.json'), { ...areas, meta: { ...areas.meta, version } });
+  for (const file of ['projectConfig.json', 'reasonCodes.json', 'documentHelp.json']) copyFileSync(join(here, FROM, file), join(dir, file));
+}

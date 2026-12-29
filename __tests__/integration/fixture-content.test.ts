@@ -110,13 +110,13 @@ describe('scripts/test-db/fixture-content.mjs', () => {
       ['fv_fixture_0_0_1', '0.0.1-fixture', 'published'],
       ['fv_fixture_0_0_2', '0.0.2-fixture', 'published'],
       ['fv_fixture_0_0_3', '0.0.3-fixture', 'published'],
+      ['fv_fixture_0_0_4', '0.0.4-fixture', 'published'],
+      ['fv_fixture_0_0_5', '0.0.5-fixture', 'published'],
+      ['fv_fixture_0_0_6', '0.0.6-fixture', 'published'],
+      ['fv_fixture_0_0_7', '0.0.7-fixture', 'published'],
     ]);
     // The hash is the one useFixtureContent and the live loader compute, so a save pins the same version either way.
-    expect(rows.map((r) => r.contentHash)).toEqual([
-      computeVersionBundleHash('__tests__/fixtures/content/0.0.1-fixture'),
-      computeVersionBundleHash('__tests__/fixtures/content/0.0.2-fixture'),
-      computeVersionBundleHash('__tests__/fixtures/content/0.0.3-fixture'),
-    ]);
+    expect(rows.map((r) => r.contentHash)).toEqual(rows.map((r) => computeVersionBundleHash(`__tests__/fixtures/content/${r.semver}`)));
   });
 
   it('G-17: fixture-content brings a stale row back to the current hash and status and touches no other registry row', async () => {
