@@ -28,6 +28,7 @@ import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { loadContent } from '@/lib/content/loader';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
+import { signsAreaTexts } from '@/lib/content/validate';
 import { ANSWER_KEYS, type LoadedContent, type QuestionText } from '@/types/content';
 import type { Stage } from '@/types/record';
 
@@ -286,12 +287,14 @@ export function renderQuestionSetTables(i: {
 /** A text of a question as the sheet's reader finds it in the rows above. */
 const textName = (t: QuestionText): string => (t === 'text' ? 'the question' : t.replace(/^answerLabels\./, 'the label of ').replace(/^answerPrompts\./, 'the help for '));
 
+type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'areas-and-descriptions'?: string };
+
 /**
- * The text tables of `c`, content `version`: `<stage>` for each stage and `help-and-reason-codes`, each a Markdown file built from the
- * batch's sign-off payload and ending with its SHA-256.
+ * The text tables of `c`, content `version`: `<stage>` for each stage, `help-and-reason-codes` and, for a version whose owner signs
+ * them, `areas-and-descriptions`: each a Markdown file built from the batch's sign-off payload and ending with its SHA-256.
  */
-export function renderTextTables(c: LoadedContent, version: string): Record<Stage | 'help-and-reason-codes', string> {
-  const out = {} as Record<Stage | 'help-and-reason-codes', string>;
+export function renderTextTables(c: LoadedContent, version: string): TextTables {
+  const out = {} as TextTables;
   const mapping = signOffPayload(c, 'risk-mapping') as Extract<SignOffPayload, { batch: 'risk-mapping' }>;
   const notSuggested = new Map(mapping.questions.map((x) => [x.id, x.controlsNotSuggested]));
   for (const stage of STAGES) {
@@ -335,7 +338,25 @@ export function renderTextTables(c: LoadedContent, version: string): Record<Stag
   for (const r of h.reasonCodes) lines.push(`| \`${r.code}\` | ${r.status} | ${cell(r.label)} | ${cell(r.useWhen)} | ${cell(r.reasonMustSay)} |`);
   lines.push('', `Batch \`help-and-reason-codes\` sha256: \`${signOffHash(h)}\``);
   out['help-and-reason-codes'] = `${lines.join('\n')}\n`;
+  if (signsAreaTexts(version)) out['areas-and-descriptions'] = areaTextTable(c, version);
   return out;
+}
+
+/** The areas-and-descriptions batch as a sheet: every text of its payload, then its SHA-256. */
+function areaTextTable(c: LoadedContent, version: string): string {
+  const p = signOffPayload(c, 'areas-and-descriptions') as Extract<SignOffPayload, { batch: 'areas-and-descriptions' }>;
+  const lines = [`# The texts of the risk areas, stages, modules and the platform of content ${version}`, '',
+    'The names of the areas and the texts of their controls are signed with the risk mapping.', '', '| Text | Wording |', '|---|---|'];
+  const row = (what: string, text: string | null) => { if (text !== null) lines.push(`| ${what} | ${cell(text)} |`); };
+  row('The platform', p.platform);
+  for (const s of p.stages) { row(`Stage ${s.stage}, label`, s.label); row(`Stage ${s.stage}, description`, s.description); }
+  for (const m of p.modules) { row(`Module ${m.id}, title`, m.title); row(`Module ${m.id}, description`, m.description); }
+  for (const a of p.areas) {
+    lines.push('', `## ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '', '| Text | Wording |', '|---|---|');
+    for (const k of ['description', 'context', 'introduced', 'exposed', 'mitigated'] as const) row(k[0]!.toUpperCase() + k.slice(1), a[k]);
+    a.references.forEach((r, i) => row(`Reference ${i + 1}`, [r.citation, r.doi, r.url, r.relevance].filter((x) => x !== null).join('; ')));
+  }
+  return `${lines.join('\n')}\n\nBatch \`areas-and-descriptions\` sha256: \`${signOffHash(p)}\`\n`;
 }
 
 function loadBank(proposal: QuestionSetProposal, bankPath: string | undefined): CoverageBank {

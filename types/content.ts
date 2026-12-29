@@ -156,6 +156,12 @@ export interface QuestionSetProposal {
   repoints: FieldRepoint[];
   disputed: Array<{ id: string; proposer: string; checker: string }>;
 }
+/** A text that a file lacks is null. */
+export interface ContentDescriptions {
+  platform: string | null;
+  stages: ReadonlyArray<{ stage: Stage; label: string | null; description: string | null }>;
+  modules: ReadonlyArray<{ id: string; title: string; description: string | null }>;
+}
 export interface LoadedContent {
   semver: ContentSemver;
   contentHash: string;
@@ -164,6 +170,11 @@ export interface LoadedContent {
   controls: ReadonlyMap<string, ContentControl>;
   reasonCodes: readonly ReasonCodeEntry[];
   documentHelp: DocumentHelpFile;
+  /**
+   * What the files say about the platform, each stage and each module, for the owner's signature. No page reads them from
+   * here. The loader always fills them in; content built by hand may leave them out, and then cannot be signed.
+   */
+  descriptions?: ContentDescriptions;
   /**
    * Which stages apply at each development stage (`projectConfig.json` stageApplicability); null when the content has no
    * table, which leaves every stage applying.

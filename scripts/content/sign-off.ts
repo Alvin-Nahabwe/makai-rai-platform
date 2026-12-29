@@ -64,7 +64,7 @@ function recordOf(c: LoadedContent, batch: SignOffBatch, s: Signer): SignOffReco
 }
 
 /**
- * A record for a stage's texts, the help and reason codes, or `risk-mapping`, from the loaded content. A `question-set:<stage>`
+ * A record for a stage's texts, the help and reason codes, `risk-mapping` or `areas-and-descriptions`, from the loaded content. A `question-set:<stage>`
  * batch is refused: it is signed only from the approved proposal (`buildQuestionSetRecord`, `--from-proposal`), so its
  * ids, stems and `practiceSameAs` are checked against what the owner approved.
  */

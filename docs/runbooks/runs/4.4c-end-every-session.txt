@@ -1,12 +1,14 @@
-Command block: 18acf09afa7407f3
+Command block: 13180db32008b69f
 Runbook: docs/runbooks/backup-restore.md
-Run on: 2026-12-26 (UTC)
-Where: rehearsal stack, a private /srv with a made-up .env
-Input: the restored backup, with no list; made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them
+Run on: 2026-12-29 (UTC)
+Where: build machine
+Input: no list; made-up accounts in a test database, set up as __tests__/integration/runbook-access-after-restore.test.ts does, in a run made for this record, with one open password reset link. /srv/makrai was a folder of its own, and a stand-in named docker sent the container name of the runbook to the test database
 Exit: 0
 Command:
 cd /srv/makrai/app
 set -a; . ./.env; set +a
-docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000'
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000' \
+  -c 'update password_reset_tokens set "voidedAt" = now() where "usedAt" is null and "voidedAt" is null'
 Output:
-UPDATE 7
+UPDATE 11
+UPDATE 1

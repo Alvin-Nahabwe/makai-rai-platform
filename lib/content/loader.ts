@@ -4,7 +4,7 @@ import { readContentBytes, readContentIndex } from '@/lib/content/root';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { AppError } from '@/lib/http/errors';
 import type {
-  ContentArea, ContentControl, ContentIndexFile, ContentModule, ContentQuestion, ContentSemver, DocumentHelpFile, LoadedContent,
+  ContentArea, ContentControl, ContentDescriptions, ContentIndexFile, ContentModule, ContentQuestion, ContentSemver, DocumentHelpFile, LoadedContent,
   LoadedQuestion, QuestionType, ReasonCodeEntry,
 } from '@/types/content';
 import { DOCUMENT_TYPES, type ScopeAnswer, type Stage } from '@/types/record';
@@ -108,6 +108,8 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
   for (const key of Object.keys(stages)) if (!STAGES.includes(key as Stage)) fail(`questionBank.json has an unknown stage ${key}`);
   const questions: LoadedQuestion[] = [];
   const moduleIds = new Set<string>();
+  const textOf = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+  const modules: Array<ContentDescriptions['modules'][number]> = [];
   for (const stage of STAGES) {
     if (!Object.hasOwn(stages, stage)) fail(`questionBank.json has no stage ${stage}`);
     let order = 0;
@@ -117,6 +119,7 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
       if (moduleIds.has(moduleId)) fail(`module id ${moduleId} appears twice`);
       moduleIds.add(moduleId);
       if (typeof mod.title !== 'string') fail(`module ${moduleId} has no title`);
+      modules.push({ id: moduleId, title: mod.title, description: textOf(mod.description) });
       for (const q of list(mod.questions, `module ${moduleId} questions`)) {
         const qid = idOf(record(q, `module ${moduleId} question`), `module ${moduleId} question`);
         const { text, type } = q as Json;
@@ -189,6 +192,14 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
     controls,
     reasonCodes: codes as ReasonCodeEntry[],
     documentHelp: documentHelp as DocumentHelpFile,
+    descriptions: {
+      platform: textOf(config.description),
+      stages: STAGES.map((stage) => {
+        const s = isRecord(areaFile.stages) && isRecord(areaFile.stages[stage]) ? areaFile.stages[stage] : {};
+        return { stage, label: textOf(s.label), description: textOf(s.description) };
+      }),
+      modules,
+    },
     stageApplicability,
     controlSuggestionsApproved: config.controlSuggestionsApproved === true,
   });
