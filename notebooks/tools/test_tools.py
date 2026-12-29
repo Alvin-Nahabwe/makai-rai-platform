@@ -645,7 +645,7 @@ def cells_of(control):
 class PutTogetherTest(unittest.TestCase):
     """The helper that makes the groups a saved file is worked out from."""
 
-    WITH_GROUPS = ("C-03", "C-04", "C-05", "C-13", "C-14", "C-15")
+    WITH_GROUPS = ("C-03", "C-04", "C-05", "C-13", "C-14", "C-15", "C-21")
 
     def helper(self):
         import numpy as np
@@ -713,8 +713,8 @@ class SavedFilesTest(unittest.TestCase):
 GROUP_COLUMNS, RANGE_RULES, ALLOWED_CODES = ['disability', 'region'], {'x1': (-9, 9)}, {'disability': ['no'], 'region': ['north', 'south', 'east']}
 OUTLIER_COLUMNS, MAKEUP_COLUMNS, ALIGN_VALUES = ['x1'], [MAKEUP], {}
 REFERENCE_TABLE = pd.DataFrame({'disability': ['no', 'yes'], 'population': [88., 12.]}) if MAKEUP == 'disability' else pd.DataFrame({'region': REGIONS, 'population': [25.] * len(REGIONS)})""",
-        "C-04": """LABEL, FAVOURABLE, PROTECTED, GROUP_COLUMNS = 'label', 'yes', 'sex', ['disability', 'region']
-NUMERIC, CATEGORICAL = ['x1', 'x2'], ['kind']""",
+        "C-04": """LABEL, FAVOURABLE, GROUP_COLUMNS = 'label', 'yes', ['disability', 'region']
+NUMERIC, CATEGORICAL, PROTECTED = ['x1', 'x2'], TIES, PROTECTS""",
         "C-05": """LABEL, SMALLER_CLASS, GROUP_COLUMNS, INTERSECTION = 'label', 'yes', ['sex', 'disability', 'region'], ['region', 'disability']
 REFERENCE_SHARES = {'disability': {'no': .88, 'yes': .12}, 'region': {'north': .3, 'south': .3, 'east': .3, 'islands': .1}}""",
         "C-13": """LABEL, FAVOURABLE, GROUP_COLUMNS, SCORE_COLUMN, N_BOOTSTRAP = 'label', 'yes', ['disability', 'region'], 'score', 20""",
@@ -782,11 +782,11 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         rng = np.random.default_rng(1)
         return pd.DataFrame({"item_group": ["group A"] * 60 + ["group B"] * 40, **{f"annotator_{i}": rng.integers(0, 2, 100) for i in (1, 2, 3)}})
 
-    def assert_the_same(self, control, in_test_part=False, few_results=False, **given):
-        first = self.files_of(control, self.people(1, in_test_part, few_results), **given)
+    def assert_the_same(self, control, in_test_part=False, few_results=False, few=range(1, 10), change=lambda table, small: table, **given):
+        first = self.files_of(control, change(self.people(few[0], in_test_part, few_results), few[0]), **given)
         self.assertGreater(len(first), 2)
-        for small in range(2, 10):
-            other = self.files_of(control, self.people(small, in_test_part, few_results), **given)
+        for small in few[1:]:
+            other = self.files_of(control, change(self.people(small, in_test_part, few_results), small), **given)
             self.assertEqual([name for name in first if first[name] != other.get(name)], [], f"{control}: these files change when the hidden count is {small} and not 1")
         return {name: data.decode() for name, data in first.items() if not name.endswith(".png")}
 
@@ -804,13 +804,33 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"])
         self.assertIn("islands + north", files["C-03_makeup.csv"])
         self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east"])
+        import numpy as np
+        import pandas as pd
+
+        def filled_in_for_few(table, small):
+            return table.assign(x4=table.x1.where(table.index < small))
+
+        self.assert_the_same("C-03", MAKEUP="disability", REGIONS=None, change=filled_in_for_few)
+
+        def few_people_many_rows(_, small):
+            """90 rows of the islands that belong to `small` people."""
+            rng, table = np.random.default_rng(5), self.people(0)
+            rows = pd.DataFrame({**{c: table.loc[0, c] for c in table}, "x1": rng.normal(size=90), "x2": rng.normal(size=90)}, index=range(2000, 2090))
+            rows["pid"], rows["rid"], rows["region"] = np.arange(90) % small, np.arange(3000, 3090), "islands"
+            return pd.concat([table, rows])
+
+        files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"], change=few_people_many_rows)
+        self.assertIn("islands + north", files["C-03_makeup.csv"])
         # A table with nothing missing has no gap to report, and the notebook still runs to its end.
         self.assertGreater(len(self.files_of("C-03", self.people(1).drop(columns="x3"), MAKEUP="disability", REGIONS=None)), 2)
 
     def test_c04(self):
         self.need("sklearn", "statsmodels", "matplotlib")
-        for few_results in (False, True):
-            self.assertIn("islands + north", self.assert_the_same("C-04", few_results=few_results)["C-04_label_rates.csv"])
+        # With few results the islands are 60 other people each time, so their ties to other columns do change; those are left out.
+        for few_results, ties in ((False, ["kind", "region", "disability"]), (True, ["kind"])):
+            self.assertIn("islands + north", self.assert_the_same("C-04", few_results=few_results, PROTECTS="sex", TIES=ties)["C-04_label_rates.csv"])
+        self.assertIn("Not saved", self.assert_the_same("C-04", PROTECTS="disability", TIES=["kind", "region"], few=(1, 5, 9))["C-04_associations.csv"])
+        self.assertIn("kind,categorical", self.assert_the_same("C-04", PROTECTS="region", TIES=["kind", "disability"], few=(1, 5, 9))["C-04_associations.csv"])
 
     def test_c05(self):
         self.need("scipy", "matplotlib")
@@ -857,7 +877,7 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         import numpy as np
         import pandas as pd
         self.ADAPT = {**self.ADAPT, "C-21": """DATE_COLUMN, REFERENCE_START, REFERENCE_END, WINDOW, TARGET = 'day', '2026-01-01', '2026-01-31', 'M', 'label'
-NUMERIC_FEATURES, CATEGORY_FEATURES, GROUP_COLUMN, PREDICTION_COLUMN = ['x1', 'x2'], ['kind'], 'disability', 'score'"""}
+NUMERIC_FEATURES, CATEGORY_FEATURES, GROUP_COLUMN, PREDICTION_COLUMN = ['x1', 'x2'], ['kind', 'disability'], 'disability', 'score'"""}
         first = None
         for small in range(1, 10):
             table = self.people(0)
@@ -871,6 +891,22 @@ NUMERIC_FEATURES, CATEGORY_FEATURES, GROUP_COLUMN, PREDICTION_COLUMN = ['x1', 'x
         gaps = first["C-21_group_gaps_by_window.csv"].decode()
         self.assertIn("2026-02", gaps)
         self.assertNotIn("2026-03", gaps)
+        self.assertIn("PSI on disability (number left out", first["C-21_alerts_by_window.csv"].decode())
+
+    def test_c21_a_new_category_still_shows_as_drift(self):
+        """Nobody in the reference and many in a window is no small count, so its number stays."""
+        self.need("sklearn", "scipy", "fairlearn", "matplotlib")
+        import numpy as np
+        import pandas as pd
+        source = next("".join(c["source"]) for c in cells_of("C-21") if "def psi_to_save(" in "".join(c["source"]))
+        helper = next("".join(c["source"]) for c in cells_of("C-21") if "def put_together(" in "".join(c["source"]))
+        space = {"np": np, "pd": pd}
+        exec(helper[helper.index("SMALLEST_COUNT = "):helper.index("PACKAGES = ")] + source[:source.index("psi_rows, ks_rows, ")], space)
+        before, after = pd.Series(["a"] * 100 + ["b"] * 100), pd.Series(["a"] * 100 + ["b"] * 60 + ["c"] * 40)
+        self.assertEqual(space["psi_to_save"](before, after), space["psi_categories"](before.to_numpy(), after.to_numpy()))
+        # With 5 rows of a fourth category, it is counted with the smallest of the others and the number stays.
+        self.assertGreater(space["psi_to_save"](before, pd.concat([after, pd.Series(["d"] * 5)])), 1)
+        self.assertTrue(np.isnan(space["psi_to_save"](before, pd.Series(["a"] * 195 + ["b"] * 5))))
 
 
 if __name__ == "__main__":
