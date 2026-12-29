@@ -701,7 +701,7 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 47 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 12 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow that reader's answer of 29 December 2026, shortened in Q-IP-04. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that still wait for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow an answer of 29 December 2026 that was made with an AI tool, shortened in Q-IP-04. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
 
 | Batch | Hash |
 |---|---|

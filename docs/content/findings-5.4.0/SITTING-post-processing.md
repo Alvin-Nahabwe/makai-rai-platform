@@ -605,7 +605,7 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow that reader's answer of 29 December 2026, with one word changed in PO-03 and "or notifications" left out of Q-PO-22. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that still wait for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow an answer of 29 December 2026 that was made with an AI tool, with one word changed in PO-03 and "or notifications" left out of Q-PO-22. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
