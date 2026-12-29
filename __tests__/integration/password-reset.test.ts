@@ -134,6 +134,7 @@ describe('password reset (FR-ACC-06)', () => {
     expect((await testDb.user.findUniqueOrThrow({ where: { id: a.userId } })).mustChangePassword).toBe(false);
     expect(await testDb.knownDevice.findMany({ where: { userId: a.userId }, select: { failedCount: true, lockedUntil: true } })).toEqual([{ failedCount: 0, lockedUntil: null }]);
     expect(await compare('n'.repeat(12), await hashOf(a))).toBe(true);
+    expect((await hashOf(a)).slice(0, 7), 'NFR-SEC-18: bcrypt at cost 12').toBe('$2b$12$');
     await expect(resolveIdentity(tokenFor(a, epoch))).rejects.toThrow(SessionError);
     await expect(resolveIdentity(tokenFor(a, epoch))).rejects.toThrow(/revoked/);
   }, 60_000);
