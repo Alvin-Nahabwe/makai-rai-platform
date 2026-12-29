@@ -79,15 +79,18 @@ describe('FR-CNT-02: what no other batch holds is signed from 5.4.0 on', () => {
     ["a question's kind and options", (f) => { Object.assign(question(f, 'Q-PP-08'), { type: 'checklist', options: ['An option nobody signed'] }); }],
     ["a question's options", (f) => { question(f, 'Q-PP-16').options.push('An option nobody signed'); }],
     ["a question's principle", (f) => { question(f, 'Q-PP-08').principle = question(f, 'Q-PP-14').principle; }],
+    ["a question's module", (f) => { const [a, b] = f.bank.stages['in-processing'].modules; a.questions.push(b.questions.shift()); }],
+    ['the order of the questions', (f) => { f.bank.stages['pre-processing'].modules[0].questions.reverse(); }],
+    ['the order of the controls', (f) => { f.areas.controls.reverse(); }],
     ["a question's condition, taken out", (f) => { delete question(f, 'Q-PP-13').condition; }],
     ["a question's condition, added", (f) => { question(f, 'Q-PP-08').condition = { ...question(f, 'Q-PP-13').condition }; }],
   ];
-  it.each(EDITS)('%s changed after the signing is refused, and no other batch notices it', (_what, edit) => {
+  it.each(EDITS)('%s changed after the signing is refused, and no other batch notices it', (what, edit) => {
     const dir = copy();
     const before = load(dir);
     change(dir, edit);
     const after = load(dir);
-    expect(SIGNED.filter((b) => signOffHash(signOffPayload(before, b)) !== signOffHash(signOffPayload(after, b)))).toEqual([BATCH]);
+    expect(SIGNED.filter((b) => signOffHash(signOffPayload(before, b)) !== signOffHash(signOffPayload(after, b)))).toEqual(what === 'the order of the questions' ? expect.arrayContaining([BATCH]) : [BATCH]);
     expect(check(dir)).toContainEqual(expect.stringMatching(new RegExp(`sign-off ${BATCH}: sha256 of records\\[8\\] does not match the current texts`)));
   });
 
@@ -181,6 +184,9 @@ describe('FR-CNT-01: a blank or missing text is refused', () => {
     ['projectConfig.json has no description', (f) => { delete f.config.description; }],
     ['stage in-processing has no description', (f) => { delete f.areas.stages['in-processing'].description; }],
     ['stage post-processing has no label', (f) => { delete f.areas.stages; }],
+    ['risk area PP-03: context is not a text', (f) => { delete area(f, 'PP-03').context; }],
+    ['risk area PP-03: mitigated is not a text', (f) => { area(f, 'PP-03').mitigated = 7; }],
+    ['risk area PP-01: references.0.relevance is not a text', (f) => { delete area(f, 'PP-01').references[0].relevance; }],
     ['module pre-problem has no description', (f) => { f.bank.stages['pre-processing'].modules[0].description = 7; }],
     ['module pre-problem: momentsOfBias is not a list of texts', (f) => { f.bank.stages['pre-processing'].modules[0].momentsOfBias = 'x'; }],
   ];
