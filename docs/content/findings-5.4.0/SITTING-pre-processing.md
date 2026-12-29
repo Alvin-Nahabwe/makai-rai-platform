@@ -389,6 +389,9 @@ Have you checked whether past patterns in your data reflect discrimination or sy
 - **Why this is asked**
   - 5.3.0: A model trained on past decisions learns to repeat them, including unfair ones, and records of who received a service often show access, not need.
   - 5.4.0: A model trained on past decisions can learn to repeat them, including unfair ones, and records of who received a service can show access, not need.
+- **Evidence example 1**
+  - 5.3.0: a written analysis of past patterns by group
+  - 5.4.0: a written analysis of past patterns by group, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: notes from a review with domain experts
   - 5.4.0: notes from a review with domain experts, with people's names taken out
@@ -409,6 +412,9 @@ Have you checked whether your data is recent enough for the time your system wil
 - **Answer prompt, done**
   - 5.3.0: Give the period the data covers, the changes since that matter and what you did about them. This prints in the data card.
   - 5.4.0: Give the period covered, the changes since that matter, what you did about them, and whether the data still fits the time of use. This prints in the data card.
+- **Evidence example 3**
+  - 5.3.0: a comparison of older and recent data
+  - 5.4.0: a comparison of older and recent data, small counts grouped or left out
 
 ### Q-PP-21
 
@@ -679,5 +685,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
-| `pre-processing` | `0e0a5806d3ef092ba14b678cd92dfda5b110a377bb8f088fbec4f05821425f2b` |
+| `pre-processing` | `0f33b962cc48283560e6a0c7b8f54e3e4e4bd2c33a9b57f6adcf3f23d83454e0` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

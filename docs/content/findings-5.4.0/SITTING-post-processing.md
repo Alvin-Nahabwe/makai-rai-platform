@@ -123,6 +123,9 @@ Can your users understand each output, how confident it is and its limits?
 - **Evidence example 1**
   - 5.3.0: screenshots of the output screen
   - 5.4.0: screenshots of the output screen, made with test cases
+- **Evidence example 2**
+  - 5.3.0: results of testing with users
+  - 5.4.0: results of testing with users, without names, small counts grouped or left out
 
 ### Q-PO-16
 
@@ -262,6 +265,9 @@ Have you compared your system's results across places, languages and kinds of us
 - **Evidence example 2**
   - 5.3.0: notes from field testing at different sites
   - 5.4.0: notes from field testing at different sites, with names and identifying details taken out
+- **Evidence example 3**
+  - 5.3.0: results of testing with users in each language
+  - 5.4.0: results of testing with users in each language, without names, small counts grouped or left out
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you assessed the AI system's performance across the deployment context's diversity (geographic, linguistic, cultural)?
   - Since then: the same question. 5.2.0 worded it "Have you checked your system's results for each place, language, culture and kind of user?". 5.3.0 has the words above, so only the mark is new.
@@ -403,6 +409,9 @@ Have you checked who might be unable to reach or use your system?
 - **Answer prompt, partly**
   - 5.3.0: Name the groups checked so far and what you found, and those still to check.
   - 5.4.0: Name the groups checked, your findings, and what is left to check, record or change.
+- **Evidence example 1**
+  - 5.3.0: results of testing on basic phones or offline
+  - 5.4.0: results of testing on basic phones or offline, without names, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: notes from users with limited access
   - 5.4.0: notes from people with limited access, with names and identifying details taken out
@@ -601,5 +610,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `8d12d2fa4cadd890544bd1570d074d71418668accd24cd1ea554749b823b6863` |
+| `post-processing` | `5559865d469531319318894f483ace7ed39724cd4de68b3e12e15f684ffc44a4` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

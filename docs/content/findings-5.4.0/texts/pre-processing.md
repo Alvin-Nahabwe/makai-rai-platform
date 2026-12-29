@@ -385,7 +385,7 @@
 | Answer prompt, not_yet | Say which past decisions in your data you will examine, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | a written analysis of past patterns by group |
+| Evidence example 1 | a written analysis of past patterns by group, small counts grouped or left out |
 | Evidence example 2 | notes from a review with domain experts, with people's names taken out |
 | Evidence example 3 | the decision note on changes made |
 
@@ -408,7 +408,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the data description with dates |
 | Evidence example 2 | a note on changes since collection |
-| Evidence example 3 | a comparison of older and recent data |
+| Evidence example 3 | a comparison of older and recent data, small counts grouped or left out |
 
 ## Q-PP-21
 
@@ -474,4 +474,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `0e0a5806d3ef092ba14b678cd92dfda5b110a377bb8f088fbec4f05821425f2b`
+Batch `pre-processing` sha256: `0f33b962cc48283560e6a0c7b8f54e3e4e4bd2c33a9b57f6adcf3f23d83454e0`

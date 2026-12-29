@@ -148,7 +148,7 @@
 | Answer prompt, not_applicable | Explain why no user sees your system's outputs. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | screenshots of the output screen, made with test cases |
-| Evidence example 2 | results of testing with users |
+| Evidence example 2 | results of testing with users, without names, small counts grouped or left out |
 | Evidence example 3 | the user guide section on reading outputs |
 
 ## Q-PO-16
@@ -322,7 +322,7 @@
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Evidence example 1 | results by setting, small counts grouped or left out |
 | Evidence example 2 | notes from field testing at different sites, with names and identifying details taken out |
-| Evidence example 3 | results of testing with users in each language |
+| Evidence example 3 | results of testing with users in each language, without names, small counts grouped or left out |
 
 ## Q-PO-13
 
@@ -492,8 +492,8 @@
 | Answer prompt, not_applicable | Explain why your system needs no check of who can reach or use it. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
-| Evidence example 1 | results of testing on basic phones or offline |
+| Evidence example 1 | results of testing on basic phones or offline, without names, small counts grouped or left out |
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `8d12d2fa4cadd890544bd1570d074d71418668accd24cd1ea554749b823b6863`
+Batch `post-processing` sha256: `5559865d469531319318894f483ace7ed39724cd4de68b3e12e15f684ffc44a4`

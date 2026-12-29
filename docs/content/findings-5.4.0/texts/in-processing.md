@@ -179,7 +179,7 @@
 | Answer prompt, not_applicable | Explain why your team trains no model to compare with a baseline. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the evaluation report with the baseline results, small counts grouped or left out |
-| Evidence example 2 | a table of the model's and the baseline's results on the same test data |
+| Evidence example 2 | a table of the model's and the baseline's results on the same test data, small counts grouped or left out |
 
 ## Q-IP-17
 
@@ -479,4 +479,4 @@
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `b23a9ecdda7d3b5d922eb913e8f727299927a90985f993a3aaa8be2987c0689d`
+Batch `in-processing` sha256: `c79232204b25af163995b81385e4ddf1a1ccac92e8d432f022ff3af796308fb3`

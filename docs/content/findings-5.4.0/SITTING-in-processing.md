@@ -212,7 +212,7 @@ Have you compared your model with a simple baseline, such as always predicting t
   - 5.4.0: the evaluation report with the baseline results, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
-  - 5.4.0: a table of the model's and the baseline's results on the same test data
+  - 5.4.0: a table of the model's and the baseline's results on the same test data, small counts grouped or left out
 
 ### Q-IP-17
 
@@ -706,5 +706,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `b23a9ecdda7d3b5d922eb913e8f727299927a90985f993a3aaa8be2987c0689d` |
+| `in-processing` | `c79232204b25af163995b81385e4ddf1a1ccac92e8d432f022ff3af796308fb3` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

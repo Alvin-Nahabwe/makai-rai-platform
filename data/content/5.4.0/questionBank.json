@@ -948,7 +948,7 @@
               "expectedPractice": "Your team looks at whether past decisions recorded in the data, such as who was referred, treated or given credit, reflect unfair treatment of some groups. It writes down what it found and whether it changed the labels, the features or the use of your model because of it.",
               "whyAsked": "A model trained on past decisions can learn to repeat them, including unfair ones, and records of who received a service can show access, not need.",
               "evidenceExamples": [
-                "a written analysis of past patterns by group",
+                "a written analysis of past patterns by group, small counts grouped or left out",
                 "notes from a review with domain experts, with people's names taken out",
                 "the decision note on changes made"
               ],
@@ -1009,7 +1009,7 @@
               "evidenceExamples": [
                 "the data description with dates",
                 "a note on changes since collection",
-                "a comparison of older and recent data"
+                "a comparison of older and recent data, small counts grouped or left out"
               ]
             },
             {
@@ -1596,7 +1596,7 @@
               ],
               "evidenceExamples": [
                 "the evaluation report with the baseline results, small counts grouped or left out",
-                "a table of the model's and the baseline's results on the same test data"
+                "a table of the model's and the baseline's results on the same test data, small counts grouped or left out"
               ]
             },
             {
@@ -2616,7 +2616,7 @@
               ],
               "evidenceExamples": [
                 "screenshots of the output screen, made with test cases",
-                "results of testing with users",
+                "results of testing with users, without names, small counts grouped or left out",
                 "the user guide section on reading outputs"
               ]
             },
@@ -3072,7 +3072,7 @@
               "evidenceExamples": [
                 "results by setting, small counts grouped or left out",
                 "notes from field testing at different sites, with names and identifying details taken out",
-                "results of testing with users in each language"
+                "results of testing with users in each language, without names, small counts grouped or left out"
               ]
             },
             {
@@ -3437,7 +3437,7 @@
                 }
               ],
               "evidenceExamples": [
-                "results of testing on basic phones or offline",
+                "results of testing on basic phones or offline, without names, small counts grouped or left out",
                 "notes from people with limited access, with names and identifying details taken out",
                 "a note on the changes made"
               ]
