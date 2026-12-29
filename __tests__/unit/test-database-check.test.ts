@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { databaseProblem, needsDatabase } from '../setup/database';
+import { databaseProblem, filesNamed, needsDatabase } from '../setup/database';
 
 const at = (p: string) => path.resolve(__dirname, '..', p);
 
@@ -15,6 +15,11 @@ describe('the look at the test database before a run', () => {
     expect(needsDatabase(at('integration/password-reset.test.ts'))).toBe(true);
     expect(needsDatabase(at('unit/password-policy.test.ts'))).toBe(true);
     expect(needsDatabase(at('integration/auditlog-rows-query.test.ts'))).toBe(true);
+  });
+
+  it('finds the file when a line number is named with it', () => {
+    expect(filesNamed(['__tests__/integration/health.test.ts:12', 'unit/a.test.ts', 'C:x'])).toEqual(['__tests__/integration/health.test.ts', 'unit/a.test.ts', 'C:x']);
+    expect(filesNamed(undefined)).toBeUndefined();
   });
 
   it('does not stop a run of a file that needs none', () => {

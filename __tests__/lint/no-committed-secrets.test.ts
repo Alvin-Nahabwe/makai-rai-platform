@@ -21,9 +21,10 @@ const PLACEHOLDER = /^(?:PASSWORD|YOUR_PASSWORD|STRONG_[A-Z_]*PASSWORD(?:_HERE)?
 const IN_TESTS = new Set(['p', 'pw', 'x', 'unused', 'changed', 'hunter2', 's3cret', 's3cr3tpw', 'secret_word', 'pa%40ss%25word', '3000']);
 /**
  * A value put in when the code runs: the whole password is `${VAR}`, `$(command)`, `$p`, `%s` or `<words>`. A generated
- * password may hold any of these signs, so one sign inside a longer value excuses nothing.
+ * password may hold any of these signs, so one sign inside a longer value excuses nothing; nor does a `$` before small and
+ * capital letters mixed, or before small letters and digits, which no name in this repository uses.
  */
-const NOT_A_VALUE = /^(?:\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_]\w*|%s|<[^>]+>)$/;
+const NOT_A_VALUE = /^(?:\$\{[^}]*\}|\$\([^)]*\)|\$(?:[a-z_]+|[A-Z_][A-Z0-9_]*)|%s|<[^>]+>)$/;
 /** Search patterns that read a password out of an address, by file: they hold no value. */
 const PATTERNS: Readonly<Record<string, readonly string[]>> = {
   '__tests__/lint/helpers/rotate-stubs/docker': [']+):([^@]*)'],
@@ -62,8 +63,9 @@ const KINDS: ReadonlyArray<{ kind: string; pattern: RegExp; ok?: (value: string,
   { kind: 'an API key', pattern: /\b(sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{35})/g },
   {
     // A generated value: 24 characters or more of hex or base64 that hold a digit. Words joined by hyphens hold none.
+    // Not seen: a shorter value, one with no digit, one with other signs, and a setting whose name ends in none of these words.
     kind: 'a secret setting with a value',
-    pattern: /\b[A-Z][A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|_KEY)[ \t]*[=:][ \t]*["']?((?=[A-Za-z_+/=-]*\d)[A-Za-z0-9_+/=-]{24,})(?![\w.(])/g,
+    pattern: /\b[A-Z][A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSPHRASE|SALT|API_KEY|_KEY)["']?[ \t]*[=:][ \t]*["']?((?=[A-Za-z_+/=-]*\d)[A-Za-z0-9_+/=-]{24,})(?![\w(]|\.\w)/g,
     ok: (v) => MADE_UP.has(v),
   },
 ];
@@ -95,6 +97,11 @@ describe('no secret in the repository', () => {
     ['an uptime check address', plant('https://hc-ping', '.com/', '3f2b8c1a-0d4e-4f6a-9b7c-1a2b3c4d5e6f'), 'ops/a.sh'],
     ['a secret setting with a value', plant('NEXTAUTH_', 'SECRET=', 'q3Jt8vXo2mPz6Kc1Rb7Yw4Nd9Hf5Ls0Ga+E='), 'docs/a.md'],
     ['a secret setting with a value', plant('REMINDER_JOB_', 'TOKEN=', '0123456789abcdef0123456789abcdef'), 'docs/a.md'],
+    ['a secret setting with a value', plant('BACKUP_', 'PASSPHRASE=', 'q3Jt8vXo2mPz6Kc1Rb7Yw4Nd9Hf5Ls0Ga'), 'docs/a.md'],
+    ['a secret setting with a value', plant('USAGE_REPORT_', 'SALT=', '0123456789abcdef0123456789abcdef'), 'ops/a.env'],
+    ['a secret setting with a value', plant('{ "NEXTAUTH_', 'SECRET": "', 'q3Jt8vXo2mPz6Kc1Rb7Yw4Nd9Hf5Ls0Ga" }'), 'ops/a.json'],
+    ['a secret setting with a value', plant('Set REMINDER_JOB_', 'TOKEN=', '0123456789abcdef0123456789abcdef. Then restart.'), 'docs/a.md'],
+    ['a database address with a password', plant('postgresql://makrai:', '$kT9wQz4rLm', '@db:5432/makrai'), 'docs/a.md'],
   ])('finds %s and does not print it', (kind, text, file) => {
     expect(secretsIn(`line one\n${text}\n`, file)).toEqual([`${file}:2: ${kind}`]);
   });
@@ -105,6 +112,8 @@ describe('no secret in the repository', () => {
     'https://example.org:3000/orgs/a@b',
     'NEXTAUTH_SECRET=$(openssl rand -base64 32)',
     "const RESEND_API_KEY = process.env.RESEND_API_KEY_FOR_STAGING_2",
+    'postgresql://makrai:$POSTGRES_PASSWORD@postgres:5432/makrai',
+    'postgresql://makrai:$pw@postgres:5432/makrai',
   ])('leaves %s', (text) => {
     expect(secretsIn(text, 'docs/a.md')).toEqual([]);
   });

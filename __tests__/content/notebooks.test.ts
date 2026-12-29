@@ -664,7 +664,7 @@ describe('NB-AC-06: the linked content', () => {
     const dir = ['__tests__', 'fixtures', 'content', '0.0.1-fixture'];
     const bank = readJson<QuestionBankFile>(...dir, 'questionBank.json');
     const areas = readJson<AreasFile>(...dir, 'assessmentAreas.json');
-    const listed = (control: string) => linkedContentMarkdown(control, bank, areas).match(/Q-[A-Z0-9-]+/g) ?? [];
+    const listed = (control: string): string[] => linkedContentMarkdown(control, bank, areas).match(/Q-[A-Z0-9-]+/g) ?? [];
     const before = { c13: listed('C-13'), c21: listed('C-21') };
     const both = before.c13.find((id) => before.c21.includes(id))!; // One question under two of the controls.
     const question = Object.values(bank.stages).flatMap((st) => st.modules.flatMap((m) => m.questions)).find((q) => q.id === both)!;

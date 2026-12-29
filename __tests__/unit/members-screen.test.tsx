@@ -33,11 +33,11 @@ describe('CopyLinkFallback', () => {
   it('UX-23 NFR-A11Y-05: the box mounts with an empty status region (a region inserted with text is not announced), and the failure sentence is plain text', () => {
     const html = renderToStaticMarkup(<CopyLinkFallback acceptUrl="https://h/invitations/t" expiresAt="2026-11-04T09:00:00.000Z" emailSent={false} />);
     expect(html).toMatch(/<div role="status" class="ui-status"><\/div>/);
-    expect(html).toMatch(/<p>The invitation email could not be sent\. Send this link another way\.<\/p>/);
+    expect(html).toMatch(/<p>The invitation email may not have been sent\. Send this link another way\.<\/p>/);
   });
   it('UX-23: when the page announces the failure sentence itself, the box does not repeat it', () => {
     const html = renderToStaticMarkup(<CopyLinkFallback acceptUrl="https://h/invitations/t" expiresAt="2026-11-04T09:00:00.000Z" emailSent={false} noticeShownElsewhere />);
-    expect(html).not.toContain('could not be sent');
+    expect(html).not.toContain('may not have been sent');
     expect(html).toMatch(/<div role="status" class="ui-status"><\/div>/);
   });
   it('UX-23: no link shown and the email failed: the Resend and show link button is rendered', () => {
@@ -168,7 +168,7 @@ describe('S-22 MembersManager', () => {
   });
 
   it('UX-23 (answer Q21): after an invite or a resend whose email failed, the sentence names the link when it is shown, and the button when it is not', () => {
-    const NO_LINK = 'The invitation email could not be sent. Select Send the email again and show the link.';
+    const NO_LINK = 'The invitation email may not have been sent. Select Send the email again and show the link.';
     expect(COPY_LINK_COPY.emailFailedNoLink).toBe(NO_LINK);
     expect(invitedWords({ invitation: pending, acceptUrl: 'https://h/invitations/t', emailSent: false })).toBe(COPY_LINK_COPY.emailFailed);
     expect(invitedWords({ invitation: pending, acceptUrl: null, emailSent: false })).toBe(NO_LINK);

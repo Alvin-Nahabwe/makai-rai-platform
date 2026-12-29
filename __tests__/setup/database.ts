@@ -36,10 +36,15 @@ export async function databaseProblem(url: string, container = process.env.E2E_D
   }
 }
 
+/** The file names of the command line without the line number a name may carry (`some.test.ts:12`), which matches no file. */
+export function filesNamed(patterns: readonly string[] | undefined): string[] | undefined {
+  return patterns?.map((p) => p.replace(/:\d+$/, ''));
+}
+
 export default async function setup(project: TestProject): Promise<void> {
   // The file names given on the command line. Vitest keeps them on a member its types leave out; without it every file counts.
   const { filenamePattern } = project.vitest as unknown as { filenamePattern?: string[] };
-  const { testFiles } = await project.globTestFiles(filenamePattern);
+  const { testFiles } = await project.globTestFiles(filesNamed(filenamePattern));
   if (!testFiles.some((f) => needsDatabase(f))) return;
   const problem = await databaseProblem(String(project.config.env.DATABASE_URL));
   if (problem === null) return;

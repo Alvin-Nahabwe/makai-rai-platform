@@ -367,7 +367,7 @@ describe('S-24, creating and recovering an organisation', () => {
   });
 
   it('UX-23 (answer Q21): on the create screen the email-failed sentence names the link when the link is shown, and the button when it is not', () => {
-    const NO_LINK = 'The invitation email could not be sent. Select Send the email again and show the link.';
+    const NO_LINK = 'The invitation email may not have been sent. Select Send the email again and show the link.';
     expect(COPY_LINK_COPY.emailFailedNoLink).toBe(NO_LINK);
     expect(COPY_LINK_COPY.emailFailedNoLink).toContain(`Select ${COPY_LINK_COPY.resend}.`);   // the button's own words
     // Created, link shown / no link shown.
