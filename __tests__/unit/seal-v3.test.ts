@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { canonicalManifestBytes, fingerprintHex, saltedDigestHex } from '@/lib/integrity/canonical.mjs';
@@ -6,6 +6,8 @@ import {
   FORMAT_V2, FORMAT_V3, checkSealRows, formatHasLines, formatHasParts, manifestFromRows, planFromManifest, trustedManifest,
   type ManifestPlan, type SealSourceRows, type TombstoneRow,
 } from '@/lib/integrity/sealCheck.mjs';
+import { sealFormatFor } from '@/lib/seal/manifest';
+import type { LoadedContent } from '@/types/content';
 import type { SealManifestV3 } from '@/types/seal';
 import { partTextsJson } from '@/lib/decision/partTexts';
 
@@ -138,10 +140,22 @@ describe('the earlier formats beside it', () => {
   });
 });
 
-it('no other file asks for a format by its name, so a later format is not read as an earlier one', () => {
-  const named = ['lib', 'app', 'components', 'scripts'].flatMap((root) => readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((f) => f.isFile() && /\.(ts|tsx|mjs|js)$/.test(f.name)).map((f) => join(f.parentPath, f.name)))
-    .filter((f) => f !== join('lib', 'integrity', 'sealCheck.mjs'))
-    .filter((f) => /[=!]==?\s*(FORMAT_V\d|['"]makrai\.seal\/)|case\s+(FORMAT_V\d|['"]makrai\.seal\/)/.test(readFileSync(f, 'utf8')));
-  expect(named).toEqual([]);
+it('content that asks for parts in any one stage gives the third format, and content that asks for none the second', () => {
+  const content = (...parts: Array<object[] | undefined>) => ({ questions: new Map(parts.map((answerParts, n) => [`Q-${n}`, answerParts === undefined ? {} : { answerParts }])) }) as unknown as LoadedContent;
+  expect(sealFormatFor(content(undefined, undefined))).toBe(FORMAT_V2);
+  expect(sealFormatFor(content([{}], undefined))).toBe(FORMAT_V3);
+  expect(sealFormatFor(content(undefined, [{}]))).toBe(FORMAT_V3);
+});
+
+/** Every line outside the check itself that names a format, and why it may. A reader asks `formatHasLines` or `formatHasParts`. */
+const NAMES_A_FORMAT: Record<string, string> = {
+  'lib/integrity/sealCheck.d.mts': 'the types of the constants',
+  'lib/seal/manifest.ts': 'the one place that chooses the format of a new seal',
+  'types/seal.ts': 'the types of the manifests',
+};
+it('no other file names a format, so a later format is not read as an earlier one', () => {
+  const named = ['lib', 'app', 'components', 'scripts', 'ops', 'prisma', 'e2e', 'types'].filter((root) => existsSync(root)).flatMap((root) => readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile() && /\.(ts|tsx|mts|mjs|js|sh|sql|prisma)$/.test(f.name)).map((f) => join(f.parentPath, f.name)))
+    .filter((f) => f !== join('lib', 'integrity', 'sealCheck.mjs') && /FORMAT_V\d|makrai\.seal\/\d/.test(readFileSync(f, 'utf8')));
+  expect(named.sort()).toEqual(Object.keys(NAMES_A_FORMAT).sort());
 });

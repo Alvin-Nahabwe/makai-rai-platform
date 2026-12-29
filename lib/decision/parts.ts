@@ -48,7 +48,7 @@ export type ParsedParts = { parts: AnswerParts | null } | { errors: FieldError[]
 
 /**
  * The parts of a request against the question. Everything filled that the answer cannot hold is refused by its name and nothing is
- * dropped; an empty part is no part and never an error. `parts` is null where the answer has none.
+ * dropped; an empty text is no text and never an error, and a choice nobody made is not sent at all. `parts` is null where the answer has none.
  */
 export function parseParts(raw: AnswerParts | undefined, q: WithParts, status: StoredDecisionStatus | null): ParsedParts {
   const has = answerHasParts(q, status);
@@ -71,8 +71,8 @@ export function parseParts(raw: AnswerParts | undefined, q: WithParts, status: S
     const part = asked.find((p) => p.id === id && p.type === 'text');
     if (part === undefined) refuse(id, PART_MESSAGES.notAsked(id));
     else if (!shown.includes(part)) refuse(id, PART_MESSAGES.onlyAfterTooLittle(part.label));
-    // Counted as the reason is: in code points, before NFC joins any of them.
-    else if (reasonLength(text) > REASON_MAX) refuse(id, PART_MESSAGES.tooLong(part.label, reasonLength(text)));
+    // Counted as the reason is: as typed, in code points, before NFC joins any of them.
+    else if (reasonLength(typed) > REASON_MAX) refuse(id, PART_MESSAGES.tooLong(part.label, reasonLength(typed)));
     else if (text.includes('\u0000') || LONE_SURROGATE.test(text)) refuse(id, PART_MESSAGES.notStorable(part.label));
     else texts[id] = text.normalize('NFC');
   }

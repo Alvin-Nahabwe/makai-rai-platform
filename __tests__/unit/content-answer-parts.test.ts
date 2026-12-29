@@ -79,7 +79,9 @@ describe('FR-CNT-01: the content check refuses a broken part of an answer', () =
     ['parts in another order', (q) => { q.answerParts.reverse(); }, 'asks for its parts in the order basis, before, threshold, missing, result'],
     ['a line break inside a label', (q) => { part(q, 'basis').label = 'What does\nthis rest on?'; }, 'answerParts.basis: label has a line break'],
     ['two spaces inside a sentence', (q) => { q.heldParts[0].sentence = 'It does  not ask.'; }, 'heldParts.groups: sentence has a line break, a double space'],
-    ['a character with no width', (q) => { part(q, 'result').choices[0].label = 'No\u200b concern'; }, 'label has a line break, a double space or a character that cannot be seen'],
+    ...['\u200b', '\u034f', '\ufe0f', '\u2800', '\u3164', '\u115f'].map((c): [string, (q: Json) => void, string] => [
+      `a character that cannot be seen, U+${c.charCodeAt(0).toString(16)}`, (q) => { part(q, 'result').choices[0].label = `No${c} concern`; }, 'label has a line break, a double space or a character that cannot be seen',
+    ]),
     ['what was missing, shown always', (q) => { delete part(q, 'missing').showsAfter; }, 'answerParts.missing has to show after a result that means too_little'],
     ['another part shown late', (q) => { part(q, 'basis').showsAfter = { part: 'result', meaning: 'too_little' }; }, 'answerParts.basis: only missing has showsAfter'],
     ['a yes or no about a threshold nobody asks for', (q) => { q.answerParts.splice(2, 1); }, 'asks whether the threshold was set before, and not for the threshold'],

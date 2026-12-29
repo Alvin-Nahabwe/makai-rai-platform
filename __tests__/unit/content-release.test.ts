@@ -128,6 +128,13 @@ describe('the content registry migration command', () => {
     expect(before.some((d) => d.endsWith('_content_0_0_1_fixture'))).toBe(false);
   }, 90_000);
 
+  it('NFR-MNT-07: content that asks for parts is refused while the format of its seals may still change', () => {
+    const asks = tempRepo('0.0.5-fixture', { signed: false });
+    const refusal = 'its seals would take the format makrai.seal/3, which is not finished';
+    expect(buildRegistryMigration(asks, '0.0.5-fixture', '29991231000000').problems.join('\n')).toContain(refusal);
+    expect(buildRegistryMigration(tempRepo('0.0.3-fixture', { signed: false }), '0.0.3-fixture', '29991231000000').problems.join('\n')).not.toContain(refusal);
+  });
+
   it('NFR-MNT-07: the command writes the migration and its hash, a second run leaves the file as it is, and a changed content is refused instead of overwritten', () => {
     const root = tempRepo('0.0.1-fixture', { signed: true });
     const first = command(['0.0.1-fixture', '29991231000000', '--root', root]);

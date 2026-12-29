@@ -4,6 +4,9 @@ import { computeVersionBundleHash } from '@/lib/content/bundleHash';
 import { contentMigrationDir, parseContentMigrationDir, renderRegistryMigration } from '@/lib/content/registryMigration';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { validateContentVersion } from '@/lib/content/validate';
+import { buildLoadedContent } from '@/lib/content/loader';
+import { UNFINISHED_SEAL_FORMATS, sealFormatFor } from '@/lib/seal/manifest';
+import type { LoadedContent } from '@/types/content';
 
 /**
  * The registry migration of a content version, computed from a repository's files (NFR-MNT-07, SRS 9.5
@@ -75,6 +78,17 @@ export function buildRegistryMigration(root: string, semver: string, stamp: stri
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') proposalFile = null;
   }
   problems.push(...validateContentVersion(versionDir, { baselineDir: join(/*turbopackIgnore: true*/ root, 'data'), proposalFile, completeness: true }));
+
+  // Read on its own, whatever else is wrong with the version. A version that cannot be read at all is the check's problem above.
+  let content: LoadedContent | null = null;
+  try {
+    content = buildLoadedContent(semver, (file) => readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ versionDir, file)));
+  } catch (e) {
+    if (problems.length === 0) problems.push(`data/content/${semver} cannot be read (${(e as Error).message})`);
+  }
+  if (content !== null && UNFINISHED_SEAL_FORMATS.includes(sealFormatFor(content))) {
+    problems.push(`${semver}: its seals would take the format ${sealFormatFor(content)}, which is not finished (UNFINISHED_SEAL_FORMATS, lib/seal/manifest.ts)`);
+  }
 
   const migrationsDir = join(/*turbopackIgnore: true*/ root, 'prisma', 'migrations');
   let folders: string[] = [];

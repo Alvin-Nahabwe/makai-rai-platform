@@ -95,6 +95,28 @@ describe('deployment.md 12.6, every version of a text', () => {
     expect((await tombstones()).map((t) => [t.targetId, t.field]).sort()).toEqual(ids.slice(0, 2).map((id) => [id, 'partTexts']).sort());
   });
 
+  it('FR-REV-08: one version that cannot be erased leaves every version as it was', async () => {
+    const [a, b] = [await answer(), await answer()];
+    // A text with no salt has no fingerprint to keep, so the function refuses the row.
+    const { id: _id, partCodes: _c, ...rest } = await testDb.decisionVersion.findUniqueOrThrow({ where: { id: b.id } });
+    const broken = await testDb.decisionVersion.create({ data: { ...rest, versionNumber: 9, requestId: randomUUID(), reasonSalt: null } as never });
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'reason', code: 'ER-1', ref: 'INSTR-7' };
+    await expect(testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars))).rejects.toThrow(/salt/);
+    expect(await Promise.all([a.id, b.id, broken.id].map(reasonOf))).not.toContain(null);
+    expect(await tombstones()).toEqual([]);
+  });
+
+  it('FR-REV-08: a version saved while the others are being erased keeps its text, and the second list names it', async () => {
+    const a = await answer();
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'reason', code: 'ER-1', ref: 'INSTR-7' };
+    const late = await testDb.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
+      return answer(); // on another connection, committed before the erasure is
+    }, { timeout: 20_000 });
+    expect(await reasonOf(a.id)).toBeNull();
+    expect((await testDb.$queryRawUnsafe<{ id: string }[]>(fill(LIST_ANSWER, vars))).map((x) => x.id)).toEqual([late.id]);
+  });
+
   it('FR-REV-08 D-580: the finding list names every text on the finding by id; one field of one mitigation is erased in all its versions and nowhere else', async () => {
     const f = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team' });
     const m = { status: 'planned' as const, owner: 'assessor' as const, dueDate: '2027-01-10' as const };

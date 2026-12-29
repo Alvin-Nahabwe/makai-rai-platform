@@ -56,6 +56,13 @@ describe('FR-DEC-02: the columns of the parts of an answer', () => {
   it('texts without a set of codes are refused', async () => {
     await expect(insert(', "partTexts"', `, '{"missing":"x"}'`)).rejects.toMatchObject({ code: '23514', constraint: 'decision_versions_partTexts_check' });
   });
+  it('the exception for an erasure covers a text with its salt and nothing beside them, whatever the operator role may update', async () => {
+    const erase = (more: string) => insert(', "partCodes", "partTexts", "withdrawalCode"', `, '{}', '{"missing":"x"}', 'entered_in_error'`,
+      `GRANT UPDATE ON decision_versions TO makrai_operator_fn; SELECT set_config('app.current_org_id', 'ap_o', true); SET LOCAL ROLE makrai_operator_fn;
+       UPDATE decision_versions SET "partTexts" = NULL, "partTextsSalt" = NULL${more} WHERE id = 'ap_d'; RESET ROLE`);
+    expect(await erase('')).toEqual({ partCodes: {}, partTexts: null, salt: null });
+    for (const more of [`, "withdrawalCode" = NULL`, `, "partCodes" = NULL`, `, "status" = NULL`, `, "reason" = 'other'`]) await expect(erase(more), more).rejects.toThrow(/append-only/);
+  });
   it('the application can write them and never change them', async () => {
     expect(await insert(', "partCodes"', `, '{"result":"none"}'`, undefined, 'makrai_app')).toMatchObject({ partCodes: { result: 'none' } });
     await expect(insert('', '', `UPDATE decision_versions SET "partCodes" = '{}' WHERE id = 'ap_d'`, 'makrai_app')).rejects.toMatchObject({ code: '42501' });

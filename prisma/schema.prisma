@@ -849,7 +849,7 @@ model Seal {
   stageReviewId    String
   stageReview      StageReview      @relation(fields: [orgId, stageReviewId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   sealNumber       Int
-  /// 'makrai.seal/1' (seals made before the findings release) or 'makrai.seal/2'.
+  /// The manifest's format, one of those lib/integrity/sealCheck.mjs reads.
   format           String
   contentVersionId String
   contentVersion   FrameworkVersion @relation(fields: [contentVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)

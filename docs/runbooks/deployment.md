@@ -3411,7 +3411,8 @@ SQL
 No line means that an id or the field was mistyped, or that nothing is left to erase: read them again.
 Compare the versions with the instruction before going on, because an erasure cannot be undone. If it
 covers only some of them, erase each with the single call above, with its row id. If it covers all,
-erase them together. It prints the same lines, one for each version it erased:
+erase them together. It prints the same lines, one for each version it erased. If it prints no line,
+nothing was erased: stop, and make the list again.
 
 ```bash
 $C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD" -v "ref=$REF" -v "code=$CODE" <<'SQL'
@@ -3481,6 +3482,9 @@ No call reaches these, so name them to the owner before confirming:
   complete: it needs a change to the platform (D-583).
 - Copies that people downloaded or passed on. Ask the owner to tell everyone who received one that the
   text was erased or corrected. The platform does not know who they are.
+- A download that a member began and did not receive whole. The server keeps the file in its temporary
+  folder for up to six hours. After a restart in that time, it stays until the first download that is
+  made more than 24 hours after it was written.
 - Unsaved text in a member's browser. It is offered again for 7 days and could be saved as a new
   version, so run the list again after 7 days.
 

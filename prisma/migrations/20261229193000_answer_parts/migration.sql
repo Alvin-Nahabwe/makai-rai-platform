@@ -20,3 +20,5 @@ ALTER TABLE "decision_versions"
     CHECK (jsonb_typeof("partCodes") = 'object' AND NOT jsonb_path_exists("partCodes", 'strict $.* ? (@.type() != "string")', '{}', true)),
   -- An answer without a set of codes has no parts, so it has no texts. NULL codes with NULL texts is every other answer.
   ADD CONSTRAINT "decision_versions_partTexts_check" CHECK ("partTexts" IS NULL OR "partCodes" IS NOT NULL);
+
+RESET lock_timeout;

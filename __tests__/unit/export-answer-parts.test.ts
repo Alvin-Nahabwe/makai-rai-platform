@@ -28,5 +28,6 @@ describe('exportAnswerParts', () => {
     ['a code of a part its version does not ask for', row({ basis: 'record' }), q],
     ['a text of a part that was not asked', row({ result: 'concern' }, '{"missing":"x"}'), q],
     ['parts under "Not yet"', row({ result: 'concern' }, null, 'not_yet'), q],
+    ['no set at all where its question asked for parts', row(null), q],
   ])('%s is a fault, named with the version and never left out', (_what, r, question) => { expect(() => exportAnswerParts(r, question)).toThrow(/^export: decision version v1/); });
 });

@@ -21,8 +21,8 @@ const PART_IDS = Object.keys(TYPE_OF) as PartId[];
 export const PART_FIELDS = Object.keys({ id: 1, type: 1, label: 1, hint: 1, readingLabel: 1, choices: 1, showsAfter: 1 } satisfies Record<keyof AnswerPart, 1>);
 export const CHOICE_FIELDS = Object.keys({ code: 1, label: 1, sentence: 1, help: 1, meaning: 1 } satisfies Record<keyof PartChoice, 1>);
 export const HELD_FIELDS = Object.keys({ part: 1, sentence: 1 } satisfies Record<keyof HeldPart, 1>);
-/** What a signer cannot see on the sheet: a line break, a tab, two spaces, a character with no width. */
-const UNSEEN = /[^\S ]|\p{C}| {2}/u;
+/** What a signer cannot see on the sheet: a line break, a tab, two spaces, a character with no width or no ink (U+2800 is an empty Braille cell). */
+const UNSEEN = /[^\S ]|\p{C}|\p{Default_Ignorable_Code_Point}|\u2800| {2}/u;
 const MEANINGS: readonly ResultMeaning[] = ['none', 'fixed', 'concern', 'too_little'];
 /** A code is stored, sealed and exported, so it is plain and never a label. */
 const CODE_RE = /^[a-z][a-z0-9_]{0,39}$/;

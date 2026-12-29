@@ -58,6 +58,7 @@ describe('FR-DEC-01: the parts of a request', () => {
     ['a code of another question', { codes: { result: 'fixed' }, texts: {} }, 'parts.result', /What did the comparison show\?/],
     ['what was missing, without that result', { codes: { result: 'concern' }, texts: { missing: 'only 3' } }, 'parts.missing', /What was missing for a firm answer\?/],
     ['4,001 characters', { codes: {}, texts: { threshold: 'é'.repeat(4001) } }, 'parts.threshold', /4,001 characters\. The limit is 4,000\./],
+    ['4,000 characters and a line break, as the reason counts them', { codes: {}, texts: { threshold: `${'a'.repeat(4000)}\n` } }, 'parts.threshold', /4,001 characters\. The limit is 4,000\./],
     ['a character that cannot be stored', { codes: {}, texts: { threshold: 'a\u0000b' } }, 'parts.threshold', /cannot be stored/],
     ['half an emoji', { codes: {}, texts: { threshold: 'a\ud83d' } }, 'parts.threshold', /cannot be stored/],
   ])('%s is refused by name', (_what, raw, field, message) => {

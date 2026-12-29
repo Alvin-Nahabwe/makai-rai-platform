@@ -8,7 +8,7 @@ export type ExportedParts = Record<string, { code: string; label: string } | str
 /**
  * The team export's `parts` for one decision version, read against the question in the content version the answer was saved under.
  * A part that was not asked is absent, and `parts` is null when nothing was: a withdrawal, "Not yet", a question that has none. A
- * stored part that the question did not ask for, or a code it does not list, is a fault and is named, never left out.
+ * stored part that the question did not ask for, a code it does not list, or no set where the question asked is a fault and is named, never left out.
  */
 export function exportAnswerParts(
   v: { id: string; status: string | null; partCodes: PartCodes | null; partTexts: string | null }, question: Pick<ContentQuestion, 'answerParts'> | undefined,
@@ -20,8 +20,9 @@ export function exportAnswerParts(
     if (stored !== null) throw fault('has parts, and its question asked for none');
     return null;
   }
-  const codes: Readonly<Record<string, string>> = stored?.codes ?? {};
-  const texts: Readonly<Record<string, string>> = stored?.texts ?? {};
+  if (stored === null) throw fault('has no set of parts, and its question asked for them');
+  const codes: Readonly<Record<string, string>> = stored.codes;
+  const texts: Readonly<Record<string, string>> = stored.texts;
   const out: ExportedParts = {};
   for (const p of partsFor(question, status, codes)) {
     const code = codes[p.id];

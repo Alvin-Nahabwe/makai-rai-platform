@@ -59,7 +59,7 @@ export interface SealedFinding {
   finding: FindingView; mitigations: MitigationVersionView[]; acceptedRisk: AcceptedRiskView | null; events: FindingEventView[];
 }
 /**
- * One line of an area finding as a `/2` seal holds it: its raising version, and its
+ * One line of an area finding as a seal holds it, from `/2` on: its raising version, and its
  * status and answer at sealing, derived from the rows the seal names. `answer` is the sealed version's label in the words of the
  * content it was saved under; null for a withdrawn question or one the gate left out.
  */
@@ -89,7 +89,7 @@ export interface SnapshotStage {
   /** Questions the seal records as not applicable because of the gate answer (manifest entries `derived: not_applicable_gate`): question id -> the gate's decision version id. */
   derived: ReadonlyMap<string, string>;
   findings: readonly SealedFinding[];               // every finding of the manifest, its current mitigation versions and accepted risk
-  /** `/2`: every line of the manifest (none in `/1`), by line id. */
+  /** Every line of the manifest (none in `/1`), by line id. */
   lines: readonly SealedLine[];
 }
 export type SealedStage = SnapshotStage & { seal: StageSeal };
@@ -551,7 +551,7 @@ function areaText(snap: DocumentSnapshot, id: string | null, sealed: SnapshotSta
 /**
  * The content a sealed stage was sealed on (its manifest names the version), or null when this deployment does not list it. Only a
  * `/1` seal may name a version that is not listed and still print (its layout predates area findings; the decision and finding
- * words fall back as `sealedQuestionWords` says): a `/2` seal's placement, tiers and area names come from its own version only,
+ * words fall back as `sealedQuestionWords` says): from `/2` on, a seal's placement, tiers and area names come from its own version only,
  * so an unlisted one is thrown on. A snapshot built by hand may name none (null).
  */
 function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
@@ -569,8 +569,8 @@ function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
  * The content a document takes a stage's area and control names from before the running content: a sealed stage's own version
  * (`sealContentOf`), so two documents made from one seal carry the same names whenever they are made; null for a draft, which follows
  * the screens and reads the running content. The running name is still printed, with nothing to mark it, for a `/1` seal on a version
- * this deployment does not list, and for a control, or an area under a `/1` seal, that the seal's version does not hold (an area a
- * `/2` seal's version does not hold: `riskAreaLine`).
+ * this deployment does not list, and for a control, or an area under a `/1` seal, that the seal's version does not hold (an area that
+ * the version of a seal from `/2` on does not hold: `riskAreaLine`).
  */
 function namingContent(sealed: SnapshotStage, snap: DocumentSnapshot): LoadedContent | null {
   switch (snap.provenance.kind) {
@@ -671,8 +671,8 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
 }
 
 /**
- * "Risk area:" of a finding. An area finding: its name as its title gives it (`areaFindingText`). In a sealed `/2`
- * document: the seal's own content; an area it no longer holds is named from the newest listed content holding it, marked
+ * "Risk area:" of a finding. An area finding: its name as its title gives it (`areaFindingText`). In a document
+ * from a seal of `/2` or later: the seal's own content; an area it no longer holds is named from the newest listed content holding it, marked
  * retired; one no listed content names is FindingIntegrityError. Otherwise (a `/1` seal, a draft): `areaText`.
  */
 function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot): string {
@@ -1248,7 +1248,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const linesOf = (finding: SealedFinding['finding']): ShownLine[] => {
     if (finding.source !== 'area') return [];
     const own = s.lines.filter((l) => l.areaFindingId === finding.id);
-    // A sealed `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its
+    // From `/2` on, a sealed manifest holds every line of every sealed area finding, and the raising write inserts the finding with its
     // first line: in a seal, an area finding with none is a fault, never "no open line". A `/1` seal holds
     // no line. A draft drops the lines of questions running content no longer holds (`readDraftRecord`), so there it is not one.
     if (own.length === 0 && snap.provenance.kind === 'sealed' && formatHasLines(s.manifest.format)) {
