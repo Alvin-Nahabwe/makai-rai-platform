@@ -1012,10 +1012,10 @@ describe('no product claims', () => {
     const src = mkdtempSync(join(tmpdir(), 'claims-names-'));
     try {
       mkdirSync(join(src, 'app'));
-      writeFileSync(join(src, 'app', 'p.tsx'), 'export default function P() { return <main><p>Reproducibility Failure</p><p>Builds that fail</p></main>; }\n');
-      expect(SOURCE_FRAMEWORK_NAMES).toContain('Reproducibility Failure');
+      writeFileSync(join(src, 'app', 'p.tsx'), 'export default function P() { return <main><p>Data Quality & Representativeness Audit</p><p>Builds that fail</p></main>; }\n');
+      expect(SOURCE_FRAMEWORK_NAMES).toContain('Data Quality & Representativeness Audit');
       expect(sourceClaims([join(src, 'app')], []).hits.map((h) => h.text)).toEqual(['Builds that fail']);
-      expect(sourceClaims([join(src, 'app')], [], []).hits.map((h) => h.text)).toEqual(['Reproducibility Failure', 'Builds that fail']);
+      expect(sourceClaims([join(src, 'app')], [], []).hits.map((h) => h.text)).toEqual(['Data Quality & Representativeness Audit', 'Builds that fail']);
     } finally {
       rmSync(src, { recursive: true, force: true });
     }

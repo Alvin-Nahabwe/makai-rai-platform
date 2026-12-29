@@ -6,7 +6,7 @@ import { MANIFEST_PATH, adminSeat, type FixtureManifest } from './fixtures/manif
 import { failOnDialog } from './helpers/dialogs';
 import { expectNoScoreShapes } from './helpers/noScore';
 import { NEVER_WORDS, STATUS_LABEL } from '../lib/claims/pattern';
-import { claimsOutsideNames, claimsOutsideNamesJoined, readFrameworkNames } from '../__tests__/helpers/frameworkNames';
+import { claimsOutsideNames, claimsOutsideNamesJoined, readListedFrameworkNames } from '../__tests__/helpers/frameworkNames';
 import { allowListedQuestionTexts, cleanText } from '../__tests__/helpers/contentQuestions';
 import { abortPendingBackgroundRequests, assertNoStalePendingTargets } from './helpers/pendingLinks';
 import { reachablePages } from './helpers/reachablePages';
@@ -233,14 +233,14 @@ async function readWords(page: Page, who: string, pathname = ''): Promise<Words>
 }
 
 /**
- * The framework's own area and control names, read from the running version's assessmentAreas.json in data/content
- * when the spec loads. A name
+ * The framework's own area and control names, read from the assessmentAreas.json of every version data/content lists
+ * when the spec loads: the fixture the server serves keeps names that a newer version has changed. A name
  * such as "Reproducibility Failure" is framework source text, so where it appears verbatim within one text node it is
  * not a claim; a match not wholly inside a name still is, and a name holding a claim word that is not one of the
- * reviewed three is not exempt (`REVIEWED_CLAIM_NAMES`). The same rule as the source and content lint
+ * reviewed three is not exempt (`REVIEWED_CLAIM_NAMES`). The same rule for a name as the source and content lint
  * (`__tests__/helpers/frameworkNames.ts`).
  */
-const FRAMEWORK_NAMES: readonly string[] = readFrameworkNames();
+const FRAMEWORK_NAMES: readonly string[] = readListedFrameworkNames();
 const claimsOf = (text: string) => claimsOutsideNames(text, FRAMEWORK_NAMES);
 
 /**
