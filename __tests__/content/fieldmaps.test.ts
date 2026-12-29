@@ -61,6 +61,7 @@ const RULED_LABELS: Array<{ documentType: DocumentType; fieldId: string; in: 'ba
   { documentType: 'data_card', fieldId: 'DC-09', in: 'final', from: 'Missing data: extent and patterns',
     label: 'What is known about missing data? Which data quality checks does the team report?' },
   { documentType: 'data_card', fieldId: 'DC-14', in: 'final', from: 'Geographic coverage', label: "The project's country, and the places the data covers" },
+  { documentType: 'data_card', fieldId: 'DC-16', in: 'final', from: 'Informed consent: was consent obtained? How?', label: 'Informed consent or a recorded waiver' },
   { documentType: 'data_card', fieldId: 'DC-20', in: 'final', from: 'What quality checks were applied to labels?',
     label: 'What quality checks were applied to labels? Which bias types does the team report assessing?' },
   { documentType: 'data_card', fieldId: 'DC-21', in: 'final', from: 'Intended uses', label: "What problem is the project's system meant to solve?" },

@@ -144,7 +144,7 @@
     },
     {
       "fieldId": "DC-16",
-      "label": "Informed consent: was consent obtained? How?",
+      "label": "Informed consent or a recorded waiver",
       "section": "Collection process",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-GATE-SENSITIVE", "parts": ["scope"]},
