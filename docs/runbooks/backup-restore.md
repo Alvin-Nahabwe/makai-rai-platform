@@ -420,7 +420,8 @@ The log says less than the database did, and four things follow:
 - Somebody who tried to delete their account and was refused, because an organisation would have been left with
   no owner, may already have left their other organisations. No log line says so.
 - It does not say who the platform administrator is. If the role was handed over since the backup, tell the
-  platform owner, have the handover repeated before 4.5, and then run 4.4c again.
+  platform owner, have the handover repeated before 4.5, and then run 4.4c again. These runbooks have no steps
+  for a handover: the platform owner says who does it and how.
 
 After 4.6, ask the owners of each organisation to check their list of members.
 
@@ -692,9 +693,10 @@ rm /srv/makrai/erasures-before-restore.csv
 ### 4.4c Take away the access that was taken away before
 
 If there is no list, because the server was lost and you restored the newest backup or because the log gave
-none, run only this before 4.5 and go on to 4.5a. It ends every session, so everybody has to sign in again.
-Without it, a session that was ended since the backup, by a new password for example, could work again for up to
-7 days:
+none, run only this before 4.5 and go on to 4.5a. It ends every session, so everybody has to sign in again,
+and it closes every open password reset link. Without it, a session that was ended since the backup, by a new
+password for example, could work again for up to 7 days, and an old reset link from the backup could still set a
+password:
 
 ```bash
 cd /srv/makrai/app
