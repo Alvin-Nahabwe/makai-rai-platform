@@ -4,7 +4,7 @@ import { canonicalJson } from '../integrity/canonical.mjs';
 import { AppError, ValidationFailed } from '../http/errors';
 import { HTTP_COPY } from '../http/copy';
 import type { WriteOutcome } from '../../types/record';
-import { isDatabaseUnavailable } from './pgErrors';
+import { isConnectionLost, isDatabaseUnavailable } from './pgErrors';
 import { withOrg, type OrgContext, type TenantTx } from './tenant';
 
 /**
@@ -115,7 +115,8 @@ export async function idempotentWrite<T>(ctx: OrgContext, a: NormalArgs<T> | Rec
  * a base version that moved). 5.3 item 4 names the unique violation, the usual way a concurrent
  * copy fails; the look-again also covers a copy whose own state check fails because the first
  * copy committed between this copy's lookup and its write (a base version that "moved" to this
- * same request's row), which must replay too. An unreachable database is rethrown at once.
+ * same request's row), which must replay too. An unreachable database is rethrown at once. A connection lost while the write
+ * was under way is looked up again: the commit may have landed before the connection went.
  */
 async function recordWrite<T>(ctx: OrgContext, a: NormalArgs<T>): Promise<WriteOutcome<T>> {
   if (!Object.hasOwn(ENTERED_BY, a.table)) throw new TypeError(`idempotentWrite: ${String(a.table)} is not a retry-keyed table`);
@@ -149,7 +150,7 @@ async function recordWrite<T>(ctx: OrgContext, a: NormalArgs<T>): Promise<WriteO
   try {
     return await withOrg(ctx, async (tx) => (await replayIfSeen(tx)) ?? writeOnce(tx), options);
   } catch (e) {
-    if (isDatabaseUnavailable(e)) throw e;
+    if (isDatabaseUnavailable(e) && !isConnectionLost(e)) throw e;
     const again = await withOrg(ctx, replayIfSeen, options);
     if (again === null) throw e;
     return again;

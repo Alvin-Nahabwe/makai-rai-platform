@@ -4,7 +4,7 @@ import { UnauthenticatedError, PasswordChangeRequiredError } from '@/lib/auth/id
 import { AppError } from '@/lib/http/errors';
 import { API_COPY } from '@/lib/http/api/copy';
 import type { ApiErrorBody } from '@/types/api';
-import { isDatabaseUnavailable } from '@/lib/data/pgErrors';
+import { databaseLossCause, isDatabaseUnavailable } from '@/lib/data/pgErrors';
 import { redactEmails } from '@/lib/redact';
 // A V8 stack frame and a plain class name, shared with the PDF render worker and its pool, which read stacks too.
 import { CLASS_NAME, FRAME } from '@/lib/http/stackFrames.mjs';
@@ -48,13 +48,14 @@ function isObject(v: unknown): v is Record<string, unknown> {
 const isOneOf = (list: readonly string[], v: unknown): v is string => typeof v === 'string' && list.includes(v);
 
 /**
- * Which of the thirteen fixed names `isDatabaseUnavailable` matched, for the log line of a 503: the Prisma
+ * Which of the fixed names `isDatabaseUnavailable` matched, for the log line of a 503: the Prisma
  * code, else the adapter's kind, else, for a raw Node socket error, the errno code. Never the error's message,
  * which names the database host and port. Called only for an error that function has accepted.
  *
  * The errno code is the error's own `code`; a refused connection to a host with two addresses is an
  * `AggregateError` that may carry no code of its own, and then the code of its first `errors[]` entry decides.
- * `undefined` when none of the thirteen is found, and the line then has no cause.
+ * A connection lost in use, or a pool with none to give, is named by `databaseLossCause`. `undefined` when no name is
+ * found, and the line then has no cause.
  */
 function unavailableCause(e: unknown): string | undefined {
   if (!isObject(e)) return undefined;
@@ -66,7 +67,7 @@ function unavailableCause(e: unknown): string | undefined {
   if (isOneOf(UNAVAILABLE_ERRNO_CODES, e.code)) return e.code;
   const first = Array.isArray(e.errors) ? e.errors[0] : undefined;
   if (isObject(first) && isOneOf(UNAVAILABLE_ERRNO_CODES, first.code)) return first.code;
-  return undefined;
+  return databaseLossCause(e) ?? undefined;
 }
 
 /**
@@ -126,7 +127,7 @@ export function toResponse(e: unknown): NextResponse {
   }
   if (isDatabaseUnavailable(e)) {
     // A fixed body: the adapter's own message names the database host and port. The log line names which kind of
-    // outage it was (one of thirteen fixed names), so a pool exhaustion can be told from a refused connection.
+    // outage it was (one of the fixed names), so a pool exhaustion can be told from a refused connection.
     const reference = stampReference(e);
     logRequestFailure({ reference, status: 503, code: 'database_unavailable', cause: unavailableCause(e) });
     return NextResponse.json(

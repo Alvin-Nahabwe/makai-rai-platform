@@ -72,10 +72,50 @@ function hasNetworkCode(v: unknown): boolean {
   return isObject(v) && typeof v.code === 'string' && NETWORK_CODES.has(v.code);
 }
 
+/** The fixed words `databaseLossCause` gives, for the log line of a 503. */
+export const DATABASE_LOSS_CAUSES = ['server_stopping', 'connection_lost', 'no_free_connection'] as const;
+export type DatabaseLossCause = (typeof DATABASE_LOSS_CAUSES)[number];
+
+/** The driver's own errors, which carry no code: matched whole, so a sentence that only contains the words is not one. */
+const DRIVER_MESSAGES: ReadonlyMap<string, DatabaseLossCause> = new Map([
+  ['Connection terminated unexpectedly', 'connection_lost'],
+  ['Client has encountered a connection error and is not queryable', 'connection_lost'],
+  ['Connection terminated due to connection timeout', 'no_free_connection'],
+  ['timeout exceeded when trying to connect', 'no_free_connection'],
+]);
+/** Prisma's P2028 also covers a transaction that ran past its own time limit, which is not an outage. */
+const NO_TRANSACTION_STARTED = 'Unable to start a transaction in the given time';
+
+/**
+ * How a server that was there went away, or had no connection to give, or null. The server ends a connection with
+ * SQLSTATE 57P01 or 57P02 when it stops, and refuses one with 57P03 while it starts; 08000 to 08007 are a broken connection
+ * (08P01 is not: it says that a message broke the protocol, which is a fault). A server that dies without a word leaves only
+ * the driver's own error.
+ */
+export function databaseLossCause(e: unknown): DatabaseLossCause | null {
+  if (!(e instanceof Error)) return null;
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2028') {
+    return e.message.includes(NO_TRANSACTION_STARTED) ? 'no_free_connection' : null;
+  }
+  const cause = adapterCause(e) ?? (e.name === 'DriverAdapterError' && isObject(e.cause) ? (e.cause as AdapterCause) : null);
+  const state = cause?.originalCode;
+  if (typeof state === 'string') {
+    if (/^57P0[123]$/.test(state)) return 'server_stopping';
+    if (/^080\d{2}$/.test(state)) return 'connection_lost';
+  }
+  return DRIVER_MESSAGES.get(e.message) ?? null;
+}
+
+/** The connection went while work was under way, so what the last statement did is not known. */
+export function isConnectionLost(e: unknown): boolean {
+  const cause = databaseLossCause(e);
+  return cause === 'server_stopping' || cause === 'connection_lost';
+}
+
 /**
  * The database cannot be reached, or dropped the connection: the caller answers 503.
  *
- * Three shapes reach a caller, and each is read here:
+ * Four shapes reach a caller, and each is read here:
  *  - a `PrismaClientKnownRequestError` with a connection code (P1001, P1002, P1008, P1017), or an
  *    adapter cause of an unreachable kind (the model API and raw queries), or the Node socket code
  *    itself as its own `code` with no adapter cause (CI run 41117906312: `prisma.user.findUnique()`
@@ -84,11 +124,13 @@ function hasNetworkCode(v: unknown): boolean {
  *    `@prisma/driver-adapter-utils` does (it is not a direct dependency);
  *  - a raw Node socket error: a refused connection to a host that resolves to two addresses is an
  *    `AggregateError` with an own `code: 'ECONNREFUSED'` and the per-address errors in `errors`, so
- *    the own code decides, else every one of a non-empty `errors` must carry a network code.
+ *    the own code decides, else every one of a non-empty `errors` must carry a network code;
+ *  - a connection that was lost while in use, or a pool with none to give (`databaseLossCause`).
  *
  * Any Node socket error that reaches this function reads as an outage, not only the database's.
  */
 export function isDatabaseUnavailable(e: unknown): boolean {
+  if (databaseLossCause(e) !== null) return true;
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
     return UNAVAILABLE_CODES.has(e.code) || NETWORK_CODES.has(e.code) || isUnavailableKind(adapterCause(e)?.kind);
   }
