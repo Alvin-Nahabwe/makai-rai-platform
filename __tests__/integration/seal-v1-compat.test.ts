@@ -77,7 +77,7 @@ const CHANGED_SINCE: readonly ChangedField[] = [
   { output: 1, fieldId: 'DC-03', label: 'Project funding, and who paid for the dataset' },
   { output: 1, fieldId: 'DC-09', label: 'What is known about missing data? Which data quality checks does the team report?' },
   { output: 1, fieldId: 'DC-14', label: "The project's country, and the places the data covers" },
-  // DC-16 and DC-26 took new labels on 29 December 2026, after the legal reader's reply.
+  // DC-16 names a waiver beside consent, and DC-26 covers sharing, storing and keeping, not access alone.
   { output: 1, fieldId: 'DC-16', label: 'Informed consent or a recorded waiver' },
   // DC-19 has one source left, so its gap is the empty field itself; the document prints "Not recorded" either way.
   { output: 1, fieldId: 'DC-19', text: null },
@@ -135,7 +135,7 @@ const PLAN_SECTIONS: ReadonlyArray<{ was: string; is: string; fieldIds: readonly
   { was: 'Remaining risks: open findings and accepted risks', is: 'Open findings and accepted risks', fieldIds: ['MP-03', 'MP-04', 'MP-06'] },
   { was: 'Findings closed by a mitigation', is: 'Findings closed by a mitigation or a changed decision', fieldIds: ['MP-05'] },
   { was: 'Gaps the reader should know about', is: 'Questions left unanswered or recorded as not applicable', fieldIds: ['MP-07', 'MP-08'] },
-  // This name and the cards' below: the owner's answer of 29 December 2026 on the lines documents print.
+  // "Sign-off" could read as an approval of the content; the same holds for the cards' section below.
   { was: 'Notes and sign-off', is: 'Notes and stage seal', fieldIds: ['MP-09', 'MP-10'] },
 ];
 const CHANGED_SECTIONS: Readonly<Record<Seal1Output['documentType'], typeof PLAN_SECTIONS>> = {
