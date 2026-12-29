@@ -29,6 +29,7 @@ export const GUIDANCE_COPY = Object.freeze({
         ' AI, such as chatbots or systems that write text or make images. If your system is generative, a record here does not cover its main risks.',
       ] as const),
       bias: 'The questions look at bias in the data and the model: who is in the data, how labels were made, and whether errors fall more on some groups. They also ask which groups the system affects and which perspectives the problem needs. They do not ask who chose the problem or whose priorities set its goal. Your team may need to answer those questions in another place.',
+      noQuestion: 'Four subjects have no question of their own: children, data sovereignty (who has the final say over data, and where it is kept), AI systems bought from a supplier, and African languages. Some questions ask about languages in general and about where data is stored. If one of these subjects matters for your system, your team needs to look at it in another place too.',
       standards: Object.freeze({
         label: 'Standards.',
         text: 'Using this framework does not mean your organisation meets ISO/IEC 42001. Some controls mention articles of the EU AI Act for reference. This does not mean the Act applies to your system.',

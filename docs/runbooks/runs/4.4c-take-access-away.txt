@@ -1,8 +1,8 @@
-Command block: 722b69b3e8308017
+Command block: f08eca720f7bd3f5
 Runbook: docs/runbooks/backup-restore.md
 Run on: 2026-12-29 (UTC)
 Where: build machine
-Input: made-up accounts in a test database, by the test of these commands: /srv/makrai was a folder of its own, and a stand-in named docker sent the container name of the runbook to the test database. The backup was from before two people and the platform administrator changed or reset their password, and nobody lost access after it
+Input: made-up accounts in a test database, set up as __tests__/integration/runbook-access-after-restore.test.ts does, in a run made for this record. /srv/makrai was a folder of its own, whose owner is shown as operator, and a stand-in named docker sent the container name of the runbook to the test database. The backup was from before two people and the platform administrator changed or reset their password, and nobody lost access after it
 Exit: 0
 Command:
 cd /srv/makrai/app
@@ -39,6 +39,7 @@ update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Delet
   "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
 update users u set "passwordHash" = '!', "updatedAt" = now() at time zone 'UTC' from stale s where u."id" = s.id and s.role <> 'admin';
 update users set "sessionEpoch" = "sessionEpoch" + 1000;
+update password_reset_tokens set "voidedAt" = now() where "usedAt" is null and "voidedAt" is null;
 
 create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
   join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId"
@@ -67,7 +68,8 @@ select 'no active owner', o.org from ownerless o where not exists (select 1 from
 select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
   where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
 select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
-select 'administrator password', id from stale where role = 'admin';
+select 'administrator password', u."id" from users u where u."role" = 'admin' and u."isActive" and (u."passwordHash" = '!' or u."id" in (select id from stale));
+select 'passwords not checked' where not exists (select 1 from listed where kind in ('password', 'from_log'));
 SQL
 } | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
 Output:
@@ -79,4 +81,4 @@ roles lowered again|0
 owners put back|0
 invitations closed again|0
 passwords blocked|2
-administrator password|7666b017-1450-46c2-9e7d-799bf9608a9d
+administrator password|e1d0cf39-da31-4eee-8b6f-f71d319052af

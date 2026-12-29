@@ -2014,7 +2014,8 @@ taken is lost for good**. Do 9.2 first, so that the checkout and `.env` are PREV
    $C pull migrator                                                            # not for makrai-migrator:rollback
    ```
 
-4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Its 4.1a saves the list of
+4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Read it as it is in the release
+   you are leaving: 9.2 has put PREV's copy on the host, which may lack a step. Its 4.1a saves the list of
    erasures before the database is dropped, its 4.4 then runs PREV's migrator against the
    restored database, and its 4.4b repeats the erasures that BACKUP does not have. Its 4.1b and 4.4c do
    the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken, and

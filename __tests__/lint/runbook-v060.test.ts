@@ -544,7 +544,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     const s = section('### 12.6').replace(/\s+/g, ' ');
     expect(s).toContain('privacy@makrai.org');
     expect(s).toMatch(/pass it on to that organisation's owners the same day/i);
-    // The person's own account, an invitation's address and the name of a person or organisation are MAK-AI's to answer (notice 9.3 to 9.5).
+    // The person's own account, an invitation's address and the name of an organisation are MAK-AI's to answer (notice 9.3 to 9.5).
     expect(s).toMatch(/account name or email address, their address in an invitation, or the name of an organisation is MAK-AI's to answer/);
     expect(s).toMatch(/Answer it, and do not use the steps below/);
     expect(s.indexOf("is MAK-AI's to answer")).toBeLessThan(s.indexOf('That is not an instruction'));

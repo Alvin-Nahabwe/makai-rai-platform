@@ -200,6 +200,8 @@ describe('S-26 framework page', () => {
     const [a, b, c, d, e] = F.scope.predictive;
     expect(scope).toContain(`<p>${escape(a)}<strong>${b}</strong>${escape(c)}<strong>${d}</strong>${escape(e)}</p>`);
     expect(scope).toContain(`<p>${escape(F.scope.bias)}</p>`);
+    for (const subject of ['children', 'data sovereignty', 'bought from a supplier', 'African languages']) expect(scope).toContain(subject);
+    expect(scope).toContain(`<p>${escape(F.scope.noQuestion)}</p>`);
     for (const { label, text } of [F.scope.standards, F.scope.principles]) expect(scope).toContain(`<p><strong>${label}</strong> ${escape(text)}</p>`);
     expect(scope).not.toMatch(/21|ADR|assessment areas/);
     const withExamples = [...runningContent().areas.values()].find((x) => x.context);

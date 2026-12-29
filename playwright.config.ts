@@ -44,6 +44,8 @@ export default defineConfig({
     // The failed attempt's trace, not the retry's: with --fail-on-flaky-tests a flake's retry passes, and its trace shows
     // nothing of the failure. Every test's first run is recorded and kept only if it failed;
     // retries are not traced.
+    // CI's report is public for 7 days, with the pages and links of a failed test. Never point these tests at a system that
+    // holds real people's data.
     trace: 'retain-on-first-failure',
     ...channel,
   },
