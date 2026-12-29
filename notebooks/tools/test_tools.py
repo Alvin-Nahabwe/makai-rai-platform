@@ -747,10 +747,45 @@ class SmallCountsTest(unittest.TestCase):
             saved = space["metrics_to_save"](table, smallest, outcomes)
             self.assertEqual(saved.index.tolist(), kept)
             self.assertEqual(saved.loc["c", "count"], "1205")
-        # b has 9 false positives: the two rates that rest on them are left out, and only those.
-        self.assertEqual([c for c in saved.columns if pd.isna(saved.loc["b", c])], ["false positive rate", "precision"])
+        # b has 9 false positives. Any one of the four outcome rates beside the other two would give them back, so all four go.
+        self.assertEqual([c for c in saved.columns if pd.isna(saved.loc["b", c])],
+                         ["true positive rate", "false positive rate", "false negative rate", "precision"])
         self.assertFalse(saved.loc["c"].isna().any())
         self.assertAlmostEqual(saved.loc["c", "accuracy"], 0.83)
+
+    def test_c13_gaps(self):
+        import pandas as pd
+        space = self.names_of("C-13", "gaps_to_save", "intervals_to_save", "METRIC_OF_GAP", "one_left_out")
+        index = pd.MultiIndex.from_tuples([("sex", "a"), ("sex", "b"), ("race", "c"), ("race", "d"), ("race", "e")], names=["grouping", "group"])
+        nan = float("nan")
+        # One group of sex has no true positive rate, and two of race; one of race has no selection rate.
+        saved_metrics = pd.DataFrame({"selection rate": [0.1, 0.2, 0.1, 0.2, nan], "true positive rate": [nan, 0.6, nan, nan, 0.5],
+                                      "false positive rate": [0.1, 0.1, 0.1, 0.1, 0.1]}, index=index)
+        gaps = pd.DataFrame({"groups compared": [2, 3], "demographic parity difference": 0.123, "demographic parity ratio": 0.5,
+                             "equal opportunity difference": 0.3, "equalized odds difference": 0.3}, index=pd.Index(["sex", "race"], name="grouping"))
+        saved = space["gaps_to_save"](gaps, saved_metrics)
+        self.assertEqual(saved["groups compared"].tolist(), [2, 3])
+        self.assertEqual(saved["demographic parity difference"].isna().tolist(), [False, True])
+        self.assertEqual(saved["demographic parity ratio"].isna().tolist(), [False, True])
+        self.assertEqual(saved["equal opportunity difference"].isna().tolist(), [True, False])
+        self.assertEqual(saved["equalized odds difference"].isna().tolist(), [True, False])
+        self.assertAlmostEqual(saved.loc["sex", "demographic parity difference"], 0.12)
+        intervals = pd.DataFrame({"grouping": ["sex", "sex", "race"], "gap in": ["selection rate", "true positive rate", "selection rate"],
+                                  "observed gap": 0.1, "interval low": 0.05, "interval high": 0.2})
+        saved = space["intervals_to_save"](intervals, saved_metrics)
+        for column in ("observed gap", "interval low", "interval high"):
+            self.assertEqual(saved[column].isna().tolist(), [False, True, True], column)
+
+    def test_c04_label_tests(self):
+        import pandas as pd
+        space = self.names_of("C-04", "tests_to_save")
+        nan = float("nan")
+        saved_rates = pd.DataFrame({"grouping": ["sex", "sex", "race", "race", "race", "area", "area"], "favourable share": [nan, 0.3, nan, nan, 0.2, 0.1, 0.2]})
+        tests = pd.DataFrame({"grouping": ["sex", "race", "area"], "chi-square": 12.345, "p-value": 0.01, "Cramers V": 0.111})
+        saved = space["tests_to_save"](tests, saved_rates)
+        for column in ("chi-square", "p-value", "Cramers V"):   # one share of sex is hidden, and two of race
+            self.assertEqual(saved[column].isna().tolist(), [True, False, False], column)
+        self.assertEqual(saved["Cramers V"].tolist()[1:], [0.11, 0.11])
 
     def test_c14_rates(self):
         import pandas as pd
