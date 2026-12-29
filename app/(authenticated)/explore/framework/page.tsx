@@ -158,6 +158,7 @@ export default async function FrameworkPage() {
           <div className="framework-scope__body">
             <p>{p1}<strong>{p2}</strong>{p3}<strong>{p4}</strong>{p5}</p>
             <p>{F.scope.bias}</p>
+            <p>{F.scope.noQuestion}</p>
             <p><strong>{F.scope.standards.label}</strong> {F.scope.standards.text}</p>
             <p><strong>{F.scope.principles.label}</strong> {F.scope.principles.text}</p>
           </div>
