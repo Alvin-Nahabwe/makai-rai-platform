@@ -294,6 +294,10 @@ export const DOCUMENTS_COPY = Object.freeze({
       : `Part of this document comes from the ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} stages, which have not been sealed. Those fields will read "${NOT_RECORDED_AT_ISSUE}".`),
     sealLabel: 'Make it from seal',
     sealOption: (n: number, day: string, latest: boolean): string => `Seal ${n}, ${day}${latest ? ' (latest)' : ''}`,
+    /** Beside the list of seals, for those that cannot be chosen. */
+    sealsUnusable: (numbers: readonly number[]): string => numbers.length === 1
+      ? `Seal ${numbers[0]} no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.`
+      : `Seals ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)} no longer match the record, so they cannot be used. Contact MAK-AI through Help and contact.`,
     sealOptionUnusable: (n: number, day: string): string => `Seal ${n}, ${day}: ${SEAL_CHECK_FAILED.toLowerCase()}`,
     olderSeal: (chosen: number, latest: number): string => `Seal ${latest} is newer. This document will list seal ${chosen} as its source.`,
     typedHeading: (title: string): string => `${title}: fields to type in`,

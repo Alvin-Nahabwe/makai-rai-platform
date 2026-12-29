@@ -206,6 +206,30 @@ describe('one part in a field of its own', () => {
     expect(notYet.filter((l) => l === notYet.at(-1))).toHaveLength(1);
   });
 
+  it('a line that says why there is nothing belongs to its question too, and ends what stood above it', () => {
+    const text = (id: string) => loadContent(NOW).questions.get(id)!.text;
+    const [own, personal] = [text('Q-IP-04'), text('Q-PP-16')];
+    const all = snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: 'Five points.' } } });
+    const snap = { ...all, stages: { ...all.stages, 'pre-processing': null } } as typeof all;
+    const of = (...sources: FieldSource[]) => lines(print(snap, field('X-01', ...sources)));
+    const part = one('Q-IP-04', 'threshold');
+    const never = of(one('Q-PP-16', 'result'))[0];
+    expect(of(answer('Q-IP-04'), one('Q-PP-16', 'result')).slice(-2)).toEqual([personal, never]);
+    expect(of(part, one('Q-PP-16', 'result'), one('Q-PP-16', 'threshold'), part)).toEqual([own, `${THRESHOLD}Five points.`, personal, never, own, `${THRESHOLD}Five points.`]);
+    expect(of(part, answer('Q-PP-16'), part)).toEqual([own, `${THRESHOLD}Five points.`, never, own, `${THRESHOLD}Five points.`]);
+    // Two questions of a stage that was never sealed: each has its line.
+    expect(of(part, one('Q-PP-16', 'result'), one('Q-PP-13', 'result')).slice(-4)).toEqual([personal, never, text('Q-PP-13'), never]);
+    // A text typed for the document comes between.
+    const typed = resolveFields({ documentType: 'model_card', fields: [field('X-01', part, { kind: 'typed' }, part)] } as never, snap, { 'X-01': 'Typed.' });
+    const after = typed.fields[0].text!.split('\n');
+    expect(after.slice(after.indexOf('Typed.') + 2)).toEqual([own, `${THRESHOLD}Five points.`]);
+  });
+
+  it('the answer of a question that the scope answer closed and a part of it say so once', () => {
+    const closed = { ...snapshot({ 'Q-PP-GATE-SENSITIVE': { codes: null }, 'Q-IP-04': {} }, {}, { derived: { 'Q-PP-16': 'dv-Q-PP-GATE-SENSITIVE' } }) };
+    expect(lines(print(closed, field('X-01', answer('Q-IP-04'), answer('Q-PP-16'), one('Q-PP-16', 'threshold')))).filter((l) => l === GATE_DERIVED_NA)).toHaveLength(1);
+  });
+
   it('a printed text is a source of the document though no other field prints the answer', () => {
     const of = (texts?: PartTexts) => print(snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts } }), field('X-01', one('Q-IP-04', 'threshold'))).sources.filter((s) => s.field === 'partTexts');
     expect(of({ threshold: 'Five points.' })).toEqual([{ sourceTable: 'decision_versions', sourceId: 'dv-Q-IP-04', field: 'partTexts' }]);

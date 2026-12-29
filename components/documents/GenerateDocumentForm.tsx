@@ -8,7 +8,7 @@ import type { UtcInstant } from '@/types/record';
 import { requestIdFor, sendWrite, type RetryState, type SendOutcome } from '@/lib/client/retrySafeWrite';
 import { useRouter } from 'next/navigation';
 import { generateReducer, isFailed, typedOf, typedToSend, type GenerateState } from '@/lib/documents/generate';
-import { DOCUMENT_TERMS, DOCUMENTS_COPY, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_STATES, MSG_SEAL_CHECK_FAILED, STATEMENT, formatUtcDay } from '@/lib/documents/copy';
+import { DOCUMENT_TERMS, DOCUMENTS_COPY, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_STATES, STATEMENT, formatUtcDay } from '@/lib/documents/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { TERM_FINGERPRINT } from '@/lib/vocabulary/terms';
 import { formatFingerprint } from '@/lib/seal/format';
@@ -245,7 +245,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
     if (state.failedIn === 'issuing') void issue(); else void generate();
   }
 
-  const damaged = props.seals.some((s) => !s.bytesMatch);
+  const damaged = props.seals.filter((s) => !s.bytesMatch).map((s) => s.sealNumber).sort((a, b) => a - b);
   const older = chosen === undefined || latest === undefined ? null : olderSealLine(chosen.sealNumber, latest.sealNumber);
   // Once a preview exists the person stays on it, through an Issue that is slow or fails, until they go back to edit.
   const inPreview = preview !== null && state.phase !== 'editing';
@@ -292,7 +292,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
       <div className="ui-field">
         <label className="ui-field__label" htmlFor="document-seal">{C.form.sealLabel}</label>
         <div className="ui-select__wrap">
-        <select className="ui-select" id="document-seal" value={sealId} onChange={(e) => setSealId(e.target.value)} aria-describedby={[...(older === null ? [] : ['document-seal-note']), ...(damaged ? ['document-seal-damaged'] : [])].join(' ') || undefined}>
+        <select className="ui-select" id="document-seal" value={sealId} onChange={(e) => setSealId(e.target.value)} aria-describedby={[...(older === null ? [] : ['document-seal-note']), ...(damaged.length > 0 ? ['document-seal-damaged'] : [])].join(' ') || undefined}>
           {props.seals.map((s) => (
             <option key={s.sealId} value={s.sealId} disabled={!s.bytesMatch}>
               {s.bytesMatch ? C.form.sealOption(s.sealNumber, formatUtcDay(s.sealedAt), s.latest) : C.form.sealOptionUnusable(s.sealNumber, formatUtcDay(s.sealedAt))}
@@ -302,7 +302,7 @@ export function GenerateDocumentForm(props: GenerateDocumentFormProps): ReactEle
         <span className="ui-select__icon"><Icon name="chevron-down" size={20} /></span>
         </div>
         {older === null ? null : <p className="ui-field__hint" id="document-seal-note">{older}</p>}
-        {damaged ? <p className="ui-field__hint" id="document-seal-damaged">{MSG_SEAL_CHECK_FAILED}</p> : null}
+        {damaged.length > 0 ? <p className="ui-field__hint" id="document-seal-damaged">{C.form.sealsUnusable(damaged)}</p> : null}
       </div>
 
       {props.documents.map((d) => (

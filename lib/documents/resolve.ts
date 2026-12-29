@@ -440,7 +440,7 @@ function findDecision(questionId: string, snap: DocumentSnapshot): Found {
  */
 function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot): ResolvedPart {
   const found = findDecision(questionId, snap);
-  if ('instead' in found) return found.derived ? { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: false } } : found.instead;
+  if ('instead' in found) return { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: false } };
   const { sealed, stageKeys, decision: d } = found;
   const a = printedAnswer(d, sealed, snap);
   const base = { provenance: provenanceOf(d), stageKeys, decisionIds: [d.row.id], question: { id: questionId, text: a.own.text, stands: false } };
@@ -460,7 +460,9 @@ function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: st
   const found = findDecision(questionId, snap);
   const first = seen.get(questionId);
   const later = first !== undefined && first !== entry.fieldId;
-  if ('instead' in found) return later && found.derived ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : found.instead;
+  if ('instead' in found && !found.derived) return found.instead;
+  // `stands`: a part of the same question that follows is not to say the gate's line again.
+  if ('instead' in found) return later ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: true } };
   const { sealed, stageKeys, decision: d } = found;
   if (later) return part({ text: `See ${first}`, stageKeys });                                // D4, later field
   const wholeDecision = first === entry.fieldId;                                              // D4, first field of several
@@ -1377,18 +1379,18 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
     const firstPlace = places.length === 0 ? null : places[0];
     const placeGap = typedPending ? TYPED_AT_ISSUE : places.find((s) => isGap(s.p.text))?.p.text ?? NOT_RECORDED;
     if (places.length > 0 && !hasValue) incomplete.add(e.fieldId);
-    let gapPrinted = false;
-    // A gap line (never sealed, or not recorded yet) prints once in a field, whichever part brings it.
-    const once = (t: string): string[] => {
-      if (!isGap(t)) return [t];
-      if (gapPrinted) return [];
-      gapPrinted = true;
-      return [t];
-    };
     // A part of an answer by itself does not print its question. It is put above the part unless the field is about that question
     // alone or the text just above is the question's own. A line that two such parts share (no decision, an answer without parts) prints once.
     const ofOne = e.sources.every((s) => 'questionId' in s && s.questionId === (e.sources[0] as { questionId?: string }).questionId);
     let above: { question: string; line: string } | null = null;
+    let gapPrinted = false;
+    // The gap line of a whole answer, a typed or a project value (never sealed, or not recorded yet) prints once in a field.
+    const gapLine = (t: string): string[] => {
+      if (gapPrinted) return [];
+      gapPrinted = true;
+      above = null;
+      return [t];
+    };
     const underQuestion = (p: ResolvedPart, source: { kind: string }, line: string): string[] => {
       const last = above;
       above = p.question === undefined || (source.kind !== 'record_part' && !p.question.stands) ? null : { question: p.question.id, line };
@@ -1398,7 +1400,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
     };
     const texts = slots.flatMap((slot): string[] => {
       const { p, source } = slot;
-      if ((several || typedPending) && isPlace(source) && !hasValue) return slot === firstPlace ? once(placeGap) : [];
+      if ((several || typedPending) && isPlace(source) && !hasValue) return slot === firstPlace ? gapLine(placeGap) : [];
       if (p.text === null) {
         if (!several || !isPlace(source)) return [];
         if ('questionId' in source) {
@@ -1410,7 +1412,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
         }
         return [];   // an empty typed box or project value beside a value
       }
-      return isGap(p.text) ? once(p.text) : underQuestion(p, source, p.text);
+      return isGap(p.text) && source.kind !== 'record_part' ? gapLine(p.text) : underQuestion(p, source, p.text);
     });
     if (texts.some(isGap) || own.some((p) => p.gap === true)) incomplete.add(e.fieldId);
     for (const p of all) for (const r of p.sources) sources.set(rowKey(r), r);
