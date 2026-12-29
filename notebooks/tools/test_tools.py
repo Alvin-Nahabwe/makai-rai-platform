@@ -684,6 +684,15 @@ class PutTogetherTest(unittest.TestCase):
                     self.assertTrue(all(own[g] >= 10 for g in set(files) & set(groups)))
         self.assertGreater(joined_some, 50)
 
+    def test_a_person_with_rows_in_two_small_groups_counts_once(self):
+        import pandas as pd
+        put_together, _ = self.helper()
+        # Six people have a row in g1 and a row in g2: together the two groups still hold six people, so a third joins them.
+        person = pd.Series([*range(6), *range(6), *range(100, 120), *range(200, 260)])
+        groups = pd.Series(["g1"] * 6 + ["g2"] * 6 + ["g3"] * 20 + ["g4"] * 60)
+        self.assertEqual(sorted(put_together(groups, person=person).unique()), ["g1 + g2 + g3", "g4"])
+        self.assertEqual(sorted(put_together(groups).unique()), ["g1 + g2", "g3", "g4"])
+
     def test_groups_that_are_large_enough_stay_as_they_are(self):
         import pandas as pd
         put_together, for_files = self.helper()
@@ -712,7 +721,7 @@ class SavedFilesTest(unittest.TestCase):
         "C-03": """ROW_ID_COLUMN, PERSON_ID_COLUMN = 'rid', 'pid'
 GROUP_COLUMNS, RANGE_RULES, ALLOWED_CODES = ['disability', 'region'], {'x1': (-9, 9)}, {'disability': ['no'], 'region': ['north', 'south', 'east']}
 OUTLIER_COLUMNS, MAKEUP_COLUMNS, ALIGN_VALUES = ['x1'], [MAKEUP], {}
-REFERENCE_TABLE = pd.DataFrame({'disability': ['no', 'yes'], 'population': [88., 12.]}) if MAKEUP == 'disability' else pd.DataFrame({'region': REGIONS, 'population': [25.] * len(REGIONS)})""",
+REFERENCE_TABLE = pd.DataFrame({'disability': ['no', 'yes'], 'population': [88., 12.]}) if MAKEUP == 'disability' else pd.DataFrame({'sex': ['female', 'male'], 'population': [50., 50.]}) if MAKEUP == 'sex' else pd.DataFrame({'region': REGIONS, 'population': [25.] * len(REGIONS)})""",
         "C-04": """LABEL, FAVOURABLE, GROUP_COLUMNS = 'label', 'yes', ['disability', 'region']
 NUMERIC, CATEGORICAL, PROTECTED = ['x1', 'x2'], TIES, PROTECTS""",
         "C-05": """LABEL, SMALLER_CLASS, GROUP_COLUMNS, INTERSECTION = 'label', 'yes', ['sex', 'disability', 'region'], ['region', 'disability']
@@ -821,6 +830,14 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
 
         files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"], change=few_people_many_rows)
         self.assertIn("islands + north", files["C-03_makeup.csv"])
+
+        def seen_twice(table, small):
+            """`small` people have a second row; all others have one."""
+            more = pd.concat([table.loc[[0]]] * 9, ignore_index=True).assign(rid=range(5000, 5009), x1=[k / 10 for k in range(9)])
+            more["pid"] = [k if k < small else 6000 + k for k in range(9)]
+            return pd.concat([table, more], ignore_index=True)
+
+        self.assert_the_same("C-03", MAKEUP="sex", REGIONS=None, change=lambda t, small: seen_twice(self.people(0), small))
         # A table with nothing missing has no gap to report, and the notebook still runs to its end.
         self.assertGreater(len(self.files_of("C-03", self.people(1).drop(columns="x3"), MAKEUP="disability", REGIONS=None)), 2)
 
