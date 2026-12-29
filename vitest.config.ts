@@ -6,6 +6,8 @@ export default defineConfig({
     environment: 'node',
     include: ['__tests__/**/*.{test,spec}.{js,jsx,ts,tsx}'],
     globals: true,
+    // Looks at the test database once, before any file runs, and stops the run with one line when it is not there.
+    globalSetup: ['__tests__/setup/database.ts'],
     // Replaces lib/content/root with the fixture content bundle in every test file, and
     // lib/legal/registry with the stub legal texts the fixture accounts accept (FR-ACC-04).
     setupFiles: ['__tests__/setup/content.ts', '__tests__/setup/legal.ts'],

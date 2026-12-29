@@ -127,6 +127,7 @@ Some Vitest files need more than a bare checkout:
 - Docker Compose, for the tests that check the Compose files with `docker compose config`. They
   start nothing, and they are skipped when Compose is not installed.
 
+A run that needs the test database looks at it first, and stops with one line when it does not answer.
 The integration tests share one database and run one file at a time. The test helpers refuse to
 run against any database other than `makrai_test`. To point the tests at a database on another
 port, set `TEST_DATABASE_URL`, `TEST_APP_DATABASE_URL` and `TEST_IDENTITY_DATABASE_URL`.
