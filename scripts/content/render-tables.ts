@@ -30,7 +30,7 @@ import { loadContent } from '@/lib/content/loader';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
 import { signsOtherContent } from '@/lib/content/validate';
-import { ANSWER_KEYS, type LoadedContent, type QuestionText } from '@/types/content';
+import { ANSWER_KEYS, type AnswerPart, type LoadedContent, type QuestionText } from '@/types/content';
 import type { Stage } from '@/types/record';
 
 import {
@@ -288,6 +288,20 @@ export function renderQuestionSetTables(i: {
 /** A text of a question as the sheet's reader finds it in the rows above. */
 const textName = (t: QuestionText): string => (t === 'text' ? 'the question' : t.replace(/^answerLabels\./, 'the label of ').replace(/^answerPrompts\./, 'the help for '));
 
+/** One part of an answer as rows: every field it has, so what is signed is what the signer reads. */
+function partRows(a: AnswerPart): string[] {
+  const at = `Part ${a.id} (${a.type}${a.showsAfter === undefined ? '' : `, shown after a ${a.showsAfter.part} that means ${a.showsAfter.meaning}`})`;
+  const rows = [`| ${at}, on the form | ${cell(String(a.label))} |`];
+  if (a.hint !== undefined) rows.push(`| ${at}, hint | ${cell(a.hint)} |`);
+  rows.push(`| ${at}, where it is read | ${cell(String(a.readingLabel))} |`);
+  if (a.choices !== undefined && a.choices.length === 0) rows.push(`| ${at}, choices | none |`);
+  for (const c of a.choices ?? []) {
+    const words = [`"${String(c.label)}"`, ...(c.help === undefined ? [] : [`help: ${c.help}`]), `a document prints: ${String(c.sentence)}`, ...(c.meaning === undefined ? [] : [`means ${c.meaning}`])];
+    rows.push(`| ${at}, choice \`${String(c.code)}\` | ${cell(words.join('; '))} |`);
+  }
+  return rows;
+}
+
 type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'other-content'?: string };
 
 /**
@@ -321,6 +335,10 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
         const before = q.optionsBefore?.[o];
         lines.push(`| Option ${i + 1} | ${cell(before === undefined ? o : `${o} (before: ${before.join('; ')})`)} |`);
       });
+      if (q.kind !== undefined) lines.push(`| Kind (not on a page) | ${cell(q.kind)} |`);
+      if (q.source !== undefined) lines.push(`| Source (not on a page) | ${cell(q.source)} |`);
+      for (const a of q.answerParts ?? []) lines.push(...partRows(a));
+      for (const h of q.heldParts ?? []) lines.push(`| Not asked, ${h.part}: a document prints | ${cell(String(h.sentence))} |`);
       // Signed in the risk-mapping batch, and shown here beside the question it is about.
       const left = notSuggested.get(q.id);
       if (left !== undefined) lines.push(`| Controls not suggested | ${cell(left.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);

@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { principleSlugMap } from '@/data/constants';
+import { checkAnswerParts } from '@/lib/content/answerParts';
+import { codePoints } from '@/lib/content/codePoints';
 import { AREA_LINES_MAX, FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { riskAreaIdsOf } from '@/lib/content/riskAreas';
@@ -42,7 +44,6 @@ const ROLES = ['primary', 'supporting', 'supplementary'] as const;
 const SHA256 = /^[0-9a-f]{64}$/;
 
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
-const codePoints = (s: string): number => [...s].length;
 const sha256Hex = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
 const errorCode = (e: unknown): string => (e as NodeJS.ErrnoException).code ?? (e as Error).message;
 /** The JSON of a file's bytes, decoded as the loader decodes them (a byte order mark is dropped, bad UTF-8 throws). */
@@ -325,6 +326,7 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
 
   checkSourceLinks(c, opts.completeness, say);
   checkBlankTexts(c, say);
+  for (const q of questions) checkAnswerParts(q, say);
   if (opts.completeness) {
     // Decided by the version, never read from its data, so a later version that lost its labels fails here.
     const versionUsesLabels = wordsAnswersPerQuestion(c.semver);

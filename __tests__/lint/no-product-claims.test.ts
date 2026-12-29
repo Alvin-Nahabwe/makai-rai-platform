@@ -278,7 +278,8 @@ type Allow = { ids: ReadonlySet<string>; paths: readonly PathEntry[] };
 const SOURCE_ENTRY_PATH = /^(app|components)\/(?!.*\.\.)[^#]+\.tsx?$/;
 const isSourceEntry = (e: AllowEntry): e is PathEntry => 'path' in e && SOURCE_ENTRY_PATH.test(e.path);
 
-const QUESTION_FIELDS = ['text', 'helpText', 'example', 'options', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'principle', 'answerLabels', 'answerPrompts'];
+const QUESTION_FIELDS = ['text', 'helpText', 'example', 'options', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'principle', 'answerLabels', 'answerPrompts',
+  'gapSentence', 'optionsBefore', 'answerParts', 'heldParts'];
 
 /**
  * A string of a content file: where it is (`file`, JSON `path`), how a failure names it (`where`), the ids of
@@ -1088,6 +1089,26 @@ describe('no product claims', () => {
       expect(r.hits.map((h) => h.path).sort()).toEqual([
         'stages.pre-processing.modules[0].questions[0].answerLabels.partly',
         'stages.pre-processing.modules[0].questions[0].answerPrompts.partly',
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the claims scan reads the gap sentence, the earlier option names and every text of the answer parts', () => {
+    const claim = 'Do you check your compliance with the law?';
+    const dir = plantedBundle({
+      questions: [{
+        id: 'Q-PO-30', text: 'Fine.', gapSentence: claim, optionsBefore: { Fine: [claim] },
+        answerParts: [{ id: 'basis', type: 'choice', label: claim, hint: claim, readingLabel: claim, choices: [{ code: 'record', label: claim, sentence: claim, help: claim }] }],
+        heldParts: [{ part: 'groups', sentence: claim }],
+      }],
+    });
+    try {
+      const at = 'stages.pre-processing.modules[0].questions[0].';
+      expect(scanContent(dir, allowFrom([])).hits.map((h) => h.path.replace(at, '')).sort()).toEqual([
+        'answerParts[0].choices[0].help', 'answerParts[0].choices[0].label', 'answerParts[0].choices[0].sentence', 'answerParts[0].hint',
+        'answerParts[0].label', 'answerParts[0].readingLabel', 'gapSentence', 'heldParts[0].sentence', 'optionsBefore.Fine[0]',
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

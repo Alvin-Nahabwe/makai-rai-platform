@@ -25,6 +25,37 @@ export type AnswerKey = (typeof ANSWER_KEYS)[number];
  * shares it, so `q.options.sort()` or `area.controls.push(...)` would be a runtime TypeError; as a type it is a compile error.
  * The 4.0.0-shaped types further down (`NewQuestion`, `SurvivorMapping`) are not reached and keep plain arrays.
  */
+/**
+ * What a question asks for: a check that shows something, a protection that somebody runs, something written down, or something owed.
+ */
+export type AnswerKind = 'examination' | 'safeguard' | 'record' | 'duty';
+export type PartId = 'result' | 'missing' | 'threshold' | 'before' | 'groups' | 'in_place' | 'basis';
+/** What a result means, whatever its words are: rules read this and never the label. */
+export type ResultMeaning = 'none' | 'fixed' | 'concern' | 'too_little';
+export interface PartChoice {
+  /** What is stored and sealed. */
+  code: string;
+  label: string;
+  /** What a document prints for it. */
+  sentence: string;
+  help?: string;
+  /** On the choices of `result`, and only there. */
+  meaning?: ResultMeaning;
+}
+export interface AnswerPart {
+  id: PartId;
+  type: 'choice' | 'text';
+  /** On the form. */
+  label: string;
+  hint?: string;
+  /** Beside the value, wherever it is read. */
+  readingLabel: string;
+  choices?: readonly PartChoice[];
+  /** On `missing` only: it shows once the chosen result has this meaning. */
+  showsAfter?: { part: 'result'; meaning: 'too_little' };
+}
+export interface HeldPart { part: PartId; sentence: string }
+
 export interface ContentQuestion {
   id: string;
   type: QuestionType;
@@ -74,6 +105,14 @@ export interface ContentQuestion {
    * option added since has none.
    */
   optionsBefore?: Readonly<Record<string, readonly string[]>>;
+  /** From 5.4.0: what the question asks for, which decides the parts its answer can have. For authors and signers; no screen shows it. */
+  kind?: AnswerKind;
+  /** From 5.4.0, with `answerParts`: where the question comes from. No screen shows it. */
+  source?: string;
+  /** From 5.4.0: what "Yes" and "Partly" ask for beside the reason, in the order the form shows it. */
+  answerParts?: readonly AnswerPart[];
+  /** From 5.4.0: parts of the question's kind that this version does not ask for, each with the sentence a document prints in their place. */
+  heldParts?: readonly HeldPart[];
   evidenceExamples: readonly string[];
 }
 export interface ContentModule {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { questionsInStage } from '@/lib/content/loader';
-import type { AnswerKey, AskedOtherwise, ContentDescriptions, DocumentHelpFile, FindingTier, LoadedContent, ReasonCodeEntry } from '@/types/content';
+import type { AnswerKey, AnswerPart, AskedOtherwise, ContentDescriptions, DocumentHelpFile, FindingTier, HeldPart, LoadedContent, ReasonCodeEntry } from '@/types/content';
 import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
 
 /**
@@ -25,6 +25,7 @@ export type SignOffPayload =
         answerLabels?: Record<AnswerKey, string>; answerPrompts?: Record<AnswerKey, string>;
         primaryArea?: string; tier?: FindingTier; gapSentence?: string; noControlCovers?: boolean;
         askedOtherwise?: AskedOtherwise[]; options?: string[]; optionsBefore?: Record<string, string[]>;
+        kind?: string; source?: string; answerParts?: AnswerPart[]; heldParts?: HeldPart[];
         evidenceExamples: string[]; helpText: string | null; example: string | null }>;
     }
   | { batch: 'help-and-reason-codes'; documentHelp: DocumentHelpFile; reasonCodes: ReasonCodeEntry[] }
@@ -83,13 +84,20 @@ function signedNames(id: string, v: Readonly<Record<string, readonly string[]>>)
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error(`signOffPayload: ${problem}`);
   return Object.fromEntries(Object.entries(v).map(([option, names]) => [option, strings(names, problem)]));
 }
+/** A copy of a list of objects, whole: the content check refuses a field it does not know, so nothing is signed unseen and nothing is left out. */
+function signedObjects<T extends object>(v: readonly T[], problem: string): T[] {
+  if (!Array.isArray(v) || !v.every((x) => typeof x === 'object' && x !== null && !Array.isArray(x))) throw new Error(`signOffPayload: ${problem}`);
+  return structuredClone(v) as T[];
+}
 const isStage = (v: string): v is Stage => (STAGES as readonly string[]).includes(v);
 
 /**
  * The texts one batch covers, from loaded content: a stage's questions in `questionsInStage` order with their four
  * texts and the help text and example (`null` when absent, because `canonicalJson` refuses `undefined`); the help
  * lines in `DOCUMENT_TYPES` order and the reason codes in file order; or a stage's ids and stems. Every field is copied
- * by name, so the payload holds exactly the typed fields. Throws for a batch name that is none of these.
+ * by name, so the payload holds exactly the typed fields, with one exception: `answerParts` and `heldParts` are copied whole
+ * (each part's label, hint, readingLabel and choices, each choice's label, sentence, help and meaning, each held part's sentence),
+ * because the content check refuses a field it does not know there. Throws for a batch name that is none of these.
  */
 export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPayload {
   if (batch === 'help-and-reason-codes') {
@@ -172,6 +180,10 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
           ...(q.askedOtherwise !== undefined && { askedOtherwise: signedChanges(q.id, q.askedOtherwise) }),
           // The options are signed only beside their earlier names, which mean nothing without them.
           ...(q.optionsBefore !== undefined && { options: [...(q.options ?? [])], optionsBefore: signedNames(q.id, q.optionsBefore) }),
+          ...(q.kind !== undefined && { kind: q.kind }),
+          ...(q.source !== undefined && { source: q.source }),
+          ...(q.answerParts !== undefined && { answerParts: signedObjects(q.answerParts, `question ${q.id} answerParts is not a list of parts`) }),
+          ...(q.heldParts !== undefined && { heldParts: signedObjects(q.heldParts, `question ${q.id} heldParts is not a list of parts`) }),
           evidenceExamples: [...q.evidenceExamples], helpText: q.helpText ?? null, example: q.example ?? null,
         };
       }),
