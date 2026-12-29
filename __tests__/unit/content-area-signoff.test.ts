@@ -71,6 +71,7 @@ describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platfo
     ["a stage's description", (f) => { f.areas.stages['in-processing'].description += ' More.'; }],
     ["a module's title", (f) => { f.bank.stages['pre-processing'].modules[0].title += ' again'; }],
     ["a module's description", (f) => { f.bank.stages['pre-processing'].modules[0].description += ' More.'; }],
+    ["a module's list of kinds of bias", (f) => { f.bank.stages['pre-processing'].modules[0].momentsOfBias[0] += ' again'; }],
     ["the platform's description", (f) => { f.config.description += ' More.'; }],
   ];
   it.each(EDITS)('%s changed after the signing is refused, and no other batch notices it', (_what, edit) => {
@@ -82,10 +83,43 @@ describe('FR-CNT-02: the texts of the risk areas, stages, modules and the platfo
     expect(check(dir)).toContainEqual(expect.stringMatching(new RegExp(`sign-off ${BATCH}: sha256 of records\\[8\\] does not match the current texts`)));
   });
 
-  it('every field of an area is in this batch or in risk-mapping', () => {
-    const c = load(copy());
-    const [mapping, texts] = (['risk-mapping', BATCH] as const).map((b) => (signOffPayload(c, b) as unknown as { areas: Json[] }).areas[0]!);
-    for (const a of json(join(REAL, '5.3.0', FILE.areas)).areas as Json[]) for (const k of Object.keys(a)) expect([...Object.keys(mapping!), ...Object.keys(texts!)]).toContain(k);
+  it('every kind of value in the files is signed, except the ones named here', () => {
+    const dir = copy();
+    const raw = new Map(['assessmentAreas.json', 'questionBank.json', 'projectConfig.json', 'documentHelp.json', 'reasonCodes.json'].map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+    const hashes = (over: string, text: string) => {
+      const c = buildLoadedContent('5.4.0' as never, (f) => Buffer.from(f === over ? text : raw.get(f)!));
+      return SIGNED.map((b) => signOffHash(signOffPayload(c, b))).join();
+    };
+    const base = hashes('', '');
+    const signed = new Map<string, boolean>();
+    for (const [file, text] of raw) {
+      const doc: Json = JSON.parse(text);
+      const walk = (node: Json, path: string): void => {
+        for (const [k, v] of Object.entries(node)) {
+          const at = `${path}.${Array.isArray(node) ? '*' : path.endsWith('optionGapMap') ? '<option>' : STAGES.includes(k as never) ? '<stage>' : k}`;
+          if (v !== null && typeof v === 'object') { walk(v, at); continue; }
+          if (typeof v !== 'string' || signed.has(at)) continue;
+          node[k] = `${v} more`;
+          // A change that the loader or a payload refuses cannot be served, so it needs no signature.
+          try { signed.set(at, hashes(file, JSON.stringify(doc)) !== base); } catch { signed.set(at, true); }
+          node[k] = v;
+        }
+      };
+      walk(doc, file);
+    }
+    expect(signed.size).toBeGreaterThan(50);
+    expect([...signed].filter(([, ok]) => !ok).map(([at]) => at).sort()).toEqual([
+      // No page reads these.
+      'assessmentAreas.json.meta.framework', 'assessmentAreas.json.meta.lastUpdated', 'assessmentAreas.json.meta.version',
+      'assessmentAreas.json.stages.<stage>.color', 'assessmentAreas.json.stages.<stage>.icon', 'assessmentAreas.json.stages.<stage>.id',
+      'projectConfig.json.institution', 'projectConfig.json.principlesSource', 'projectConfig.json.principlesSourceUrl',
+      'projectConfig.json.projectName', 'projectConfig.json.version', 'questionBank.json.meta.version',
+      'questionBank.json.stages.<stage>.modules.*.questions.*.optionGapMap.<option>.*.role',
+      // An option must be a key of the question's optionGapMap (the content check), and `risk-mapping` signs those keys.
+      'questionBank.json.stages.<stage>.modules.*.questions.*.options.*',
+      // A kept question keeps its principle, and a new one has the approved proposal's (the content check). No page reads it.
+      'questionBank.json.stages.<stage>.modules.*.questions.*.principle',
+    ].sort());
   });
 
   it('the record lists the areas, stages, modules and the platform, and the sign-off script writes it', () => {

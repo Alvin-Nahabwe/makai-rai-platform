@@ -119,7 +119,7 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
       if (moduleIds.has(moduleId)) fail(`module id ${moduleId} appears twice`);
       moduleIds.add(moduleId);
       if (typeof mod.title !== 'string') fail(`module ${moduleId} has no title`);
-      modules.push({ id: moduleId, title: mod.title, description: textOf(mod.description) });
+      modules.push({ id: moduleId, title: mod.title, description: textOf(mod.description), momentsOfBias: mod.momentsOfBias ?? null });
       for (const q of list(mod.questions, `module ${moduleId} questions`)) {
         const qid = idOf(record(q, `module ${moduleId} question`), `module ${moduleId} question`);
         const { text, type } = q as Json;

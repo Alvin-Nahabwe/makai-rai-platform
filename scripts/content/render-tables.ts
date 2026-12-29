@@ -350,7 +350,7 @@ function areaTextTable(c: LoadedContent, version: string): string {
   const row = (what: string, text: string | null) => { if (text !== null) lines.push(`| ${what} | ${cell(text)} |`); };
   row('The platform', p.platform);
   for (const s of p.stages) { row(`Stage ${s.stage}, label`, s.label); row(`Stage ${s.stage}, description`, s.description); }
-  for (const m of p.modules) { row(`Module ${m.id}, title`, m.title); row(`Module ${m.id}, description`, m.description); }
+  for (const m of p.modules) { row(`Module ${m.id}, title`, m.title); row(`Module ${m.id}, description`, m.description); row(`Module ${m.id}, kinds of bias`, Array.isArray(m.momentsOfBias) ? m.momentsOfBias.join('; ') : null); }
   for (const a of p.areas) {
     lines.push('', `## ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '', '| Text | Wording |', '|---|---|');
     for (const k of ['description', 'context', 'introduced', 'exposed', 'mitigated'] as const) row(k[0]!.toUpperCase() + k.slice(1), a[k]);
