@@ -28,7 +28,7 @@ import { answerLabel } from '@/lib/question/answerWords';
 import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
-import { FORMAT_V2, SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import {
   DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
 } from '@/lib/documents/copy';
@@ -327,14 +327,14 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 }
 
 /**
- * Each line of a `/2` manifest as the seal holds it: its status at sealing and the content
+ * Each line of a manifest that carries them (`/2` and later) as the seal holds it: its status at sealing and the content
  * its raising version was saved under are the manifest's own, checked against the named rows by the seal check, so they are read here,
  * never derived again and never read from a row (a changed row is the seal check's to report, before anything renders).
  * The answer is the label of its question's current version at sealing, in the words of the content that version was saved under, when
  * that version is the question's sealed entry (a withdrawal or a version the gate left out has none). `/1` holds no line.
  */
 function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>, contents: ReadonlyMap<string, LoadedContent>): SealedLine[] {
-  if (r.manifest.format !== FORMAT_V2) return [];
+  if (!('lines' in r.manifest)) return [];
   return r.manifest.lines.map((l): SealedLine => {
     const d = decisions.get(l.questionId);
     const entry = d !== undefined && d.row.id === l.current.id ? d : undefined;

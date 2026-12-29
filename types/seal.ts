@@ -1,7 +1,7 @@
 import type { OrgRole } from '@prisma/client';
 import type {
   Stage, StoredDecisionStatus, ScopeAnswer, OutsideRole, DeclaredPrecision, DeclaredDate, UtcInstant,
-  CalendarDate, EvidenceKind, FindingSource, FindingState, FindingEventKind, MitigationStatus, MitigationKind,
+  CalendarDate, EvidenceKind, FindingSource, PartCodes, FindingState, FindingEventKind, MitigationStatus, MitigationKind,
 } from './record';
 
 export type SaltedDigest = { d: string };
@@ -65,8 +65,13 @@ export interface ManifestLine {
 }
 /** `makrai.seal/2`: `/1`'s manifest plus the stage's lines; each line's raising version is among the named decision versions. */
 export type SealManifestV2 = Omit<SealManifestV1, 'format'> & { format: 'makrai.seal/2'; lines: ManifestLine[] };
-/** Either format a stored seal may hold: `/1` (every seal before the findings release) or `/2`. */
-export type SealManifest = SealManifestV1 | SealManifestV2;
+/** The parts of an answer in a seal: its codes, and all its texts as one digest (null when none was filled). */
+export type ManifestParts = { codes: PartCodes; texts: SaltedDigest | null };
+/** `/3`: the same, and each answer's own entry has `parts`, null for an answer that has none. */
+export type ManifestDecisionV3 = Exclude<ManifestDecision, { id: string }> | (Extract<ManifestDecision, { id: string }> & { parts: ManifestParts | null });
+export type SealManifestV3 = Omit<SealManifestV2, 'format' | 'decisions'> & { format: 'makrai.seal/3'; decisions: ManifestDecisionV3[] };
+/** Any format a stored seal may hold: `/1` (every seal before the findings release), `/2`, or `/3`. */
+export type SealManifest = SealManifestV1 | SealManifestV2 | SealManifestV3;
 export type SealCheckResult =
   | { kind: 'valid'; erasedFields: number; erasedFiles: number; erasedOn: CalendarDate | null; clockWarnings: string[] }
   | { kind: 'mismatch'; firstDifference: string }

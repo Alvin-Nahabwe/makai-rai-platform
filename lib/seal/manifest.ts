@@ -2,7 +2,7 @@ import type { TenantTx } from '@/lib/data/tenant';
 import type { Stage } from '@/types/record';
 import type { LoadedContent } from '@/types/content';
 import { questionApplies, questionsInStage } from '@/lib/content/loader';
-import { FORMAT_V2, SEAL_SOURCE_TABLES, type ManifestPlan, type SealSourceRows } from '../integrity/sealCheck.mjs';
+import { FORMAT_V2, FORMAT_V3, SEAL_SOURCE_TABLES, type ManifestPlan, type SealSourceRows } from '../integrity/sealCheck.mjs';
 import { readStageDecisionRows, readStageFindingRows } from './reads';
 
 type Row = Readonly<Record<string, unknown>>;
@@ -48,8 +48,20 @@ function latestBy(rows: readonly Row[], group: (r: Row) => string, key: string):
   return out;
 }
 
+/** A plan for one stage's seal, before the seal has an id. It names its format, which the seal's row stores too. */
+export type StagePlan = Omit<ManifestPlan, 'sealId' | 'format'> & { format: ReturnType<typeof sealFormatFor> };
+
 /**
- * What a `makrai.seal/2` seal of the stage names (SRS 5.4; 5.3 items 2 and 11), from the
+ * The format of a new seal: the third when the content it is made under asks for parts anywhere, in any stage, so that every seal of
+ * one content version has one format; else the second.
+ */
+export function sealFormatFor(content: LoadedContent): typeof FORMAT_V2 | typeof FORMAT_V3 {
+  for (const q of content.questions.values()) if (q.answerParts !== undefined) return FORMAT_V3;
+  return FORMAT_V2;
+}
+
+/**
+ * What a seal of the stage names (SRS 5.4; 5.3 items 2 and 11), from the
  * stage's rows and the content current at sealing. It reads ids, `questionId`, `versionNumber`, `status`, `scopeAnswer`,
  * `findingId`, `mitigationId`, `findingSeq`, the link columns and a line's `areaFindingId` and `decisionVersionId`, never
  * free text.
@@ -68,7 +80,7 @@ function latestBy(rows: readonly Row[], group: (r: Row) => string, key: string):
  * Each id array is deduplicated and sorted by code unit, never left in database order. A current decision for a
  * question the content does not hold throws: whether it enters the manifest is a format decision.
  */
-export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: LoadedContent }): Omit<ManifestPlan, 'sealId'> {
+export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: LoadedContent }): StagePlan {
   const versions = rows.decision_versions.filter((r) => str(r, 'stage') === a.stage);
   const current = latestBy(versions, (r) => str(r, 'questionId'), 'versionNumber');
   const inStage = questionsInStage(a.content, a.stage);
@@ -122,7 +134,7 @@ export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: Loade
   ];
 
   return {
-    format: FORMAT_V2,
+    format: sealFormatFor(a.content),
     questions,
     lines: lines.map(({ id, current: c, gate }) => ({ id, current: c, gate })),
     ids: {

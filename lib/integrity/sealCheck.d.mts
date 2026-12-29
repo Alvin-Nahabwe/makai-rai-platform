@@ -6,6 +6,10 @@ export declare const SEAL_SOURCE_TABLES: readonly [
 ];
 export declare const FORMAT_V1: 'makrai.seal/1';
 export declare const FORMAT_V2: 'makrai.seal/2';
+export declare const FORMAT_V3: 'makrai.seal/3';
+/** Whether a manifest of this format carries the stage's lines, and whether it carries the parts of an answer. */
+export function formatHasLines(format: SealManifest['format']): boolean;
+export function formatHasParts(format: SealManifest['format']): boolean;
 export type SealSourceTable = (typeof SEAL_SOURCE_TABLES)[number];
 /**
  * Each row exactly as PostgreSQL `row_to_json` writes it in a session with `TimeZone` set to `UTC`
@@ -36,12 +40,12 @@ export function trustedManifest(input: { sealId: string; manifestBytes: Uint8Arr
 
 /** Internal: the seal check and the seal builder call these; other modules call only the names above. */
 /**
- * `format` absent: `/1` (the frozen `/1` vectors' plans name none). `/2` names it, each question's `version` (its current
+ * `format` absent: `/1` (the frozen `/1` vectors' plans name none). A later format names itself, each question's `version` (its current
  * version's id, a withdrawal's included, or null with no decision; ignored for a gate-derived question) and its line ids.
  */
 export interface ManifestPlan {
   sealId: string;
-  format?: 'makrai.seal/1' | 'makrai.seal/2';
+  format?: SealManifest['format'];
   questions: ReadonlyArray<{ question: string; derivedFrom: string | null; version?: string | null }>;
   lines?: ReadonlyArray<{ id: string; current: string; gate: string | null }>;
   ids: SealedIdSet;

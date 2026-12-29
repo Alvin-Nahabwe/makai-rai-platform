@@ -13,7 +13,7 @@ import { resolveRunningContentVersion } from '@/lib/data/framework';
 import { loadContent } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { canonicalManifestBytes, fingerprintHex } from '@/lib/integrity/canonical.mjs';
-import { FORMAT_V2, SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, manifestIds, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, manifestIds, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import { readStageRows, stagePlan } from '@/lib/seal/manifest';
 import { currentOrg } from '@/lib/seal/reads';
 import { stageReviewName } from '@/lib/seal/reviewName';
@@ -21,8 +21,6 @@ import type { Stage } from '@/types/record';
 
 /** Seal builder, seal check and seal lists (FR-REV-03, 04, 06). */
 
-/** New seals are `makrai.seal/2`; a stored `/1` seal still verifies (`checkSealRows`). */
-const FORMAT = FORMAT_V2;
 /** The unique index on (orgId, stageReviewId, sealNumber): a concurrent seal of the same review took the number (SRS 5.3 item 3). */
 const SEAL_NUMBER_INDEX = 'seals_orgId_stageReviewId_sealNumber_key';
 
@@ -80,7 +78,8 @@ async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { proje
   const bytes = canonicalManifestBytes(manifestFromRows({ ...rows, seals: [header] }, { sealId, ...plan }, tombstones));
   const created = await tx.seal.create({
     data: {
-      id: sealId, orgId: ctx.orgId, stageReviewId: review.id, sealNumber: n, format: FORMAT, contentVersionId: running.contentVersionId,
+      // The plan's: a new seal is `/2`, or `/3` under content that asks for parts; a stored seal of any earlier format still verifies.
+      id: sealId, orgId: ctx.orgId, stageReviewId: review.id, sealNumber: n, format: plan.format, contentVersionId: running.contentVersionId,
       manifest: Uint8Array.from(bytes), fingerprint: fingerprintHex(bytes), sealedById: actor.userId, sealedByRole: actor.role,
       requestId: a.requestId, requestDigest: digest,
     },

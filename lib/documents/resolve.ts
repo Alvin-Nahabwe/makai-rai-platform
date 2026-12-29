@@ -25,6 +25,7 @@ import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { gateQuestionId } from '@/lib/project/applicability';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { REVIEW_COPY } from '@/lib/review/copy';
+import { formatHasLines } from '@/lib/integrity/sealCheck.mjs';
 import { formatFingerprint } from '@/lib/seal/format';
 import {
   CLOSED_NO_LONGER_APPLIES, CONTROLS_AFTER_APPROVAL, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_SUBMITTED, FILE_NAME_ERASED, FINDING_CLOSED, GATE_DERIVED_NA, assignedToLine, closedByLine,
@@ -502,7 +503,7 @@ function sealContentOf(sealed: SnapshotStage): LoadedContent | null {
   try {
     return loadContent(semver);
   } catch (e) {
-    if (e instanceof AppError && e.code === 'unknown_content_version' && sealed.manifest.format !== 'makrai.seal/2') return null;
+    if (e instanceof AppError && e.code === 'unknown_content_version' && !formatHasLines(sealed.manifest.format)) return null;
     throw e;
   }
 }
@@ -619,7 +620,7 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
  */
 function riskAreaLine(f: FindingView, area: string | null, sealed: SnapshotStage, snap: DocumentSnapshot): string {
   if (f.source === 'area') return `Risk area: ${areaFindingText(f, sealed, snap)}`;
-  if (snap.provenance.kind === 'sealed' && sealed.manifest.format === 'makrai.seal/2' && area !== null) {
+  if (snap.provenance.kind === 'sealed' && formatHasLines(sealed.manifest.format) && area !== null) {
     const own = sealContentOf(sealed)?.areas.get(area);
     if (own !== undefined) return `Risk area: ${wordsThenCode(own.name, area)}`;
     // An area the seal's content no longer holds (retired) is named from the newest listed content that holds it, marked
@@ -1193,7 +1194,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     // A sealed `/2` manifest holds every line of every sealed area finding, and the raising write inserts the finding with its
     // first line: in a seal, an area finding with none is a fault, never "no open line". A `/1` seal holds
     // no line. A draft drops the lines of questions running content no longer holds (`readDraftRecord`), so there it is not one.
-    if (own.length === 0 && snap.provenance.kind === 'sealed' && s.manifest.format === 'makrai.seal/2') {
+    if (own.length === 0 && snap.provenance.kind === 'sealed' && formatHasLines(s.manifest.format)) {
       throw new FindingIntegrityError(`MP-04: area finding ${finding.id} has no line in the record`);
     }
     return own.map((l) => shownLine(l, c));
