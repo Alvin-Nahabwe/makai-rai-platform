@@ -45,7 +45,7 @@ export const PERSONAL_DATA_COPY = Object.freeze({
    * The shown name is written by `lib/data/identity.ts` (`DELETED_USER_NAME`): "Deleted user", as the approved
    * legal texts say.
    */
-  deleteConsequence: 'Your name and email are removed from your account. You are signed out everywhere and you leave every organisation. Records you entered stay with your organisations, shown as entered by "Deleted user". Your name stays in documents already issued and in text that names you, and your email stays in invitations sent to you. A record of the legal texts you accepted stays, linked only to an account number. Logs and backups are deleted on their own schedule. This cannot be undone.',
+  deleteConsequence: 'Your name and email are removed from your account. You are signed out everywhere and you leave every organisation. Records you entered stay with your organisations, shown as entered by "Deleted user". Your name stays in documents already issued and in text that names you, and your email stays in invitations sent to you. Some records stay, linked only to an account number, such as the legal texts you accepted. Logs and backups are deleted on their own schedule. This cannot be undone.',
   objectName: 'Your account',
   deleteAction: 'Delete my account',
   deleteTrigger: 'Delete my account...',
