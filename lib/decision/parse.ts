@@ -2,7 +2,7 @@ import { ValidationFailed } from '@/lib/http/errors';
 import { isRequestId } from '@/lib/data/idempotency';
 import { REQUEST_MESSAGES, M11, WITHDRAWAL_CODES } from '@/lib/decision/copy';
 import { reasonFieldError, SCOPES, STATUSES } from '@/lib/decision/rules';
-import { STAGES, type Decider, type DecisionStatus, type FieldError, type ReasonCode, type ScopeAnswer, type Stage, type WithdrawalCode } from '@/types/record';
+import { STAGES, type AnswerParts, type Decider, type DecisionStatus, type FieldError, type ReasonCode, type ScopeAnswer, type Stage, type WithdrawalCode } from '@/types/record';
 import type { SaveDecisionBody, WithdrawDecisionRequest } from '@/types/api';
 
 /**
@@ -39,6 +39,17 @@ const isStatus = oneOf<DecisionStatus>(STATUSES);
 const isScope = oneOf<ScopeAnswer>(SCOPES);
 const isWithdrawalCode = oneOf<WithdrawalCode>(WITHDRAWAL_CODES);
 
+/** A part's name as the content writes one. Anything else is refused here: two names that NFC makes equal have no digest. */
+const PART_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+const isTextMap = (v: unknown): v is Record<string, string> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.entries(v).every(([k, t]) => PART_NAME.test(k) && isString(t));
+/** The two lists of an answer's parts and no other key. Which parts and codes the question has is the service's check, by name. */
+function isParts(v: unknown): v is AnswerParts {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const p = v as Json;
+  return Object.keys(p).length === 2 && isTextMap(p.codes) && isTextMap(p.texts);
+}
+
 function isDecider(v: unknown): v is Decider {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
   const d = v as Json;
@@ -68,6 +79,7 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionBody {
   // applicable) is decided later, by `validateDecisionFields`.
   const reason = b.reason === undefined ? '' : b.reason;
   check(isString(reason), 'reason', M11.reasonMissing);
+  check(b.parts === undefined || isParts(b.parts), 'parts', REQUEST_MESSAGES.parts);
   check(isDecider(b.decidedBy), 'decidedBy', M11.decidedBy);
   check(isString(b.declaredDate), 'declaredDate', M11.yearMissing);
   check(isStringArray(b.evidenceIds), 'evidenceIds', REQUEST_MESSAGES.evidenceIds);
@@ -82,6 +94,8 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionBody {
     // A code outside the content's list is refused by the service with the field's message (FR-DEC-02).
     reasonCode: b.reasonCode as ReasonCode | null, reason: reason as string, decidedBy: decider(b.decidedBy as Decider),
     declaredDate: b.declaredDate as string, evidenceIds: [...(b.evidenceIds as string[])], contentSemver: b.contentSemver as string,
+    // Left out when it was not sent: a null in its place would change the digest, and a retry would read as another request.
+    ...(b.parts !== undefined && { parts: { codes: { ...(b.parts as AnswerParts).codes }, texts: { ...(b.parts as AnswerParts).texts } } }),
   };
 }
 

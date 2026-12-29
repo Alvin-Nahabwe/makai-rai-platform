@@ -58,12 +58,19 @@ export type FieldError = { field: string; message: string };
 /** `replayed` is true when the request id was seen before with the same account and digest (5.3 item 4). */
 export type WriteOutcome<T> = { replayed: boolean; value: T };
 
+/** The chosen codes of an answer's parts, by part. */
+export type PartCodes = Partial<Record<'result' | 'before' | 'basis', string>>;
+/** The filled texts of an answer's parts, by part. */
+export type PartTexts = Partial<Record<'missing' | 'threshold' | 'groups' | 'in_place', string>>;
+/** What an answer holds beside its reason. Under "Yes" and "Partly" of a question with parts it is there even when it is empty. */
+export type AnswerParts = { codes: PartCodes; texts: PartTexts };
+
 /** One `decision_versions` row as services read it, plus its evidence ids (the `DecisionVersion` model's columns). */
 export interface DecisionVersionRow {
   id: string; orgId: string; projectId: string; stage: Stage; questionId: string; contentVersionId: string;
   versionNumber: number; baseVersionNumber: number | null; status: StoredDecisionStatus | null;
   scopeAnswer: ScopeAnswer | null; optionsInPlace: string[]; reasonCode: string | null; reason: string | null;
-  reasonSalt: Uint8Array | null; decidedByUserId: string | null; decidedByRole: OutsideRole | null;
+  reasonSalt: Uint8Array | null; partCodes: PartCodes | null; partTexts: string | null; partTextsSalt: Uint8Array | null; decidedByUserId: string | null; decidedByRole: OutsideRole | null;
   declaredOn: Date | null; declaredPrecision: DeclaredPrecision | null; withdrawalCode: WithdrawalCode | null;
   enteredById: string; enteredByRole: OrgRole; receivedAt: Date; requestId: string; requestDigest: string;
   evidenceIds: string[];

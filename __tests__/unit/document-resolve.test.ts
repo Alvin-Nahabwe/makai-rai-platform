@@ -77,7 +77,7 @@ function sealedDecision(qid: string, s: Spec): SealedDecision {
   const row: DecisionVersionRow = {
     id: `dv-${qid}-${v}`, orgId: 'o', projectId: 'p', stage: (content.questions.get(qid) as { stage: Stage }).stage, questionId: qid, contentVersionId: 'cv1',
     versionNumber: v, baseVersionNumber: null, status: s.status === undefined ? 'done' : s.status, scopeAnswer: s.scopeAnswer ?? null,
-    optionsInPlace: s.ticked ?? [], reasonCode: s.reasonCode ?? null, reason: s.reason === undefined ? 'A reason.' : s.reason, reasonSalt: null,
+    optionsInPlace: s.ticked ?? [], reasonCode: s.reasonCode ?? null, reason: s.reason === undefined ? 'A reason.' : s.reason, reasonSalt: null, partCodes: null, partTexts: null, partTextsSalt: null,
     decidedByUserId: s.decidedBy?.kind === 'member' ? `u-${s.decidedBy.name}` : null, decidedByRole: s.decidedBy?.kind === 'outside_role' ? s.decidedBy.role : null,
     declaredOn: new Date(`${declared.length === 4 ? `${declared}-01-01` : declared.length === 7 ? `${declared}-01` : declared}T00:00:00Z`),
     declaredPrecision: declared.length === 4 ? 'year' : declared.length === 7 ? 'month' : 'day', withdrawalCode: null,

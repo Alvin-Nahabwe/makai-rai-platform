@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionVersionView } from '@/types/api';
 import {
-  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemCount, problemSummary, reasonCount, REQUEST_MESSAGES, savedLine,
+  DECISION_COPY, deciderLabel, FINDING_NOTE, findingNote, M11, OUTSIDE_ROLE_LABELS, problemCount, problemSummary, reasonCount, PART_MESSAGES, REQUEST_MESSAGES, savedLine,
   countsAs, savedMessage, SCOPE_OPTIONS, STATUS_OPTIONS, WITHDRAW_COPY, WITHDRAWAL_CODE_LABELS, WITHDRAWAL_CODES,
 } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
@@ -16,7 +16,7 @@ function view(over: Partial<DecisionVersionView>): DecisionVersionView {
   return {
     id: 'v-1', projectId: 'p-1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
     content: { contentVersionId: 'fv_fixture_0_0_1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'done', scopeAnswer: null,
-    optionsInPlace: [], reasonCode: null, reason: 'r', reasonErased: null, decidedBy: { kind: 'member', user: { userId: ME, name: 'Amina K.', formerMember: false } },
+    optionsInPlace: [], reasonCode: null, reason: 'r', reasonErased: null, parts: null, partTextsErased: null, decidedBy: { kind: 'member', user: { userId: ME, name: 'Amina K.', formerMember: false } },
     declaredDate: '2026-10-12', declaredPrecision: 'day', withdrawalCode: null,
     enteredBy: { userId: ME, name: 'Amina K.', formerMember: false }, enteredByRole: 'assessor',
     receivedAt: '2026-10-30T07:42:00.000Z', evidence: [], ...over,
@@ -107,6 +107,7 @@ describe('lib/decision/copy.ts', () => {
       questionId: 'This question is not in use. Go back to the stage to see its questions.',
       baseVersionNumber: 'This page is out of date. Reload it and try again.',
       contentSemver: 'This page is out of date. Reload it and try again.',
+      parts: 'This page is out of date. Reload it and try again.',
       statusOnScope: 'This page is out of date. Reload it and try again.',
       scopeOnPractice: 'This page is out of date. Reload it and try again.',
       optionsNotOfQuestion: 'This page is out of date. Reload it and try again.',
@@ -116,6 +117,17 @@ describe('lib/decision/copy.ts', () => {
       withdrawalCode: 'Choose what kind of mistake it was.',
       noCurrentDecision: 'There is no current decision to withdraw.',
     });
+  });
+
+  it('a refused part of an answer is named by the label the form shows', () => {
+    const label = 'What was missing?';
+    expect([PART_MESSAGES.notAsked('severity'), PART_MESSAGES.notInList(label), PART_MESSAGES.tooLong(label, 4001), PART_MESSAGES.notStorable(label), PART_MESSAGES.onlyAfterTooLittle(label)]).toEqual([
+      'This answer cannot hold "severity". Reload the page and try again.',
+      'Choose an answer from the list under "What was missing?".',
+      'Your text under "What was missing?" is 4,001 characters. The limit is 4,000.',
+      'Your text under "What was missing?" contains a character that cannot be stored. Remove it and try again.',
+      '"What was missing?" goes only with the answer that there was too little information.',
+    ]);
   });
 
   it('UX-29 UX-42 FR-DEC-08: the withdrawal confirmation names the object and the consequence and repeats the action', () => {

@@ -147,7 +147,7 @@ describe('the word "control" on the pages of the questions that list controls', 
 const answerTo = (q: LoadedQuestion, optionsInPlace: string[]): DecisionVersionView => ({
   id: 'dv1', projectId: 'p1', stage: q.stage, questionId: q.id, versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'cv1', semver: V, contentHash: 'h1' }, status: 'done', scopeAnswer: null, optionsInPlace,
-  reasonCode: null, reason: 'r', reasonErased: null, decidedBy: null, declaredDate: null, declaredPrecision: null, withdrawalCode: null,
+  reasonCode: null, reason: 'r', reasonErased: null, parts: null, partTextsErased: null, decidedBy: null, declaredDate: null, declaredPrecision: null, withdrawalCode: null,
   enteredBy: { userId: 'u2', name: 'Joseph K.', formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-11-10T08:30:00.000Z', evidence: [],
 });

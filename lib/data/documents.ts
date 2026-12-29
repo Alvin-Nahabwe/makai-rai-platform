@@ -1,7 +1,7 @@
 import type { OrgRole, Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { assertCan, NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import type { Actor, CalendarDate, DecisionVersionRow, DocumentType, FieldError, OutsideRole, Stage, StoredDecisionStatus, ScopeAnswer, DeclaredPrecision, UtcInstant, WithdrawalCode, WriteOutcome } from '@/types/record';
+import type { Actor, CalendarDate, DecisionVersionRow, DocumentType, FieldError, OutsideRole, PartCodes, Stage, StoredDecisionStatus, ScopeAnswer, DeclaredPrecision, UtcInstant, WithdrawalCode, WriteOutcome } from '@/types/record';
 import { DOCUMENT_TYPES, STAGES } from '@/types/record';
 import type {
   AcceptedRiskView, ContentRef, DeciderView, DocumentPreview, EvidenceItemView, FindingEventView, FindingView, IssuedDocumentView,
@@ -45,6 +45,7 @@ const day = (d: Date): CalendarDate => d.toISOString().slice(0, 10);
 const DECISION_SELECT = {
   id: true, orgId: true, projectId: true, stage: true, questionId: true, contentVersionId: true, versionNumber: true,
   baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, reason: true, reasonSalt: true,
+  partCodes: true, partTexts: true, partTextsSalt: true,
   decidedByUserId: true, decidedByRole: true, declaredOn: true, declaredPrecision: true, withdrawalCode: true, enteredById: true,
   enteredByRole: true, receivedAt: true, requestId: true, requestDigest: true, evidence: { select: { evidenceId: true } },
 } satisfies Prisma.DecisionVersionSelect;
@@ -145,7 +146,8 @@ function toDecisionRow(r: DecisionRow): DecisionVersionRow {
     ...rest,
     stage: rest.stage as Stage, status: rest.status as StoredDecisionStatus | null, scopeAnswer: rest.scopeAnswer as ScopeAnswer | null,
     decidedByRole: rest.decidedByRole as OutsideRole | null, declaredPrecision: rest.declaredPrecision as DeclaredPrecision | null,
-    withdrawalCode: rest.withdrawalCode as WithdrawalCode | null, evidenceIds: evidence.map((e) => e.evidenceId).sort(),
+    withdrawalCode: rest.withdrawalCode as WithdrawalCode | null, partCodes: rest.partCodes as PartCodes | null,
+    evidenceIds: evidence.map((e) => e.evidenceId).sort(),
   };
 }
 

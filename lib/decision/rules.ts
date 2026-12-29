@@ -61,7 +61,7 @@ export function reasonLength(reason: string): number {
 }
 
 /** A lone UTF-16 surrogate: UTF-8 cannot carry it, so it would be stored as U+FFFD, not as typed. */
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+export const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 /**
  * The reason rule of a withdrawal (FR-DEC-08): 1 to 4,000 code points that are not all white space, and no character

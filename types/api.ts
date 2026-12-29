@@ -3,7 +3,7 @@ import type {
   Stage, StoredDecisionStatus, DecisionStatus, ScopeAnswer, WithdrawalCode, OutsideRole, Decider,
   DeclaredDate, DeclaredPrecision, CalendarDate, UtcInstant, ReasonCode, EvidenceKind, FindingSource,
   FindingState, FindingEventKind, MitigationStatus, MitigationKind, DocumentType, InvitationKind,
-  InvitationState, ActorRole, OrgEventAction, FieldError,
+  InvitationState, ActorRole, OrgEventAction, FieldError, AnswerParts,
 } from './record';
 import type { SealRef } from './seal';
 import type { LegalTextKind } from './legal';
@@ -26,7 +26,9 @@ export interface DecisionVersionView {
   id: string; projectId: string; stage: Stage; questionId: string; versionNumber: number;
   baseVersionNumber: number | null; content: ContentRef; status: StoredDecisionStatus | null;
   scopeAnswer: ScopeAnswer | null; optionsInPlace: string[]; reasonCode: ReasonCode | null;
-  reason: string | null; reasonErased: ErasedMark | null; decidedBy: DeciderView | null;
+  reason: string | null; reasonErased: ErasedMark | null;
+  /** Null for an answer without parts: "Not yet", "Does not apply", a withdrawal, a question that had none when it was answered. */
+  parts: AnswerParts | null; partTextsErased: ErasedMark | null; decidedBy: DeciderView | null;
   declaredDate: DeclaredDate | null; declaredPrecision: DeclaredPrecision | null;
   withdrawalCode: WithdrawalCode | null; enteredBy: UserRef; enteredByRole: OrgRole;
   receivedAt: UtcInstant; evidence: EvidenceItemView[];
@@ -36,6 +38,8 @@ export interface SaveDecisionRequest {
   status: DecisionStatus | null; scopeAnswer: ScopeAnswer | null; optionsInPlace: string[];
   reasonCode: ReasonCode | null; reason: string; decidedBy: Decider; declaredDate: DeclaredDate;
   evidenceIds: string[];
+  /** Sent by a page whose question has parts, even when none is filled. Not sent: the key is absent, never null. */
+  parts?: AnswerParts;
 }
 /**
  * A save as a page sends it: with the content version whose question the person had on screen. The server refuses any other than

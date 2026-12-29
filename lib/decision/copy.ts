@@ -157,6 +157,7 @@ export const REQUEST_MESSAGES = Object.freeze({
   questionId: 'This question is not in use. Go back to the stage to see its questions.',
   baseVersionNumber: 'This page is out of date. Reload it and try again.',
   contentSemver: 'This page is out of date. Reload it and try again.',
+  parts: 'This page is out of date. Reload it and try again.',
   statusOnScope: 'This page is out of date. Reload it and try again.',
   scopeOnPractice: 'This page is out of date. Reload it and try again.',
   optionsNotOfQuestion: 'This page is out of date. Reload it and try again.',
@@ -165,6 +166,15 @@ export const REQUEST_MESSAGES = Object.freeze({
   evidenceTooMany: 'Attach at most 100 files or links to one decision.',
   withdrawalCode: 'Choose what kind of mistake it was.',
   noCurrentDecision: 'There is no current decision to withdraw.',
+});
+
+/** What a refused part of an answer says. Each names the part: by the label the form shows, or by its own name when the question has none. */
+export const PART_MESSAGES = Object.freeze({
+  notAsked: (part: string) => `This answer cannot hold "${part}". Reload the page and try again.`,
+  notInList: (label: string) => `Choose an answer from the list under "${label}".`,
+  tooLong: (label: string, n: number) => `Your text under "${label}" is ${count(n)} characters. The limit is 4,000.`,
+  notStorable: (label: string) => `Your text under "${label}" contains a character that cannot be stored. Remove it and try again.`,
+  onlyAfterTooLittle: (label: string) => `"${label}" goes only with the answer that there was too little information.`,
 });
 
 /** How many problems a refused save has. All the summary says where a reload would lose any of what was typed, or nothing was typed. */

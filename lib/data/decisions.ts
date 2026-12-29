@@ -1,7 +1,7 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { assertCan, ForbiddenError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type {
-  Actor, CalendarDate, DecisionVersionRow, DeclaredDate, DeclaredPrecision, FieldError, OutsideRole, ReasonCode, ScopeAnswer, Stage,
+  Actor, AnswerParts, CalendarDate, DecisionVersionRow, DeclaredDate, DeclaredPrecision, FieldError, OutsideRole, PartCodes, ReasonCode, ScopeAnswer, Stage,
   StoredDecisionStatus, WithdrawalCode, WriteOutcome,
 } from '@/types/record';
 import type { LoadedContent } from '@/types/content';
@@ -22,6 +22,8 @@ import { loadContent, questionApplies, runningContent } from '@/lib/content/load
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
 import { M11, QUESTION_DOES_NOT_APPLY, REQUEST_MESSAGES } from '@/lib/decision/copy';
 import { withdrawalFieldErrors } from '@/lib/decision/parse';
+import { parseParts, partTextsJson, storedParts } from '@/lib/decision/parts';
+import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { logSecurityEvent } from '@/lib/security-logger';
 
 /**
@@ -36,8 +38,10 @@ import { logSecurityEvent } from '@/lib/security-logger';
 const VERSION_INDEX = 'decision_versions_orgId_projectId_questionId_versionNumber_key';
 
 /** The order fields are reported in: the request's own order, so a summary lists them as the form does. */
-const FIELD_ORDER = ['questionId', 'stage', 'status', 'scopeAnswer', 'optionsInPlace', 'reasonCode', 'reason', 'decidedBy', 'declaredDate', 'evidenceIds'];
-const byField = (a: FieldError, b: FieldError) => FIELD_ORDER.indexOf(a.field) - FIELD_ORDER.indexOf(b.field);
+const FIELD_ORDER = ['questionId', 'stage', 'status', 'scopeAnswer', 'optionsInPlace', 'reasonCode', 'parts', 'reason', 'decidedBy', 'declaredDate', 'evidenceIds'];
+/** `parts.result` stands where `parts` does; the parts keep the order `parseParts` gave them, because the sort is stable. */
+const placeOf = (field: string) => FIELD_ORDER.indexOf(field.startsWith('parts.') ? 'parts' : field);
+const byField = (a: FieldError, b: FieldError) => placeOf(a.field) - placeOf(b.field);
 
 // ─── Rows and views ──────────────────────────────────────────────────────────────────────────────
 
@@ -45,6 +49,7 @@ const byField = (a: FieldError, b: FieldError) => FIELD_ORDER.indexOf(a.field) -
 const COLUMN_SELECT = {
   id: true, orgId: true, projectId: true, stage: true, questionId: true, contentVersionId: true, versionNumber: true,
   baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, reason: true, reasonSalt: true,
+  partCodes: true, partTexts: true, partTextsSalt: true,
   decidedByUserId: true, decidedByRole: true, declaredOn: true, declaredPrecision: true, withdrawalCode: true, enteredById: true,
   enteredByRole: true, receivedAt: true, requestId: true, requestDigest: true,
 } satisfies Prisma.DecisionVersionSelect;
@@ -61,7 +66,8 @@ function toColumns(r: SelectedColumns): VersionColumns {
     ...r,
     stage: r.stage as Stage, status: r.status as StoredDecisionStatus | null, scopeAnswer: r.scopeAnswer as ScopeAnswer | null,
     decidedByRole: r.decidedByRole as OutsideRole | null, declaredPrecision: r.declaredPrecision as DeclaredPrecision | null,
-    withdrawalCode: r.withdrawalCode as WithdrawalCode | null,
+    // The column's check holds it to an object of texts, and only a checked save writes one.
+    withdrawalCode: r.withdrawalCode as WithdrawalCode | null, partCodes: r.partCodes as PartCodes | null,
   };
 }
 
@@ -174,6 +180,7 @@ function assembleView(r: DecisionVersionRow, parts: {
     baseVersionNumber: r.baseVersionNumber, content, status: r.status,
     scopeAnswer: r.scopeAnswer, optionsInPlace: [...r.optionsInPlace], reasonCode: r.reasonCode as ReasonCode | null, reason: r.reason,
     reasonErased: e !== undefined && e.fields.includes('reason') ? { erasedOn: e.erasedOn } : null,
+    parts: storedParts(r), partTextsErased: e !== undefined && e.fields.includes('partTexts') ? { erasedOn: e.erasedOn } : null,
     decidedBy: r.decidedByUserId !== null ? { kind: 'member', user: person(r.decidedByUserId) }
       : r.decidedByRole !== null ? { kind: 'outside_role', role: r.decidedByRole } : null,
     declaredDate: declaredDateOf(r.declaredOn, r.declaredPrecision), declaredPrecision: r.declaredPrecision,
@@ -235,10 +242,12 @@ async function assertQuestionApplies(tx: TenantTx, projectId: string, questionId
  * Before any of those, a question the personal data answer switched off is refused (`assertQuestionApplies`): no change to
  * the request could make that save valid. So is a page's save that names another content version than the running one: the
  * person answered that version's question. (`parseSaveDecisionRequest` refuses a request that names none.)
+ * `parts` is what the answer stores, null where it has none, and 'absent' where the answer has parts and the request sent no
+ * set: the caller refuses that one after it has compared the base, so a conflict shows the other person's parts first.
  */
 async function checkSave(
   tx: TenantTx, a: SaveDecisionRequest & { projectId: string; contentSemver?: string }, actorUserId: string,
-): Promise<{ content: ContentRef; history: ReadonlyMap<string, 'member' | 'former' | 'never'> }> {
+): Promise<{ content: ContentRef; history: ReadonlyMap<string, 'member' | 'former' | 'never'>; parts: AnswerParts | null | 'absent' }> {
   const content = await resolveRunningContentVersion(tx);
   const loaded = loadContent(content.semver);
   const question = loaded.questions.get(a.questionId);
@@ -247,6 +256,7 @@ async function checkSave(
     throw new ValidationFailed([{ field: 'contentSemver', message: REQUEST_MESSAGES.contentSemver }]);
   }
   const errors: FieldError[] = [];
+  let parts: AnswerParts | null | 'absent' = null;
   if (question === undefined) {
     errors.push({ field: 'questionId', message: REQUEST_MESSAGES.questionId });
   } else {
@@ -260,6 +270,9 @@ async function checkSave(
       status: a.status, scopeAnswer: a.scopeAnswer, optionsInPlace: a.optionsInPlace, reasonCode: a.reasonCode, reason: a.reason,
       decidedBy: a.decidedBy, declaredDate: a.declaredDate,
     }, utcPlus14Date(await dbNow(tx))));
+    const parsed = parseParts(a.parts, question, a.status);
+    if ('errors' in parsed) errors.push(...parsed.errors);
+    else parts = 'absent' in parsed ? 'absent' : parsed.parts;
   }
   // The entering account's history is read with the decider's, so the saved version's view needs no second read.
   let history: ReadonlyMap<string, 'member' | 'former' | 'never'> = new Map();
@@ -281,7 +294,7 @@ async function checkSave(
     }
   }
   if (errors.length > 0) throw new ValidationFailed(errors.sort(byField));
-  return { content, history };
+  return { content, history, parts };
 }
 
 const sameSet = (x: readonly string[], y: readonly string[]) => x.length === y.length && [...x].sort().join('\u0000') === [...y].sort().join('\u0000');
@@ -290,10 +303,11 @@ const sameSet = (x: readonly string[], y: readonly string[]) => x.length === y.l
  * FR-DEC-01: the save repeats version `cur` in every field, the declared date and the content version included. The
  * evidence is compared last, and read only then: a save that differs in any other field never needs it.
  */
-async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest, contentVersionId: string): Promise<boolean> {
+async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest, parts: AnswerParts | null, contentVersionId: string): Promise<boolean> {
   const decider = a.decidedBy.kind === 'member' ? { user: a.decidedBy.userId, role: null } : { user: null, role: a.decidedBy.role };
   const othersRepeat = cur.status === a.status && cur.scopeAnswer === a.scopeAnswer && sameSet(cur.optionsInPlace, a.optionsInPlace)
     && cur.reasonCode === a.reasonCode && cur.reason === storedReason(a.reason)
+    && canonicalJson(cur.partCodes) === canonicalJson(parts === null ? null : parts.codes) && cur.partTexts === (parts === null ? null : partTextsJson(parts.texts))
     && cur.decidedByUserId === decider.user && cur.decidedByRole === decider.role
     && declaredDateOf(cur.declaredOn, cur.declaredPrecision) === a.declaredDate
     && cur.contentVersionId === contentVersionId;
@@ -322,7 +336,7 @@ export async function saveDecision(
       // One or the other, never both: shared and then alone, two such saves would wait for each other.
       if (switchesOthersOff(a.questionId)) await assertProjectWritableAlone(tx, a.projectId);
       else await assertProjectWritable(tx, a.projectId);
-      const { content, history } = await checkSave(tx, a, actor.userId);
+      const { content, history, parts } = await checkSave(tx, a, actor.userId);
       const current = await currentColumns(tx, a.projectId, a.questionId);
       // No version yet: a named base is a hand-made or stale request, refused on its field as the withdrawal does.
       if (current === null && a.baseVersionNumber !== null) {
@@ -331,7 +345,8 @@ export async function saveDecision(
       if (current !== null && a.baseVersionNumber !== current.versionNumber) {
         throw new ConflictError('base_version_moved', await viewOf(tx, await withEvidence(tx, current)));
       }
-      if (current !== null && current.status !== 'withdrawn' && await repeats(tx, current, a, content.contentVersionId)) {
+      if (parts === 'absent') throw new ValidationFailed([{ field: 'form', message: REQUEST_MESSAGES.parts }]);
+      if (current !== null && current.status !== 'withdrawn' && await repeats(tx, current, a, parts, content.contentVersionId)) {
         throw new ValidationFailed([{ field: 'form', message: M11.unchanged(current.versionNumber) }]);
       }
       const created = await tx.decisionVersion.create({
@@ -340,6 +355,7 @@ export async function saveDecision(
           contentVersionId: content.contentVersionId, versionNumber: (current?.versionNumber ?? 0) + 1,
           baseVersionNumber: a.baseVersionNumber, status: a.status, scopeAnswer: a.scopeAnswer, optionsInPlace: a.optionsInPlace,
           reasonCode: a.reasonCode, reason: storedReason(a.reason),
+          partCodes: parts === null ? Prisma.DbNull : parts.codes, partTexts: parts === null ? null : partTextsJson(parts.texts),
           decidedByUserId: a.decidedBy.kind === 'member' ? a.decidedBy.userId : null,
           decidedByRole: a.decidedBy.kind === 'outside_role' ? a.decidedBy.role : null,
           ...declaredColumns(a.declaredDate),
@@ -454,6 +470,7 @@ export async function withdrawDecision(
           orgId: ctx.orgId, projectId: a.projectId, stage: current.stage, questionId: a.questionId,
           contentVersionId: content.contentVersionId, versionNumber: current.versionNumber + 1, baseVersionNumber: current.versionNumber,
           status: 'withdrawn', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: a.reason,
+          partCodes: Prisma.DbNull, partTexts: null, partTextsSalt: null,
           decidedByUserId: null, decidedByRole: null, declaredOn: null, declaredPrecision: null, withdrawalCode: a.withdrawalCode,
           enteredById: actor.userId, enteredByRole: actor.role, requestId: a.requestId, requestDigest: digest,
         },

@@ -44,7 +44,7 @@ const BASE = { orgSlug: stage.orgSlug, projectId: stage.projectId, stage: stage.
 const version = (over: Partial<DecisionVersionView> = {}): DecisionVersionView => ({
   id: 'dv1', projectId: stage.projectId, stage: stage.stage, questionId: FOURTH, versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: null, reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: null, reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: { userId: 'u-me', name: 'Amina N.', formerMember: false } }, declaredDate: '2026-11-22', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: 'u-me', name: 'Amina N.', formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-11-22T07:42:00.000Z', evidence: [], ...over,

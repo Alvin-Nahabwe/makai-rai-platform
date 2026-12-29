@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { TEAM_EXPORT_FORMAT } from '@/lib/data/export';
 
 /**
  * The team export's format version 2 (`makrai.team-export/2`, docs/formats/team-export-2.json; owner, 27 Nov 2026: "New version /2"):
@@ -11,8 +10,7 @@ type Schema = { title: string; description: string; properties: { format: { cons
 const read = (v: 1 | 2): Schema => JSON.parse(readFileSync(`docs/formats/team-export-${v}.json`, 'utf8')) as Schema;
 
 describe('makrai.team-export/2', () => {
-  it('version 2\'s file names version 2, kept as released now that the export writes version 3 (findings release design §6.8)', () => {
-    expect(TEAM_EXPORT_FORMAT).toBe('makrai.team-export/3');
+  it('version 2\'s file names version 2, kept as released now that the export writes a later version', () => {
     const two = read(2);
     expect(two.title).toBe('makrai.team-export/2');
     expect(two.properties.format.const).toBe('makrai.team-export/2');

@@ -41,7 +41,7 @@ const ME = { userId: 'u-me', name: 'Amina N.', role: 'assessor' as const };
 const V1: DecisionVersionView = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c0', semver: '0.0.0-earlier', contentHash: 'h0' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: { userId: ME.userId, name: ME.name, formerMember: false } }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: ME.userId, name: ME.name, formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],

@@ -41,7 +41,7 @@ const QUESTION = {
 const V2: DecisionVersionView = {
   id: 'dv2', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 2, baseVersionNumber: 1,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'partly', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: 'u-j', name: 'Joseph K.', formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],

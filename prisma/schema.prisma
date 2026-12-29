@@ -609,6 +609,11 @@ model DecisionVersion {
   reasonCode         String?
   reason             String?
   reasonSalt         Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  /// The codes of the parts of an answer, by part; {} when none was given; NULL when the answer has no parts (lib/decision/parts.ts).
+  partCodes          Json?
+  /// The filled texts of the parts as one JSON text, exactly as sealed and erased; NULL when none was filled or they were erased.
+  partTexts          String?
+  partTextsSalt      Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
   decidedByUserId    String?
   /// OutsideRole; at most one of decidedByUserId and decidedByRole.
   decidedByRole      String?

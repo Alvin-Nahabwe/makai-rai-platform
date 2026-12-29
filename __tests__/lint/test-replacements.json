@@ -4542,5 +4542,53 @@
     "property": "No page of a document prints a text about verifying it, apart from the statement (ruling 5).",
     "proof": "The owner chose the statement's new words on 29 December 2026 (\"Use the reader's (Recommended)\"), and they hold \"unverified\". The same match now runs on every page with the statement taken out, and a new line shows that a verification code beside the statement is still caught. Every other assertion is unchanged.",
     "task": "legal reader's document lines (owner, 29 December 2026)"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/decision-save-outcome.test.ts::(module)",
+    "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::UX-25 M-01 M-02: saving, then still saving after 10 seconds, both polite",
+    "property": "The module builds the two stored versions the cases compare a reply with.",
+    "proof": "One module line: the first version now also names the two fields every version view has, parts and partTextsErased, both null because its question has no parts. No case, no expectation and no other line changes.",
+    "task": "Step 1, C3"
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The team export's snapshot validates against the published schema of the format it writes, now makrai.team-export/4, and counts every decision version; every other assertion is unchanged.",
+    "proof": "The schema path and the format id move from /3 to /4, the format TEAM_EXPORT_FORMAT now writes; docs/formats/team-export-3.json is kept as released (__tests__/unit/team-export-4-format.test.ts checks that /4 is /3 plus five fields of a decision version). Against team-export-3.json the snapshot fails: its decision versions have partCodes, which /3's additionalProperties: false refuses."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "replacedBy": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "property": "The README names the format id the export writes (now makrai.team-export/4), how to check a seal and why links are not included.",
+    "proof": "Only the format id in the first assertion changes, to the one lib/export/readme.ts now names; with the README left naming /3 the case fails."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/integration/v060-rls.test.ts::FR-REV-03 (5.4): every salt column has the one salt default",
+    "replacedBy": "__tests__/integration/v060-rls.test.ts::FR-REV-03 (5.4): every salt column has the one salt default",
+    "property": "Every salt column of the public schema has the one salt default, is bytea and may be null. There is one more of them, decision_versions.partTextsSalt.",
+    "proof": "The count moves from 14 to 15 and the check of each column is unchanged. With 14 the case fails on the count, and with the new column's default left out it fails on that column."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/unit/team-export-format.test.ts::(module)",
+    "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "property": "Every column of every exported table is in the format the export writes, or is excluded with a reason, and that format names nothing else. The file compared is the one TEAM_EXPORT_FORMAT names; it was version 1's, which the export stopped writing at version 2.",
+    "proof": "The path is made from TEAM_EXPORT_FORMAT, the derived fields of versions 2 to 4 are listed as added, and finding_lines (version 3) joins the tables. The three new columns of decision_versions fail the case against any earlier file, and leaving one out of team-export-4.json fails it."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "property": "Every column of every exported table is in the format the export writes, or is excluded with a reason, and that format names nothing else; the message of the case names the file it compared.",
+    "proof": "Only the message of one assertion changes: it names FORMAT_FILE, made from TEAM_EXPORT_FORMAT, where it named version 1's file. Every assertion compares what it compared before."
   }
 ]

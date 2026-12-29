@@ -367,7 +367,7 @@ describe('v0.6.0 step 3: tenant tables under forced RLS', () => {
     const salts = await one(owner, `SELECT c.relname AS t, a.attname AS col, pg_get_expr(d.adbin, d.adrelid) AS e, format_type(a.atttypid, a.atttypmod) AS type, a.attnotnull AS nn
       FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
       WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND a.attname LIKE '%Salt' AND NOT a.attisdropped ORDER BY 1, 2`);
-    expect(salts.length).toBe(14);
+    expect(salts.length).toBe(15);
     for (const s of salts) expect(s).toMatchObject({ e: stored, type: 'bytea', nn: false });
   });
 

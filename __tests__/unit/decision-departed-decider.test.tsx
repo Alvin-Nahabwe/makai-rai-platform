@@ -40,7 +40,7 @@ const JOSEPH = { userId: 'u-j', name: 'Joseph K.', formerMember: false };
 const V1: DecisionVersionView = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h1' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: GONE }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: ME.userId, name: ME.name, formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],

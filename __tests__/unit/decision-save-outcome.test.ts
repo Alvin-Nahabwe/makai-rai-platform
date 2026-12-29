@@ -17,7 +17,7 @@ const ME = 'u-me';
 const V1 = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Mine', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Mine', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: { userId: ME, name: 'Amina N.', formerMember: false } },
   declaredDate: '2026-10-12', declaredPrecision: 'day', withdrawalCode: null,
   enteredBy: { userId: ME, name: 'Amina N.', formerMember: false }, enteredByRole: 'assessor',

@@ -48,7 +48,7 @@ function decision(d: D, stage: Stage): SealedDecision {
   return {
     row: {
       id: d.id, orgId: 'o', projectId: 'p', stage, questionId: d.questionId, contentVersionId: 'cv1', versionNumber: 2, baseVersionNumber: 1,
-      status: d.status ?? 'done', scopeAnswer: d.scope ?? null, optionsInPlace: [], reasonCode: null, reason: 'Done now.', reasonSalt: null,
+      status: d.status ?? 'done', scopeAnswer: d.scope ?? null, optionsInPlace: [], reasonCode: null, reason: 'Done now.', reasonSalt: null, partCodes: null, partTexts: null, partTextsSalt: null,
       decidedByUserId: null, decidedByRole: null, declaredOn: null, declaredPrecision: null, withdrawalCode: null, enteredById: 'u-enterer',
       enteredByRole: 'assessor', receivedAt: new Date('2026-11-14T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
     },

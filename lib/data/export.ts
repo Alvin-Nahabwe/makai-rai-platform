@@ -3,7 +3,7 @@ import { mkdtemp, open, readdir, rm, stat, type FileHandle } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import type { OrgRole } from '@prisma/client';
-import type { Actor, CalendarDate, UtcInstant } from '../../types/record';
+import type { Actor, CalendarDate, PartCodes, UtcInstant } from '../../types/record';
 import type { PersonalExport, PersonalExportItem, PersonalItemType } from '../../types/api';
 import { compare, hash } from '../auth/passwordHash';
 import { requireOrgContextFor } from '../auth/context';
@@ -13,6 +13,7 @@ import { README_TEXT } from '../export/readme';
 import { DELETE_PHRASE, PLATFORM_ADMIN_ACCOUNT, WRONG_PASSWORD, WRONG_PHRASE, lastActiveOwnerMessage } from '../export/messages';
 import { openZipFile, safeEvidenceEntryName, ZipLimitError } from '../export/zip';
 import { exportAnswerLabel } from '../export/answerLabel';
+import { exportAnswerParts, type ExportedParts } from '../export/answerParts';
 import { loadContent } from '../content/loader';
 import type { LoadedContent } from '../../types/content';
 import { contentRefById } from './framework';
@@ -28,14 +29,14 @@ import { userRefs } from './views';
 /**
  * Team export, personal export and account deletion (FR-EXP-01 to 04).
  *
- * The team export's JSON (format `makrai.team-export/3`, SRS 6.3; schema `docs/formats/team-export-3.json`: version 2,
- * `docs/formats/team-export-2.json`, kept as released, plus each project's `findingLines` and `area` as a finding source;
- * version 2 added each decision version's derived `answerLabel` to version 1) is read by `readExportSnapshot` inside the caller's one
+ * The team export's JSON (format `makrai.team-export/4`, SRS 6.3; schema `docs/formats/team-export-4.json`: version 3
+ * plus the parts of an answer on each decision version; version 3 added each project's `findingLines` and `area` as a finding source;
+ * version 2 added each decision version's derived `answerLabel` to version 1; each earlier file is kept as released) is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
  */
 
-export const TEAM_EXPORT_FORMAT = 'makrai.team-export/3';
+export const TEAM_EXPORT_FORMAT = 'makrai.team-export/4';
 
 export type ExportJson = string | number | boolean | null | ExportJson[] | { [key: string]: ExportJson };
 /** One table row as stored, by column name, with the format's rules for times, dates and bytes. */
@@ -56,7 +57,11 @@ export type ExportProject = {
   id: string; name: string; description: string | null; createdAt: UtcInstant; archivedAt: UtcInstant | null;
   metadata: ExportRow | null;
   /** `answerLabel` (format /2): the answer in the words of the version it was saved under; null for a withdrawal or the gate. */
-  decisionVersions: Array<ExportRow & { id: string; answerLabel: string | null }>;
+  decisionVersions: Array<ExportRow & {
+    id: string; answerLabel: string | null;
+    /** Format /4: the answer's parts with their labels, and when their texts were erased. */
+    parts: ExportedParts | null; partTextsErasedAt: UtcInstant | null;
+  }>;
   decisionEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   evidence: ExportEvidence[];
   findings: Array<ExportRow & { id: string; decisionVersionId: string | null }>;
@@ -185,6 +190,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
   });
   const documentEvents = await tx.documentEvent.findMany({ where: { document: inScope }, orderBy: { id: 'asc' } });
   const tombstones = await tx.tombstone.findMany({ orderBy: { id: 'asc' } });
+  const partTextsErasedAt = new Map(tombstones.filter((t) => t.targetTable === 'decision_versions' && t.field === 'partTexts').map((t) => [t.targetId, t.at.toISOString()]));
   const names = await userRefs(tx, memberships.map((m) => m.userId));
 
   const evidenceRow = (e: (typeof evidence)[number]): ExportEvidence => {
@@ -236,6 +242,8 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
         ...(row('decision_versions', r) as ExportRow & { id: string }),
         // The label of the content version the answer was saved under, beside the stored status.
         answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+        parts: exportAnswerParts({ ...r, partCodes: r.partCodes as PartCodes | null }, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+        partTextsErasedAt: partTextsErasedAt.get(r.id) ?? null,
       })),
       decisionEvidence: of(groups.decisionEvidence, p.id).map((r) => row('decision_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       evidence: of(groups.evidence, p.id).map(evidenceRow),

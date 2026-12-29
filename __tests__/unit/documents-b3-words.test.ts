@@ -168,7 +168,7 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
     expect(README_TEXT).toContain("This ZIP file holds your organisation's records, or one project's, as they stood when they were downloaded.");
   });
   it('C 401: export.json in plain words, the format id kept, no repository path; C 402: the evidence folder; documents still held', () => {
-    expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/3.');
+    expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/4.');
     expect(README_TEXT).toContain('every decision version, evidence item, finding, area finding line (findingLines), mitigation version,');
     expect(README_TEXT).not.toContain('docs/formats');
     expect(README_TEXT).toContain('Some characters are removed from the names, and long names are shortened. If a file name was erased, or no character of it can be kept, the word "file" stands in its place. The original name is in export.json under fileName, unless it was erased.');
