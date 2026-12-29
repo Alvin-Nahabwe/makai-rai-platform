@@ -5,17 +5,18 @@ import type { AnswerKey, AskedOtherwise, ContentDescriptions, DocumentHelpFile, 
 import { DOCUMENT_TYPES, STAGES, type Stage } from '@/types/record';
 
 /**
- * What an owner's sign-off covers, and its digest (FR-CNT-02; 10.1.0 step 4). There are seven
- * batches: the texts of each stage, a fourth batch of the document help lines and the reason-code list, and the
+ * What an owner's sign-off covers, and its digest (FR-CNT-02; 10.1.0 step 4). Every version
+ * has seven batches: the texts of each stage, a fourth batch of the document help lines and the reason-code list, and the
  * three question-set approvals over each stage's ids and stems. The sign-off script writes a record with
  * `signOffHash` and `signOffItems` of `signOffPayload`, and the content check (`lib/content/validate.ts`) recomputes
  * them from the current files, so the writer and the checker hash the same bytes and a text changed after its
  * sign-off leaves its batch unsigned. Two more batches are signed only by a version that needs them: the risk mapping, and
- * the texts of the areas, stages, modules and the platform that no other batch holds.
+ * `other-content`, which holds each text and setting that a page or a rule reads and no other batch holds: the areas' texts, the
+ * stages, the modules, the platform's description, each question's kind, principle, condition and options, and which stages apply.
  */
 
 export type QuestionSetBatch = `question-set:${Stage}`;
-export type SignOffBatch = Stage | 'help-and-reason-codes' | QuestionSetBatch | 'risk-mapping' | 'areas-and-descriptions';
+export type SignOffBatch = Stage | 'help-and-reason-codes' | QuestionSetBatch | 'risk-mapping' | 'other-content';
 export type SignOffPayload =
   | {
       batch: Stage;
@@ -34,13 +35,16 @@ export type SignOffPayload =
         resources: Array<{ title: string; url: string; type: string | null }> }> }>;
     }
   | {
-      batch: 'areas-and-descriptions';
+      batch: 'other-content';
       areas: Array<{ id: string; stage: string; principle: string; description: string; context: string | null; introduced: string | null;
         exposed: string | null; mitigated: string | null;
         references: Array<{ citation: string; doi: string | null; url: string | null; relevance: string | null }> }>;
       stages: Array<ContentDescriptions['stages'][number]>;
       modules: Array<ContentDescriptions['modules'][number]>;
       platform: string | null;
+      questions: Array<{ id: string; type: string; principle: string; condition: { questionId: string; value: string } | null; options: string[] | null }>;
+      stageApplicability: LoadedContent['stageApplicability'];
+      controlSuggestionsApproved: boolean;
     };
 
 /** A question-set batch's payload: the one type the sign-off and the rendered tables (`scripts/content/render-tables.ts`) both build. */
@@ -56,10 +60,10 @@ export const SIGN_OFF_BATCHES: readonly SignOffBatch[] = [...STAGES, 'help-and-r
 /**
  * Batches that only a version with the control switch on (`controlSuggestionsApproved`) or with area findings needs signed: the owner's
  * sign-off of the question -> risk area -> control mapping (G6, docs/content/mapping-5.2.0/). Kept apart from `SIGN_OFF_BATCHES` so a version
- * without either is complete with the seven; the requirement lives in `validateContentVersion`. `areas-and-descriptions` is needed
- * from the version that `signsAreaTexts` (lib/content/validate.ts) names on, so the versions before it stay complete.
+ * without either is complete with the seven; the requirement lives in `validateContentVersion`. `other-content` is needed
+ * from the version that `signsOtherContent` (lib/content/validate.ts) names on, so the versions before it stay complete.
  */
-export const CONDITIONAL_SIGN_OFF_BATCHES: readonly SignOffBatch[] = ['risk-mapping', 'areas-and-descriptions'];
+export const CONDITIONAL_SIGN_OFF_BATCHES: readonly SignOffBatch[] = ['risk-mapping', 'other-content'];
 /** A copy of a list of texts; anything else throws, because a spread of a string would sign its characters. */
 function strings<T extends string>(v: readonly T[], problem: string): T[] {
   if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) throw new Error(`signOffPayload: ${problem}`);
@@ -119,7 +123,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       })),
     };
   }
-  if (batch === 'areas-and-descriptions') {
+  if (batch === 'other-content') {
     if (c.descriptions === undefined) throw new Error('signOffPayload: the content holds no descriptions of its stages and modules');
     const { platform, stages, modules } = c.descriptions;
     return {
@@ -132,6 +136,12 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       })),
       stages: stages.map(({ stage, label, description }) => ({ stage, label, description })),
       modules: modules.map(({ id, title, description, momentsOfBias }) => ({ id, title, description, momentsOfBias })),
+      questions: [...c.questions.values()].map((q) => ({
+        id: q.id, type: q.type, principle: q.principle,
+        condition: q.condition === undefined ? null : { questionId: q.condition.questionId, value: q.condition.value },
+        options: q.options === undefined ? null : [...q.options],
+      })),
+      stageApplicability: c.stageApplicability, controlSuggestionsApproved: c.controlSuggestionsApproved,
     };
   }
   if (isStage(batch)) {
@@ -194,6 +204,7 @@ export function signOffItems(p: SignOffPayload): string[] {
     return [...DOCUMENT_TYPES.map((t) => `documentHelp:${t}`), ...help.reasonCodes.map((r) => `reasonCode:${r.code}`)];
   }
   if (p.batch === 'risk-mapping') return [...p.questions.map((q) => q.id), ...p.areas.map((a) => `area:${a.id}`)];
-  if (p.batch === 'areas-and-descriptions') return [...p.areas.map((a) => `area:${a.id}`), ...p.stages.map((s) => `stage:${s.stage}`), ...p.modules.map((m) => `module:${m.id}`), 'platform'];
-  return (p as Exclude<SignOffPayload, { batch: 'help-and-reason-codes' | 'risk-mapping' | 'areas-and-descriptions' }>).questions.map((q) => q.id);
+  if (p.batch === 'other-content') return [...p.areas.map((a) => `area:${a.id}`), ...p.stages.map((s) => `stage:${s.stage}`), ...p.modules.map((m) => `module:${m.id}`),
+    ...p.questions.map((q) => `question:${q.id}`), 'platform', 'settings'];
+  return (p as Exclude<SignOffPayload, { batch: 'help-and-reason-codes' | 'risk-mapping' | 'other-content' }>).questions.map((q) => q.id);
 }

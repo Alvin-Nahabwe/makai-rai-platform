@@ -255,7 +255,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
  * codes, links, `meta.version`, `signoffs.json` present), and the ids, stems and (risk area, control) pairs against
  * `baselineDir`'s 4.0.0 files: without an approved proposal the version is the 4.0.0 set, kept whole; with one, it is
  * the set the proposal's actions make. With `completeness`: QC-01's lengths, QC-06, and for each of the
- * seven batches a latest sign-off record whose sha256 and items match the current texts.
+ * batches that the version needs (`checkSignOffs`) a latest sign-off record whose sha256 and items match the current texts.
  */
 export function validateContentVersion(versionDir: string, opts: { baselineDir: string; proposalFile: string | null; completeness: boolean }): string[] {
   const semver = basename(versionDir);
@@ -387,7 +387,6 @@ function checkShapes(c: LoadedContent, questions: readonly LoadedQuestion[], say
       }
     }
     for (const field of ['helpText', 'example'] as const) if (q[field] !== undefined && typeof q[field] !== 'string') say(`question ${q.id}: ${field} is not text`);
-    // S-12 shows "Principle: <principle>" for every question, kept, reworded or new.
     if (!isFilled(q.principle)) say(`question ${q.id}: principle is not a non-empty text`);
   }
   for (const a of c.areas.values()) {
@@ -633,13 +632,38 @@ function checkNewQuestions(questions: readonly LoadedQuestion[], approved: Appro
   }
 }
 
-/** A question, a help line, a stage, a module and the platform each need words where their file gives them a text. */
-function checkBlankTexts(c: LoadedContent, say: (p: string) => void): void {
-  const blank = (t: string | null): boolean => t !== null && t.trim() === '';
-  for (const q of c.questions.values()) for (const k of ['text', 'helpText'] as const) if (blank(q[k] ?? null)) say(`question ${q.id}: ${k} is blank`);
-  if (blank(c.descriptions?.platform ?? null)) say('projectConfig.json: description is blank');
-  for (const s of c.descriptions?.stages ?? []) for (const k of ['label', 'description'] as const) if (blank(s[k])) say(`stage ${s.stage}: ${k} is blank`);
-  for (const m of c.descriptions?.modules ?? []) for (const k of ['title', 'description'] as const) if (blank(m[k])) say(`module ${m.id}: ${k} is blank`);
+/** A text of spaces, line breaks or characters with no width. */
+const isBlank = (t: string): boolean => t.replace(/[\s\p{Cf}]/gu, '') === '';
+
+/**
+ * Every text that the files give needs words, whoever reads it. From the version whose owner signs `other-content` on, the
+ * platform, each stage and each module must have their texts too: the signature would otherwise cover a text that is not there.
+ */
+export function checkBlankTexts(c: LoadedContent, say: (p: string) => void): void {
+  const walk = (value: unknown, where: string, path: string): void => {
+    if (typeof value === 'string') { if (isBlank(value)) say(`${where}: ${path} is blank`); return; }
+    if (value === null || typeof value !== 'object') return;
+    for (const [k, v] of Object.entries(value)) walk(v, where, path === '' ? k : `${path}.${k}`);
+  };
+  // The loader copies a module's title onto its questions; it is named once, with the module.
+  for (const { moduleTitle: _title, ...q } of c.questions.values()) walk(q, `question ${q.id}`, '');
+  for (const a of c.areas.values()) walk(a, `risk area ${a.id}`, '');
+  for (const k of c.controls.values()) walk(k, `control ${k.id}`, '');
+  for (const r of c.reasonCodes) walk(r, `reason code ${r.code}`, '');
+  walk(c.documentHelp, 'documentHelp.json', '');
+  if (c.descriptions === undefined) return;
+  const { platform, stages, modules } = c.descriptions;
+  const needed = signsOtherContent(c.semver);
+  const text = (value: string | null, where: string, field: string): void => {
+    if (value === null) { if (needed) say(`${where} has no ${field}`); } else walk(value, where, field);
+  };
+  text(platform, 'projectConfig.json', 'description');
+  for (const s of stages) for (const k of ['label', 'description'] as const) text(s[k], `stage ${s.stage}`, k);
+  for (const m of modules) {
+    for (const k of ['title', 'description'] as const) text(m[k], `module ${m.id}`, k);
+    if (needed && !listOf(m.momentsOfBias, isText)) say(`module ${m.id}: momentsOfBias is not a list of texts`);
+    walk(m.momentsOfBias, `module ${m.id}`, 'momentsOfBias');
+  }
 }
 
 /** QC-01 (IC-6) and QC-06 for one question. */
@@ -647,6 +671,7 @@ function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: stri
   const limit = (field: 'expectedPractice' | 'whyAsked' | 'reasonPrompt', min: number, max: number, sentences: number | null): void => {
     const v: unknown = q[field];
     if (typeof v !== 'string') return say(`question ${q.id}: ${field} is not text (QC-01)`);
+    if (isBlank(v)) return;   // checkBlankTexts names it
     const n = codePoints(v);
     if (n < min || n > max) return say(`question ${q.id}: ${field} has ${n} characters; ${min} to ${max} required (QC-01)`);
     if (sentences !== null && sentenceCount(v) > sentences) say(`question ${q.id}: ${field} has ${sentenceCount(v)} sentences; at most ${sentences} allowed (QC-01)`);
@@ -659,8 +684,8 @@ function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: stri
   if (!Array.isArray(ex) || ex.length < 1 || ex.length > 4) {
     say(`question ${q.id}: evidenceExamples has ${Array.isArray(ex) ? ex.length : 'no list of'} items; 1 to 4 required (QC-01)`);
   } else {
-    const empty = ex.findIndex((e) => typeof e !== 'string' || e.trim() === '');
-    if (empty >= 0) say(`question ${q.id}: evidenceExamples[${empty}] is empty (QC-01)`);
+    const other = ex.findIndex((e) => typeof e !== 'string');   // checkBlankTexts names a blank one
+    if (other >= 0) say(`question ${q.id}: evidenceExamples[${other}] is not text (QC-01)`);
   }
   if (q.id.includes('-EXTRA-') && typeof q.helpText === 'string' && q.helpText.startsWith('When ')) {
     say(`question ${q.id}: helpText begins with "When " (QC-06)`);
@@ -718,10 +743,10 @@ export const AREA_FINDINGS_FROM = '5.3.0';
 export const CHANGES_FROM = '5.4.0';
 /** The first content version whose approved proposal gives each question's `practiceSameAs`. */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
-/** The first content version whose owner also signs the texts of its areas, stages, modules and the platform. */
-export const AREA_TEXTS_SIGNED_FROM = '5.4.0';
-/** Whether version `semver` needs the `areas-and-descriptions` sign-off, by its version alone. */
-export const signsAreaTexts = (semver: string): boolean => !isEarlier(semver, AREA_TEXTS_SIGNED_FROM);
+/** The first content version whose owner also signs what no other batch holds (`other-content`). */
+export const OTHER_CONTENT_SIGNED_FROM = '5.4.0';
+/** Whether version `semver` needs the `other-content` sign-off, by its version alone. */
+export const signsOtherContent = (semver: string): boolean => !isEarlier(semver, OTHER_CONTENT_SIGNED_FROM);
 /** Whether version `semver` words its answers per question, by its version alone. */
 export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
 /**
@@ -875,7 +900,7 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
     const where = `signoffs.json records[${i}]`;
     if (!isRecord(r)) return say(`${where} is not an object`);
     const batch = r.batch;
-    if (typeof batch !== 'string' || !(KNOWN_BATCHES as readonly string[]).includes(batch)) return say(`${where}: batch ${JSON.stringify(batch)} is not one of the seven batches, risk-mapping or areas-and-descriptions`);
+    if (typeof batch !== 'string' || !(KNOWN_BATCHES as readonly string[]).includes(batch)) return say(`${where}: batch ${JSON.stringify(batch)} is not one of the seven batches, risk-mapping or other-content`);
     const label = `${where} (${batch})`;
     let ok = true;
     if (typeof r.approver !== 'string' || r.approver.trim() === '') { say(`${label}: approver is empty`); ok = false; }
@@ -891,7 +916,7 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
   // so content alone cannot switch controls on or change the mapping.
   const required: SignOffBatch[] = [...SIGN_OFF_BATCHES];
   if (c.controlSuggestionsApproved || usesAreaFindings(c)) required.push('risk-mapping');
-  if (signsAreaTexts(c.semver)) required.push('areas-and-descriptions');
+  if (signsOtherContent(c.semver)) required.push('other-content');
   for (const batch of required) {
     const l = latest.get(batch);
     if (l === undefined) {
