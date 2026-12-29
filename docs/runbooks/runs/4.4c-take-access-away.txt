@@ -1,15 +1,15 @@
-Command block: dea5dffbff2dbca1
+Command block: 722b69b3e8308017
 Runbook: docs/runbooks/backup-restore.md
-Run on: 2026-12-26 (UTC)
-Where: rehearsal stack, a private /srv with a made-up .env
-Input: the restored backup and the list of 4.1b-save-access-list.txt; made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them
+Run on: 2026-12-29 (UTC)
+Where: build machine
+Input: made-up accounts in a test database, by the test of these commands: /srv/makrai was a folder of its own, and a stand-in named docker sent the container name of the runbook to the test database. The backup was from before two people and the platform administrator changed or reset their password, and nobody lost access after it
 Exit: 0
 Command:
 cd /srv/makrai/app
 set -a; . ./.env; set +a
 test -s /srv/makrai/access-before-restore.csv && {
 cat <<'SQL'
-create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'from_log')), org text, id text, value text);
+create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'password', 'from_log')), org text, id text, value text);
 copy listed from stdin with (format csv, header match);
 SQL
 sed -e '$a\' /srv/makrai/access-before-restore.csv
@@ -27,6 +27,8 @@ create temp table idle as select u."id" as id from users u where u."role" <> 'ad
   and exists (select 1 from listed l where l.kind = 'account_inactive' and l.id = u."id");
 create temp table shut as select i."id" as id, i."orgId" as org from invitations i where i."status" = 'pending'
   and exists (select 1 from listed l where l.kind = 'from_log' or (l.kind = 'invitation_closed' and l.id = i."id"));
+create temp table stale as select u."id" as id, u."role"::text as role from users u where u."passwordHash" <> '!' and exists (select 1 from listed l
+  where l.kind = 'password' and l.id = u."id" and l.value is distinct from encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex'));
 
 update invitations i set "status" = 'revoked' from shut s where i."id" = s.id;
 delete from memberships m using gone g where m."orgId" = g.org and m."userId" = g.id;
@@ -35,6 +37,7 @@ insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action"
 select admin_set_account_active(w.admin, o.id, false, w.reason, array(select m."orgId" from memberships m where m."userId" = o.id)) from idle o, why w \g /dev/null
 update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Deleted user', "passwordHash" = '!', "isActive" = false,
   "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
+update users u set "passwordHash" = '!', "updatedAt" = now() at time zone 'UTC' from stale s where u."id" = s.id and s.role <> 'admin';
 update users set "sessionEpoch" = "sessionEpoch" + 1000;
 
 create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
@@ -58,18 +61,22 @@ select 'memberships ended again', count(*) from gone;
 select 'roles lowered again', count(*) from lowered;
 select 'owners put back', count(*) from heir;
 select 'invitations closed again', count(*) from shut;
+select 'passwords blocked', count(*) from stale where role <> 'admin' and id not in (select id from scrub);
 select 'invitations to send again', s.org, count(*) from shut s where exists (select 1 from listed where kind = 'from_log') group by 2 order by 2;
 select 'no active owner', o.org from ownerless o where not exists (select 1 from heir h where h.org = o.org) order by 2;
 select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
   where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
 select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
+select 'administrator password', id from stale where role = 'admin';
 SQL
 } | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
 Output:
-lines listed|16
-accounts deleted again|1
-accounts deactivated again|1
-memberships ended again|2
-roles lowered again|1
+lines listed|49
+accounts deleted again|0
+accounts deactivated again|0
+memberships ended again|0
+roles lowered again|0
 owners put back|0
-invitations closed again|2
+invitations closed again|0
+passwords blocked|2
+administrator password|7666b017-1450-46c2-9e7d-799bf9608a9d
