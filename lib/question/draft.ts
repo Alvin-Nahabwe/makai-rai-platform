@@ -390,8 +390,13 @@ export function restoreDraft(found: unknown, data: QuestionPanelData, today: Dat
  * (`dateChanged`). Any other patch leaves the record as it was. Pure.
  */
 export function patchDraft(value: DecisionDraft, patch: Partial<DecisionDraft>): DecisionDraft {
+  // A choice made for a part ends the one that a change of version took out, also when it is cleared later.
+  const { lostParts, ...since } = value.sinceTyped ?? { outdated: false, lost: [] };
+  const chosen: Readonly<Record<string, string | undefined>> = patch.parts?.codes ?? {};
+  const left = lostParts?.filter((l) => l.code === undefined || chosen[l.id] === undefined);
   return {
     ...value, ...patch,
+    ...(left !== undefined && left.length < lostParts!.length && { sinceTyped: undefined, ...changed(since.outdated, since.lost, left) }),
     ...('decidedBy' in patch || 'date' in patch ? { whoWhenChanged: true } : {}),
     ...('date' in patch ? { dateChanged: true } : {}),
   };

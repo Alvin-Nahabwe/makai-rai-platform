@@ -111,9 +111,9 @@ test('a draft typed under other questions says what they no longer ask for, keep
   });
   await page.reload();
   const said = page.locator('[data-changed-under]');
-  await expect(said).toContainText(`The choice under “${RESULT}” is no longer offered.`);
+  await expect(said).toContainText(`The choice under “${RESULT}” was taken out when the question changed.`);
   await expect(said).toContainText('A box that was filled in is no longer in the question, so its text is not part of this answer.');
-  const gone = page.getByRole('group', { name: RESULT }).getByText('The earlier choice is no longer offered. Choose the one that fits now.');
+  const gone = page.getByRole('group', { name: RESULT }).getByText('The earlier choice was taken out when the question changed. Choose the one that fits now.');
   await expect(gone).toBeVisible();
   await expect(said).toContainText('by the clinical lead');
   await expect(box(page, THRESHOLD)).toHaveValue('A gap of 5 percentage points');

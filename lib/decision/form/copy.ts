@@ -41,12 +41,13 @@ export const DECISION_FORM_COPY = Object.freeze({
    * It never says who gave it: the form also opens with what a colleague saved.
    */
   lostPart: ({ part, choice, text, asked }: { part?: string; choice?: string; text?: string; asked?: true }): string => {
+    if (text !== undefined && asked === true) return `An earlier text of the box${part === undefined ? '' : ` “${part}”`} is not part of this answer. Copy it before you save if you still need it: “${text}”`;
     if (text !== undefined) return `${part === undefined ? 'A box that was filled in' : `The box “${part}”`} is no longer in the question, so its text is not part of this answer. Copy it before you save if you still need it: “${text}”`;
     const what = `The choice${part === undefined ? '' : ` under “${part}”`}${choice === undefined ? '' : `, “${choice}”,`}`;
-    return asked === true ? `${what} is no longer offered.` : `${what} is not part of this answer, because the question no longer asks for it.`;
+    return asked === true ? `${what} was taken out when the question changed.` : `${what} is not part of this answer, because the question no longer asks for it.`;
   },
   /** Under the question of a part whose choice is gone, until another is made. */
-  lostChoice: (choice: string | undefined): string => `${choice === undefined ? 'The earlier choice' : `“${choice}”`} is no longer offered. Choose the one that fits now.`,
+  lostChoice: (choice: string | undefined): string => `${choice === undefined ? 'The earlier choice' : `“${choice}”`} was taken out when the question changed. Choose the one that fits now.`,
   /** Above the main reason's select: the one the answer holds is not in the list any more. */
   droppedReason: (label: string): string => `The main reason "${label}" is no longer offered. Choose the one that fits now.`,
   /** Above the fields when they open from the current version `n`. */

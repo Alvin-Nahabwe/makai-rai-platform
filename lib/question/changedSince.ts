@@ -66,8 +66,7 @@ export function carryTicks(ticked: readonly string[], now: Pick<ContentQuestion,
 
 /**
  * What was given for the part `id` of an answer and the running question cannot hold: the `code` of a choice or a `text`. `part` and
- * `choice` are the words it was given in, left out where the page does not have them; `asked` when the question still has the part and
- * only the choice is gone.
+ * `choice` are the words it was given in, left out where the page does not have them; `asked` when the question still has the part.
  */
 export interface LostPart { id: string; part?: string; code?: string; choice?: string; text?: string; asked?: true }
 
@@ -77,8 +76,8 @@ type PartWords = { answerParts?: ReadonlyArray<{ id: string; type: string; label
 /**
  * The parts of an answer from another version, as far as the running question asks for them. The rest is in `lost`, for the form to
  * show, never dropped without a word. `then`: the question the parts were filled in under, where the page has it. `earlier`: what an
- * earlier change of version took out. It goes back where the running question can hold it again and nothing else was given since; a new
- * choice ends an old one, and an old text stays, because this is the only copy of it.
+ * earlier change of version took out. A text goes back when its box is asked again and is empty, because this is the only copy of it. A
+ * choice does not: it is one press for the person, and a tick that comes back by itself would be sent without anyone having made it.
  */
 export function carryParts(typed: AnswerParts, now: PartWords, then?: PartWords, earlier: readonly LostPart[] = []): { parts: AnswerParts; lost: LostPart[] } {
   const find = (q: PartWords | undefined, id: string) => q?.answerParts?.find((p) => p.id === id);
@@ -98,15 +97,14 @@ export function carryParts(typed: AnswerParts, now: PartWords, then?: PartWords,
   }
   for (const l of earlier) {
     if (l.code !== undefined) {
-      if (typed.codes[l.id as keyof typeof typed.codes] !== undefined) continue;
-      if (offers(l.id, l.code)) codes[l.id] = l.code; else lost.push(l);
+      if (codes[l.id] === undefined) lost.push(l);
     } else if (l.text !== undefined) {
       if (find(now, l.id)?.type === 'text' && (texts[l.id] ?? '').trim() === '') texts[l.id] = l.text; else lost.push(l);
     }
   }
   return {
     parts: { codes, texts },
-    lost: lost.map(({ asked: _then, ...l }) => (l.code !== undefined && find(now, l.id)?.choices !== undefined ? { ...l, asked: true as const } : l)),
+    lost: lost.map(({ asked: _then, ...l }) => (find(now, l.id) !== undefined ? { ...l, asked: true as const } : l)),
   };
 }
 

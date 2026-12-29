@@ -66,7 +66,8 @@ function partsOf(v: StoredDecisionDraft, labels: KeptDraftProps['labels']): { ch
   const asked = labels.partsOf?.[v.contentSemver ?? ''] ?? [];
   const lost = v.sinceTyped?.lostParts ?? [];
   const chosen = (part: string | undefined, choice: string | undefined): string => (part === undefined || choice === undefined ? K.choiceUnknown : K.part(part, choice));
-  const choices = [
+  // Only a "Yes" or a "Partly" has choices; every text typed is still there to copy.
+  const choices = v.status !== 'done' && v.status !== 'partly' ? [] : [
     ...Object.entries(v.parts?.codes ?? {}).map(([id, code]) => { const p = asked.find((x) => x.id === id); return chosen(p?.label, p?.choices?.find((c) => c.code === code)?.label); }),
     ...lost.filter((l) => l.code !== undefined).map((l) => chosen(l.part, l.choice)),
   ];

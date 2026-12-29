@@ -238,35 +238,54 @@ describe('what the browser keeps', () => {
       const data = later('Q-IP-04', '0.0.7-fixture');
       const back = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }, { threshold: '5 points' }) }), data);
       expect(back.parts).toEqual(of({}, { threshold: '5 points' }));
-      expect(form(data, back)).toContain(`The choice under “${labelOf('Q-IP-04', 'result', '0.0.7-fixture')}” is no longer offered.`);
+      expect(form(data, back)).toContain(`The choice under “${labelOf('Q-IP-04', 'result', '0.0.7-fixture')}” was taken out when the question changed.`);
     });
 
     it('the group with the emptied choice says so until one is made, and the notice then drops it', () => {
       const data = later('Q-IP-04', '0.0.7-fixture', saved(of({ result: 'concern' })));
       const opened = draftFromCurrent(data, TODAY);
-      expect(group(data, opened)).toContain(`“${concern()}” is no longer offered. Choose the one that fits now.`);
+      expect(group(data, opened)).toContain(`“${concern()}” was taken out when the question changed. Choose the one that fits now.`);
       const chosen = patchDraft(opened, { parts: of({ result: data.runningQuestion.answerParts!.find((p) => p.id === 'result')!.choices![0].code }) });
-      expect(group(data, chosen)).not.toContain('no longer offered');
+      expect(group(data, chosen)).not.toContain('taken out');
       expect(form(data, chosen)).toBe('');
     });
 
     it('nobody is told that they chose what someone else saved, nor to choose where the answer has no parts', () => {
       const data = later('Q-IP-04', '0.0.7-fixture', saved(of({ result: 'concern' })));
       const said = form(data, patchDraft(draftFromCurrent(data, TODAY), { status: 'not_yet', reasonCode: null }));
-      expect(said).toContain('is no longer offered.');
-      expect(said).not.toMatch(/Your choice|you filled|Choose the one/);
+      // An answer without parts has no choice to say anything about.
+      expect(said).toBe('');
     });
 
-    it('a later version that has the choice or the box again puts back what was given', () => {
+    it('a later version that has the box again puts its text back; a choice is left for the person to make', () => {
       const chosen = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), later('Q-IP-04', '0.0.7-fixture'));
       expect(chosen.sinceTyped?.lostParts).toHaveLength(1);
-      const again = reopened(chosen, later('Q-IP-04', '0.0.6-fixture'));
-      expect(again.parts?.codes).toEqual({ result: 'concern' });
-      expect(again.sinceTyped?.lostParts).toBeUndefined();
+      const six = later('Q-IP-04', '0.0.6-fixture');
+      const again = reopened(chosen, six);
+      expect(again.parts?.codes).toEqual({});
+      expect(form(six, again)).toContain('was taken out');
+      expect(group(six, again)).toContain('Choose the one that fits now.');
       const typed = reopened(draft(panel('Q-PO-02'), { status: 'done', parts: of({}, { in_place: IN_PLACE }) }), later('Q-PO-02', '0.0.6-fixture'));
       const back = reopened(typed, later('Q-PO-02', '0.0.5-fixture'));
       expect(back.parts?.texts).toEqual({ in_place: IN_PLACE });
       expect(back.sinceTyped?.lostParts).toBeUndefined();
+    });
+
+    it('a choice made since ends the old one for good, even when it is cleared again', () => {
+      const seven = later('Q-IP-04', '0.0.7-fixture');
+      const opened = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), seven);
+      const made = patchDraft(opened, { parts: of({ result: seven.runningQuestion.answerParts!.find((p) => p.id === 'result')!.choices![0].code }) });
+      const cleared = patchDraft(made, { parts: of({}) });
+      const back = reopened(cleared, later('Q-IP-04', '0.0.6-fixture'));
+      expect(back.parts?.codes).toEqual({});
+      expect(back.sinceTyped?.lostParts).toBeUndefined();
+    });
+
+    it('a choice whose part goes too says so: what is said of it is worked out at every version', () => {
+      const first = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), later('Q-IP-04', '0.0.7-fixture'));
+      const without = later('Q-IP-04', '0.0.6-fixture');
+      const none = { ...without, runningQuestion: { ...without.runningQuestion, answerParts: without.runningQuestion.answerParts!.filter((p) => p.id !== 'result') } };
+      expect(form(none, reopened(first, none))).toContain('because the question no longer asks for it.');
     });
 
     it('what was put in its place since stays: a new choice ends the old one, a new text leaves the old one to copy', () => {
@@ -289,7 +308,7 @@ describe('what the browser keeps', () => {
       const data = panel('Q-IP-04', { question: panelQuestion(loaded('Q-IP-04', '0.0.6-fixture')), runningQuestion: panelQuestion(loaded('Q-IP-04', '0.0.7-fixture')), contentSemver: '0.0.7-fixture', current: under });
       expect(concern('0.0.6-fixture')).not.toBe(concern());
       const said = form(data, reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), data));
-      expect(said).toContain('is no longer offered.');
+      expect(said).toContain('was taken out when the question changed.');
       expect(said).not.toContain(concern('0.0.6-fixture'));
     });
 
