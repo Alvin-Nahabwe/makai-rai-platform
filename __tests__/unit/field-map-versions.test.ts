@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hashFieldMaps } from '@/lib/content/bundleHash';
+import { hashFieldMaps } from '@/lib/content/fieldMapHash';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import * as root from '@/lib/content/root';
 import { loadFieldMap, loadFieldMapOf } from '@/lib/documents/fieldMaps';

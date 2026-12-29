@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DOCUMENT_TYPES, type DocumentType } from '@/types/record';
 import type { FieldMap, FieldMapEntry, FieldSource } from '@/types/documents';
 import type { ContentSemver, LoadedContent } from '@/types/content';
-import { hashFieldMaps } from '@/lib/content/bundleHash';
+import { hashFieldMaps } from '@/lib/content/fieldMapHash';
 import { loadContent, ownFieldMaps, runningContent } from '@/lib/content/loader';
 import { readFieldMapBytes } from '@/lib/content/root';
 import { PROJECT_FIELDS } from './copy';

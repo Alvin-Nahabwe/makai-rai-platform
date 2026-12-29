@@ -102,7 +102,7 @@ function mapOf(type, version, gone) {
   return map;
 }
 const hashes = {};
-/** `hashFieldMaps` of lib/content/bundleHash.ts, which this plain module cannot import; the loader refuses a map whose hash differs. */
+/** `hashFieldMaps` of lib/content/fieldMapHash.ts, which this plain module cannot import; the loader refuses a map whose hash differs. */
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
 for (const { version, parts, added, gone } of VERSIONS) {
