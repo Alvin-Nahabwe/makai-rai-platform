@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 // Relative, not '@/', so the Playwright crawl (e2e/claims-crawl.spec.ts) can import this file as it imports the pattern.
 import { claimMatches } from '../../lib/claims/pattern';
-import { runningVersion } from './contentQuestions';
+import { listedVersions, runningVersion } from './contentQuestions';
 
 /**
  * The framework names that hold a word of the claims pattern and were reviewed as framework source text: the two
@@ -44,6 +44,15 @@ export function frameworkNames(areasFile: unknown): string[] {
 /** The names of `path` (by default the running version's framework file), read now (at test time). */
 export function readFrameworkNames(path: string = runningFrameworkFile()): string[] {
   return frameworkNames(JSON.parse(readFileSync(path, 'utf8')));
+}
+
+/**
+ * The names of every version `index.json` lists, the running one first, each once. For text on a page: a project answered
+ * under an older version shows that version's names, and the browser tests' server serves a fixture that keeps them. The
+ * source lint reads the running version alone, so an old name left in the application's own text is still found.
+ */
+export function readListedFrameworkNames(contentRoot = 'data/content'): string[] {
+  return [...new Set(listedVersions(contentRoot).flatMap((v) => readFrameworkNames(join(contentRoot, v, 'assessmentAreas.json'))))];
 }
 
 const WORD = /[\p{L}\p{N}_]/u;

@@ -97,6 +97,7 @@ describe('password change and E-02', () => {
     const u = await testDb.user.findUniqueOrThrow({ where: { id: a.userId } });
     expect([u.failedLoginAttempts, u.lockedUntil, u.sessionEpoch]).toEqual([0, null, 1]);
     expect(await compare('c'.repeat(12), u.passwordHash)).toBe(true);
+    expect(u.passwordHash.slice(0, 7), 'NFR-SEC-18: bcrypt at cost 12').toBe('$2b$12$');
   }, 60_000);
 
   it('NFR-SEC-08: cross-origin POST answers 403 cross_origin', async () => {

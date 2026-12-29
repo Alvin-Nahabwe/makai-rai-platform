@@ -334,9 +334,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // The one name source: the latest name the server sent for each account the form can name, by arrival, from each page data (its
   // viewer, its listed members, its former deciders, its current version) and each version a save's reply named (`hear`,
   // departedDecider.ts). A name for an account id only, so a version replaced by a newer one still names its decider. The last name
-  // to arrive wins, not the newest the server holds: page data read before an account was deleted but arriving after a reply that
-  // named it "Deleted user" brings the earlier name back until the next save or reload (FR-EXP-03 asks for "Deleted
-  // user"). Save sends account ids only, so no name is stored from it. Recorded during render, as
+  // to arrive wins, except over "Deleted user", which is final: page data read before an account was deleted but arriving after a
+  // reply that named it so does not bring the earlier name back (FR-EXP-03). Save sends account ids only, so no name is stored from it. Recorded during render, as
   // `seenCurrentId` is, when the page's data or the newest version is a new object. Kept in memory only; nothing about a name is
   // stored on the device.
   const [heard, setHeard] = useState<Heard>({ page: null, newest: null, names: [] });

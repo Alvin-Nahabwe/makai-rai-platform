@@ -31,6 +31,9 @@ export function mailUnavailable(): 'sender_unset' | 'api_key_unset' | null {
   return null;
 }
 
+/** How long the provider may take. A person can be waiting for the answer, and the reminder run uses the same limit. */
+export const EMAIL_SEND_TIMEOUT_MS = 10_000;
+
 export async function sendEmail(message: {
   to: string;
   from: string;
@@ -44,7 +47,9 @@ export async function sendEmail(message: {
   }
 
   const resend = new Resend(apiKey);
-  const { data, error } = await resend.emails.send(message);
+  // Past the limit the SDK folds the abort into its own `application_error`, which is thrown below. The provider may still
+  // deliver: a timeout says that no answer came, not that nothing was sent.
+  const { data, error } = await resend.emails.send(message, { signal: AbortSignal.timeout(EMAIL_SEND_TIMEOUT_MS) });
 
   // `!data.id` closes a half-success gap: the SDK's `id: string` is a
   // compile-time guarantee only, not a runtime one — a shell object

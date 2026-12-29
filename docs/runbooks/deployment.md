@@ -399,8 +399,8 @@ said until 2026-08-29 and it cannot work: `prisma` and `tsx` are both
 devDependencies and neither reaches the serving image, so `npx` would try to
 fetch the CLI from the network at run time as an unprivileged user. Migrations
 run from their own short-lived image instead — `docker/Dockerfile`'s `migrator`
-stage, which is `builder` plus a default command, kept out of `up` by the
-`tools` profile.
+stage, which holds the Prisma command, the schema, the migrations and the seed,
+kept out of `up` by the `tools` profile.
 
 ```bash
 cd /srv/makrai/app/docker
@@ -512,7 +512,7 @@ holds no owner-role URL.
 
 ### 6.5 Seed the admin user
 
-Same image, same reason as 6.3. `prisma/seed.ts` imports `lib/data/identity` and
+Same image, same reason as 6.3. The seed (`prisma/seed.ts`, bundled into the image) imports `lib/data/identity` and
 `lib/data/preauth`, so it runs the application's own connection code and needs
 6.4 to have happened first.
 
@@ -1192,6 +1192,34 @@ A run that refuses a tag (not a plain `vX.Y.Z`, not equal to `package.json`, not
 `main`, or already released) has built and published nothing. Correct the cause,
 usually a version that was not raised, and tag the corrected version.
 
+**The release cases.** The run repeats every unit and integration test on the tagged commit with
+`RELEASE_CANDIDATE=1` (the `candidate` job), and builds nothing when one fails. A failing release case
+names something the release still lacks. Supply it, or, where the owner accepts shipping without it,
+add a waiver entry the owner records for this release in `docs/releases/release-waivers.json`; both
+change the commit, so the corrected version is a new tag. When a test failed for a reason outside the
+code, such as a download that timed out, run the failed jobs of the same run again:
+`gh run rerun "$ID" --failed -R <owner>/<repo>`.
+
+A failure after the tag costs a version number, so run the same cases before step 2, on the commit to
+be tagged. First run `node scripts/release/claims-markers.mjs`; if `docs/releases/claims-markers.md`
+changed, commit it and merge it, and use that commit. Then the unit cases, with the test database up
+(`CONTRIBUTING.md:11-23`) and `pdftotext` installed:
+
+```bash
+RELEASE_CANDIDATE=1 npx vitest run
+```
+
+Then the browser cases that read the same variable, which no workflow runs. They need the end-to-end
+database and variables of `CONTRIBUTING.md` and a production build (`npm run build`):
+
+```bash
+CI=1 RELEASE_CANDIDATE=1 npx playwright test --project=chromium --workers=1 e2e/claims-crawl.spec.ts e2e/shell-checks.spec.ts e2e/findings.spec.ts e2e/fup-screens.spec.ts e2e/evidence-block.spec.ts
+```
+
+Not run on the host; both run on a workstation. On the build machine on 29 December 2026 the second
+command ran on version 0.14.0 with installed Chrome (`E2E_BROWSER_CHANNEL=chrome`): 66 passed in six
+minutes.
+
 **After the tag, before the deploy: the image scan.** Start it from the owner's own machine and
 wait for the run:
 
@@ -1218,9 +1246,8 @@ its dead-man check alerts. A secret fails only a run started with `scanners=vuln
 owner deploys with one, no daily run fails or alerts for it.
 
 **Before the v0.6.1 tag.** No v0.6.1 tag before the pull request that publishes version 2 of the
-legal texts is merged. CI does not run the release-candidate cases (`.github/workflows/ci.yml:241`
-runs `npx vitest run` without `RELEASE_CANDIDATE`), and `.github/workflows/release.yml` runs no
-tests on a tag. So the tag gate is the unit run. Whoever prepares the release may run it, on a
+legal texts is merged. At v0.6.1 no workflow ran the release-candidate cases, so the tag gate was the
+unit run. Whoever prepares the release may run it, on a
 checkout of the commit to be tagged; the owner tags (8.1 step 2).
 
 First regenerate the list of claims markers with `node scripts/release/claims-markers.mjs`. The
@@ -1232,11 +1259,7 @@ be tagged.
 Run it with the test database
 up, migrated and provisioned (`CONTRIBUTING.md:11-23`)
 and `pdftotext` installed (CI's unit job installs `poppler-utils`, `.github/workflows/ci.yml:224`),
-and see it pass first:
-
-```bash
-RELEASE_CANDIDATE=1 npx vitest run
-```
+and see it pass first: `RELEASE_CANDIDATE=1 npx vitest run`.
 
 If any test fails, do not tag. A failing release-candidate case names something the release still
 lacks. Clear it by supplying what is missing or, where the owner accepts shipping without it, by a
@@ -1260,10 +1283,6 @@ rollback of v0.6.2 returns to v0.6.0 (9.1), whose nginx image holds the same unf
 (D-339), and a return deploy after 9.6's emergency stop is to v0.6.2 or later. The tag gate is the
 same command. The walk is deferred again, by a waiver entry for 0.6.2 with the owner's words
 (register D-301); the entries for 0.6.0 and 0.6.1 waive nothing in it.
-
-Some end-to-end cases also read `RELEASE_CANDIDATE` (`e2e/claims-crawl.spec.ts:53,719`). No job
-runs them and no command for them has been rehearsed, so they are not part of the gate yet
-(register D-308).
 
 ### 8.2 Pre-check
 
@@ -1492,7 +1511,7 @@ These are the steps of the v0.6.0 release, in order, with their commands. Where 
 rehearsal on a local copy with the release images. Steps 5 to 13 come to about 2 hours 40 minutes
 of the 3-hour window, 18:00 to 21:00.
 
-**Before the deploy day (by Saturday)**
+**Before the deploy day**
 
 **Step 1.** Verify the Resend sending domain `makrai.org` in the Resend dashboard (A-4, K-8). It
 must show as verified. Until it does, invitations and reminders reach only the address that owns
@@ -1570,7 +1589,7 @@ the renewal date. No command.
 **Step 4d.** Name the monitored MAK-AI address that the Help and contact page gives (UX-03), and
 tell the release team before the deploy day. It is a public address, not a secret.
 
-**Deploy day (Monday 2 November, or Tuesday 3 November), by 14:00**
+**Deploy day, by 14:00**
 
 **Step 4f.** Estimate: 13:30 to 14:00, at the latest at the 17:00 cut-off. Once the candidate has
 passed the full live run, and its CI run on `release/0.6.0` shows the `verify` job within 15 minutes
@@ -1686,7 +1705,7 @@ before 8.3 step 4: the BACKUP taken at step 5 holds that failed `_prisma_migrati
 restore of it would stop on Prisma's refusal (P3009) of a history with a failed migration.
 
 When the cause is corrected, record the migration as rolled back, inside the migrator image, which
-carries the full `node_modules` (the `migrator` stage of `docker/Dockerfile`):
+carries the Prisma command (the `migrator` stage of `docker/Dockerfile`):
 
 ```bash
 $C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back 20261030000000_v060_00_owner_check
@@ -2863,7 +2882,7 @@ the commands.
 (CVE-2026-137199, GHSA-ghv9-86vm-4v8m, fixed in 7.1.0), and the image scan failed on it for
 v0.13.0 (register row D-456). Neither production image needs npm. The `runner` and `migrator`
 stages of `docker/Dockerfile` now delete `/usr/local/lib/node_modules/npm`, `/usr/local/bin/npm`
-and `/usr/local/bin/npx`. The `deps` and `builder` stages keep npm, because the build uses it. The
+and `/usr/local/bin/npx`. The `builder` stage keeps npm, because the build uses it. The
 deleted files stay as unreachable bytes in the image's lower layers, and the final filesystem has
 none. Scanners read the final filesystem, so the finding should clear; the scan after the tag
 (8.1) is the check. D-456 closes when it passes and the owner reports v0.13.1 "deployed"; until the
@@ -2882,15 +2901,16 @@ it to `/usr/local/bin/npx` with mode 0755, after the deletion. The web image has
 - It refuses, with exit code 127 and one line on stderr that begins `npx stand-in:`, in four cases:
   no argument; a first argument that starts with `-` (`-y`, `--yes`, `-p`); a first argument that
   contains `/`; and a name that is not an executable file in `/app/node_modules/.bin`.
-- Prisma's seed command, `npx tsx prisma/seed.ts`, runs through a shell that finds the stand-in on
-  `PATH`, so `migrator npx prisma db seed` works.
+- Up to v0.14.0, Prisma's seed command was `npx tsx prisma/seed.ts`, which also came through the
+  stand-in. From the release after it, the image runs its seed as one file, `node prisma/seed.mjs`.
+  The operator's command is the same: `migrator npx prisma db seed`.
 
 **Commands that work unchanged from v0.13.1 on.** Every `migrator npx prisma ...` command in
 sections 6, 8 and 9 and in `troubleshooting.md`, and the call in the rotation script:
 `migrate status`, `migrate resolve --rolled-back`, `migrate resolve --applied`, `db seed` and
 `db pull`, and the migrator's own `migrate deploy`. The commands need no edit: no operator command
-in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and `tsx`
-inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
+in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and, up to
+v0.14.0, `tsx` inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
 path: `npx -y prisma` (written in the release notes only to show the refusal),
 `npx prisma@7.10.1 ...` and `npx ./script` all exit 127. A tool that is not in
 `/app/node_modules/.bin` is a change to the Dockerfile and a release; do not add one to a running
@@ -2907,8 +2927,8 @@ run on the host, and not run in the compose form.
 **If the scan after the tag fails,** for the npm directory or for anything else, do not deploy. For
 this release the scan is a stop: say so in the session, and do not run the host steps. A later
 change to the base image keeps the deletions: `__tests__/lint/no-npm-in-images.test.ts` fails if
-either stage stops removing the three paths, if the stand-in leaves the migrator, or if `deps` or
-`builder` start deleting npm.
+either stage stops removing the three paths, if the stand-in leaves the migrator, or if
+`builder` starts deleting npm.
 
 **Rollback to v0.13.0** is the app rollback of 9.2: the checkout back to `v0.13.0` and the two
 image references in `.env` back to PREV's, then the swap. No migration ran, so 9.3 does not apply,
@@ -3292,6 +3312,14 @@ outside any AI session. The instruction's reference goes into the tombstone; kee
 itself outside the repository (SRS 5.6). Here "controller" is the data controller that gave the
 instruction, as in FR-EVD-05 and FR-REV-08, not the person who runs the build.
 
+**A request from the person themselves.** Someone may write to privacy@makrai.org and ask for text
+about them to be corrected or erased. That is not an instruction. The organisation whose record it is
+decides, and it has to answer the person, possibly within days. So pass it on to that organisation's
+owner the same day, and write down when it came and when it was passed on. Tell the person that it was
+passed on and that the organisation will answer. If the message does not name the organisation, ask the
+person which one they mean; do not tell them which organisations hold text about them. Erase only when
+the owner's written instruction comes.
+
 Three SQL functions do the work. Each is owned by a dedicated role that cannot log in, and is
 executable by no application role, so only the owner role `$PGU` (the session block of section 8)
 can call them. Each takes the organisation id, sets the organisation context from it, stops with an
@@ -3434,7 +3462,8 @@ No call reaches these, so name them to the owner before confirming:
 
 - The reason typed when a document was withdrawn. If the words are there, do not confirm the erasure as
   complete: it needs a change to the platform (D-583).
-- Copies that people downloaded or passed on.
+- Copies that people downloaded or passed on. Ask the owner to tell everyone who received one that the
+  text was erased or corrected. The platform does not know who they are.
 - Unsaved text in a member's browser. It is offered again for 7 days and could be saved as a new
   version, so run the list again after 7 days.
 

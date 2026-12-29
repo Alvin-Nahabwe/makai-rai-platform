@@ -109,6 +109,8 @@ describe('route 31: an account only from an invitation, with its acceptances (FR
       ['terms_of_service', '1', STUB_LEGAL_TEXTS[0].sha256, true], ['privacy_policy', '1', STUB_LEGAL_TEXTS[1].sha256, true],
       ['cross_border_storage', '1', STUB_LEGAL_TEXTS[2].sha256, true]]);
     expect((await testDb.invitation.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe('accepted');
+    const { passwordHash } = await testDb.user.findUniqueOrThrow({ where: { email: 'new@fixture.test' } });
+    expect(passwordHash.slice(0, 7), 'NFR-SEC-18: bcrypt at cost 12').toBe('$2b$12$');
   });
 
   it('FR-ACC-01 FR-ACC-03: a posted email, role and version are ignored', async () => {

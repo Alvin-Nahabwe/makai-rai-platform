@@ -2,7 +2,7 @@ import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { authorizeCredentials } from './auth/credentials';
 import { requireAuthSecret } from './auth/secret';
-import { jwtCallback, sessionCallback } from './auth/callbacks';
+import { jwtCallback, sessionCallback, signOutEvent } from './auth/callbacks';
 import { idleLimitSeconds } from './auth/idle';
 
 /**
@@ -55,6 +55,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
     jwt: jwtCallback,
     session: sessionCallback,
   },
+  events: { signOut: signOutEvent },
   pages: { signIn: '/login' },
   // maxAge: @auth/core re-signs the cookie with a fresh expiry when the
   // session endpoint (GET /api/auth/session) is read. Ordinary page and API

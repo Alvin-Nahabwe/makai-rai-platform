@@ -105,11 +105,6 @@
       "why": "the controller is the data controller of an organisation, a role of the product (controllerLegalName)"
     },
     {
-      "file": "scripts/pen-test.mjs",
-      "text": "// As for the injection probe above: on an unknown token this proves only the 410 (the register route looks the token up first).",
-      "why": "\"the register route\" is the invitation register endpoint, a route of the product, not a record"
-    },
-    {
       "file": "__tests__/helpers/releaseWaivers.ts",
       "text": "* A waiver is the owner's decision to ship with a release check failing, recorded where the check reads it: the case",
       "why": "the waiver is the repository owner's own record of shipping with a release check failing; the code records it, the comment does not cite a decision"
