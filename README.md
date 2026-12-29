@@ -93,7 +93,7 @@ npm run dev
 | `E2E_PORT=<port> npm run test:e2e` | The end-to-end tests (Playwright, Chromium) | `npx playwright install chromium`. Set `E2E_PORT` to a free port; outside CI an unset value stops the run with a message. Playwright starts and owns the server, so do not start one first |
 | `E2E_PORT=<port> npm run test:e2e:firefox` | The report focus tests in Firefox | As above, with `npx playwright install firefox` |
 | `npm run build` | The production build | Nothing |
-| `npm run test:security` | HTTP probes of a running application (`scripts/pen-test.mjs`): the removed sign-up route, the sign-in rate limit, injection attempts on an invitation link and one unsupported method. The lockout case skips unless `PENTEST_LOCKOUT_EMAIL` and `PENTEST_LOCKOUT_PASSWORD` name an account, the security-header case skips on the bare local port, and the three evidence-upload cases always skip, because their setup uses the sign-up route that no longer exists | An application serving on `localhost:3000`, or `TEST_URL` set to its address. Never point it at a live site. It is not part of `verify` or CI |
+| `npm run test:security` | HTTP probes of a running application (`scripts/pen-test.mjs`). Seven need no account: the removed sign-up route, twenty wrong passwords at once, two hostile registrations, the security headers (skipped without nginx), records without a session, and one unsupported method. Six need accounts and are skipped until the variables at the top of the script name them: the lockout, a good upload, three uploads that must be refused, and another organisation's records | An application serving on `localhost:3000`, or `TEST_URL` set to its address. Never point it at a live site. It is not part of `verify` or CI |
 
 `npm run verify` runs lint, the Vitest suite and the build. It runs neither the type check nor
 the end-to-end tests. CI runs all of them on every push and pull request
@@ -127,6 +127,7 @@ Some Vitest files need more than a bare checkout:
 - Docker Compose, for the tests that check the Compose files with `docker compose config`. They
   start nothing, and they are skipped when Compose is not installed.
 
+A run that needs the test database looks at it first, and stops with one line when it does not answer.
 The integration tests share one database and run one file at a time. The test helpers refuse to
 run against any database other than `makrai_test`. To point the tests at a database on another
 port, set `TEST_DATABASE_URL`, `TEST_APP_DATABASE_URL` and `TEST_IDENTITY_DATABASE_URL`.

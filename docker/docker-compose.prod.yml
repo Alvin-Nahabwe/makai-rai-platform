@@ -195,8 +195,8 @@ services:
   # Short-lived migration and seed runner. Behind the `tools` profile so that
   # `docker compose up` never starts it; reach it only with an explicit
   # `--profile tools run --rm migrator`. See docs/runbooks/deployment.md 4.5.
-  # It exists because neither `prisma` nor `tsx` reaches the serving image --
-  # docker/Dockerfile's migrator stage explains why in full.
+  # It exists because the Prisma CLI does not reach the serving image --
+  # docker/Dockerfile's migrator stages explain why in full.
   migrator:
     # The release's migrator image, by digest, from MIGRATOR_IMAGE in .env (the
     # `migrator:` line of the release body). Same `:?` rule as nextjs above. It
@@ -207,7 +207,7 @@ services:
       # Owner role: migrations create tables and policies, which makrai_app is
       # deliberately not permitted to do.
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # The seed is not plain SQL -- prisma/seed.ts imports lib/data/identity and
+      # The seed is not plain SQL -- prisma/seed.ts, bundled into the image, imports lib/data/identity and
       # lib/data/preauth, so it runs the same connection code the app does and
       # trips requireDatabaseUrl without these.
       APP_DATABASE_URL: ${APP_DATABASE_URL}

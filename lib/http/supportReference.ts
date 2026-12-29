@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
-import { isDatabaseUnavailable } from '@/lib/data/pgErrors';
+import { DATABASE_LOSS_CAUSES, isDatabaseUnavailable } from '@/lib/data/pgErrors';
 
 /**
  * The support reference of a failed request (NFR-OBS-05). A person who sees "Support reference:
@@ -20,8 +20,10 @@ export const UNAVAILABLE_ADAPTER_KINDS = ['DatabaseNotReachable', 'ConnectionClo
 /** The Node socket error codes of a connection that cannot be made or was lost. */
 export const UNAVAILABLE_ERRNO_CODES = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'] as const;
 
-/** The thirteen names a `cause` may take. Fixed words, so no host, port or message can reach the log through one. */
-const CAUSES: ReadonlySet<string> = new Set([...UNAVAILABLE_PRISMA_CODES, ...UNAVAILABLE_ADAPTER_KINDS, ...UNAVAILABLE_ERRNO_CODES]);
+/** The names a `cause` may take. Fixed words, so no host, port or message can reach the log through one. */
+const CAUSES: ReadonlySet<string> = new Set([
+  ...UNAVAILABLE_PRISMA_CODES, ...UNAVAILABLE_ADAPTER_KINDS, ...UNAVAILABLE_ERRNO_CODES, ...DATABASE_LOSS_CAUSES,
+]);
 /** Why a working-report download answered 503 `report_busy` (lib/data/workingReportPdf.ts WorkingReportBusyError). */
 export const REPORT_BUSY_CAUSES: ReadonlySet<string> = new Set(['queue', 'serialization', 'tx_timeout']);
 /**
@@ -113,7 +115,7 @@ export function withUnavailableStamp(client: PrismaClient): PrismaClient {
  * One `console.error` of `{ event: 'REQUEST_FAILED', reference, status, code, cause, error, at }`.
  *
  * `cause` is written only when `status` is 503 and `code` is `database_unavailable`, so a pool exhaustion
- * (`TooManyConnections`) can be told from an outage (`ECONNREFUSED`), and only when it is one of the thirteen
+ * (`TooManyConnections`) can be told from an outage (`ECONNREFUSED`), and only when it is one of the
  * names above; for a 503 `report_busy` from `REPORT_BUSY_CAUSES`; and for a 500 `area_line_refused` from
  * `AREA_LINE_REFUSED_CAUSES`. Any other value is left out of the line rather than written. For any other status or code
  * the key is absent even when a caller passes one.

@@ -660,6 +660,19 @@ describe('NB-AC-06: the linked content', () => {
     expect(md).toContain('Questions: 0');
   });
 
+  it('NB-AC-06: a question whose own list leaves the control out is not listed under it', () => {
+    const dir = ['__tests__', 'fixtures', 'content', '0.0.1-fixture'];
+    const bank = readJson<QuestionBankFile>(...dir, 'questionBank.json');
+    const areas = readJson<AreasFile>(...dir, 'assessmentAreas.json');
+    const listed = (control: string) => linkedContentMarkdown(control, bank, areas).match(/Q-[A-Z0-9-]+/g) ?? [];
+    const before = { c13: listed('C-13'), c21: listed('C-21') };
+    const both = before.c13.find((id) => before.c21.includes(id))!; // One question under two of the controls.
+    const question = Object.values(bank.stages).flatMap((st) => st.modules.flatMap((m) => m.questions)).find((q) => q.id === both)!;
+    Object.assign(question, { controlsNotSuggested: ['C-13'] });
+    expect(listed('C-13')).toEqual(before.c13.filter((id) => id !== both));
+    expect(listed('C-21'), 'only the control it names').toEqual(before.c21);
+  });
+
   it.each(CONTROLS)("NB-AC-06: each notebook's linked-content cell equals the generator's output for the running content, %s", (c) => {
     const dir = ['data', 'content', RUNNING];
     const bank = readJson<QuestionBankFile>(...dir, 'questionBank.json');

@@ -435,10 +435,13 @@ If you genuinely need a reset:
 If the database schema doesn't match the Prisma schema:
 
 ```bash
-# Pull the actual DB schema into Prisma (creates a diff)
+# Print the schema the database really has, to compare with prisma/schema.prisma
 cd /srv/makrai/app/docker
-docker compose --env-file ../.env -f docker-compose.prod.yml --profile tools run --rm --no-deps migrator npx prisma db pull
+docker compose --env-file ../.env -f docker-compose.prod.yml --profile tools run --rm --no-deps migrator npx prisma db pull --print
 ```
+
+Not run on the host; run on the build machine through this compose file. Without `--print`,
+`db pull` tries to write the schema into the image, which the migrator's user may not do.
 
 **Do not reach for `prisma migrate dev` to reconcile.** It cannot run in this
 repository at all, and has not been able to since 2026-08-03 — register rows

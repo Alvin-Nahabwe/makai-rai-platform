@@ -26,6 +26,14 @@ export function runningVersion(contentRoot: string): string {
   return index.running;
 }
 
+/** The running version, then the other versions `<contentRoot>/index.json` lists, in its order. */
+export function listedVersions(contentRoot: string): string[] {
+  const running = runningVersion(contentRoot);
+  const index = JSON.parse(fs.readFileSync(path.join(contentRoot, 'index.json'), 'utf8')) as { versions?: unknown };
+  const versions = Array.isArray(index.versions) ? index.versions.filter((v): v is string => typeof v === 'string') : [];
+  return [running, ...versions.filter((v) => v !== running)];
+}
+
 /** The whitespace clean-up the crawl's word reader applies to a text node. */
 export const cleanText = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
@@ -54,10 +62,7 @@ export function allowListedQuestionTexts(entries: readonly unknown[], contentRoo
     if (typeof q.text !== 'string') throw new Error(`claim-allowlist.json: question ${id} in ${bankFile} has no text`);
     out.add(cleanText(q.text));
   }
-  const index = JSON.parse(fs.readFileSync(path.join(contentRoot, 'index.json'), 'utf8')) as { versions?: unknown };
-  const versions = Array.isArray(index.versions) ? index.versions.filter((v): v is string => typeof v === 'string') : [];
-  for (const version of versions) {
-    if (version === running) continue;
+  for (const version of listedVersions(contentRoot).slice(1)) {
     const { byId: older } = bankOf(version);
     for (const id of ids) {
       const text = older.get(id)?.text;

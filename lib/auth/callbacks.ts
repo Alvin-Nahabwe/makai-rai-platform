@@ -11,6 +11,7 @@
  */
 import type { JWT } from 'next-auth/jwt';
 import type { Session, User } from 'next-auth';
+import { logSecurityEvent } from '../security-logger';
 
 /**
  * Stamp identity claims at sign-in only.
@@ -43,6 +44,16 @@ export async function jwtCallback({ token, user }: { token: JWT; user?: User | n
     token.sessionIssuedAt = Math.floor(Date.now() / 1000);
   }
   return token;
+}
+
+/**
+ * One log line for a sign-out, beside AUTH_LOGIN_SUCCESS. The library calls this with the token it read from the cookie; a
+ * cookie that no longer opens (expired, or signed with another key) reaches here as null or not at all, and is not logged,
+ * because it names nobody. The user id only: never the token, an address or a header.
+ */
+export async function signOutEvent(message: { token?: JWT | null } | { session?: unknown }): Promise<void> {
+  const id = 'token' in message ? message.token?.id : undefined;
+  if (typeof id === 'string' && id.length > 0) logSecurityEvent('AUTH_LOGOUT', 'info', { userId: id });
 }
 
 /** Surface the claims resolveIdentity re-checks against the database. */

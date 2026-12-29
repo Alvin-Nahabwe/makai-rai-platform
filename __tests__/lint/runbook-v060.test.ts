@@ -540,6 +540,15 @@ describe('deployment.md 12.2 and ops/host/README.md: no agent connects to the pr
 });
 
 describe('deployment.md 12.6: erasure on a controller\'s written instruction', () => {
+  it('FR-EVD-05: a request that comes from the person goes to the organisation the same day, and the owner is told to tell whoever received the text', () => {
+    const s = section('### 12.6').replace(/\s+/g, ' ');
+    expect(s).toContain('privacy@makrai.org');
+    expect(s).toMatch(/pass it on to that organisation's owner the same day/i);
+    // The request is passed on before the steps that need the instruction begin.
+    expect(s.indexOf('the same day')).toBeLessThan(s.indexOf('**Before.**'));
+    expect(s).toMatch(/Copies that people downloaded or passed on\. Ask the owner to tell everyone who received one/);
+  });
+
   it('FR-EVD-05 FR-REV-08 NFR-SEC-17: 12.6 runs each erasure procedure as the owner, outside any AI session, then VACUUM', () => {
     const s = section('### 12.6');
     const t = flat(s);

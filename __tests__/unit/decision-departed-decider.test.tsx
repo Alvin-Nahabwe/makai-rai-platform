@@ -225,6 +225,18 @@ describe('the decider the answer holds, named from the page', () => {
       expect(nameOf(hear(heardReply, p2, reply))).toBe('Deleted user');
     });
 
+    it('page data read before the account was deleted, arriving after the reply that named it "Deleted user", does not bring the name back', () => {
+      const reply = named(V1, 1, 'Deleted user');
+      const afterReply = hear({ page: PAGE, newest: null, names: [] }, PAGE, reply);
+      expect(nameOf(afterReply)).toBe('Deleted user');
+      const late = { ...PAGE, current: named(V2, 2, GONE.name), formerDeciders: [{ userId: GONE.userId, name: GONE.name }] };
+      expect(nameOf(hear(afterReply, late, reply))).toBe('Deleted user');
+      // Both in one round, in either order.
+      const deleted = { userId: GONE.userId, name: 'Deleted user' };
+      expect(heardNames([], [deleted, GONE])).toEqual([deleted]);
+      expect(heardNames([], [GONE, deleted])).toEqual([deleted]);
+    });
+
     it('a page reload after a reply that carried the earlier name brings "Deleted user", and it wins (main re-review M-B)', () => {
       const reply = named(V2, 2, GONE.name);
       const heardReply = hear(hear(EMPTY, PAGE, null), PAGE, reply);
