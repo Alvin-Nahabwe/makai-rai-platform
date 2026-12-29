@@ -103,6 +103,30 @@ describe('a document follows the map of its seal', () => {
     expect(await documentDraft(ctxFor(fx, 'owner'), project, 'model_card')).toEqual({ 'MC-08': 'CC BY 4.0', 'MC-12': 'Clinic set', 'MC-90': 'Mulago only' });
   });
 
+  it('a text erased while a document is made from the other seal does not come back to the draft', async () => {
+    const { id } = await issue(older, { 'MC-08': 'CC BY 4.0', 'MC-12': 'Clinic set' });
+    let commit = (): void => {};
+    const held = new Promise<void>((resolve) => { commit = resolve; });
+    let erased = (): void => {};
+    const done = new Promise<void>((resolve) => { erased = resolve; });
+    const erasure = testDb.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE makrai_operator_fn');
+      await tx.$executeRaw`SELECT erase_typed_field(${fx.org.id}, ${id}, 'MC-08', 'PRIV-01', 'TEST-1')`;
+      erased();
+      await held;
+    }, { timeout: 30_000 });
+    await done;
+    const second = issue(newer, { 'MC-90': 'Mulago only' });
+    // The document waits for the draft row that the erasure holds.
+    await vi.waitFor(async () => {
+      const [{ n }] = await testDb.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND cardinality(pg_blocking_pids(pid)) > 0`;
+      expect(n).toBe(1);
+    }, { timeout: 20_000, interval: 100 });
+    commit();
+    await Promise.all([erasure, second]);
+    expect(await documentDraft(ctxFor(fx, 'owner'), project, 'model_card')).toEqual({ 'MC-90': 'Mulago only' });
+  });
+
   it('a document names the texts it printed as a source, and one that printed none does not', async () => {
     const texts = async (sealId: string) => (await issue(sealId, {})).sources.filter((s) => s.field === 'partTexts').length;
     expect([await texts(older), await texts(newer)]).toEqual([0, 1]);

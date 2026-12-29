@@ -1,5 +1,5 @@
 import type { OrgRole, Prisma } from '@prisma/client';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { assertCan, NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type { Actor, CalendarDate, DecisionVersionRow, DocumentType, FieldError, OutsideRole, PartCodes, Stage, StoredDecisionStatus, ScopeAnswer, DeclaredPrecision, UtcInstant, WithdrawalCode, WriteOutcome } from '@/types/record';
 import { DOCUMENT_TYPES, STAGES } from '@/types/record';
@@ -1006,16 +1006,14 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
           if (resolved.sources.length > 0) {
             await tx.issuedDocumentSource.createMany({ data: resolved.sources.map((s) => ({ orgId: ctx.orgId, documentId: created.id, ...s })) });
           }
-          const draftOf = { orgId_projectId_documentType: { orgId: ctx.orgId, projectId: a.projectId, documentType: type } };
-          const before = await tx.documentDraftFields.findUnique({ where: draftOf, select: { fieldValues: true } });
-          // A field that this seal's map does not have keeps what was typed for it: the project has another seal whose map has it.
-          const own = typedKeys(map);
-          const others = Object.entries((before?.fieldValues ?? {}) as Record<string, string>).filter(([id]) => !own.has(id));
-          const fieldValues = { ...Object.fromEntries(others), ...typed };
-          await tx.documentDraftFields.upsert({
-            where: draftOf, create: { orgId: ctx.orgId, projectId: a.projectId, documentType: type, fieldValues, updatedById: actor.userId },
-            update: { fieldValues, updatedById: actor.userId },
-          });
+          // A field that this seal's map does not have keeps what was typed for it: the project has another seal whose map has it. One
+          // statement, on the row as it is once its lock is had: read first and written after, a text erased in between would come back.
+          await tx.$executeRaw`
+            INSERT INTO document_draft_fields ("id", "orgId", "projectId", "documentType", "fieldValues", "updatedById", "updatedAt")
+            VALUES (${randomUUID()}, ${ctx.orgId}, ${a.projectId}, ${type}, ${JSON.stringify(typed)}::jsonb, ${actor.userId}, now())
+            ON CONFLICT ("orgId", "projectId", "documentType") DO UPDATE
+            SET "fieldValues" = (document_draft_fields."fieldValues" - ${[...typedKeys(map)]}::text[]) || EXCLUDED."fieldValues",
+                "updatedById" = EXCLUDED."updatedById", "updatedAt" = EXCLUDED."updatedAt"`;
           return replay(tx, created.id);
         },
       });

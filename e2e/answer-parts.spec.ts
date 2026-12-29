@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { OrgRole } from '@prisma/client';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { testDb } from '../__tests__/helpers/db';
 import { sealStageReview } from '../lib/data/seals';
 import { DOCUMENTS_COPY } from '../lib/documents/copy';
@@ -39,6 +39,14 @@ function sentParts(page: Page): unknown[] {
   });
   return sent;
 }
+/** With PARTS_SHOTS set to a folder, pictures of one part of the page at the two widths of the sketches, in a window tall enough for all of it. */
+async function shoot(page: Page, what: Locator, name: string): Promise<void> {
+  const dir = process.env.PARTS_SHOTS;
+  if (!dir) return;
+  const before = page.viewportSize()!;
+  for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 5000 }); await what.screenshot({ path: `${dir}/${name}-${width}.png` }); }
+  await page.setViewportSize(before);
+}
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test('the parts show under "Yes" and "Partly", keep what was typed under another answer, and are saved and shown again', async ({ page, baseURL }) => {
@@ -64,6 +72,7 @@ test('the parts show under "Yes" and "Partly", keep what was typed under another
 
   await pick(page, CONCERN).check();
   await fillValid(page, { reason: 'Children were misheard twice as often as adults.' });
+  await shoot(page, page.locator('[data-region="answer-form"]'), 'form-concern');
   await saveButton(page).click();
   await expectMovedOn(page, 'Q-IP-04');
   expect(sent).toEqual([{ codes: { result: 'concern' }, texts: { threshold: 'A gap of 5 percentage points' } }]);
@@ -258,5 +267,5 @@ test('a card made from an answer with parts prints them, and the form changes it
     'This version does not ask which groups were compared.']) expect(newer).toContain(s);
   expect(newer).not.toContain('CC BY 4.0');
   await expectNoSeriousA11yViolations(page, 'the preview of a card with parts');
-  if (process.env.PARTS_SHOTS) await page.screenshot({ path: `${process.env.PARTS_SHOTS}/card-preview.png`, fullPage: true });
+  await shoot(page, page.locator('.document-preview'), 'card');
 });
