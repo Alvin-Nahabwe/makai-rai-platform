@@ -64,6 +64,8 @@ const RULED_LABELS: Array<{ documentType: DocumentType; fieldId: string; in: 'ba
   { documentType: 'data_card', fieldId: 'DC-20', in: 'final', from: 'What quality checks were applied to labels?',
     label: 'What quality checks were applied to labels? Which bias types does the team report assessing?' },
   { documentType: 'data_card', fieldId: 'DC-21', in: 'final', from: 'Intended uses', label: "What problem is the project's system meant to solve?" },
+  { documentType: 'data_card', fieldId: 'DC-26', in: 'final', from: 'Access controls and geographic restrictions',
+    label: 'Rules for using, sharing, storing and keeping the data' },
   { documentType: 'model_card', fieldId: 'MC-10', in: 'final', from: 'Primary intended users', label: 'Intended users, others the system affects, and the sector' },
   { documentType: 'model_card', fieldId: 'MC-21', in: 'final', from: 'Does the model use or predict sensitive attributes?',
     label: 'Sensitive attributes and personal data: what the team reported' },
