@@ -695,8 +695,8 @@ rm /srv/makrai/erasures-before-restore.csv
 If there is no list, because the server was lost and you restored the newest backup or because the log gave
 none, run only this before 4.5 and go on to 4.5a. It ends every session, so everybody has to sign in again,
 and it closes every open password reset link. Without it, a session that was ended since the backup, by a new
-password for example, could work again for up to 7 days, and an old reset link from the backup could still set a
-password:
+password for example, could work again for up to 7 days, and a reset link that was asked for in the last 30
+minutes could still set a password:
 
 ```bash
 cd /srv/makrai/app
