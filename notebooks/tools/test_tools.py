@@ -645,7 +645,7 @@ def cells_of(control):
 class PutTogetherTest(unittest.TestCase):
     """The helper that makes the groups a saved file is worked out from."""
 
-    WITH_GROUPS = ("C-03", "C-04", "C-05", "C-13", "C-14", "C-15", "C-21")
+    WITH_GROUPS = ("C-03", "C-04", "C-05", "C-13", "C-14", "C-15", "C-16", "C-21")
 
     def helper(self):
         import numpy as np
@@ -700,6 +700,14 @@ class PutTogetherTest(unittest.TestCase):
         self.assertEqual(put_together(groups).tolist(), groups.tolist())
         self.assertEqual(list(for_files({"x": groups})), ["x"])
 
+    def test_two_small_groups_that_would_give_each_other_away_take_a_third(self):
+        import pandas as pd
+        put_together, _ = self.helper()
+        # Both are known to have fewer than ten people, so a total of 18 says nine each, and 17 says eight and nine.
+        for a, b, joined in ((9, 9, "a + b + c"), (8, 9, "a + b + c"), (7, 9, "a + b")):
+            groups = pd.Series(["a"] * a + ["b"] * b + ["c"] * 20 + ["d"] * 60)
+            self.assertIn(joined, set(put_together(groups)))
+
     def test_a_small_group_joins_the_smallest_of_the_others(self):
         import pandas as pd
         put_together, for_files = self.helper()
@@ -712,9 +720,10 @@ class PutTogetherTest(unittest.TestCase):
 
 class SavedFilesTest(unittest.TestCase):
     """
-    A count under ten cannot be worked out from the files a notebook saves, by any method. Each notebook runs on made-up
+    In these cases, a count under ten cannot be worked out from the files a notebook saves. Each notebook runs on made-up
     people whose data differ only in how many of them belong to two small groups, from 1 to 9. The files, pictures included,
-    must be the same bytes every time: then nothing in them depends on the hidden count.
+    must be the same bytes every time: then nothing in them depends on the hidden count. Other data can still give one away,
+    which the last page of each notebook says.
     """
 
     ADAPT = {
@@ -789,7 +798,8 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         import numpy as np
         import pandas as pd
         rng = np.random.default_rng(1)
-        return pd.DataFrame({"item_group": ["group A"] * 60 + ["group B"] * 40, **{f"annotator_{i}": rng.integers(0, 2, 100) for i in (1, 2, 3)}})
+        few = getattr(self, "few_items", 0)
+        return pd.DataFrame({"item_group": ["group A"] * 60 + ["group C"] * few + ["group B"] * (40 - few), **{f"annotator_{i}": rng.integers(0, 2, 100) for i in (1, 2, 3)}})
 
     def assert_the_same(self, control, in_test_part=False, few_results=False, few=range(1, 10), change=lambda table, small: table, **given):
         first = self.files_of(control, change(self.people(few[0], in_test_part, few_results), few[0]), **given)
@@ -812,7 +822,14 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         # The islands are in the reference, and then are not.
         files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"])
         self.assertIn("islands + north", files["C-03_makeup.csv"])
-        self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east"])
+
+        def few_from_the_first(_, small):  # no missing values: the table of missing values puts the islands with another group
+            table = self.people(0).drop(columns="x3")
+            table.loc[table.index[table.region == "north"][:small], "region"] = "islands"
+            return table
+
+        files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east"], change=few_from_the_first)
+        self.assertIn("north + not in the reference", files["C-03_makeup.csv"])
         import numpy as np
         import pandas as pd
 
@@ -838,6 +855,33 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
             return pd.concat([table, more], ignore_index=True)
 
         self.assert_the_same("C-03", MAKEUP="sex", REGIONS=None, change=lambda t, small: seen_twice(self.people(0), small))
+
+        def outside_the_reference(small, few, many):
+            """59 people are in no group of the reference: `small` of them have the value `few`, the others have `many`."""
+            rng, table = np.random.default_rng(1), self.people(0)
+            rows = rng.permutation(len(table))[:59]
+            table.loc[rows[small:], "region"], table.loc[rows[:small], "region"] = many, few
+            return table
+
+        for few, many in ((None, "abroad"), ("abroad", None), ("abroad", "at sea")):
+            files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east"], change=lambda _, small: outside_the_reference(small, few, many))
+            self.assertIn("not saved", files["C-03_validity.csv"])
+        # The islands are in the reference and not on the list of allowed values, as is a large group beside them.
+        self.ADAPT = {**self.ADAPT, "C-03": self.ADAPT["C-03"].replace("['north', 'south', 'east']}", "['north', 'south']}")}
+        self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"])
+
+        def few_islanders_many_abroad(table, small):
+            abroad = table.index[table.region == "south"][:60]
+            table.loc[abroad, "region"] = "abroad"
+            return table
+
+        # People from abroad are not in the reference. They are not counted as islanders, of whom there are too few.
+        self.ADAPT = {**self.ADAPT, "C-03": self.ADAPT["C-03"].replace("[25.] * len(REGIONS)", "[33., 33., 33., 1.]")}
+        files = self.assert_the_same("C-03", MAKEUP="region", REGIONS=["north", "south", "east", "islands"], change=few_islanders_many_abroad)
+        self.assertIn("islands + north", files["C-03_makeup.csv"])
+        self.assertNotIn("not in the reference", files["C-03_makeup.csv"])
+        self.assertIn("People in groups the reference does not have: not compared", files["C-03_summary.md"])
+        self.assertIn("A gap here can be smaller than the one on the screen", files["C-03_summary.md"])
         # A table with nothing missing has no gap to report, and the notebook still runs to its end.
         self.assertGreater(len(self.files_of("C-03", self.people(1).drop(columns="x3"), MAKEUP="disability", REGIONS=None)), 2)
 
@@ -849,14 +893,56 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         self.assertIn("Not saved", self.assert_the_same("C-04", PROTECTS="disability", TIES=["kind", "region"], few=(1, 5, 9))["C-04_associations.csv"])
         self.assertIn("kind,categorical", self.assert_the_same("C-04", PROTECTS="region", TIES=["kind", "disability"], few=(1, 5, 9))["C-04_associations.csv"])
 
+        def few_items(table, small):
+            self.few_items = small
+            return self.people(1)
+
+        files = self.assert_the_same("C-04", PROTECTS="sex", TIES=["kind"], change=few_items)
+        self.assertIn("group B + group C (40 items)", files["C-04_annotator_agreement.csv"])
+        self.assertIn("A gap here can be smaller than the one on the screen", files["C-04_summary.md"])
+
     def test_c05(self):
         self.need("scipy", "matplotlib")
         files = self.assert_the_same("C-05")
         for name in ("C-05_group_counts.csv", "C-05_class_balance.csv", "C-05_reference_comparison.csv"):
             self.assertIn("islands + north", files[name])
+        self.assertIn("A gap here can be smaller than the one on the screen", files["C-05_summary.md"])
+        self.assertIn("Not compared with the reference in the files: disability\n", files["C-05_summary.md"])
+
+        # Where a small group is put together with one that the reference does not have, the joined share would be a false one.
+        def many_abroad(_, small):
+            table = self.people(0)
+            rows = table.index[table.region == "south"][:60]
+            table.loc[rows[small:], "region"], table.loc[rows[:small], "region"] = "abroad", "islands"
+            return table
+
+        abroad = self.assert_the_same("C-05", change=many_abroad, few=(1, 5, 9))
+        self.assertIn("abroad + islands", abroad["C-05_group_counts.csv"])
+        self.assertNotIn("region", abroad["C-05_reference_comparison.csv"])
+        self.assertIn("Not compared with the reference in the files: disability, region\n", abroad["C-05_summary.md"])
+        # A cell with nobody in it hides no count, so the crossed table stays and shows who is missing.
+        nobody = self.people(0)
+        nobody["disability"] = "no"
+        nobody.loc[nobody.index[nobody.region == "south"][:100], "disability"] = "yes"
+        self.assertRegex(self.files_of("C-05", nobody)["C-05_intersection.csv"].decode(), r"north,\d+,0\b|north,0,\d+")
         files = self.assert_the_same("C-05", few_results=True)
         self.assertIn("region,islands,60", files["C-05_group_counts.csv"])
         self.assertIn("islands + north", files["C-05_class_balance.csv"])
+
+    def test_c10_saves_no_average_of_a_few_people(self):
+        import contextlib
+        import io
+        import numpy as np
+        import pandas as pd
+        cell = next("".join(c["source"]) for c in cells_of("C-10") if "C-10_cost.csv" in "".join(c["source"]))
+        cost_cell = next("".join(c["source"]) for c in cells_of("C-10") if "original_statistic = " in "".join(c["source"]))
+        before = pd.DataFrame({"g": ["many"] * 50 + ["gone"] * 12 + ["fewer"] * 15 + ["one"], "x": np.arange(78.0)})
+        after = before[(before.g != "gone") & ~((before.g == "fewer") & (before.index % 2 == 0))]
+        space = {"pd": pd, "df": before, "final": after, "released": before, "STATISTIC_GROUP": "g", "STATISTIC_COLUMN": "x", "QUASI_IDENTIFIERS": ["g"]}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(cost_cell, space)
+            exec(cell[cell.index("# An average of a few people"):cell.index("# Counts only")], space)
+        self.assertEqual(list(space["file_cost"].index), ["gone", "many"])  # a group that is gone altogether hides no small count
 
     def test_c13(self):
         self.need("sklearn", "fairlearn", "matplotlib")
@@ -889,6 +975,44 @@ MIN_GROUP_SIZE, MIN_POSITIVES, N_BOOTSTRAP, FACTOR_COLUMN, FACTOR_VALUE = 100, 1
         self.assertEqual(saved[0][1], ["east", "islands + north", "south"])
         self.assertTrue(all(s == saved[0] for s in saved))
 
+    def test_c16(self):
+        """Its models learn from the groups, so they change with them. What is saved about the groups must not show how small one is."""
+        self.need("sklearn", "matplotlib")
+        import contextlib
+        import io
+        import matplotlib
+        import numpy as np
+        import pandas as pd
+        matplotlib.use("Agg")
+        cells = {i: "".join(c["source"]) for i, c in enumerate(cells_of("C-16"))}
+        imports, adapt = next(s for s in cells.values() if "def put_together(" in s), next(s for s in cells.values() if s.startswith("# ADAPT HERE"))
+        steps = [next(s for s in cells.values() if mark in s) for mark in ("def intervals_by_group(", "def decision_table_of(", "# For the files and the picture")]
+        for in_test in (True, False):  # the small group is small in the test part, or in the part for development
+            saved = []
+            for small in range(1, 10):
+                table = self.people(0)
+                part = table.index % 4 == 0
+                table["split"], table["language"] = np.where(part, "test", "train"), table.region
+                north = table.index[(table.region == "north") & (part == in_test)]
+                table.loc[north[:small], "language"] = "islands"
+                table.loc[table.index[(table.region == "north") & (part != in_test)][:30], "language"] = "islands"
+                split = table.split == "test"
+                space = {"__name__": "notebook"}
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(imports[:imports.index("print(")].replace("from fairlearn.metrics import MetricFrame\n", ""), space)
+                    exec(adapt, space)
+                    held_out, development = table[split].reset_index(drop=True), table[~split].reset_index(drop=True)
+                    space.update(df=table, is_test=split, LABEL="label", N_BOOTSTRAP=20, held_out=held_out, development=development, smallest_group="islands", macro_f1=lambda a, b: space["f1_score"](a, b, average="macro", zero_division=0),
+                                 pooled_prediction=held_out.score.ge(.5).map({True: "yes", False: "no"}), separate_prediction=held_out.x1.ge(0).map({True: "yes", False: "no"}),
+                                 curve=pd.DataFrame({"training articles from it": [small], "separate model macro F1": [.5], "pooled model macro F1": [.5]}), leakage=pd.Series({"rows": small}))
+                    for step in steps:
+                        exec(step[step.index("# For the files and the picture"):] if "# For the files and the picture" in step else step, space)
+                saved.append("".join(space[name].to_csv() for name in ("file_intervals", "file_decisions", "file_curve", "file_leakage")))
+                self.assertIn("islands", set(space["intervals"].group))  # the screen shows every group
+            self.assertIn("islands + north", saved[0])
+            self.assertIn("Not saved", saved[0])
+            self.assertTrue(all(s == saved[0] for s in saved))
+
     def test_c21(self):
         self.need("sklearn", "scipy", "fairlearn", "matplotlib")
         import numpy as np
@@ -908,7 +1032,18 @@ NUMERIC_FEATURES, CATEGORY_FEATURES, GROUP_COLUMN, PREDICTION_COLUMN = ['x1', 'x
         gaps = first["C-21_group_gaps_by_window.csv"].decode()
         self.assertIn("2026-02", gaps)
         self.assertNotIn("2026-03", gaps)
-        self.assertIn("PSI on disability (number left out", first["C-21_alerts_by_window.csv"].decode())
+        self.assertIn("disability not judged", first["C-21_alerts_by_window.csv"].decode())
+        # A share of 5 percent in the reference: one person in March is a watch on the screen, and two are not.
+        first = None
+        for small in range(1, 10):
+            table = self.people(0)[:1900].copy()
+            table["label"] = (table.label == "yes").astype(int)
+            table["day"] = pd.to_datetime(["2026-01-10"] * 1000 + ["2026-02-10"] * 700 + ["2026-03-10"] * 200)
+            table["disability"] = "no"
+            table.loc[[*range(50), *range(1000, 1140), *range(1700, 1700 + small)], "disability"] = "yes"
+            files = self.files_of("C-21", table)
+            first = first or files
+            self.assertEqual([name for name in first if first[name] != files.get(name)], [], small)
 
     def test_c21_a_new_category_still_shows_as_drift(self):
         """Nobody in the reference and many in a window is no small count, so its number stays."""
