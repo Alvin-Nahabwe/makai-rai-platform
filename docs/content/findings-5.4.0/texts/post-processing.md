@@ -21,7 +21,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Controls not suggested | C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan |
-| Evidence example 2 | a link to the dashboard or the log of past checks |
+| Evidence example 2 | a link to the log of past checks, or to the dashboard if only those who need it can open it |
 | Evidence example 3 | the summary from the monitoring and drift detection notebook (C-21), used to set thresholds |
 
 ## Q-PO-02
@@ -128,7 +128,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the training materials or user guide |
 | Evidence example 2 | a record of the training sessions, by role and number |
-| Evidence example 3 | feedback from trained users |
+| Evidence example 3 | feedback from trained users, by role |
 
 ## Q-PO-07
 
@@ -193,8 +193,8 @@
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_yet: the help for not_applicable |
 | Controls not suggested | C-15 Bias Mitigation Techniques; C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan with its group measures |
-| Evidence example 2 | a link to the monitoring dashboard |
-| Evidence example 3 | a monitoring report by group |
+| Evidence example 2 | a link to the monitoring dashboard, open only to those who need it |
+| Evidence example 3 | a monitoring report by group, small counts grouped or left out |
 
 ## Q-PO-18
 
@@ -236,7 +236,7 @@
 | Answer prompt, not_applicable | Explain why no one needs a way to report problems with your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | a description of the feedback channels |
-| Evidence example 2 | a summary, by type, of the reports received and the actions taken |
+| Evidence example 2 | a summary, by type and without case details, of the reports received and the actions taken |
 | Evidence example 3 | the notice telling people how to give feedback |
 
 ## Q-PO-09
@@ -258,7 +258,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the review procedure |
 | Evidence example 2 | the notice to the people affected |
-| Evidence example 3 | a summary, by type, of requests and outcomes |
+| Evidence example 3 | a summary, by type and without case details, of requests and outcomes |
 
 ## Q-PO-10
 
@@ -300,7 +300,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the terms of reference of the governance or ethics body |
 | Evidence example 2 | the access control policy |
-| Evidence example 3 | approval letters or registrations, with their references, and private contact details taken out |
+| Evidence example 3 | approval letters or registrations with their references, private contact details taken out |
 
 ## Q-PO-12
 
@@ -496,4 +496,4 @@
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `6fb2b54ec79734ee616352ef387a6951d0954e6aea80aed893c6318483822ae7`
+Batch `post-processing` sha256: `8d12d2fa4cadd890544bd1570d074d71418668accd24cd1ea554749b823b6863`

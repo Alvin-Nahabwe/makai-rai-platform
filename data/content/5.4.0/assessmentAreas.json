@@ -764,9 +764,9 @@
     },
     {
       "id": "C-06",
-      "name": "Protected Group Identification",
+      "name": "Identifying Groups Who Could Be Harmed",
       "type": "procedural",
-      "description": "Who could be harmed by this system? Identify the protected and vulnerable groups in your specific deployment context.",
+      "description": "Who could be harmed by this system? List the groups of people it could harm in the place where it will be used.",
       "resources": [
         {
           "title": "NIST SP 1270: Towards a Standard for Identifying and Managing Bias in AI",

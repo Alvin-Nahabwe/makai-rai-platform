@@ -86,7 +86,7 @@
 | Practice same as | none |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Evidence example 1 | the summary file from the disaggregated performance notebook (C-14) |
-| Evidence example 2 | a table of results for each group, with group sizes and confidence intervals where you have them |
+| Evidence example 2 | a table of results for each group, with group sizes ("under 10" if smaller) and confidence intervals where you have them |
 
 ## Q-IP-06
 
@@ -349,7 +349,7 @@
 | Answer prompt, not_applicable | Explain why your data comes from one population, with nothing pooled. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
-| Evidence example 1 | a table of results by subpopulation |
+| Evidence example 1 | a table of results by subpopulation, small counts grouped or left out |
 | Evidence example 2 | a note on the decision to pool or to separate |
 
 ## Q-IP-15
@@ -391,7 +391,7 @@
 | Answer prompt, not_yet | Describe the kinds of error your model can make, and when you will compare them across groups. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your model's errors cannot fall on people. |
 | Practice same as | none |
-| Evidence example 1 | a table of error rates by group, with group sizes |
+| Evidence example 1 | a table of error rates by group, with group sizes ("under 10" if smaller) |
 | Evidence example 2 | a written note on the consequences of each kind of error |
 | Evidence example 3 | the summary file from the disaggregated performance notebook (C-14) |
 
@@ -413,7 +413,7 @@
 | Answer prompt, not_applicable | Explain why your model's limits need not be written down. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Evidence example 1 | the model card or its limitations section |
-| Evidence example 2 | a test report showing the cases where the model goes wrong |
+| Evidence example 2 | a test report showing the kinds of case where the model goes wrong, without details of real people |
 
 ## Q-IP-21
 
@@ -479,4 +479,4 @@
 | Evidence example 1 | results by time period |
 | Evidence example 2 | the evaluation report with a split by time |
 
-Batch `in-processing` sha256: `0e72db773c8b6dca8dda35efaf81384c6d492d963255e92c8fc1ce7c0cc6a200`
+Batch `in-processing` sha256: `6543e398b13ded49ef501dd6b6efb4b2a7f88af4446fc9b73135b4828485c00e`

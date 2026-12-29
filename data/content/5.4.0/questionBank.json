@@ -154,7 +154,7 @@
             },
             {
               "id": "Q-PP-04",
-              "text": "Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income?",
+              "text": "Have you assessed how your system might affect groups who could be harmed, for example by gender, age, ethnicity, disability or income?",
               "type": "likert-5",
               "principle": "Fairness & Non-discrimination",
               "gaps": [
@@ -166,12 +166,12 @@
               ],
               "primaryArea": "PP-03",
               "tier": "must-have",
-              "gapSentence": "No complete account of possible effects on protected or vulnerable groups and the planned response.",
+              "gapSentence": "No complete account of effects on groups who could be harmed and the planned response.",
               "expectedPractice": "Your team has named the groups who could be harmed or left out where your system will be used, including groups marginalised locally. For each, it has written down how your system could affect it and what you will check or change because of it.",
               "whyAsked": "Harms from AI systems can fall hardest on groups already disadvantaged or underrepresented in the data, and which groups those are depends on the setting.",
               "evidenceExamples": [
                 "the section on effects by group in the protocol or in a stakeholder impact map (C-07)",
-                "notes from a consultation with group representatives, with people's names taken out",
+                "notes from a consultation with group representatives, with names and identifying details taken out",
                 "a written analysis of effects by group"
               ],
               "answerLabels": {
@@ -192,6 +192,20 @@
                 "5.2.0",
                 "5.2.1",
                 "5.3.0"
+              ],
+              "askedOtherwise": [
+                {
+                  "in": [
+                    "5.0.0",
+                    "5.1.0",
+                    "5.2.0",
+                    "5.2.1",
+                    "5.3.0"
+                  ],
+                  "changed": [
+                    "text"
+                  ]
+                }
               ]
             },
             {
@@ -1075,7 +1089,7 @@
                 "5.3.0"
               ],
               "evidenceExamples": [
-                "a count of rare cases in the data",
+                "a count of rare cases in the data (\"under 10\" if smaller)",
                 "the summary file from a data profiling notebook",
                 "a note on the cases stated as limits"
               ]
@@ -1323,7 +1337,7 @@
               ],
               "evidenceExamples": [
                 "the summary file from the disaggregated performance notebook (C-14)",
-                "a table of results for each group, with group sizes and confidence intervals where you have them"
+                "a table of results for each group, with group sizes (\"under 10\" if smaller) and confidence intervals where you have them"
               ]
             },
             {
@@ -2038,7 +2052,7 @@
                 }
               ],
               "evidenceExamples": [
-                "a table of results by subpopulation",
+                "a table of results by subpopulation, small counts grouped or left out",
                 "a note on the decision to pool or to separate"
               ]
             },
@@ -2123,7 +2137,7 @@
               },
               "practiceSameAs": [],
               "evidenceExamples": [
-                "a table of error rates by group, with group sizes",
+                "a table of error rates by group, with group sizes (\"under 10\" if smaller)",
                 "a written note on the consequences of each kind of error",
                 "the summary file from the disaggregated performance notebook (C-14)"
               ]
@@ -2163,7 +2177,7 @@
               ],
               "evidenceExamples": [
                 "the model card or its limitations section",
-                "a test report showing the cases where the model goes wrong"
+                "a test report showing the kinds of case where the model goes wrong, without details of real people"
               ]
             },
             {
@@ -2362,7 +2376,7 @@
               ],
               "evidenceExamples": [
                 "the monitoring plan",
-                "a link to the dashboard or the log of past checks",
+                "a link to the log of past checks, or to the dashboard if only those who need it can open it",
                 "the summary from the monitoring and drift detection notebook (C-21), used to set thresholds"
               ]
             },
@@ -2564,7 +2578,7 @@
               "evidenceExamples": [
                 "the training materials or user guide",
                 "a record of the training sessions, by role and number",
-                "feedback from trained users"
+                "feedback from trained users, by role"
               ]
             },
             {
@@ -2710,8 +2724,8 @@
               ],
               "evidenceExamples": [
                 "the monitoring plan with its group measures",
-                "a link to the monitoring dashboard",
-                "a monitoring report by group"
+                "a link to the monitoring dashboard, open only to those who need it",
+                "a monitoring report by group, small counts grouped or left out"
               ]
             },
             {
@@ -2811,7 +2825,7 @@
               ],
               "evidenceExamples": [
                 "a description of the feedback channels",
-                "a summary, by type, of the reports received and the actions taken",
+                "a summary, by type and without case details, of the reports received and the actions taken",
                 "the notice telling people how to give feedback"
               ]
             },
@@ -2850,7 +2864,7 @@
               "evidenceExamples": [
                 "the review procedure",
                 "the notice to the people affected",
-                "a summary, by type, of requests and outcomes"
+                "a summary, by type and without case details, of requests and outcomes"
               ]
             },
             {
@@ -3008,7 +3022,7 @@
               "evidenceExamples": [
                 "the terms of reference of the governance or ethics body",
                 "the access control policy",
-                "approval letters or registrations, with their references, and private contact details taken out"
+                "approval letters or registrations with their references, private contact details taken out"
               ]
             },
             {

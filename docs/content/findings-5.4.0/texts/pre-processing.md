@@ -70,7 +70,7 @@
 
 ## Q-PP-04
 
-**Question:** Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income?
+**Question:** Have you assessed how your system might affect groups who could be harmed, for example by gender, age, ethnicity, disability or income?
 
 | Text | Wording |
 |---|---|
@@ -85,9 +85,10 @@
 | Answer prompt, not_yet | Say which groups you expect to assess and when. Describe groups, never individuals, and upload no records about them. |
 | Answer prompt, not_applicable | Explain why your project does not need to assess effects on different groups of people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the section on effects by group in the protocol or in a stakeholder impact map (C-07) |
-| Evidence example 2 | notes from a consultation with group representatives, with people's names taken out |
+| Evidence example 2 | notes from a consultation with group representatives, with names and identifying details taken out |
 | Evidence example 3 | a written analysis of effects by group |
 
 ## Q-PP-05
@@ -130,7 +131,7 @@
 | Answer prompt, not_yet | Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Answer prompt, not_applicable | Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-05 Data Distribution Analysis; C-06 Protected Group Identification |
+| Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-05 Data Distribution Analysis; C-06 Identifying Groups Who Could Be Harmed |
 | Evidence example 1 | the list of perspectives, by team or role and without names |
 | Evidence example 2 | terms of reference for an advisory group |
 | Evidence example 3 | notes from a review by an outside adviser, with people's names taken out |
@@ -448,7 +449,7 @@
 | Answer prompt, not_yet | Name the rare cases you expect your system to meet, and when you will count them. This prints in the data card and the model card. |
 | Answer prompt, not_applicable | Explain why your system will meet no rare case that matters. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | a count of rare cases in the data |
+| Evidence example 1 | a count of rare cases in the data ("under 10" if smaller) |
 | Evidence example 2 | the summary file from a data profiling notebook |
 | Evidence example 3 | a note on the cases stated as limits |
 
@@ -473,4 +474,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `23fcc56d2e152922098f44e22c28948b8d7a1bafa04af5d5700e8556798ecf0a`
+Batch `pre-processing` sha256: `27b5c815a316d5a08b936296a820578ef84c78aa094abb4fafcda046fccc027b`

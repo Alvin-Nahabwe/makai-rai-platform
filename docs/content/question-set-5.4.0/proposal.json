@@ -34,8 +34,8 @@
       "action": "reword",
       "id": "Q-PP-04",
       "originalText": "Have you assessed how the AI system might affect protected or vulnerable groups (e.g., by gender, age, ethnicity, disability, socioeconomic status)?",
-      "text": "Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income?",
-      "reason": "Effects on protected or vulnerable groups. Merging Q-PP-05 into it was considered and rejected: a rights assessment covers more than group effects.",
+      "text": "Have you assessed how your system might affect groups who could be harmed, for example by gender, age, ethnicity, disability or income?",
+      "reason": "Effects on groups who could be harmed. Merging Q-PP-05 into it was considered and rejected: a rights assessment covers more than group effects.",
       "practiceSameAs": ["5.0.0", "5.1.0", "5.2.0", "5.2.1", "5.3.0"]
     },
     {

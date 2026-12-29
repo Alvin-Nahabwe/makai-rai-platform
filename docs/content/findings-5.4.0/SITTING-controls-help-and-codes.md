@@ -46,10 +46,17 @@ In: PP-02, PP-04, PP-05.
   - 5.3.0: title: SciPy: statistics reference (scipy.stats); url: https://docs.scipy.org/doc/scipy/reference/stats.html; type: tool
   - 5.4.0: title: SciPy: chi-square test against expected counts (stats.chisquare); url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html; type: tool
 
-### C-06 Protected Group Identification
+### C-06 Identifying Groups Who Could Be Harmed
 
 In: PP-03.
 
+- **Name**
+  - 5.3.0: Protected Group Identification
+  - 5.4.0: Identifying Groups Who Could Be Harmed
+- **Description**
+  - 5.3.0: Who could be harmed by this system? Identify the protected and vulnerable groups in your specific deployment context.
+  - 5.4.0: Who could be harmed by this system? List the groups of people it could harm in the place where it will be used.
+  - You chose the name on 29 December 2026 ("Change and mark (Recommended)"). The new description follows the name; you have not seen its words before this sheet.
 - **Link 3**
   - 5.3.0: title: Microsoft Fairlearn: Fairness Assessment & Mitigation; url: https://fairlearn.org/main/user_guide/index.html; type: tool
   - 5.4.0: title: Fairlearn: performing a fairness assessment, with a section on finding the groups that might be harmed; url: https://fairlearn.org/main/user_guide/assessment/perform_fairness_assessment.html; type: tool
@@ -337,4 +344,4 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
-| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |
+| `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

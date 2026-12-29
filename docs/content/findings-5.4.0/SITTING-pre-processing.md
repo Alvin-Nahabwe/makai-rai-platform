@@ -81,11 +81,14 @@ Have you listed the groups your system affects, directly or indirectly, and how 
 
 ### Q-PP-04
 
-Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income?
+Have you assessed how your system might affect groups who could be harmed, for example by gender, age, ethnicity, disability or income?
 
+- **Question**
+  - 5.3.0: Have you assessed how your system might affect protected or vulnerable groups, for example by gender, age, ethnicity, disability or income?
+  - 5.4.0: Have you assessed how your system might affect groups who could be harmed, for example by gender, age, ethnicity, disability or income?
 - **Gap sentence**
   - 5.3.0: No finished assessment of how the system could affect protected or vulnerable groups.
-  - 5.4.0: No complete account of possible effects on protected or vulnerable groups and the planned response.
+  - 5.4.0: No complete account of effects on groups who could be harmed and the planned response.
 - **Why this is asked**
   - 5.3.0: Harms from AI systems fall most often on groups already disadvantaged and least present in the data, and which groups those are depends on the setting.
   - 5.4.0: Harms from AI systems can fall hardest on groups already disadvantaged or underrepresented in the data, and which groups those are depends on the setting.
@@ -94,7 +97,7 @@ Have you assessed how your system might affect protected or vulnerable groups, f
   - 5.4.0: the section on effects by group in the protocol or in a stakeholder impact map (C-07)
 - **Evidence example 2**
   - 5.3.0: notes from a consultation with group representatives
-  - 5.4.0: notes from a consultation with group representatives, with people's names taken out
+  - 5.4.0: notes from a consultation with group representatives, with names and identifying details taken out
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to assess or write down
@@ -107,6 +110,7 @@ Have you assessed how your system might affect protected or vulnerable groups, f
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your system's effects could not differ between groups of people.
   - 5.4.0: Explain why your project does not need to assess effects on different groups of people.
+- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
 - **Controls no longer suggested on this question:** C-03 Data Quality & Representativeness Audit. Their risk areas still list them.
 
 ### Q-PP-05
@@ -158,7 +162,7 @@ Have you checked which perspectives the problem needs (disciplines, lived experi
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your team does not need to know which perspectives the problem calls for. Few projects choose this answer.
   - 5.4.0: Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone.
-- **Controls no longer suggested on this question:** C-01 Alternatives Analysis, C-02 Cost-Benefit & Impact Assessment, C-03 Data Quality & Representativeness Audit, C-04 Bias Detection in Data, C-05 Data Distribution Analysis, C-06 Protected Group Identification. Their risk areas still list them.
+- **Controls no longer suggested on this question:** C-01 Alternatives Analysis, C-02 Cost-Benefit & Impact Assessment, C-03 Data Quality & Representativeness Audit, C-04 Bias Detection in Data, C-05 Data Distribution Analysis, C-06 Identifying Groups Who Could Be Harmed. Their risk areas still list them.
 
 ### Q-PP-07
 
@@ -433,6 +437,9 @@ Have you checked whether your data has enough examples of rare cases and conditi
 - **Answer prompt, partly**
   - 5.3.0: Name the rare cases checked so far and how many of each the data holds, and those still to check. This prints in the data card and the model card.
   - 5.4.0: Name the rare cases checked so far, how many of each the data holds, any still to check, and what is left to do about those too few to learn from. This prints in the data card and the model card.
+- **Evidence example 1**
+  - 5.3.0: a count of rare cases in the data
+  - 5.4.0: a count of rare cases in the data ("under 10" if smaller)
 
 ### Q-PP-23
 
@@ -516,7 +523,7 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 
 ### PP-03 Fair Treatment and Past Decisions
 
-Controls, the same list as in 5.3.0: C-04 Bias Detection in Data, C-06 Protected Group Identification.
+Controls, the same list as in 5.3.0: C-04 Bias Detection in Data, C-06 Identifying Groups Who Could Be Harmed.
 
 - **Name**
   - 5.3.0: Historical & Societal Bias
@@ -664,6 +671,6 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 | Batch | Hash |
 |---|---|
-| `question-set:pre-processing` | `605dd7f26ab35cfbd0a11fa8112e1610c52491ba431af89545f646250b95de27` |
-| `pre-processing` | `23fcc56d2e152922098f44e22c28948b8d7a1bafa04af5d5700e8556798ecf0a` |
-| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |
+| `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
+| `pre-processing` | `27b5c815a316d5a08b936296a820578ef84c78aa094abb4fafcda046fccc027b` |
+| `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

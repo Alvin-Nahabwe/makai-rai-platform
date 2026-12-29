@@ -104,7 +104,7 @@ Have you measured your model's performance separately for each group that matter
   - 5.4.0: Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose "Not yet measured by group".
 - **Evidence example 2**
   - 5.3.0: a per-group metrics table with group sizes
-  - 5.4.0: a table of results for each group, with group sizes and confidence intervals where you have them
+  - 5.4.0: a table of results for each group, with group sizes ("under 10" if smaller) and confidence intervals where you have them
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
 - **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
 
@@ -352,6 +352,9 @@ Have you checked whether pooling data across populations hides important differe
 - **Answer prompt, not_yet**
   - 5.3.0: Name the subpopulations you pooled, and when you will compare them.
   - 5.4.0: Name the subpopulations you pooled, and when you will compare them or what stops you.
+- **Evidence example 1**
+  - 5.3.0: a table of results by subpopulation
+  - 5.4.0: a table of results by subpopulation, small counts grouped or left out
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
   - 5.0.0 and 5.1.0: Have you considered whether aggregating data across populations masks important subgroup differences?
   - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
@@ -401,7 +404,7 @@ Have you assessed whether your model's errors harm some groups more than others?
   - 5.4.0: Describe what each kind of error does to people, whether any group bears more, and what you will do. Give rates, never records about people; this prints in the model card.
 - **Evidence example 1**
   - 5.3.0: a table of error rates by group
-  - 5.4.0: a table of error rates by group, with group sizes
+  - 5.4.0: a table of error rates by group, with group sizes ("under 10" if smaller)
 - **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
 
 ### Q-IP-20
@@ -423,6 +426,9 @@ Have you written down your model's known limits, the errors it makes and when it
 - **Answer prompt, partly**
   - 5.3.0: Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses.
   - 5.4.0: Write the limits, errors and uses to avoid known so far in two or three sentences, and what is still to do, such as more tests. This prints in the model card.
+- **Evidence example 2**
+  - 5.3.0: a test report showing the cases where the model goes wrong
+  - 5.4.0: a test report showing the kinds of case where the model goes wrong, without details of real people
 
 ### Q-IP-21
 
@@ -670,5 +676,5 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 | Batch | Hash |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `0e72db773c8b6dca8dda35efaf81384c6d492d963255e92c8fc1ce7c0cc6a200` |
-| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |
+| `in-processing` | `6543e398b13ded49ef501dd6b6efb4b2a7f88af4446fc9b73135b4828485c00e` |
+| `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |

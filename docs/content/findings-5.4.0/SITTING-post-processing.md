@@ -28,7 +28,7 @@ Once your system is in use, do you regularly check whether its performance or it
   - 5.4.0: Say when your system will be in use, if it is not yet, then what you will check and how often, the thresholds, who will act, by role, and when the checks start. This prints in the model card.
 - **Evidence example 2**
   - 5.3.0: a link to the dashboard or check script
-  - 5.4.0: a link to the dashboard or the log of past checks
+  - 5.4.0: a link to the log of past checks, or to the dashboard if only those who need it can open it
 - **Controls no longer suggested on this question:** C-23 A/B Testing & Canary Deployment. Their risk areas still list them.
 
 ### Q-PO-02
@@ -106,6 +106,9 @@ Have you trained the people who use your system, or given them guidance?
 - **Answer prompt, partly**
   - 5.3.0: Say who has been trained so far, by role, how, and who still needs training.
   - 5.4.0: Say who has been trained so far, by role and how, and the users, topics or languages still to cover.
+- **Evidence example 3**
+  - 5.3.0: feedback from trained users
+  - 5.4.0: feedback from trained users, by role
 
 ### Q-PO-07
 
@@ -151,6 +154,12 @@ Once your system is in use, do you check results for each group as well as overa
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your system's inputs and outputs involve no groups of people.
   - 5.4.0: Explain why your system will never be used outside the study, or why its inputs and outputs involve no groups of people.
+- **Evidence example 2**
+  - 5.3.0: a link to the monitoring dashboard
+  - 5.4.0: a link to the monitoring dashboard, open only to those who need it
+- **Evidence example 3**
+  - 5.3.0: a monitoring report by group
+  - 5.4.0: a monitoring report by group, small counts grouped or left out
 - **Marked as changed**, for an earlier answer "Not yet" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
 - **Controls no longer suggested on this question:** C-15 Bias Mitigation Techniques, C-23 A/B Testing & Canary Deployment. Their risk areas still list them.
 
@@ -183,7 +192,7 @@ Can users and the people affected report problems to you?
   - 5.4.0: People affected by a system can see problems its team misses. A channel they can use, with visible action on reports, helps keep the system accountable.
 - **Evidence example 2**
   - 5.3.0: a summary of the reports received and the actions taken
-  - 5.4.0: a summary, by type, of the reports received and the actions taken
+  - 5.4.0: a summary, by type and without case details, of the reports received and the actions taken
 
 ### Q-PO-09
 
@@ -200,7 +209,7 @@ Can people challenge a decision made with your system's help?
   - 5.4.0: Describe the parts in place so far, who reviews, by role, and what is still missing. Give any counts of requests and outcomes, never personal details.
 - **Evidence example 3**
   - 5.3.0: a summary of requests and outcomes
-  - 5.4.0: a summary, by type, of requests and outcomes
+  - 5.4.0: a summary, by type and without case details, of requests and outcomes
 
 ### Q-PO-10
 
@@ -229,7 +238,7 @@ Which of these governance measures do you have in place?
   - 5.4.0: Governance measures help keep a system's use responsible after the build team leaves, and which ones fit depends on the risk and setting.
 - **Evidence example 3**
   - 5.3.0: approval letters or registrations, with their references
-  - 5.4.0: approval letters or registrations, with their references, and private contact details taken out
+  - 5.4.0: approval letters or registrations with their references, private contact details taken out
 
 ### Q-PO-12
 
@@ -587,10 +596,10 @@ A sign-off signs these. A change to a text covered by a batch changes its hash.
 
 **Not covered by any signature:** 44 of the changes in this file, namely 35 area texts (description, context, introduced, exposed, mitigated) and 9 references. No batch holds them, in this version or an earlier one, so signing does not approve them and changing them later does not undo a signature. Read them as part of deciding whether to release the version.
 
-**Texts that waited for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow that reader's answer of 29 December 2026, with one word changed in PO-03. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
+**Texts that waited for a legal reader.** The description of PO-03, the name of PO-06, why Q-PO-09 is asked and the gap sentence of Q-PO-22 follow that reader's answer of 29 December 2026, with one word changed in PO-03 and "or notifications" left out of Q-PO-22. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. The answer says that it is not formal legal advice. No advocate has read these texts.
 
 | Batch | Hash |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `6fb2b54ec79734ee616352ef387a6951d0954e6aea80aed893c6318483822ae7` |
-| `risk-mapping` | `562acae1f0f6e02eb9d461d10197d7085834220149982c618d07ea7ae1d08ec8` |
+| `post-processing` | `8d12d2fa4cadd890544bd1570d074d71418668accd24cd1ea554749b823b6863` |
+| `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
