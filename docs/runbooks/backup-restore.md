@@ -420,7 +420,7 @@ The log says less than the database did, and four things follow:
 - Somebody who tried to delete their account and was refused, because an organisation would have been left with
   no owner, may already have left their other organisations. No log line says so.
 - It does not say who the platform administrator is. If the role was handed over since the backup, tell the
-  platform owner before 4.5, and run 4.4c again once the handover has been repeated.
+  platform owner, have the handover repeated before 4.5, and then run 4.4c again.
 
 After 4.6, ask the owners of each organisation to check their list of members.
 
@@ -699,11 +699,13 @@ Without it, a session that was ended since the backup, by a new password for exa
 ```bash
 cd /srv/makrai/app
 set -a; . ./.env; set +a
-docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000'
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000' \
+  -c 'update password_reset_tokens set "voidedAt" = now() where "usedAt" is null and "voidedAt" is null'
 ```
 
-It prints `UPDATE` and the number of accounts. Passwords are now those of the backup, and nothing says whose had
-changed: after 4.6, ask everybody who changed or reset theirs since the backup to change it again.
+It prints `UPDATE` twice: with the number of accounts, then with the number of open password reset links that it
+closed. Passwords are now those of the backup, and nothing says whose had changed: after 4.6, ask everybody who
+changed or reset theirs since the backup to change it again.
 
 After any restore for which 4.1b made a list, and before 4.5: until this has run, people who deleted their
 account, were deactivated or removed, or left, can sign in or open records again. It uses the list of 4.1b, in one
@@ -815,8 +817,8 @@ that the list is missing or empty: go back to 4.1b.
   backup to change it again, the platform administrator too.
 
 Do not run this step again after 4.5: it would block the passwords that people have just set. If you run it again
-before 4.5, the line `administrator password` appears again although that account has its new password. The
-command below need not be repeated then.
+before 4.5, the line `administrator password` appears again with the same account id, although that account has
+its new password. The command below need not be repeated for it. With another id, run the command.
 
 **If the step printed `administrator password`,** give that account a new password now. The command makes one,
 stores it, and prints it once, for the platform administrator alone:

@@ -207,9 +207,12 @@ describe('backup-restore.md 4.1b and 4.4c: access that was taken away stays away
     ].sort());
   });
 
-  it('D-582: with no list, because the server is lost, one command still ends every session', async () => {
+  it('D-582: with no list, because the server is lost, one command still ends every session and closes every reset link', async () => {
     const before = await backup();
-    ok(run(command('4.4c', "-c 'update users")));
+    const token = randomBytes(32).toString('hex');
+    await testDb.passwordResetToken.create({ data: { userId: id('viewer'), tokenHash: hashInvitationToken(token), expiresAt: new Date(Date.now() + 60_000) } });
+    expect(ok(run(command('4.4c', "-c 'update users"))).trim().split('\n')).toEqual([`UPDATE ${before.users.length}`, 'UPDATE 1']);
+    expect((await callRoute('app/api/password-reset/complete/route.ts', 'POST', { slug: '', body: { token, newPassword: NEW_PASSWORD } })).status).not.toBe(204);
     const { users } = await backup();
     expect(users.map((u) => [u.id, u.sessionEpoch]).sort()).toEqual(before.users.map((u) => [u.id, u.sessionEpoch + 1000]).sort());
   });
