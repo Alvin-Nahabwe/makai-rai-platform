@@ -98,13 +98,14 @@ const CAPTURED: Record<'data_card' | 'mitigation_plan', Array<[fieldId: string, 
   ],
 };
 
-/** The statement in the footer when `issued-baseline.json` was captured; the owner changed it on 29 December 2026. */
+/** The statement in the footer when `issued-baseline.json` was captured, on one line. The owner changed it on 29 December 2026; it takes two. */
 const CAPTURED_STATEMENT = "Made from this team's own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.";
+const STATEMENT_LINES = ["Made from this team's own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is ", 'not legal advice, an ethics approval, an audit, a certification or a compliance statement.'];
 
 describe('issued documents are unchanged by the stamp', () => {
   const baseline = JSON.parse(readFileSync('__tests__/fixtures/render/issued-baseline.json', 'utf8')) as Record<string, { plainText: string; pages: string[][] }>;
   for (const type of ['data_card', 'mitigation_plan'] as const) {
-    it(`issued documents render exactly as before (${type}): plain text and printed runs equal those captured before the change`, async () => {
+    it(`issued documents render exactly as before (${type}): plain text and printed runs equal those captured before the change, but for the statement`, async () => {
       const map = loadFieldMap(type);
       const fields: ResolvedField[] = CAPTURED[type].map(([fieldId, label, section], i) => ({
         fieldId, label, section, text: i === 2 ? null : `Answer ${i} for ${fieldId}`, provenance: i % 2 ? 'From Q-PP-12 v1.' : '',
@@ -113,9 +114,9 @@ describe('issued documents are unchanged by the stamp', () => {
       const r = await RENDERERS[type]!({ map, fields, stamp: { kind: 'issued', issuedAt: '2026-11-03T10:42:07.000Z', seals }, organisationName: 'Org', projectName: 'Project' });
       expect(baseline[type].plainText.split(CAPTURED_STATEMENT)).toHaveLength(2);
       expect(r.plainText).toBe(baseline[type].plainText.replace(CAPTURED_STATEMENT, STATEMENT));
-      // The new statement takes two printed lines, so each page's runs are compared as one text.
-      const printed = (pages: string[][]): string[] => pages.map((runs) => squash(runs.join(' ')));
-      expect(printed(pdfPageRuns(r.pdf))).toEqual(printed(baseline[type].pages).map((p) => p.replace(CAPTURED_STATEMENT, STATEMENT)));
+      expect(STATEMENT_LINES.join('')).toBe(STATEMENT);
+      for (const runs of baseline[type].pages) expect(runs.filter((run) => run === CAPTURED_STATEMENT)).toHaveLength(1);
+      expect(pdfPageRuns(r.pdf)).toEqual(baseline[type].pages.map((runs) => runs.flatMap((run) => (run === CAPTURED_STATEMENT ? STATEMENT_LINES : [run]))));
     });
   }
 });
