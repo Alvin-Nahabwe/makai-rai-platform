@@ -40,7 +40,7 @@ export const ORG_COPY = Object.freeze({
     legalName: (legalName: string | null): string => `Legal name: ${legalName ?? 'Not recorded'}`,
     /** The heading over the download link, shown only to a role that can download. */
     downloadHeading: 'Download records',
-    download: "Download all of this organisation's records (every project)",
+    download: 'Download the records of every project in this organisation',
   }),
   /** S-30's changes table, `components/org/OrganisationEventsList.tsx`. */
   events: Object.freeze({

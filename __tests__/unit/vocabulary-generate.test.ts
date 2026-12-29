@@ -93,7 +93,7 @@ describe('the committed vocabulary', () => {
     const consent = byId('cross-border-storage-consent');
     expect(consent.term).toBe('consent to storage abroad');
     expect(consent.retired.map((r) => r.text)).toEqual(['cross-border storage consent', 'consent to store data in other countries']);
-    expect(consent.definition).toBe('Your agreement that your account and records are stored in the countries the text names.');
+    expect(consent.definition).toBe('Your agreement that your account and records are stored and handled in the places the text describes.');
   });
 
   it('voice rule 12: a role word in a definition takes a capital (Owner)', () => {

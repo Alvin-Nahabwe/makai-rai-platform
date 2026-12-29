@@ -226,7 +226,7 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
     expect(pw).toContain('type="password"');
     expect(markup).toMatch(/<label[^>]*for="new-password"[^>]*>Password[^<]*(<span[^>]*>[^<]*<\/span>)?<\/label>/);
     expect(markup).toMatch(/<label[^>]*for="name"[^>]*>Your name[^<]*(<span[^>]*>[^<]*<\/span>)?<\/label>/);
-    expect(markup).toContain('Your colleagues will see this name. You cannot change it later.');
+    expect(markup).toContain('Your colleagues will see this name. You cannot change it yourself later. To correct it, write to privacy@makrai.org.');
     expect(tagOf(markup, 'name')).toMatch(/autocomplete="name"/i);
     expect(markup).toContain(`At least ${PASSWORD_MIN_LENGTH} characters.`);
     expect(markup).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Show password<\/button>/);

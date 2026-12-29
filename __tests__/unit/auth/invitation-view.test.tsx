@@ -166,7 +166,7 @@ describe('the new-account form (F17, A row 173)', () => {
   });
 
   it('A row 173: the name hint says colleagues see it and it cannot be changed', () => {
-    expect(INVITATION_COPY.nameHint).toBe('Your colleagues will see this name. You cannot change it later.');
+    expect(INVITATION_COPY.nameHint).toBe('Your colleagues will see this name. You cannot change it yourself later. To correct it, write to privacy@makrai.org.');
     expect(textOf(html)).toContain(INVITATION_COPY.nameHint);
   });
 });
